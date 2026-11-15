@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+(node:16) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 apps/platform/e2e/f6b.spec.ts:468:1 › chart accessibility and mobile height across themes and densities (10.3s)
+
+  1 passed (11.4s)

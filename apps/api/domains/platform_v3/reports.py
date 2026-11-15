@@ -1,10 +1,12 @@
 """Authenticated P9 report builder, documents, dashboards and automations."""
+from datetime import date
 from fastapi import APIRouter, Depends
 from ...security import actor, db_session
 from ...report_models import SavedReport, Dashboard
 from ... import report_schemas as s
 from ...services import reports_v3 as reports, report_schedules, ai_jobs
 from ...services.audit import log
+from ...services import reports_v3_features as features
 from .export_schemas import Workbook
 
 router=APIRouter(tags=['platform-reports'])
@@ -36,6 +38,16 @@ def catalog(source: str='system',user=Depends(actor),db=Depends(db_session)):
 @router.post('/reports/query',response_model=s.QueryResult)
 def query(body:s.Query,user=Depends(actor),db=Depends(db_session)):
     return reports.execute(db,user,body)
+
+
+@router.post('/reports/chart-guidance', response_model=s.ChartGuidance)
+def chart_guidance(body: s.ChartGuidanceRequest, user=Depends(actor), db=Depends(db_session)):
+    return features.chart_guidance(db,user,body)
+
+
+@router.get('/reports/filter-values', response_model=s.FilterChoices)
+def filter_values(dimension: str, since: date, until: date, source: str='system', user=Depends(actor), db=Depends(db_session)):
+    return features.filter_values(db,user,source,dimension,since,until)
 
 
 @router.get('/reports/schedule-options',response_model=s.ScheduleOptions)
@@ -71,11 +83,23 @@ def delete_report(identity:str,body:s.Version,user=Depends(actor),db=Depends(db_
     reports.remove(db,user,SavedReport,identity,body.version); db.commit(); return {'version':body.version+1}
 
 
+@router.get('/reports/{identity}/summaries', response_model=s.SummaryHistory)
+def summaries(identity: str, user=Depends(actor), db=Depends(db_session)):
+    return features.summaries(db,user,identity)
+
+
+@router.get('/reports/{identity}/summary-estimate', response_model=s.AIEstimate)
+def summary_estimate(identity: str, user=Depends(actor), db=Depends(db_session)):
+    reports.document(db,user,SavedReport,identity)
+    return features.estimate(db,user,'report_summary')
+
+
 @router.post('/reports/{identity}/summary',response_model=s.SummaryResult,status_code=202)
 def summary(identity:str,body:s.SummaryRequest,user=Depends(actor),db=Depends(db_session)):
     obj=reports.document(db,user,SavedReport,identity)
     job=ai_jobs.enqueue(db,user,'report_summary',identity+':'+str(obj.version),'report:'+ai_jobs.user_key(user['id'])+':'+str(body.request_key))
     log(db,user,'ai.job_requested',{'job_id':job.id,'task_code':job.task_code,'report_id':identity})
+    log(db,user,'reports.summary_requested',{'job_id':job.id,'report_id':identity,'query':obj.query,'version':obj.version})
     db.commit(); return ai_jobs.present(job)
 
 
@@ -90,6 +114,21 @@ def summary_status(identity:str,job_id:str,user=Depends(actor),db=Depends(db_ses
     obj=reports.document(db,user,SavedReport,identity)
     reports.validate(db,user,s.Query.model_validate(obj.query))
     return ai_jobs.present(job)
+
+
+@router.get('/reports/{identity}/deliveries', response_model=s.Deliveries)
+def deliveries(identity: str, user=Depends(actor), db=Depends(db_session)):
+    return features.deliveries(db,user,identity)
+
+
+@router.get('/reports/{identity}/delivery-preview', response_model=s.DeliveryPreview)
+def delivery_preview(identity: str, user=Depends(actor), db=Depends(db_session)):
+    return features.delivery_preview(db,user,identity)
+
+
+@router.post('/reports/{identity}/test-delivery', response_model=s.Deliveries)
+def test_delivery(identity: str, body: s.TestDeliveryRequest, user=Depends(actor), db=Depends(db_session)):
+    return features.test_delivery(db,user,identity,body.request_key,body.version)
 
 
 @router.get('/reports/{identity}/schedule',response_model=s.ScheduleResult)

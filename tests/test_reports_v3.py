@@ -107,10 +107,9 @@ def test_previous_period_year_and_derived_weighted_aggregates(engine):
     with Session(engine) as db:
         fixture_facts(db)
         result=reports.execute(db,user(),Query(**body(metrics=['revenue','drr','margin','average_price'],compare='previous_period',limit=1)))
-        assert result['previous_period']=={'since':'2026-08-31','until':'2026-09-30'}
-        # Coverage lacks August 31: known previous value exists, exact delta is unavailable.
-        assert result['totals']['previous']['revenue']['value'] is None
-        assert result['totals']['delta']['revenue'] is None
+        assert result['previous_period']=={'since':'2026-09-01','until':'2026-09-30'}
+        assert Decimal(result['totals']['previous']['revenue']['value']) == Decimal('100.01')
+        assert Decimal(result['totals']['delta']['revenue']) == Decimal('100.01')
         assert result['totals']['metrics']['drr']['value']=='10.00'
         assert result['totals']['metrics']['average_price']['value']=='50.01'
         p=reports.previous_period(Query(**body(period={'since':'2024-02-29','until':'2024-03-01'})).period,'previous_year')
@@ -464,7 +463,7 @@ def test_report_types_cover_every_endpoint_and_response():
     from scripts.export_openapi import platform_schema
     schema=platform_schema(app.openapi()); types=Path('apps/platform/src/api/schema.d.ts').read_text()
     routes={k:v for k,v in schema['paths'].items() if k.startswith(('/v3/reports','/v3/dashboards'))}
-    assert len(routes)==13  # P17 query, saved report and dashboard exports.
+    assert len(routes)==20  # F6b catalogue, guidance, summary history and deliveries.
     for path,route in routes.items():
         assert json.dumps(path)+': {' in types
         for method,operation in route.items():
@@ -518,3 +517,203 @@ def test_ai_number_result_boolean_filter_and_invalid_system_filter(client,engine
     assert r.json()['totals']['metrics']['ai_number']['value']=='3'
     assert Decimal(r.json()['totals']['metrics']['amount']['value'])==Decimal('100.01')
     assert client.post('/v3/reports/query',json=body(filters={'provider':[{'sql':'DROP TABLE'}]})).status_code==422
+
+
+def test_f6b_calendar_months_and_month_bucket_alignment(engine):
+    import calendar
+    with Session(engine) as db:
+        fixture_facts(db)
+        for month,value in ((7,'40'),(8,'50')):
+            for day in range(1,calendar.monthrange(2026,month)[1]+1):
+                db.add(FactSKUDay(tenant_id='p9',day=date(2026,month,day),provider='ozon',account_id='account',sku_id=None,offer='',grain='provider',
+                    complete_mask=sum(BITS.values()),completeness={},source={},**{k:Decimal(value) if k=='revenue' and day==15 else Decimal(0) for k in FACT_METRICS}))
+        db.commit()
+        result=reports.execute(db,user(),Query(**body(metrics=['revenue'],dimensions=['month'],period={'since':'2026-09-01','until':'2026-10-31'},compare='previous_period')))
+        assert result['previous_period']=={'since':'2026-07-01','until':'2026-08-31'}
+        assert [Decimal(r['previous']['revenue']['value']) for r in result['rows']]==[Decimal('40'),Decimal('50')]
+        assert Decimal(result['totals']['previous']['revenue']['value'])==90
+        assert result['rows'][0]['delta_percent']['revenue']=='150.03'
+        assert reports.comparison_date(date(2026,10,31),Query(**body()).period,Query(**body(period={'since':'2026-09-01','until':'2026-09-30'})).period) is None
+
+
+def test_f6b_pivot_marginals_use_semantic_aggregates(client,engine):
+    with Session(engine) as db: fixture_facts(db)
+    data=client.post('/v3/reports/query',json=body(metrics=['revenue','drr'],dimensions=['month','provider'],compare='previous_period')).json()
+    assert data['marginals']['rows'][0]['dimensions']=={'month':'2026-10-01'}
+    assert Decimal(data['marginals']['columns'][0]['metrics']['revenue']['value'])==Decimal('200.02')
+    assert data['marginals']['columns'][0]['metrics']['drr']['value']=='10.00'
+    assert data['totals']['delta_percent']['revenue']=='100.00'
+
+
+def test_f6b_filter_catalog_empty_names_and_permissions(client,engine):
+    params={'source':'system','dimension':'sku','since':PERIOD['since'],'until':PERIOD['until']}
+    assert client.get('/v3/reports/filter-values',params=params).json()['items']==[]
+    with Session(engine) as db: fixture_facts(db)
+    choices=client.get('/v3/reports/filter-values',params=params)
+    assert choices.status_code==200,choices.text
+    assert {'value':'sku','label':'Товар · P9'} in choices.json()['items']
+    assert client.get('/v3/reports/filter-values',params={**params,'dimension':'warehouse'}).status_code==422
+    app.dependency_overrides[actor]=lambda:user(role='designer')
+    assert client.get('/v3/reports/filter-values',params=params).status_code==200
+    app.dependency_overrides[actor]=lambda:user(tenant='other')
+    assert client.get('/v3/reports/filter-values',params=params).json()['items']==[]
+
+
+def test_f6b_estimate_is_read_only_and_shows_disabled_reason(client,engine):
+    obj=client.post('/v3/reports',json={'name':'Октябрь','query':body(),'kind':'bar'}).json()
+    with Session(engine) as db: before=db.scalar(select(func.count()).select_from(Audit))
+    result=client.get(f"/v3/reports/{obj['id']}/summary-estimate")
+    assert result.status_code==200,result.text
+    assert result.json()=={'rows':1,'batches':1,'estimated_cost':'0.01','budget_remaining':'1000.0000','ready':False,'reason':'ИИ-функция выключена'}
+    with Session(engine) as db:
+        assert db.scalar(select(func.count()).select_from(Audit))==before
+    app.dependency_overrides[actor]=lambda:user(role='designer')
+    assert client.get(f"/v3/reports/{obj['id']}/summary-estimate").status_code==403
+
+
+def test_f6b_summary_history_survives_versions_and_is_personal(client,engine):
+    from apps.api.ai_job_models import AIJob
+    obj=client.post('/v3/reports',json={'name':'Октябрь','query':body(),'kind':'bar'}).json()
+    identity=obj['id']
+    with Session(engine) as db:
+        for name,person in (('own','person'),('other','someone-else')):
+            job=AIJob(tenant_id='p9',task_code='report_summary',subject_type='report',subject_id=identity+':1',requested_by=person,roles=['head'],idempotency_key=name,status='done',
+                result={'headline':'Выручка по данным отчёта','points':['Данные сохранены'],'limitations':['Есть пропуски']})
+            db.add(job);db.flush()
+            db.add(Audit(tenant_id='p9',actor=person,action='reports.summary_requested',detail={'job_id':job.id,'report_id':identity,'query':body(),'version':1}))
+        db.get(SavedReport,identity).version=2;db.commit()
+    result=client.get(f'/v3/reports/{identity}/summaries')
+    assert result.status_code==200,result.text
+    assert len(result.json()['items'])==1
+    assert result.json()['items'][0]['report_version']==1
+    assert result.json()['items'][0]['period']==PERIOD
+    assert result.json()['items'][0]['job']['result']['limitations']==['Есть пропуски']
+    assert client.get('/v3/reports/missing/summaries').status_code==404
+    app.dependency_overrides[actor]=lambda:user(tenant='other')
+    assert client.get(f'/v3/reports/{identity}/summaries').status_code==404
+
+
+def test_f6b_delivery_preview_log_and_test_are_acl_guarded(client,engine,monkeypatch):
+    obj=client.post('/v3/reports',json={'name':'Октябрь','query':body(),'kind':'bar'}).json()
+    identity=obj['id']
+    assert client.get(f'/v3/reports/{identity}/deliveries').json()=={'items':[]}
+    assert client.get(f'/v3/reports/{identity}/delivery-preview').status_code==409
+    assert client.post(f'/v3/reports/{identity}/test-delivery',json={'request_key':str(uuid4()),'version':1}).status_code==409
+    app.dependency_overrides[actor]=lambda:user(role='marketplace_manager')
+    for path in ('deliveries','delivery-preview'):
+        assert client.get(f'/v3/reports/{identity}/{path}').status_code==403
+
+
+def test_f6b_guidance_empty_and_finance_rights(client,monkeypatch):
+    from apps.api.services import reports_v3_features as features
+    monkeypatch.setattr('apps.api.services.pnl.report',lambda *a,**kw:{'totals':[]})
+    result=client.post('/v3/reports/chart-guidance',json={'period':PERIOD})
+    assert result.status_code==200,result.text
+    assert result.json()['plans']==[{'month':'2026-10','plan':None,'forecast':None,'reason':'Прогноз доступен для текущего месяца по полным закрытым дням'}]
+    assert len(result.json()['annotations'])==31
+    app.dependency_overrides[actor]=lambda:user(role='marketplace_manager')
+    assert client.post('/v3/reports/chart-guidance',json={'period':PERIOD}).status_code==403
+
+
+def test_f6b_manual_delivery_is_idempotent_and_keeps_unknown_claim(client,engine,monkeypatch):
+    key='b'*64
+    monkeypatch.setattr(schedules.config,'owner_actor',lambda *_:user())
+    monkeypatch.setattr(schedules.config,'destinations',lambda tenant:{key:'fixture-chat'})
+    monkeypatch.setattr(schedules.config,'connection',lambda tenant:{'ready':True,'destinations':[{'key':key,'label':'Команда'}]})
+    monkeypatch.setattr(schedules.config,'secret_values',lambda:{})
+    report=client.post('/v3/reports',json={'name':'Октябрь','query':body()}).json()
+    identity=report['id']
+    result=client.put(f'/v3/reports/{identity}/schedule',json={'version':1,'enabled':False,'targets':[key],'period':'fixed'})
+    assert result.status_code==200,result.text
+    preview=client.get(f'/v3/reports/{identity}/delivery-preview')
+    assert preview.status_code==200,preview.text
+    assert preview.json()['targets']==[{'key':key,'label':'Команда'}]
+    assert preview.json()['period']==PERIOD
+    seen=[]
+    def unknown(*args):
+        seen.append(True)
+        raise TimeoutError('fixture')
+    monkeypatch.setattr(schedules,'send',unknown)
+    payload={'request_key':str(uuid4()),'version':2}
+    for _ in range(2):
+        response=client.post(f'/v3/reports/{identity}/test-delivery',json=payload)
+        assert response.status_code==200,response.text
+        assert response.json()['items'][0]['status']=='unknown'
+    assert seen==[True]
+    with Session(engine) as db:
+        assert db.scalar(select(func.count()).select_from(ReportDelivery))==1
+        assert db.scalar(select(func.count()).select_from(Audit).where(Audit.action=='reports.delivery_test_requested'))==1
+    assert client.post(f'/v3/reports/{identity}/test-delivery',json={**payload,'version':1}).status_code==409
+
+
+def test_f6b_plan_guidance_reads_budget_without_running_financial_sources(client,engine,monkeypatch):
+    from apps.api.pnl_models import PnlMonth, PnlBudgetLine
+    with Session(engine) as db:
+        book=PnlMonth(tenant_id='p9',month=date(2026,10,1));db.add(book);db.flush()
+        for code,value in [('sales','1000.01'),('returns','100.01'),('cogs','400'),('company_opex','200'),('taxes','100')]:
+            db.add(PnlBudgetLine(tenant_id='p9',month_id=book.id,code=code,amount=Decimal(value),created_by='person'))
+        db.commit()
+    def forbidden(*a,**kw): raise AssertionError('Chart must not recalculate P&L facts')
+    monkeypatch.setattr('apps.api.services.pnl.report',forbidden)
+    data=client.post('/v3/reports/chart-guidance',json={'period':PERIOD}).json()
+    assert data['plans'][0]['plan']=='900.00'
+    selected=client.post('/v3/reports/chart-guidance',json={'period':PERIOD,'provider':'wb'}).json()
+    assert selected['plans'][0]['plan'] is None
+    data=client.post('/v3/reports/chart-guidance',json={'period':PERIOD,'metric':'before_tax'}).json()
+    assert data['plans'][0]['plan']=='300.00'
+
+
+def test_f6b_sales_previous_daily_points_are_loaded_and_calendar_aligned(client,engine):
+    with Session(engine) as db: fixture_facts(db)
+    result=client.get('/v3/sales/overview?period=2026-10&provider=ozon')
+    assert result.status_code==200,result.text
+    data=result.json()
+    assert data['previous_period']=={'since':'2026-09-01','until':'2026-09-30'}
+    point=next(p for p in data['daily'] if p['day']=='2026-10-15')
+    assert Decimal(point['previous_metrics']['revenue']['value'])==Decimal('100.01')
+    assert next(p for p in data['daily'] if p['day']=='2026-10-31')['previous_metrics']['revenue']['value'] is None
+
+
+def test_f6b_legacy_summary_recovers_the_exact_current_report_version(client,engine):
+    from apps.api.ai_job_models import AIJob
+    obj=client.post('/v3/reports',json={'name':'Текущий','query':body()}).json()
+    with Session(engine) as db:
+        db.add(AIJob(tenant_id='p9',task_code='report_summary',subject_type='report',subject_id=obj['id']+':1',requested_by='person',roles=['head'],idempotency_key='legacy',status='done',result={'headline':'Сохранённый вывод','points':['Факты'],'limitations':[]}))
+        db.commit()
+    result=client.get(f"/v3/reports/{obj['id']}/summaries")
+    assert result.status_code==200,result.text
+    assert result.json()['items'][0]['period']==PERIOD
+    assert result.json()['items'][0]['report_version']==1
+
+
+def test_f6b_estimate_does_not_double_count_a_running_reserved_call(engine,monkeypatch):
+    from types import SimpleNamespace
+    from apps.api.services import reports_v3_features as features
+    from apps.api.ai_models import AIBudget, AIMonthLedger
+    from apps.api.ai_job_models import AIJob
+    monkeypatch.setattr(ai_jobs,'route',lambda *_:SimpleNamespace(enabled=True))
+    with Session(engine) as db:
+        db.add(AIBudget(tenant_id='p9',scope='tenant',scope_key='*',monthly_limit=Decimal('.03'),monthly_limit_units=300))
+        db.add(AIMonthLedger(tenant_id='p9',scope='tenant',scope_key='*',month=now().strftime('%Y-%m'),reserved_units=100,spent_units=0))
+        db.add(AIJob(tenant_id='p9',task_code='report_summary',subject_type='report',subject_id='fixture:1',requested_by='person',roles=['head'],idempotency_key='reserved',status='running',call_id='already-reserved'))
+        db.flush()
+        estimate=features.estimate(db,user(),'report_summary',rows=2,batches=2)
+        assert Decimal(estimate['budget_remaining'])==Decimal('.02')
+        assert estimate['estimated_cost']=='0.02' and estimate['ready']
+
+
+def test_f6b_manual_delivery_rechecks_sender_after_claim(client,monkeypatch):
+    key='c'*64
+    monkeypatch.setattr(schedules.config,'destinations',lambda tenant:{key:'fixture-chat'})
+    monkeypatch.setattr(schedules.config,'connection',lambda tenant:{'ready':True,'destinations':[{'key':key,'label':'Команда'}]})
+    report=client.post('/v3/reports',json={'name':'Отчёт','query':body()}).json()
+    identity=report['id']
+    assert client.put(f'/v3/reports/{identity}/schedule',json={'version':1,'targets':[key],'period':'fixed'}).status_code==200
+    def revoked(*_): raise HTTPException(403,'Автор отключён')
+    monkeypatch.setattr(schedules.config,'owner_actor',revoked)
+    sent=[];monkeypatch.setattr(schedules,'send',lambda *a:sent.append(True))
+    result=client.post(f'/v3/reports/{identity}/test-delivery',json={'request_key':str(uuid4()),'version':2})
+    assert result.status_code==200,result.text
+    assert result.json()['items'][0]['status']=='blocked'
+    assert result.json()['items'][0]['error']=='AUTHORITY_CHANGED'
+    assert sent==[]

@@ -31,11 +31,13 @@ class Overview(c.SalesOverview):
 
 
 class Breakdown(BaseModel):
+    previous_metrics: dict[str, c.Measure] | None = None
     dimensions: dict[str, str | None]
     metrics: dict[str, c.Measure]
 
 
 class Trends(c.Trends):
+    previous_period: c.Period | None = None
     weekly: list[Breakdown] = Field(default_factory=list)
     monthly: list[Breakdown] = Field(default_factory=list)
     categories: list[Breakdown] = Field(default_factory=list)

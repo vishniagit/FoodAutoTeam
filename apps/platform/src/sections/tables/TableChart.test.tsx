@@ -57,3 +57,28 @@ it("explains why a table with no numeric columns has no chart", () => {
   expect(screen.getByText(charts.tableMetric)).toBeTruthy();
   expect(chart).not.toHaveBeenCalled();
 });
+it("plots money in the same rubles as the grid and exported matrix", async () => {
+  const { prepareChart, defaults, exportRows } =
+    await import("../../ui/chart-model");
+  render(
+    <TableChart
+      id="money"
+      name="Себестоимость"
+      partial={false}
+      columns={
+        [
+          { id: "n", key: "n", title: "Товар", type: "text" },
+          { id: "m", key: "m", title: "Сумма", type: "money" },
+        ] as Column[]
+      }
+      rows={[
+        { id: "a", position: 0, version: 1, cells: { n: "А", m: 123456 } },
+        { id: "b", position: 1, version: 1, cells: { n: "Б", m: null } },
+      ]}
+    />,
+  );
+  const data = chart.mock.calls[0][0].metrics[0].data;
+  expect(data.unit).toBe("₽");
+  expect(data.series[0].values).toEqual([1234.56, null]);
+  expect(exportRows(prepareChart(data, defaults))[0]).toEqual(["А", 1234.56]);
+});

@@ -8,11 +8,13 @@ import {
   type ChartSettings,
 } from "./chart-model";
 import palette from "./palette.tokens.json" with { type: "json" };
+import { charts as t } from "../i18n/charts";
 
 export function chartColor(id: string, css: CSSStyleDeclaration) {
   const base = marketplace(id);
   if (["wb", "ozon", "ym"].includes(base))
     return css.getPropertyValue(`--mp-${base}`).trim();
+  if (base === "total") return css.getPropertyValue("--accent").trim();
   const slot = palette.order.indexOf(base);
   return css.getPropertyValue(`--series-${slot >= 0 ? slot + 1 : 4}`).trim();
 }
@@ -21,6 +23,12 @@ export function tooltipRows(data: PreparedChart, index: number) {
   const heading = document.createElement("strong");
   heading.textContent = data.labels[index] ?? "";
   root.append(heading);
+  const coverage = data.coverage[index];
+  if (coverage) {
+    const note = document.createElement("div");
+    note.textContent = `${coverage.days} из ${coverage.expected} ${t.partialDays}`;
+    root.append(note);
+  }
   for (const s of data.details) {
     const row = document.createElement("div"),
       amount = document.createElement("strong"),
@@ -37,12 +45,14 @@ export function chartOptions(
   settings: ChartSettings,
   width: number,
   texture: boolean,
+  guidance?: import("./use-chart-guidance").Guidance,
 ): EChartsCoreOption {
   const css = getComputedStyle(document.documentElement),
     color = (name: string) => css.getPropertyValue(name).trim();
   const line = ["line", "area"].includes(settings.view),
     stacked = ["stacked", "percent"].includes(settings.view),
     waterfall = settings.view === "waterfall";
+  const horizontal = !data.time && !waterfall && data.labels.length > 5;
   const compact = width < 480,
     fontSize = parseFloat(color("--density-caption")) || 12;
   const offsets: (number | null)[] = [];
@@ -59,7 +69,9 @@ export function chartOptions(
     }
   });
   const series = data.series.map((s, i) => {
-    const seriesColor = chartColor(s.id, css);
+    const previous = s.id.endsWith(":previous");
+    const seriesColor = s.color ? color(s.color) : chartColor(s.id, css);
+    const opacity = previous ? 0.4 : 1;
     const maximum = s.values.reduce<number>(
       (max, value) => Math.max(max, Math.abs(value ?? 0)),
       0,
@@ -74,10 +86,24 @@ export function chartOptions(
       stack: waterfall ? "flow" : stacked ? "stack" : undefined,
       data: s.values.map((v, index) => ({
         value: waterfall ? (v === null ? null : Math.abs(v)) : v,
-        itemStyle: data.categoryIds
-          ? { color: chartColor(data.categoryIds[index], css) }
-          : undefined,
-        symbol: data.categoryIds ? symbol(data.categoryIds[index]) : undefined,
+        itemStyle: waterfall
+          ? {
+              color: color(
+                index === s.values.length - 1
+                  ? "--accent"
+                  : v !== null && v < 0
+                    ? "--danger"
+                    : "--success",
+              ),
+            }
+          : data.categoryIds
+            ? { color: chartColor(data.categoryIds[index], css) }
+            : undefined,
+        symbol: data.coverage[index]
+          ? "emptyCircle"
+          : data.categoryIds
+            ? symbol(data.categoryIds[index])
+            : undefined,
       })),
       barMaxWidth: 24,
       barGap: "8%",
@@ -92,20 +118,27 @@ export function chartOptions(
         cap: "round",
         join: "round",
         color: seriesColor,
-        type: s.id.endsWith(":previous")
-          ? "dashed"
-          : marketplace(s.id) === "ozon"
-            ? "dashed"
-            : marketplace(s.id) === "ym"
-              ? "dotted"
-              : "solid",
+        type: previous ? "dashed" : "solid",
+        opacity,
       },
       itemStyle: {
         color: seriesColor,
+        opacity,
+        ...(previous
+          ? {
+              decal: {
+                symbol: "rect",
+                dashArrayX: [1, 0],
+                dashArrayY: [2, 5],
+                rotation: -Math.PI / 4,
+              },
+            }
+          : {}),
         borderRadius: line ? 0 : [4, 4, 0, 0],
         borderColor: color("--surface"),
         borderWidth: 2,
-        ...(texture || matchMedia("(forced-colors: active)").matches
+        ...(!previous &&
+        (texture || matchMedia("(forced-colors: active)").matches)
           ? {
               decal: {
                 symbol: symbol(s.id),
@@ -121,21 +154,25 @@ export function chartOptions(
           ? { color: seriesColor, opacity: 0.1 }
           : undefined,
       endLabel:
-        line && !compact && data.series.length <= 4
+        line &&
+        !compact &&
+        !previous &&
+        data.series.filter((s) => !s.id.endsWith(":previous")).length <= 4
           ? {
               show: true,
               formatter: () => `${marker(s.id)} ${s.label}`,
-              color: color("--text"),
+              color: seriesColor,
+              opacity,
               fontSize,
             }
           : undefined,
-      labelLayout: { hideOverlap: true },
+      labelLayout: { hideOverlap: true, moveOverlap: "shiftY" },
       // Numbers are deliberately selective; every point remains in the table.
       label:
         !line && !stacked
           ? {
               show: true,
-              position: "top",
+              position: horizontal ? "right" : "top",
               color: color("--text"),
               fontSize,
               formatter: ({ dataIndex }: { dataIndex: number }) => {
@@ -148,7 +185,108 @@ export function chartOptions(
       emphasis: { focus: "series" },
     };
   });
-  return {
+  const referenceSeries =
+    data.time && guidance
+      ? (["plan", "forecast"] as const).flatMap((kind) => {
+          const values = data.periods.map((period) => {
+            if (!period) return null;
+            let sum = 0,
+              covered = 0;
+            for (
+              let at = Date.parse(period[0]);
+              at <= Date.parse(period[1]);
+              at += 86400000
+            ) {
+              const day = new Date(at).toISOString().slice(0, 10);
+              const plan = guidance.plans.find(
+                (p) => p.month === day.slice(0, 7),
+              );
+              if (plan?.[kind] == null) return null;
+              sum +=
+                Number(plan[kind]) /
+                new Date(
+                  Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0),
+                ).getUTCDate();
+              covered++;
+            }
+            return covered
+              ? sum /
+                  (data.unit.includes("млн")
+                    ? 1e6
+                    : data.unit.includes("тыс")
+                      ? 1000
+                      : 1)
+              : null;
+          });
+          return values.some((v) => v !== null)
+            ? [
+                {
+                  id: "reference:" + kind,
+                  name: kind === "plan" ? t.plan : t.forecast,
+                  type: "line",
+                  data: values,
+                  showSymbol: false,
+                  lineStyle: {
+                    color: color(kind === "plan" ? "--muted" : "--accent"),
+                    type: kind === "plan" ? "dotted" : "dashed",
+                    width: 2,
+                  },
+                  silent: true,
+                  tooltip: { show: false },
+                },
+              ]
+            : [];
+        })
+      : [];
+  if (series[0] && guidance) {
+    const marks: { name: string; xAxis?: string; yAxis?: number }[] =
+      guidance.annotations
+        .map((a) => ({
+          name: a.label,
+          xAxis: data.labels.find(
+            (_, i) =>
+              data.periods[i] &&
+              data.periods[i]![0] <= a.day &&
+              data.periods[i]![1] >= a.day,
+          ),
+        }))
+        .filter((a) => a.xAxis);
+    if (waterfall)
+      for (const plan of guidance.plans) {
+        if (plan.forecast !== null)
+          marks.push({
+            name: t.forecast,
+            yAxis:
+              Number(plan.forecast) /
+              (data.unit.includes("млн")
+                ? 1e6
+                : data.unit.includes("тыс")
+                  ? 1000
+                  : 1),
+          });
+        if (plan.plan !== null)
+          marks.push({
+            name: t.plan,
+            yAxis:
+              Number(plan.plan) /
+              (data.unit.includes("млн")
+                ? 1e6
+                : data.unit.includes("тыс")
+                  ? 1000
+                  : 1),
+          });
+      }
+    Object.assign(series[0], {
+      markLine: {
+        silent: true,
+        symbol: "none",
+        label: { show: false },
+        lineStyle: { color: color("--muted"), type: "dotted", opacity: 0.4 },
+        data: marks,
+      },
+    });
+  }
+  const option: EChartsCoreOption = {
     animation: !matchMedia("(prefers-reduced-motion: reduce)").matches,
     animationDuration: 180,
     animationDurationUpdate: 180,
@@ -156,7 +294,12 @@ export function chartOptions(
       top: 36,
       bottom: compact ? 64 : 48,
       left: compact ? 44 : 64,
-      right: line && !compact && data.series.length <= 4 ? 136 : 24,
+      right:
+        line &&
+        !compact &&
+        data.series.filter((s) => !s.id.endsWith(":previous")).length <= 4
+          ? 136
+          : 24,
       containLabel: true,
     },
     tooltip: {
@@ -234,6 +377,22 @@ export function chartOptions(
           ]
         : []),
       ...series,
+      ...referenceSeries,
     ],
   };
+  if (horizontal) {
+    const category = option.xAxis as Record<string, unknown>;
+    option.xAxis = option.yAxis;
+    option.yAxis = {
+      ...category,
+      inverse: true,
+      axisLabel: {
+        color: color("--muted"),
+        fontSize,
+        width: compact ? 88 : 160,
+        overflow: "truncate",
+      },
+    };
+  }
+  return option;
 }

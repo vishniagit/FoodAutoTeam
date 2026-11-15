@@ -1,4 +1,5 @@
 export const charts = {
+<<<<<<< HEAD
   fileSection: "графики",
   hiddenSeries: "Скрыты",
   seriesFallback: "Серия графика",
@@ -6,6 +7,25 @@ export const charts = {
   exportValues: "Показанные значения; пропуски сохранены",
   yes: "Да",
   no: "Нет",
+||||||| d70083f
+=======
+  waterfallSteps: {
+    revenue: "Выручка",
+    costs: "Себестоимость",
+    marketplaces: "Площадки",
+    company: "Компания",
+    result: "До налогов",
+  },
+  moversMetric: "Δ выручки по начислениям к предыдущему периоду",
+  availablePeriod: "Показать доступный период",
+  conversion: "Конверсия шага, %",
+  forecast: "Прогноз месяца",
+  plan: "План",
+  annotations: "События периода",
+  actions: "Действия с графиком",
+  partialDays: "дн.",
+  year: "Прошлый год",
+>>>>>>> platform/F6b
   view: "Вид графика",
   settings: "Настройки графика",
   close: "Закрыть настройки",

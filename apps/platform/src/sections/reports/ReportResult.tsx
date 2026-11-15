@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from "react";
-import { Card, Kpi, EmptyState, Skeleton, Badge } from "../../ui/primitives";
+import { Kpi, EmptyState, Skeleton, Badge, Button } from "../../ui/primitives";
 import { Data } from "../tables/shared";
 import {
   chartData,
@@ -56,6 +56,9 @@ export default function ReportResult({
   initialSettings?: import("../../ui/chart-model").ChartSettings;
 }) {
   const [metric, setMetric] = useState("");
+  const [drill, setDrill] = useState<
+    import("../../ui/chart-point").ChartPoint | null
+  >(null);
   const metrics = Object.keys(data.totals.metrics),
     dims = Object.keys(data.rows[0]?.dimensions ?? {}),
     key = metrics.includes(metric) ? metric : metrics[0];
@@ -77,9 +80,15 @@ export default function ReportResult({
       ["day", "week", "month"].includes(k) ||
       catalog.dimensions.find((d) => d.key === k)?.name.includes("Дата"),
   );
-  const scale = meta?.unit === "₽" ? 1000 : 1;
-  const scaled = (value: number | null) =>
-    value === null ? null : value / scale;
+  const visibleRows = drill
+    ? data.rows.filter(
+        (row) =>
+          (!drill.provider || row.dimensions.provider === drill.provider) &&
+          (drill.pointId === "total" ||
+            drill.pointId === JSON.stringify(row.dimensions) ||
+            Object.values(row.dimensions).includes(drill.pointId)),
+      )
+    : data.rows;
   const waterfallLabels = data.rows.map(
     (row) =>
       Object.entries(row.dimensions)
@@ -87,6 +96,8 @@ export default function ReportResult({
         .join(" · ") || r.total,
   );
   const waterfallAllowed =
+    dims.length === 1 &&
+    !lineAllowed &&
     meta?.formula.startsWith("SUM(") &&
     meta.unit !== "%" &&
     !data.truncated &&
@@ -130,13 +141,39 @@ export default function ReportResult({
             <Suspense fallback={<Skeleton rows={5} />}>
               <Chart
                 id={chartId}
-                grain={dims.includes("month") ? "month" : dims.includes("week") ? "week" : "day"}
+                grain={
+                  dims.includes("month")
+                    ? "month"
+                    : dims.includes("week")
+                      ? "week"
+                      : "day"
+                }
                 reportQuery={reportQuery}
                 initialSettings={initialSettings}
                 metricId={key}
                 metricOptions={metrics.map((id) => ({ id, label: name(id) }))}
                 onMetricChange={setMetric}
-                previousValues={chart.previousValues?.map(scaled)}
+                reportContext
+                period={[data.period.since, data.period.until]}
+                previousPeriod={
+                  data.previous_period
+                    ? [data.previous_period.since, data.previous_period.until]
+                    : undefined
+                }
+                comparison={reportQuery?.compare ?? "none"}
+                pointIds={
+                  kind === "waterfall"
+                    ? [
+                        ...data.rows.map((row) =>
+                          JSON.stringify(row.dimensions),
+                        ),
+                        "total",
+                      ]
+                    : chart.pointIds
+                }
+                onPointClick={setDrill}
+                dates={kind === "waterfall" ? undefined : chart.dates}
+                previousValues={chart.previousValues}
                 partial={data.truncated || incomplete}
                 basis={data.notes.join(" · ") || r.total}
                 label={name(key)}
@@ -154,31 +191,35 @@ export default function ReportResult({
                 values={
                   kind === "waterfall"
                     ? [
-                        ...data.rows.map((row) =>
-                          scaled(numeric(row.metrics[key])),
-                        ),
-                        scaled(numeric(data.totals.metrics[key])),
+                        ...data.rows.map((row) => numeric(row.metrics[key])),
+                        numeric(data.totals.metrics[key]),
                       ]
-                    : chart.values.map(scaled)
+                    : chart.values
                 }
                 series={
                   kind === "waterfall"
                     ? undefined
                     : chart.series?.map((s) => ({
                         ...s,
-                        values: s.values.map(scaled),
-                        previousValues: s.previousValues?.map(scaled),
+                        values: s.values,
+                        previousValues: s.previousValues,
                       }))
                 }
                 categoryIds={
                   kind === "waterfall" ? undefined : chart.categoryIds
                 }
-                unit={scale === 1000 ? r.thousand : (meta?.unit ?? "")}
+                unit={meta?.unit ?? ""}
                 valueLabels="maximum"
               />
             </Suspense>
           )}
         </>
+      )}
+      {drill && (
+        <div className="row">
+          <Badge>{drill.label}</Badge>
+          <Button onClick={() => setDrill(null)}>{r.allRows}</Button>
+        </div>
       )}
       {kind === "pivot" && dims.length >= 2 ? (
         <Pivot data={data} catalog={catalog} />
@@ -190,13 +231,17 @@ export default function ReportResult({
             ...metrics.flatMap((key) => [
               `${name(key)} · ${catalog.metrics.find((m) => m.key === key)?.unit ?? ""}`,
               ...(compared
-                ? [`${name(key)} · ${r.previous}`, `${name(key)} · ${r.delta}`]
+                ? [
+                    `${name(key)} · ${r.previous}`,
+                    `${name(key)} · ${r.delta}`,
+                    `${name(key)} · ${r.deltaPercent}`,
+                  ]
                 : []),
             ]),
             p24.actions,
           ]}
         >
-          {data.rows.map((row, i) => (
+          {visibleRows.map((row, i) => (
             <ContextTableRow
               key={i}
               label={
@@ -220,6 +265,8 @@ export default function ReportResult({
                   current={row.metrics[key]}
                   previous={row.previous?.[key]}
                   delta={row.delta?.[key]}
+                  deltaPercent={row.delta_percent?.[key]}
+                  unit={catalog.metrics.find((m) => m.key === key)?.unit}
                   compared={compared}
                 />
               ))}
@@ -237,21 +284,13 @@ export default function ReportResult({
                 current={data.totals.metrics[key]}
                 previous={data.totals.previous?.[key]}
                 delta={data.totals.delta?.[key]}
+                deltaPercent={data.totals.delta_percent?.[key]}
+                unit={catalog.metrics.find((m) => m.key === key)?.unit}
                 compared={compared}
               />
             ))}
           </tr>
         </Data>
-      )}
-      {kind === "pivot" && dims.length >= 2 && compared && (
-        <Card title={r.previous}>
-          {metrics.map((key) => (
-            <p key={key}>
-              {name(key)}: <Value metric={data.totals.previous?.[key]} /> ·{" "}
-              {r.delta}: {number(data.totals.delta?.[key])}
-            </p>
-          ))}
-        </Card>
       )}
     </div>
   );
@@ -261,8 +300,12 @@ function MetricCells({
   previous,
   delta,
   compared,
+  deltaPercent,
+  unit = "",
 }: {
-  current: Metric;
+  deltaPercent?: string | null;
+  unit?: string;
+  current?: Metric;
   previous?: Metric;
   delta?: string | null;
   compared: boolean;
@@ -270,14 +313,19 @@ function MetricCells({
   return (
     <>
       <td>
-        <Value metric={current} />
+        <Value metric={current} unit={unit} />
       </td>
       {compared && (
         <>
           <td>
-            <Value metric={previous} />
+            <Value metric={previous} unit={unit} />
           </td>
-          <td>{number(delta)}</td>
+          <td>
+            {number(delta)} {delta == null ? "" : unit}
+          </td>
+          <td>
+            {number(deltaPercent)} {deltaPercent == null ? "" : "%"}
+          </td>
         </>
       )}
     </>
@@ -300,41 +348,59 @@ function Pivot({ data, catalog }: { data: Result; catalog: Catalog }) {
       row,
     ]),
   );
+  const compared = !!data.previous_period;
+  const headings = (prefix: string) =>
+    metrics.flatMap((m) => {
+      const meta = catalog.metrics.find((v) => v.key === m);
+      return [
+        `${prefix} · ${meta?.name ?? m} · ${meta?.unit ?? ""}`,
+        ...(compared ? [r.previous, r.delta, r.deltaPercent] : []),
+      ];
+    });
+  const values = (row?: Result["rows"][number], prefix = "") =>
+    metrics.map((m) => (
+      <MetricCells
+        key={prefix + m}
+        current={row?.metrics[m]}
+        previous={row?.previous?.[m]}
+        delta={row?.delta?.[m]}
+        deltaPercent={row?.delta_percent?.[m]}
+        unit={catalog.metrics.find((v) => v.key === m)?.unit}
+        compared={compared}
+      />
+    ));
   return (
     <Data
       caption={r.pivot}
       headings={[
         catalog.dimensions.find((d) => d.key === first)?.name ?? first,
-        ...columns.flatMap((col) =>
-          metrics.map(
-            (m) =>
-              `${col} · ${catalog.metrics.find((v) => v.key === m)?.name ?? m}`,
-          ),
-        ),
+        ...columns.flatMap(headings),
+        ...headings(r.total),
       ]}
     >
       {groups.map((group) => (
         <tr key={group}>
           <th scope="row">{group}</th>
           {columns.flatMap((col) =>
-            metrics.map((m) => (
-              <td key={`${col}:${m}`}>
-                <Value metric={cells.get(`${group}\u0000${col}`)?.metrics[m]} />
-              </td>
-            )),
+            values(cells.get(`${group}\u0000${col}`), col),
+          )}
+          {values(
+            data.marginals?.rows?.find(
+              (row) => label(first, row.dimensions[first]) === group,
+            ),
+            "total",
           )}
         </tr>
       ))}
       <tr>
         <th scope="row">{r.total}</th>
-        <td colSpan={columns.length * metrics.length}>
-          {metrics.map((m) => (
-            <span key={m}>
-              {catalog.metrics.find((v) => v.key === m)?.name}:{" "}
-              <Value metric={data.totals.metrics[m]} />{" "}
-            </span>
-          ))}
-        </td>
+        {columns.flatMap((col) =>
+          values(
+            data.marginals?.columns?.find((row) => key(row) === col),
+            col,
+          ),
+        )}
+        {values(data.totals, "total")}
       </tr>
     </Data>
   );

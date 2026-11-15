@@ -664,6 +664,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/tables/{identity}/ai-estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ai Estimate */
+        post: operations["ai_estimate_v3_tables__identity__ai_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/tables/{identity}/ai-run": {
         parameters: {
             query?: never;
@@ -868,6 +885,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/reports/chart-guidance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chart Guidance */
+        post: operations["chart_guidance_v3_reports_chart_guidance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/reports/filter-values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Filter Values */
+        get: operations["filter_values_v3_reports_filter_values_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/reports/schedule-options": {
         parameters: {
             query?: never;
@@ -922,6 +973,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/reports/{identity}/summaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summaries */
+        get: operations["summaries_v3_reports__identity__summaries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/reports/{identity}/summary-estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary Estimate */
+        get: operations["summary_estimate_v3_reports__identity__summary_estimate_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/reports/{identity}/summary": {
         parameters: {
             query?: never;
@@ -950,6 +1035,57 @@ export interface paths {
         get: operations["summary_status_v3_reports__identity__summary__job_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/reports/{identity}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Deliveries */
+        get: operations["deliveries_v3_reports__identity__deliveries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/reports/{identity}/delivery-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Delivery Preview */
+        get: operations["delivery_preview_v3_reports__identity__delivery_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/reports/{identity}/test-delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Delivery */
+        post: operations["test_delivery_v3_reports__identity__test_delivery_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9884,6 +10020,21 @@ export interface components {
              */
             all_empty: boolean;
         };
+        /** AIEstimate */
+        AIEstimate: {
+            /** Rows */
+            rows: number;
+            /** Batches */
+            batches: number;
+            /** Estimated Cost */
+            estimated_cost: string;
+            /** Budget Remaining */
+            budget_remaining: string;
+            /** Ready */
+            ready: boolean;
+            /** Reason */
+            reason?: string | null;
+        };
         /** RunsOut */
         RunsOut: {
             /** Items */
@@ -9893,6 +10044,8 @@ export interface components {
         };
         /** RunOut */
         RunOut: {
+            /** Row Name */
+            row_name?: string | null;
             /** Id */
             id: string;
             /** Row Id */
@@ -10125,6 +10278,10 @@ export interface components {
         };
         /** QueryResult */
         QueryResult: {
+            /** Marginals */
+            marginals?: {
+                [key: string]: components["schemas"]["Row"][];
+            };
             /** Source */
             source: string;
             period: components["schemas"]["ReportPeriod"];
@@ -10157,6 +10314,10 @@ export interface components {
             delta?: {
                 [key: string]: string | null;
             } | null;
+            /** Delta Percent */
+            delta_percent?: {
+                [key: string]: string | null;
+            } | null;
         };
         /** MetricValue */
         MetricValue: {
@@ -10168,6 +10329,69 @@ export interface components {
             complete: boolean;
             /** Reason */
             reason: string | null;
+        };
+        /** ChartGuidanceRequest */
+        ChartGuidanceRequest: {
+            period: components["schemas"]["ReportPeriod"];
+            /**
+             * Metric
+             * @default revenue
+             * @enum {string}
+             */
+            metric: "revenue" | "before_tax";
+            /**
+             * Provider
+             * @default all
+             * @enum {string}
+             */
+            provider: "all" | "wb" | "ozon" | "ym";
+        };
+        /** ChartGuidance */
+        ChartGuidance: {
+            /** Metric */
+            metric: string;
+            /** Plans */
+            plans: components["schemas"]["ChartPlan"][];
+            /** Annotations */
+            annotations: components["schemas"]["ChartAnnotation"][];
+        };
+        /** ChartPlan */
+        ChartPlan: {
+            /** Month */
+            month: string;
+            /** Plan */
+            plan: string | null;
+            /** Forecast */
+            forecast: string | null;
+            /** Reason */
+            reason: string | null;
+        };
+        /** ChartAnnotation */
+        ChartAnnotation: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Label */
+            label: string;
+        };
+        /** FilterChoices */
+        FilterChoices: {
+            /** Items */
+            items: components["schemas"]["FilterChoice"][];
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
+        };
+        /** FilterChoice */
+        FilterChoice: {
+            /** Value */
+            value: unknown;
+            /** Label */
+            label: string;
         };
         /** ScheduleOptions */
         ScheduleOptions: {
@@ -10270,13 +10494,19 @@ export interface components {
             /** Version */
             version: number;
         };
-        /** SummaryRequest */
-        SummaryRequest: {
-            /**
-             * Request Key
-             * Format: uuid
-             */
-            request_key: string;
+        /** SummaryHistory */
+        SummaryHistory: {
+            /** Items */
+            items: components["schemas"]["SummaryHistoryItem"][];
+        };
+        /** SummaryHistoryItem */
+        SummaryHistoryItem: {
+            job: components["schemas"]["SummaryResult"];
+            /** Report Version */
+            report_version: number;
+            period: components["schemas"]["ReportPeriod"] | null;
+            /** Cost */
+            cost?: string | null;
         };
         /** SummaryResult */
         SummaryResult: {
@@ -10305,6 +10535,55 @@ export interface components {
             created_at: string;
             /** Finished At */
             finished_at: string | null;
+        };
+        /** SummaryRequest */
+        SummaryRequest: {
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key: string;
+        };
+        /** Deliveries */
+        Deliveries: {
+            /** Items */
+            items: components["schemas"]["DeliveryItem"][];
+        };
+        /** DeliveryItem */
+        DeliveryItem: {
+            /** Id */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Status */
+            status: string;
+            /** Error */
+            error: string | null;
+            /** Target */
+            target: string;
+        };
+        /** DeliveryPreview */
+        DeliveryPreview: {
+            /** Text */
+            text: string;
+            period: components["schemas"]["ReportPeriod"];
+            /** Targets */
+            targets: components["schemas"]["ScheduleDestination"][];
+            /** Version */
+            version: number;
+        };
+        /** TestDeliveryRequest */
+        TestDeliveryRequest: {
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key: string;
+            /** Version */
+            version: number;
         };
         /** ScheduleResult */
         ScheduleResult: {
@@ -10483,6 +10762,10 @@ export interface components {
         };
         /** SeriesPoint */
         SeriesPoint: {
+            /** Previous Metrics */
+            previous_metrics?: {
+                [key: string]: components["schemas"]["Measure"];
+            } | null;
             /**
              * Day
              * Format: date
@@ -11349,6 +11632,7 @@ export interface components {
              * @default 1000
              */
             small_base_threshold: string;
+            previous_period?: components["schemas"]["Period-Output"] | null;
             /** Weekly */
             weekly?: components["schemas"]["Breakdown"][];
             /** Monthly */
@@ -11360,6 +11644,10 @@ export interface components {
         };
         /** Breakdown */
         Breakdown: {
+            /** Previous Metrics */
+            previous_metrics?: {
+                [key: string]: components["schemas"]["Measure"];
+            } | null;
             /** Dimensions */
             dimensions: {
                 [key: string]: string | null;
@@ -20930,6 +21218,41 @@ export interface operations {
             };
         };
     };
+    ai_estimate_v3_tables__identity__ai_estimate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AIRun"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIEstimate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ai_run_v3_tables__identity__ai_run_post: {
         parameters: {
             query?: never;
@@ -21330,6 +21653,73 @@ export interface operations {
             };
         };
     };
+    chart_guidance_v3_reports_chart_guidance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChartGuidanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChartGuidance"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    filter_values_v3_reports_filter_values_get: {
+        parameters: {
+            query: {
+                dimension: string;
+                since: string;
+                until: string;
+                source?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilterChoices"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     schedule_options_v3_reports_schedule_options_get: {
         parameters: {
             query?: never;
@@ -21504,6 +21894,68 @@ export interface operations {
             };
         };
     };
+    summaries_v3_reports__identity__summaries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryHistory"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summary_estimate_v3_reports__identity__summary_estimate_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIEstimate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     summary_v3_reports__identity__summary_post: {
         parameters: {
             query?: never;
@@ -21558,6 +22010,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SummaryResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deliveries_v3_reports__identity__deliveries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Deliveries"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delivery_preview_v3_reports__identity__delivery_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_delivery_v3_reports__identity__test_delivery_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestDeliveryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Deliveries"];
                 };
             };
             /** @description Validation Error */

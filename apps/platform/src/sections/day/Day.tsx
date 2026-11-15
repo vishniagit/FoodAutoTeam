@@ -414,10 +414,15 @@ export default function Day({
                               >
                                 <Amount measure={row.delta} currency />
                               </span>
-                              <small>{t.eightWeeks}</small>
+                              <small>{chartCopy.moversMetric}</small>
                             </div>
                             <Sparkline
                               id={`home.mover.${row.id}`}
+                              seriesId={
+                                (number(row.delta.value) ?? 0) < 0
+                                  ? "negative"
+                                  : "positive"
+                              }
                               label={row.name}
                               grain="week"
                               compact
@@ -634,8 +639,8 @@ const MiniPnl = memo(function MiniPnl({ data }: { data: DayData["pnl"] }) {
             reason={data.reason ?? undefined}
             label={t.pnl}
             type="waterfall"
-            labels={[...t.pnlGroups]}
-            axisLabels={[...t.pnlGroups]}
+            labels={Object.values(chartCopy.waterfallSteps)}
+            axisLabels={Object.values(chartCopy.waterfallSteps)}
             unit={t.million}
             values={rows.map((row) => {
               const v = number(row.known_value);

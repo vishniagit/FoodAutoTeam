@@ -261,6 +261,13 @@ function Overview({
               {daily && (
                 <Chart
                   id="sales.daily"
+                  comparison={filters.compare}
+                  period={[data.period.since, data.period.until]}
+                  previousPeriod={
+                    data.previous_period
+                      ? [data.previous_period.since, data.previous_period.until]
+                      : undefined
+                  }
                   onPointClick={(point) =>
                     drill(
                       chartDestination(

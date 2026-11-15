@@ -507,3 +507,25 @@ def test_sse_events_are_scoped_and_schema_is_clean(client):
     schema = app.openapi()
     assert '/v3/tables/{identity}/cells' in schema['paths']
     assert schema['paths']['/v3/tables/{identity}/rows']['get']['responses']['200']['content']['application/json']['schema']['$ref'].endswith('/RowsOut')
+
+
+def test_f6b_ai_estimate_counts_rows_batches_budget_and_names(client):
+    t=table(client);identity=t['id']
+    column(client,identity,'name')
+    column(client,identity,'answer','ai',{'prompt':'Опиши {name}','result_type':'text'})
+    rows=add(client,identity,[{'name':f'Название {i}'} for i in range(21)])
+    response=client.post(f'{ROOT}/{identity}/ai-estimate',json={'column':'answer','all_empty':True})
+    assert response.status_code==200,response.text
+    data=response.json()
+    assert data['rows']==21 and data['batches']==2 and data['estimated_cost']=='0.02'
+    assert data['budget_remaining']=='1000.0000'
+    assert client.get(f'{ROOT}/{identity}/ai-runs').json()['items']==[]
+    assert client.post(f'{ROOT}/{identity}/ai-estimate',json={'column':'missing','all_empty':True}).status_code==422
+    assert client.post(f'{ROOT}/missing/ai-estimate',json={'column':'answer','all_empty':True}).status_code==404
+    with Session(app.state.engine) as db:
+        assert db.scalar(select(func.count()).select_from(AIJob))==0
+        db.add(AICellRun(tenant_id=t['tenant_id'] if 'tenant_id' in t else 'demo',table_id=identity,row_id=rows[0]['id'],column_id=client.get(f'{ROOT}/{identity}').json()['columns'][1]['id'],batch_id='fixture',requested_by='fixture',status='done',output={'value':'Текст'},prompt_hash='fixture',snapshot={}))
+        db.commit()
+    result=client.get(f'{ROOT}/{identity}/ai-runs')
+    assert result.status_code==200,result.text
+    assert result.json()['items'][0]['row_name']=='Название 0'

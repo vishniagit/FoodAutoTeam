@@ -111,7 +111,7 @@ def myday(db, user, role=None):
     return {'role': role, 'generated_at': now(), 'sales': sales,
             'revenue_60d': [{'day': r['dimensions']['day'], 'provider': r['dimensions']['provider'], 'metrics': r['metrics']} for r in rows],
             'revenue_60d_total': total_points,
-            'movers': platform_sales.trends(db, user, window, revenue_metric='revenue_operational'), 'pnl': mini,
+            'movers': platform_sales.trends(db, user, window), 'pnl': mini,
             'tasks': platform_tasks.listing(db, user, scope='mine', limit=20), 'decisions': decisions,
             'attention': counts['kinds'], 'content_queue': queue, 'photos': photos,
             'unanswered_reviews': unanswered, 'reviews_reason': reviews_reason, 'role_data_reason': role_reason,

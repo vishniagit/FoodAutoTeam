@@ -25,6 +25,7 @@ class Period(BaseModel):
 
 
 class SeriesPoint(BaseModel):
+    previous_metrics: dict[str, Measure] | None = None
     day: date
     provider: str
     metrics: dict[str, Measure]

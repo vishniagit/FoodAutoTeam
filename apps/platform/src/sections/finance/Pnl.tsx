@@ -2,6 +2,7 @@ import { FieldHelp } from "../../help/Help";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { DrillLink, useDrillDown } from "../../experience/Navigation";
 import { p23 as motionCopy } from "../../i18n/p23";
+import { useChartGuidance } from "../../ui/use-chart-guidance";
 import RevenueBasis from "../../ui/RevenueBasis";
 import { PrintArea, PrintButton } from "../reports/ExportPrint";
 import { Fragment, lazy, Suspense, useState } from "react";
@@ -21,6 +22,7 @@ import { Inspector } from "../../ui/overlays";
 import { date, money as formatMoney } from "../../lib/format";
 import { f2 } from "./f2Copy";
 import { f } from "./copy";
+import { charts as chartCopy } from "../../i18n/charts";
 import {
   canEditMonth,
   exactAmount,
@@ -71,6 +73,23 @@ export default function Pnl({
   const [inspect, setInspect] = useState<Edit | null>(null);
   const data = query.data;
   const latest = data?.months.find((month) => month.month === months.at(-1));
+  const guidance = useChartGuidance(
+    latest
+      ? [
+          latest.month + "-01",
+          new Date(
+            Date.UTC(
+              Number(latest.month.slice(0, 4)),
+              Number(latest.month.slice(5)),
+              0,
+            ),
+          )
+            .toISOString()
+            .slice(0, 10),
+        ]
+      : undefined,
+    "before_tax",
+  );
   const net = latest?.totals.find((t) => t.key === "net_revenue");
   const cogs = latest?.rows.find((r) => r.code === "cogs");
   const waterfall = latest?.waterfall_groups ?? [];
@@ -285,6 +304,28 @@ export default function Pnl({
                   <Suspense fallback={<Skeleton rows={4} />}>
                     <Chart
                       id="finance.pnl"
+                      partial={waterfall.some((w) => !w.complete)}
+                      guidance={
+                        guidance.data
+                          ? {
+                              ...guidance.data,
+                              plans: guidance.data.plans.map((p) => ({
+                                ...p,
+                                forecast:
+                                  p.month ===
+                                  new Intl.DateTimeFormat("sv-SE", {
+                                    timeZone: "Europe/Moscow",
+                                    year: "numeric",
+                                    month: "2-digit",
+                                  }).format(new Date())
+                                    ? (latest.totals.find(
+                                        (t) => t.key === "before_tax",
+                                      )?.forecast ?? p.forecast)
+                                    : p.forecast,
+                              })),
+                            }
+                          : undefined
+                      }
                       pointIds={waterfall.map((w) => w.code)}
                       onPointClick={(point) => {
                         if (point.pointId)
@@ -299,7 +340,12 @@ export default function Pnl({
                           ? null
                           : number(w.amount)! / 1_000_000,
                       )}
-                      labels={waterfall.map((w) => w.label)}
+                      labels={waterfall.map(
+                        (w) =>
+                          chartCopy.waterfallSteps[
+                            w.code as keyof typeof chartCopy.waterfallSteps
+                          ] ?? w.label,
+                      )}
                       unit={f.million}
                     />
                   </Suspense>

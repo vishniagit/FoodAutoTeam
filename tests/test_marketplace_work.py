@@ -816,9 +816,9 @@ def test_ads_spend_drr_and_rule_s5(client,monkeypatch):
     data=client.get('/v2/sales/ads').json()
     by={i['nm_ids'][0]:i for i in data['items']}
     # Placements are summed; days outside the window are dropped.
-    assert by['7']['spend']=='1000' and by['7']['orders']==3 and by['7']['clicks']==100 and by['7']['revenue']=='5000' and by['7']['drr']=='20.0' and by['7']['cpo']=='333'
-    assert by['8']['orders']==0 and by['8']['drr'] is None and data['summary']=={**data['summary'],'spend':'2500','orders':3,'campaigns':1}
-    assert data['campaigns'][0]['id']=='11' and data['campaigns'][0]['products']==2 and data['days'][0]['spend']=='2500'
+    assert by['7']['spend']=='1000.00' and by['7']['orders']==3 and by['7']['clicks']==100 and by['7']['revenue']=='5000.00' and by['7']['drr']=='20.0' and by['7']['cpo']=='333.33'
+    assert by['8']['orders']==0 and by['8']['drr'] is None and data['summary']=={**data['summary'],'spend':'2500.00','orders':3,'campaigns':1}
+    assert data['campaigns'][0]['id']=='11' and data['campaigns'][0]['products']==2 and data['days'][0]['spend']=='2500.00'
     from apps.api.workspace_v2_models import WorkspaceSignalRule as Rule
     from apps.api.services.workspace_signals import run
     with Session(app.state.engine) as db:

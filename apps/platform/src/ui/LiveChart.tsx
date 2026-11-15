@@ -29,7 +29,7 @@ export default function LiveChart(props: ComponentProps<typeof Chart>) {
   );
   return (
     <Context.Provider value={context}>
-      <Chart {...props} />
+      <Chart {...props} guidance={props.guidance} />
     </Context.Provider>
   );
 }

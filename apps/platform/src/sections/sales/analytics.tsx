@@ -4,7 +4,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
-import { Card, Kpi, Badge, EmptyState } from "../../ui/primitives";
+import { Card, Kpi, Badge, EmptyState, Button } from "../../ui/primitives";
 import { DataTable } from "../../ui/data";
 import { date } from "../../lib/format";
 import { sales as t } from "./copy";
@@ -12,6 +12,8 @@ import { numeric, providerName, breakdownSeries, type Filters } from "./model";
 import { Value, Missing } from "./shared";
 import Chart from "./Chart";
 import { useTrends } from "./queries";
+import { charts as chartCopy } from "../../i18n/charts";
+import { defaults as chartDefaults } from "../../ui/chart-model";
 import { Movers, type SelectProduct } from "./Sales";
 export function Trends({
   filters,
@@ -43,7 +45,15 @@ export function Trends({
             return (
               <Card key={key} title={t[key]}>
                 <Chart
+                  ranked={key === "categories"}
                   id={`sales.trends.${key}`}
+                  comparison={filters.compare}
+                  period={[data.period.since, data.period.until]}
+                  previousPeriod={
+                    data.previous_period
+                      ? [data.previous_period.since, data.previous_period.until]
+                      : undefined
+                  }
                   pointIds={dim === "category" ? chart.labels : undefined}
                   onPointClick={(point) =>
                     drill(
@@ -120,6 +130,8 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
           <Card title={t.revenueClass}>
             <Chart
               id="sales.abc"
+              period={[data.period.since, data.period.until]}
+              initialSettings={{ ...chartDefaults, view: "table" }}
               label={t.revenueClass}
               type="bar"
               labels={data.items.map((r) => r.name)}
@@ -243,6 +255,8 @@ export function Geo({ filters }: { filters: Filters }) {
             <Card title={t[key]} key={key}>
               <Chart
                 id={`sales.geo.${key}`}
+                period={[data.period.since, data.period.until]}
+                initialSettings={{ ...chartDefaults, view: "table" }}
                 label={t[key]}
                 type="bar"
                 labels={(data[key] ?? []).map((r) => r.name)}
@@ -297,6 +311,7 @@ export function Geo({ filters }: { filters: Filters }) {
   );
 }
 export function Funnel({ filters }: { filters: Filters }) {
+  const drill = useDrillDown();
   const providers =
     filters.provider === "all"
       ? (["wb", "ozon", "ym"] as const)
@@ -340,52 +355,96 @@ export function Funnel({ filters }: { filters: Filters }) {
             />
             {data && (
               <>
+                {data.period &&
+                  stages.every((r) => numeric(r.current) === null) && (
+                    <Button
+                      onClick={() =>
+                        drill(
+                          `/sales?tab=funnel&period=${data.period!.since}:${data.period!.until}&provider=${providers[i]}`,
+                        )
+                      }
+                    >
+                      {chartCopy.availablePeriod}
+                    </Button>
+                  )}
                 {data.period && (
                   <p className="p5-note">
                     {t.actualFunnel}: {date(data.period.since)} —{" "}
                     {date(data.period.until)}
                   </p>
                 )}
-                {data.reason && <p className="p5-note">{data.reason}</p>}
+                {data.reason &&
+                  stages.some((r) => numeric(r.current) !== null) && (
+                    <p className="p5-note">{data.reason}</p>
+                  )}
                 {data.period_reason && (
                   <p className="p5-note">{data.period_reason}</p>
                 )}
-                <Chart
-                  id={`sales.funnel.${providers[i]}`}
-                  aggregation="none"
-                  label={`${t.funnel} · ${providerName(providers[i])}`}
-                  type="bar"
-                  labels={stages.map((r) => r.name)}
-                  series={[
-                    {
-                      id: providers[i],
-                      label: providerName(providers[i]),
-                      values: stages.map((r) => numeric(r.current)),
-                      previousValues: stages.map((r) => numeric(r.previous)),
-                    },
-                  ]}
-                  values={stages.map((r) => numeric(r.current))}
-                  unit={t.units}
-                />
-                <DataTable
-                  caption={t.funnel}
-                  data={stages}
-                  columns={[
-                    { accessorKey: "name", header: t.stage },
-                    {
-                      id: "current",
-                      header: t.current,
-                      cell: ({ row }) => <Value value={row.original.current} />,
-                    },
-                    {
-                      id: "previous",
-                      header: t.previous,
-                      cell: ({ row }) => (
-                        <Value value={row.original.previous} />
-                      ),
-                    },
-                  ]}
-                />
+                {stages.some((r) => numeric(r.current) !== null) ? (
+                  <>
+                    <Chart
+                      id={`sales.funnel.${providers[i]}`}
+                      aggregation="none"
+                      label={`${t.funnel} · ${providerName(providers[i])}`}
+                      type="bar"
+                      labels={stages.map((r) => r.name)}
+                      series={[
+                        {
+                          id: providers[i],
+                          label: providerName(providers[i]),
+                          values: stages.map((r) => numeric(r.current)),
+                          previousValues: stages.map((r) =>
+                            numeric(r.previous),
+                          ),
+                        },
+                      ]}
+                      values={stages.map((r) => numeric(r.current))}
+                      unit={t.units}
+                    />
+                    <DataTable
+                      caption={t.funnel}
+                      data={stages}
+                      columns={[
+                        { accessorKey: "name", header: t.stage },
+                        {
+                          id: "conversion",
+                          header: chartCopy.conversion,
+                          cell: ({ row }) => {
+                            const previous = stages[row.index - 1]?.current,
+                              current = numeric(row.original.current),
+                              base = numeric(previous);
+                            return current === null ||
+                              base === null ||
+                              base <= 0
+                              ? "—"
+                              : new Intl.NumberFormat("ru-RU", {
+                                  maximumFractionDigits: 1,
+                                }).format((current / base) * 100) + " %";
+                          },
+                        },
+                        {
+                          id: "current",
+                          header: t.current,
+                          cell: ({ row }) => (
+                            <Value value={row.original.current} />
+                          ),
+                        },
+                        {
+                          id: "previous",
+                          header: t.previous,
+                          cell: ({ row }) => (
+                            <Value value={row.original.previous} />
+                          ),
+                        },
+                      ]}
+                    />
+                  </>
+                ) : (
+                  <EmptyState
+                    title={t.noData}
+                    reason={data.reason ?? t.funnel}
+                  />
+                )}
               </>
             )}
           </Card>
@@ -447,6 +506,8 @@ export function Ads({
             >
               <Chart
                 id={`sales.ads.${key}`}
+                period={[data.period.since, data.period.until]}
+                ranked
                 label={key === "campaigns" ? t.campaigns : t.products}
                 type="bar"
                 labels={(data[key] ?? []).map((r) => r.name)}

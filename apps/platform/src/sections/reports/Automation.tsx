@@ -15,8 +15,10 @@ import {
 import { Dialog } from "../../ui/overlays";
 import { response, State, useAction } from "../tables/shared";
 import { r } from "./copy";
+import AIConfirmation from "./AIConfirmation";
+import Deliveries from "./Deliveries";
+import { periodLabel } from "../../ui/PeriodPicker";
 import { reportKey, canEdit, type Document } from "./model";
-type Summary = components["schemas"]["SummaryResult"];
 type Schedule = components["schemas"]["apps__api__report_schemas__Schedule"];
 export default function Automation({
   document,
@@ -27,26 +29,27 @@ export default function Automation({
   me: Me;
   dirty: boolean;
 }) {
-  const [initial, setInitial] = useState<Summary | null>(null),
-    [schedule, setSchedule] = useState(false);
+  const [schedule, setSchedule] = useState(false);
+  const [estimate, setEstimate] = useState<
+    components["schemas"]["AIEstimate"] | null
+  >(null);
   const action = useAction(reportKey);
-  const job = useQuery({
-    queryKey: [...reportKey, document.id, "summary", initial?.id],
+  const history = useQuery({
+    queryKey: [...reportKey, document.id, "summaries"],
     queryFn: () =>
       response(
-        api.GET("/v3/reports/{identity}/summary/{job_id}", {
-          params: { path: { identity: document.id, job_id: initial!.id } },
+        api.GET("/v3/reports/{identity}/summaries", {
+          params: { path: { identity: document.id } },
         }),
       ),
-    enabled: !!initial,
-    initialData: initial ?? undefined,
-    refetchInterval: (query) =>
-      query.state.data &&
-      ["queued", "running"].includes(query.state.data.status)
+    refetchInterval: (q) =>
+      q.state.data?.items.some((item) =>
+        ["queued", "running"].includes(item.job.status),
+      )
         ? 1500
         : false,
   });
-  const summary = job.data;
+  const summary = history.data?.items[0]?.job;
   return (
     <Card title={r.summary}>
       <div className="stack">
@@ -62,12 +65,11 @@ export default function Automation({
               void action.run(
                 () =>
                   response(
-                    api.POST("/v3/reports/{identity}/summary", {
+                    api.GET("/v3/reports/{identity}/summary-estimate", {
                       params: { path: { identity: document.id } },
-                      body: { request_key: crypto.randomUUID() },
                     }),
                   ),
-                setInitial,
+                setEstimate,
               )
             }
           >
@@ -78,7 +80,29 @@ export default function Automation({
               <Button onClick={() => setSchedule(true)}>{r.schedule}</Button>
             )}
         </div>
-        {initial && <State query={job} />}
+        <State query={history} />
+        {action.error && <p role="alert">{action.error}</p>}
+        {estimate && (
+          <AIConfirmation
+            estimate={estimate}
+            title={r.confirmSummary}
+            close={() => setEstimate(null)}
+            busy={action.busy}
+            error={action.error}
+            confirm={() =>
+              void action.run(
+                () =>
+                  response(
+                    api.POST("/v3/reports/{identity}/summary", {
+                      params: { path: { identity: document.id } },
+                      body: { request_key: crypto.randomUUID() },
+                    }),
+                  ),
+                () => setEstimate(null),
+              )
+            }
+          />
+        )}
         {summary && (
           <>
             <JobProgress
@@ -95,29 +119,23 @@ export default function Automation({
               }
             />
             {summary.error && <p role="alert">{summary.error}</p>}
-            {summary.result && (
-              <div className="p89-summary">
-                {Object.entries(summary.result).map(([key, value]) => (
-                  <div key={key}>
-                    {typeof value === "string" ? (
-                      <p>{value}</p>
-                    ) : Array.isArray(value) ? (
-                      <ul>
-                        {value
-                          .filter(
-                            (item): item is string => typeof item === "string",
-                          )
-                          .map((item, i) => (
-                            <li key={i}>{item}</li>
-                          ))}
-                      </ul>
-                    ) : null}
-                  </div>
-                ))}
-              </div>
+            {history.data?.items[0] && (
+              <SummaryView item={history.data.items[0]} />
             )}
           </>
         )}
+        {(history.data?.items.length ?? 0) > 1 && (
+          <details>
+            <summary>{r.history}</summary>
+            {history.data!.items.slice(1).map((item) => (
+              <SummaryView key={item.job.id} item={item} />
+            ))}
+          </details>
+        )}
+        {canEdit(document, me) &&
+          me.roles.some((role) => ["head", "admin"].includes(role)) && (
+            <Deliveries id={document.id} dirty={dirty} />
+          )}
         {schedule && (
           <ScheduleEditor
             document={document}
@@ -126,6 +144,51 @@ export default function Automation({
         )}
       </div>
     </Card>
+  );
+}
+function SummaryView({
+  item,
+}: {
+  item: components["schemas"]["SummaryHistoryItem"];
+}) {
+  const result = item.job.result;
+  return (
+    <article className="p89-summary">
+      <p className="small muted">
+        {r.version} {item.report_version} ·{" "}
+        {item.period
+          ? periodLabel(`${item.period.since}:${item.period.until}`)
+          : "—"}{" "}
+        ·{" "}
+        {new Date(item.job.finished_at ?? item.job.created_at).toLocaleString(
+          "ru-RU",
+          { timeZone: "Europe/Moscow" },
+        )}{" "}
+        МСК{item.cost !== null && ` · ${item.cost} ₽`}
+      </p>
+      {result && (
+        <>
+          <h3>{r.main}</h3>
+          <p>{typeof result.headline === "string" ? result.headline : "—"}</p>
+          <h3>{r.points}</h3>
+          <ul>
+            {Array.isArray(result.points) &&
+              result.points
+                .filter((v): v is string => typeof v === "string")
+                .map((v, i) => <li key={i}>{v}</li>)}
+          </ul>
+          <aside className="report-limitations">
+            <h3>{r.limitations}</h3>
+            <ul>
+              {Array.isArray(result.limitations) &&
+                result.limitations
+                  .filter((v): v is string => typeof v === "string")
+                  .map((v, i) => <li key={i}>{v}</li>)}
+            </ul>
+          </aside>
+        </>
+      )}
+    </article>
   );
 }
 function ScheduleEditor({

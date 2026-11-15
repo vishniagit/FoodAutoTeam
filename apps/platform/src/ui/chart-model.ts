@@ -7,8 +7,12 @@ export type ChartSeries = {
   label: string;
   values: (number | null)[];
   previousValues?: (number | null)[];
+  color?: string;
 };
 export type ChartDataset = {
+  period?: [string, string];
+  previousPeriod?: [string, string];
+  previousLabel?: string;
   grain?: "day" | "week" | "month";
   ranked?: boolean;
   labels: string[];
@@ -120,7 +124,9 @@ export function availableViews(
   );
   return [
     ...(waterfall ? ["waterfall" as const] : []),
-    ...(time && !waterfall ? ["line" as const, "area" as const] : []),
+    ...(time && data.labels.length > 2 && !waterfall
+      ? ["line" as const, "area" as const]
+      : []),
     "bar",
     ...(data.series.length > 1 &&
     positive &&
@@ -146,17 +152,48 @@ export function prepareChart(
     time = !!dates.length && dates.every(Boolean);
   const ordered = dates.filter((v): v is string => !!v).sort();
   const bounds = time
-    ? ([ordered[0], ordered.at(-1)!] as [string, string])
+    ? (data.period ??
+      ([
+        ordered[0],
+        datasetGrain(data) === "week"
+          ? shift(ordered.at(-1)!, 6)
+          : datasetGrain(data) === "month"
+            ? new Date(
+                Date.UTC(
+                  Number(ordered.at(-1)!.slice(0, 4)),
+                  Number(ordered.at(-1)!.slice(5, 7)),
+                  0,
+                ),
+              )
+                .toISOString()
+                .slice(0, 10)
+            : ordered.at(-1)!,
+      ] as [string, string]))
     : null;
   const range =
     bounds && settings.period !== "loaded"
       ? dateRange(settings.period, bounds[1])
-      : bounds;
+      : (data.period ?? bounds);
   const selected = data.labels
     .map((_, i) => i)
     .filter(
       (i) =>
-        (!time || !range || (dates[i]! >= range[0] && dates[i]! <= range[1])) &&
+        (!time ||
+          !range ||
+          (dates[i]! <= range[1] &&
+            (datasetGrain(data) === "week"
+              ? shift(dates[i]!, 6)
+              : datasetGrain(data) === "month"
+                ? new Date(
+                    Date.UTC(
+                      Number(dates[i]!.slice(0, 4)),
+                      Number(dates[i]!.slice(5, 7)),
+                      0,
+                    ),
+                  )
+                    .toISOString()
+                    .slice(0, 10)
+                : dates[i]!) >= range[0])) &&
         (!data.categoryIds || !settings.hidden.includes(data.categoryIds[i])),
     );
   const keys = new Map<string, number[]>();
@@ -176,7 +213,10 @@ export function prepareChart(
     let day = range[0] < bounds[0] ? bounds[0] : range[0];
     const end = range[1] > bounds[1] ? bounds[1] : range[1];
     while (day <= end) {
-      if (!present.has(day)) {
+      if (
+        !present.has(day) &&
+        ![...present].some((d) => d && bucket(d, grain) === bucket(day, grain))
+      ) {
         const key = bucket(day, settings.grain);
         keys.set(key, [...(keys.get(key) ?? []), -1]);
       }
@@ -236,6 +276,22 @@ export function prepareChart(
       until > coverageUntil ? coverageUntil : until,
     ] as [string, string];
   });
+  const coverage = periods.map((period, i) => {
+    if (!period) return null;
+    const key = entries[i][0];
+    const start = key.length === 7 ? key + "-01" : key;
+    const expected =
+      settings.grain === "month"
+        ? new Date(
+            Date.UTC(Number(start.slice(0, 4)), Number(start.slice(5, 7)), 0),
+          ).getUTCDate()
+        : settings.grain === "week"
+          ? 7
+          : 1;
+    const days =
+      Math.round((Date.parse(period[1]) - Date.parse(period[0])) / dayMs) + 1;
+    return days < expected ? { days, expected } : null;
+  });
   const method = data.aggregation ?? "sum";
   const dayCount = range
     ? Math.round((Date.parse(range[1]) - Date.parse(range[0])) / dayMs) + 1
@@ -284,7 +340,7 @@ export function prepareChart(
     (settings.breakdown === "top" ||
       settings.breakdown === "products" ||
       data.ranked) &&
-    labels.length > settings.top
+    labels.length > 0
   ) {
     const ranked = labels
       .map((_, i) => i)
@@ -296,27 +352,38 @@ export function prepareChart(
       );
     const top = ranked.slice(0, settings.top),
       rest = ranked.slice(settings.top);
-    labels = [...top.map((i) => labels[i]), t.other];
-    pointIds = [...top.map((i) => pointIds[i]), undefined];
-    periods = [...top.map((i) => periods[i]), null];
+    labels = [...top.map((i) => labels[i]), ...(rest.length ? [t.other] : [])];
+    pointIds = [
+      ...top.map((i) => pointIds[i]),
+      ...(rest.length ? [undefined] : []),
+    ];
+    periods = [...top.map((i) => periods[i]), ...(rest.length ? [null] : [])];
     categoryIds = categoryIds
-      ? [...top.map((i) => categoryIds![i]), "other"]
+      ? [...top.map((i) => categoryIds![i]), ...(rest.length ? ["other"] : [])]
       : undefined;
     series = series.map((s) => ({
       ...s,
       values: [
         ...top.map((i) => s.values[i]),
-        aggregate(
-          rest.map((i) => s.values[i]),
-          method,
-        ),
+        ...(rest.length
+          ? [
+              aggregate(
+                rest.map((i) => s.values[i]),
+                method,
+              ),
+            ]
+          : []),
       ],
       previousValues: [
         ...top.map((i) => s.previousValues[i]),
-        aggregate(
-          rest.map((i) => s.previousValues[i]),
-          method,
-        ),
+        ...(rest.length
+          ? [
+              aggregate(
+                rest.map((i) => s.previousValues[i]),
+                method,
+              ),
+            ]
+          : []),
       ],
     }));
   }
@@ -346,7 +413,7 @@ export function prepareChart(
       {
         ...s,
         id: s.id + ":previous",
-        label: s.label + " · " + t.previous,
+        label: s.label + " · " + (data.previousLabel ?? t.previous),
         values: s.previousValues,
       },
     ]);
@@ -364,7 +431,10 @@ export function prepareChart(
     }),
   }));
   const incomplete =
-    !!data.partial || series.some((s) => s.values.some((v) => v === null));
+    !!data.partial ||
+    series
+      .filter((s) => !s.id.endsWith(":previous"))
+      .some((s) => s.values.some((v) => v === null));
   const summarySeries = details.filter((s) => !s.id.endsWith(":previous"));
   const valuesForTotal =
     waterfall || method === "last"
@@ -382,12 +452,32 @@ export function prepareChart(
     labels,
     series,
     details,
+    coverage,
+    previousPeriod: data.previousPeriod,
     pointIds,
     periods,
     categoryIds,
     unit: share || settings.mode === "change" ? "%" : data.unit,
     detailUnit: share || settings.mode === "change" ? "%" : detail.unit,
     total,
+    knownTotal:
+      total ??
+      (share || settings.mode === "change" || method === "none"
+        ? null
+        : aggregate(
+            (waterfall || method === "last"
+              ? valuesForTotal
+              : data.series
+                  .filter((s) => !settings.hidden.includes(s.id))
+                  .flatMap((s) =>
+                    selected.map((i) => {
+                      const v = finite(s.values[i]);
+                      return v === null ? null : v * detail.scale;
+                    }),
+                  )
+            ).filter((v): v is number => v !== null),
+            method === "last" ? "sum" : method,
+          )),
     incomplete,
     missingPrevious,
     bounds,

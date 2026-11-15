@@ -151,6 +151,33 @@ def channels(rows,base):
             'note':'Результат по площадке — сумма распределённых строк. Нераспределённые суммы и строки без разбивки в него не входят.'}
 
 
+def planned_amount(rows, row_codes, values):
+    selected=[r for r in rows if r.get('contributing',True) and r['code'] in row_codes and r['code'] in values]
+    return money(sum((Decimal(values[r['code']])*r['sign'] for r in selected),Decimal(0))) if selected else None
+
+
+def planning_only(db,user,month):
+    """Read existing plan revisions without recalculating marketplace facts."""
+    start,_=month_dates(month);book=owned(db,user['tenant_id'],start)
+    approved,forecast=pnl_management.planning(db,user['tenant_id'],book)
+    if book and book.status=='closed':
+        frozen=db.scalar(select(Revision).where(Revision.tenant_id==user['tenant_id'],Revision.month_id==book.id,Revision.version==book.version,Revision.action=='close'))
+        if frozen is None or digest(book.closed_snapshot)!=frozen.fingerprint or digest(frozen.snapshot)!=frozen.fingerprint:
+            raise HTTPException(409,'Целостность закрытого среза не подтверждена; данные скрыты')
+        approved=book.closed_snapshot.get('budget',{}).get('approved') or approved
+    baseline=approved['lines'] if approved else {r.code:r.amount for r in db.scalars(select(Budget).where(Budget.tenant_id==user['tenant_id'],Budget.month_id==book.id))} if book else {}
+    rows=[{'code':code,'group':group,'sign':sign} for code,_,group,sign in DEFINITIONS]
+    for line in pnl_articles.bindings(db,user['tenant_id'],book):
+        if line.active and line.effect=='additional':
+            rows.append({'code':'custom:'+line.article_id,'group':line.definition['group'],'sign':line.definition['sign']})
+    result=[]
+    for key,_,groups in STAGES:
+        codes=[r['code'] for r in rows if r['group'] in groups]
+        result.append({'key':key,'plan':planned_amount(rows,codes,baseline),
+            'forecast':planned_amount(rows,codes,forecast['lines']) if set(codes)<=forecast['lines'].keys() else None})
+    return result
+
+
 def overlay(db,user,book,result):
     """Plan and documents are read live: they never change the frozen fact figures."""
     tenant=user['tenant_id']
@@ -177,8 +204,7 @@ def overlay(db,user,book,result):
         row['forecast']=effective.get(row['code'])
     for total in result['totals']:
         for key,values in [('plan',baseline),('forecast',effective)]:
-            selected=[r for r in result['rows'] if r.get('contributing',True) and r['code'] in (total.get('row_codes') or []) and r['code'] in values]
-            total[key]=money(sum((Decimal(values[r['code']])*r['sign'] for r in selected),Decimal(0))) if selected else None
+            total[key]=planned_amount(result['rows'],total.get('row_codes') or [],values)
     from ..attachment_models import Attachment
     from sqlalchemy.orm import defer
     files=db.scalars(select(Attachment).options(defer(Attachment.data)).where(Attachment.tenant_id==tenant,Attachment.object_type=='pnl_month',

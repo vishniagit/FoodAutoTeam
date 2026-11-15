@@ -31,7 +31,7 @@ describe("report presentation", () => {
           metrics: { revenue: metric("5") },
         },
       ],
-    } as Pick<Result,"rows">;
+    } as Pick<Result, "rows">;
     const chart = chartData(data, "revenue");
     expect(chart.labels).toEqual(["09.2026", "10.2026"]);
     expect(chart.series).toEqual([
@@ -51,7 +51,7 @@ describe("report presentation", () => {
           metrics: { revenue: metric("2") },
         },
       ],
-    } as Pick<Result,"rows">;
+    } as Pick<Result, "rows">;
     expect(chartData(data, "revenue").values).toEqual([1, 2]);
     expect(chartData(data, "revenue").series).toBeUndefined();
   });
@@ -70,11 +70,25 @@ describe("report presentation", () => {
     });
   });
   it("keeps drag positions within the server grid", () => {
-    expect(moveWidget({ report_id: "r", width: 6, x:0, y:0, height:4 }, 100, -10)).toEqual({
+    expect(
+      moveWidget({ report_id: "r", width: 6, x: 0, y: 0, height: 4 }, 100, -10),
+    ).toEqual({
       report_id: "r",
-      width: 6, height:4,
+      width: 6,
+      height: 4,
       x: 6,
       y: 0,
     });
+  });
+});
+it("defaults to the last full Moscow month, including a year boundary", async () => {
+  const { lastFullMonth } = await import("./model");
+  expect(lastFullMonth(new Date("2026-11-15T12:00:00Z"))).toEqual({
+    since: "2026-10-01",
+    until: "2026-10-31",
+  });
+  expect(lastFullMonth(new Date("2026-12-31T22:00:00Z"))).toEqual({
+    since: "2026-12-01",
+    until: "2026-12-31",
   });
 });

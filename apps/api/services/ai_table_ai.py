@@ -4,7 +4,7 @@ import re
 from uuid import uuid4
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import select, or_
 from ..ai_job_models import AIJob
 from ..ai_table_models import AICellRun as Run, AITableRow as Row, AITableColumn as Column
 from ..models import now
@@ -69,18 +69,51 @@ def prompt(facts):
     return text
 
 
-def enqueue(db, user, obj, body):
-    from . import ai_jobs
-    col = next((c for c in tables.columns(db, obj) if c.key == body.column or c.id == body.column), None)
-    if col is None or col.type != 'ai': raise HTTPException(422, 'Выберите ИИ-колонку')
+def candidates(db, obj, col, body):
     query = select(Row).where(Row.tenant_id == obj.tenant_id, Row.table_id == obj.id, Row.deleted_at.is_(None))
     if body.row_ids: query = query.where(Row.id.in_(body.row_ids))
-    else: query = query.where(Row.cells[col.key].as_string().is_(None))
+    else: query = query.where(or_(Row.cells[col.key].as_string().is_(None), Row.cells[col.key].as_string()==''))
     rows = list(db.scalars(query.order_by(Row.position, Row.id)))
     if body.row_ids and len(rows) != len(body.row_ids): raise HTTPException(404, 'Выбранная строка не найдена')
     active = set(db.scalars(select(Run.row_id).where(Run.tenant_id == obj.tenant_id, Run.table_id == obj.id,
                            Run.column_id == col.id, Run.status.in_(('queued', 'running')))))
     rows = [r for r in rows if r.id not in active]
+    return rows
+
+
+def estimate(db, user, obj, body):
+    from .reports_v3_features import estimate as budget_estimate
+    col = next((c for c in tables.columns(db, obj) if c.key == body.column or c.id == body.column), None)
+    if col is None or col.type != 'ai': raise HTTPException(422, 'Выберите ИИ-колонку')
+    rows = candidates(db, obj, col, body)
+    # Same input and halving policy as enqueue, without creating runs/jobs.
+    count_batches = 0; offset = 0
+    while offset < len(rows):
+        count = min(20, len(rows)-offset)
+        while True:
+            facts = []
+            for row in rows[offset:offset+count]:
+                cells, _ = tables.computed(db, user, obj, tables.columns(db, obj), row.cells)
+                def substitute(match):
+                    key = match.group(1)
+                    if key not in {c.key for c in tables.columns(db, obj)}: raise HTTPException(422, 'В промпте неизвестная колонка: ' + key)
+                    return json.dumps(cells.get(key), ensure_ascii=False)
+                facts.append({'row_id':row.id,'task':re.sub(r'\{([a-zA-Z][a-zA-Z0-9_]*)\}',substitute,col.config['prompt'])})
+            try:
+                prompt({'rows':facts,'result_type':col.config.get('result_type','text'),'choices':col.config.get('choices'),'example':col.config.get('example')})
+                break
+            except HTTPException as exc:
+                if exc.status_code != 422 or not str(exc.detail).startswith('Промпт пакета') or count == 1: raise
+                count=max(1,count//2)
+        count_batches += 1; offset += count
+    return budget_estimate(db,user,'table_ai_cell',len(rows),count_batches)
+
+
+def enqueue(db, user, obj, body):
+    from . import ai_jobs
+    col = next((c for c in tables.columns(db, obj) if c.key == body.column or c.id == body.column), None)
+    if col is None or col.type != 'ai': raise HTTPException(422, 'Выберите ИИ-колонку')
+    rows = candidates(db, obj, col, body)
     if db.bind.dialect.name == 'sqlite':
         connection = db.connection()
         if not connection.connection.driver_connection.in_transaction:

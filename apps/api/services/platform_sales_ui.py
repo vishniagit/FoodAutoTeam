@@ -34,33 +34,31 @@ def overview(db, user, window, provider='all', compare='previous_period'):
 
 def trends(db, user, window, provider='all', compare='previous_period'):
     old_window = reports_v3.previous_period(window, compare)
-    if old_window:
-        current, totals = products.fact_map(db, user, window, provider=provider, metrics=['revenue', 'units'])
-        old, old_totals = products.fact_map(db, user, old_window, provider=provider, metrics=['revenue', 'units'])
-        skus = products.catalog(db, user)
-        details, channels = products.attributes(db, user, skus)
-        monday = window.until - timedelta(days=window.until.weekday())
-        weeks = ReportPeriod(since=monday-timedelta(days=49), until=window.until)
-        weekly, _ = products.fact_map(db, user, weeks, ('sku', 'week'), provider, metrics=['revenue'])
-        movers = []
-        for sku in skus:
-            if provider != 'all' and provider not in channels[sku.id]: continue
-            a = current.get((sku.id,), products.absent_metrics(totals, channels[sku.id]))['revenue']
-            b = old.get((sku.id,), products.absent_metrics(old_totals, channels[sku.id]))['revenue']
-            comparison = core.comparison({'revenue': a}, {'revenue': b})
-            small = b['value'] is not None and abs(Decimal(b['value'])) < SMALL
-            movers.append(dict(id=sku.id, code=sku.code, name=sku.name,
-                photo_url=details[sku.id].photo_url if sku.id in details else None, current=a, previous=b,
-                delta=comparison['delta']['revenue'], delta_pct=core.measure(reason='нет данных: малая база') if small else comparison['delta_pct']['revenue'], small_base=small,
-                sparkline=[dict(day=weeks.since+timedelta(days=i*7), provider='all',
-                    metrics=weekly.get((sku.id, str(weeks.since+timedelta(days=i*7))), {'revenue': core.measure()})) for i in range(8)]))
-        growing = sorted((r for r in movers if r['delta']['value'] is not None and Decimal(r['delta']['value']) > 0), key=lambda r: -Decimal(r['delta']['value']))[:10]
-        falling = sorted((r for r in movers if r['delta']['value'] is not None and Decimal(r['delta']['value']) < 0), key=lambda r: Decimal(r['delta']['value']))[:10]
-    else:
-        growing, falling = [], []
+    rows = products.movers(db,user,window,provider,revenue_metric='revenue',compare=compare) if old_window else []
+    growing = sorted((r for r in rows if r['delta']['value'] is not None and Decimal(r['delta']['value'])>0),key=lambda r:-Decimal(r['delta']['value']))[:10]
+    falling = sorted((r for r in rows if r['delta']['value'] is not None and Decimal(r['delta']['value'])<0),key=lambda r:Decimal(r['delta']['value']))[:10]
     def breakdown(dimensions):
-        return core.aggregate(db, user, window, dimensions, provider, metrics=['revenue', 'units'])[0]
-    return dict(period=window, growing=growing, falling=falling,
+        rows=core.aggregate(db,user,window,dimensions,provider,metrics=['revenue','units'])[0]
+        if old_window:
+            before=core.aggregate(db,user,old_window,dimensions,provider,metrics=['revenue','units'])[0]
+            import json
+            def key(row,old=False):
+                values=dict(row['dimensions'])
+                if old:
+                    for k in ('week','month'):
+                        if values.get(k):
+                            day=date.fromisoformat(values[k])
+                            if compare=='previous_year' or reports_v3.whole_months(window):
+                                months=(window.since.year-old_window.since.year)*12+window.since.month-old_window.since.month
+                                day=reports_v3.shift_month(day,months)
+                            else: day+=window.since-old_window.since
+                            if k=='week':day-=timedelta(days=day.weekday())
+                            values[k]=str(day.replace(day=1) if k=='month' else day)
+                return json.dumps(values,sort_keys=True)
+            previous={key(r,True):r['metrics'] for r in before}
+            for row in rows:row['previous_metrics']=previous.get(key(row),{m:core.measure() for m in ('revenue','units')})
+        return rows
+    return dict(period=window, previous_period=old_window, growing=growing, falling=falling,
         reason=None if growing or falling else 'нет данных: сравнение выключено, нет изменений или период неполон',
         weekly=breakdown(['week', 'provider']), monthly=breakdown(['month', 'provider']),
         categories=breakdown(['category', 'provider']),

@@ -1,0 +1,23 @@
+{
+  "period": "2026-10",
+  "sales": {
+    "value": "9505855.010000",
+    "known_value": "9505855.010000",
+    "complete": true,
+    "reason": null
+  },
+  "report": {
+    "value": "9505855.010000",
+    "known_value": "9505855.010000",
+    "complete": true,
+    "reason": null
+  },
+  "reportMatchesSales": true,
+  "pnlStatus": 200,
+  "beforeTax": null,
+  "beforeTaxKnown": "1143283.67",
+  "tenant_id": "demo",
+  "moneyV2Revenue": "9505855.01",
+  "reportMatchesMoneyV2": true,
+  "moneyV2ReadOnly": true
+}

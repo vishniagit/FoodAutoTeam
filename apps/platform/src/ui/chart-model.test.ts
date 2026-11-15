@@ -189,3 +189,49 @@ describe("chart data contract", () => {
     ).toContain("'=HYPERLINK");
   });
 });
+it("marks clipped weeks and keeps the true period including the first bucket", () => {
+  const source: ChartDataset = {
+    labels: ["2026-09-28", "2026-10-05"],
+    period: ["2026-10-01", "2026-10-11"],
+    grain: "week",
+    unit: "₽",
+    series: [{ id: "total", label: "Выручка", values: [40, 70] }],
+  };
+  const data = prepareChart(source, { ...defaults, grain: "week" });
+  expect(data.range).toEqual(["2026-10-01", "2026-10-11"]);
+  expect(data.series[0].values).toEqual([40, 70]);
+  expect(data.coverage).toEqual([{ days: 4, expected: 7 }, null]);
+  expect(data.outside).toBe(false);
+  expect(
+    availableViews({ ...source, labels: ["2026-10-01", "2026-10-02"] }),
+  ).not.toContain("line");
+});
+it("sorts short category charts and keeps a known subtotal when coverage is partial", () => {
+  const result = prepareChart(
+    {
+      labels: ["Б", "А"],
+      ranked: true,
+      unit: "₽",
+      partial: true,
+      series: [{ id: "total", label: "Выручка", values: [10, 20] }],
+    },
+    defaults,
+  );
+  expect(result.labels).toEqual(["А", "Б"]);
+  expect(result.total).toBeNull();
+  expect(result.knownTotal).toBe(30);
+});
+
+it("keeps current completeness when only the previous series is incomplete", () => {
+  const result = prepareChart(
+    {
+      labels: ["2026-10-01"],
+      unit: "₽",
+      series: [{ id: "wb", label: "WB", values: [10], previousValues: [null] }],
+    },
+    { ...defaults, compare: "previous" },
+  );
+  expect(result.total).toBe(10);
+  expect(result.incomplete).toBe(false);
+  expect(result.missingPrevious).toBe(true);
+});

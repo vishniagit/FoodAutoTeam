@@ -107,3 +107,20 @@ describe("chart drill context", () => {
     ]);
   });
 });
+it("opens the calendar comparison month rather than shifting an October point by 31 days", () => {
+  const data = prepareChart(
+    {
+      labels: ["09.2026", "10.2026"],
+      grain: "month",
+      period: ["2026-09-01", "2026-10-31"],
+      previousPeriod: ["2026-07-01", "2026-08-31"],
+      unit: "₽",
+      series: [
+        { id: "wb", label: "WB", values: [10, 20], previousValues: [5, 8] },
+      ],
+    },
+    { ...defaults, grain: "month", compare: "previous" },
+  );
+  expect(chartPoint(data, 0, 1)?.period).toEqual(["2026-07-01", "2026-07-31"]);
+  expect(chartPoint(data, 1, 1)?.period).toEqual(["2026-08-01", "2026-08-31"]);
+});
