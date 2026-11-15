@@ -4,6 +4,13 @@ import {
   ContextMenuButton,
   objectActions,
 } from "../../ui/ContextMenu";
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import DataEditor, {
   CompactSelection,
   GridCellKind,
@@ -20,10 +27,16 @@ import { toast } from "sonner";
 import { api } from "../../api/client";
 import { canvasColor } from "../../ui/canvas-color";
 import PeriodPicker from "../../ui/PeriodPicker";
-import { usePhone } from "../../ui/SidePanel";
+import {
+  contentWidth,
+  fitWidths,
+  rowHeight,
+  type GridEntry,
+  type Layout,
+  type Summary,
+} from "./adaptive";
 import { t } from "./copy";
 import {
-  blockEdits,
   choices,
   display,
   editable,
@@ -35,6 +48,16 @@ import {
   type Run,
 } from "./model";
 import { response } from "./shared";
+// Canvas color conversion allocates a readback context. Reuse token values
+// across mounts and resizes, so opening a cached 10k-row view stays cheap.
+const colorCache = new Map<string, string>();
+function tokenColor(value: string): string {
+  const known = colorCache.get(value);
+  if (known) return known;
+  const color = canvasColor(value);
+  colorCache.set(value, color);
+  return color;
+}
 type TypedCell = TextCell & { column: Column };
 const editor: ProvideEditorCallback<GridCell> = (cell) => {
   if (cell.kind !== GridCellKind.Text || !("column" in cell)) return undefined;
@@ -175,7 +198,21 @@ export default function LiveGrid({
   resize,
   runs,
   remove,
+  entries,
+  layout,
+  summary,
+  toggleGroup,
+  autoSize,
+  widths,
+  reorder,
 }: {
+  entries: GridEntry[];
+  layout: Required<Layout>;
+  summary?: Summary;
+  toggleGroup: (key: string) => void;
+  autoSize: number;
+  widths: (value: Record<string, number>) => void;
+  reorder: (keys: string[]) => void;
   columns: Column[];
   rows: Row[];
   writable: boolean;
@@ -194,7 +231,79 @@ export default function LiveGrid({
     [menuOpen, setMenuOpen] = useState(false);
   const row = rows[contextRow];
   const [, refreshTheme] = useState(0);
+  const [themeRevision, refreshTheme] = useState(0);
   const region = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 1, height: 1 });
+  const visible = useRef({ y: 0, height: 30 });
+  const widthsCallback = useRef(widths);
+  const currentColumns = useRef(columns);
+  const currentRows = useRef(rows);
+  useLayoutEffect(() => {
+    widthsCallback.current = widths;
+    currentColumns.current = columns;
+    currentRows.current = rows;
+  });
+  useLayoutEffect(() => {
+    if (!region.current) return;
+    setSize({
+      width: Math.max(1, region.current.clientWidth),
+      height: Math.max(1, region.current.clientHeight),
+    });
+    const observer = new ResizeObserver(([entry]) => {
+      const next = {
+        width: Math.max(1, Math.floor(entry.contentRect.width)),
+        height: Math.max(1, Math.floor(entry.contentRect.height)),
+      };
+      setSize((old) =>
+        old.width === next.width && old.height === next.height ? old : next,
+      );
+    });
+    observer.observe(region.current);
+    return () => observer.disconnect();
+  }, []);
+  const scale = layout.zoom / 100;
+  const fit = useMemo(
+    () =>
+      layout.width_mode === "fit"
+        ? fitWidths(columns, (size.width - 44 * scale - 16) / scale)
+        : {},
+    [columns, layout.width_mode, size.width, scale],
+  );
+  const gridColumns = useMemo(
+    () =>
+      columns.map((c) => ({
+        id: c.key,
+        title: c.title,
+        width: Math.round((fit[c.key] ?? c.width ?? 160) * scale),
+      })),
+    [columns, fit, scale],
+  );
+  const fitFingerprint = JSON.stringify(fit);
+  useEffect(() => {
+    if (layout.width_mode === "fit" && Object.keys(fit).length)
+      widthsCallback.current(fit);
+    // Values, rather than object identity, prevent autosave/resize loops.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fitFingerprint, layout.width_mode]);
+  useEffect(() => {
+    if (!autoSize) return;
+    const canvas = document.createElement("canvas"),
+      context = canvas.getContext("2d");
+    if (!context) return;
+    context.font = `${parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--density-text")) || 14}px Inter Variable`;
+    const sample = currentRows.current.slice(
+      visible.current.y,
+      visible.current.y + Math.max(1, visible.current.height),
+    );
+    widthsCallback.current(
+      Object.fromEntries(
+        currentColumns.current.map((c) => [
+          c.key,
+          contentWidth(c, sample, (value) => context.measureText(value).width),
+        ]),
+      ),
+    );
+  }, [autoSize]);
   const [current, setCurrent] = useState<GridSelection>({
     columns: CompactSelection.empty(),
     rows: CompactSelection.empty(),
@@ -216,33 +325,79 @@ export default function LiveGrid({
       observer.disconnect();
     };
   }, []);
-  const styles = getComputedStyle(document.documentElement);
   const color = (key: string) =>
-    canvasColor(styles.getPropertyValue(key).trim());
-  const theme: Partial<Theme> = {
-    accentColor: color("--accent"),
-    accentLight: color("--accent-soft"),
-    textDark: color("--text"),
-    textMedium: color("--muted"),
-    textLight: color("--muted"),
-    textHeader: color("--text"),
-    bgCell: color("--surface"),
-    bgCellMedium: color("--surface"),
-    bgHeader: color("--sidebar"),
-    bgHeaderHasFocus: color("--accent-soft"),
-    bgHeaderHovered: color("--surface-hover"),
-    borderColor: color("--border"),
-    fontFamily: "Inter Variable, sans-serif",
-    baseFontStyle: styles.getPropertyValue("--density-text").trim(),
-  };
-  const suggestions = new Map(
-    runs
-      .filter((r) => r.status === "done")
-      .map((r) => [`${r.row_id}:${r.column_id}`, r]),
+    tokenColor(
+      getComputedStyle(document.documentElement).getPropertyValue(key).trim(),
+    );
+  const theme = useMemo(() => {
+    // Token mutations happen outside React; this revision invalidates the palette.
+    void themeRevision;
+    const styles = getComputedStyle(document.documentElement);
+    const color = (key: string) =>
+      tokenColor(styles.getPropertyValue(key).trim());
+    return {
+      accentColor: color("--accent"),
+      accentLight: color("--accent-soft"),
+      textDark: color("--text"),
+      textMedium: color("--muted"),
+      textLight: color("--muted"),
+      textHeader: color("--text"),
+      bgCell: color("--surface"),
+      bgCellMedium: color("--surface"),
+      bgHeader: color("--sidebar"),
+      bgHeaderHasFocus: color("--accent-soft"),
+      bgHeaderHovered: color("--surface-hover"),
+      borderColor: color("--border"),
+      fontFamily: "Inter Variable, sans-serif",
+      baseFontStyle: `${(parseFloat(styles.getPropertyValue("--density-text")) || 14) * scale}px`,
+      headerFontStyle: `600 ${14 * scale}px`,
+    } satisfies Partial<Theme>;
+  }, [themeRevision, scale]);
+  const suggestions = useMemo(
+    () =>
+      new Map(
+        runs
+          .filter((r) => r.status === "done")
+          .map((r) => [`${r.row_id}:${r.column_id}`, r]),
+      ),
+    [runs],
   );
   const getCellContent = ([x, y]: Item): GridCell => {
-    const row = rows[y],
-      column = columns[x];
+    const column = columns[x];
+    const entry = entries[y];
+    const total =
+      y === entries.length + (more ? 1 : 0) && layout.summary !== "none";
+    if (column && (total || (entry && "group" in entry))) {
+      const group = entry && "group" in entry ? entry.group : undefined;
+      const aggregate = (group?.columns ?? summary?.columns)?.[column.key];
+      const operation = layout.summary === "none" ? "sum" : layout.summary;
+      const raw = aggregate?.[operation];
+      const formatted =
+        raw == null
+          ? "—"
+          : operation === "count"
+            ? String(raw)
+            : display(column, raw);
+      const heading = group
+        ? `${layout.collapsed_groups.includes(group.key) ? "▸" : "▾"} ${display({}, group.value)} · ${group.count}`
+        : `${operation === "sum" ? t.sum : operation === "avg" ? t.avg : t.count} · ${summary?.count ?? "—"}`;
+      const value =
+        x === 0
+          ? aggregate
+            ? `${heading} · ${formatted}`
+            : heading
+          : formatted;
+      return {
+        kind: GridCellKind.Text,
+        data: value,
+        displayData: value,
+        allowOverlay: false,
+        readonly: true,
+        themeOverride: { bgCell: theme.bgHeader, textDark: theme.textDark },
+        contentAlign: x === 0 ? "left" : "right",
+      };
+    }
+    const row = entry && "row" in entry ? entry.row : undefined;
     if (!row || !column)
       return { kind: GridCellKind.Loading, allowOverlay: false };
     const value = row.cells[column.key];
@@ -264,6 +419,7 @@ export default function LiveGrid({
       displayData: suggestion
         ? `${t.done}: ${display(column, suggestion.output?.value)}`
         : display(column, value),
+      allowWrapping: layout.wrap_columns.includes(column.key),
       allowOverlay: writable && editable(column),
       readonly: !writable || !editable(column),
       copyData: editText(column, value),
@@ -292,11 +448,14 @@ export default function LiveGrid({
       setSelection(
         value.rows
           .toArray()
-          .map((index) => rows[index]?.id)
+          .map((index) => {
+            const entry = entries[index];
+            return entry && "row" in entry ? entry.row.id : undefined;
+          })
           .filter((id): id is string => !!id),
       );
     },
-    [rows, setSelection],
+    [entries, setSelection],
   );
   return (
     <ContextMenu
@@ -350,6 +509,30 @@ export default function LiveGrid({
             }
             headerHeight={phone ? 44 : 40}
             freezeColumns={phone ? 1 : 0}
+    <div className="p89-grid">
+      <div
+        ref={region}
+        className="canvas-grid"
+        role="region"
+        aria-label={t.title}
+      >
+        {size.width > 1 && (
+            width={size.width}
+            height={size.height}
+            columns={gridColumns}
+            rows={
+              entries.length +
+              (more ? 1 : 0) +
+              (layout.summary !== "none" ? 1 : 0)
+            rowHeight={rowHeight(
+              layout.row_density,
+              document.documentElement.dataset.density ?? "comfort",
+              layout.zoom,
+            )}
+            headerHeight={Math.round(40 * scale)}
+            freezeColumns={Math.min(layout.freeze_columns, columns.length)}
+            freezeTrailingRows={layout.summary !== "none" ? 1 : 0}
+            rowMarkerWidth={Math.round(44 * scale)}
             rowMarkers="both"
             gridSelection={{
               ...current,
@@ -365,6 +548,9 @@ export default function LiveGrid({
                 setMenuOpen(true);
               }
             }}
+                entries.flatMap((e, i) =>
+                  "row" in e && selection.includes(e.row.id) ? [i] : [],
+                ),
             provideEditor={editor}
             getCellsForSelection
             onCellsEdited={(values) => {
@@ -372,6 +558,8 @@ export default function LiveGrid({
                 values.flatMap(({ location: [x, y], value }) => {
                   const col = columns[x],
                     row = rows[y];
+                    entry = entries[y],
+                    row = entry && "row" in entry ? entry.row : undefined;
                   if (!row || !col || !editable(col)) return [];
                   return [
                     {
@@ -389,6 +577,23 @@ export default function LiveGrid({
             }}
             onPaste={(target, values) => {
               commit(() => blockEdits(columns, rows, target, values));
+              commit(() => {
+                const edits: Edit[] = [];
+                values.forEach((part, dy) =>
+                  part.forEach((value, dx) => {
+                    const entry = entries[target[1] + dy],
+                      col = columns[target[0] + dx];
+                    if (entry && "row" in entry && col && editable(col))
+                      edits.push({
+                        row_id: entry.row.id,
+                        key: col.key,
+                        value: parseCell(col, value),
+                      });
+                  }),
+                );
+                if (edits.length > 2000) throw new Error(t.blockLimit);
+                return edits;
+              });
               return false;
             }}
             keybindings={{ downFill: true, rightFill: true }}
@@ -405,12 +610,33 @@ export default function LiveGrid({
               if (writable && columns[index])
                 resize(columns[index], Math.round(width));
             }}
+              visible.current = range;
+              if (more && range.y + range.height >= entries.length - 20)
+              const entry = entries[y];
+              if (entry && "group" in entry) toggleGroup(entry.group.key);
+              else if (entry && "row" in entry && columns[x])
+                inspect(entry.row, columns[x]);
+              if (columns[index])
+                resize(
+                  columns[index],
+                  Math.max(40, Math.min(2000, Math.round(width / scale))),
+                );
+            onColumnMoved={(start, end) => {
+              const order = columns.map((c) => c.key),
+                [key] = order.splice(start, 1);
+              order.splice(end, 0, key);
+              reorder(order);
+            minColumnWidth={Math.round(40 * scale)}
+            maxColumnWidth={Math.round(2000 * scale)}
+            maxColumnAutoWidth={Math.round(600 * scale)}
             smoothScrollY
             onItemHovered={(event) => {
               if (!region.current) return;
               const [x, y] = event.location;
               const col = columns[x],
                 row = rows[y];
+                entry = entries[y],
+                row = entry && "row" in entry ? entry.row : undefined;
               region.current.title =
                 event.kind === "cell" && col && row
                   ? (row.missing?.[col.key] ??
@@ -422,6 +648,7 @@ export default function LiveGrid({
           />
         </div>
         <p className="small muted">{t.instructions}</p>
+        )}
       </div>
     </ContextMenu>
   );

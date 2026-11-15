@@ -36531,6 +36531,111 @@
         }
       }
     },
+    "/v3/tables/{identity}/summary": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "tables"
+        ],
+        "summary": "Summary",
+        "operationId": "summary_v3_tables__identity__summary_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "filters",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 10000,
+              "default": "[]",
+              "title": "Filters"
+            }
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group By"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/tables/{identity}/rows/{row_id}": {
       "delete": {
         "tags": [
@@ -85126,6 +85231,36 @@
         ],
         "title": "GeoItem"
       },
+      "GroupSummary": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "title": "Value"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "columns": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/NumericSummary"
+            },
+            "type": "object",
+            "title": "Columns"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "count",
+          "columns"
+        ],
+        "title": "GroupSummary"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -89802,6 +89937,44 @@
           "telegram"
         ],
         "title": "Notifications"
+      },
+      "NumericSummary": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "sum": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sum"
+          },
+          "avg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "count",
+          "sum",
+          "avg"
+        ],
+        "title": "NumericSummary"
       },
       "ObjectTab": {
         "properties": {
@@ -101811,6 +101984,51 @@
         ],
         "title": "TableOut"
       },
+      "TableSummary": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "columns": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/NumericSummary"
+            },
+            "type": "object",
+            "title": "Columns"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupSummary"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "count",
+          "columns",
+          "version"
+        ],
+        "title": "TableSummary"
+      },
       "TablesOut": {
         "properties": {
           "items": {
@@ -104298,6 +104516,9 @@
             "type": "object",
             "maxProperties": 200,
             "title": "Column Widths"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/ViewLayout"
           }
         },
         "additionalProperties": false,
@@ -104370,6 +104591,9 @@
             "maxProperties": 200,
             "title": "Column Widths"
           },
+          "layout": {
+            "$ref": "#/components/schemas/ViewLayout"
+          },
           "version": {
             "type": "integer",
             "minimum": 1.0,
@@ -104383,6 +104607,105 @@
           "version"
         ],
         "title": "ViewEdit"
+      },
+      "ViewLayout": {
+        "properties": {
+          "column_order": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Column Order"
+          },
+          "wrap_columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Wrap Columns"
+          },
+          "row_density": {
+            "type": "string",
+            "enum": [
+              "shell",
+              "compact",
+              "normal",
+              "high"
+            ],
+            "title": "Row Density",
+            "default": "shell"
+          },
+          "freeze_columns": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Freeze Columns",
+            "default": 1
+          },
+          "summary": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sum",
+              "avg",
+              "count"
+            ],
+            "title": "Summary",
+            "default": "none"
+          },
+          "zoom": {
+            "type": "integer",
+            "maximum": 125.0,
+            "minimum": 80.0,
+            "title": "Zoom",
+            "default": 100
+          },
+          "width_mode": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "fit",
+              "content"
+            ],
+            "title": "Width Mode",
+            "default": "manual"
+          },
+          "narrow_kind": {
+            "type": "string",
+            "enum": [
+              "cards",
+              "list",
+              "grid"
+            ],
+            "title": "Narrow Kind",
+            "default": "cards"
+          },
+          "collapsed_groups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 12000,
+            "title": "Collapsed Groups"
+          },
+          "photo_column": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Column"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ViewLayout"
       },
       "ViewOut": {
         "properties": {
@@ -104446,6 +104769,9 @@
             "type": "object",
             "maxProperties": 200,
             "title": "Column Widths"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/ViewLayout"
           },
           "id": {
             "type": "string",

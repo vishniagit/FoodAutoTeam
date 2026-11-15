@@ -1,0 +1,14 @@
+State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+LISTEN 0      2048       127.0.0.1:13137      0.0.0.0:*          
+
+Removed P26 temporary directories:
+/tmp/codex-P26-pytest
+/tmp/codex-P26-pytest-adaptive
+/tmp/codex-P26-pytest-extra
+/tmp/codex-P26-pytest-final
+/tmp/codex-P26-work
+
+Remaining /tmp/codex-P26-*: []
+Port 13136: closed. Temporary PostgreSQL socket: closed.
+Port 13137: still listening; process PID is not visible from the isolated command environment. Host owner action is required.
+No shared caches, environments or other package temporary directories were removed.

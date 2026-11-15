@@ -126,7 +126,7 @@ def add_view(identity: str, body: s.ViewCreate, user=Depends(actor), db=Depends(
     obj = service.table(db, user, identity, True, True); service.validate_view(db, obj, body)
     view = AITableView(tenant_id=obj.tenant_id, table_id=obj.id, **body.model_dump()); db.add(view); db.flush()
     service.changed(db, user, obj, kind='view_created')
-    result = s.ViewOut(**service.present(view, 'id name kind filters sorts group_by hidden_columns column_widths version'))
+    result = s.ViewOut(**service.present(view, 'id name kind filters sorts group_by hidden_columns column_widths layout version'))
     commit(db); return result
 
 
@@ -141,7 +141,7 @@ def edit_view(identity: str, view_id: str, body: s.ViewEdit, user=Depends(actor)
     service.validate_view(db, obj, body)
     for key, value in body.model_dump(exclude={'version'}, exclude_unset=True).items(): setattr(view, key, value)
     view.version += 1; service.changed(db, user, obj, kind='view_updated')
-    result = service.present(view, 'id name kind filters sorts group_by hidden_columns column_widths version'); commit(db); return result
+    result = service.present(view, 'id name kind filters sorts group_by hidden_columns column_widths layout version'); commit(db); return result
 
 
 @router.delete('/{identity}/views/{view_id}', response_model=s.Ok)
@@ -175,6 +175,17 @@ def add_rows(identity: str, body: s.RowsCreate, user=Depends(actor), db=Depends(
     cols = service.columns(db, obj)
     result = {'items': [service.row_out(db, user, obj, cols, r) for r in created], 'version': obj.version}
     commit(db); return result
+
+
+@router.get('/{identity}/summary', response_model=s.TableSummary)
+def summary(identity: str, filters: str = Query(default='[]', max_length=10000),
+            group_by: str | None = Query(default=None, max_length=64), since: date | None = None, until: date | None = None,
+            user=Depends(actor), db=Depends(db_session)):
+    from ...services.ai_table_summary import summary as calculate
+    obj = service.table(db, user, identity)
+    fs = json_query(filters, list[s.Filter])
+    if len(fs) > 20: raise HTTPException(422, 'Слишком много фильтров')
+    return calculate(db, user, obj, fs, group_by, since, until)
 
 
 @router.delete('/{identity}/rows/{row_id}', response_model=s.Ok)

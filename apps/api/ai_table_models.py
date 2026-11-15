@@ -60,6 +60,7 @@ class AITableView(Entity, Base):
     group_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
     hidden_columns: Mapped[list] = mapped_column(J, default=list)
     column_widths: Mapped[dict] = mapped_column(J, default=dict)
+    layout: Mapped[dict] = mapped_column(J, default=dict, server_default='{}')
     version: Mapped[int] = mapped_column(Integer, default=1)
     __table_args__ = (CheckConstraint("kind IN ('grid','kanban','gallery','chart')", name='ck_ai_view_kind'),
                       Index('ix_ai_views_table', 'tenant_id', 'table_id'))

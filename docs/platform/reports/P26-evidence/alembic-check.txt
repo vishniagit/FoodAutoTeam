@@ -1,0 +1,4 @@
+No new upgrade operations detected.
+Own stand copy: migration head and layout JSONB: jsonb
+Shared stand version: d6b2a8f4c0e1
+Shared stand layout column present: 0

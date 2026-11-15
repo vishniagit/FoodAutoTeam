@@ -596,6 +596,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/tables/{identity}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary_v3_tables__identity__summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/tables/{identity}/rows/{row_id}": {
         parameters: {
             query?: never;
@@ -9026,6 +9043,7 @@ export interface components {
             column_widths?: {
                 [key: string]: number;
             };
+            layout?: components["schemas"]["ViewLayout"];
             /** Id */
             id: string;
             /** Version */
@@ -9054,6 +9072,51 @@ export interface components {
              * @enum {string}
              */
             direction: "asc" | "desc";
+        };
+        /** ViewLayout */
+        ViewLayout: {
+            /** Column Order */
+            column_order?: string[];
+            /** Wrap Columns */
+            wrap_columns?: string[];
+            /**
+             * Row Density
+             * @default shell
+             * @enum {string}
+             */
+            row_density: "shell" | "compact" | "normal" | "high";
+            /**
+             * Freeze Columns
+             * @default 1
+             */
+            freeze_columns: number;
+            /**
+             * Summary
+             * @default none
+             * @enum {string}
+             */
+            summary: "none" | "sum" | "avg" | "count";
+            /**
+             * Zoom
+             * @default 100
+             */
+            zoom: number;
+            /**
+             * Width Mode
+             * @default manual
+             * @enum {string}
+             */
+            width_mode: "manual" | "fit" | "content";
+            /**
+             * Narrow Kind
+             * @default cards
+             * @enum {string}
+             */
+            narrow_kind: "cards" | "list" | "grid";
+            /** Collapsed Groups */
+            collapsed_groups?: string[];
+            /** Photo Column */
+            photo_column?: string | null;
         };
         /** ImportPreviewOut */
         ImportPreviewOut: {
@@ -9237,6 +9300,7 @@ export interface components {
             column_widths?: {
                 [key: string]: number;
             };
+            layout?: components["schemas"]["ViewLayout"];
         };
         /** ViewsOut */
         ViewsOut: {
@@ -9265,6 +9329,7 @@ export interface components {
             column_widths?: {
                 [key: string]: number;
             };
+            layout?: components["schemas"]["ViewLayout"];
             /** Version */
             version: number;
         };
@@ -9300,6 +9365,43 @@ export interface components {
         RowsCreate: {
             /** Rows */
             rows: components["schemas"]["RowCreate"][];
+        };
+        /** TableSummary */
+        TableSummary: {
+            /** Count */
+            count: number;
+            /** Columns */
+            columns: {
+                [key: string]: components["schemas"]["NumericSummary"];
+            };
+            /** Groups */
+            groups?: components["schemas"]["GroupSummary"][];
+            /** Version */
+            version: number;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** NumericSummary */
+        NumericSummary: {
+            /** Count */
+            count: number;
+            /** Sum */
+            sum: string | null;
+            /** Avg */
+            avg: string | null;
+        };
+        /** GroupSummary */
+        GroupSummary: {
+            /** Key */
+            key: string;
+            /** Value */
+            value?: unknown;
+            /** Count */
+            count: number;
+            /** Columns */
+            columns: {
+                [key: string]: components["schemas"]["NumericSummary"];
+            };
         };
         /** CellsEdit */
         CellsEdit: {
@@ -19985,6 +20087,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RowsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summary_v3_tables__identity__summary_get: {
+        parameters: {
+            query?: {
+                filters?: string;
+                group_by?: string | null;
+                since?: string | null;
+                until?: string | null;
+            };
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableSummary"];
                 };
             };
             /** @description Validation Error */

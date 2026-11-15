@@ -88,7 +88,7 @@ def column_out(obj):
 def detail(db, obj):
     views = [] if obj.id.startswith('system:') else list(db.scalars(select(View).where(View.tenant_id == obj.tenant_id, View.table_id == obj.id).order_by(View.created_at, View.id)))
     return {**table_out(obj), 'columns': [column_out(c) for c in columns(db, obj)],
-            'views': [present(v, 'id name kind filters sorts group_by hidden_columns column_widths version') for v in views]}
+            'views': [present(v, 'id name kind filters sorts group_by hidden_columns column_widths layout version') for v in views]}
 
 
 def changed(db, user, obj, row_ids=(), kind='cells'):
@@ -379,7 +379,11 @@ def get_rows(db, user, obj, filters, sorts, limit, cursor=None, since=None, unti
 
 def validate_view(db, obj, body):
     cols = {c.key for c in columns(db, obj)}
-    requested = set(body.hidden_columns) | set(body.column_widths) | ({body.group_by} if body.group_by else set())
+    requested = (set(body.hidden_columns) | set(body.column_widths) | set(body.layout.column_order) |
+                 set(body.layout.wrap_columns) | ({body.group_by} if body.group_by else set()) |
+                 ({body.layout.photo_column} if body.layout.photo_column else set()))
+    if len(set(body.layout.column_order)) != len(body.layout.column_order):
+        raise HTTPException(422, 'Порядок колонок содержит повторы')
     if requested - cols or any(type(w) is not int or not 40 <= w <= 2000 for w in body.column_widths.values()):
         raise HTTPException(422, 'Некорректные колонки или ширина вида')
     query_parts(db, obj, body.filters, body.sorts)
