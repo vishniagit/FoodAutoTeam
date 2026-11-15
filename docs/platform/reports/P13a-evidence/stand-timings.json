@@ -1,0 +1,15 @@
+{
+  "head": {
+    "response_ms": 36.87795599999993,
+    "status": 200
+  },
+  "cached_transition_ms": 61.09999990463257,
+  "manager": {
+    "response_ms": 18.366485999999895,
+    "status": 403
+  },
+  "designer": {
+    "response_ms": 15.235900000000129,
+    "status": 403
+  }
+}

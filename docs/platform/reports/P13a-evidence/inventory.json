@@ -1,0 +1,79 @@
+{
+  "transaction_read_only": "on",
+  "inventory": {
+    "ideas": {
+      "total": 0,
+      "last_60_days": 0
+    },
+    "development_dossiers": {
+      "total": 0,
+      "last_60_days": 0
+    },
+    "discovery_searches": {
+      "total": 0,
+      "last_60_days": 0
+    },
+    "discovery_candidates": {
+      "total": 0,
+      "last_60_days": 0
+    },
+    "discovery_idea_links": {
+      "total": 0,
+      "last_60_days": 0
+    },
+    "supplier_samples": {
+      "total": 0,
+      "last_60_days": 0
+    },
+    "rfq_requests": {
+      "total": 0,
+      "last_60_days": 0
+    },
+    "supplier_quotes": {
+      "total": 0,
+      "last_60_days": 0
+    },
+    "food_specifications": {
+      "total": 0,
+      "last_60_days": 0
+    },
+    "sku_launch_requests": {
+      "total": 0,
+      "last_60_days": 0
+    },
+    "competition_watches": {
+      "total": 0,
+      "last_60_days": 0
+    },
+    "packaging_labels": {
+      "total": 0,
+      "last_60_days": 0
+    },
+    "suppliers": {
+      "total": 0,
+      "last_60_days": 0
+    },
+    "design_projects": {
+      "total": 24,
+      "last_60_days": 24
+    },
+    "design_assets": {
+      "total": 59,
+      "last_60_days": 59
+    },
+    "design_project_revisions": {
+      "total": 34,
+      "last_60_days": null
+    },
+    "lifecycle_policies": {
+      "total": 0,
+      "last_60_days": 0
+    }
+  },
+  "projection_total": 0,
+  "pending": {
+    "count": 0,
+    "href": "/new-products",
+    "reason": "Нет идей и досье, ожидающих решения"
+  }
+}

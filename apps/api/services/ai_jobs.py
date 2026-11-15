@@ -201,6 +201,7 @@ from .ai_table_ai import BatchOutput, source as table_source, prompt as table_pr
 from .report_summary import Summary as ReportSummary, source as report_source, prompt as report_prompt
 from .platform_feedback import ReplyDraft, source as feedback_source, prompt as feedback_prompt, check_reply
 from . import factory_ai
+from . import idea_research
 from .card_images import ImageResult, source as image_source, prompt as image_prompt
 
 TASKS = {
@@ -226,6 +227,8 @@ TASKS = {
                                'question_answer.v1', ReplyDraft, feedback_source, feedback_prompt, check_reply, personal=True),
     'card_images': TaskSpec('card_images', 'Фон и сцена карточки', 'content.write', 'design_revision', 'internal',
                             'card_images.v1', ImageResult, image_source, image_prompt, personal=True),
+    'idea_research': TaskSpec('idea_research', 'Вывод по идее', 'ideas.read', 'idea', 'internal',
+                              'idea_research.v1', idea_research.ResearchSummary, idea_research.source, idea_research.prompt, personal=True),
 }
 
 
@@ -286,6 +289,8 @@ def visible(db, user, job_id):
     task = spec(job.task_code)
     if task.permission not in permissions(user): raise HTTPException(403, 'Недостаточно прав')
     if task.personal and job.requested_by != user['id']: raise HTTPException(404, 'Черновик не найден')
+    if job.task_code == 'idea_research':
+        idea_research.source(db, user, job.subject_id)
     if job.task_code in ('card_content', 'card_category'):
         factory_ai.source(db, user, job.subject_id)
     if job.task_code == 'table_ai_cell':
@@ -349,6 +354,10 @@ FAILURES = {'output_validation_failed': 'Ответ модели не прошё
 
 
 def report_audit(db,job):
+    if job.task_code == 'idea_research':
+        from .audit import log
+        log(db, {'id': job.requested_by, 'tenant_id': job.tenant_id}, 'idea.research_status',
+            {'job_id': job.id, 'subject_id': job.subject_id, 'status': job.status})
     if job.task_code in ('card_content', 'card_category'):
         from .audit import log
         log(db, {'id': job.requested_by, 'tenant_id': job.tenant_id}, 'factory.ai_status',
@@ -411,7 +420,7 @@ async def run(session_factory: sessionmaker, providers, job_id):
                 job.status, job.result = 'done', outcome.output.model_dump()
             except (ValueError, HTTPException) as error:
                 job.status, job.result, job.error = 'failed', None, str(error.detail) if isinstance(error, HTTPException) else str(error)
-        if job.task_code in ('report_summary', 'review_reply', 'question_answer') and job.status == 'done':
+        if job.task_code in ('report_summary', 'review_reply', 'question_answer', 'idea_research') and job.status == 'done':
             try:
                 task.source(db, {'id': job.requested_by, 'tenant_id': job.tenant_id, 'roles': job.roles, 'demo': False}, job.subject_id)
             except HTTPException:

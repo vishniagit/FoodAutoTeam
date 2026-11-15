@@ -1,0 +1,111 @@
+.np-root {
+  min-width: 0;
+}
+.np-wrap {
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+.np-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--s4);
+  align-items: start;
+}
+.np-column {
+  min-width: 0;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: var(--s3);
+}
+.np-column h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2);
+  font-size: var(--text-sm);
+  margin: 0 0 var(--s3);
+}
+.np-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  text-align: left;
+  width: 100%;
+  padding: var(--s3);
+  margin-bottom: var(--s3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r1);
+  color: var(--text);
+  cursor: pointer;
+}
+.np-tile:hover {
+  border-color: var(--accent);
+}
+.np-name {
+  background: none;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.np-details {
+  gap: var(--s4);
+}
+.np-details .panel {
+  min-width: 0;
+}
+.np-record {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  border-bottom: 1px solid var(--border);
+  padding: var(--s3) 0;
+  overflow-wrap: anywhere;
+}
+.np-history {
+  padding-left: var(--s5);
+}
+.np-history li {
+  margin-bottom: var(--s3);
+}
+.np-history span {
+  display: block;
+  color: var(--muted);
+}
+.np-form {
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: var(--s1);
+}
+.np-form textarea {
+  min-height: 96px;
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r1);
+  color: var(--text);
+  background: var(--surface);
+}
+@media (max-width: 600px) {
+  .np-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .np-wrap > .field {
+    max-width: 100%;
+  }
+}
+
+.np-root .row,
+.np-details .row,
+.np-form .row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.np-root .tabs {
+  flex-wrap: wrap;
+  height: auto;
+}

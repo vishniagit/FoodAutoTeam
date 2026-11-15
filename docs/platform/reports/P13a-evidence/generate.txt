@@ -1,0 +1,5 @@
+$ node ../../tools/api-types/generate-platform.mjs
+/home/vishnia/Foodautoteam-wt/P13a/packages/shared-types/openapi.json
+/tmp/codex-P13a-work/codex-P2-openapi-OCG4Fs/openapi.json
+✨ openapi-typescript 7.13.0
+🚀 /tmp/codex-P13a-work/codex-P2-openapi-OCG4Fs/openapi.json → /home/vishnia/Foodautoteam-wt/P13a/apps/platform/src/api/schema.d.ts [335.3ms]
