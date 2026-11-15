@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+(node:48) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/p12.spec.ts:90:1 › head: all supply and settings screens use live data; selected products create an audited task (8.6s)
+
+  1 passed (9.5s)

@@ -1,0 +1,614 @@
+[
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "supply/replenishment",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "supply/stock",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "supply/wb",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "supply/stuck",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "supply/turnover",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "supply/regions",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "supply/orders",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "supply/suppliers",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "supply/lots",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "settings/profile",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "settings/users",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "settings/integrations",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "settings/notifications",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "settings/audit",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "settings/sessions",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "settings/ai",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "settings/automation",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "supply/replenishment",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "supply/stock",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "supply/wb",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "supply/stuck",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "supply/turnover",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "supply/regions",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "supply/orders",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "supply/suppliers",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "supply/lots",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "settings/profile",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "settings/users",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "settings/integrations",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "settings/notifications",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "settings/audit",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "settings/sessions",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "settings/ai",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "settings/automation",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "supply/replenishment",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "supply/stock",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "supply/wb",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "supply/stuck",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "supply/turnover",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "supply/regions",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "supply/orders",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "supply/suppliers",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "supply/lots",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "settings/profile",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "settings/users",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "settings/integrations",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "settings/notifications",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "settings/audit",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "settings/sessions",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "settings/ai",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "settings/automation",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "supply/replenishment",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "supply/stock",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "supply/wb",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "supply/stuck",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "supply/turnover",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "supply/regions",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "supply/orders",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "supply/suppliers",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "supply/lots",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "settings/profile",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "settings/users",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "settings/integrations",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "settings/notifications",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "settings/audit",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "settings/sessions",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "settings/ai",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "settings/automation",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "supply/replenishment",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "supply/stock",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "supply/wb",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "supply/stuck",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "supply/turnover",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "supply/regions",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "supply/orders",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "supply/suppliers",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "supply/lots",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "settings/profile",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "settings/users",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "settings/integrations",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "settings/notifications",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "settings/audit",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "settings/sessions",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "settings/ai",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "settings/automation",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "supply/replenishment",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "supply/stock",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "supply/wb",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "supply/stuck",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "supply/turnover",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "supply/regions",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "supply/orders",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "supply/suppliers",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "supply/lots",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "settings/profile",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "settings/users",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "settings/integrations",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "settings/notifications",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "settings/audit",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "settings/sessions",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "settings/ai",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "settings/automation",
+    "violations": []
+  }
+]

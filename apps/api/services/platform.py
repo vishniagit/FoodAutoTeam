@@ -12,7 +12,7 @@ PLATFORM_ROLES = ('head', 'marketplace_manager', 'designer', 'admin', 'viewer')
 SECTION_PERMISSIONS = {
     'home': 'tasks.read', 'tasks': 'tasks.read', 'products': 'catalog.read', 'sales': 'sales.read',
     'feedback': 'reviews.read',
-    'supply': 'procurement.read', 'finance': 'finance.read', 'settings': 'integrations.read',
+    'supply': 'catalog.read', 'finance': 'finance.read', 'settings': 'integrations.read',
     'new-products': 'ideas.read', 'team': 'team.read', 'autopilot': 'autopilot.read',
 }
 

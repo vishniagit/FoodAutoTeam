@@ -40952,6 +40952,48 @@
         }
       }
     },
+    "/v3/supply/task": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-supply"
+        ],
+        "summary": "Create Task",
+        "operationId": "create_task_v3_supply_task_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplyTask"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/supply/stock": {
       "get": {
         "tags": [
@@ -41504,6 +41546,28 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/sessions/revoke-others": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-settings"
+        ],
+        "summary": "Revoke Others",
+        "operationId": "revoke_others_v3_settings_sessions_revoke_others_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokedSessions"
                 }
               }
             }
@@ -54148,6 +54212,16 @@
             },
             "type": "array",
             "title": "Live Kinds"
+          },
+          "rules": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Rules"
           }
         },
         "type": "object",
@@ -62243,6 +62317,28 @@
             },
             "type": "object",
             "title": "Tokens"
+          },
+          "sources": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "limits_reason": {
+            "type": "string",
+            "title": "Limits Reason",
+            "default": "Остаток квоты не передаётся источниками; показан интервал синхронизации"
+          },
+          "write_access": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Write Access"
           }
         },
         "type": "object",
@@ -71113,6 +71209,29 @@
         "type": "object",
         "title": "RevokeOwn"
       },
+      "RevokedSessions": {
+        "properties": {
+          "revoked_count": {
+            "type": "integer",
+            "title": "Revoked Count"
+          },
+          "current_revoked": {
+            "type": "boolean",
+            "title": "Current Revoked"
+          },
+          "provider_session_revoked": {
+            "type": "boolean",
+            "title": "Provider Session Revoked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revoked_count",
+          "current_revoked",
+          "provider_session_revoked"
+        ],
+        "title": "RevokedSessions"
+      },
       "RouteInput": {
         "properties": {
           "version": {
@@ -73703,6 +73822,29 @@
           "interval_minutes": {
             "type": "integer",
             "title": "Interval Minutes"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "next_attempt_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Attempt At"
           }
         },
         "type": "object",
@@ -74156,6 +74298,38 @@
         ],
         "title": "SupplyScreen",
         "description": "Existing calculation details retained under named, stable sections."
+      },
+      "SupplyTask": {
+        "properties": {
+          "sku_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Sku Ids"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Due On"
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Role"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku_ids",
+          "due_on",
+          "role"
+        ],
+        "title": "SupplyTask"
       },
       "SurveyInput": {
         "properties": {

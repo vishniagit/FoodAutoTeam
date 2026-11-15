@@ -1,0 +1,44 @@
+{
+  "read_only": "on",
+  "as_of": "2026-11-15",
+  "replenishment_equal": true,
+  "replenishment_rows": 92,
+  "stock_equal": true,
+  "stock_rows": 162,
+  "warehouse_equal": true,
+  "warehouse_rows": 69,
+  "fields": [
+    "id",
+    "stock",
+    "days_stock",
+    "quantity",
+    "supplier_id",
+    "estimate_quantity",
+    "units_30",
+    "reason"
+  ],
+  "source_dates": [
+    {
+      "provider": "ym",
+      "name": "Яндекс Маркет",
+      "updated_at": "2026-11-14T01:27:40.045727+00:00",
+      "error": false,
+      "rows": 56
+    },
+    {
+      "provider": "ozon",
+      "name": "Ozon",
+      "updated_at": "2026-11-14T01:26:08.076298+00:00",
+      "error": false,
+      "rows": 283
+    },
+    {
+      "provider": "wb",
+      "name": "Wildberries",
+      "updated_at": "2026-11-14T01:27:20.776797+00:00",
+      "error": false,
+      "rows": 62
+    }
+  ],
+  "warehouse_as_of": "2026-10-29"
+}

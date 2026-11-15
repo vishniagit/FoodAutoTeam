@@ -12,6 +12,7 @@ from ...domains.workspace_v2 import recommendations
 from ...services.platform_ops_cache import cached
 from . import ops_schemas as s
 from .ops_common import private_response, whole_assortment
+from .core_schemas import TaskCreate, TaskDetail
 
 router = APIRouter(prefix='/supply', tags=['platform-supply'], dependencies=[Depends(private_response), Depends(whole_assortment)])
 
@@ -29,7 +30,37 @@ def horizon(days):
 
 @router.get('/replenishment', response_model=s.SupplyScreen)
 def replenishment(user=Depends(require('procurement.read')), db=Depends(db_session)):
-    return cached(db, user, 'replenishment', lambda: screen(recommendations(user, db)))
+    def build():
+        data = recommendations(user, db)
+        stock = stock_v2.overview(db, user)
+        data['sources'] = stock['sources']
+        for item in data['items']:
+            item['channels'] = [{key: row[key] for key in ('provider', 'available', 'stale', 'quantity_complete')}
+                                for row in stock['products'] if row['id'] == item['id']]
+        return screen(data)
+    return cached(db, user, 'replenishment', build)
+
+
+@router.post('/task', response_model=TaskDetail, status_code=201, dependencies=[Depends(require('procurement.read'))])
+def create_task(body: s.SupplyTask, user=Depends(require('tasks.write')), db=Depends(db_session)):
+    from ...services import platform_tasks
+    from ...services.audit import log
+    selected = set(body.sku_ids)
+    rows = [row for row in recommendations(user, db)['items'] if row['id'] in selected]
+    if len(rows) != len(selected):
+        raise HTTPException(404, 'Товар недоступен в рекомендациях')
+    task = platform_tasks.create(db, user, TaskCreate(
+        title=f'Пополнение склада · {len(rows)} поз.', role=body.role,
+        due_on=body.due_on, sku_id=rows[0]['id'] if len(rows) == 1 else None))
+    # Preserve every selected line and its uncertainty, without inventing order quantities.
+    lines = [f"{row['code']} · {row['name']} · количество: {row['quantity'] if row['quantity'] is not None else 'нет данных'}"
+             f" · поставщик: {row['supplier_name'] or 'нет данных'}"
+             + (f" · {row['reason']}" if row.get('reason') else '') for row in rows]
+    log(db, user, 'task.comment_added', {'id': task['id'], 'text': '\n'.join(lines), 'version': task['version']})
+    db.flush()
+    result = platform_tasks.detail(db, user, platform_tasks.get(db, user, task['id']))
+    db.commit()
+    return result
 
 
 @router.get('/stock', response_model=s.SupplyScreen)
