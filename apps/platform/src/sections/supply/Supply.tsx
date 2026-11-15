@@ -61,7 +61,6 @@ export default function Supply({
 }) {
   const allowed = availableTabs(me);
   const params = new URLSearchParams(location.search);
-  const [tab, setTab] = useState<Tab>(() => allowed.includes(params.get("tab") as Tab) ? params.get("tab") as Tab : allowed[0] ?? "stock");
   const [focus, setFocus] = useState(params.get("selected") ?? "");
   const extra = me.permissions.includes("procurement.read")
     ? (Object.keys(procurementTabs) as (keyof typeof procurementTabs)[])
@@ -70,7 +69,7 @@ export default function Supply({
       ? ["conditions" as const]
       : [];
   const allTabs = [...allowed, ...extra];
-  const [tab, setTab] = useState<Tab | ProcurementTab>(allowed[0] ?? "stock");
+  const [tab, setTab] = useState<Tab | ProcurementTab>(() => { const requested = params.get("tab") as Tab | ProcurementTab; return allTabs.includes(requested) ? requested : allowed[0] ?? "stock"; });
   const [search, setSearch] = useState(""),
     [provider, setProvider] = useState<"all" | "wb" | "ozon" | "ym">("all"),
     [days, setDays] = useState("28");
@@ -106,9 +105,7 @@ export default function Supply({
         <Tabs
           label={t.supply}
           value={tab}
-          onChange={(v) => { setTab(v as Tab); setFocus(""); }}
-          items={allowed.map((value) => ({
-          onChange={(v) => setTab(v as Tab | ProcurementTab)}
+          onChange={(v) => { setTab(v as Tab | ProcurementTab); setFocus(""); }}
           items={allTabs.map((value) => ({
             value,
             label:

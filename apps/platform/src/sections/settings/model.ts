@@ -14,7 +14,7 @@ export type SettingsTab =
   | "sessions"
   | "ai"
   | "automation"
-  | "calendar";
+  | "calendar"
   | "system";
 export function availableTabs(
   me: Pick<Me, "permissions" | "roles">,

@@ -40,23 +40,16 @@ export type Tab = keyof typeof tabs;
 export default function Finance({ me }: { me: Me }) {
   const [tab, setTab] = useState<Tab>(() => {
     const requested = new URLSearchParams(location.search).get("tab");
-    return requested && Object.hasOwn(f.tabs, requested)
+    return requested && Object.hasOwn(tabs, requested)
       ? (requested as Tab)
       : "pnl";
   });
-  const [tab, setTab] = useState<Tab>(() =>
-    (new URLSearchParams(location.search).get("tab") || "pnl") in tabs
-      ? ((new URLSearchParams(location.search).get("tab") || "pnl") as Tab)
-      : "pnl",
-  );
   const [fresh, setFresh] = useState(false);
   const [months, setMonths] = useState(() => previousMonths(lastMonth(), 2));
   const client = useQueryClient();
   if (!me.permissions.includes("finance.read"))
     return <EmptyState title={f.denied} reason={f.readonly} />;
   const month = months.at(-1)!;
-  const period = tab !== "costs" && tab !== "payouts";
-  const comparison = tab === "pnl" || tab === "structure" || tab === "calendar";
   const period = ![
     "costs",
     "payouts",
@@ -66,7 +59,7 @@ export default function Finance({ me }: { me: Me }) {
     "lots",
     "calculations",
   ].includes(tab);
-  const comparison = tab === "pnl" || tab === "structure";
+  const comparison = tab === "pnl" || tab === "structure" || tab === "calendar";
   const valid = !period || validMonths(comparison ? months : [month]);
   return (
     <Context.Provider

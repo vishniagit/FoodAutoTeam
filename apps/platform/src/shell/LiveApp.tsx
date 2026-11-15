@@ -507,7 +507,6 @@ function Workspace({
                         ? s.profile
                         : undefined
                     }
-                    aria-label={me.prefs.collapsed ? s.profile : undefined}
                   >
                     <span aria-hidden="true"><Avatar name={me.name || s.profile} /></span>
                     {!me.prefs.collapsed && (
@@ -536,7 +535,6 @@ function Workspace({
             >
               <PanelLeftOpen size={18} />
             </IconButton>
-            <button className="global-search" onClick={() => setCommand(true)}>
             <button className="global-search" title={s.search} onClick={() => setCommand(true)}>
               <Search size={16} />
               <span>{s.search}</span>
