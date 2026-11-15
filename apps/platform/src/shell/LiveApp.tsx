@@ -74,6 +74,7 @@ const TaskDetails = lazy(() => import("../sections/tasks/TaskDetails"));
 const Tables = lazy(() => import("../sections/tables/Tables"));
 const Reports = lazy(() => import("../sections/reports/Reports"));
 const Factory = lazy(() => import("../sections/factory/Factory"));
+const Editor = lazy(() => import("../sections/editor/Editor"));
 
 const icons = {
   home: House,
@@ -90,6 +91,7 @@ const icons = {
   tables: Table2,
   reports: FileChartColumn,
   factory: Sparkles,
+  editor: Layers,
 };
 type Section = keyof typeof icons;
 type InstallEvent = Event & {
@@ -253,6 +255,7 @@ function Workspace({
     ...(me.permissions.includes("tables.read") ? ["tables"] : []),
     ...(me.permissions.includes("reports.read") ? ["reports"] : []),
     ...(me.permissions.includes("mp_actions.read") ? ["factory"] : []),
+    ...(me.permissions.includes('design.read') || ['sales.read', 'mp_actions.read'].every(p => me.permissions.includes(p)) ? ["editor"] : []),
   ] as Section[];
   const ordered = [
     ...sections.filter((id) =>
@@ -583,7 +586,7 @@ function Workspace({
           )}
           <div className="content-with-dock">
             <main id="content" tabIndex={-1}>
-              {(!["products", "feedback", "factory"].includes(section) || activeObject) && (
+              {(!["products", "feedback", "factory", "editor"].includes(section) || activeObject) && (
                 <PageHeader
                   title={title}
                   subtitle=""
@@ -638,6 +641,8 @@ function Workspace({
                 </Suspense>
               ) : section === "feedback" ? (
                 <Suspense fallback={<Skeleton rows={5} />}><Feedback me={me} update={update} /></Suspense>
+              ) : section === "editor" ? (
+                <Suspense fallback={<Skeleton rows={5} />}><Editor me={me} /></Suspense>
               ) : section === "products" ? (
                 <Products me={me} select={openObject} inspect={setSelected} />
               ) : section === "factory" ? (

@@ -54,6 +54,7 @@ export const shell = {
     tables: "ИИ-таблицы",
     reports: "Отчёты",
     factory: "Фабрика карточек",
+    editor: "Редактор",
   },
   navigation: "Разделы платформы",
   search: "Поиск и команды",

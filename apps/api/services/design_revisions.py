@@ -102,6 +102,9 @@ def snapshot(db,row,action,comment='',approval_execution=None):
         'source_asset':source,'render_asset':render,'workflow':{'status':row.status,'approved_by':approved_by,
             'approval_binding_state':'execution_linked' if execution else 'not_recorded','approval_execution':execution},
         'transition':{'action':action,'comment':comment}}
+    if 'editor' in settings:
+        from ..domains.platform_v3.editor_schemas import EditorDocument
+        value['editor'] = EditorDocument.model_validate(settings['editor']).model_dump()
     bounded(value)
     return value,'insufficient_sources' if reasons else 'available',reasons
 
@@ -235,7 +238,12 @@ def images(db,row):
 def valid_snapshot(row):
     value=row.snapshot
     keys={'project','sku','composition','preset','source_asset','render_asset','workflow','transition'}
-    if not isinstance(value,dict) or set(value)!=keys:return False
+    if not isinstance(value,dict) or set(value) not in (keys,keys|{'editor'}):return False
+    if 'editor' in value:
+        from pydantic import ValidationError
+        from ..domains.platform_v3.editor_schemas import EditorDocument
+        try:EditorDocument.model_validate(value['editor'])
+        except (ValidationError,TypeError):return False
     expected={'project':{'id','version','title','brief','source_updated_at'},'sku':{'id','code','name','version','status'},
         'composition':{'headline','caption','layout'},'preset':{'id','name','background','accent','text_color','font','version'},
         'source_asset':{'id','sku_id','name','kind','rights','width','height','sha256'},

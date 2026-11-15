@@ -1,0 +1,17 @@
+typecheck
+$ tsc --noEmit
+
+lint
+$ eslint . --max-warnings 0 && node scripts/lint-tokens.mjs
+PASS: no hex outside tokens, no arbitrary Tailwind geometry, CSS spacing follows 4px grid
+
+vitest
+ Test Files  21 passed (21)
+      Tests  76 passed (76)
+   Start at  05:26:35
+   Duration  20.47s (environment 63%, import 21%, tests 10%, transform 6%, worker 1%)
+
+build
+✓ built in 1.00s
+mode      generateSW
+precache  136 entries (4414.75 KiB)

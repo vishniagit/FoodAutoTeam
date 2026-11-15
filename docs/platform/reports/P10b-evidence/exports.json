@@ -1,0 +1,46 @@
+[
+  {
+    "format": "wb",
+    "encoding": "png",
+    "id": "a3ca6794-0cc2-4330-8af0-bd3bbdfd8833",
+    "name": "card_media · wb · P10b · браузерная приёмка",
+    "kind": "render",
+    "width": 900,
+    "height": 1200,
+    "bytes": 58874,
+    "image_url": "/api/v3/editor/assets/a3ca6794-0cc2-4330-8af0-bd3bbdfd8833/image"
+  },
+  {
+    "format": "ozon_square",
+    "encoding": "jpeg",
+    "id": "9943e1c6-0411-454f-895e-8b3800669ec7",
+    "name": "card_media · ozon_square · P10b · браузерная приёмка",
+    "kind": "render",
+    "width": 1000,
+    "height": 1000,
+    "bytes": 44882,
+    "image_url": "/api/v3/editor/assets/9943e1c6-0411-454f-895e-8b3800669ec7/image"
+  },
+  {
+    "format": "ozon_portrait",
+    "encoding": "png",
+    "id": "f06736cb-754a-4e0e-ac0c-bff991b46103",
+    "name": "card_media · ozon_portrait · P10b · браузерная приёмка",
+    "kind": "render",
+    "width": 900,
+    "height": 1200,
+    "bytes": 58874,
+    "image_url": "/api/v3/editor/assets/f06736cb-754a-4e0e-ac0c-bff991b46103/image"
+  },
+  {
+    "format": "ym",
+    "encoding": "jpeg",
+    "id": "2bc547ab-6345-4646-a43e-25bd1dfa8c87",
+    "name": "card_media · ym · P10b · браузерная приёмка",
+    "kind": "render",
+    "width": 900,
+    "height": 1200,
+    "bytes": 53726,
+    "image_url": "/api/v3/editor/assets/2bc547ab-6345-4646-a43e-25bd1dfa8c87/image"
+  }
+]

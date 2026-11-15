@@ -37201,6 +37201,28 @@
         }
       }
     },
+    "/v3/reports/schedule-options": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-reports"
+        ],
+        "summary": "Schedule Options",
+        "operationId": "schedule_options_v3_reports_schedule_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleOptions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/reports": {
       "get": {
         "tags": [
@@ -37439,6 +37461,58 @@
         },
         "responses": {
           "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/reports/{identity}/summary/{job_id}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-reports"
+        ],
+        "summary": "Summary Status",
+        "operationId": "summary_status_v3_reports__identity__summary__job_id__get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -42086,6 +42160,628 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FactoryJob"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/editor/workspace/{sku_id}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-editor"
+        ],
+        "summary": "Workspace",
+        "operationId": "workspace_v3_editor_workspace__sku_id__get",
+        "parameters": [
+          {
+            "name": "sku_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sku Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditorWorkspace"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/editor/assets": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-editor"
+        ],
+        "summary": "Upload",
+        "operationId": "upload_v3_editor_assets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetUpload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/editor/assets/{asset_id}/image": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-editor"
+        ],
+        "summary": "Image",
+        "operationId": "image_v3_editor_assets__asset_id__image_get",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "image/png": {},
+              "image/jpeg": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/editor/media/{sku_id}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-editor"
+        ],
+        "summary": "Media",
+        "operationId": "media_v3_editor_media__sku_id__get",
+        "parameters": [
+          {
+            "name": "sku_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sku Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssetView"
+                  },
+                  "title": "Response Media V3 Editor Media  Sku Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/editor/projects": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-editor"
+        ],
+        "summary": "Create",
+        "operationId": "create_v3_editor_projects_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveProject"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/editor/projects/{project_id}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-editor"
+        ],
+        "summary": "Detail",
+        "operationId": "detail_v3_editor_projects__project_id__get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-editor"
+        ],
+        "summary": "Save",
+        "operationId": "save_v3_editor_projects__project_id__put",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveProject"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/editor/projects/{project_id}/versions/{revision_id}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-editor"
+        ],
+        "summary": "Version",
+        "operationId": "version_v3_editor_projects__project_id__versions__revision_id__get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "revision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Revision Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/editor/projects/{project_id}/restore": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-editor"
+        ],
+        "summary": "Restore",
+        "operationId": "restore_v3_editor_projects__project_id__restore_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Restore"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/editor/projects/{project_id}/comments": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-editor"
+        ],
+        "summary": "Comment",
+        "operationId": "comment_v3_editor_projects__project_id__comments_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditorCommentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CommentView"
+                  },
+                  "title": "Response Comment V3 Editor Projects  Project Id  Comments Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/editor/projects/{project_id}/export": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-editor"
+        ],
+        "summary": "Export",
+        "operationId": "export_v3_editor_projects__project_id__export_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportImage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/editor/projects/{project_id}/images": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-editor"
+        ],
+        "summary": "Request Image",
+        "operationId": "request_image_v3_editor_projects__project_id__images_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageJob"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/editor/images/{job_id}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-editor"
+        ],
+        "summary": "Image Status",
+        "operationId": "image_status_v3_editor_images__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageJob"
                 }
               }
             }
@@ -54400,6 +55096,86 @@
         ],
         "title": "AssetInput"
       },
+      "AssetUpload": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Sku Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "rights": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Rights"
+          },
+          "image": {
+            "type": "string",
+            "maxLength": 13400000,
+            "title": "Image"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku_id",
+          "name",
+          "rights",
+          "image"
+        ],
+        "title": "AssetUpload"
+      },
+      "AssetView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          },
+          "image_url": {
+            "type": "string",
+            "title": "Image Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "width",
+          "height",
+          "bytes",
+          "image_url"
+        ],
+        "title": "AssetView"
+      },
       "Association": {
         "properties": {
           "batch_id": {
@@ -57881,6 +58657,35 @@
         ],
         "title": "CommentResult"
       },
+      "CommentView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "author",
+          "text",
+          "created_at"
+        ],
+        "title": "CommentView"
+      },
       "CompetitionImportApply": {
         "properties": {
           "file_name": {
@@ -60422,6 +61227,245 @@
         ],
         "title": "EditMessage"
       },
+      "EditorCommentInput": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "EditorCommentInput"
+      },
+      "EditorDocument": {
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Schema Version",
+            "default": 1
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon_square",
+              "ozon_portrait",
+              "ym"
+            ],
+            "title": "Format",
+            "default": "wb"
+          },
+          "background": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$",
+            "title": "Background",
+            "default": "#edf3eb"
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "benefits",
+              "nutrition",
+              "sugar",
+              "dimensions",
+              "comparison",
+              "review"
+            ],
+            "title": "Template",
+            "default": "benefits"
+          },
+          "layers": {
+            "items": {
+              "$ref": "#/components/schemas/EditorLayer"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Layers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "layers"
+        ],
+        "title": "EditorDocument"
+      },
+      "EditorLayer": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "photo",
+              "text",
+              "shape",
+              "badge",
+              "icon"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "x": {
+            "type": "number",
+            "maximum": 4000.0,
+            "minimum": -2000.0,
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "maximum": 4000.0,
+            "minimum": -2000.0,
+            "title": "Y"
+          },
+          "width": {
+            "type": "number",
+            "maximum": 4000.0,
+            "minimum": 1.0,
+            "title": "Width"
+          },
+          "height": {
+            "type": "number",
+            "maximum": 4000.0,
+            "minimum": 1.0,
+            "title": "Height"
+          },
+          "rotation": {
+            "type": "number",
+            "maximum": 360.0,
+            "minimum": -360.0,
+            "title": "Rotation",
+            "default": 0
+          },
+          "opacity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Opacity",
+            "default": 1
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
+          "fill": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$",
+            "title": "Fill",
+            "default": "#20392c"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 800,
+            "title": "Text",
+            "default": ""
+          },
+          "font_size": {
+            "type": "number",
+            "maximum": 300.0,
+            "minimum": 8.0,
+            "title": "Font Size",
+            "default": 32
+          },
+          "asset_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Id"
+          },
+          "shape": {
+            "type": "string",
+            "enum": [
+              "rect",
+              "ellipse",
+              "triangle"
+            ],
+            "title": "Shape",
+            "default": "rect"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "title": "EditorLayer"
+      },
+      "EditorWorkspace": {
+        "properties": {
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectSummary"
+            },
+            "type": "array",
+            "title": "Projects"
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetView"
+            },
+            "type": "array",
+            "title": "Assets"
+          },
+          "can_write": {
+            "type": "boolean",
+            "title": "Can Write"
+          },
+          "can_generate": {
+            "type": "boolean",
+            "title": "Can Generate"
+          },
+          "runner_ready": {
+            "type": "boolean",
+            "title": "Runner Ready"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "projects",
+          "assets",
+          "can_write",
+          "can_generate",
+          "runner_ready"
+        ],
+        "title": "EditorWorkspace"
+      },
       "Effect": {
         "properties": {
           "id": {
@@ -61251,6 +62295,54 @@
           "content_base64"
         ],
         "title": "Export"
+      },
+      "ExportImage": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon_square",
+              "ozon_portrait",
+              "ym"
+            ],
+            "title": "Format"
+          },
+          "encoding": {
+            "type": "string",
+            "enum": [
+              "png",
+              "jpeg"
+            ],
+            "title": "Encoding"
+          },
+          "quality": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.65,
+            "title": "Quality"
+          },
+          "image": {
+            "type": "string",
+            "maxLength": 13400000,
+            "title": "Image"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "format",
+          "encoding",
+          "quality",
+          "image"
+        ],
+        "title": "ExportImage"
       },
       "FactInput": {
         "properties": {
@@ -63231,6 +64323,94 @@
           "asset_id"
         ],
         "title": "ImageInput"
+      },
+      "ImageJob": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "progress": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "generating",
+              "done",
+              "failed"
+            ],
+            "title": "Progress"
+          },
+          "asset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Id"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "position",
+          "progress",
+          "asset_id",
+          "error"
+        ],
+        "title": "ImageJob"
+      },
+      "ImageRequest": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 8,
+            "title": "Idempotency Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "idempotency_key"
+        ],
+        "title": "ImageRequest"
       },
       "ImportApply": {
         "properties": {
@@ -70556,6 +71736,94 @@
         ],
         "title": "ProjectInput"
       },
+      "ProjectSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "preview_url": {
+            "type": "string",
+            "title": "Preview Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "version",
+          "preview_url"
+        ],
+        "title": "ProjectSummary"
+      },
+      "ProjectView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "sku_id": {
+            "type": "string",
+            "title": "Sku Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "brief": {
+            "type": "string",
+            "title": "Brief"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "document": {
+            "$ref": "#/components/schemas/EditorDocument"
+          },
+          "preview_url": {
+            "type": "string",
+            "title": "Preview Url"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/VersionView"
+            },
+            "type": "array",
+            "title": "Versions"
+          },
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/CommentView"
+            },
+            "type": "array",
+            "title": "Comments"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "sku_id",
+          "title",
+          "brief",
+          "version",
+          "document",
+          "preview_url",
+          "versions",
+          "comments"
+        ],
+        "title": "ProjectView"
+      },
       "PromoteInput": {
         "properties": {
           "version": {
@@ -72400,6 +73668,28 @@
         ],
         "title": "ResolveImport"
       },
+      "Restore": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "revision_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Revision Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "revision_id"
+        ],
+        "title": "Restore"
+      },
       "ResultInput": {
         "properties": {
           "version": {
@@ -73682,6 +74972,51 @@
         ],
         "title": "Save"
       },
+      "SaveProject": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Sku Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Title"
+          },
+          "brief": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Brief",
+            "default": ""
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version",
+            "default": 0
+          },
+          "document": {
+            "$ref": "#/components/schemas/EditorDocument"
+          },
+          "preview": {
+            "type": "string",
+            "maxLength": 13400000,
+            "title": "Preview"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku_id",
+          "title",
+          "document",
+          "preview"
+        ],
+        "title": "SaveProject"
+      },
       "SaveSettings": {
         "properties": {
           "enabled": {
@@ -74137,6 +75472,25 @@
         ],
         "title": "ScenarioSave"
       },
+      "ScheduleDestination": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "ScheduleDestination"
+      },
       "ScheduleEdit": {
         "properties": {
           "title": {
@@ -74338,6 +75692,28 @@
           "every"
         ],
         "title": "ScheduleInput"
+      },
+      "ScheduleOptions": {
+        "properties": {
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "destinations": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleDestination"
+            },
+            "type": "array",
+            "title": "Destinations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ready",
+          "destinations"
+        ],
+        "title": "ScheduleOptions"
       },
       "ScheduleResult": {
         "properties": {
@@ -77985,6 +79361,47 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VersionView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "preview_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "title",
+          "created_at",
+          "preview_url"
+        ],
+        "title": "VersionView"
       },
       "ViewCreate": {
         "properties": {

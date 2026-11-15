@@ -15,7 +15,7 @@ from decimal import Decimal
 from typing import Callable
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import case, func, select, update
+from sqlalchemy import case, func, select, update, text as sql_text
 from sqlalchemy.orm import sessionmaker
 from ..ai_job_models import AIJob
 from ..ai_models import AIBudget, AIRouteConfig
@@ -201,6 +201,7 @@ from .ai_table_ai import BatchOutput, source as table_source, prompt as table_pr
 from .report_summary import Summary as ReportSummary, source as report_source, prompt as report_prompt
 from .platform_feedback import ReplyDraft, source as feedback_source, prompt as feedback_prompt, check_reply
 from . import factory_ai
+from .card_images import ImageResult, source as image_source, prompt as image_prompt
 
 TASKS = {
     'content_draft': TaskSpec('content_draft', 'Черновик карточки товара', 'content.write', 'sku', 'internal',
@@ -223,6 +224,8 @@ TASKS = {
                             'review_reply.v1', ReplyDraft, feedback_source, feedback_prompt, check_reply, personal=True),
     'question_answer': TaskSpec('question_answer', 'Черновик ответа на вопрос', 'reviews.write', 'feedback', 'internal',
                                'question_answer.v1', ReplyDraft, feedback_source, feedback_prompt, check_reply, personal=True),
+    'card_images': TaskSpec('card_images', 'Фон и сцена карточки', 'content.write', 'design_revision', 'internal',
+                            'card_images.v1', ImageResult, image_source, image_prompt, personal=True),
 }
 
 
@@ -254,11 +257,14 @@ def enqueue(db, user, task_code, subject_id, key):
     task = spec(task_code)
     if task.permission not in permissions(user): raise HTTPException(403, 'Недостаточно прав для этой ИИ-задачи')
     config = route(db, user['tenant_id'], task)
-    if config is None or not config.enabled: raise HTTPException(409, 'ИИ-функция выключена. Включите её в настройках ИИ')
+    if task_code == 'card_images':
+        from .codex_runner import enabled
+        if not enabled(): raise HTTPException(503, 'Раннер изображений Codex недоступен')
+    elif config is None or not config.enabled: raise HTTPException(409, 'ИИ-функция выключена. Включите её в настройках ИИ')
     existing = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.idempotency_key == key))
     if existing:
         if (existing.task_code, existing.subject_id) != (task_code, subject_id): raise HTTPException(409, 'Ключ уже использован для другой задачи')
-        return visible(db,user,existing.id) if task_code in ('report_summary', 'review_reply', 'question_answer', 'card_content', 'card_category') else existing
+        return visible(db,user,existing.id) if task.personal else existing
     task.source(db, user, subject_id)  # 404 for a subject of another tenant, before anything is queued
     pending = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.task_code == task_code,
                                             AIJob.subject_id == subject_id, AIJob.status.in_(('queued', 'running')),
@@ -296,18 +302,31 @@ def visible(db, user, job_id):
         source(db, user, job.subject_id)  # fresh report/source/finance/payroll ACL
     if job.task_code in ('review_reply', 'question_answer'):
         feedback_source(db, user, job.subject_id)
+    if job.task_code == 'card_images':
+        image_source(db, user, job.subject_id)
     return job
 
 
 def claim(db):
     """The oldest queued job, or a running one whose lease expired."""
     at = now()
+    if db.bind.dialect.name == 'postgresql':
+        # Serialize the short claim transaction across worker processes. This
+        # closes the race between checking the global image slot and claiming it.
+        db.execute(sql_text('SELECT pg_advisory_xact_lock(7310, 10)'))
+    image_running = db.scalar(select(AIJob.id).where(AIJob.task_code == 'card_images', AIJob.status == 'running', AIJob.lease_until >= at).limit(1))
     query = select(AIJob).where((AIJob.status == 'queued') | ((AIJob.status == 'running') & (AIJob.lease_until < at))) \
-        .order_by(case((AIJob.task_code.in_(('day_summary', 'review_reply', 'question_answer')), 0), (AIJob.task_code.in_(('content_draft', 'card_content', 'card_category')), 1),
+        .where(AIJob.task_code != 'card_images' if image_running else True) \
+        .order_by(case((AIJob.task_code.in_(('day_summary', 'review_reply', 'question_answer')), 0), (AIJob.task_code.in_(('content_draft', 'card_content', 'card_category', 'card_images')), 1),
                        (AIJob.task_code == 'table_ai_cell', 2), else_=3), AIJob.created_at).limit(1)
     if db.bind.dialect.name == 'postgresql': query = query.with_for_update(skip_locked=True)
     job = db.scalar(query)
     if job is None: return None
+    if job.task_code == 'card_images' and job.attempts:
+        # An expired image lease is uncertain; images are never regenerated automatically.
+        job.status, job.error, job.finished_at = 'failed', 'Генерация прервалась. Повторите вручную.', at
+        report_audit(db, job)
+        db.commit(); return claim(db)
     if job.attempts >= MAX_ATTEMPTS:
         job.status, job.error, job.finished_at = 'failed', 'Модель не ответила за отведённое время', at
         if job.task_code == 'table_ai_cell':
@@ -334,6 +353,10 @@ def report_audit(db,job):
         from .audit import log
         log(db, {'id': job.requested_by, 'tenant_id': job.tenant_id}, 'factory.ai_status',
             {'job_id': job.id, 'task_code': job.task_code, 'status': job.status})
+    if job.task_code == 'card_images':
+        from .audit import log
+        log(db, {'id': job.requested_by, 'tenant_id': job.tenant_id}, 'editor.image_status',
+            {'job_id': job.id, 'status': job.status})
     if job.task_code in ('report_summary', 'review_reply', 'question_answer'):
         from .audit import log
         log(db,{'id':job.requested_by,'tenant_id':job.tenant_id},'reports.summary_status' if job.task_code == 'report_summary' else 'review.ai_draft_status',
@@ -341,6 +364,11 @@ def report_audit(db,job):
 
 
 async def run(session_factory: sessionmaker, providers, job_id):
+    with session_factory() as db:
+        image_task = db.get(AIJob, job_id).task_code == 'card_images'
+    if image_task:
+        from .card_images import run as run_images
+        return await run_images(session_factory, job_id)
     with session_factory() as db:
         job = db.get(AIJob, job_id)
         task = spec(job.task_code)
