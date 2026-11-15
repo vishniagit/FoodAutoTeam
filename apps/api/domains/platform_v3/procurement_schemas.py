@@ -13,7 +13,7 @@ class SupplierEdit(SupplierCreate):
     version: int = Field(ge=1)
 
 
-class Export(BaseModel):
+class ProcurementExport(BaseModel):
     filename: str
     content_base64: str
     media_type: str = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'

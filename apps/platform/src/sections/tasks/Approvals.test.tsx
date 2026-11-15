@@ -30,7 +30,7 @@ function view(canDecide: boolean) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  vi.spyOn(api, "GET").mockResolvedValue({
+  (vi.spyOn(api, "GET") as unknown as import("vitest").Mock).mockResolvedValue({
     data: {
       items: [{ ...item, can_decide: canDecide }],
       can_create: false,

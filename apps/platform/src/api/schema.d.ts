@@ -10175,7 +10175,7 @@ export interface components {
             ids: string[];
         };
         /** Export */
-        apps__api__domains__platform_v3__product_schemas__Export: {
+        Export: {
             /** Filename */
             filename: string;
             /** Content Base64 */
@@ -11466,7 +11466,7 @@ export interface components {
             note: string;
         };
         /** FinanceExport */
-        apps__api__domains__platform_v3__finance_input__FinanceExport: {
+        FinanceExport: {
             /**
              * Kind
              * @enum {string}
@@ -12169,8 +12169,8 @@ export interface components {
              */
             paid_on: string;
         };
-        /** FinanceExport */
-        apps__api__domains__platform_v3__finance_advanced__FinanceExport: {
+        /** AdvancedFinanceExport */
+        AdvancedFinanceExport: {
             /** Month */
             month: string;
             /**
@@ -12726,8 +12726,8 @@ export interface components {
              */
             close_order: boolean;
         };
-        /** Export */
-        apps__api__domains__platform_v3__procurement_schemas__Export: {
+        /** ProcurementExport */
+        ProcurementExport: {
             /** Filename */
             filename: string;
             /** Content Base64 */
@@ -20457,7 +20457,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["apps__api__domains__platform_v3__product_schemas__Export"];
+                    "application/json": components["schemas"]["Export"];
                 };
             };
             /** @description Validation Error */
@@ -21846,7 +21846,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["apps__api__domains__platform_v3__finance_input__FinanceExport"];
+                "application/json": components["schemas"]["FinanceExport"];
             };
         };
         responses: {
@@ -24291,7 +24291,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["apps__api__domains__platform_v3__finance_advanced__FinanceExport"];
+                "application/json": components["schemas"]["AdvancedFinanceExport"];
             };
         };
         responses: {
@@ -25587,7 +25587,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["apps__api__domains__platform_v3__procurement_schemas__Export"];
+                    "application/json": components["schemas"]["ProcurementExport"];
                 };
             };
             /** @description Validation Error */
@@ -32316,7 +32316,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["apps__api__domains__platform_v3__product_schemas__Export"];
+                    "application/json": components["schemas"]["Export"];
                 };
             };
         };
@@ -32610,7 +32610,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["apps__api__domains__platform_v3__product_schemas__Export"];
+                    "application/json": components["schemas"]["Export"];
                 };
             };
             /** @description Validation Error */

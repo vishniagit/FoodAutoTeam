@@ -128,7 +128,7 @@ def receipts(user=Depends(require('procurement.read')), db=Depends(db_session)):
     return encoded(service.receipt_listing(db, user))
 
 
-@router.post('/orders/{identity}/export', response_model=s.Export)
+@router.post('/orders/{identity}/export', response_model=s.ProcurementExport)
 def export_order(identity: str, user=Depends(require('procurement.read')), db=Depends(db_session)):
     return service.order_export(db, user, identity)
 

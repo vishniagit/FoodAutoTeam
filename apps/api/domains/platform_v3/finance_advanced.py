@@ -195,7 +195,7 @@ def fees(month: str, provider: Literal['wb', 'ozon'] = 'wb', q: str = Query('', 
     return view.filter_fees(result, q, category)
 
 
-class FinanceExport(BaseModel):
+class AdvancedFinanceExport(BaseModel):
     month: str = Field(pattern=r'^(20\d{2}|2100)-(0[1-9]|1[0-2])$')
     provider: Literal['wb', 'ozon'] = 'wb'
     kind: Literal['fees', 'products', 'reports', 'operations'] = 'fees'
@@ -207,6 +207,6 @@ class FinanceExport(BaseModel):
 
 @router.post('/export', response_class=Response, responses={200: {'content': {
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {'schema': {'type': 'string', 'format': 'binary'}}}}})
-def export(body: FinanceExport, user=Depends(require('finance.read')), db=Depends(db_session)):
+def export(body: AdvancedFinanceExport, user=Depends(require('finance.read')), db=Depends(db_session)):
     return Response(view.workbook(db, user, body), media_type=view.MIME,
                     headers={'Content-Disposition': 'attachment; filename="finance.xlsx"'})

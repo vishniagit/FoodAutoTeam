@@ -22703,6 +22703,37 @@ export interface components {
              */
             ads_source: "bank" | "marketplace" | "both" | "unresolved";
         };
+        /** AdvancedFinanceExport */
+        AdvancedFinanceExport: {
+            /** Month */
+            month: string;
+            /**
+             * Provider
+             * @default wb
+             * @enum {string}
+             */
+            provider: "wb" | "ozon";
+            /**
+             * Kind
+             * @default fees
+             * @enum {string}
+             */
+            kind: "fees" | "products" | "reports" | "operations";
+            /**
+             * Q
+             * @default
+             */
+            q: string;
+            /**
+             * Category
+             * @default
+             */
+            category: string;
+            /** Report */
+            report?: string | null;
+            /** Account Id */
+            account_id?: string | null;
+        };
         /** AdvertisingSettings */
         AdvertisingSettings: {
             /** Version */
@@ -25979,6 +26010,19 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** Export */
+        Export: {
+            /** Filename */
+            filename: string;
+            /** Content Base64 */
+            content_base64: string;
+            /**
+             * Media Type
+             * @default application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+             * @constant
+             */
+            media_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        };
         /** ExportImage */
         ExportImage: {
             /** Version */
@@ -26391,6 +26435,36 @@ export interface components {
             categories: components["schemas"]["FinanceCategory"][];
             /** Payroll Access */
             payroll_access: boolean;
+        };
+        /** FinanceExport */
+        FinanceExport: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pnl" | "structure" | "unit" | "expenses" | "calendar";
+            /** Months */
+            months: string;
+            /** Category */
+            category?: string | null;
+            /** Review */
+            review?: boolean | null;
+            /**
+             * Q
+             * @default
+             */
+            q: string;
+            /**
+             * Entry Kind
+             * @default
+             */
+            entry_kind: string;
+            /**
+             * Provider
+             * @default all
+             * @enum {string}
+             */
+            provider: "all" | "wb" | "ozon" | "ym";
         };
         /** FinanceFile */
         FinanceFile: {
@@ -29225,6 +29299,18 @@ export interface components {
              * @default true
              */
             active: boolean;
+        };
+        /** ProcurementExport */
+        ProcurementExport: {
+            /** Filename */
+            filename: string;
+            /** Content Base64 */
+            content_base64: string;
+            /**
+             * Media Type
+             * @default application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+             */
+            media_type: string;
         };
         /** ProductChannel */
         ProductChannel: {
@@ -34982,67 +35068,6 @@ export interface components {
             /** Photo Url */
             photo_url: string | null;
         };
-        /** FinanceExport */
-        apps__api__domains__platform_v3__finance_advanced__FinanceExport: {
-            /** Month */
-            month: string;
-            /**
-             * Provider
-             * @default wb
-             * @enum {string}
-             */
-            provider: "wb" | "ozon";
-            /**
-             * Kind
-             * @default fees
-             * @enum {string}
-             */
-            kind: "fees" | "products" | "reports" | "operations";
-            /**
-             * Q
-             * @default
-             */
-            q: string;
-            /**
-             * Category
-             * @default
-             */
-            category: string;
-            /** Report */
-            report?: string | null;
-            /** Account Id */
-            account_id?: string | null;
-        };
-        /** FinanceExport */
-        apps__api__domains__platform_v3__finance_input__FinanceExport: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "pnl" | "structure" | "unit" | "expenses" | "calendar";
-            /** Months */
-            months: string;
-            /** Category */
-            category?: string | null;
-            /** Review */
-            review?: boolean | null;
-            /**
-             * Q
-             * @default
-             */
-            q: string;
-            /**
-             * Entry Kind
-             * @default
-             */
-            entry_kind: string;
-            /**
-             * Provider
-             * @default all
-             * @enum {string}
-             */
-            provider: "all" | "wb" | "ozon" | "ym";
-        };
         /** PlanInput */
         apps__api__domains__platform_v3__finance_input__PlanInput: {
             /** Version */
@@ -35147,18 +35172,6 @@ export interface components {
             /** Version */
             version: number;
         };
-        /** Export */
-        apps__api__domains__platform_v3__procurement_schemas__Export: {
-            /** Filename */
-            filename: string;
-            /** Content Base64 */
-            content_base64: string;
-            /**
-             * Media Type
-             * @default application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
-             */
-            media_type: string;
-        };
         /** Cost */
         apps__api__domains__platform_v3__product_schemas__Cost: {
             /**
@@ -35194,19 +35207,6 @@ export interface components {
             valid_until: string;
             /** Current */
             current: boolean;
-        };
-        /** Export */
-        apps__api__domains__platform_v3__product_schemas__Export: {
-            /** Filename */
-            filename: string;
-            /** Content Base64 */
-            content_base64: string;
-            /**
-             * Media Type
-             * @default application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
-             * @constant
-             */
-            media_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
         };
         /** ProductPage */
         apps__api__domains__platform_v3__product_schemas__ProductPage: {
@@ -60453,7 +60453,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["apps__api__domains__platform_v3__product_schemas__Export"];
+                    "application/json": components["schemas"]["Export"];
                 };
             };
             /** @description Validation Error */
@@ -61842,7 +61842,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["apps__api__domains__platform_v3__finance_input__FinanceExport"];
+                "application/json": components["schemas"]["FinanceExport"];
             };
         };
         responses: {
@@ -64287,7 +64287,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["apps__api__domains__platform_v3__finance_advanced__FinanceExport"];
+                "application/json": components["schemas"]["AdvancedFinanceExport"];
             };
         };
         responses: {
@@ -65583,7 +65583,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["apps__api__domains__platform_v3__procurement_schemas__Export"];
+                    "application/json": components["schemas"]["ProcurementExport"];
                 };
             };
             /** @description Validation Error */
@@ -72312,7 +72312,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["apps__api__domains__platform_v3__product_schemas__Export"];
+                    "application/json": components["schemas"]["Export"];
                 };
             };
         };
@@ -72606,7 +72606,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["apps__api__domains__platform_v3__product_schemas__Export"];
+                    "application/json": components["schemas"]["Export"];
                 };
             };
             /** @description Validation Error */

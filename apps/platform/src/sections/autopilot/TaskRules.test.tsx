@@ -14,7 +14,7 @@ it("trial never submits the rule configuration form", async () => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  const get = vi.spyOn(api, "GET").mockResolvedValue({
+  const get = (vi.spyOn(api, "GET") as unknown as import("vitest").Mock).mockResolvedValue({
     data: {
       items: [
         {

@@ -39034,7 +39034,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/apps__api__domains__platform_v3__product_schemas__Export"
+                  "$ref": "#/components/schemas/Export"
                 }
               }
             }
@@ -41239,7 +41239,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/apps__api__domains__platform_v3__finance_input__FinanceExport"
+                "$ref": "#/components/schemas/FinanceExport"
               }
             }
           },
@@ -45311,7 +45311,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/apps__api__domains__platform_v3__finance_advanced__FinanceExport"
+                "$ref": "#/components/schemas/AdvancedFinanceExport"
               }
             }
           },
@@ -47268,7 +47268,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/apps__api__domains__platform_v3__procurement_schemas__Export"
+                  "$ref": "#/components/schemas/ProcurementExport"
                 }
               }
             }
@@ -57454,7 +57454,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/apps__api__domains__platform_v3__product_schemas__Export"
+                  "$ref": "#/components/schemas/Export"
                 }
               }
             }
@@ -57857,7 +57857,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/apps__api__domains__platform_v3__product_schemas__Export"
+                  "$ref": "#/components/schemas/Export"
                 }
               }
             }
@@ -72608,6 +72608,76 @@
         ],
         "title": "AdsPolicy"
       },
+      "AdvancedFinanceExport": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^(20\\d{2}|2100)-(0[1-9]|1[0-2])$",
+            "title": "Month"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon"
+            ],
+            "title": "Provider",
+            "default": "wb"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fees",
+              "products",
+              "reports",
+              "operations"
+            ],
+            "title": "Kind",
+            "default": "fees"
+          },
+          "q": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Q",
+            "default": ""
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Category",
+            "default": ""
+          },
+          "report": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 180
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month"
+        ],
+        "title": "AdvancedFinanceExport"
+      },
       "AdvertisingSettings": {
         "properties": {
           "version": {
@@ -81741,6 +81811,30 @@
         ],
         "title": "ExpiryPolicy"
       },
+      "Export": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "content_base64": {
+            "type": "string",
+            "title": "Content Base64"
+          },
+          "media_type": {
+            "type": "string",
+            "const": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "title": "Media Type",
+            "default": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "content_base64"
+        ],
+        "title": "Export"
+      },
       "ExportImage": {
         "properties": {
           "version": {
@@ -82891,6 +82985,80 @@
           "payroll_access"
         ],
         "title": "FinanceDictionary"
+      },
+      "FinanceExport": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "pnl",
+              "structure",
+              "unit",
+              "expenses",
+              "calendar"
+            ],
+            "title": "Kind"
+          },
+          "months": {
+            "type": "string",
+            "maxLength": 95,
+            "minLength": 7,
+            "title": "Months"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review"
+          },
+          "q": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Q",
+            "default": ""
+          },
+          "entry_kind": {
+            "type": "string",
+            "maxLength": 30,
+            "title": "Entry Kind",
+            "default": ""
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "all",
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider",
+            "default": "all"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "months"
+        ],
+        "title": "FinanceExport"
       },
       "FinanceFile": {
         "properties": {
@@ -91092,6 +91260,29 @@
           "steps"
         ],
         "title": "ProcessInput"
+      },
+      "ProcurementExport": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "content_base64": {
+            "type": "string",
+            "title": "Content Base64"
+          },
+          "media_type": {
+            "type": "string",
+            "title": "Media Type",
+            "default": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "content_base64"
+        ],
+        "title": "ProcurementExport"
       },
       "ProductChannel": {
         "properties": {
@@ -107119,150 +107310,6 @@
         ],
         "title": "ProductRef"
       },
-      "apps__api__domains__platform_v3__finance_advanced__FinanceExport": {
-        "properties": {
-          "month": {
-            "type": "string",
-            "pattern": "^(20\\d{2}|2100)-(0[1-9]|1[0-2])$",
-            "title": "Month"
-          },
-          "provider": {
-            "type": "string",
-            "enum": [
-              "wb",
-              "ozon"
-            ],
-            "title": "Provider",
-            "default": "wb"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "fees",
-              "products",
-              "reports",
-              "operations"
-            ],
-            "title": "Kind",
-            "default": "fees"
-          },
-          "q": {
-            "type": "string",
-            "maxLength": 200,
-            "title": "Q",
-            "default": ""
-          },
-          "category": {
-            "type": "string",
-            "maxLength": 60,
-            "title": "Category",
-            "default": ""
-          },
-          "report": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 180
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Report"
-          },
-          "account_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 64
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Account Id"
-          }
-        },
-        "type": "object",
-        "required": [
-          "month"
-        ],
-        "title": "FinanceExport"
-      },
-      "apps__api__domains__platform_v3__finance_input__FinanceExport": {
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "pnl",
-              "structure",
-              "unit",
-              "expenses",
-              "calendar"
-            ],
-            "title": "Kind"
-          },
-          "months": {
-            "type": "string",
-            "maxLength": 95,
-            "minLength": 7,
-            "title": "Months"
-          },
-          "category": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 60
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Category"
-          },
-          "review": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Review"
-          },
-          "q": {
-            "type": "string",
-            "maxLength": 200,
-            "title": "Q",
-            "default": ""
-          },
-          "entry_kind": {
-            "type": "string",
-            "maxLength": 30,
-            "title": "Entry Kind",
-            "default": ""
-          },
-          "provider": {
-            "type": "string",
-            "enum": [
-              "all",
-              "wb",
-              "ozon",
-              "ym"
-            ],
-            "title": "Provider",
-            "default": "all"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "kind",
-          "months"
-        ],
-        "title": "FinanceExport"
-      },
       "apps__api__domains__platform_v3__finance_input__PlanInput": {
         "properties": {
           "version": {
@@ -107566,29 +107613,6 @@
         ],
         "title": "Version"
       },
-      "apps__api__domains__platform_v3__procurement_schemas__Export": {
-        "properties": {
-          "filename": {
-            "type": "string",
-            "title": "Filename"
-          },
-          "content_base64": {
-            "type": "string",
-            "title": "Content Base64"
-          },
-          "media_type": {
-            "type": "string",
-            "title": "Media Type",
-            "default": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          }
-        },
-        "type": "object",
-        "required": [
-          "filename",
-          "content_base64"
-        ],
-        "title": "Export"
-      },
       "apps__api__domains__platform_v3__product_schemas__Cost": {
         "properties": {
           "effective_on": {
@@ -107661,30 +107685,6 @@
           "current"
         ],
         "title": "Document"
-      },
-      "apps__api__domains__platform_v3__product_schemas__Export": {
-        "properties": {
-          "filename": {
-            "type": "string",
-            "title": "Filename"
-          },
-          "content_base64": {
-            "type": "string",
-            "title": "Content Base64"
-          },
-          "media_type": {
-            "type": "string",
-            "const": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            "title": "Media Type",
-            "default": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          }
-        },
-        "type": "object",
-        "required": [
-          "filename",
-          "content_base64"
-        ],
-        "title": "Export"
       },
       "apps__api__domains__platform_v3__product_schemas__ProductPage": {
         "properties": {
