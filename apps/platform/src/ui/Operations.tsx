@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "./AnimatedNumber";
 import type { ReactNode } from "react";
 import { ApiError } from "../shell/model";
 import { p12 as t } from "../i18n/p12";
@@ -70,11 +71,7 @@ export function Value({
     <Missing reason={reason} />
   ) : (
     <span className="money">
-      {currency
-        ? money(n)
-        : new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(
-            n,
-          )}
+      <AnimatedNumber scope="kpi" value={n} format={v => currency ? money(v) : new Intl.NumberFormat("ru-RU", {maximumFractionDigits: 2}).format(v)}/>
     </span>
   );
 }

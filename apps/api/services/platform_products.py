@@ -146,18 +146,20 @@ def prices(db, user, skus):
 
 def listing(db, user, *, q='', status='active', provider='all', no_sales=None, has_cost=None, abc='',
             sort='name', cursor=None, limit=50, identity=None, content_data=None, category='',
-            stock_level='all', attention=False, direction=None):
+            stock_level='all', attention=False, direction=None, period=None):
     core.authorize(user, 'catalog.read')
     if has_cost is not None and 'finance.read' not in permissions(user): raise HTTPException(403, 'Нет права на себестоимость')
-    window = core.period(db=db, user=user); skus = catalog(db, user, status, identity)
+    window = core.period(period, db, user) if period else core.period(db=db, user=user)
+    skus = catalog(db, user, status, identity)
+    scoped_provider = provider if period else 'all'
     details, marketplaces = attributes(db, user, skus)
-    current, totals = fact_map(db, user, window, revenue_metric='revenue_operational')
-    old, old_totals = fact_map(db, user, reports_v3.previous_period(window, 'previous_period'), revenue_metric='revenue_operational')
-    channels, _ = fact_map(db, user, window, ('sku', 'provider'), identity=identity, revenue_metric='revenue_operational')
+    current, totals = fact_map(db, user, window, provider=scoped_provider, revenue_metric='revenue_operational')
+    old, old_totals = fact_map(db, user, reports_v3.previous_period(window, 'previous_period'), provider=scoped_provider, revenue_metric='revenue_operational')
+    channels, _ = fact_map(db, user, window, ('sku', 'provider'), identity=identity, provider=scoped_provider, revenue_metric='revenue_operational')
     # Eight calendar weeks, the latest ends at the visible data cutoff.
     monday = window.until-timedelta(days=window.until.weekday())
     week_window = ReportPeriod(since=monday-timedelta(days=49), until=window.until)
-    weekly, _ = fact_map(db, user, week_window, ('sku', 'week'), identity=identity, revenue_metric='revenue_operational')
+    weekly, _ = fact_map(db, user, week_window, ('sku', 'week'), identity=identity, provider=scoped_provider, revenue_metric='revenue_operational')
     stock = workspace_v2.metrics(db, user['tenant_id'], [s.id for s in skus], window.since, window.until, stock_only=True)
     stock_dates = dict(db.execute(select(Offer.sku_id, func.min(MPFact.updated_at)).join(MPFact,
         and_(MPFact.tenant_id == Offer.tenant_id, MPFact.account_id == Offer.account_id, MPFact.external_sku == Offer.external_sku))
@@ -186,6 +188,7 @@ def listing(db, user, *, q='', status='active', provider='all', no_sales=None, h
             weeks.append({'day': start, 'provider': 'all', 'metrics': metrics})
         channel_rows = []
         for p in sorted(marketplaces[s.id]):
+            if scoped_provider != 'all' and p != scoped_provider: continue
             v = channels.get((s.id, p), absent_metrics(totals, True))
             share = Decimal(v['revenue']['value'])*100/Decimal(values['revenue']['value']) if v['revenue']['value'] is not None and values['revenue']['value'] and Decimal(values['revenue']['value']) > 0 else None
             channel_rows.append({'provider': p, **v, 'share': core.measure(share)})
@@ -241,7 +244,7 @@ def listing(db, user, *, q='', status='active', provider='all', no_sales=None, h
         value = row[sort]['value']
         return (value is None, Decimal(value) * (-1 if descending else 1) if value is not None else Decimal(0), row['id'])
     rows.sort(key=key, reverse=sort == 'name' and descending); total = len(rows)
-    scope = core.cursor_scope(user, 'products', [q, status, provider, no_sales, has_cost, abc, sort, str(window.until), identity,
+    scope = core.cursor_scope(user, 'products', [q, status, provider, no_sales, has_cost, abc, sort, bool(period), str(window.since), str(window.until), identity,
         category, stock_level, attention, direction])
     after = core.decode_cursor(cursor, scope)
     if after is not None:
@@ -265,7 +268,7 @@ def timeline(db, user, identity):
     return {**data, 'items': items}
 
 
-def detail(db, user, identity):
+def detail(db, user, identity, *, period=None, provider='all'):
     core.authorize(user, 'catalog.read'); get(db, user, identity)
     window = core.period(db=db, user=user)
     content = content_v2.audit(db, user)
@@ -279,9 +282,9 @@ def detail(db, user, identity):
         for f in [{'label': 'Название', 'value': card['name']}, *card['fields']]:
             fields.setdefault(f['label'], {})[card['provider']+':'+card['external_id']] = f['value']
     differences = [{'field': k, 'values': values} for k, values in fields.items() if len(set(values.values())) > 1]
-    sales_window = core.period('90d', db=db, user=user)
-    days, _ = core.aggregate(db, user, sales_window, ['day', 'provider'], filters={'sku': [identity]}, metrics=['revenue_operational', 'units'])
-    weeks, _ = core.aggregate(db, user, sales_window, ['week', 'provider'], filters={'sku': [identity]}, metrics=['revenue_operational', 'units'])
+    sales_window = core.period(period, db, user) if period else core.period('90d', db=db, user=user)
+    days, _ = core.aggregate(db, user, sales_window, ['day', 'provider'], provider=provider, filters={'sku': [identity]}, metrics=['revenue_operational', 'units'])
+    weeks, _ = core.aggregate(db, user, sales_window, ['week', 'provider'], provider=provider, filters={'sku': [identity]}, metrics=['revenue_operational', 'units'])
     for r in [*days, *weeks]: r['metrics']['revenue'] = r['metrics'].pop('revenue_operational')
     _, economics = core.aggregate(db, user, window, filters={'sku': [identity]},
         metrics=['revenue', 'units', 'cogs', 'commission', 'logistics', 'ads', 'profit_known', 'margin'])
@@ -300,12 +303,13 @@ def detail(db, user, identity):
         for f in [{'label': 'Название', 'value': card['name']}, {'label': 'Описание', 'value': card.get('description_text')}, *card['fields']]:
             fields.setdefault(f['label'], {})[card['provider']+':'+card['external_id']] = f['value']
     differences = [{'field': k, 'values': values} for k, values in fields.items() if len(set(values.values())) > 1]
+    sales_providers = ('wb', 'ozon', 'ym') if provider == 'all' else (provider,)
     daily = {(str(r['dimensions']['day']), r['dimensions']['provider']): r['metrics'] for r in days}
     return {**extra, 'sales_period': sales_window,
         'weekly': [{'day': r['dimensions']['week'], 'provider': r['dimensions']['provider'], 'metrics': r['metrics']} for r in weeks],
         'product': product, 'content': extra['content'], 'content_reason': content['limitation'] if not cards else None,
         'differences': differences, 'daily': [{'day': day, 'provider': provider, 'metrics': daily.get((str(day), provider), missing_metrics())}
-            for i in range(90) for day in [sales_window.since+timedelta(days=i)] for provider in ('wb', 'ozon', 'ym')],
+            for i in range((sales_window.until-sales_window.since).days+1) for day in [sales_window.since+timedelta(days=i)] for provider in sales_providers],
         'economics': economics, 'offer_economics': offer_economics, 'tasks': tasks, 'timeline': timeline(db, user, identity),
         'computed_at': data['computed_at'] if 'finance.read' in permissions(user) else None,
         'refreshing': data['refreshing'] if 'finance.read' in permissions(user) else False}

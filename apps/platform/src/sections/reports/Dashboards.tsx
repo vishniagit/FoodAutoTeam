@@ -1,3 +1,6 @@
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
+import { DrillLink } from "../../experience/Navigation";
+import { p23 } from "../../i18n/p23";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -223,31 +226,8 @@ function Dashboard({
       </Toolbar>
       <p className="muted small">{r.drag}</p>
       {!widgets.length && <EmptyState reason={r.addWidget} />}
-      <div
-        className="p89-dashboard"
-        onDragOver={(e) => {
-          if (writable) e.preventDefault();
-        }}
-        onDrop={(e) => {
-          if (!writable) return;
-          e.preventDefault();
-          const index = Number(
-            e.dataTransfer.getData("application/slimteam-widget"),
-          );
-          if (!Number.isInteger(index) || !widgets[index]) return;
-          const rect = e.currentTarget.getBoundingClientRect();
-          update(
-            index,
-            moveWidget(
-              widgets[index],
-              ((e.clientX - rect.left) / rect.width) * 12,
-              (e.clientY - rect.top) / 116,
-            ),
-          );
-        }}
-      >
-        {widgets.map((widget, i) => (
-          <article
+      <ScreenLayout page={`dashboard:${document.id}`} defaultGrid={{className: "p89-dashboard", onDragOver: event => { if (writable) event.preventDefault(); }, onDrop: event => { if (!writable) return; event.preventDefault(); const raw = event.dataTransfer.getData("application/slimteam-widget"); if (!raw) return; const index = Number(raw); if (!Number.isInteger(index) || !widgets[index]) return; const rect = event.currentTarget.getBoundingClientRect(); update(index, moveWidget(widgets[index], ((event.clientX - rect.left) / rect.width) * 12, (event.clientY - rect.top) / 116)); }}}>        {widgets.map((widget, i) => (
+          <ScreenBlock id={`widget:${widget.report_id}:${i}`} title={reports.find(doc => doc.id === widget.report_id)?.name ?? r.report} defaultWidth={(widget.width ?? 6) >= 12 ? "full" : (widget.width ?? 6) >= 6 ? "half" : "third"}><article
             className="p89-widget stack"
             key={`${widget.report_id}:${i}`}
             style={{
@@ -320,10 +300,10 @@ function Dashboard({
                 </Button>
               </div>
             )}
-            <WidgetResult id={widget.report_id} />
-          </article>
+            <DrillLink href={`/reports/${encodeURIComponent(widget.report_id)}`} title={p23.open} object={{kind: "report", id: widget.report_id, title: reports.find(doc => doc.id === widget.report_id)?.name ?? r.report}}/><WidgetResult id={widget.report_id} />
+          </article></ScreenBlock>
         ))}
-      </div>
+      </ScreenLayout>
     </div>
   );
 }

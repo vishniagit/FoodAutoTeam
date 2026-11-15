@@ -1,3 +1,7 @@
+import { FieldHelp } from "../../help/Help";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
+import { DrillLink } from "../../experience/Navigation";
+import { p23 as motionCopy } from "../../i18n/p23";
 import RevenueBasis from "../../ui/RevenueBasis";
 import { Fragment, lazy, Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -68,7 +72,7 @@ export default function Pnl({
   const cogs = latest?.rows.find((r) => r.code === "cogs");
   const waterfall = latest?.waterfall_groups ?? [];
   return (
-    <>
+    <ScreenLayout page="finance">
       <State query={query} />
       {latest && data && (
         <>
@@ -85,7 +89,7 @@ export default function Pnl({
             </span>
             <Button onClick={close}>{f.close}</Button>
           </div>
-          <div className="kpi-grid">
+          <ScreenBlock id="summary" title={motionCopy.blockTitles.summary}><div className="kpi-grid">
             {net && (
               <Kpi
                 label={net.label}
@@ -134,8 +138,8 @@ export default function Pnl({
               value={`${latest.rows.filter((r) => r.complete).length} / ${latest.rows.length}`}
               hint={f.fromSnapshot}
             />
-          </div>
-          <Card
+          </div></ScreenBlock>
+          <ScreenBlock id="trend" title={motionCopy.blockTitles.trend}><Card
             title={f.flow}
             aside={
               <Badge
@@ -169,8 +173,8 @@ export default function Pnl({
               <NoData />
             )}
             <p className="small muted waterfall-note">{f.flowNote}</p>
-          </Card>
-          <Card
+          </Card></ScreenBlock>
+          <ScreenBlock id="registry" title={motionCopy.blockTitles.registry}><Card
             title={f.report}
             aside={
               <span className="small muted">
@@ -282,8 +286,8 @@ export default function Pnl({
                 </Fragment>
               ))}
             </Table>
-          </Card>
-          <Card title={f.totals}>
+          </Card></ScreenBlock>
+          <ScreenBlock id="totals" title={motionCopy.blockTitles.totals}><Card title={f.totals}>
             <Table
               caption={f.totals}
               headings={[
@@ -340,7 +344,7 @@ export default function Pnl({
                 </tr>
               ))}
             </Table>
-          </Card>
+          </Card></ScreenBlock>
           {!latest.payroll_access && (
             <p className="small muted">{f.payrollHint}</p>
           )}
@@ -353,7 +357,7 @@ export default function Pnl({
       >
         {inspect && (
           <>
-            <p>{monthLabel(inspect.month.month)}</p>
+            <p>{monthLabel(inspect.month.month)}<FieldHelp title={f.article} text={motionCopy.pnlHelp} example={motionCopy.pnlExample}/></p><DrillLink href={`/finance?tab=source&month=${inspect.month.month}&source=${encodeURIComponent(inspect.row.code)}`} title={motionCopy.open}/>
             <p>
               {inspect.row.issues.map((i) => i.title).join("; ") ||
                 text(record(inspect.row.auto).source)}
@@ -362,7 +366,7 @@ export default function Pnl({
           </>
         )}
       </Inspector>
-    </>
+    </ScreenLayout>
   );
 }
 function Manual({

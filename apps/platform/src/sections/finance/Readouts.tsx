@@ -1,3 +1,4 @@
+import { DrillLink } from "../../experience/Navigation";
 import { lazy, Suspense, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -70,7 +71,7 @@ export function Structure({ months }: { months: string[] }) {
                 >
                   {latest.rows.map((row, i) => (
                     <tr key={text(row.key, String(i))}>
-                      <th scope="row">{text(row.label)}</th>
+                      <th scope="row"><DrillLink href={`/finance?tab=source&month=${months.at(-1)}&structure=${encodeURIComponent(text(row.key))}`} title={text(row.label)}/></th>
                       {queries.map((q, j) => {
                         const r = q.data?.rows.find((r) => r.key === row.key);
                         return (
@@ -185,7 +186,7 @@ export function Unit({ month }: { month: string }) {
                     .join("; ") || f.missingReason;
                 return (
                   <tr key={text(r.offer_id, String(i))}>
-                    <th scope="row">{text(r.code)}</th>
+                    <th scope="row">{r.sku_id ? <DrillLink href={`/products/${encodeURIComponent(text(r.sku_id))}?tab=economics`} title={text(r.code)} object={{kind: "product", id: text(r.sku_id), title: text(r.name)}}/> : text(r.code)}</th>
                     <td>{text(r.name)}</td>
                     <td>
                       {f.providers[r.provider as keyof typeof f.providers] ||

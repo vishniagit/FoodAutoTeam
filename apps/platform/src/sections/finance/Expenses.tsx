@@ -1,3 +1,4 @@
+import { useScreenState } from "../../experience/Navigation";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -91,8 +92,8 @@ function Journal({
   me: Me;
   dictionary: Dictionary;
 }) {
-  const [category, setCategory] = useState("all");
-  const [search, setSearch] = useState("");
+  const [category, setCategory] = useScreenState("category", (params) => params.get("category") || "all");
+  const [search, setSearch] = useScreenState("search", "");
   const [checked, setChecked] = useState<Expense[]>([]);
   const [bulkCategory, setBulkCategory] = useState("");
   const [bulkOpen, setBulkOpen] = useState(false);

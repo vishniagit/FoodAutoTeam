@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "../../ui/AnimatedNumber";
 import { useState } from "react";
 import { Package } from "lucide-react";
 import { toast } from "sonner";
@@ -50,7 +51,7 @@ export function Value({
       className={n == null ? "muted" : undefined}
     >
       {snapshotAt && !value?.complete ? "≥ " : ""}
-      {currency ? money(n) : `${nf.format(n)}${percent ? "%" : ""}`}
+      <AnimatedNumber scope="kpi" value={n} format={v => currency ? money(v) : `${nf.format(v)}${percent ? "%" : ""}`}/>
     </span>
   );
 }

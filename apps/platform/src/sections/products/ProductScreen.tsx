@@ -1,3 +1,4 @@
+import { useScreenState, useScreenParams } from "../../experience/Navigation";
 import RevenueBasis from "../../ui/RevenueBasis";
 import { f as factoryCopy } from "../factory/copy";
 import { lazy, Suspense, useState } from "react";
@@ -28,19 +29,22 @@ type Detail = components["schemas"]["ProductDetail"];
 type Point = components["schemas"]["SeriesPoint"];
 
 export default function ProductScreen({ id }: { id: string }) {
-  const [tab, setTab] = useState("overview");
+  const params = useScreenParams();
+  const [tab, setTab] = useScreenState(`product:${id}:tab`, (params) => params.get("tab") || "overview");
+  const period = params.get("period") ?? undefined;
+  const provider = (["all", "wb", "ozon", "ym"].includes(params.get("provider") ?? "") ? params.get("provider") : "all") as "all" | "wb" | "ozon" | "ym";
   const me = useQuery({
     queryKey: sessionKey,
     queryFn: getMe,
     staleTime: 60_000,
   });
   const query = useQuery({
-    queryKey: ["platform", "products", "detail", id, me.data?.id],
+    queryKey: ["platform", "products", "detail", id, period, provider, me.data?.id],
     enabled: !!me.data,
     queryFn: ({ signal }) =>
       result(
         api.GET("/v3/products/{sku}", {
-          params: { path: { sku: id } },
+          params: { path: { sku: id }, query: { period, provider } },
           signal,
         }),
       ),
@@ -279,11 +283,11 @@ export default function ProductScreen({ id }: { id: string }) {
             </>
           )}
           {tab === "sales" && (
-            <Card title={p.sales90}>
+            <Card title={period ? p.sales : p.sales90}>
               <p className="muted">
                 {date(d.sales_period.since)}–{date(d.sales_period.until)}
               </p>
-              <SalesChart points={d.daily} finance={!!finance} />
+              <SalesChart points={d.daily} finance={!!finance} label={period ? p.sales : p.sales90}/>
               <div className="table-scroll" tabIndex={0}>
                 <table>
                   <thead>
@@ -532,9 +536,11 @@ function Economics({ data: d }: { data: Detail }) {
 function SalesChart({
   points,
   finance,
+  label = p.sales90,
 }: {
   points: Point[];
   finance: boolean;
+  label?: string;
 }) {
   const [metric, setMetric] = useState("units");
   const days = [...new Set(points.map((v) => v.day))].sort();
@@ -555,7 +561,7 @@ function SalesChart({
       <Tabs
         value={metric}
         onChange={setMetric}
-        label={p.sales90}
+        label={label}
         items={[
           { value: "units", label: p.units },
           ...(finance ? [{ value: "revenue", label: p.revenue }] : []),
@@ -564,7 +570,7 @@ function SalesChart({
       {series.some((s) => s.values.some((v) => v !== null)) ? (
         <Suspense fallback={<Skeleton rows={5} />}>
           <Chart
-            label={p.sales90}
+            label={label}
             labels={days.map(date)}
             values={series[0].values}
             series={series}

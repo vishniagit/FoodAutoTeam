@@ -1,9 +1,30 @@
-import { useEffect, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useSyncExternalStore } from "react";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "../api/client";
 import { shell as s } from "../i18n/shell";
 import { result, sessionKey, type Me, type Prefs } from "./model";
+
+type PrefQueue = {
+  chain: Promise<void>;
+  revision: number;
+  pending: number;
+  listeners: Set<() => void>;
+};
+const queues = new WeakMap<QueryClient, PrefQueue>();
+function preferenceQueue(client: QueryClient) {
+  let queue = queues.get(client);
+  if (!queue) {
+    queue = {
+      chain: Promise.resolve(),
+      revision: 0,
+      pending: 0,
+      listeners: new Set(),
+    };
+    queues.set(client, queue);
+  }
+  return queue;
+}
 
 export function useAppearance(prefs: Prefs) {
   useEffect(() => {
@@ -29,42 +50,37 @@ export function useAppearance(prefs: Prefs) {
 
 export function usePrefs(me: Me) {
   const client = useQueryClient();
-  const chain = useRef(Promise.resolve());
-  const count = useRef(0);
-  const active = useRef(true);
-  const abort = useRef<AbortController | null>(null);
-  const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    active.current = true;
-    return () => {
-      active.current = false;
-      abort.current?.abort();
-    };
-  }, []);
+  const queue = preferenceQueue(client);
+  const saving = useSyncExternalStore(
+    (listener) => {
+      queue.listeners.add(listener);
+      return () => queue.listeners.delete(listener);
+    },
+    () => queue.pending > 0,
+  );
   function update(patch: Partial<Prefs>) {
     const current = client.getQueryData<Me>(sessionKey) || me;
     const prefs = { ...current.prefs, ...patch };
     client.setQueryData(sessionKey, { ...current, prefs });
-    const revision = ++count.current;
-    setSaving(true);
-    chain.current = chain.current.then(async () => {
-      if (!active.current || client.getQueryData<Me>(sessionKey)?.id !== me.id)
-        return;
-      abort.current = new AbortController();
+    const revision = ++queue.revision;
+    queue.pending += 1;
+    queue.listeners.forEach((listener) => listener());
+    queue.chain = queue.chain.then(async () => {
       try {
+        if (client.getQueryData<Me>(sessionKey)?.id !== me.id) return;
         await result(
           api.PUT("/v3/me/prefs", {
-            body: prefs,
-            signal: abort.current.signal,
+            body: client.getQueryData<Me>(sessionKey)?.prefs ?? prefs,
           }),
         );
       } catch {
-        if (!active.current) return;
+        if (client.getQueryData<Me>(sessionKey)?.id !== me.id) return;
         toast.error(s.prefsFailed);
-        if (count.current === revision)
+        if (queue.revision === revision)
           await client.invalidateQueries({ queryKey: sessionKey });
       } finally {
-        if (active.current && count.current === revision) setSaving(false);
+        queue.pending -= 1;
+        queue.listeners.forEach((listener) => listener());
       }
     });
   }

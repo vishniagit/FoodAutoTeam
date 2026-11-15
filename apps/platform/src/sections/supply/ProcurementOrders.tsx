@@ -1,3 +1,7 @@
+import { TransitionBoard } from "../../experience/TransitionBoard";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
+import { DrillLink, useScreenState, useScreenParams } from "../../experience/Navigation";
+import { p23 } from "../../i18n/p23";
 import { p20 } from "../../i18n/p20";
 import { procurementStatus, procurementText } from "../../i18n/procurement";
 import { useState } from "react";
@@ -396,13 +400,15 @@ export function ProcurementOrders({
   me: Me;
   select: (item: SearchItem) => void;
 }) {
+  const params = useScreenParams();
+  const [board, setBoard] = useScreenState("board", false);
   const query = useQuery({
     queryKey: [...supplyKey, "procurement", "workspace"],
     queryFn: ({ signal }) => loadOrders(signal),
     staleTime: 30_000,
   });
   const [create, setCreate] = useState(false),
-    [focus, setFocus] = useState<Row | null>(null),
+    [focus, setFocus] = useState<Row | null>(() => { const id = params.get("selected"); return id ? { id } : null; }),
     [ask, setAsk] = useState<{ order: Row; action: string } | null>(null),
     [view, setView] = useState("open"),
     [error, setError] = useState<unknown>(null);
@@ -443,7 +449,7 @@ export function ProcurementOrders({
     }
   }
   return (
-    <div className="stack dashboard-gap" data-p20-tab="orders">
+    <ScreenLayout page="supply-orders" className="stack dashboard-gap">
       <State query={query} />
       {query.data && (
         <>
@@ -469,7 +475,8 @@ export function ProcurementOrders({
             <Button onClick={() => void query.refetch()}>{p20.copy036}</Button>
           </Toolbar>
           <Failure error={error} />
-          {items.length ? (
+          <ScreenBlock id="orders" title={p20.copy037}><Button aria-pressed={board} onClick={() => setBoard(!board)}>{p23.board}</Button>
+          {board ? <TransitionBoard columns={rows(data.statuses).map(s => ({value: text(s.key), label: text(s.label)}))} items={items} id={r => text(r.id)} status={r => text(r.status)} title={r => text(r.sku_name)} render={r => <Button onClick={() => setFocus(r)}>{text(r.sku_name)} · {text(r.supplier_name)}</Button>} move={async (order, target) => { const action = ({approved: "approve", in_transit: "ship", received: "receive", cancelled: "cancel"} as Record<string,string>)[target]; if (!action || !Array.isArray(order.actions) || !order.actions.includes(action)) return text(order.approval_blocker, p23.unavailable); setAsk({order, action}); return null; }}/> : items.length ? (
             <Card title={p20.copy037}>
               <div className="p20-table">
                 <table>
@@ -561,7 +568,7 @@ export function ProcurementOrders({
               title={p20.copy046}
               reason={all.length ? p20.copy047 : p20.copy048}
             />
-          )}
+          )}</ScreenBlock>
         </>
       )}
       <Dialog
@@ -600,7 +607,7 @@ export function ProcurementOrders({
           <OrderDetail identity={text(focus.id)} me={me} select={select} />
         )}
       </Dialog>
-    </div>
+    </ScreenLayout>
   );
 }
 function OrderAction({
@@ -637,6 +644,8 @@ function OrderAction({
       <p>
         {text(order.sku_name)} · {text(order.supplier_name)}
       </p>
+      {order.supplier_id && <DrillLink href={`/supply?tab=suppliers&selected=${encodeURIComponent(text(order.supplier_id))}`} title={text(order.supplier_name)}/>}
+      {order.sku_id && <DrillLink href={`/products/${encodeURIComponent(text(order.sku_id))}`} title={text(order.sku_name)} object={{kind: "product", id: text(order.sku_id), title: text(order.sku_name)}}/>}
       <Conditions
         data={record(
           action === "refresh_conditions"

@@ -1,3 +1,5 @@
+import { useScreenActive } from "../experience/address";
+import { useMotionDisabled } from "../experience/Motion";
 import { msg } from "../i18n/ru";
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import * as Modal from "@radix-ui/react-dialog";
@@ -54,16 +56,18 @@ export function Dialog({
   description: string;
   children: ReactNode;
 }) {
+  const visible = useScreenActive();
   const focus = useReturnFocus();
+  const disabled = useMotionDisabled();
   return (
-    <Modal.Root open={open} onOpenChange={onOpenChange}>
+    <Modal.Root open={open && visible} onOpenChange={onOpenChange}>
       <Modal.Portal>
         <Modal.Overlay className="overlay" />
-        <Modal.Content className="dialog" {...focus} asChild>
+        <Modal.Content className="dialog" data-screen-active={visible} {...focus} asChild>
           <motion.div
-            initial={{ opacity: 0, scale: 0.98 }}
+            initial={disabled ? false : { opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+            transition={{ duration: disabled ? 0 : 0.16, ease: [0.2, 0, 0, 1] }}
           >
             <div className="row-between">
               <Modal.Title>{title}</Modal.Title>
@@ -94,16 +98,18 @@ export function Inspector({
   title: string;
   children: ReactNode;
 }) {
+  const visible = useScreenActive();
   const focus = useReturnFocus();
+  const disabled = useMotionDisabled();
   return (
-    <Modal.Root open={open} onOpenChange={onOpenChange}>
+    <Modal.Root open={open && visible} onOpenChange={onOpenChange}>
       <Modal.Portal>
         <Modal.Overlay className="overlay inspector-overlay" />
-        <Modal.Content className="inspector" {...focus} asChild>
+        <Modal.Content className="inspector" data-screen-active={visible} {...focus} asChild>
           <motion.div
-            initial={{ x: "100%" }}
+            initial={disabled ? false : { x: "100%" }}
             animate={{ x: 0 }}
-            transition={{ type: "spring", stiffness: 420, damping: 42 }}
+            transition={{ duration: disabled ? 0 : 0.16, ease: [0.2, 0, 0, 1] }}
           >
             <div className="row-between">
               <Modal.Title>{title}</Modal.Title>

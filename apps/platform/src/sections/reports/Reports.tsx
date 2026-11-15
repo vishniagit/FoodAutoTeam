@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from "react";
+import { useScreenState } from "../../experience/Navigation";
+import { lazy, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { Me, SearchItem } from "../../shell/model";
@@ -29,7 +30,7 @@ export default function Reports({
   select: (item: SearchItem) => void;
   go: (path: string) => void;
 }) {
-  const [tab, setTab] = useState("saved");
+  const [tab, setTab] = useScreenState("tab", (params) => params.get("tab") || "saved");
   const reports = useQuery({
     queryKey: [...reportKey, "list"],
     queryFn: () => response(api.GET("/v3/reports")),

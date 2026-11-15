@@ -1,0 +1,281 @@
+import {
+  Children,
+  Fragment,
+  isValidElement,
+  useState,
+  type ReactElement,
+  type ReactNode,
+  type HTMLAttributes,
+} from "react";
+import { GripVertical, ChevronUp, ChevronDown, EyeOff } from "lucide-react";
+import { Button, Checkbox, IconButton, Select } from "../ui/primitives";
+import { p23 as t } from "../i18n/p23";
+import { useExperience } from "./context";
+import { moveBlock, reconcileBlocks, type BlockPrefs } from "./model";
+type Block = {
+  id: string;
+  title: string;
+  children: ReactNode;
+  defaultWidth?: BlockPrefs["width"];
+};
+export function ScreenBlock({ children }: Block) {
+  return <>{children}</>;
+}
+function flatten(children: ReactNode): ReactNode[] {
+  return Children.toArray(children).flatMap((child) =>
+    isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment
+      ? flatten(child.props.children)
+      : [child],
+  );
+}
+export function ScreenLayout({
+  page,
+  children,
+  className = "",
+  defaultGrid,
+}: {
+  page: string;
+  children: ReactNode;
+  className?: string;
+  defaultGrid?: HTMLAttributes<HTMLDivElement>;
+}) {
+  const context = useExperience();
+  const [editing, setEditing] = useState(false),
+    [drag, setDrag] = useState<string | null>(null),
+    [announcement, announce] = useState("");
+  const nodes = flatten(children);
+  const blocks = nodes.filter(
+    (n): n is ReactElement<Block> =>
+      isValidElement<Block>(n) && n.type === ScreenBlock,
+  );
+  const saved = context?.me.prefs.screen_layouts?.[page]?.blocks;
+  const lastBlock = nodes.reduce<number>(
+    (last, n, i) => (isValidElement(n) && n.type === ScreenBlock ? i : last),
+    -1,
+  );
+  const prefs = reconcileBlocks(
+    blocks.map((b) => b.props.id),
+    [
+      ...(saved ?? []),
+      ...blocks.map((b) => ({
+        id: b.props.id,
+        width: b.props.defaultWidth ?? "full",
+        hidden: false,
+        collapsed: false,
+      })),
+    ],
+  );
+  if (!context || !blocks.length)
+    return <div className={className}>{children}</div>;
+  const save = (next: BlockPrefs[]) =>
+    context.update({
+      screen_layouts: {
+        ...context.me.prefs.screen_layouts,
+        [page]: { blocks: next },
+      },
+    });
+  const patch = (id: string, patch: Partial<BlockPrefs>) =>
+    save(prefs.map((b) => (b.id === id ? { ...b, ...patch } : b)));
+  const move = (id: string, target: number) => {
+    const next = moveBlock(prefs, id, target);
+    save(next);
+    announce(
+      t.moved(
+        blocks.find((b) => b.props.id === id)!.props.title,
+        next.findIndex((b) => b.id === id) + 1,
+        next.length,
+      ),
+    );
+  };
+  return (
+    <div className={`${className} p23-layout-root`} data-layout={page}>
+      <div className="p23-layout-toolbar">
+        <Button aria-pressed={editing} onClick={() => setEditing(!editing)}>
+          {editing ? t.finish : t.configure}
+        </Button>
+        {editing && (
+          <Button
+            onClick={() => {
+              const next = { ...context.me.prefs.screen_layouts };
+              delete next[page];
+              context.update({ screen_layouts: next });
+            }}
+          >
+            {t.reset}
+          </Button>
+        )}
+      </div>
+      {editing && (
+        <div className="p23-layout-settings">
+          <p className="small muted">{t.layoutHint}</p>
+          {prefs.map((b) => (
+            <Checkbox
+              key={b.id}
+              checked={!b.hidden}
+              onChange={(v) => patch(b.id, { hidden: !v })}
+              label={
+                blocks.find((block) => block.props.id === b.id)!.props.title
+              }
+            />
+          ))}
+        </div>
+      )}
+      <div className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </div>
+      {!saved && !editing && defaultGrid ? (
+        <div {...defaultGrid}>
+          {blocks.map((block) => (
+            <Fragment key={block.props.id}>{block.props.children}</Fragment>
+          ))}
+        </div>
+      ) : (
+        <div className="p23-layout-grid">
+          {nodes
+            .filter(
+              (n, i) =>
+                i < lastBlock && (!isValidElement(n) || n.type !== ScreenBlock),
+            )
+            .map((n, i) => (
+              <div className="p23-static" key={i}>
+                {n}
+              </div>
+            ))}
+          {prefs
+            .filter((b) => !b.hidden)
+            .map((b) => {
+              const block = blocks.find((block) => block.props.id === b.id)!;
+              const index = prefs.findIndex((p) => p.id === b.id);
+              return (
+                <section
+                  key={b.id}
+                  className={`p23-block p23-width-${b.width} ${drag === b.id ? "p23-dragging" : ""}`}
+                  aria-label={block.props.title}
+                  data-block={b.id}
+                  onDragOver={(e) => {
+                    if (editing) e.preventDefault();
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const id = e.dataTransfer.getData(
+                      "application/slimteam-block",
+                    );
+                    if (editing && prefs.some((p) => p.id === id))
+                      move(id, index);
+                    setDrag(null);
+                  }}
+                >
+                  <div className="p23-block-toolbar">
+                    {editing && (
+                      <>
+                        <Button
+                          draggable
+                          aria-label={`${t.move}: ${block.props.title}`}
+                          onDragStart={(e) => {
+                            setDrag(b.id);
+                            e.dataTransfer.effectAllowed = "move";
+                            e.dataTransfer.setData(
+                              "application/slimteam-block",
+                              b.id,
+                            );
+                          }}
+                          onDragEnd={() => setDrag(null)}
+                          onKeyDown={(e) => {
+                            if (
+                              [
+                                "ArrowUp",
+                                "ArrowLeft",
+                                "ArrowDown",
+                                "ArrowRight",
+                              ].includes(e.key)
+                            ) {
+                              e.preventDefault();
+                              move(
+                                b.id,
+                                index +
+                                  (["ArrowUp", "ArrowLeft"].includes(e.key)
+                                    ? -1
+                                    : 1),
+                              );
+                            }
+                          }}
+                        >
+                          <GripVertical size={16} />
+                          {block.props.title}
+                        </Button>
+                        <IconButton
+                          label={`${t.up}: ${block.props.title}`}
+                          disabled={index === 0}
+                          onClick={() => move(b.id, index - 1)}
+                        >
+                          <ChevronUp size={14} />
+                        </IconButton>
+                        <IconButton
+                          label={`${t.down}: ${block.props.title}`}
+                          disabled={index === prefs.length - 1}
+                          onClick={() => move(b.id, index + 1)}
+                        >
+                          <ChevronDown size={14} />
+                        </IconButton>
+                        <span className="p23-width-control">
+                          <Select
+                            label={`${t.width}: ${block.props.title}`}
+                            value={b.width ?? "full"}
+                            options={Object.entries(t.widths).map(
+                              ([value, label]) => ({ value, label }),
+                            )}
+                            onChange={(v) =>
+                              patch(b.id, { width: v as BlockPrefs["width"] })
+                            }
+                          />
+                        </span>
+                        <IconButton
+                          label={`${t.hide}: ${block.props.title}`}
+                          onClick={() => patch(b.id, { hidden: true })}
+                        >
+                          <EyeOff size={14} />
+                        </IconButton>
+                      </>
+                    )}
+                    <Button
+                      variant="ghost"
+                      aria-expanded={!b.collapsed}
+                      aria-controls={`${page}-${b.id}`}
+                      aria-label={`${b.collapsed ? t.expand : t.collapse}: ${block.props.title}`}
+                      onClick={() => patch(b.id, { collapsed: !b.collapsed })}
+                    >
+                      {b.collapsed ? (
+                        <ChevronDown size={14} />
+                      ) : (
+                        <ChevronUp size={14} />
+                      )}
+                      <span>
+                        {editing || b.collapsed
+                          ? block.props.title
+                          : t.collapse}
+                      </span>
+                    </Button>
+                  </div>
+                  <div
+                    className="p23-collapse"
+                    data-collapsed={b.collapsed ?? false}
+                    inert={b.collapsed ?? false}
+                    aria-hidden={b.collapsed ?? false}
+                  >
+                    <div id={`${page}-${b.id}`} className="p23-block-content">
+                      {block.props.children}
+                    </div>
+                  </div>
+                </section>
+              );
+            })}
+        </div>
+      )}
+      {nodes.slice(lastBlock + 1).map((n, i) => (
+        <div className="p23-static" key={i}>
+          {n}
+        </div>
+      ))}
+    </div>
+  );
+}

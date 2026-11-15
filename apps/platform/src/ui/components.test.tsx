@@ -63,3 +63,14 @@ it("exposes job progress and distinguishes a failed run from success", () => {
   expect(screen.getByRole("progressbar").getAttribute("value")).toBe("30");
   expect(screen.getByText("Ошибка · повтор вручную")).toBeTruthy();
 });
+it("opens a registry row with one click and leaves its action buttons independent", async () => {
+  const user = userEvent.setup(), open = vi.fn(), action = vi.fn();
+  render(<DataTable caption="Реестр" data={[{id: "x", name: "Запись"}]} onOpen={open} columns={[
+    {accessorKey: "name", header: "Имя"},
+    {id: "action", header: "Действие", cell: () => <button onClick={action}>Изменить</button>},
+  ]}/>);
+  await user.click(screen.getByRole("button", {name: "Изменить"}));
+  expect(action).toHaveBeenCalledTimes(1); expect(open).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("cell", {name: "Запись"}));
+  expect(open).toHaveBeenCalledTimes(1);
+});

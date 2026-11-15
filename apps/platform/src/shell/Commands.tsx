@@ -1,3 +1,4 @@
+import { helpCommands } from "../help/Help";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Command } from "cmdk";
@@ -42,6 +43,7 @@ export function Commands({
       result(api.GET("/v3/search", { params: { query: { q: term } } })),
   });
   const commands = [
+    ...helpCommands(sections, me.permissions, go),
     ...sections.map((id) => ({
       id,
       label: `${s.go} ${s.sections[id as keyof typeof s.sections]}`,

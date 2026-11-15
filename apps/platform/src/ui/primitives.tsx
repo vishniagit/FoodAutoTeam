@@ -14,7 +14,7 @@ import * as Toggle from "@radix-ui/react-switch";
 import * as Dropdown from "@radix-ui/react-select";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
-import { AnimatedNumber } from "./AnimatedNumber";
+import { AnimatedNumber, KpiNumberScope } from "./AnimatedNumber";
 import * as SparkPopover from "@radix-ui/react-popover";
 import * as Tips from "@radix-ui/react-tooltip";
 import {
@@ -307,6 +307,7 @@ export function Delta({ value }: { value: number | null }) {
   return (
     <span
       title={value === null ? c.noBaseline : undefined}
+      key={value ?? "missing"}
       className={`delta ${value === null ? "muted" : value >= 0 ? "positive" : "negative"}`}
     >
       {value !== null &&
@@ -520,7 +521,7 @@ export function Kpi({
   return (
     <Card className="kpi">
       <span className="kpi-label">{label}</span>
-      <strong>{value}</strong>
+      <strong><KpiNumberScope.Provider value>{typeof value === "number" ? <AnimatedNumber value={value} format={n => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(n)}/> : value}</KpiNumberScope.Provider></strong>
       <div className="kpi-bottom">
         <div className="kpi-comparison">
           {change != null ? (

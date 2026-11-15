@@ -29103,6 +29103,23 @@ export interface components {
             products?: components["schemas"]["ProductPrefs"];
             sales?: components["schemas"]["SalesPrefs"];
             feedback?: components["schemas"]["FeedbackPrefs"];
+            /**
+             * Reduced Motion
+             * @default false
+             */
+            reduced_motion: boolean;
+            /** Screen Layouts */
+            screen_layouts?: {
+                [key: string]: components["schemas"]["ScreenLayout"];
+            };
+            /** Help Progress */
+            help_progress?: {
+                [key: string]: "done" | "skipped";
+            };
+            /** Object Paths */
+            object_paths?: {
+                [key: string]: string;
+            };
         } & {
             [key: string]: components["schemas"]["JsonValue"];
         };
@@ -31465,6 +31482,32 @@ export interface components {
              * @default false
              */
             allow_unknown: boolean;
+        };
+        /** ScreenBlock */
+        ScreenBlock: {
+            /** Id */
+            id: string;
+            /**
+             * Width
+             * @default full
+             * @enum {string}
+             */
+            width: "full" | "half" | "third";
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * Collapsed
+             * @default false
+             */
+            collapsed: boolean;
+        };
+        /** ScreenLayout */
+        ScreenLayout: {
+            /** Blocks */
+            blocks?: components["schemas"]["ScreenBlock"][];
         };
         /** SearchInput */
         SearchInput: {
@@ -60376,6 +60419,7 @@ export interface operations {
             query?: {
                 q?: string;
                 status?: "active" | "draft" | "archived" | "";
+                period?: string | null;
                 provider?: "all" | "wb" | "ozon" | "ym";
                 no_sales?: boolean | null;
                 has_cost?: boolean | null;
@@ -60500,7 +60544,10 @@ export interface operations {
     };
     detail_v3_products__sku__get: {
         parameters: {
-            query?: never;
+            query?: {
+                period?: string | null;
+                provider?: "all" | "wb" | "ozon" | "ym";
+            };
             header?: never;
             path: {
                 sku: string;

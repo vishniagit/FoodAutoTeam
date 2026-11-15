@@ -1,3 +1,8 @@
+import { ScreenCache } from "../experience/ScreenCache";
+import { ExperienceProvider } from "../experience/context";
+import { Breadcrumbs, ScrollMemory } from "../experience/Navigation";
+import { HelpCenter, SectionHelp } from "../help/Help";
+import { p23 } from "../i18n/p23";
 import { p22 } from "../i18n/p22";
 import PeriodPicker from "../ui/PeriodPicker";
 const Team = lazy(() => import("../sections/team/Team"));
@@ -41,6 +46,7 @@ import {
   EmptyState,
   Skeleton,
   Avatar,
+  Switch,
 } from "../ui/primitives";
 import { Dialog, Inspector, Popover } from "../ui/overlays";
 import { Auth } from "./Auth";
@@ -275,7 +281,7 @@ function Workspace({
   ];
   const [sectionName, objectId] = pathname.split("/").slice(1);
   const section = (sectionName || "home") as Section;
-  const permitted = sections.includes(section);
+  const permitted = sectionName === "help" || sections.includes(section);
   const objectKind = (
     Object.keys(objectSection) as (keyof typeof objectSection)[]
   ).find((kind) => objectSection[kind] === section);
@@ -287,18 +293,20 @@ function Workspace({
     me.prefs.open_tabs.find(
       (t) => t.id === activeObject?.id && t.kind === activeObject?.kind,
     )?.title ||
-    s.sections[section] ||
+    (sectionName === "help" ? p23.help : s.sections[section]) ||
     s.unavailable;
-  function openObject(item: SearchItem) {
+  const tabPath = (item: Parameters<typeof objectPath>[0]) => me.prefs.object_paths?.[`${item.kind}:${item.id}`] || objectPath(item);
+  function openObject(item: SearchItem, path?: string) {
     if (item.kind === "supplier" || item.kind === "purchase_order") { go(objectPath(item)); return; }
     update({
+      ...(path ? { object_paths: Object.fromEntries([...Object.entries(me.prefs.object_paths ?? {}).filter(([key]) => key !== `${item.kind}:${item.id}`), [`${item.kind}:${item.id}`, path]].slice(-20)) } : {}),
       open_tabs: addTab(me.prefs.open_tabs, {
         id: item.id,
         kind: item.kind,
         title: item.title,
       }),
     });
-    go(objectPath(item));
+    go(path || tabPath(item));
     setSelected(null);
   }
   const canNotice = me.permissions.includes("notifications.read");
@@ -334,6 +342,7 @@ function Workspace({
   }, []);
   const pref = (
     <div className="profile-settings">
+      <Switch label={p23.reduced} checked={me.prefs.reduced_motion ?? false} onChange={reduced_motion => update({ reduced_motion })}/><p className="small muted">{p23.reducedHint}</p>
       <Select
         label={s.theme}
         value={me.prefs.theme}
@@ -391,7 +400,7 @@ function Workspace({
     </div>
   );
   return (
-    <>
+    <ExperienceProvider me={me} address={address} go={go} inspect={setSelected} open={openObject} dismiss={() => setSelected(null)}>
       <a className="skip-link" href="#content">
         {s.open}
       </a>
@@ -471,6 +480,7 @@ function Workspace({
               })}
             </nav>
             <div className="sidebar-bottom">
+              <Button variant="ghost" onClick={() => go("/help")}>{p23.help}</Button>
               {sections.includes("settings") && (
                 <Link
                   to="/$section"
@@ -575,10 +585,10 @@ function Workspace({
             <nav className="object-tabs" aria-label={s.tabs}>
               {me.prefs.open_tabs.map((tab) => (
                 <div
-                  className={`object-tab ${objectPath(tab) === pathname ? "active" : ""}`}
+                  className={`object-tab ${tabPath(tab) === pathname ? "active" : ""}`}
                   key={`${tab.kind}:${tab.id}`}
                 >
-                  <button onClick={() => go(objectPath(tab))} title={tab.title}>
+                  <button onClick={() => go(tabPath(tab))} title={tab.title}>
                     <Layers size={13} />
                     {tab.title}
                   </button>
@@ -589,10 +599,10 @@ function Workspace({
                         (t) => t.kind !== tab.kind || t.id !== tab.id,
                       );
                       update({ open_tabs });
-                      if (objectPath(tab) === pathname)
+                      if (tabPath(tab) === pathname)
                         go(
                           open_tabs.length
-                            ? objectPath(open_tabs.at(-1)!)
+                            ? tabPath(open_tabs.at(-1)!)
                             : "/home",
                         );
                     }}
@@ -605,6 +615,10 @@ function Workspace({
           )}
           <div className="content-with-dock">
             <main id="content" tabIndex={-1}>
+              <ScrollMemory/>
+              <Breadcrumbs/>
+              {permitted && <SectionHelp section={section}/>}
+              <ScreenCache screen={address} identity={`${me.id}:${me.permissions.join(",")}`}>
               {(!["products", "feedback", "factory", "editor"].includes(
                 section,
               ) ||
@@ -632,7 +646,7 @@ function Workspace({
               )}
               {!permitted ? (
                 <EmptyState title={s.unavailable} reason={s.forbidden} />
-              ) : section === "tables" ? (
+              ) : sectionName === "help" ? <HelpCenter/> : section === "tables" ? (
                 <Suspense fallback={<Skeleton rows={5} />}>
                   <Tables
                     me={me}
@@ -688,7 +702,7 @@ function Workspace({
                 <Suspense fallback={<Skeleton rows={5} />}>
                   <Feedback me={me} update={update} />
                 </Suspense>
-              ) : section === "editor" && new URLSearchParams(location.search).get('tab') === 'packaging' && me.permissions.includes('design.read') ? (
+              ) : section === "editor" && new URL(address, location.origin).searchParams.get('tab') === 'packaging' && me.permissions.includes('design.read') ? (
                 <Suspense fallback={<Skeleton rows={5} />}><Button onClick={() => go('/editor')}>{p22.editor}</Button><Packaging me={me} /></Suspense>
               ) : section === "editor" ? (
                 <Suspense fallback={<Skeleton rows={5} />}>
@@ -737,6 +751,7 @@ function Workspace({
                   {s.install}
                 </Button>
               )}
+              </ScreenCache>
             </main>
 
           </div>
@@ -833,7 +848,7 @@ function Workspace({
           openObject(item);
         }}
       />
-    </>
+    </ExperienceProvider>
   );
 }
 

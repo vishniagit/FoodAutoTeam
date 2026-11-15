@@ -48,6 +48,10 @@ export const getMe = async (): Promise<Me> => {
         compare: "previous_period",
       },
       feedback: { ...feedbackDefaults, ...me.prefs.feedback },
+      reduced_motion: me.prefs.reduced_motion ?? false,
+      screen_layouts: me.prefs.screen_layouts ?? {},
+      help_progress: me.prefs.help_progress ?? {},
+      object_paths: me.prefs.object_paths ?? {},
       products: me.prefs.products ?? { layout: "table" },
     },
   };
@@ -115,7 +119,7 @@ export function safeReturn(path: unknown) {
       return url.pathname + url.search;
   }
   return typeof path === "string" &&
-    /^\/(?:home|tasks|products|sales|feedback|supply|finance|settings|new-products|team|autopilot|tables|reports|factory|editor)(?:\/[A-Za-z0-9_%:-]+)?$/.test(
+    /^\/(?:home|tasks|products|sales|feedback|supply|finance|settings|new-products|team|autopilot|tables|reports|factory|editor|help)(?:\/[A-Za-z0-9_%:-]+)?$/.test(
       path,
     )
     ? path

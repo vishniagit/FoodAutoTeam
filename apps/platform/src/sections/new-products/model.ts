@@ -32,3 +32,11 @@ export function safeLink(v: unknown): string | undefined {
     return undefined;
   }
 }
+
+// The core supplies available actions; a drag can only propose one of them.
+export function proposedTransition(kind: "idea" | "dossier", target: string, actions: readonly string[], nextStage?: unknown, blocker?: unknown) {
+  const action = kind === "idea"
+    ? ({committee: "submit", approved: "approve", rejected: "reject"} as Record<string, string>)[target]
+    : target === "brief" ? "reconsider" : target === nextStage && !blocker ? "advance" : undefined;
+  return action && actions.includes(action) ? action : null;
+}
