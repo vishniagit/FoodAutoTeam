@@ -117,6 +117,11 @@ def test_funnel_snapshot_period_missing_stage_and_compare(client, populated, eng
 
 
 def test_price_before_native_wb_and_action_audit(client, populated, engine):
+    # F3: manual price drafts need a price corridor for the SKU (110 -> 120 is within 10 %).
+    from apps.api.workspace_models import ProductPolicy
+    with Session(engine) as db:
+        db.add(ProductPolicy(tenant_id='pa1', sku_id='sku', price_floor=50, price_ceiling=500, max_price_step_pct=10))
+        db.commit()
     response = client.get('/v3/sales/prices?period=2026-10&provider=wb')
     assert response.status_code == 200, response.text
     row = response.json()['items'][0]

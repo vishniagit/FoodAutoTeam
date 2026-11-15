@@ -85,20 +85,10 @@ def funnel(db, user, provider):
 
 def prices(db, user, provider, source=None):
     from . import prices_v2
-<<<<<<< HEAD
     data = source if source is not None else prices_v2.overview(db, user, provider)
-    items = [{**r, 'price': core.redact(user, core.measure(r.get('current_price'))),
-              'buyer_price': core.redact(user, core.measure(r.get('buyer_price'))),
-||||||| d70083f
-    data = prices_v2.overview(db, user, provider)
-    items = [{**r, 'price': core.redact(user, core.measure(r.get('current_price'))),
-              'buyer_price': core.redact(user, core.measure(r.get('buyer_price'))),
-=======
-    data = prices_v2.overview(db, user, provider)
     pricing = bool({'finance.read', 'mp_actions.write'} & permissions(user))
     items = [{**r, 'price': core.measure(r.get('current_price')) if pricing else core.redact(user, core.measure(r.get('current_price'))),
               'buyer_price': core.measure(r.get('buyer_price')) if pricing else core.redact(user, core.measure(r.get('buyer_price'))),
->>>>>>> platform/F6a
               'index': core.measure(r.get('index_value')), 'discount': core.measure(r.get('seller_discount')),
               'promotion': ', '.join(r.get('actions') or []) or None} for r in data['items']]
     return {'items': items, 'reason': None if items else core.MISSING}
