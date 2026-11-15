@@ -1,0 +1,220 @@
+.p4-products,
+.p4-detail {
+  min-width: 0;
+}
+.p4-products .toolbar {
+  flex-wrap: wrap;
+}
+.p4-products .table-scroll {
+  max-width: 100%;
+}
+.p4-products .virtual-table {
+  height: 600px;
+  contain: strict;
+}
+.p4-products .p4-grid table {
+  table-layout: fixed;
+  min-width: 1120px;
+}
+.p4-products .p4-grid td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.p4-products table {
+  width: 100%;
+  table-layout: auto;
+}
+.p4-products td {
+  white-space: nowrap;
+}
+.p4-products th:nth-child(n) {
+  width: auto;
+}
+.p4-shares {
+  display: flex;
+  width: 96px;
+  height: 8px;
+  border-radius: var(--r1);
+  overflow: hidden;
+}
+.p4-share-wb {
+  background: var(--wb);
+}
+.p4-share-ozon {
+  background: var(--ozon);
+}
+.p4-share-ym {
+  background: var(--ym);
+}
+.p4-missing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  cursor: help;
+}
+.p4-shares {
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.p4-trend {
+  color: var(--accent);
+}
+.p4-products .product-cell {
+  width: 280px;
+  min-width: 180px;
+}
+.p4-products .product-cell strong {
+  max-width: 224px;
+}
+.p4-product-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.p4-products .product-cell .product-thumb {
+  width: 32px;
+  height: 32px;
+}
+.p4-products .virtual-table tbody tr:not([aria-hidden]) {
+  height: var(--row);
+}
+.p4-products .virtual-table td {
+  padding-block: var(--s1);
+}
+.p4-channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  max-width: 200px;
+}
+.p4-channel {
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.p4-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--s4);
+}
+.p4-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  min-width: 0;
+}
+.p4-tile-photo {
+  align-self: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.p4-tile .product-thumb.large {
+  width: 160px;
+  height: 180px;
+}
+.p4-content-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s4);
+}
+.p4-content-grid .card {
+  min-width: 0;
+}
+.p4-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.p4-difference {
+  border-inline-start: 4px solid var(--warning);
+  padding-inline-start: var(--s2);
+}
+.p4-detail .live-facts > div {
+  align-items: start;
+}
+.p4-detail .live-facts dd {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.p4-detail .tabs {
+  display: flex;
+  overflow-x: auto;
+  max-width: 100%;
+}
+.p4-detail .tab {
+  flex-shrink: 0;
+}
+.p4-offer {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: var(--s4);
+  padding-block: var(--s3);
+  border-bottom: 1px solid var(--border);
+}
+.p4-sales-chart {
+  width: 100%;
+  min-height: 160px;
+  background: var(--surface);
+}
+.p4-series path {
+  fill: none;
+  stroke: var(--wb);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.p4-series.p4-ozon path {
+  stroke: var(--ozon);
+  stroke-dasharray: 8 3;
+}
+.p4-series.p4-ym path {
+  stroke: var(--ym);
+  stroke-dasharray: 3 3;
+}
+.p4-timeline {
+  display: grid;
+  gap: var(--s5);
+  padding-inline-start: var(--s5);
+}
+.p4-timeline > li > strong,
+.p4-timeline > li > small {
+  display: block;
+}
+.p4-detail .table-scroll {
+  max-width: 100%;
+}
+.inspector .p4-content-grid,
+.inspector .p4-detail .real-product-hero,
+.inspector .p4-detail .kpi-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 1100px) {
+  .p4-content-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  main:has(.p4-detail) > .page-header {
+    flex-wrap: wrap;
+  }
+  main:has(.p4-detail) > .page-header > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .p4-detail .kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .p4-offer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .p4-products .toolbar > *,
+  .p4-products .input-wrap {
+    max-width: 100%;
+  }
+  .p4-detail .real-product-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

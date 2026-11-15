@@ -1,0 +1,122 @@
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../../api/client";
+import { result, type Me, type SearchItem } from "../../shell/model";
+import { QueryState } from "../../shell/Screens";
+import { Button, Card } from "../../ui/primitives";
+import { p } from "./copy";
+import { productRef, providerName } from "./model";
+export function Matching({
+  me,
+  open,
+}: {
+  me: Me;
+  open: (item: SearchItem) => void;
+}) {
+  const query = useQuery({
+    queryKey: ["platform", "products", "matching", me.id],
+    queryFn: () => result(api.GET("/v3/products/matching")),
+    staleTime: 60_000,
+  });
+  return (
+    <div className="stack">
+      <QueryState
+        pending={query.isPending}
+        error={query.error}
+        retry={() => void query.refetch()}
+      />
+      {query.data && (
+        <>
+          {query.data.reason && <p>{query.data.reason}</p>}
+          <Card title={`${p.missing} · ${query.data.missing.length}`}>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{p.code}</th>
+                    <th>{p.title}</th>
+                    <th>{p.missingProviders}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {query.data.missing.map((r) => (
+                    <tr key={r.id}>
+                      <td>{r.code}</td>
+                      <td>
+                        <Button
+                          variant="ghost"
+                          onClick={() => open(productRef(r))}
+                        >
+                          {r.name}
+                        </Button>
+                      </td>
+                      <td>{r.providers.map(providerName).join(", ")}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!query.data.missing.length && <p>{p.noIssues}</p>}
+            </div>
+          </Card>
+          <Card title={`${p.unlinked} · ${query.data.unlinked.length}`}>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{p.market}</th>
+                    <th>{p.external}</th>
+                    <th>{p.article}</th>
+                    <th>{p.title}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {query.data.unlinked.map((r) => (
+                    <tr key={r.id}>
+                      <td>{providerName(r.provider)}</td>
+                      <td>{r.external_id}</td>
+                      <td>{r.article || p.noData}</td>
+                      <td>{r.name || p.noData}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!query.data.unlinked.length && <p>{p.noIssues}</p>}
+            </div>
+          </Card>
+          <Card title={`${p.aliases} · ${query.data.aliases.length}`}>
+            <p className="muted">{p.aliasHint}</p>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{p.code}</th>
+                    <th>{p.article}</th>
+                    <th>{p.market}</th>
+                    <th>{p.title}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {query.data.aliases.map((r) => (
+                    <tr key={`${r.provider}:${r.external_id}`}>
+                      <td>{r.code}</td>
+                      <td>{r.article}</td>
+                      <td>{providerName(r.provider)}</td>
+                      <td>
+                        <Button
+                          variant="ghost"
+                          onClick={() => open(productRef(r))}
+                        >
+                          {r.name}
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!query.data.aliases.length && <p>{p.noIssues}</p>}
+            </div>
+          </Card>
+        </>
+      )}
+    </div>
+  );
+}

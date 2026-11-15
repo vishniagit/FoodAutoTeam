@@ -1,0 +1,114 @@
+$ tsc --noEmit && vite build
+vite v8.3.2 building client environment for production...
+transforming...
+✓ 3563 modules transformed.
+
+(!) outDir /tmp/codex-P4-dist is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+../../../../../../tmp/codex-P4-dist/manifest.webmanifest                           0.50 kB
+../../../../../../tmp/codex-P4-dist/index.html                                     1.00 kB │ gzip:   0.53 kB
+../../../../../../tmp/codex-P4-dist/assets/1201019142-5yBgA6Yt.webp               20.99 kB
+../../../../../../tmp/codex-P4-dist/assets/1206010203-Br6gCXUe.webp               21.89 kB
+../../../../../../tmp/codex-P4-dist/assets/1201010215-DoOdNTvj.webp               23.22 kB
+../../../../../../tmp/codex-P4-dist/assets/1203011107-Db0PUpLr.webp               23.44 kB
+../../../../../../tmp/codex-P4-dist/.vite/manifest.json                           23.93 kB │ gzip:   3.01 kB
+../../../../../../tmp/codex-P4-dist/assets/1206010202-CqafMRfp.webp               24.15 kB
+../../../../../../tmp/codex-P4-dist/assets/1204010211-HMJLXCBV.webp               24.23 kB
+../../../../../../tmp/codex-P4-dist/assets/1206010208-BqV_sbJ1.webp               24.77 kB
+../../../../../../tmp/codex-P4-dist/assets/1206010212-BH22EhVC.webp               24.88 kB
+../../../../../../tmp/codex-P4-dist/assets/1206010207-ohVcRUPs.webp               25.89 kB
+../../../../../../tmp/codex-P4-dist/assets/1201008118-DE3q5t09.webp               25.91 kB
+../../../../../../tmp/codex-P4-dist/assets/1203014106-CnRT0Mn7.webp               25.93 kB
+../../../../../../tmp/codex-P4-dist/assets/1206010229-BZRPj0sd.webp               26.05 kB
+../../../../../../tmp/codex-P4-dist/assets/1205011104-DmqhAwH6.webp               26.45 kB
+../../../../../../tmp/codex-P4-dist/assets/1206010226-Vvui3ZG7.webp               26.85 kB
+../../../../../../tmp/codex-P4-dist/assets/1206010222-Dq7elnlO.webp               26.98 kB
+../../../../../../tmp/codex-P4-dist/assets/1205011105-tG3KuSsU.webp               27.26 kB
+../../../../../../tmp/codex-P4-dist/assets/1201020136-CSpiMbbK.webp               27.42 kB
+../../../../../../tmp/codex-P4-dist/assets/1205011103-BnUySwFH.webp               27.43 kB
+../../../../../../tmp/codex-P4-dist/assets/1205010212-8Z22NNpv.webp               27.55 kB
+../../../../../../tmp/codex-P4-dist/assets/1201010216-WPPHbHT7.webp               27.82 kB
+../../../../../../tmp/codex-P4-dist/assets/1205010201-DG9mHTRH.webp               27.99 kB
+../../../../../../tmp/codex-P4-dist/assets/1201010217-GL5n9Y_g.webp               28.53 kB
+../../../../../../tmp/codex-P4-dist/assets/1206010211-OQZeYTdW.webp               29.18 kB
+../../../../../../tmp/codex-P4-dist/assets/1206010230-D0xdQa7e.webp               30.57 kB
+../../../../../../tmp/codex-P4-dist/assets/1201010210-Dc6Z4LA0.webp               31.67 kB
+../../../../../../tmp/codex-P4-dist/assets/1201010230-BZKvKqkz.webp               31.81 kB
+../../../../../../tmp/codex-P4-dist/assets/1206010218-8epuALVG.webp               32.82 kB
+../../../../../../tmp/codex-P4-dist/assets/1206010217-B2TO_dh3.webp               34.09 kB
+../../../../../../tmp/codex-P4-dist/assets/1201009122-BL-IU2V0.webp               34.58 kB
+../../../../../../tmp/codex-P4-dist/assets/1201010211-D1g7g6aM.webp               34.82 kB
+../../../../../../tmp/codex-P4-dist/assets/1203005106-BZjG7-gM.webp               37.57 kB
+../../../../../../tmp/codex-P4-dist/assets/1206010214-CQTgjkDR.webp               38.50 kB
+../../../../../../tmp/codex-P4-dist/assets/1203005105-Dpr749lt.webp               38.94 kB
+../../../../../../tmp/codex-P4-dist/assets/1201010228-BdSUTh3F.webp               39.04 kB
+../../../../../../tmp/codex-P4-dist/assets/1201010214-B6MxH59d.webp               39.33 kB
+../../../../../../tmp/codex-P4-dist/assets/1206010216-DAuQgmbQ.webp               39.38 kB
+../../../../../../tmp/codex-P4-dist/assets/1201010233-3J87J6nD.webp               39.44 kB
+../../../../../../tmp/codex-P4-dist/assets/1201021138-BraWakEV.webp               39.63 kB
+../../../../../../tmp/codex-P4-dist/assets/1201008117-DjOVWM0-.webp               39.68 kB
+../../../../../../tmp/codex-P4-dist/assets/1201008119-16Av8Hm7.webp               40.28 kB
+../../../../../../tmp/codex-P4-dist/assets/1201008120-B15e5X8t.webp               40.89 kB
+../../../../../../tmp/codex-P4-dist/assets/1201003132-C4kpfQfg.webp               41.16 kB
+../../../../../../tmp/codex-P4-dist/assets/1201008121-CnEK3IOi.webp               41.39 kB
+../../../../../../tmp/codex-P4-dist/assets/1206010201-D071LbOp.webp               41.89 kB
+../../../../../../tmp/codex-P4-dist/assets/1205011102-DWncW6AY.webp               43.78 kB
+../../../../../../tmp/codex-P4-dist/assets/1205011101-DV3Pi6Vr.webp               44.38 kB
+../../../../../../tmp/codex-P4-dist/assets/1201010209-C9i-1_z_.webp               44.99 kB
+../../../../../../tmp/codex-P4-dist/assets/1201010218-DU3x-BPT.webp               46.13 kB
+../../../../../../tmp/codex-P4-dist/assets/model-DUaWocQi.json                   149.13 kB │ gzip:  23.83 kB
+../../../../../../tmp/codex-P4-dist/assets/LiveApp-IhkeoowS.css                    5.42 kB │ gzip:   1.63 kB
+../../../../../../tmp/codex-P4-dist/assets/Grid-CW5sRTxu.css                       8.07 kB │ gzip:   2.00 kB
+../../../../../../tmp/codex-P4-dist/assets/index-CoezAPFS.css                     97.59 kB │ gzip:  21.62 kB
+../../../../../../tmp/codex-P4-dist/assets/plus-ar-8PYLD.js                        0.18 kB │ gzip:   0.17 kB
+../../../../../../tmp/codex-P4-dist/assets/arrow-right-FwpPV26M.js                 0.19 kB │ gzip:   0.18 kB
+../../../../../../tmp/codex-P4-dist/assets/context-oI3L51LN.js                     0.20 kB │ gzip:   0.17 kB
+../../../../../../tmp/codex-P4-dist/assets/settings-uRT9XgRZ.js                    0.52 kB │ gzip:   0.27 kB
+../../../../../../tmp/codex-P4-dist/assets/sparkles-D6Xcjmwu.js                    0.54 kB │ gzip:   0.31 kB
+../../../../../../tmp/codex-P4-dist/assets/DataSamples-DOXfIvRN.js                 0.59 kB │ gzip:   0.38 kB
+../../../../../../tmp/codex-P4-dist/assets/list-BYq3SlbF.js                        0.65 kB │ gzip:   0.30 kB
+../../../../../../tmp/codex-P4-dist/assets/shared-DygqhXuA.js                      1.72 kB │ gzip:   0.87 kB
+../../../../../../tmp/codex-P4-dist/assets/Personalization-BMcJgl4C.js             2.00 kB │ gzip:   0.78 kB
+../../../../../../tmp/codex-P4-dist/assets/iteration3-B4AXIwPz.js                  2.26 kB │ gzip:   1.16 kB
+../../../../../../tmp/codex-P4-dist/assets/Screens-CW9DnoLE.js                     2.34 kB │ gzip:   0.87 kB
+../../../../../../tmp/codex-P4-dist/assets/Tasks-CtYJ-Hbv.js                       2.34 kB │ gzip:   1.16 kB
+../../../../../../tmp/codex-P4-dist/assets/Tables-CmrG_HwB.js                      2.78 kB │ gzip:   1.26 kB
+../../../../../../tmp/codex-P4-dist/assets/wallet-3H-3Nngu.js                      3.29 kB │ gzip:   1.35 kB
+../../../../../../tmp/codex-P4-dist/assets/Sales-bYjXIRYe.js                       3.35 kB │ gzip:   1.29 kB
+../../../../../../tmp/codex-P4-dist/assets/ProductScreen-DhB8Gq-j.js               3.56 kB │ gzip:   1.38 kB
+../../../../../../tmp/codex-P4-dist/assets/data-grid-overlay-editor-Bh2Fdzln.js    3.70 kB │ gzip:   1.81 kB
+../../../../../../tmp/codex-P4-dist/assets/Products-C5NHIhGW.js                    3.83 kB │ gzip:   1.47 kB
+../../../../../../tmp/codex-P4-dist/assets/react-dom-B0iBkxEe.js                   3.85 kB │ gzip:   1.39 kB
+../../../../../../tmp/codex-P4-dist/assets/Reports-CrZFrT--.js                     3.98 kB │ gzip:   1.60 kB
+../../../../../../tmp/codex-P4-dist/assets/data-B3SctJfg.js                        4.25 kB │ gzip:   1.90 kB
+../../../../../../tmp/codex-P4-dist/assets/Pnl-C0FttpEP.js                         4.67 kB │ gzip:   1.61 kB
+../../../../../../tmp/codex-P4-dist/assets/insights-BX3RGhb3.js                    5.38 kB │ gzip:   2.14 kB
+../../../../../../tmp/codex-P4-dist/assets/workbox-window.prod.es5-Bd17z0YL.js     5.65 kB │ gzip:   2.20 kB
+../../../../../../tmp/codex-P4-dist/assets/Day-D56ankvh.js                         5.65 kB │ gzip:   1.97 kB
+../../../../../../tmp/codex-P4-dist/assets/Factory-CPT9ZasF.js                     6.66 kB │ gzip:   2.26 kB
+../../../../../../tmp/codex-P4-dist/assets/react-BqBvWGiZ.js                       8.71 kB │ gzip:   3.36 kB
+../../../../../../tmp/codex-P4-dist/assets/iteration2-YTx3szwu.js                  8.85 kB │ gzip:   3.14 kB
+../../../../../../tmp/codex-P4-dist/assets/Gallery-B9QOBjZh.js                    11.46 kB │ gzip:   4.13 kB
+../../../../../../tmp/codex-P4-dist/assets/App-CyBVTtCo.js                        15.31 kB │ gzip:   5.63 kB
+../../../../../../tmp/codex-P4-dist/assets/number-overlay-editor-BopiItvN.js      16.04 kB │ gzip:   6.07 kB
+../../../../../../tmp/codex-P4-dist/assets/overlays-D-LImS69.js                   68.03 kB │ gzip:  20.93 kB
+../../../../../../tmp/codex-P4-dist/assets/react-CBhJkIQk.js                      69.36 kB │ gzip:  22.75 kB
+../../../../../../tmp/codex-P4-dist/assets/esm-Dg7H727-.js                        73.22 kB │ gzip:  19.56 kB
+../../../../../../tmp/codex-P4-dist/assets/LiveApp-9QjMbrIa.js                    81.83 kB │ gzip:  24.82 kB
+../../../../../../tmp/codex-P4-dist/assets/primitives-P8i454dI.js                213.23 kB │ gzip:  72.88 kB
+../../../../../../tmp/codex-P4-dist/assets/Grid-BFY1CNJQ.js                      300.72 kB │ gzip:  96.68 kB
+../../../../../../tmp/codex-P4-dist/assets/Editor-DWLm1f3V.js                    335.13 kB │ gzip: 102.50 kB
+../../../../../../tmp/codex-P4-dist/assets/index-cwjeyIvc.js                     354.90 kB │ gzip: 112.73 kB
+../../../../../../tmp/codex-P4-dist/assets/Chart-B-zLod-H.js                     530.55 kB │ gzip: 181.07 kB
+
+✓ built in 606ms
+
+PWA v2.0.0
+mode      generateSW
+precache  104 entries (4178.42 KiB)
+files generated
+  ../../../../../../tmp/codex-P4-dist/sw.js
+  ../../../../../../tmp/codex-P4-dist/workbox-9c191d2f.js

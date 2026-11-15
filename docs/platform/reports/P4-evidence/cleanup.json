@@ -1,0 +1,21 @@
+{
+  "ports": "State Recv-Q Send-Q Local Address:Port Peer Address:PortProcess",
+  "ports_free": true,
+  "temporary_paths_removed": [
+    "/tmp/codex-P4-browser",
+    "/tmp/codex-P4-dist",
+    "/tmp/codex-P4-pytest",
+    "/tmp/codex-P4-vite-cache",
+    "/tmp/codex-P4-work"
+  ],
+  "temporary_paths_remaining": [],
+  "p4_prefs_removed_for": [
+    "stand-head",
+    "stand-manager",
+    "stand-designer"
+  ],
+  "prefs_cleanup_audited": true,
+  "other_package_preferences_preserved": true,
+  "existing_stand_me_status_after_cleanup": 500,
+  "commits_created": false
+}

@@ -1,0 +1,548 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../../api/client";
+import type { components } from "../../api/schema";
+import { getMe, result, sessionKey } from "../../shell/model";
+import { QueryState } from "../../shell/Screens";
+import { Badge, Card, Kpi, MarketplaceTag } from "../../ui/primitives";
+import { Tabs } from "../../ui/overlays";
+import { date } from "../../lib/format";
+import { p } from "./copy";
+import { number, providerName } from "./model";
+import { Photo, Trend, Value } from "./shared";
+import "./products.css";
+type Detail = components["schemas"]["ProductDetail"];
+type Point = components["schemas"]["SeriesPoint"];
+
+export default function ProductScreen({ id }: { id: string }) {
+  const [tab, setTab] = useState("overview");
+  const me = useQuery({
+    queryKey: sessionKey,
+    queryFn: getMe,
+    staleTime: 60_000,
+  });
+  const query = useQuery({
+    queryKey: ["platform", "products", "detail", id, me.data?.id],
+    enabled: !!me.data,
+    queryFn: ({ signal }) =>
+      result(
+        api.GET("/v3/products/{sku}", {
+          params: { path: { sku: id } },
+          signal,
+        }),
+      ),
+    staleTime: 60_000,
+  });
+  const history = useQuery({
+    queryKey: ["platform", "products", "timeline", id],
+    enabled: !!me.data && tab === "history",
+    queryFn: ({ signal }) =>
+      result(
+        api.GET("/v3/products/{sku}/timeline", {
+          params: { path: { sku: id } },
+          signal,
+        }),
+      ),
+    staleTime: 60_000,
+  });
+  const d = query.data;
+  const finance = me.data?.permissions.includes("finance.read");
+  return (
+    <div className="stack dashboard-gap p4-detail">
+      <QueryState
+        pending={query.isPending}
+        error={query.error}
+        retry={() => void query.refetch()}
+      />
+      {d && (
+        <>
+          <Tabs
+            label={p.title}
+            value={tab}
+            onChange={setTab}
+            items={[
+              ["overview", p.overview],
+              ["content", p.content],
+              ["sales", p.sales],
+              ["stocks", p.stocks],
+              ["economics", p.economics],
+              ["quality", p.quality],
+              ["history", p.history],
+            ].map(([value, label]) => ({ value, label }))}
+          />
+          {tab === "overview" && (
+            <>
+              <section className="real-product-hero">
+                <div className="product-photo-stage">
+                  <Photo key={id} product={d.product} large />
+                </div>
+                <div className="product-story">
+                  <span className="eyebrow">{d.product.code} · SLIMTEAM</span>
+                  <h2>{d.product.name}</h2>
+                  <div className="inline">
+                    {d.product.marketplaces.map((market) => (
+                      <MarketplaceTag key={market} market={market} />
+                    ))}
+                  </div>
+                  <Badge
+                    tone={d.product.status === "active" ? "success" : "warning"}
+                  >
+                    {p.statuses[d.product.status as keyof typeof p.statuses] ??
+                      d.product.status}
+                  </Badge>
+                  <p>
+                    {d.product.category || p.noData} ·{" "}
+                    {d.product.brand || p.noData}
+                  </p>
+                </div>
+                <div className="product-key-figure">
+                  <span>{p.revenue}</span>
+                  <Value value={d.product.revenue} currency />
+                  <Trend product={d.product} />
+                </div>
+              </section>
+              <div className="kpi-grid">
+                <Kpi
+                  label={p.revenue}
+                  value={<Value value={d.product.revenue} currency />}
+                  hint={p.period}
+                />
+                <Kpi
+                  label={p.units}
+                  value={<Value value={d.product.units} />}
+                />
+                <Kpi
+                  label={p.price}
+                  value={<Value value={d.product.price} currency />}
+                  hint={d.product.price_basis}
+                />
+                <Kpi
+                  label={p.stock}
+                  value={<Value value={d.product.stock} />}
+                />
+              </div>
+              <Card title={p.offers}>
+                <div className="stack">
+                  {(["wb", "ozon", "ym"] as const).map((market) => (
+                    <div key={market} className="p4-offer">
+                      <MarketplaceTag market={market} />
+                      {d.offers.filter((o) => o.provider === market).length ? (
+                        d.offers
+                          .filter((o) => o.provider === market)
+                          .map((o) => (
+                            <dl className="live-facts" key={o.id}>
+                              <div>
+                                <dt>{p.external}</dt>
+                                <dd>{o.external_id}</dd>
+                              </div>
+                              <div>
+                                <dt>{p.article}</dt>
+                                <dd>{o.article || p.noData}</dd>
+                              </div>
+                              <div>
+                                <dt>{p.title}</dt>
+                                <dd>{o.name || p.noData}</dd>
+                              </div>
+                            </dl>
+                          ))
+                      ) : (
+                        <p className="muted">{p.offerMissing}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            </>
+          )}
+          {tab === "content" && (
+            <>
+              <p className="section-note">{p.readOnly}</p>
+              {d.differences.length > 0 && (
+                <Card title={p.differences}>
+                  <ul>
+                    {d.differences.map((diff) => (
+                      <li key={diff.field}>
+                        {diff.field}
+                        <Badge tone="warning">{p.differences}</Badge>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
+              <div className="p4-content-grid">
+                {(["wb", "ozon", "ym"] as const).map((market) => (
+                  <Card key={market} title={providerName(market)}>
+                    {d.content.filter((c) => c.provider === market).length ? (
+                      d.content
+                        .filter((c) => c.provider === market)
+                        .map((c) => (
+                          <article className="stack" key={c.external_id}>
+                            <small>{c.external_id}</small>
+                            <h3
+                              className={
+                                d.differences.some(
+                                  (diff) => diff.field === "Название",
+                                )
+                                  ? "p4-difference"
+                                  : undefined
+                              }
+                            >
+                              {c.name || p.noData}
+                            </h3>
+                            <h4>{p.description}</h4>
+                            <p
+                              className={`p4-description ${d.differences.some((diff) => diff.field === p.description) ? "p4-difference" : ""}`}
+                            >
+                              {c.description_text ??
+                                c.description_reason ??
+                                p.noContent}
+                            </p>
+                            <h4>{p.attributes}</h4>
+                            {c.fields.length ? (
+                              <dl className="live-facts">
+                                {c.fields.map((f) => (
+                                  <div
+                                    key={f.label}
+                                    className={
+                                      d.differences.some(
+                                        (diff) => diff.field === f.label,
+                                      )
+                                        ? "p4-difference"
+                                        : undefined
+                                    }
+                                  >
+                                    <dt>{f.label}</dt>
+                                    <dd>{f.value ?? p.noData}</dd>
+                                  </div>
+                                ))}
+                              </dl>
+                            ) : (
+                              <p>{p.noAttributes}</p>
+                            )}
+                            {c.issues.map((issue) => (
+                              <p className="section-note" key={issue.code}>
+                                {issue.title}: {issue.detail}
+                              </p>
+                            ))}
+                          </article>
+                        ))
+                    ) : (
+                      <p className="muted">{p.noContent}</p>
+                    )}
+                  </Card>
+                ))}
+              </div>
+            </>
+          )}
+          {tab === "sales" && (
+            <Card title={p.sales90}>
+              <p className="muted">
+                {date(d.sales_period.since)}–{date(d.sales_period.until)}
+              </p>
+              <SalesChart points={d.daily} />
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{p.week}</th>
+                      <th>{p.market}</th>
+                      <th>{p.revenue}</th>
+                      <th>{p.units}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {d.weekly.map((w) => (
+                      <tr key={`${w.day}:${w.provider}`}>
+                        <td>{date(w.day)}</td>
+                        <td>{providerName(w.provider)}</td>
+                        <td>
+                          <Value value={w.metrics.revenue} currency />
+                        </td>
+                        <td>
+                          <Value value={w.metrics.units} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {!d.weekly.length && <p>{p.noSales}</p>}
+              </div>
+            </Card>
+          )}
+          {tab === "stocks" && (
+            <Card title={p.stocks}>
+              {d.stock_reason && <p>{d.stock_reason}</p>}
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{p.market}</th>
+                      <th>{p.warehouse}</th>
+                      <th>{p.stock}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {d.stocks.map((s) => (
+                      <tr key={`${s.provider}:${s.warehouse}`}>
+                        <td>{providerName(s.provider)}</td>
+                        <td>
+                          {s.warehouse === "Склад"
+                            ? p.noWarehouse
+                            : s.warehouse}
+                        </td>
+                        <td>
+                          <Value value={s.quantity} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
+          {tab === "economics" &&
+            (finance ? <Economics data={d} /> : <p>{p.financeDenied}</p>)}
+          {tab === "quality" && (
+            <>
+              <Card title={p.documents}>
+                {d.quality.reason && <p>{d.quality.reason}</p>}
+                <div className="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>{p.documents}</th>
+                        <th>{p.number}</th>
+                        <th>{p.effective}</th>
+                        <th>{p.valid}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {d.quality.documents.map((doc) => (
+                        <tr key={doc.id}>
+                          <td>{doc.kind_name}</td>
+                          <td>{doc.number}</td>
+                          <td>{date(doc.valid_from)}</td>
+                          <td>{date(doc.valid_until)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+              <Card title={p.checks}>
+                {d.quality.checks.length ? (
+                  <ul className="live-list">
+                    {d.quality.checks.map((c) => (
+                      <li key={c.key}>
+                        <strong>{c.label}</strong>
+                        <Badge tone={c.ok ? "success" : "warning"}>
+                          {c.ok ? p.passed : p.needsWork}
+                        </Badge>
+                        <p>{c.note}</p>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>{p.noChecks}</p>
+                )}
+              </Card>
+            </>
+          )}
+          {tab === "history" && (
+            <Card title={p.history}>
+              <QueryState
+                pending={history.isPending}
+                error={history.error}
+                retry={() => void history.refetch()}
+              />
+              {history.data &&
+                (history.data.items.length ? (
+                  <ol className="p4-timeline">
+                    {history.data.items.map((h, i) => (
+                      <li key={`${h.at}:${i}`}>
+                        <time dateTime={h.at}>{date(h.at)}</time>
+                        <strong>{h.text}</strong>
+                        {h.actor && <small>{h.actor}</small>}
+                        <ul>
+                          {(h.lines ?? []).map((line, j) => (
+                            <li key={j}>{line}</li>
+                          ))}
+                        </ul>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p>{p.noHistory}</p>
+                ))}
+              {history.data?.more && <p>{p.moreHistory}</p>}
+            </Card>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function Economics({ data: d }: { data: Detail }) {
+  return (
+    <>
+      <Card title={p.economics}>
+        <dl className="live-facts">
+          {(
+            [
+              ["revenue", p.revenue],
+              ["cogs", p.cogs],
+              ["commission", p.commission],
+              ["logistics", p.logistics],
+              ["ads", p.ads],
+              ["profit_known", p.profit],
+              ["margin", p.margin],
+            ] as const
+          ).map(([key, label]) => (
+            <div key={key}>
+              <dt>{label}</dt>
+              <dd>
+                <Value value={d.economics[key]} currency={key !== "margin"} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+      <Card title={p.costHistory}>
+        {d.cost_reason && <p>{d.cost_reason}</p>}
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>{p.effective}</th>
+                <th>{p.version}</th>
+                <th>{p.cost}</th>
+                <th>{p.source}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.cost_history.map((c) => (
+                <tr key={c.version}>
+                  <td>{date(c.effective_on)}</td>
+                  <td>{c.version}</td>
+                  <td>
+                    <Value value={c.unit_cost} currency /> / {c.unit}
+                  </td>
+                  <td>{c.source_ref}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+      <Card title={p.unitEconomics}>
+        {!d.offer_economics.length && <p>{p.noEconomics}</p>}
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>{p.market}</th>
+                <th>{p.external}</th>
+                <th>{p.price}</th>
+                <th>{p.cost}</th>
+                <th>{p.expenses}</th>
+                <th>{p.profit}</th>
+                <th>{p.margin}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.offer_economics.map((o) => (
+                <tr key={o.offer_id}>
+                  <td>{providerName(o.provider)}</td>
+                  <td>{o.offer_id}</td>
+                  <td>
+                    <Value value={o.price} currency />
+                  </td>
+                  <td>
+                    <Value value={o.unit_cost} currency />
+                  </td>
+                  <td>
+                    <Value value={o.expenses} currency />
+                  </td>
+                  <td>
+                    <Value value={o.profit} currency />
+                  </td>
+                  <td>
+                    <Value value={o.margin} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </>
+  );
+}
+
+function SalesChart({ points }: { points: Point[] }) {
+  const [metric, setMetric] = useState("units");
+  const days = [...new Set(points.map((v) => v.day))].sort();
+  const series = (["wb", "ozon", "ym"] as const).map((provider) => {
+    const map = new Map(
+      points
+        .filter((v) => v.provider === provider)
+        .map((v) => [v.day, number(v.metrics[metric])]),
+    );
+    return { provider, values: days.map((day) => map.get(day) ?? null) };
+  });
+  const known = series
+    .flatMap((s) => s.values)
+    .filter((n): n is number => n !== null);
+  const min = Math.min(0, ...known),
+    max = Math.max(1, ...known);
+  return (
+    <div className="stack">
+      <Tabs
+        value={metric}
+        onChange={setMetric}
+        label={p.sales90}
+        items={[
+          { value: "units", label: p.units },
+          { value: "revenue", label: p.revenue },
+        ]}
+      />
+      {known.length ? (
+        <svg
+          className="p4-sales-chart"
+          viewBox="0 0 900 240"
+          role="img"
+          aria-label={`${p.sales90}: ${metric === "units" ? p.units : p.revenue}`}
+        >
+          <title>{p.sales90}</title>
+          {series.map((s) => {
+            const segments: string[] = [];
+            let line = "";
+            s.values.forEach((value, i) => {
+              if (value === null) {
+                if (line) segments.push(line);
+                line = "";
+              } else
+                line += `${line ? " L" : "M"}${20 + (i * 860) / Math.max(1, days.length - 1)},${220 - ((value - min) * 200) / (max - min)} `;
+            });
+            if (line) segments.push(line);
+            return (
+              <g key={s.provider} className={`p4-series p4-${s.provider}`}>
+                {segments.map((d, i) => (
+                  <path key={i} d={d} />
+                ))}
+              </g>
+            );
+          })}
+        </svg>
+      ) : (
+        <p>{p.noSales}</p>
+      )}
+      <div className="inline">
+        {series.map((s) => (
+          <MarketplaceTag key={s.provider} market={s.provider} />
+        ))}
+      </div>
+    </div>
+  );
+}

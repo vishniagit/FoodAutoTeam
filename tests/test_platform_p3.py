@@ -93,8 +93,8 @@ def test_task_preferences_typed_roundtrip():
     for value in ({'view': 'table'}, {'scope': 'other'}, {'source': 'x'*61}, {'status': 'unknown'}):
         with pytest.raises(ValidationError): Prefs(tasks=value)
     # A neighboring package can already have saved its section's preferences.
-    shared = Prefs(products={'view': 'table', 'current': {'filters': {'q': 'чай'}}})
-    assert shared.model_dump()['products']['current']['filters']['q'] == 'чай'
+    shared = Prefs(sales={'view': 'table', 'current': {'filters': {'q': 'чай'}}})
+    assert shared.model_dump()['sales']['current']['filters']['q'] == 'чай'
 
 
 def test_p3_openapi_contracts():

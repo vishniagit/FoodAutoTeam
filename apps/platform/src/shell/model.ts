@@ -41,6 +41,7 @@ export const getMe = async (): Promise<Me> => {
         source: "",
         status: "active",
       },
+      products: me.prefs.products ?? { layout: "table" },
     },
   };
 };

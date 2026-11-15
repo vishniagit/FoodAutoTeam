@@ -23,6 +23,7 @@ def catalog(db, user, status='active', identity=None):
     # Shared finance facts have no SKU. Defensive exclusion also covers old
     # synthetic registry entries; no real product is built from a fact label.
     query = query.where(SKU.code.not_in(('shared', '__shared__')))
+    query = query.where(SKU.name.not_in(('Общие расходы', 'Общие расходы площадок', 'Нераспределённые расходы')))
     return list(db.scalars(query.order_by(SKU.name, SKU.id)))
 
 
@@ -128,7 +129,8 @@ def prices(db, user, skus):
 
 
 def listing(db, user, *, q='', status='active', provider='all', no_sales=None, has_cost=None, abc='',
-            sort='name', cursor=None, limit=50, identity=None, content_data=None):
+            sort='name', cursor=None, limit=50, identity=None, content_data=None, category='',
+            stock_level='all', attention=False, direction=None):
     core.authorize(user, 'catalog.read')
     if has_cost is not None and 'finance.read' not in permissions(user): raise HTTPException(403, 'Нет права на себестоимость')
     window = core.period(db=db, user=user); skus = catalog(db, user, status, identity)
@@ -187,15 +189,28 @@ def listing(db, user, *, q='', status='active', provider='all', no_sales=None, h
             'content_rating': core.measure(sum(ratings)/len(ratings) if ratings else None),
             'content_errors': sum(v['errors'] for v in content) if content else None, 'no_sales_30d': no_sale})
     classify(rows)
+    categories = sorted({r['category'] for r in rows if r['category']})
+    if attention:
+        from .attention_v2 import flags
+        flagged = flags(db, user)
+    else:
+        flagged = {}
     rows = [r for r in rows if (not q or q.casefold() in (r['name']+' '+r['code']).casefold()) and
             (provider == 'all' or provider in r['marketplaces']) and (no_sales is None or r['no_sales_30d'] == no_sales) and
-            (has_cost is None or r['has_cost'] == has_cost) and (not abc or r['abc'] == abc)]
+            (has_cost is None or r['has_cost'] == has_cost) and (not abc or r['abc'] == abc) and
+            (not category or r['category'] == category) and
+            (not attention or flagged.get(r['id']) or r['content_errors']) and
+            (stock_level == 'all' or r['stock']['value'] is not None and
+             (Decimal(r['stock']['value']) == 0 if stock_level == 'none' else
+              0 < Decimal(r['stock']['value']) <= 10 if stock_level == 'low' else Decimal(r['stock']['value']) > 10))]
+    descending = direction == 'desc' if direction else sort != 'name'
     def key(row):
         if sort == 'name': return (False, row['name'].casefold(), row['id'])
         value = row[sort]['value']
-        return (value is None, -Decimal(value) if value is not None else Decimal(0), row['id'])
-    rows.sort(key=key); total = len(rows)
-    scope = core.cursor_scope(user, 'products', [q, status, provider, no_sales, has_cost, abc, sort, str(window.until), identity])
+        return (value is None, Decimal(value) * (-1 if descending else 1) if value is not None else Decimal(0), row['id'])
+    rows.sort(key=key, reverse=sort == 'name' and descending); total = len(rows)
+    scope = core.cursor_scope(user, 'products', [q, status, provider, no_sales, has_cost, abc, sort, str(window.until), identity,
+        category, stock_level, attention, direction])
     after = core.decode_cursor(cursor, scope)
     if after is not None:
         try:
@@ -203,9 +218,9 @@ def listing(db, user, *, q='', status='active', provider='all', no_sales=None, h
             after = (after[0], str(after[1]) if sort == 'name' else Decimal(after[1]), after[2])
             if sort != 'name' and not after[1].is_finite(): raise ValueError()
         except (ValueError, TypeError, ArithmeticError): raise HTTPException(422, 'Неверный курсор товаров') from None
-        rows = [r for r in rows if key(r) > after]
+        rows = [r for r in rows if (key(r) < after if sort == 'name' and descending else key(r) > after)]
     page = rows[:limit]
-    return {'items': page, 'total': total, 'period': window,
+    return {'items': page, 'total': total, 'period': window, 'categories': categories,
             'next_cursor': core.encode_cursor(scope, list(key(page[-1]))) if len(rows) > limit else None}
 
 
@@ -232,7 +247,9 @@ def detail(db, user, identity):
         for f in [{'label': 'Название', 'value': card['name']}, *card['fields']]:
             fields.setdefault(f['label'], {})[card['provider']+':'+card['external_id']] = f['value']
     differences = [{'field': k, 'values': values} for k, values in fields.items() if len(set(values.values())) > 1]
-    days, _ = core.aggregate(db, user, window, ['day', 'provider'], filters={'sku': [identity]}, metrics=['revenue', 'units'])
+    sales_window = core.period('90d', db=db, user=user)
+    days, _ = core.aggregate(db, user, sales_window, ['day', 'provider'], filters={'sku': [identity]}, metrics=['revenue', 'units'])
+    weeks, _ = core.aggregate(db, user, sales_window, ['week', 'provider'], filters={'sku': [identity]}, metrics=['revenue', 'units'])
     _, economics = core.aggregate(db, user, window, filters={'sku': [identity]},
         metrics=['revenue', 'units', 'cogs', 'commission', 'logistics', 'ads', 'profit_known', 'margin'])
     offer_economics = []
@@ -243,8 +260,19 @@ def detail(db, user, identity):
         offer_economics = [{**r, **{k: core.measure(r.get(k), r.get('price_fresh', False) and r.get('history', {}).get('complete', False))
             for k in ('price', 'unit_cost', 'expenses', 'profit', 'margin')}} for r in data['items'] if r['sku_id'] == identity]
     tasks = tasks_v2.for_product(db, user, identity)['open']
-    return {'product': product, 'content': cards, 'content_reason': content['limitation'] if not cards else None,
-        'differences': differences, 'daily': [{'day': r['dimensions']['day'], 'provider': r['dimensions']['provider'], 'metrics': r['metrics']} for r in days],
+    from .platform_product_sections import sections
+    extra = sections(db, user, identity, cards)
+    fields = {}
+    for card in extra['content']:
+        for f in [{'label': 'Название', 'value': card['name']}, {'label': 'Описание', 'value': card.get('description_text')}, *card['fields']]:
+            fields.setdefault(f['label'], {})[card['provider']+':'+card['external_id']] = f['value']
+    differences = [{'field': k, 'values': values} for k, values in fields.items() if len(set(values.values())) > 1]
+    daily = {(str(r['dimensions']['day']), r['dimensions']['provider']): r['metrics'] for r in days}
+    return {**extra, 'sales_period': sales_window,
+        'weekly': [{'day': r['dimensions']['week'], 'provider': r['dimensions']['provider'], 'metrics': r['metrics']} for r in weeks],
+        'product': product, 'content': extra['content'], 'content_reason': content['limitation'] if not cards else None,
+        'differences': differences, 'daily': [{'day': day, 'provider': provider, 'metrics': daily.get((str(day), provider), missing_metrics())}
+            for i in range(90) for day in [sales_window.since+timedelta(days=i)] for provider in ('wb', 'ozon', 'ym')],
         'economics': economics, 'offer_economics': offer_economics, 'tasks': tasks, 'timeline': timeline(db, user, identity),
         'computed_at': data['computed_at'] if 'finance.read' in permissions(user) else None,
         'refreshing': data['refreshing'] if 'finance.read' in permissions(user) else False}

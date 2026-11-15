@@ -1,0 +1,41 @@
+{
+  "branch": "platform/P4",
+  "base": "e3c0e97",
+  "typecheck": "passed",
+  "lint": "passed",
+  "build": "passed",
+  "vitest": {
+    "passed": 26,
+    "files": 8
+  },
+  "pytest": {
+    "passed": 96,
+    "p4_after_final_attribute_fix": 11
+  },
+  "alembic_check": "No new upgrade operations detected.",
+  "playwright": {
+    "full_suite_passed": 6,
+    "head_after_final_backend_fix_passed": 1
+  },
+  "axe": {
+    "checks": 60,
+    "violations": 0
+  },
+  "performance": {
+    "cached_transition_ms": 32.200000047683716,
+    "p95_frame_ms": 21.299999952316284,
+    "max_frame_ms": 24.700000047683716,
+    "max_dom_rows": 29,
+    "count": 1000
+  },
+  "screenshots": 24,
+  "credential_scan": "passed",
+  "registry": {
+    "old": 92,
+    "new": 92,
+    "missing": 0
+  },
+  "financial_reconciliation": "not fully passed; see P4.md",
+  "production_changes": false,
+  "commits": false
+}

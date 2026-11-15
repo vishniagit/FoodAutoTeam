@@ -37245,7 +37245,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Document"
+                  "$ref": "#/components/schemas/apps__api__report_schemas__Document"
                 }
               }
             }
@@ -37288,7 +37288,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Document"
+                  "$ref": "#/components/schemas/apps__api__report_schemas__Document"
                 }
               }
             }
@@ -37339,7 +37339,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Document"
+                  "$ref": "#/components/schemas/apps__api__report_schemas__Document"
                 }
               }
             }
@@ -37599,7 +37599,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Document"
+                  "$ref": "#/components/schemas/apps__api__report_schemas__Document"
                 }
               }
             }
@@ -37642,7 +37642,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Document"
+                  "$ref": "#/components/schemas/apps__api__report_schemas__Document"
                 }
               }
             }
@@ -37693,7 +37693,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Document"
+                  "$ref": "#/components/schemas/apps__api__report_schemas__Document"
                 }
               }
             }
@@ -38804,6 +38804,63 @@
             }
           },
           {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Category"
+            }
+          },
+          {
+            "name": "stock_level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "none",
+                "low",
+                "available"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Stock Level"
+            }
+          },
+          {
+            "name": "attention",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Attention"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "asc",
+                    "desc"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Direction"
+            }
+          },
+          {
             "name": "cursor",
             "in": "query",
             "required": false,
@@ -38839,7 +38896,71 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/apps__api__domains__platform_v3__core_schemas__ProductPage"
+                  "$ref": "#/components/schemas/apps__api__domains__platform_v3__product_schemas__ProductPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/matching": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-products"
+        ],
+        "summary": "Matching",
+        "operationId": "matching_v3_products_matching_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Matching"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/export": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-products"
+        ],
+        "summary": "Export",
+        "operationId": "export_v3_products_export_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__platform_v3__product_schemas__Selection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Export"
                 }
               }
             }
@@ -50332,7 +50453,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Stock"
+                "$ref": "#/components/schemas/Stock-Input"
               }
             }
           }
@@ -52879,6 +53000,44 @@
           "source_note"
         ],
         "title": "AdvertisingSettings"
+      },
+      "Alias": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "article": {
+            "type": "string",
+            "title": "Article"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "external_id": {
+            "type": "string",
+            "title": "External Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "article",
+          "provider",
+          "external_id"
+        ],
+        "title": "Alias"
       },
       "Allocation": {
         "properties": {
@@ -55893,6 +56052,34 @@
         ],
         "title": "ChannelView"
       },
+      "Check": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "ok",
+          "note"
+        ],
+        "title": "Check"
+      },
       "Checklist": {
         "properties": {
           "version": {
@@ -56748,6 +56935,104 @@
         ],
         "title": "ConfirmationInput"
       },
+      "Content": {
+        "properties": {
+          "sku_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Id"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "external_id": {
+            "type": "string",
+            "title": "External Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "photos": {
+            "type": "integer",
+            "title": "Photos"
+          },
+          "description_length": {
+            "type": "integer",
+            "title": "Description Length"
+          },
+          "rating": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ContentIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ContentField"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "description_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Text"
+          },
+          "description_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "external_id",
+          "name",
+          "photo_url",
+          "photos",
+          "description_length",
+          "rating",
+          "issues",
+          "fields"
+        ],
+        "title": "Content"
+      },
       "ContentField": {
         "properties": {
           "label": {
@@ -56934,81 +57219,6 @@
           "terms"
         ],
         "title": "ContractInput"
-      },
-      "Cost": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "code": {
-            "type": "string",
-            "title": "Code"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "version": {
-            "type": "integer",
-            "title": "Version"
-          },
-          "cost": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cost"
-          },
-          "cost_since": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cost Since"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "confirmed",
-              "missing",
-              "undated"
-            ],
-            "title": "State"
-          },
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "code",
-          "name",
-          "version",
-          "cost",
-          "cost_since",
-          "state",
-          "reason"
-        ],
-        "title": "Cost"
       },
       "CostApply": {
         "properties": {
@@ -57409,7 +57619,7 @@
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/Cost"
+              "$ref": "#/components/schemas/apps__api__domains__platform_v3__ops_schemas__Cost"
             },
             "type": "array",
             "title": "Items"
@@ -58491,79 +58701,11 @@
         ],
         "title": "DisposalInput"
       },
-      "Document": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "owner": {
-            "type": "string",
-            "title": "Owner"
-          },
-          "acl": {
-            "$ref": "#/components/schemas/apps__api__report_schemas__ACL"
-          },
-          "version": {
-            "type": "integer",
-            "title": "Version"
-          },
-          "query": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Query"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "kind": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Kind"
-          },
-          "widgets": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/Widget"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Widgets"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "owner",
-          "acl",
-          "version"
-        ],
-        "title": "Document"
-      },
       "Documents": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/Document"
+              "$ref": "#/components/schemas/apps__api__report_schemas__Document"
             },
             "type": "array",
             "title": "Items"
@@ -59698,6 +59840,30 @@
           "until"
         ],
         "title": "Expenses"
+      },
+      "Export": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "content_base64": {
+            "type": "string",
+            "title": "Content Base64"
+          },
+          "media_type": {
+            "type": "string",
+            "const": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "title": "Media Type",
+            "default": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "content_base64"
+        ],
+        "title": "Export"
       },
       "FactInput": {
         "properties": {
@@ -62427,6 +62593,49 @@
         ],
         "title": "ManualSource"
       },
+      "Matching": {
+        "properties": {
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingOffer"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "unlinked": {
+            "items": {
+              "$ref": "#/components/schemas/Offer"
+            },
+            "type": "array",
+            "title": "Unlinked"
+          },
+          "aliases": {
+            "items": {
+              "$ref": "#/components/schemas/Alias"
+            },
+            "type": "array",
+            "title": "Aliases"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "missing",
+          "unlinked",
+          "aliases"
+        ],
+        "title": "Matching"
+      },
       "Me": {
         "properties": {
           "id": {
@@ -63037,6 +63246,37 @@
           "preliminary"
         ],
         "title": "MiniPnlTotal"
+      },
+      "MissingOffer": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "providers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Providers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "providers"
+        ],
+        "title": "MissingOffer"
       },
       "ModerationInput": {
         "properties": {
@@ -63993,6 +64233,68 @@
           "comparability_note"
         ],
         "title": "Observation"
+      },
+      "Offer": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "external_id": {
+            "type": "string",
+            "title": "External Id"
+          },
+          "article": {
+            "type": "string",
+            "title": "Article"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sku_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Id"
+          },
+          "unit_factor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Factor"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "provider",
+          "external_id",
+          "article",
+          "name",
+          "sku_id",
+          "unit_factor",
+          "confirmed"
+        ],
+        "title": "Offer"
       },
       "OfferEconomics": {
         "properties": {
@@ -66242,6 +66544,9 @@
           },
           "tasks": {
             "$ref": "#/components/schemas/TaskPreferences"
+          },
+          "products": {
+            "$ref": "#/components/schemas/ProductPrefs"
           }
         },
         "additionalProperties": {
@@ -66771,7 +67076,7 @@
           },
           "content": {
             "items": {
-              "$ref": "#/components/schemas/ProductContent"
+              "$ref": "#/components/schemas/Content"
             },
             "type": "array",
             "title": "Content"
@@ -66824,6 +67129,62 @@
           },
           "timeline": {
             "$ref": "#/components/schemas/Timeline"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/Offer"
+            },
+            "type": "array",
+            "title": "Offers"
+          },
+          "stocks": {
+            "items": {
+              "$ref": "#/components/schemas/Stock-Output"
+            },
+            "type": "array",
+            "title": "Stocks"
+          },
+          "stock_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Reason"
+          },
+          "cost_history": {
+            "items": {
+              "$ref": "#/components/schemas/apps__api__domains__platform_v3__product_schemas__Cost"
+            },
+            "type": "array",
+            "title": "Cost History"
+          },
+          "cost_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Reason"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/Quality"
+          },
+          "sales_period": {
+            "$ref": "#/components/schemas/Period-Output"
+          },
+          "weekly": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesPoint"
+            },
+            "type": "array",
+            "title": "Weekly"
           }
         },
         "type": "object",
@@ -66836,7 +67197,15 @@
           "economics",
           "offer_economics",
           "tasks",
-          "timeline"
+          "timeline",
+          "offers",
+          "stocks",
+          "stock_reason",
+          "cost_history",
+          "cost_reason",
+          "quality",
+          "sales_period",
+          "weekly"
         ],
         "title": "ProductDetail"
       },
@@ -66890,6 +67259,105 @@
           "category"
         ],
         "title": "ProductEdit"
+      },
+      "ProductFilters": {
+        "properties": {
+          "q": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Q",
+            "default": ""
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "all",
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider",
+            "default": "all"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "draft",
+              "archived",
+              ""
+            ],
+            "title": "Status",
+            "default": "active"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Category",
+            "default": ""
+          },
+          "abc": {
+            "type": "string",
+            "enum": [
+              "",
+              "A",
+              "B",
+              "C"
+            ],
+            "title": "Abc",
+            "default": ""
+          },
+          "stock_level": {
+            "type": "string",
+            "enum": [
+              "all",
+              "none",
+              "low",
+              "available"
+            ],
+            "title": "Stock Level",
+            "default": "all"
+          },
+          "has_cost": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Cost"
+          },
+          "attention": {
+            "type": "boolean",
+            "title": "Attention",
+            "default": false
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "name",
+              "revenue",
+              "stock",
+              "price"
+            ],
+            "title": "Sort",
+            "default": "name"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "title": "Direction",
+            "default": "asc"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProductFilters"
       },
       "ProductInput": {
         "properties": {
@@ -67153,6 +67621,33 @@
           "no_sales_30d"
         ],
         "title": "ProductItem"
+      },
+      "ProductPrefs": {
+        "properties": {
+          "layout": {
+            "type": "string",
+            "enum": [
+              "table",
+              "tiles"
+            ],
+            "title": "Layout",
+            "default": "table"
+          },
+          "current": {
+            "$ref": "#/components/schemas/RegistryView"
+          },
+          "views": {
+            "items": {
+              "$ref": "#/components/schemas/RegistryView"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Views"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProductPrefs"
       },
       "ProductRef": {
         "properties": {
@@ -68056,6 +68551,42 @@
         ],
         "title": "ProviderSummary"
       },
+      "Quality": {
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/apps__api__domains__platform_v3__product_schemas__Document"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "documents",
+          "checks",
+          "reason"
+        ],
+        "title": "Quality"
+      },
       "QuarantineInput": {
         "properties": {
           "version": {
@@ -68731,6 +69262,41 @@
           "ends_on"
         ],
         "title": "Recurring"
+      },
+      "RegistryView": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/ProductFilters"
+          },
+          "columns": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "revenue",
+                "change",
+                "trend",
+                "channels",
+                "stock",
+                "status"
+              ]
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Columns"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "RegistryView"
       },
       "Replacement": {
         "properties": {
@@ -72386,7 +72952,7 @@
         ],
         "title": "StageInput"
       },
-      "Stock": {
+      "Stock-Input": {
         "properties": {
           "stock": {
             "type": "integer",
@@ -72398,6 +72964,28 @@
         "type": "object",
         "required": [
           "stock"
+        ],
+        "title": "Stock"
+      },
+      "Stock-Output": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "warehouse": {
+            "type": "string",
+            "title": "Warehouse"
+          },
+          "quantity": {
+            "$ref": "#/components/schemas/Measure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "warehouse",
+          "quantity"
         ],
         "title": "Stock"
       },
@@ -79629,20 +80217,25 @@
         ],
         "title": "HistoryItem"
       },
-      "apps__api__domains__platform_v3__core_schemas__ProductPage": {
+      "apps__api__domains__platform_v3__ops_schemas__Cost": {
         "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ProductItem"
-            },
-            "type": "array",
-            "title": "Items"
+          "id": {
+            "type": "string",
+            "title": "Id"
           },
-          "total": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
             "type": "integer",
-            "title": "Total"
+            "title": "Version"
           },
-          "next_cursor": {
+          "cost": {
             "anyOf": [
               {
                 "type": "string"
@@ -79651,20 +80244,53 @@
                 "type": "null"
               }
             ],
-            "title": "Next Cursor"
+            "title": "Cost"
           },
-          "period": {
-            "$ref": "#/components/schemas/Period-Output"
+          "cost_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Since"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "missing",
+              "undated"
+            ],
+            "title": "State"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           }
         },
         "type": "object",
         "required": [
-          "items",
-          "total",
-          "next_cursor",
-          "period"
+          "id",
+          "code",
+          "name",
+          "version",
+          "cost",
+          "cost_since",
+          "state",
+          "reason"
         ],
-        "title": "ProductPage"
+        "title": "Cost"
       },
       "apps__api__domains__platform_v3__ops_schemas__ManualInput": {
         "properties": {
@@ -79851,6 +80477,143 @@
           "version"
         ],
         "title": "Version"
+      },
+      "apps__api__domains__platform_v3__product_schemas__Cost": {
+        "properties": {
+          "effective_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective On"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "unit_cost": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "source_ref": {
+            "type": "string",
+            "title": "Source Ref"
+          }
+        },
+        "type": "object",
+        "required": [
+          "effective_on",
+          "version",
+          "unit_cost",
+          "unit",
+          "source_ref"
+        ],
+        "title": "Cost"
+      },
+      "apps__api__domains__platform_v3__product_schemas__Document": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind_name": {
+            "type": "string",
+            "title": "Kind Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Valid From"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date",
+            "title": "Valid Until"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind_name",
+          "number",
+          "valid_from",
+          "valid_until",
+          "current"
+        ],
+        "title": "Document"
+      },
+      "apps__api__domains__platform_v3__product_schemas__ProductPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period-Output"
+          },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Categories"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "next_cursor",
+          "period",
+          "categories"
+        ],
+        "title": "ProductPage"
+      },
+      "apps__api__domains__platform_v3__product_schemas__Selection": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "Selection"
       },
       "apps__api__domains__platform_v3__schemas__Ok": {
         "properties": {
@@ -81838,6 +82601,74 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ACL"
+      },
+      "apps__api__report_schemas__Document": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "owner": {
+            "type": "string",
+            "title": "Owner"
+          },
+          "acl": {
+            "$ref": "#/components/schemas/apps__api__report_schemas__ACL"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Query"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "widgets": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Widget"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Widgets"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "owner",
+          "acl",
+          "version"
+        ],
+        "title": "Document"
       },
       "apps__api__report_schemas__Schedule": {
         "properties": {

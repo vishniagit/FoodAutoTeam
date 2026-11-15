@@ -958,6 +958,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/products/matching": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Matching */
+        get: operations["matching_v3_products_matching_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/products/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Export */
+        post: operations["export_v3_products_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/products/{sku}/timeline": {
         parameters: {
             query?: never;
@@ -2013,6 +2047,7 @@ export interface components {
             /** Pinned Sections */
             pinned_sections?: ("home" | "tasks" | "products" | "sales" | "supply" | "finance" | "settings" | "new-products" | "team" | "autopilot")[];
             tasks?: components["schemas"]["TaskPreferences"];
+            products?: components["schemas"]["ProductPrefs"];
         } & {
             [key: string]: components["schemas"]["JsonValue"];
         };
@@ -2063,6 +2098,82 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "all" | "open" | "in_progress" | "waiting" | "done" | "cancelled";
+        };
+        /** ProductPrefs */
+        ProductPrefs: {
+            /**
+             * Layout
+             * @default table
+             * @enum {string}
+             */
+            layout: "table" | "tiles";
+            current?: components["schemas"]["RegistryView"];
+            /** Views */
+            views?: components["schemas"]["RegistryView"][];
+        };
+        /** RegistryView */
+        RegistryView: {
+            /** Name */
+            name: string;
+            filters?: components["schemas"]["ProductFilters"];
+            /** Columns */
+            columns?: ("revenue" | "change" | "trend" | "channels" | "stock" | "status")[];
+        };
+        /** ProductFilters */
+        ProductFilters: {
+            /**
+             * Q
+             * @default
+             */
+            q: string;
+            /**
+             * Provider
+             * @default all
+             * @enum {string}
+             */
+            provider: "all" | "wb" | "ozon" | "ym";
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "draft" | "archived" | "";
+            /**
+             * Category
+             * @default
+             */
+            category: string;
+            /**
+             * Abc
+             * @default
+             * @enum {string}
+             */
+            abc: "" | "A" | "B" | "C";
+            /**
+             * Stock Level
+             * @default all
+             * @enum {string}
+             */
+            stock_level: "all" | "none" | "low" | "available";
+            /** Has Cost */
+            has_cost?: boolean | null;
+            /**
+             * Attention
+             * @default false
+             */
+            attention: boolean;
+            /**
+             * Sort
+             * @default name
+             * @enum {string}
+             */
+            sort: "name" | "revenue" | "stock" | "price";
+            /**
+             * Direction
+             * @default asc
+             * @enum {string}
+             */
+            direction: "asc" | "desc";
         };
         JsonValue: unknown;
         /** Health */
@@ -3037,10 +3148,10 @@ export interface components {
         /** Documents */
         Documents: {
             /** Items */
-            items: components["schemas"]["Document"][];
+            items: components["schemas"]["apps__api__report_schemas__Document"][];
         };
         /** Document */
-        Document: {
+        apps__api__report_schemas__Document: {
             /** Id */
             id: string;
             /** Name */
@@ -3771,7 +3882,7 @@ export interface components {
             version: number;
         };
         /** ProductPage */
-        apps__api__domains__platform_v3__core_schemas__ProductPage: {
+        apps__api__domains__platform_v3__product_schemas__ProductPage: {
             /** Items */
             items: components["schemas"]["ProductItem"][];
             /** Total */
@@ -3779,6 +3890,8 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
             period: components["schemas"]["Period-Output"];
+            /** Categories */
+            categories: string[];
         };
         /** ProductItem */
         ProductItem: {
@@ -3830,6 +3943,80 @@ export interface components {
             units: components["schemas"]["Measure"];
             share: components["schemas"]["Measure"];
         };
+        /** Matching */
+        Matching: {
+            /** Missing */
+            missing: components["schemas"]["MissingOffer"][];
+            /** Unlinked */
+            unlinked: components["schemas"]["Offer"][];
+            /** Aliases */
+            aliases: components["schemas"]["Alias"][];
+            /** Reason */
+            reason?: string | null;
+        };
+        /** MissingOffer */
+        MissingOffer: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Providers */
+            providers: string[];
+        };
+        /** Offer */
+        Offer: {
+            /** Id */
+            id: string;
+            /** Provider */
+            provider: string;
+            /** External Id */
+            external_id: string;
+            /** Article */
+            article: string;
+            /** Name */
+            name: string;
+            /** Sku Id */
+            sku_id: string | null;
+            /** Unit Factor */
+            unit_factor: number | null;
+            /** Confirmed */
+            confirmed: boolean;
+        };
+        /** Alias */
+        Alias: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Article */
+            article: string;
+            /** Provider */
+            provider: string;
+            /** External Id */
+            external_id: string;
+        };
+        /** Selection */
+        apps__api__domains__platform_v3__product_schemas__Selection: {
+            /** Ids */
+            ids: string[];
+        };
+        /** Export */
+        Export: {
+            /** Filename */
+            filename: string;
+            /** Content Base64 */
+            content_base64: string;
+            /**
+             * Media Type
+             * @default application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+             * @constant
+             */
+            media_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        };
         /** Timeline */
         Timeline: {
             /** Items */
@@ -3848,7 +4035,7 @@ export interface components {
             refreshing: boolean;
             product: components["schemas"]["ProductItem"];
             /** Content */
-            content: components["schemas"]["ProductContent"][];
+            content: components["schemas"]["Content"][];
             /** Content Reason */
             content_reason: string | null;
             /** Differences */
@@ -3864,6 +4051,46 @@ export interface components {
             /** Tasks */
             tasks: components["schemas"]["TaskItem"][];
             timeline: components["schemas"]["Timeline"];
+            /** Offers */
+            offers: components["schemas"]["Offer"][];
+            /** Stocks */
+            stocks: components["schemas"]["Stock-Output"][];
+            /** Stock Reason */
+            stock_reason: string | null;
+            /** Cost History */
+            cost_history: components["schemas"]["apps__api__domains__platform_v3__product_schemas__Cost"][];
+            /** Cost Reason */
+            cost_reason: string | null;
+            quality: components["schemas"]["Quality"];
+            sales_period: components["schemas"]["Period-Output"];
+            /** Weekly */
+            weekly: components["schemas"]["SeriesPoint"][];
+        };
+        /** Content */
+        Content: {
+            /** Sku Id */
+            sku_id?: string | null;
+            /** Provider */
+            provider: string;
+            /** External Id */
+            external_id: string;
+            /** Name */
+            name: string;
+            /** Photo Url */
+            photo_url: string | null;
+            /** Photos */
+            photos: number;
+            /** Description Length */
+            description_length: number;
+            rating: components["schemas"]["Measure"];
+            /** Issues */
+            issues: components["schemas"]["ContentIssue"][];
+            /** Fields */
+            fields: components["schemas"]["ContentField"][];
+            /** Description Text */
+            description_text?: string | null;
+            /** Description Reason */
+            description_reason?: string | null;
         };
         /** Difference */
         Difference: {
@@ -3885,6 +4112,70 @@ export interface components {
             expenses: components["schemas"]["Measure"];
             profit: components["schemas"]["Measure"];
             margin: components["schemas"]["Measure"];
+        };
+        /** Stock */
+        "Stock-Output": {
+            /** Provider */
+            provider: string;
+            /** Warehouse */
+            warehouse: string;
+            quantity: components["schemas"]["Measure"];
+        };
+        /** Cost */
+        apps__api__domains__platform_v3__product_schemas__Cost: {
+            /**
+             * Effective On
+             * Format: date
+             */
+            effective_on: string;
+            /** Version */
+            version: number;
+            unit_cost: components["schemas"]["Measure"];
+            /** Unit */
+            unit: string;
+            /** Source Ref */
+            source_ref: string;
+        };
+        /** Quality */
+        Quality: {
+            /** Documents */
+            documents: components["schemas"]["apps__api__domains__platform_v3__product_schemas__Document"][];
+            /** Checks */
+            checks: components["schemas"]["Check"][];
+            /** Reason */
+            reason: string | null;
+        };
+        /** Document */
+        apps__api__domains__platform_v3__product_schemas__Document: {
+            /** Id */
+            id: string;
+            /** Kind Name */
+            kind_name: string;
+            /** Number */
+            number: string;
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
+            /**
+             * Valid Until
+             * Format: date
+             */
+            valid_until: string;
+            /** Current */
+            current: boolean;
+        };
+        /** Check */
+        Check: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Ok */
+            ok: boolean;
+            /** Note */
+            note: string;
         };
         /** ABC */
         ABC: {
@@ -4532,7 +4823,7 @@ export interface components {
         /** Costs */
         Costs: {
             /** Items */
-            items: components["schemas"]["Cost"][];
+            items: components["schemas"]["apps__api__domains__platform_v3__ops_schemas__Cost"][];
             /** Tables */
             tables: {
                 [key: string]: components["schemas"]["JsonValue"];
@@ -4546,7 +4837,7 @@ export interface components {
             today: string;
         };
         /** Cost */
-        Cost: {
+        apps__api__domains__platform_v3__ops_schemas__Cost: {
             /** Id */
             id: string;
             /** Code */
@@ -6572,7 +6863,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Document"];
+                    "application/json": components["schemas"]["apps__api__report_schemas__Document"];
                 };
             };
             /** @description Validation Error */
@@ -6603,7 +6894,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Document"];
+                    "application/json": components["schemas"]["apps__api__report_schemas__Document"];
                 };
             };
             /** @description Validation Error */
@@ -6638,7 +6929,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Document"];
+                    "application/json": components["schemas"]["apps__api__report_schemas__Document"];
                 };
             };
             /** @description Validation Error */
@@ -6827,7 +7118,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Document"];
+                    "application/json": components["schemas"]["apps__api__report_schemas__Document"];
                 };
             };
             /** @description Validation Error */
@@ -6858,7 +7149,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Document"];
+                    "application/json": components["schemas"]["apps__api__report_schemas__Document"];
                 };
             };
             /** @description Validation Error */
@@ -6893,7 +7184,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Document"];
+                    "application/json": components["schemas"]["apps__api__report_schemas__Document"];
                 };
             };
             /** @description Validation Error */
@@ -7299,6 +7590,10 @@ export interface operations {
                 has_cost?: boolean | null;
                 abc?: "" | "A" | "B" | "C";
                 sort?: "name" | "revenue" | "stock" | "price";
+                category?: string;
+                stock_level?: "all" | "none" | "low" | "available";
+                attention?: boolean;
+                direction?: ("asc" | "desc") | null;
                 cursor?: string | null;
                 limit?: number;
             };
@@ -7314,7 +7609,60 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["apps__api__domains__platform_v3__core_schemas__ProductPage"];
+                    "application/json": components["schemas"]["apps__api__domains__platform_v3__product_schemas__ProductPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    matching_v3_products_matching_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Matching"];
+                };
+            };
+        };
+    };
+    export_v3_products_export_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__platform_v3__product_schemas__Selection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Export"];
                 };
             };
             /** @description Validation Error */
