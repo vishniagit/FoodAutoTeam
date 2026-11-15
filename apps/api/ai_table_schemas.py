@@ -61,6 +61,19 @@ class Sort(Input):
     direction: Literal['asc', 'desc'] = 'asc'
 
 
+class ViewLayout(Input):
+    column_order: list[str] = Field(default_factory=list, max_length=200)
+    wrap_columns: list[str] = Field(default_factory=list, max_length=200)
+    row_density: Literal['shell', 'compact', 'normal', 'high'] = 'shell'
+    freeze_columns: int = Field(default=1, ge=0, le=200, strict=True)
+    summary: Literal['none', 'sum', 'avg', 'count'] = 'none'
+    zoom: int = Field(default=100, ge=80, le=125, strict=True)
+    width_mode: Literal['manual', 'fit', 'content'] = 'manual'
+    narrow_kind: Literal['cards', 'list', 'grid'] = 'cards'
+    collapsed_groups: list[str] = Field(default_factory=list, max_length=12000)
+    photo_column: str | None = Field(default=None, max_length=64)
+
+
 class ViewCreate(Input):
     name: str = Field(min_length=1, max_length=200)
     kind: Literal['grid', 'kanban', 'gallery'] = 'grid'
@@ -69,6 +82,7 @@ class ViewCreate(Input):
     group_by: str | None = Field(default=None, max_length=64)
     hidden_columns: list[str] = Field(default_factory=list, max_length=200)
     column_widths: dict[str, int] = Field(default_factory=dict, max_length=200)
+    layout: ViewLayout = Field(default_factory=ViewLayout)
 
 
 class ViewEdit(ViewCreate):
@@ -202,6 +216,27 @@ class RowOut(Input):
 class RowsOut(Input):
     items: list[RowOut]
     next_cursor: str | None = None
+    version: int
+    reason: str | None = None
+
+
+class NumericSummary(Input):
+    count: int
+    sum: str | None
+    avg: str | None
+
+
+class GroupSummary(Input):
+    key: str
+    value: Any = None
+    count: int
+    columns: dict[str, NumericSummary]
+
+
+class TableSummary(Input):
+    count: int
+    columns: dict[str, NumericSummary]
+    groups: list[GroupSummary] = Field(default_factory=list)
     version: int
     reason: str | None = None
 

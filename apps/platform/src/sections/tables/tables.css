@@ -116,3 +116,218 @@
     flex: 1;
   }
 }
+/* P26: the table owns the remaining workspace, including the scrollbars. */
+.p26-screen {
+  height: var(--p26-height, calc(100dvh - 160px));
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 100%;
+  overflow: hidden;
+}
+.p26-screen > * {
+  flex-shrink: 0;
+  min-width: 0;
+}
+.p26-screen .p1089-table-toolbar {
+  flex-wrap: wrap;
+}
+.p26-screen .p1089-table-toolbar > .select {
+  flex: 0 1 200px;
+}
+.p26-viewport {
+  flex: 1 1 0;
+  min-height: 120px;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.p26-viewport > .p89-grid {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.p26-viewport .canvas-grid {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.p26-viewport .p89-grid > p {
+  margin: 0;
+  padding: 4px 8px;
+}
+.p26-viewport > .p89-cards,
+.p26-viewport > .kanban {
+  overflow: auto;
+  min-height: 0;
+}
+.p26-layout-toolbar,
+.p26-column-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.p26-layout-toolbar .select {
+  min-width: 120px;
+  max-width: 180px;
+}
+.p26-layout-toolbar .select > button {
+  min-height: 32px;
+}
+.p26-layout-dialog {
+  max-height: 70dvh;
+  overflow: auto;
+}
+.p26-layout-dialog input[type="range"] {
+  width: 140px;
+}
+.p26-columns {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.p26-column {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.p26-checkbox {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.p26-column .p26-checkbox:first-of-type {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.p26-checkbox input {
+  accent-color: var(--accent);
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.p26-extra {
+  max-height: 45dvh;
+  overflow: auto;
+}
+.p26-extra[open] {
+  flex: 0 1 auto;
+  min-height: 40px;
+}
+.p26-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  height: 100dvh;
+  padding: 12px;
+  background: var(--bg);
+}
+body:has(.p26-fullscreen) .sidebar,
+body:has(.p26-fullscreen) .shell-side-panel,
+body:has(.p26-fullscreen) .inspector,
+body:has(.p26-fullscreen) .inspector-overlay,
+body:has(.p26-fullscreen) .topbar,
+body:has(.p26-fullscreen) .object-tabs {
+  visibility: hidden;
+}
+body:has(.p26-fullscreen) {
+  overflow: hidden;
+}
+.p26-row-cards {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  contain: strict;
+}
+.p26-virtual-space {
+  position: relative;
+  width: 100%;
+}
+.p26-virtual-item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 8px;
+}
+.p26-row-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+}
+.p26-row-card dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+}
+.p26-row-card dt {
+  color: var(--muted);
+  font-size: var(--density-caption);
+}
+.p26-row-card dd {
+  margin: 0;
+}
+.p26-row-card dd button {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 4px 0;
+  text-align: left;
+  width: 100%;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.p26-row-cards.is-list dl {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.p26-mobile-summary {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px;
+  border-top: 1px solid var(--border);
+  max-height: 100px;
+  overflow: auto;
+}
+.p26-screen > .row-between {
+  font-size: var(--density-caption);
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .p26-column {
+    flex-wrap: wrap;
+  }
+  .p26-screen .p1089-table-toolbar .tabs {
+    max-width: 100%;
+  }
+  .p26-screen .p89-controls > * {
+    min-width: 0;
+  }
+  .p26-screen > .row-between {
+    flex-wrap: wrap;
+  }
+}
+@media print {
+  .p26-screen {
+    height: auto;
+    overflow: visible;
+  }
+  .p26-screen .p26-layout-toolbar,
+  .p26-extra {
+    display: none;
+  }
+}
