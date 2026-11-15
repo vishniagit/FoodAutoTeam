@@ -53,10 +53,11 @@ def test_me_prefs_are_personal_tenant_scoped_and_audited(client):
     assert client.post('/api/v3/auth/password', json={'old_password': PASSWORD, 'password': PASSWORD}).status_code == 401
     login_owner(client)
     me = client.get('/api/v3/me').json()
-    assert me['prefs'] == {'theme': 'system', 'density': 'comfortable', 'pinned_sections': []}
+    from apps.api.domains.platform_v3.schemas import Prefs
+    assert me['prefs'] == Prefs().model_dump()
     assert me['available_roles']['designer'] == 'Дизайнер'
     assert 'admin' in me['domain_roles']['sales'] and 'finance' in me['sections']
-    value = {'theme': 'dark', 'density': 'compact', 'pinned_sections': ['products', 'tasks']}
+    value = {**Prefs().model_dump(), 'theme': 'dark', 'density': 'compact', 'pinned_sections': ['products', 'tasks']}
     assert client.put('/api/v3/me/prefs', json=value).json() == value
     assert client.get('/api/v3/me').json()['prefs'] == value
     assert client.put('/api/v3/me/prefs', json={'theme': 'invented'}).status_code == 422

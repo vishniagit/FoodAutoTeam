@@ -1,0 +1,23 @@
+{
+  "scores": {
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100
+  },
+  "metrics": {
+    "largest-contentful-paint": 573.384,
+    "cumulative-layout-shift": 0.000795985648072796,
+    "total-blocking-time": 0,
+    "interactive": 539.906
+  },
+  "failed": [
+    {
+      "id": "bf-cache",
+      "title": "Page prevented back/forward cache restoration"
+    },
+    {
+      "id": "network-dependency-tree-insight",
+      "title": "Network dependency tree"
+    }
+  ]
+}

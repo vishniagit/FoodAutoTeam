@@ -1,8 +1,21 @@
 import createClient from "openapi-fetch";
 import type { paths } from "./schema";
-// Future platform data must use this generated contract; P1 renders local fixtures.
-// No live mutations or marketplace requests are made by the design laboratory.
 export const api = createClient<paths>({
   baseUrl: "/api",
   credentials: "same-origin",
+});
+api.use({
+  onResponse({ response, request }) {
+    if (
+      (response.status === 401 || response.status === 403) &&
+      !new URL(request.url).pathname.includes("/auth/")
+    ) {
+      const sessionRejected = new URL(request.url).pathname === "/api/v3/me";
+      window.dispatchEvent(
+        new CustomEvent("platform:auth-check", {
+          detail: sessionRejected ? 401 : response.status,
+        }),
+      );
+    }
+  },
 });

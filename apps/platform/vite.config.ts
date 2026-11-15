@@ -10,7 +10,7 @@ export default defineConfig({
     manifest: {
       id: '/', name: 'SlimTeam', short_name: 'SlimTeam', lang: 'ru',
       description: 'Рабочее пространство команды маркетплейсов',
-      start_url: '/lab/screens/day', scope: '/', display: 'standalone',
+      start_url: '/', scope: '/', display: 'standalone',
       theme_color: '#176954', background_color: '#f6f7f4',
       icons: [
         { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
@@ -28,5 +28,7 @@ export default defineConfig({
     },
     devOptions: { enabled: false },
   })],
-  build: { chunkSizeWarningLimit: 1200, manifest: true },
+  server: { proxy: { '/api': { target: 'http://127.0.0.1:13110', changeOrigin: false } } },
+  preview: { proxy: { '/api': { target: process.env.P2_API_ORIGIN || 'http://127.0.0.1:13110', changeOrigin: false } } },
+  build: { outDir: process.env.P2_DIST_DIR || 'dist', chunkSizeWarningLimit: 1200, manifest: true },
 });

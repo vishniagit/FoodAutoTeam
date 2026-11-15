@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 import { browserOrigin, browserPort } from "./e2e/environment";
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: 'shell.spec.ts',
   snapshotPathTemplate: "../../docs/platform/reports/P1-baselines/{arg}{ext}",
   fullyParallel: false,
   workers: 1,

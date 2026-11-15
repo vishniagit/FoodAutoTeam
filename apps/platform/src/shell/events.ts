@@ -1,0 +1,106 @@
+import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { shell as s } from "../i18n/shell";
+import { actionNotice, eventKeys, retryDelay } from "./model";
+
+export function useLiveEvents(subject: string) {
+  const client = useQueryClient();
+  const [connection, setConnection] = useState<
+    "connected" | "connecting" | "offline"
+  >("connecting");
+  useEffect(() => {
+    let source: EventSource | undefined,
+      timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false,
+      attempt = 0;
+    const seen = new Set<string>();
+    function connect() {
+      if (stopped) return;
+      if (!navigator.onLine) {
+        setConnection("offline");
+        return;
+      }
+      setConnection("connecting");
+      source = new EventSource("/api/v3/events", { withCredentials: true });
+      source.addEventListener("ready", () => {
+        attempt = 0;
+        setConnection("connected");
+        void client.invalidateQueries({ queryKey: ["platform"] });
+      });
+      source.addEventListener("auth_required", () => {
+        source?.close();
+        window.dispatchEvent(
+          new CustomEvent("platform:auth-check", { detail: 401 }),
+        );
+      });
+      for (const kind of Object.keys(eventKeys) as (keyof typeof eventKeys)[]) {
+        source.addEventListener(kind, (event: MessageEvent<string>) => {
+          let payload: Record<string, unknown>;
+          try {
+            payload = JSON.parse(event.data) as Record<string, unknown>;
+          } catch {
+            return;
+          }
+          const key = `${kind}:${event.data}`;
+          if (seen.has(key)) return;
+          seen.add(key);
+          if (seen.size > 500) seen.delete(seen.values().next().value!);
+          for (const query of eventKeys[kind])
+            void client.invalidateQueries({ queryKey: ["platform", query] });
+          const notice = actionNotice(kind, payload);
+          const text = notice
+            ? s[notice]
+            : {
+                ai_job: s.aiUpdated,
+                mp_action: s.actionUpdated,
+                notification: s.newNotification,
+                sync_completed: s.syncCompleted,
+                table_changed: s.tableChanged,
+                snapshot_updated: "",
+              }[kind];
+          if (text) toast(text);
+          if (
+            notice &&
+            "Notification" in window &&
+            Notification.permission === "granted"
+          ) {
+            void navigator.serviceWorker?.ready.then((registration) =>
+              registration.showNotification(s.brand, {
+                body: s[notice],
+                tag: `${kind}:${String(payload.id)}`,
+                icon: "/icon-192.png",
+              }),
+            );
+          }
+        });
+      }
+      source.onerror = () => {
+        source?.close();
+        setConnection("offline");
+        timer = setTimeout(connect, retryDelay(attempt++));
+      };
+    }
+    const online = () => {
+      clearTimeout(timer);
+      source?.close();
+      connect();
+    };
+    const offline = () => {
+      clearTimeout(timer);
+      source?.close();
+      setConnection("offline");
+    };
+    window.addEventListener("online", online);
+    window.addEventListener("offline", offline);
+    connect();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      source?.close();
+      window.removeEventListener("online", online);
+      window.removeEventListener("offline", offline);
+    };
+  }, [client, subject]);
+  return connection;
+}

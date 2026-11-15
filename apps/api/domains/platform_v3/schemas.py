@@ -1,16 +1,43 @@
 from datetime import datetime
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 PlatformRole = Literal['head', 'marketplace_manager', 'designer', 'admin', 'viewer']
 Section = Literal['home', 'tasks', 'products', 'sales', 'supply', 'finance', 'settings', 'new-products', 'team', 'autopilot']
 
 
+class ObjectTab(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    kind: Literal['product', 'task', 'table', 'report']
+    id: str = Field(min_length=1, max_length=100, pattern=r'^[A-Za-z0-9_:-]+$')
+    title: str = Field(min_length=1, max_length=200)
+
+
 class Prefs(BaseModel):
     model_config = ConfigDict(extra='forbid')
     theme: Literal['system', 'light', 'dark'] = 'system'
-    density: Literal['comfortable', 'compact'] = 'comfortable'
+    density: Literal['compact', 'comfort', 'spacious'] = 'comfort'
+    accent: Literal['green', 'blue', 'indigo', 'violet', 'pink', 'orange', 'teal', 'graphite'] = 'green'
+    direction: Literal['a', 'b'] = 'a'
+    collapsed: bool = False
+    open_tabs: list[ObjectTab] = Field(default_factory=list, max_length=20)
     pinned_sections: list[Section] = Field(default_factory=list, max_length=10)
+
+    @field_validator('density', mode='before')
+    @classmethod
+    def legacy_density(cls, value):
+        return 'comfort' if value == 'comfortable' else value
+
+
+class SearchItem(BaseModel):
+    kind: Literal['product', 'task', 'table', 'report']
+    id: str
+    title: str
+    subtitle: str | None = None
+
+
+class SearchResults(BaseModel):
+    items: list[SearchItem]
 
 
 class Me(BaseModel):

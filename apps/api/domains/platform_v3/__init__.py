@@ -15,6 +15,7 @@ from .finance import router as finance_router
 from .feedback import router as feedback_router
 from .supply import router as supply_router
 from .settings import router as settings_router
+from .search import router as search_router
 
 router = APIRouter(prefix='/v3', tags=['platform-v3'])
 
@@ -49,3 +50,4 @@ router.include_router(finance_router)
 router.include_router(feedback_router)
 router.include_router(supply_router)
 router.include_router(settings_router)
+router.include_router(search_router)

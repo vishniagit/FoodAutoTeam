@@ -6,14 +6,16 @@ import {
   createRoute,
   createRouter,
   RouterProvider,
-  Navigate,
   useParams,
+  Outlet,
+  useRouterState,
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { registerSW } from "virtual:pwa-register";
 import { toast } from "sonner";
-import App from "./App";
 import { loadSnapshot } from "./lab/model";
+const LabApp = lazy(() => import("./App"));
+const LiveApp = lazy(() => import("./shell/LiveApp"));
 const Gallery = lazy(() => import("./lab/Gallery"));
 const Screens = lazy(() => import("./lab/Screens"));
 import { screens } from "./lab/content";
@@ -22,9 +24,28 @@ import "./ui/tokens.css";
 import "./ui/directions.tokens.css";
 import "./ui/personalization.tokens.css";
 import "./styles.css";
+import { shell } from "./i18n/shell";
+
+function RootView() {
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
+  return (
+    <Suspense fallback={<Skeleton rows={8} />}>
+      {pathname.startsWith("/lab") ? (
+        <LabApp />
+      ) : (
+        <>
+          <LiveApp />
+          <Outlet />
+        </>
+      )}
+    </Suspense>
+  );
+}
 
 const root = createRootRoute({
-  component: App,
+  component: RootView,
   errorComponent: ({ reset }) => (
     <EmptyState
       title={msg("ne_udalos_zagruzit")}
@@ -42,13 +63,12 @@ const root = createRootRoute({
 const index = createRoute({
   getParentRoute: () => root,
   path: "/",
-  component: () => (
-    <Navigate to="/lab/screens/$screenId" params={{ screenId: "day" }} />
-  ),
+  component: () => null,
 });
 const lab = createRoute({
   getParentRoute: () => root,
   path: "/lab",
+  beforeLoad: loadSnapshot,
   component: () => (
     <Suspense fallback={<Skeleton rows={8} />}>
       <Gallery />
@@ -58,6 +78,7 @@ const lab = createRoute({
 const screen = createRoute({
   getParentRoute: () => root,
   path: "/lab/screens/$screenId",
+  beforeLoad: loadSnapshot,
   component: ScreenRoute,
 });
 function ScreenRoute() {
@@ -74,8 +95,30 @@ function ScreenRoute() {
     />
   );
 }
+const liveSection = createRoute({
+  getParentRoute: () => root,
+  path: "/$section",
+  component: () => null,
+});
+const liveObject = createRoute({
+  getParentRoute: () => root,
+  path: "/$section/$objectId",
+  component: () => null,
+});
+const setup = createRoute({
+  getParentRoute: () => root,
+  path: "/auth/setup",
+  component: () => null,
+});
 const router = createRouter({
-  routeTree: root.addChildren([index, lab, screen]),
+  routeTree: root.addChildren([
+    index,
+    lab,
+    screen,
+    liveSection,
+    liveObject,
+    setup,
+  ]),
   defaultPreload: "intent",
   defaultViewTransition: !matchMedia("(prefers-reduced-motion: reduce)")
     .matches,
@@ -93,12 +136,13 @@ const client = new QueryClient({
 if (import.meta.env.PROD) {
   const update = registerSW({
     onNeedRefresh: () =>
-      toast(msg("dostupna_novaya_versiya"), {
+      toast(shell.newVersion, {
+        id: "platform-update",
+        duration: Infinity,
         action: { label: msg("obnovit"), onClick: () => void update(true) },
       }),
   });
 }
-await loadSnapshot();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={client}>

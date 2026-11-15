@@ -62,7 +62,8 @@ def authorize(user, kind, params):
 def watermark(db, tenant):
     # Snapshot bookkeeping must not invalidate itself or the next actor's work.
     queries = [select(literal('audit'), func.count(), func.max(Audit.created_at)).where(
-        Audit.tenant_id == tenant, ~Audit.action.like('platform.snapshot%'))]
+        Audit.tenant_id == tenant, ~Audit.action.like('platform.snapshot%'),
+        ~Audit.action.like('auth.%'), Audit.action != 'platform.prefs.updated')]
     for model in (MarketplaceJob, FactSKUDay, SKU, MarketplaceOffer):
         queries.append(select(literal(model.__tablename__), func.count(), func.max(model.updated_at))
                        .where(model.tenant_id == tenant))
@@ -104,9 +105,20 @@ def read(db, user, kind, params, compute):
     if stale:
         enqueue(db.get_bind(), user, kind, params, at=at)
     if row is not None and row.payload is not None:
-        return {**deepcopy(row.payload), 'computed_at': aware(row.computed_at), 'refreshing': stale}
-    # First-ever parameters remain usable while the worker warms this key.
-    return {**compute(), 'computed_at': now(), 'refreshing': True}
+        # A queued request (or failed worker) is not an active calculation.
+        running = bool(row.lease_token and row.lease_until and aware(row.lease_until) > at)
+        return {**deepcopy(row.payload), 'computed_at': aware(row.computed_at), 'refreshing': running}
+    # Previously every cold read recalculated without persisting its result and
+    # advertised refreshing forever when no worker served the key. Warm once
+    # using the same lease/ACL/publication path as the worker.
+    if refresh(db.get_bind(), pk):
+        db.expire_all()
+        row = db.get(Snapshot, pk)
+        return {**deepcopy(row.payload), 'computed_at': aware(row.computed_at), 'refreshing': False}
+    db.expire_all()
+    row = db.get(Snapshot, pk)
+    running = bool(row and row.lease_token and row.lease_until and aware(row.lease_until) > now())
+    return {**compute(), 'computed_at': now(), 'refreshing': running}
 
 
 def current_actor(db, subject, tenant):
@@ -194,7 +206,9 @@ def tick(engine, *, at=None, months=None):
     """Only local reads; safe to run separately from marketplace worker stages."""
     at = at or now()
     today = at.astimezone(ZoneInfo('Europe/Moscow')).date()
-    default_months = sorted(set([str(today)[:7], str(today.replace(day=1)-timedelta(days=1))[:7], *(months or [])]))
+    previous = today.replace(day=1)-timedelta(days=1)
+    third = previous.replace(day=1)-timedelta(days=1)
+    default_months = sorted(set([str(today)[:7], str(previous)[:7], str(third)[:7], *(months or [])]))
     from .pnl import month_dates
     for month in default_months:
         month_dates(month)

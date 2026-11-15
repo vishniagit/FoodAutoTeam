@@ -1,0 +1,158 @@
+.auth-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.auth-card {
+  width: min(100%, 400px);
+  display: grid;
+  gap: 20px;
+  padding: 32px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r3);
+}
+.auth-card h1 {
+  font-size: 24px;
+  line-height: 32px;
+}
+.live-shell .live-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.live-nav-row .nav-item {
+  flex: 1;
+  min-width: 0;
+}
+.live-nav-row .nav-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live-nav-row > .button {
+  flex-shrink: 0;
+}
+.live-shell .sidebar nav {
+  overflow-y: auto;
+}
+.live-shell .panel {
+  padding: var(--density-card);
+}
+.live-shell h2 {
+  font-size: var(--density-title);
+  line-height: 1.4;
+  margin-bottom: 16px;
+}
+.live-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--density-gap);
+}
+.live-facts {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.live-facts > div {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) minmax(0, 2fr);
+  gap: 16px;
+}
+.live-facts dt {
+  color: var(--muted);
+}
+.live-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.live-list {
+  padding: 0;
+  margin: 16px 0;
+  list-style: none;
+}
+.live-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.live-list li > button:first-child {
+  min-width: 0;
+  text-align: left;
+  flex: 1;
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  padding: 4px;
+  overflow-wrap: anywhere;
+}
+.live-list small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.live-form {
+  display: grid;
+  gap: 16px;
+}
+.live-settings {
+  max-width: 640px;
+}
+.live-shell .profile-settings {
+  max-width: 400px;
+}
+.connection {
+  font-size: var(--density-caption);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.connection-banner {
+  padding: 12px 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.live-shell .object-tab > button:first-child {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-shell .ai-dock {
+  padding: 20px;
+}
+.live-detail {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1100px) {
+  .live-home {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .live-shell .connection {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .auth-page {
+    padding: 16px;
+  }
+  .auth-card {
+    padding: 24px;
+  }
+  .live-shell .global-search span,
+  .live-shell .global-search kbd {
+    display: none;
+  }
+  .live-list li {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .live-shell .ai-dock {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    z-index: 30;
+  }
+}

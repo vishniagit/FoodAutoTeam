@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
-const directory = await mkdtemp("/tmp/codex-P1-");
+const directory = await mkdtemp("/tmp/codex-P2-");
 const [command, ...args] = process.argv.slice(2);
 const file =
   command === "playwright"
