@@ -1,4 +1,11 @@
+<<<<<<< HEAD
 import { ff } from "../supply/fulfillment-copy";
+||||||| d70083f
+=======
+import { designIssue } from "../factory/queue-view";
+import { system } from "../../i18n/system";
+import { MarketplaceTag } from "../../ui/primitives";
+>>>>>>> platform/F6a
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { chartDestination } from "../../experience/chart-destination";
 import { DrillLink, useDrillDown } from "../../experience/Navigation";
@@ -9,13 +16,14 @@ import { t as newProductsCopy } from "../new-products/copy";
 import RevenueBasis from "../../ui/RevenueBasis";
 import { lazy, memo, Suspense, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, ArrowRight, TriangleAlert } from "lucide-react";
+import { ArrowRight, TriangleAlert } from "lucide-react";
 import { api } from "../../api/client";
 import { charts as chartCopy } from "../../i18n/charts";
 import { p3 as t } from "../../i18n/p3";
 import { result, type Me, type SearchItem } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
 import {
+  PageHeader,
   Badge,
   Button,
   Card,
@@ -137,17 +145,25 @@ export default function Day({
       ?.slice(-30)
       .map((p) => number(p.metrics[key]?.value));
   const trendHref = trend?.length
-    ? `/sales?period=${trend[0].day}:${trend.at(-1)!.day}`
+    ? `/sales?period=${trend[0].day}:${trend.at(-1)!.day}&provider=all&compare=previous_period`
     : "/sales";
   const salesHref = day
-    ? `/sales?period=${day.sales.period.since}:${day.sales.period.until}`
+    ? `/sales?period=${day.sales.period.since}:${day.sales.period.until}&provider=all&compare=previous_period`
     : "/sales";
   const period = day
     ? `${date(day.sales.period.since).slice(0, 5)}–${date(day.sales.period.until).slice(0, 5)}`
     : "";
   const profit = day?.pnl.totals.find((row) => row.key === "before_tax");
   const profitAmount = number(profit?.amount ?? profit?.draft_amount);
+  const contentQueueHref = `/factory?tab=queue&source=attention${day?.role === "designer" ? "&design=true" : ""}`;
+  const contentQueue = day?.content_queue.filter(row => day.role !== "designer" || row.issues.some(issue => designIssue(issue.code))) ?? [];
+
   return (
+    <>
+      <PageHeader title={t.day} subtitle={day ? `${date(day.generated_at)} · ${system.dayHints[day.role as keyof typeof system.dayHints] ?? t.dayHint}` : ""} action={day && <div className="row">
+        <Button onClick={() => go("/tasks?scope=mine")}>{t.myTasks}</Button>
+        {day.decisions.length > 0 && <Button onClick={() => document.querySelector('[data-block="decisions"]')?.scrollIntoView({behavior: "smooth"})}>{t.decisions} · {day.decisions.length}</Button>}
+      </div>}/>
     <ScreenLayout page="home" className="stack dashboard-gap p3-day">
       <QueryState
         pending={query.isPending}
@@ -168,27 +184,13 @@ export default function Day({
               <strong>{day.new_products.count}</strong>
             </Card>
           )}
-          <section className="day-hero">
-            <div>
-              <span className="eyebrow">
-                <CalendarDays size={16} />
-                {date(day.generated_at)}
-              </span>
-              <h2>
-                {t[day.role as "head" | "marketplace_manager" | "designer"] ||
-                  t.head}
-              </h2>
-              <p>{t.dayHint}</p>
-            </div>
-            <Button onClick={() => go("/tasks")}>{t.myTasks}</Button>
-          </section>
           <ScreenBlock id="summary" title={motionCopy.blockTitles.summary}>
             <div className="kpi-grid">
               {allowed("sales") && (
                 <>
                   {financial && (
                     <Kpi
-                      label={t.revenue}
+                      label={t.revenue} navigate={go} href={salesHref}
                       value={
                         <Amount
                           measure={day.sales.current.revenue}
@@ -213,7 +215,7 @@ export default function Day({
                     />
                   )}
                   <Kpi
-                    label={t.units}
+                    label={t.units} navigate={go} href={salesHref}
                     value={<Amount measure={day.sales.current.units} />}
                     change={number(day.sales.delta_pct.units?.value)}
                     values={daily("units")}
@@ -228,7 +230,7 @@ export default function Day({
                   />
                   {financial && (
                     <Kpi
-                      label={t.average}
+                      label={t.average} navigate={go} href={salesHref}
                       value={
                         <Amount
                           measure={day.sales.current.average_price}
@@ -246,7 +248,7 @@ export default function Day({
                   )}
                   {allowed("tasks") && (
                     <Kpi
-                      label={t.overdue}
+                      label={system.overdueAccessible} navigate={go} href={"/tasks?overdue=true"}
                       value={day.task_counts.overdue}
                       hint={
                         <button
@@ -259,7 +261,7 @@ export default function Day({
                     />
                   )}
                   <Kpi
-                    label={t.returns}
+                    label={t.returns} navigate={go} href={salesHref}
                     value={<Amount measure={day.sales.current.returns} />}
                     change={number(day.sales.delta_pct.returns?.value)}
                     hint={
@@ -273,7 +275,7 @@ export default function Day({
               )}
               {financial && (
                 <Kpi
-                  label={t.profit}
+                  label={t.profit} navigate={go} href={`/finance?tab=pnl&month=${day.pnl.month}`}
                   value={
                     profitAmount === null ? (
                       t.noData
@@ -295,7 +297,7 @@ export default function Day({
                   hint={
                     <>
                       <DrillLink
-                        href={`/finance?month=${day.pnl.month}`}
+                        href={`/finance?tab=pnl&month=${day.pnl.month}`}
                         title={t.pnl}
                       />
                       {profit?.preliminary
@@ -307,13 +309,13 @@ export default function Day({
               )}
               {allowed("content") && (
                 <Kpi
-                  label={t.content}
+                  label={t.content} navigate={go} href={contentQueueHref}
                   value={
-                    day.role_data_reason ? t.noData : day.content_queue.length
+                    day.role_data_reason ? t.noData : contentQueue.length
                   }
                   hint={
                     <DrillLink
-                      href="/factory"
+                      href={contentQueueHref}
                       title={day.role_data_reason || t.content}
                     />
                   }
@@ -321,7 +323,7 @@ export default function Day({
               )}
               {allowed("tasks") && !allowed("sales") && (
                 <Kpi
-                  label={t.overdue}
+                  label={system.overdueAccessible} navigate={go} href={"/tasks?overdue=true"}
                   value={day.task_counts.overdue}
                   hint={
                     <DrillLink
@@ -333,11 +335,11 @@ export default function Day({
               )}
               {allowed("reviews") && (
                 <Kpi
-                  label={t.reviews}
+                  label={t.reviews} navigate={go} href={"/feedback?unanswered=true"}
                   value={day.unanswered_reviews ?? t.noData}
                   hint={
                     <DrillLink
-                      href="/feedback"
+                      href="/feedback?unanswered=true"
                       title={day.reviews_reason || t.reviews}
                     />
                   }
@@ -345,6 +347,36 @@ export default function Day({
               )}
             </div>
           </ScreenBlock>
+          {allowed("tasks") && (
+            <ScreenBlock id="tasks" title={motionCopy.blockTitles.tasks}>
+              <Card
+                title={t.myTasks}
+                aside={
+                  <Button variant="ghost" onClick={() => go("/tasks?scope=mine")}>
+                    {t.tasks} · {day.tasks.total}
+                  </Button>
+                }
+              >
+                {day.tasks.items.slice(0, 5).map((task) => (
+                  <TaskRow key={task.id} task={task} select={select} />
+                ))}
+                {!day.tasks.items.length && (
+                  <p className="muted">{t.noTasksHint}</p>
+                )}
+              </Card>
+            </ScreenBlock>
+          )}
+          <ScreenBlock id="approvals" title={motionCopy.blockTitles.approvals}>
+            <Approvals />
+          </ScreenBlock>
+          {allowed("decisions") && (
+            <ScreenBlock
+              id="decisions"
+              title={motionCopy.blockTitles.decisions}
+            >
+              <Actions me={me} decisions={day.decisions} />
+            </ScreenBlock>
+          )}
           {allowed("sales") && trend && providers && (
             <>
               <ScreenBlock
@@ -457,7 +489,7 @@ export default function Day({
                       {(["wb", "ozon", "ym"] as const).map((provider) => (
                         <DrillLink
                           key={provider}
-                          href={`${salesHref}&provider=${provider}`}
+                          href={salesHref.replace("provider=all", `provider=${provider}`)}
                           title={t.providersNames[provider]}
                         />
                       ))}
@@ -497,9 +529,9 @@ export default function Day({
           )}
           {allowed("content") && (
             <ScreenBlock id="content" title={motionCopy.blockTitles.content}>
-              <Card title={t.content}>
+              <Card title={day.role === "designer" ? system.designQueue : t.content} aside={<Button variant="ghost" onClick={() => go(contentQueueHref)}>{system.all(contentQueue.length)}</Button>}>
                 <div className="p3-content-queue">
-                  {day.content_queue.map((row) => (
+                  {contentQueue.slice(0, 5).map((row) => (
                     <div
                       className="p3-content-card"
                       key={`${row.provider}:${row.external_id}`}
@@ -508,12 +540,9 @@ export default function Day({
                       <div>
                         <strong>{row.name}</strong>
                         <small className="muted">
-                          {t.providersNames[
-                            row.provider as keyof typeof t.providersNames
-                          ] || row.provider}{" "}
-                          · {row.external_id}
+                          <MarketplaceTag market={row.provider}/>
                         </small>
-                        {row.issues.map((issue) => (
+                        {row.issues.filter(issue => day.role !== "designer" || designIssue(issue.code)).map((issue) => (
                           <p className="small" key={issue.code}>
                             {issue.title}
                           </p>
@@ -522,25 +551,22 @@ export default function Day({
                       {row.sku_id && (
                         <Button
                           onClick={() =>
-                            select({
-                              kind: "product",
-                              id: row.sku_id!,
-                              title: row.name,
-                            })
+                            go(`/factory?sku=${encodeURIComponent(row.sku_id!)}&step=${row.issues.some(issue => designIssue(issue.code)) ? 3 : 2}`)
                           }
                         >
-                          {t.related}
+                          {system.openFactory}
                         </Button>
                       )}
                     </div>
                   ))}
                 </div>
-                {!day.content_queue.length && (
+                {!contentQueue.length && (
                   <p className="muted">{day.role_data_reason || t.noContent}</p>
                 )}
               </Card>
             </ScreenBlock>
           )}
+<<<<<<< HEAD
           {allowed("tasks") && (
             <ScreenBlock id="tasks" title={motionCopy.blockTitles.tasks}>
               <Card
@@ -572,6 +598,41 @@ export default function Day({
             </ScreenBlock>
           )}
           {allowed("attention") && (financial || !!day.fulfillment_pending) && (
+||||||| d70083f
+          {allowed("tasks") && (
+            <ScreenBlock id="tasks" title={motionCopy.blockTitles.tasks}>
+              <Card
+                title={t.myTasks}
+                aside={
+                  <Button variant="ghost" onClick={() => go("/tasks")}>
+                    {t.tasks} · {day.tasks.total}
+                  </Button>
+                }
+              >
+                {day.tasks.items.map((task) => (
+                  <TaskRow key={task.id} task={task} select={select} />
+                ))}
+                {!day.tasks.items.length && (
+                  <p className="muted">{t.noTasksHint}</p>
+                )}
+              </Card>
+            </ScreenBlock>
+          )}
+          <ScreenBlock id="approvals" title={motionCopy.blockTitles.approvals}>
+            <Approvals />
+          </ScreenBlock>
+          {allowed("decisions") && (
+            <ScreenBlock
+              id="decisions"
+              title={motionCopy.blockTitles.decisions}
+            >
+              <Actions me={me} decisions={day.decisions} />
+            </ScreenBlock>
+          )}
+          {allowed("attention") && financial && (
+=======
+          {allowed("attention") && financial && (
+>>>>>>> platform/F6a
             <ScreenBlock
               id="attention"
               title={motionCopy.blockTitles.attention}
@@ -591,6 +652,7 @@ export default function Day({
           .join(" · ") || t.syncMissing}
       </div>
     </ScreenLayout>
+    </>
   );
 }
 function Attention({ day, go }: { day: DayData; go: (path: string) => void }) {
@@ -606,7 +668,7 @@ function Attention({ day, go }: { day: DayData; go: (path: string) => void }) {
             <Button
               variant="ghost"
               aria-label={`${t.openSignals}: ${row.label}`}
-              onClick={() => go("/products?attention=true")}
+              onClick={() => go(`/products?attention=${encodeURIComponent(row.key === "cost" ? "no_cost" : row.key)}`)}
             >
               <ArrowRight size={16} />
             </Button>

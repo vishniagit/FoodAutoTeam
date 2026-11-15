@@ -22700,6 +22700,7 @@ export interface operations {
                 sort?: "name" | "revenue" | "stock" | "price";
                 category?: string;
                 stock_level?: "all" | "none" | "low" | "available";
+                attention_reason?: string;
                 attention?: boolean;
                 direction?: ("asc" | "desc") | null;
                 cursor?: string | null;

@@ -2,12 +2,14 @@ import { msg } from "../i18n/ru";
 const currency = new Intl.NumberFormat("ru-RU", {
   style: "currency",
   currency: "RUB",
+  minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
-const calendar = new Intl.DateTimeFormat("ru-RU", { timeZone: "UTC" });
-const percent = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 });
+const calendar = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow" });
+const percent = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const minus = (value: string) => value.replace(/-/g, "−");
 export function money(value: number | null | undefined) {
-  return value == null ? msg("net_dannyh") : currency.format(value);
+  return value == null || !Number.isFinite(value) ? msg("net_dannyh") : minus(currency.format(value));
 }
 export function date(value: string) {
   const parsed = new Date(value);
@@ -16,9 +18,13 @@ export function date(value: string) {
     : calendar.format(parsed);
 }
 export function delta(value: number | null) {
-  return value === null
+  return value === null || !Number.isFinite(value)
     ? msg("net_dannyh")
-    : `${value > 0 ? "+" : ""}${percent.format(value)}%`;
+    : `${value > 0 ? "+" : ""}${minus(percent.format(value))} %`;
+}
+export const formatMoney = money;
+export function formatPct(value: number | null | undefined) {
+  return value == null || !Number.isFinite(value) ? msg("net_dannyh") : `${minus(percent.format(value))} %`;
 }
 export function total(values: (number | null)[]): number | null {
   return values.some((v) => v === null)

@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+(node:16) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 apps/platform/e2e/f6a.spec.ts:328:1 › queue columns and reply journal stay usable in both themes (1.3m)
+
+  1 passed (1.3m)

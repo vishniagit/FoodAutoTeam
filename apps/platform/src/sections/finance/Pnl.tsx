@@ -4,7 +4,7 @@ import { DrillLink, useDrillDown } from "../../experience/Navigation";
 import { p23 as motionCopy } from "../../i18n/p23";
 import { useChartGuidance } from "../../ui/use-chart-guidance";
 import RevenueBasis from "../../ui/RevenueBasis";
-import { PrintArea, PrintButton } from "../reports/ExportPrint";
+import { PrintArea } from "../reports/ExportPrint";
 import { Fragment, lazy, Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -19,8 +19,14 @@ import {
   Skeleton,
 } from "../../ui/primitives";
 import { Inspector } from "../../ui/overlays";
+<<<<<<< HEAD
 import { date, money as formatMoney } from "../../lib/format";
 import { f2 } from "./f2Copy";
+||||||| d70083f
+import { date } from "../../lib/format";
+=======
+import { date, money } from "../../lib/format";
+>>>>>>> platform/F6a
 import { f } from "./copy";
 import { charts as chartCopy } from "../../i18n/charts";
 import {
@@ -104,7 +110,6 @@ export default function Pnl({
         >
 <<<<<<< HEAD
           <ScreenLayout page="finance">
-            <PrintButton />
             <div className="row-between">
               <Badge tone={latest.status === "closed" ? "success" : "warning"}>
                 {latest.status === "closed" ? f.closed : f.onReview}
@@ -277,7 +282,7 @@ export default function Pnl({
                 <Kpi
                   label={f.confirmedRows}
                   value={`${latest.rows.filter((r) => r.complete).length} / ${latest.rows.length}`}
-                  hint={f.fromSnapshot}
+                  hint={<Button variant="ghost" onClick={close}>{f.filled(latest.rows.filter(r=>r.complete).length, latest.rows.length)}</Button>}
                 />
               </div>
             </ScreenBlock>
@@ -384,7 +389,7 @@ export default function Pnl({
                             variant="ghost"
                             onClick={() => setInspect({ month: latest, row })}
                           >
-                            {row.label}
+                            <span className="p6-line-label" title={row.label}>{row.label}</span>
                           </Button>
                         </th>
                         {data.months.flatMap((month, i) => {
@@ -398,7 +403,7 @@ export default function Pnl({
                               {r && canEditMonth(month) && !r.parent_code ? (
                                 <Button
                                   variant="ghost"
-                                  aria-label={`${f.edit}: ${r.label} · ${monthLabel(month.month)}`}
+                                  aria-label={`${f.edit}: ${number(r.amount) === null ? f.unknown : money(number(r.amount))} · ${r.label} · ${monthLabel(month.month)}`}
                                   onClick={() => setEditing({ month, row: r })}
                                 >
                                   <Value

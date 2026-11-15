@@ -6,6 +6,7 @@ import { p24 as t } from "../i18n/p24";
 import { validFile, encodedFile } from "./Attachments";
 import { Button } from "./primitives";
 import { failure } from "./Operations";
+import { usePhoneLayout } from "./usePhoneLayout";
 import "./interaction.css";
 const taskMime = "application/x-slimteam-task",
   productMime = "application/x-slimteam-product";
@@ -62,11 +63,13 @@ export function TaskDrop({
   roles,
   accept,
   disabled,
+  hint = true,
 }: {
   children: ReactNode;
   roles: string[];
   accept: (task: DragTask) => Promise<unknown>;
   disabled?: boolean;
+  hint?: boolean;
 }) {
   const [over, setOver] = useState(false),
     [busy, setBusy] = useState(false),
@@ -105,7 +108,7 @@ export function TaskDrop({
       }}
     >
       {children}
-      {!disabled && <small className="muted">{t.dragTask}</small>}
+      {!disabled && hint && <small className="muted">{t.dragTask}</small>}
       {busy && <span role="status">{t.working}</span>}
       {error && <p role="alert">{error}</p>}
     </div>
@@ -114,11 +117,15 @@ export function TaskDrop({
 export function ProductDrop({
   accept,
   children,
+  registryOpen = false,
 }: {
   accept: (id: string) => void;
   children?: ReactNode;
+  registryOpen?: boolean;
 }) {
   const [over, setOver] = useState(false);
+  const phone = usePhoneLayout();
+  if (!registryOpen || phone) return null;
   return (
     <div
       className="p24-drop"

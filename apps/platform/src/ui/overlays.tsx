@@ -13,19 +13,33 @@ import { toast } from "sonner";
 import { Button, IconButton, Badge, Checkbox } from "./primitives";
 import { copy } from "../lab/content";
 
-function useReturnFocus() {
-  const previous = useRef<HTMLElement | null>(null);
+function isOpener(target: unknown): target is HTMLElement {
+  return target instanceof HTMLElement && target !== document.body && target !== document.documentElement && !target.closest('[role="dialog"],[data-radix-focus-guard]');
+}
+function useReturnFocus(open: boolean) {
+  const previous = useRef<HTMLElement | null>(isOpener(document.activeElement) ? document.activeElement : null);
+  const previousKey = useRef(previous.current?.dataset.focusKey);
+  const opened = useRef(false), frozen = useRef(false);
+  const remember = (target: HTMLElement) => {previous.current=target;previousKey.current=target.dataset.focusKey;};
+  if (open && !opened.current) {
+    frozen.current = true;
+    if (isOpener(document.activeElement)) remember(document.activeElement);
+  }
+  opened.current = open;
   useEffect(() => {
     const capture = (event: FocusEvent) => {
       const target = event.target;
-      if (target instanceof HTMLElement && !target.closest('[role="dialog"]'))
-        previous.current = target;
+      if (!frozen.current && isOpener(target)) {
+        previous.current = target; previousKey.current = target.dataset.focusKey;
+      }
     };
     document.addEventListener("focusin", capture);
     return () => document.removeEventListener("focusin", capture);
   }, []);
   return {
     onOpenAutoFocus: (event: Event) => {
+      const opener = document.activeElement;
+      if (!previous.current?.isConnected && isOpener(opener)) remember(opener);
       const field = (event.target as HTMLElement).querySelector<HTMLElement>(
         "input,textarea,[cmdk-input]",
       );
@@ -38,8 +52,9 @@ function useReturnFocus() {
       event.preventDefault();
       const target = previous.current?.isConnected
         ? previous.current
-        : document.querySelector<HTMLElement>("main");
+        : (previousKey.current ? [...document.querySelectorAll<HTMLElement>("[data-focus-key]")].find(element=>element.dataset.focusKey === previousKey.current && !element.closest("[hidden],[inert]")) : null) ?? document.querySelector<HTMLElement>("main");
       target?.focus();
+      frozen.current = false;
     },
   };
 }
@@ -57,7 +72,7 @@ export function Dialog({
   children: ReactNode;
 }) {
   const visible = useScreenActive();
-  const focus = useReturnFocus();
+  const focus = useReturnFocus(open && visible);
   const disabled = useMotionDisabled();
   return (
     <Modal.Root open={open && visible} onOpenChange={onOpenChange}>
@@ -99,7 +114,7 @@ export function Inspector({
   children: ReactNode;
 }) {
   const visible = useScreenActive();
-  const focus = useReturnFocus();
+  const focus = useReturnFocus(open && visible);
   const disabled = useMotionDisabled();
   return (
     <Modal.Root open={open && visible} onOpenChange={onOpenChange}>
@@ -185,11 +200,13 @@ export function Tabs({
   onChange,
   items,
   label = msg("predstavlenie"),
+  afterList,
 }: {
   value: string;
   onChange: (v: string) => void;
   items: { value: string; label: string; content?: ReactNode }[];
   label?: string;
+  afterList?: ReactNode;
 }) {
   return (
     <Tab.Root value={value} onValueChange={onChange}>
@@ -200,8 +217,9 @@ export function Tabs({
           </Tab.Trigger>
         ))}
       </Tab.List>
+      {afterList}
       {items.map((i) => (
-        <Tab.Content key={i.value} value={i.value}>
+        <Tab.Content key={i.value} value={i.value} tabIndex={i.content == null ? -1 : 0}>
           {i.content}
         </Tab.Content>
       ))}

@@ -16,9 +16,13 @@ import { p } from "./copy";
 import type { Product } from "./model";
 import { ContextMenu, type ContextAction } from "../../ui/ContextMenu";
 import { productDrag, useObjectFileDrop } from "../../ui/DragDrop";
+import { isNumericColumn } from "../../ui/table-meta";
+import { usePhoneLayout } from "../../ui/usePhoneLayout";
+import { DataTable } from "../../ui/data";
 const widths: Record<string, number> = {
   select: 40,
-  name: 280,
+  name: 320,
+  actions: 48,
   revenue: 140,
   change: 110,
   trend: 110,
@@ -44,6 +48,7 @@ export function ProductTable({
   selected?: string[];
 }) {
   const scroll = useRef<HTMLDivElement>(null);
+  const phone = usePhoneLayout();
   const height = () =>
     document.documentElement.dataset.density === "spacious"
       ? 64
@@ -67,17 +72,18 @@ export function ProductTable({
   });
   const rows = table.getRowModel().rows;
   const window = useVirtualizer({
-    count: rows.length,
+    count: phone ? 0 : rows.length,
     getScrollElement: () => scroll.current,
     estimateSize: () => rowHeight,
     getItemKey: (i) => rows[i].id,
     overscan: 8,
   });
-  const visible = window.getVirtualItems();
+  const visible = phone ? rows.map((row, index) => ({ index, start: index * rowHeight, end: (index + 1) * rowHeight, key: row.id })) : window.getVirtualItems();
+  if (phone) return <div className="p4-grid"><DataTable data={data} columns={columns.filter(column => column.id !== "actions")} caption={p.registry} onOpen={onOpen} actions={actions}/></div>;
   return (
     <div
       ref={scroll}
-      className="table-scroll virtual-table p4-grid"
+      className={`table-scroll ${phone ? "" : "virtual-table"} p4-grid`}
       tabIndex={0}
       aria-label={p.registry}
       data-row-count={data.length}
@@ -86,7 +92,7 @@ export function ProductTable({
         <caption className="sr-only">{p.registry}</caption>
         <colgroup>
           {table.getVisibleLeafColumns().map((column) => (
-            <col key={column.id} style={{ width: widths[column.id] ?? 120 }} />
+            <col key={column.id} style={{ width: column.id === "name" ? `max(320px, calc(100% - ${table.getVisibleLeafColumns().filter(c => c.id !== "name").reduce((sum, c) => sum + (widths[c.id] ?? 120), 0)}px))` : widths[column.id] ?? 120 }} />
           ))}
         </colgroup>
         <thead>
@@ -96,6 +102,7 @@ export function ProductTable({
                 <th
                   key={h.id}
                   scope="col"
+                  className={isNumericColumn(h.column.columnDef, h.column.id) ? "numeric" : undefined}
                   aria-sort={
                     h.column.id === sorting.id
                       ? sorting.direction === "asc"
@@ -149,7 +156,7 @@ export function ProductTable({
                       <td
                         key={c.id}
                         className={
-                          ["revenue", "change", "stock"].includes(c.column.id)
+                          isNumericColumn(c.column.columnDef, c.column.id)
                             ? "numeric"
                             : undefined
                         }
@@ -163,7 +170,7 @@ export function ProductTable({
               </ContextMenu>
             );
           })}
-          {visible.length > 0 && (
+          {!phone && visible.length > 0 && (
             <tr aria-hidden="true">
               <td
                 colSpan={columns.length}

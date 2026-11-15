@@ -47,7 +47,7 @@ it("coalesces a bulk SSE table change into one cursor cache refresh", async () =
     { queryKey: ["platform", "reports"] },
     { queryKey: ["platform", "search"] },
   ]);
-  expect(mocks.toast).toHaveBeenCalledTimes(1);
+  expect(mocks.toast).not.toHaveBeenCalled();
   expect(
     mocks.invalidate.mock.calls.every(
       (call) => call[1]?.cancelRefetch === false,
@@ -91,4 +91,21 @@ it("publishes a deduplicated notification event to the personal inbox cards", ()
   });
   hook.unmount();
   window.removeEventListener("platform:notification", receive);
+});
+
+it.each([
+  ["/feedback", "table", "other", false],
+  ["/tables", "table", "other", false],
+  ["/tables/table", "table", "person", false],
+  ["/tables/table", "another", "other", false],
+  ["/tables/table", "table", undefined, false],
+  ["/tables/table", "table", "other", true],
+])("scopes table notifications to another author's open table: %s", async (path, table, actor, notice) => {
+  vi.useFakeTimers();
+  vi.stubGlobal("EventSource", Source);
+  renderHook(() => useLiveEvents("person", path));
+  act(() => Source.instances[0].dispatchEvent(new MessageEvent("table_changed", {data: JSON.stringify({table_id: table, actor})})));
+  await act(async () => vi.advanceTimersByTime(100));
+  expect(mocks.toast).toHaveBeenCalledTimes(notice ? 1 : 0);
+  expect(mocks.invalidate).toHaveBeenCalled();
 });

@@ -155,7 +155,7 @@ export const sales = {
     failed: "Ошибка",
     verify_failed: "Ошибка проверки",
     cancelled: "Отменено",
-    dry_run_ok: "dry_run_ok · Сухой прогон выполнен",
+    dry_run_ok: "dry_run_ok · Проверка без публикации",
   },
   readOnly: "Только чтение",
   ads: "Реклама",

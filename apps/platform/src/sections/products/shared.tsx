@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { AnimatedNumber } from "../../ui/AnimatedNumber";
 import { Package } from "lucide-react";
 import { toast } from "sonner";
-import { date, money } from "../../lib/format";
+import { date, money, formatPct } from "../../lib/format";
 import { p } from "./copy";
 import { number, providerName, type Measure, type Product } from "./model";
 import * as ChartPopover from "@radix-ui/react-popover";
@@ -58,7 +58,7 @@ export function Value({
         scope="kpi"
         value={n}
         format={(v) =>
-          currency ? money(v) : `${nf.format(v)}${percent ? "%" : ""}`
+          currency ? money(v) : percent ? formatPct(v) : nf.format(v).replace(/-/g, "−")
         }
       />
     </span>
@@ -132,13 +132,14 @@ export function Channels({ product }: { product: Product }) {
           tabIndex={0}
           aria-label={details}
         >
-          {known.map((c) => (
+          <span className="share-track">{known.map((c) => (
             <span
               key={c.provider}
               className={`p4-share-${c.provider}`}
               style={{ width: `${number(c.share)}%` }}
             />
-          ))}
+          ))}</span>
+          <small className="share-label">{providerName(known[0].provider)} {formatPct(number(known[0].share))}</small>
         </button>
       </ChartPopover.Trigger>
       <ChartPopover.Portal>

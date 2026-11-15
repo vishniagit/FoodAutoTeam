@@ -1,3 +1,5 @@
+import { system } from "../../i18n/system";
+import { FilterBar as Toolbar } from "../../ui/FilterBar";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { DrillLink, useScreenState } from "../../experience/Navigation";
 import { p23 as motionCopy } from "../../i18n/p23";
@@ -10,11 +12,11 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
   EmptyState,
   Input,
   Kpi,
   Select,
-  Toolbar,
 } from "../../ui/primitives";
 import { Inspector, Tabs } from "../../ui/overlays";
 import { DataTable } from "../../ui/data";
@@ -89,6 +91,7 @@ function People({
     [week, setWeek] = useState(() =>
       monday(new Date().toISOString().slice(0, 10)),
     );
+  const [activeOnly, setActiveOnly] = useState(true);
   const [person, setPerson] = useState<Person>();
   const query = useQuery({
     queryKey: [...teamKey, "people", week],
@@ -104,6 +107,7 @@ function People({
       header: t.name,
       cell: ({ row }) => (
         <TaskDrop
+          hint={false}
           roles={row.original.roles}
           disabled={
             !workload ||
@@ -144,6 +148,7 @@ function People({
           (w, index): ColumnDef<Person> => ({
             id: w.start,
             header: date(w.start),
+            meta: {numeric: true},
             cell: ({ row }) => row.original.weeks[index]?.tasks ?? <Missing />,
           }),
         )
@@ -163,9 +168,10 @@ function People({
             ),
           },
         ]),
-    { accessorKey: "open_tasks", header: t.open },
+    { accessorKey: "open_tasks", header: t.open, meta: {numeric: true} },
     {
       accessorKey: "overdue",
+      meta: {numeric: true},
       header: t.overdue,
       cell: ({ row }) => (
         <Badge tone={row.original.overdue ? "warning" : "neutral"}>
@@ -176,12 +182,8 @@ function People({
   ];
   return (
     <ScreenLayout page="team">
-      <Toolbar>
-        <Input
-          label={t.search}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
+      <Toolbar search={<Input label={t.search} value={q} onChange={(e) => setQ(e.target.value)}/>}>
+        <label className="check-label"><Checkbox label={system.activeOnly} checked={activeOnly} onChange={setActiveOnly}/>{system.activeOnly}</label>
         {workload && (
           <PeriodPicker
             mode="date"
@@ -221,12 +223,12 @@ function People({
             />
           </div></ScreenBlock>
           <ScreenBlock id="people" title={motionCopy.blockTitles.people}><Card title={workload ? t.tabs.workload : t.tabs.people}>
-            <p className="small muted">{t.visible}</p>
+            <p className="small muted">{workload ? t.visible + " · " + "Перетащите задачу на сотрудника" : t.visible}</p>
             {query.data.items.length ? (
               <DataTable
                 caption={workload ? t.tabs.workload : t.tabs.people}
-                data={filterPeople(query.data.items, q)}
-                columns={columns}
+                data={filterPeople(query.data.items, q).filter(person => !activeOnly || person.active)}
+                columns={workload ? [columns.at(-1)!, ...columns.slice(0, -1)] : columns}
               />
             ) : (
               <EmptyState title={t.noData} reason={t.noPeople} />

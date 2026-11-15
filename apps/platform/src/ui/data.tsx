@@ -20,6 +20,8 @@ import {
   type ContextAction,
 } from "./ContextMenu";
 import { p24 } from "../i18n/p24";
+import { isNumericColumn } from "./table-meta";
+import { usePhoneLayout } from "./usePhoneLayout";
 
 export function DataTable<T>({
   data,
@@ -37,6 +39,8 @@ export function DataTable<T>({
   actions?: (row: T) => ContextAction[];
 }) {
   const disabled = useMotionDisabled();
+  const phone = usePhoneLayout();
+  virtual = virtual && !phone;
   const [sorting, setSorting] = useState<SortingState>([]);
   const table = useReactTable({
     data,
@@ -55,7 +59,7 @@ export function DataTable<T>({
         return typeof value === "number" ? (
           new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(
             value,
-          )
+          ).replace(/-/g, "−")
         ) : value == null ? (
           <span className="muted">{msg("net_dannyh")}</span>
         ) : (
@@ -89,21 +93,22 @@ export function DataTable<T>({
         .map((i) => ({ row: rows[i.index], index: i.index }))
     : rows.map((row, index) => ({ row, index }));
   const visible = window.getVirtualItems();
-  const numericColumn = (id: string) =>
-    [
-      "amount",
-      "previous",
-      "deviation",
-      "change",
-      "price",
-      "cost",
-      "stock",
-      "quality",
-      "revenue",
-      "units",
-      "margin",
-      "value",
-    ].includes(id);
+  if (phone) return <div className="data-cards" role="list" aria-label={caption}>
+    {rows.map(row => {
+      const card = <div className="data-card" role="listitem" data-interaction-row tabIndex={onOpen ? 0 : undefined}
+        onClick={event => {if (!(event.target instanceof Element) || !event.target.closest("button,a,input,select,textarea,[role=checkbox],[role=combobox]")) onOpen?.(row.original);}}
+        onKeyDown={event=>{if(event.key === "Enter" && event.target === event.currentTarget) {event.preventDefault();onOpen?.(row.original);}}}>
+        <dl>{row.getVisibleCells().map(cell => {
+          const label = cell.column.columnDef.meta?.label ?? (typeof cell.column.columnDef.header === "string" ? cell.column.columnDef.header : null);
+          return <div key={cell.id} className={isNumericColumn(cell.column.columnDef, cell.column.id, cell.getValue()) ? "numeric" : undefined}>
+            {label && <dt>{label}</dt>}<dd>{flexRender(cell.column.columnDef.cell, cell.getContext())}</dd>
+          </div>;
+        })}</dl>
+        {(actions || onOpen) && <ContextMenuButton/>}
+      </div>;
+      return actions || onOpen ? <ContextMenu key={row.id} label={caption} actions={actions?.(row.original) ?? objectActions({open:()=>onOpen?.(row.original)})}>{card}</ContextMenu> : <div key={row.id}>{card}</div>;
+    })}
+  </div>;
   return (
     <div
       className={`table-scroll ${virtual ? "virtual-table" : ""}`}
@@ -120,7 +125,7 @@ export function DataTable<T>({
                 <th
                   key={h.id}
                   scope="col"
-                  className={numericColumn(h.column.id) ? "numeric" : undefined}
+                  className={isNumericColumn(h.column.columnDef, h.column.id, rows.find(row => row.getValue(h.column.id) != null)?.getValue(h.column.id)) ? "numeric" : undefined}
                 >
                   {h.column.getCanSort() ? (
                     <button
@@ -201,7 +206,7 @@ export function DataTable<T>({
                     <td
                       key={c.id}
                       className={
-                        numericColumn(c.column.id) ? "numeric" : undefined
+                        isNumericColumn(c.column.columnDef, c.column.id, c.getValue()) ? "numeric" : undefined
                       }
                     >
                       {flexRender(c.column.columnDef.cell, c.getContext())}

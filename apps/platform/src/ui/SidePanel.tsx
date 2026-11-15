@@ -1,7 +1,5 @@
 import { useScreenActive } from "../experience/address";
 import {
-  useEffect,
-  useState,
   useRef,
   type CSSProperties,
   type ReactNode,
@@ -10,18 +8,10 @@ import * as Modal from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { IconButton } from "./primitives";
 import { mobileCopy as t } from "../i18n/mobile";
+import { usePhoneLayout } from "./usePhoneLayout";
 
 export function usePhone() {
-  const [phone, setPhone] = useState(
-    () => matchMedia("(max-width: 768px)").matches,
-  );
-  useEffect(() => {
-    const media = matchMedia("(max-width: 768px)");
-    const sync = () => setPhone(media.matches);
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
-  }, []);
-  return phone;
+  return usePhoneLayout();
 }
 
 /** Desktop panels leave the workspace accessible; phone sheets trap focus. */
@@ -57,6 +47,7 @@ export function SidePanel({
         {phone && <Modal.Overlay className="overlay" />}
         <Modal.Content
           data-screen-active={visible}
+          id={className === "mobile-navigation" ? "mobile-navigation" : undefined}
           className={`shell-side-panel ${className}`}
           style={style}
           onInteractOutside={(event) => {

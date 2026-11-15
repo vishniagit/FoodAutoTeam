@@ -1,3 +1,4 @@
+import { safeAccents } from "../ui/safe-accents";
 import { copy3 } from "../i18n/iteration3";
 export type Accent = keyof typeof copy3.accents;
 export type Density = "compact" | "comfort" | "spacious";
@@ -41,7 +42,7 @@ export function readPreferences(): Preferences {
     density:
       density === "compact" || density === "spacious" ? density : "comfort",
     accent:
-      typeof accent === "string" && Object.hasOwn(copy3.accents, accent)
+      typeof accent === "string" && safeAccents.has(accent)
         ? (accent as Accent)
         : "green",
     role: ["head", "marketplace_manager", "designer"].includes(p.role ?? "")

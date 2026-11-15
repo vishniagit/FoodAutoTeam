@@ -1,0 +1,562 @@
+[
+  {
+    "role": "head",
+    "path": "home",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "home",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "home",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "home",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "tasks",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "tasks",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "tasks",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "tasks",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "products",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "products",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "products",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "products",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "sales",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "sales",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "sales",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "sales",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "feedback",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "feedback",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "feedback",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "feedback",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "finance",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "finance",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "finance",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "finance",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "supply",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "supply",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "supply",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "supply",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "tables",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "tables",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "tables",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "tables",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "reports",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "reports",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "reports",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "reports",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "factory",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "factory",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "factory",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "factory",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "editor",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "editor",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "editor",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "editor",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "new-products",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "new-products",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "new-products",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "new-products",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "team",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "team",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "team",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "team",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "autopilot",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "autopilot",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "autopilot",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "autopilot",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "settings",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "settings",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "settings",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "head",
+    "path": "settings",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "manager",
+    "path": "home",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "manager",
+    "path": "home",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "manager",
+    "path": "home",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "manager",
+    "path": "home",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "manager",
+    "path": "factory",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "manager",
+    "path": "factory",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "manager",
+    "path": "factory",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "manager",
+    "path": "factory",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "manager",
+    "path": "feedback",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "manager",
+    "path": "feedback",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "manager",
+    "path": "feedback",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "manager",
+    "path": "feedback",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "designer",
+    "path": "home",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "designer",
+    "path": "home",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "designer",
+    "path": "home",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "designer",
+    "path": "home",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "designer",
+    "path": "factory",
+    "width": 1440,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "designer",
+    "path": "factory",
+    "width": 1440,
+    "theme": "dark",
+    "overflow": false
+  },
+  {
+    "role": "designer",
+    "path": "factory",
+    "width": 390,
+    "theme": "light",
+    "overflow": false
+  },
+  {
+    "role": "designer",
+    "path": "factory",
+    "width": 390,
+    "theme": "dark",
+    "overflow": false
+  }
+]

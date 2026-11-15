@@ -167,15 +167,15 @@ body:has([role="dialog"]) .notice-cards {
 .mobile-editor-hint {
   display: none;
 }
-@media (max-width: 768px) {
+@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
   :root[data-density] {
     --density-control: 44px;
     --density-row: 48px;
   }
   button:not([role="checkbox"]):not([role="switch"]) {
     min-height: 44px;
-    min-width: 44px;
   }
+  .size-icon { min-width: 44px; }
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select {
     min-height: 44px;

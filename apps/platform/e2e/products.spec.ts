@@ -115,7 +115,7 @@ for (const role of ["head", "manager", "designer"]) {
         .getByRole("button", { name: s.close, exact: true })
         .click();
       await page
-        .locator(`.p4-grid button[aria-label^="${p.open}"]`)
+        .locator(`.p4-grid a[aria-label^="${p.open}"]`)
         .first()
         .click();
       await expect(page).toHaveURL(/\/products\/.+/);
@@ -347,7 +347,7 @@ test("axe light/dark × three densities; responsive screens and cached transitio
         expect(matchingAxe.violations).toEqual([]);
         await page.getByRole("tab", { name: p.registry, exact: true }).click();
         await page
-          .locator(`.p4-grid button[aria-label^="${p.open}"]`)
+          .locator(`.p4-grid a[aria-label^="${p.open}"]`)
           .first()
           .click();
         await expect(
@@ -392,7 +392,7 @@ test("axe light/dark × three densities; responsive screens and cached transitio
         ),
       ).toBe(true);
       await page
-        .locator(`.p4-grid button[aria-label^="${p.open}"]`)
+        .locator(`.p4-grid a[aria-label^="${p.open}"]`)
         .first()
         .click();
       await expect(

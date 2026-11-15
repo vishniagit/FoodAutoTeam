@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { SearchSelect } from "../../ui/SearchSelect";
+import { system } from "../../i18n/system";
+import { readRecentProjects, rememberProjects } from "./recent";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -56,7 +59,7 @@ import TemplatePreview from "./TemplatePreview";
 import Publications from "./Publications";
 import "./editor.css";
 
-export default function Editor({ me }: { me: Me }) {
+export default function Editor({ me, action }: { me: Me; action?: ReactNode }) {
   const [search, setSearch] = useState(""),
     [sku, setSku] = useState(
       () => new URLSearchParams(location.search).get("sku") ?? "",
@@ -87,8 +90,8 @@ export default function Editor({ me }: { me: Me }) {
   const [name, setName] = useState("");
   return (
     <section className="p10b-editor">
+      <PageHeader title={e.title} subtitle={e.subtitle} action={action}/>
       <ProductDrop accept={setSku} />
-      <PageHeader title={e.title} subtitle={e.subtitle} />
       <p className="mobile-editor-hint">{mobileCopy.editorHint}</p>
       {back && (
         <Button asChild variant="primary">
@@ -99,30 +102,13 @@ export default function Editor({ me }: { me: Me }) {
         </Button>
       )}
       <div className="toolbar p10b-products">
-        <Input
-          label={e.product}
-          placeholder={e.search}
-          value={search}
-          onChange={(ev) => setSearch(ev.target.value)}
-        />
-        <Select
-          label={e.product}
-          value={sku}
-          onChange={(id) => {
-            setSku(id);
-            setName(products.data?.items.find((p) => p.id === id)?.name ?? "");
-          }}
-          options={[
-            ...(products.data?.items ?? []),
-            ...(detail.data && !products.data?.items.some((p) => p.id === sku)
-              ? [detail.data]
-              : []),
-          ].map((p) => ({
-            value: p.id,
-            label: `${p.code} · ${p.name}`,
-          }))}
-        />
+        <SearchSelect label={e.product} value={sku} search={search} onSearch={setSearch}
+          onChange={id=>{setSku(id);setName(products.data?.items.find(p=>p.id===id)?.name ?? "");}}
+          options={[...(products.data?.items ?? []), ...(detail.data && !products.data?.items.some(p=>p.id===sku) ? [detail.data] : [])].map(p=>({value:p.id,label:`${p.code} · ${p.name}`}))}/>
       </div>
+      {!sku && <section className="recent-projects" aria-label={system.recentProjects}><h2>{system.recentProjects}</h2>
+        {readRecentProjects(`${me.tenant_id}:${me.id}`).map(project=><Button key={project.id} asChild><a href={`/editor?${new URLSearchParams({sku:project.sku,project:project.id})}`}>{project.title}</a></Button>)}
+      </section>}
       {products.isError ? (
         <EmptyState title={e.empty} reason={e.error} />
       ) : sku && detail.data ? (
@@ -208,6 +194,33 @@ function Workspace({
   const doc = state.present,
     active = doc.layers.find((l) => l.id === selected),
     readonly = !me.permissions.includes("design.write");
+  const accept = useCallback((next: Project) => {
+    setProject(next);
+    setState(history(next.document));
+    setTitle(next.title);
+    setBrief(next.brief);
+    setSelected("");
+    setBaseline(
+      JSON.stringify({
+        doc: next.document,
+        title: next.title,
+        brief: next.brief,
+      }),
+    );
+    setRevision(next.versions[0]?.id ?? "");
+    void client.invalidateQueries({ queryKey: ["platform", "editor", sku] });
+  }, [client, sku]);
+  useEffect(() => {
+    if (workspace.data?.projects.length) rememberProjects(`${me.tenant_id}:${me.id}`, sku, workspace.data.projects);
+  }, [me.id, me.tenant_id, sku, workspace.data?.projects]);
+  const [requestedProject, setRequestedProject] = useState(() => new URLSearchParams(location.search).get("project"));
+  useEffect(() => {
+    if (!requestedProject || !workspace.data) return;
+    const id = requestedProject;
+    const controller = new AbortController();
+    void result(api.GET("/v3/editor/projects/{project_id}", {params:{path:{project_id:id}}, signal: controller.signal})).then(project => { if (!controller.signal.aborted) { accept(project); setRequestedProject(null); } }).catch(() => {if (!controller.signal.aborted) {setRequestedProject(null);toast.error(e.error);}});
+    return () => controller.abort();
+  }, [requestedProject, workspace.data, accept]);
   const initialPhoto =
     workspace.data?.assets.find((a) => a.kind === "source") ??
     workspace.data?.assets.find((a) => a.format);
@@ -291,22 +304,6 @@ function Workspace({
       setBusy(false);
     }
   };
-  function accept(next: Project) {
-    setProject(next);
-    setState(history(next.document));
-    setTitle(next.title);
-    setBrief(next.brief);
-    setSelected("");
-    setBaseline(
-      JSON.stringify({
-        doc: next.document,
-        title: next.title,
-        brief: next.brief,
-      }),
-    );
-    setRevision(next.versions[0]?.id ?? "");
-    void client.invalidateQueries({ queryKey: ["platform", "editor", sku] });
-  }
   async function save(): Promise<Project> {
     const preview = await canvas.current!.image(doc.format, "png", 1);
     const body = {

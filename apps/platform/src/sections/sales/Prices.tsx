@@ -12,7 +12,7 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { result, type Me } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
-import { Badge, Button, Card, EmptyState, Input } from "../../ui/primitives";
+import { Badge, Button, Card, EmptyState, Input, MarketplaceTag } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
 import { DataTable } from "../../ui/data";
 import { date } from "../../lib/format";
@@ -91,7 +91,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                       {
                         accessorKey: "provider",
                         header: t.provider,
-                        cell: ({ row }) => providerName(row.original.provider),
+                        cell: ({ row }) => <MarketplaceTag market={row.original.provider}/>,
                       },
                       {
                         id: "price",
@@ -103,6 +103,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                       },
                       {
                         id: "buyer",
+                        meta: {numeric:true},
                         header: t.buyer,
                         accessorFn: (r) => numeric(r.buyer_price),
                         cell: ({ row }) => (
@@ -111,6 +112,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                       },
                       {
                         id: "index",
+                        meta: {numeric:true},
                         header: t.index,
                         accessorFn: (r) => numeric(r.index),
                         cell: ({ row }) => <Value value={row.original.index} />,
@@ -176,7 +178,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                       {
                         accessorKey: "provider",
                         header: t.provider,
-                        cell: ({ row }) => providerName(row.original.provider),
+                        cell: ({ row }) => <MarketplaceTag market={row.original.provider}/>,
                       },
                       {
                         accessorKey: "day",

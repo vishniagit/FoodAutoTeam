@@ -1,3 +1,4 @@
+import { displayAccent } from "../ui/safe-accents";
 import { useEffect, useSyncExternalStore } from "react";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -37,10 +38,11 @@ export function useAppearance(prefs: Prefs) {
               ? "dark"
               : "light"
             : prefs.theme,
-        accent: prefs.accent,
+        accent: displayAccent(prefs.accent),
         density: prefs.density,
         direction: prefs.direction,
       });
+      for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.setAttribute("content", getComputedStyle(document.body).backgroundColor);
     };
     apply();
     media.addEventListener("change", apply);

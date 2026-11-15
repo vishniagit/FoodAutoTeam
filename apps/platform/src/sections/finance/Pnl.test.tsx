@@ -123,7 +123,7 @@ describe("P&L cells", () => {
     show(current);
     await screen.findByRole("heading", { name: f.report });
     fireEvent.click(
-      screen.getByRole("button", { name: /^Изменить: Проценты/ }),
+      screen.getByRole("button", { name: /^Изменить: .*Проценты/ }),
     );
     const save = screen.getByRole("button", {
       name: f.save,

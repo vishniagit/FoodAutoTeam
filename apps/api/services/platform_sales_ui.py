@@ -147,6 +147,7 @@ def prices(db, user, window, provider='all'):
     source = prices_v2.overview(db, user, provider)
     data = base.prices(db, user, provider, source=source)
     finance = 'finance.read' in permissions(user)
+    pricing = finance or 'mp_actions.write' in permissions(user)
     by_offer = {r['offer_id']: r for r in source['items']}
     ozon = {(r['account_id'], r['external_sku']) for r in source['items'] if r['provider'] == 'ozon'} if finance else set()
     snapshots = {(f.account_id, f.external_sku): f.raw or {} for f in db.scalars(select(Fact).where(
@@ -154,7 +155,7 @@ def prices(db, user, window, provider='all'):
     for row in data['items']:
         raw = by_offer[row['offer_id']]
         row['action_context'] = None
-        if finance:
+        if pricing:
             # WB price actions use the undiscounted list price and the current
             # seller discount, not the discounted price displayed in the grid.
             current = raw.get('list_price') if row['provider'] == 'wb' else raw.get('current_price')

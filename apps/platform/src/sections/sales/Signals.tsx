@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { DrillLink } from "../../experience/Navigation";
+import { MarketplaceTag } from "../../ui/primitives";
+import { useEffect, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { DataTable } from "../../ui/data";
 import { date } from "../../lib/format";
@@ -22,7 +24,7 @@ import { record, text } from "../finance/model";
 import { ExportButton } from "../reports/ExportPrint";
 import { Draft } from "./Prices";
 import Focus from "./Focus";
-import { providerName, type Filters } from "./model";
+import { type Filters } from "./model";
 import { p17 as t } from "./p17-copy";
 import { sales } from "./copy";
 import { money, number } from "./p17-model";
@@ -32,7 +34,7 @@ type Create =
   components["schemas"]["apps__api__services__sales_decisions__CreateInput"];
 const key = ["platform", "sales", "signals"];
 const today = () => new Date().toISOString().slice(0, 10);
-export default function Signals({ filters, me }: { filters: Filters; me: Me }) {
+export default function Signals({ filters, me, onDefaultPeriod }: { filters: Filters; me: Me; onDefaultPeriod?: (period: string) => void }) {
   const [edit, setEdit] = useState<Observation | null>(null),
     [draftOffer, setDraftOffer] = useState("");
   const query = useQuery({
@@ -61,6 +63,8 @@ export default function Signals({ filters, me }: { filters: Filters; me: Me }) {
     staleTime: 60_000,
   });
   const weekly = record(query.data?.weekly);
+  const since = text(record(weekly.period).since, ""), until = text(record(weekly.period).until, "");
+  useEffect(() => {if (onDefaultPeriod && /^\d{4}-\d{2}-\d{2}$/.test(since) && /^\d{4}-\d{2}-\d{2}$/.test(until)) onDefaultPeriod(`${since}:${until}`);}, [since, until, onDefaultPeriod]);
   const draft = draftOffer
     ? prices.data?.items.find((p) => p.offer_id === draftOffer)
     : undefined;
@@ -116,7 +120,7 @@ export default function Signals({ filters, me }: { filters: Filters; me: Me }) {
                         const r = record(raw);
                         return (
                           <tr key={i}>
-                            <th scope="row">{text(r.name)}</th>
+                            <th scope="row">{typeof (r.sku_id ?? r.id) === "string" ? <DrillLink href={`/products/${encodeURIComponent(String(r.sku_id ?? r.id))}`} title={text(r.name)}/> : text(r.name)}</th>
                             <td>{number(r.before)}</td>
                             <td>{number(r.after ?? r.available)}</td>
                             <td>
@@ -143,12 +147,12 @@ export default function Signals({ filters, me }: { filters: Filters; me: Me }) {
                 data={query.data.items}
                 virtual
                 columns={[
-                  { accessorKey: "name", header: t.name },
+                  { accessorKey: "name", header: t.name, cell: ({row}) => <DrillLink href={`/products/${encodeURIComponent(String(row.original.sku_id ?? row.original.id))}`} title={row.original.name}/> },
                   {
                     accessorKey: "provider",
                     header: t.sku,
                     cell: ({ row: { original: r } }) =>
-                      `${providerName(r.provider)} · ${r.external_sku}`,
+                      <span><MarketplaceTag market={r.provider}/> · {r.external_sku}</span>,
                   },
                   {
                     id: "revenue",
@@ -194,9 +198,7 @@ export default function Signals({ filters, me }: { filters: Filters; me: Me }) {
                           </Button>
                           {me.permissions.includes("mp_actions.write") && (
                             <Button
-                              disabled={
-                                !me.permissions.includes("finance.read")
-                              }
+
                               onClick={() => setDraftOffer(item.offer_id)}
                             >
                               {t.draft}
