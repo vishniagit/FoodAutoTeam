@@ -34,6 +34,7 @@ class Task(Entity, Base):
 
 class SKU(Entity, Base):
     __tablename__ = 'skus'
+    is_component: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false')
     code: Mapped[str] = mapped_column(String)
     name: Mapped[str] = mapped_column(String)
     category: Mapped[str] = mapped_column(String)

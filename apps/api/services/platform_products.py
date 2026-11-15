@@ -17,7 +17,12 @@ from .product_cost_history import DatedCosts
 
 def catalog(db, user, status='active', identity=None):
     query = select(SKU).where(SKU.tenant_id == user['tenant_id'])
-    if status: query = query.where(SKU.status == status)
+    if status == 'component':
+        query = query.where(SKU.is_component.is_(True))
+    elif status:
+        query = query.where(SKU.status == status)
+    if not identity and status != 'component':
+        query = query.where(SKU.is_component.is_(False))
     if identity: query = query.where(SKU.id == identity)
     if user['tenant_id'] != 'demo': query = query.where(SKU.code.not_in(DEMO_CODES))
     # Shared finance facts have no SKU. Defensive exclusion also covers old
@@ -213,7 +218,7 @@ def listing(db, user, *, q='', status='active', provider='all', no_sales=None, h
         else:
             price = price_max = core.redact(user, core.measure(s.price if s.price else None))
             price_basis = 'цена справочника; цены офферов недоступны'
-        rows.append({**{k: getattr(s, k) for k in ('id', 'code', 'name', 'category', 'brand', 'status')},
+        rows.append({**{k: getattr(s, k) for k in ('id', 'code', 'name', 'category', 'brand', 'status', 'is_component')},
             'photo_url': details[s.id].photo_url if s.id in details else next((v['photo_url'] for v in content if v.get('photo_url')), None),
             'marketplaces': sorted(marketplaces[s.id]), **values, 'change': c['delta']['revenue'], 'change_pct': c['delta_pct']['revenue'],
             'sparkline': weeks, 'channels': channel_rows, 'stock': stock_value,

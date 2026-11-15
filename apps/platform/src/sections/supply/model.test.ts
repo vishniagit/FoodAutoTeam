@@ -34,6 +34,7 @@ describe("Закупки: доступы, срочность и неизвест
     ]);
     expect(availableTabs({ permissions: ["procurement.read"] })).toEqual([
       "replenishment",
+      "fulfillment",
       "orders",
       "lots",
     ]);

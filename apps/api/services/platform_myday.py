@@ -32,6 +32,9 @@ def pnl_groups(result):
 
 def live_state(db, user, role):
     from .platform_new_products import pending
+    from ..warehouse_stock_models import FulfillmentDecision
+    ff_pending = db.scalar(select(func.count()).select_from(FulfillmentDecision).where(
+        FulfillmentDecision.tenant_id == user['tenant_id'], FulfillmentDecision.status == 'pending')) if 'procurement.read' in permissions(user) else 0
     blocks = ['tasks', 'attention']
     if role != 'designer': blocks.append('sales')
     if 'finance.read' in permissions(user): blocks.append('finance')
@@ -40,6 +43,7 @@ def live_state(db, user, role):
     if role == 'marketplace_manager' and 'reviews.read' in permissions(user): blocks.append('reviews')
     counts = tasks_v2.queue(db, user, limit=1)
     return {'visible_blocks': blocks, 'task_counts': {'total': counts['total'], 'overdue': counts['buckets']['overdue']},
+            'fulfillment_pending': ff_pending,
             'tasks': platform_tasks.listing(db, user, scope='mine', limit=20),
             'new_products': pending(db, user) if role in ('head', 'admin') else None}
 

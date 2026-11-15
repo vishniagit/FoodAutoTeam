@@ -148,7 +148,7 @@ def xls_rows(data):
     try:
         book = xlrd.open_workbook(file_contents=data, on_demand=True)
         sheet = book.sheet_by_index(0)
-    except Exception: raise StockError('Не удалось прочитать XLS: сохраните отчёт из 1С заново или в формате XLSX') from None
+    except Exception: raise StockError('Не удалось прочитать XLS: сохраните отчёт фулфилмента заново или в формате XLSX') from None
     if sheet.nrows > MAX_ROWS: raise StockError(f'Максимум {MAX_ROWS} строк')
     return [[sheet.cell_value(r, c) if sheet.cell_type(r, c) in (xlrd.XL_CELL_TEXT, xlrd.XL_CELL_NUMBER) else None for c in range(sheet.ncols)] for r in range(sheet.nrows)]
 
@@ -175,7 +175,7 @@ def file_rows(data, filename=''):
     if len(data) > MAX_FILE: raise StockError('Файл больше 5 МБ')
     if data[:4] == b'PK\x03\x04': return xlsx_rows(data)
     if data[:8] == OLE: return xls_rows(data)
-    if filename.lower().endswith(('.xls', '.xlsx')) and b'<html' in data[:2000].lower(): raise StockError('Этот .xls — веб-страница: сохраните отчёт из 1С как «Лист Excel»')
+    if filename.lower().endswith(('.xls', '.xlsx')) and b'<html' in data[:2000].lower(): raise StockError('Этот .xls — веб-страница: сохраните отчёт фулфилмента как «Лист Excel»')
     return text_rows(data)
 
 
@@ -256,9 +256,9 @@ def article_links(db, tenant):
     for link in db.scalars(select(ProductLink).where(ProductLink.tenant_id == tenant,
             ProductLink.system == 'onec', ProductLink.status == 'confirmed').order_by(ProductLink.id)):
         if link.external_id in links:
-            raise StockError('Несколько подтверждённых связей 1С для артикула ' + link.external_id)
+            raise StockError('Несколько подтверждённых связей фулфилмента для артикула ' + link.external_id)
         if link.unit_factor <= 0:
-            raise StockError('Подтвердите коэффициент 1С для артикула ' + link.external_id)
+            raise StockError('Подтвердите коэффициент фулфилмента для артикула ' + link.external_id)
         links[link.external_id] = link
     return links
 
@@ -269,6 +269,11 @@ def catalog(db, tenant):
     for code, link in article_links(db, tenant).items():
         if link.sku_id in by_id:
             skus[code] = by_id[link.sku_id]
+    # A same-code product must not bypass an explicit pending/rejected decision.
+    from ..warehouse_stock_models import FulfillmentDecision
+    for decision in db.scalars(select(FulfillmentDecision).where(FulfillmentDecision.tenant_id == tenant,
+            FulfillmentDecision.kind == 'article', FulfillmentDecision.status.not_in(('confirmed_claude', 'confirmed_human')))):
+        skus.pop(decision.code, None)
     return skus
 
 
@@ -276,7 +281,7 @@ def validate_date(as_of):
     if as_of is None:
         raise StockError('Не найдена дата отчёта: укажите её')
     if as_of > now().astimezone(MSK).date():
-        raise StockError('Дата снимка 1С не может быть в будущем (МСК)')
+        raise StockError('Дата снимка фулфилмента не может быть в будущем (МСК)')
 
 
 def snapshot_items(db, tenant, snapshot):
@@ -458,7 +463,7 @@ def warehouse_freshness(db, tenant, instant=None):
     if snapshot is None:
         return {'status': 'no_data', 'stock_fresh': None, 'as_of': None, 'loaded_at': None,
                 'source': None, 'warning_hours': config['warning_hours'],
-                'reason': 'Нет снимка 1С; дата ручного остатка неизвестна'}
+                'reason': 'Нет снимка фулфилмента; дата ручного остатка неизвестна'}
     at = utc(instant or now())
     age = max((at-utc(snapshot.created_at)).total_seconds(),
               (at-datetime.combine(snapshot.as_of + timedelta(days=1), time.min, tzinfo=MSK)).total_seconds(), 0)
@@ -469,7 +474,7 @@ def warehouse_freshness(db, tenant, instant=None):
     return {'status': status, 'stock_fresh': status != 'overdue', 'as_of': snapshot.as_of.isoformat(),
             'loaded_at': utc(snapshot.created_at).isoformat(), 'source': snapshot.source,
             'warning_hours': config['warning_hours'],
-            'reason': 'Дата снимка 1С в будущем: администратор должен откатить снимок' if future else None if status == 'current' else 'Обновите остатки своего склада: превышен срок свежести'}
+            'reason': 'Дата снимка фулфилмента в будущем: администратор должен откатить снимок' if future else None if status == 'current' else 'Обновите остатки склада фулфилмента: превышен срок свежести'}
 
 
 def received(db, tenant):
@@ -515,7 +520,7 @@ def freshness_tick(engine, instant=None):
             state = freshness(db, tenant, instant)
             if state['status'] == 'overdue':
                 exception_task(db, tenant, 'onec_stock_stale', 'onec_stock',
-                    '1С: проверьте отправку полного снимка и дату складских остатков', state['settings']['notification_role'])
+                    'Фулфилмент: проверьте отправку полного снимка и дату складских остатков', state['settings']['notification_role'])
                 overdue += 1
             else:
                 resolve_task(db, tenant, 'onec_stock_stale', 'onec_stock')

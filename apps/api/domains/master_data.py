@@ -89,6 +89,10 @@ class BundleInput(BaseModel):
 @router.put('/bundles/{sku_id}')
 def bundle_update(sku_id: str, body: BundleInput, user=Depends(require('catalog.write')), db=Depends(db_session)):
     owned(db, SKU, sku_id, user['tenant_id'])
+    from ..warehouse_stock_models import FulfillmentDecision
+    if db.scalar(select(FulfillmentDecision.id).where(FulfillmentDecision.tenant_id == user['tenant_id'],
+            FulfillmentDecision.kind == 'kit', FulfillmentDecision.proposal['sku_id'].as_string() == sku_id)):
+        raise HTTPException(409, 'Измените состав на экране «Сопоставление фулфилмента», чтобы сохранить подтверждение и историю')
     if len({c.component_id for c in body.components}) != len(body.components): raise HTTPException(422, 'Повтор компонента')
     graph = {}
     for row in db.scalars(select(BundleComponent).where(BundleComponent.tenant_id == user['tenant_id'])):

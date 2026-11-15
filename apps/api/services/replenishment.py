@@ -32,10 +32,13 @@ MAX_ROWS = 10000
 
 def is_kit(db, tenant, sku_id):
     from ..workspace_v2_models import WorkspaceProductDetail
+    from ..warehouse_stock_models import FulfillmentDecision
     return bool(db.scalar(select(WorkspaceProductDetail.is_bundle).where(
         WorkspaceProductDetail.tenant_id == tenant, WorkspaceProductDetail.sku_id == sku_id))
         or db.scalar(select(BundleComponent.id).where(BundleComponent.tenant_id == tenant,
-            BundleComponent.bundle_id == sku_id).limit(1)))
+            BundleComponent.bundle_id == sku_id).limit(1))
+        or db.scalar(select(FulfillmentDecision.id).where(FulfillmentDecision.tenant_id == tenant,
+            FulfillmentDecision.kind == 'kit', FulfillmentDecision.proposal['sku_id'].as_string() == sku_id).limit(1)))
 
 
 def explode_bundles(db, user, products, evidence_by_sku=None):
@@ -148,6 +151,15 @@ def context(db, user):
         .order_by(WarehouseStockSnapshot.as_of.desc(), WarehouseStockSnapshot.created_at.desc(), WarehouseStockSnapshot.id.desc()).limit(1))
     from .onec_stock import warehouse_freshness
     freshness = warehouse_freshness(db, tenant)
+    from ..warehouse_stock_models import FulfillmentDecision
+    mapping_blockers = defaultdict(list)
+    for decision in db.scalars(select(FulfillmentDecision).where(FulfillmentDecision.tenant_id == tenant,
+            FulfillmentDecision.status.not_in(('confirmed_claude', 'confirmed_human')))):
+        proposal = decision.proposal
+        targets = [proposal.get('sku_id'), *(c['sku_id'] for c in proposal.get('components', []))]
+        for sid in targets:
+            if sid:
+                mapping_blockers[sid].append('Требует подтверждения сопоставление фулфилмента: '+decision.code)
     # A later physical snapshot already excludes dispatched goods. Without
     # dated reconciliation we cannot distinguish that case from an untouched
     # manual stock value, so keep an explicit blocker instead of buying twice.
@@ -168,6 +180,7 @@ def context(db, user):
         own['over_reserved'] = reserved[sku.id] > own['available']
         own['shipment_reconciliation_required']=any(s['sent_unreconciled'] for s in shipment_details[sku.id])
         result[sku.id] = {'today': day, 'own': own, 'orders': [], 'quotes': [], 'money_visible': costs(user),
+            'fulfillment_blockers': mapping_blockers[sku.id],
             'warehouse_as_of': str(snapshot.as_of) if snapshot else None,
             'warehouse_freshness': freshness,
             'stock_days': stock_days[sku.id],
@@ -278,7 +291,7 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
     quantity = int((max(net, Decimal(moq))/pack).to_integral_value(rounding=ROUND_CEILING))*pack if net and constraints_known else 0
     reason = line['reason']
     valid = line['estimate_quantity'] is not None
-    blockers = []
+    blockers = list(evidence.get('fulfillment_blockers', []))
     if missing_history:
         blockers.append('Нет истории дней с положительным остатком: подтвердите спрос перед заказом')
     if not product.get('unit_factor_confirmed',True):
@@ -301,11 +314,11 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
     if freshness.get('stock_fresh') is False:
         blockers.append(freshness['reason'])
     elif not freshness and evidence['warehouse_as_of'] and evidence['warehouse_as_of'] < str(day-timedelta(days=2)) and own['physical'] > 0:
-        blockers.append('Обновите остатки своего склада: снимок старше двух дней')
+        blockers.append('Обновите остатки склада фулфилмента: снимок старше двух дней')
     if overdue:
         blockers.append(f'Есть просроченный заказ {overdue} шт.')
     if evidence.get('pending_movements'):
-        blockers.append('Есть движения в пути к учёту 1С: сверьте документы со снимком')
+        blockers.append('Есть движения в пути к учёту фулфилмента: сверьте документы со снимком')
     if product.get('is_bundle'):
         blockers.append('Наборы не закупаются: спрос разложен на составляющие')
     if product.get('bundle_error'):

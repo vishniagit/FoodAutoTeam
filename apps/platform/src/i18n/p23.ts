@@ -81,6 +81,6 @@ export const p23 = {
     totals: "Итоги",
     people: "Сотрудники",
     approvals: "Согласования",
-    warehouse: "Склад 1С",
+    warehouse: "Фулфилмент",
   },
 } as const;

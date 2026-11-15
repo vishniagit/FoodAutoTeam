@@ -9,7 +9,7 @@ class ProductFilters(BaseModel):
     model_config = ConfigDict(extra='forbid')
     q: str = Field('', max_length=120)
     provider: c.Provider = 'all'
-    status: Literal['active', 'draft', 'archived', ''] = 'active'
+    status: Literal['active', 'draft', 'archived', 'component', ''] = 'active'
     category: str = Field('', max_length=100)
     abc: Literal['', 'A', 'B', 'C'] = ''
     stock_level: Literal['all', 'none', 'low', 'available'] = 'all'

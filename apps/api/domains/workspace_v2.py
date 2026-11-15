@@ -930,7 +930,12 @@ def edit_product(sku_id:str,body:ProductEdit,user=Depends(require('catalog.write
         values[key]=values[key].strip()
         if len(values[key])<{'name':3,'category':2,'brand':0}[key]:raise HTTPException(422,'Заполните обязательные поля')
     changes={k:{'before':getattr(sku,k),'after':v} for k,v in values.items() if getattr(sku,k)!=v}
-    if body.is_bundle!=(detail.is_bundle if detail else False):changes['is_bundle']={'before':detail.is_bundle if detail else False,'after':body.is_bundle}
+    if body.is_bundle!=(detail.is_bundle if detail else False):
+        from ..warehouse_stock_models import FulfillmentDecision
+        if db.scalar(select(FulfillmentDecision.id).where(FulfillmentDecision.tenant_id==user['tenant_id'],
+                FulfillmentDecision.kind=='kit',FulfillmentDecision.proposal['sku_id'].as_string()==sku_id)):
+            raise HTTPException(409,'Измените состав на экране «Сопоставление фулфилмента»')
+        changes['is_bundle']={'before':detail.is_bundle if detail else False,'after':body.is_bundle}
     if changes:
         claim(db,sku,body.version)
         if detail:detail.is_bundle=body.is_bundle

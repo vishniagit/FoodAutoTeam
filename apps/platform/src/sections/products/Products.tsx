@@ -287,7 +287,7 @@ export default function Products({
             <Value value={r.stock} snapshotAt={r.stock_as_of} />
           ) : (
             <Badge tone={r.status === "active" ? "success" : "warning"}>
-              {p.statuses[r.status as keyof typeof p.statuses] ?? r.status}
+              {r.is_component ? p.statuses.component : (p.statuses[r.status as keyof typeof p.statuses] ?? r.status)}
             </Badge>
           ),
       })),
@@ -718,8 +718,7 @@ export default function Products({
                           <Value value={r.stock} snapshotAt={r.stock_as_of} />
                         </span>
                         <Badge>
-                          {p.statuses[r.status as keyof typeof p.statuses] ??
-                            r.status}
+                          {r.is_component ? p.statuses.component : (p.statuses[r.status as keyof typeof p.statuses] ?? r.status)}
                         </Badge>
                         <Button
                           data-action="open"

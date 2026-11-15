@@ -1,0 +1,34 @@
+.ff-list {
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s4);
+}
+.ff-decision p {
+  margin-block: var(--s2);
+}
+.ff-decision .row {
+  gap: var(--s2);
+}
+.ff-decision {
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: var(--s4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ff-stock {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+}
+.ff-stock dd {
+  margin: 0;
+  font-weight: 600;
+}
+.ff-part {
+  display: grid;
+  gap: var(--s3);
+}
+.ff-registry h3 {
+  font-size: inherit;
+}

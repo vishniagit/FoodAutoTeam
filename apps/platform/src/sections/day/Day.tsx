@@ -1,3 +1,4 @@
+import { ff } from "../supply/fulfillment-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { chartDestination } from "../../experience/chart-destination";
 import { DrillLink, useDrillDown } from "../../experience/Navigation";
@@ -565,7 +566,7 @@ export default function Day({
               <Actions me={me} decisions={day.decisions} />
             </ScreenBlock>
           )}
-          {allowed("attention") && financial && (
+          {allowed("attention") && (financial || !!day.fulfillment_pending) && (
             <ScreenBlock
               id="attention"
               title={motionCopy.blockTitles.attention}
@@ -591,6 +592,7 @@ function Attention({ day, go }: { day: DayData; go: (path: string) => void }) {
   return (
     <Card title={t.attention}>
       <ul className="live-list">
+        {!!day.fulfillment_pending && <li><TriangleAlert size={18} aria-hidden="true" /><span className="grow">{ff.pending}</span><Badge>{day.fulfillment_pending}</Badge><Button variant="ghost" onClick={() => go("/supply?tab=fulfillment")}>{ff.open}</Button></li>}
         {day.attention.map((row) => (
           <li key={row.key}>
             <TriangleAlert size={18} aria-hidden="true" />
