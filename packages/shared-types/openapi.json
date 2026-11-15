@@ -37864,6 +37864,27 @@
             }
           },
           {
+            "name": "assignee_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Assignee Id"
+            }
+          },
+          {
+            "name": "overdue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Overdue"
+            }
+          },
+          {
             "name": "status",
             "in": "query",
             "required": false,
@@ -38082,6 +38103,27 @@
             }
           },
           {
+            "name": "assignee_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Assignee Id"
+            }
+          },
+          {
+            "name": "overdue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Overdue"
+            }
+          },
+          {
             "name": "status",
             "in": "query",
             "required": false,
@@ -38214,6 +38256,28 @@
         }
       }
     },
+    "/v3/tasks/filters": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-tasks"
+        ],
+        "summary": "Filter Options",
+        "operationId": "filter_options_v3_tasks_filters_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskFilters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/tasks/calendar": {
       "get": {
         "tags": [
@@ -38267,6 +38331,27 @@
               "maxLength": 60,
               "default": "",
               "title": "Source"
+            }
+          },
+          {
+            "name": "assignee_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Assignee Id"
+            }
+          },
+          {
+            "name": "overdue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Overdue"
             }
           },
           {
@@ -38468,6 +38553,59 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/TaskPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/{identity}/transition": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-tasks"
+        ],
+        "summary": "Transition",
+        "operationId": "transition_v3_tasks__identity__transition_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskTransition"
               }
             }
           }
@@ -63204,6 +63342,29 @@
               }
             ],
             "title": "Role Data Reason"
+          },
+          "visible_blocks": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "sales",
+                "finance",
+                "content",
+                "tasks",
+                "decisions",
+                "attention",
+                "reviews"
+              ]
+            },
+            "type": "array",
+            "title": "Visible Blocks"
+          },
+          "task_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Task Counts"
           }
         },
         "type": "object",
@@ -63221,7 +63382,9 @@
           "photos",
           "unanswered_reviews",
           "reviews_reason",
-          "role_data_reason"
+          "role_data_reason",
+          "visible_blocks",
+          "task_counts"
         ],
         "title": "MyDay"
       },
@@ -66076,9 +66239,14 @@
             "type": "array",
             "maxItems": 10,
             "title": "Pinned Sections"
+          },
+          "tasks": {
+            "$ref": "#/components/schemas/TaskPreferences"
           }
         },
-        "additionalProperties": false,
+        "additionalProperties": {
+          "$ref": "#/components/schemas/JsonValue"
+        },
         "type": "object",
         "title": "Prefs"
       },
@@ -73412,6 +73580,28 @@
             ],
             "title": "Bucket"
           },
+          "source_name": {
+            "type": "string",
+            "title": "Source Name"
+          },
+          "role_name": {
+            "type": "string",
+            "title": "Role Name"
+          },
+          "allowed_transitions": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "open",
+                "in_progress",
+                "waiting",
+                "done",
+                "cancelled"
+              ]
+            },
+            "type": "array",
+            "title": "Allowed Transitions"
+          },
           "checklist": {
             "items": {
               "$ref": "#/components/schemas/ChecklistItem"
@@ -73447,6 +73637,28 @@
           "checklist_fixed": {
             "type": "boolean",
             "title": "Checklist Fixed"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "description_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Reason"
           }
         },
         "type": "object",
@@ -73466,13 +73678,41 @@
           "product",
           "href",
           "bucket",
+          "source_name",
+          "role_name",
           "checklist",
           "history",
           "comments",
           "object_ref",
-          "checklist_fixed"
+          "checklist_fixed",
+          "description",
+          "description_reason"
         ],
         "title": "TaskDetail"
+      },
+      "TaskFilters": {
+        "properties": {
+          "assignees": {
+            "items": {
+              "$ref": "#/components/schemas/TaskOption"
+            },
+            "type": "array",
+            "title": "Assignees"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/TaskOption"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assignees",
+          "sources"
+        ],
+        "title": "TaskFilters"
       },
       "TaskItem": {
         "properties": {
@@ -73578,6 +73818,28 @@
               }
             ],
             "title": "Bucket"
+          },
+          "source_name": {
+            "type": "string",
+            "title": "Source Name"
+          },
+          "role_name": {
+            "type": "string",
+            "title": "Role Name"
+          },
+          "allowed_transitions": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "open",
+                "in_progress",
+                "waiting",
+                "done",
+                "cancelled"
+              ]
+            },
+            "type": "array",
+            "title": "Allowed Transitions"
           }
         },
         "type": "object",
@@ -73596,9 +73858,29 @@
           "can_update",
           "product",
           "href",
-          "bucket"
+          "bucket",
+          "source_name",
+          "role_name"
         ],
         "title": "TaskItem"
+      },
+      "TaskOption": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "TaskOption"
       },
       "TaskPage": {
         "properties": {
@@ -73706,6 +73988,63 @@
         ],
         "title": "TaskPatch"
       },
+      "TaskPreferences": {
+        "properties": {
+          "view": {
+            "type": "string",
+            "enum": [
+              "list",
+              "kanban",
+              "calendar"
+            ],
+            "title": "View",
+            "default": "list"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "mine",
+              "team"
+            ],
+            "title": "Scope",
+            "default": "team"
+          },
+          "overdue": {
+            "type": "boolean",
+            "title": "Overdue",
+            "default": false
+          },
+          "assignee_id": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Assignee Id",
+            "default": ""
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Source",
+            "default": ""
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "all",
+              "open",
+              "in_progress",
+              "waiting",
+              "done",
+              "cancelled"
+            ],
+            "title": "Status",
+            "default": "active"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TaskPreferences"
+      },
       "TaskSettings": {
         "properties": {
           "enabled": {
@@ -73725,6 +74064,34 @@
           "version"
         ],
         "title": "TaskSettings"
+      },
+      "TaskTransition": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "maximum": 2147483646.0,
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "in_progress",
+              "waiting",
+              "done",
+              "cancelled"
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "status"
+        ],
+        "title": "TaskTransition"
       },
       "Template": {
         "properties": {

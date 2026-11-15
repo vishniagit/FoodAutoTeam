@@ -33,6 +33,14 @@ export const getMe = async (): Promise<Me> => {
           : (me.prefs.density ?? "comfort"),
       open_tabs: me.prefs.open_tabs ?? [],
       pinned_sections: me.prefs.pinned_sections ?? [],
+      tasks: me.prefs.tasks ?? {
+        view: "list",
+        scope: "team",
+        overdue: false,
+        assignee_id: "",
+        source: "",
+        status: "active",
+      },
     },
   };
 };
@@ -65,6 +73,7 @@ export const eventKeys = {
   sync_completed: ["health", "myday", "products", "sales", "finance"],
   table_changed: ["tables", "reports", "search"],
   snapshot_updated: ["myday", "finance", "products"],
+  task_changed: ["tasks", "myday", "search"],
 } as const;
 export const retryDelay = (attempt: number) =>
   Math.min(30_000, 1000 * 2 ** Math.min(attempt, 5));

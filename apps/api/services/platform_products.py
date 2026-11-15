@@ -86,15 +86,15 @@ def rankings(db, user, window, provider='all'):
     return sorted(rows, key=lambda r: (r['revenue']['value'] is None, -Decimal(r['revenue']['value'] or 0), r['id']))
 
 
-def movers(db, user, window, provider='all'):
-    current, totals = fact_map(db, user, window, provider=provider)
-    old, old_totals = fact_map(db, user, reports_v3.previous_period(window, 'previous_period'), provider=provider)
+def movers(db, user, window, provider='all', *, revenue_metric='revenue'):
+    current, totals = fact_map(db, user, window, provider=provider, metrics=[revenue_metric, 'units'])
+    old, old_totals = fact_map(db, user, reports_v3.previous_period(window, 'previous_period'), provider=provider, metrics=[revenue_metric, 'units'])
     skus = catalog(db, user); details, channels = attributes(db, user, skus)
     result = []
     for s in skus:
         if provider != 'all' and provider not in channels[s.id]: continue
-        a = current.get((s.id,), absent_metrics(totals, channels[s.id]))['revenue']
-        b = old.get((s.id,), absent_metrics(old_totals, channels[s.id]))['revenue']
+        a = current.get((s.id,), absent_metrics(totals, channels[s.id]))[revenue_metric]
+        b = old.get((s.id,), absent_metrics(old_totals, channels[s.id]))[revenue_metric]
         c = core.comparison({'revenue': a}, {'revenue': b})
         result.append({**{k: getattr(s, k) for k in ('id', 'code', 'name')}, 'photo_url': details[s.id].photo_url if s.id in details else None,
             'current': a, 'previous': b, 'delta': c['delta']['revenue'], 'delta_pct': c['delta_pct']['revenue'],

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { MotionConfig } from "motion/react";
@@ -35,11 +35,12 @@ import {
   Select,
   PageHeader,
   EmptyState,
+  Skeleton,
 } from "../ui/primitives";
 import { Dialog, Inspector, Popover } from "../ui/overlays";
 import { Auth } from "./Auth";
 import { Commands } from "./Commands";
-import { Home, Registry, Details, SectionStub, QueryState } from "./Screens";
+import { Registry, Details, SectionStub, QueryState } from "./Screens";
 import { useLiveEvents } from "./events";
 import { usePrefs } from "./preferences";
 import {
@@ -57,6 +58,10 @@ import {
 } from "./model";
 import { date } from "../lib/format";
 import "./shell.css";
+
+const Day = lazy(() => import("../sections/day/Day"));
+const Tasks = lazy(() => import("../sections/tasks/Tasks"));
+const TaskDetails = lazy(() => import("../sections/tasks/TaskDetails"));
 
 const icons = {
   home: House,
@@ -392,7 +397,10 @@ function Workspace({
               {ordered.map((id) => {
                 const Icon = icons[id];
                 return (
-                  <div className="live-nav-row" key={id}>
+                  <div
+                    className={`live-nav-row ${me.prefs.pinned_sections.includes(id as Me["sections"][number]) ? "p3-pinned" : ""}`}
+                    key={id}
+                  >
                     <Link
                       to="/$section"
                       params={{ section: id }}
@@ -558,7 +566,7 @@ function Workspace({
             <main id="content" tabIndex={-1}>
               <PageHeader
                 title={title}
-                subtitle={s.welcome}
+                subtitle={section === "home" ? "" : s.welcome}
                 action={
                   activeObject ? (
                     <Button
@@ -573,10 +581,32 @@ function Workspace({
                 <EmptyState title={s.unavailable} reason={s.forbidden} />
               ) : activeObject ? (
                 <section className="panel">
-                  <Details item={activeObject} />
+                  <Suspense fallback={<Skeleton rows={5} />}>
+                    {activeObject.kind === "task" ? (
+                      <TaskDetails
+                        key={activeObject.id}
+                        id={activeObject.id}
+                        select={openObject}
+                      />
+                    ) : (
+                      <Details item={activeObject} />
+                    )}
+                  </Suspense>
                 </section>
               ) : section === "home" ? (
-                <Home select={openObject} />
+                <Suspense fallback={<Skeleton rows={5} />}>
+                  <Day me={me} select={openObject} go={go} />
+                </Suspense>
+              ) : section === "tasks" ? (
+                <Suspense fallback={<Skeleton rows={5} />}>
+                  <Tasks
+                    me={me}
+                    update={update}
+                    select={openObject}
+                    inspect={setSelected}
+                    create={() => setCreate(true)}
+                  />
+                </Suspense>
               ) : ["products", "tasks", "tables", "reports"].includes(
                   section,
                 ) ? (
@@ -652,7 +682,17 @@ function Workspace({
       >
         {selected && (
           <>
-            <Details item={selected} />
+            <Suspense fallback={<Skeleton rows={5} />}>
+              {selected.kind === "task" ? (
+                <TaskDetails
+                  key={selected.id}
+                  id={selected.id}
+                  select={openObject}
+                />
+              ) : (
+                <Details item={selected} />
+              )}
+            </Suspense>
             <Button onClick={() => openObject(selected)}>{s.open}</Button>
           </>
         )}

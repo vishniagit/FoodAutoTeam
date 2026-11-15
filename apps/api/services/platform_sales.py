@@ -5,11 +5,18 @@ from ..security import permissions
 from . import platform_core as core, reports_v3
 
 
-def overview(db, user, window, provider='all', compare='previous_period'):
-    current_rows, current = core.aggregate(db, user, window, ['provider'], provider)
+def overview(db, user, window, provider='all', compare='previous_period', *, revenue_metric='revenue'):
+    def aggregate(period, dimensions):
+        rows, total = core.aggregate(db, user, period, dimensions, provider,
+                                     metrics=[revenue_metric if key == 'revenue' else key for key in core.METRICS])
+        if revenue_metric != 'revenue':
+            for metrics in [total, *(r['metrics'] for r in rows)]:
+                metrics['revenue'] = metrics.pop(revenue_metric)
+        return rows, total
+    current_rows, current = aggregate(window, ['provider'])
     old_window = reports_v3.previous_period(window, compare)
-    old_rows, previous = core.aggregate(db, user, old_window, ['provider'], provider) if old_window else ([], None)
-    days, _ = core.aggregate(db, user, window, ['day', 'provider'], provider)
+    old_rows, previous = aggregate(old_window, ['provider']) if old_window else ([], None)
+    days, _ = aggregate(window, ['day', 'provider'])
     old_map = {r['dimensions']['provider']: r['metrics'] for r in old_rows}
     current_map = {r['dimensions']['provider']: r['metrics'] for r in current_rows}
     providers = [provider] if provider != 'all' else ['wb', 'ozon', 'ym']
@@ -22,7 +29,8 @@ def overview(db, user, window, provider='all', compare='previous_period'):
         for p in providers:
             daily.append({'day': day, 'provider': p, 'metrics': lookup.get((str(day), p), empty)})
     return {**core.comparison(current, previous), 'period': window, 'previous_period': old_window,
-            'daily': daily, 'providers': summaries}
+            'daily': daily, 'providers': summaries,
+            'source': 'money_v2.sales: продажи минус возвраты, календарные дни МСК' if revenue_metric == 'revenue_operational' else 'fact_sku_day / reports_v3 / money_v2'}
 
 
 def abc(db, user, window, provider='all'):
@@ -32,9 +40,9 @@ def abc(db, user, window, provider='all'):
             'reason': None if any(r['abc'] for r in rows) else 'нет данных: выручка неполна или недоступна'}
 
 
-def trends(db, user, window, provider='all', limit=10):
+def trends(db, user, window, provider='all', limit=10, *, revenue_metric='revenue'):
     from .platform_products import movers
-    rows = movers(db, user, window, provider)
+    rows = movers(db, user, window, provider, revenue_metric=revenue_metric)
     return {'period': window, 'reason': None if any(r['delta']['value'] is not None for r in rows) else 'нет данных: выручка периода или база сравнения неполна либо недоступна',
             'growing': sorted((r for r in rows if r['delta']['value'] is not None and Decimal(r['delta']['value']) > 0),
              key=lambda r: -Decimal(r['delta']['value']))[:limit],

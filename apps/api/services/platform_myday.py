@@ -8,7 +8,19 @@ from ..workspace_models import Review
 from ..marketplace_work_models import MarketplaceStream
 from ..security import permissions
 from . import platform_core as core, platform_sales, platform_tasks, platform_products
-from . import attention_v2, content_v2, pnl, platform_read_cache
+from . import attention_v2, content_v2, platform_finance, platform_snapshots, tasks_v2
+
+
+def live_state(db, user, role):
+    blocks = ['tasks', 'attention']
+    if role != 'designer': blocks.append('sales')
+    if 'finance.read' in permissions(user): blocks.append('finance')
+    if role in ('designer', 'marketplace_manager'): blocks.append('content')
+    if 'mp_actions.read' in permissions(user) or 'approvals.read' in permissions(user): blocks.append('decisions')
+    if role == 'marketplace_manager' and 'reviews.read' in permissions(user): blocks.append('reviews')
+    counts = tasks_v2.queue(db, user, limit=1)
+    return {'visible_blocks': blocks, 'task_counts': {'total': counts['total'], 'overdue': counts['buckets']['overdue']},
+            'tasks': platform_tasks.listing(db, user, scope='mine', limit=20)}
 
 
 def myday(db, user, role=None):
@@ -17,14 +29,18 @@ def myday(db, user, role=None):
     if role not in user['roles'] and not set(user['roles']) & {'head', 'admin'}:
         raise HTTPException(403, 'Рабочая роль не назначена')
     window = core.period(db=db, user=user)
-    sales = platform_sales.overview(db, user, window)
+    sales = platform_sales.overview(db, user, window, revenue_metric='revenue_operational')
     from ..report_schemas import ReportPeriod
     long_window = ReportPeriod(since=window.until-timedelta(days=59), until=window.until)
-    rows, _ = core.aggregate(db, user, long_window, ['day', 'provider'], metrics=['revenue', 'units'])
+    rows, _ = core.aggregate(db, user, long_window, ['day', 'provider'], metrics=['revenue_operational', 'units'])
+    for row in rows: row['metrics']['revenue'] = row['metrics'].pop('revenue_operational')
     last_month = (window.until.replace(day=1)-timedelta(days=1)).strftime('%Y-%m')
     mini = {'month': last_month, 'totals': [], 'reason': core.REDACTED}
     if 'finance.read' in permissions(user):
-        result = platform_read_cache.cached(db, user, 'myday-pnl:'+last_month, lambda: pnl.report(db, user, last_month))
+        # Reuse the actor/ACL-bound monthly projection. A cold home must not
+        # recalculate P&L that the finance screen/worker has already published.
+        result = platform_snapshots.read(db, user, 'pnl_month', {'month': last_month},
+                                         lambda: platform_finance.monthly(db, user, last_month))
         mini = {'month': last_month, 'reason': None, 'totals': [{**r, 'preliminary': not r['complete'] or result['status'] != 'closed'} for r in result['totals']]}
     decisions = []
     if 'mp_actions.write' in permissions(user) and set(user['roles']) & {'head', 'admin', 'marketplace_manager'}:
@@ -60,7 +76,8 @@ def myday(db, user, role=None):
                 reviews_reason = None
     return {'role': role, 'generated_at': now(), 'sales': sales,
             'revenue_60d': [{'day': r['dimensions']['day'], 'provider': r['dimensions']['provider'], 'metrics': r['metrics']} for r in rows],
-            'movers': platform_sales.trends(db, user, window), 'pnl': mini,
+            'movers': platform_sales.trends(db, user, window, revenue_metric='revenue_operational'), 'pnl': mini,
             'tasks': platform_tasks.listing(db, user, scope='mine', limit=20), 'decisions': decisions,
             'attention': counts['kinds'], 'content_queue': queue, 'photos': photos,
-            'unanswered_reviews': unanswered, 'reviews_reason': reviews_reason, 'role_data_reason': role_reason}
+            'unanswered_reviews': unanswered, 'reviews_reason': reviews_reason, 'role_data_reason': role_reason,
+            **live_state(db, user, role)}

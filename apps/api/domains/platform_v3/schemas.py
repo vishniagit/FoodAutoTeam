@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 
 PlatformRole = Literal['head', 'marketplace_manager', 'designer', 'admin', 'viewer']
 Section = Literal['home', 'tasks', 'products', 'sales', 'supply', 'finance', 'settings', 'new-products', 'team', 'autopilot']
@@ -13,8 +13,21 @@ class ObjectTab(BaseModel):
     title: str = Field(min_length=1, max_length=200)
 
 
-class Prefs(BaseModel):
+class TaskPreferences(BaseModel):
     model_config = ConfigDict(extra='forbid')
+    view: Literal['list', 'kanban', 'calendar'] = 'list'
+    scope: Literal['mine', 'team'] = 'team'
+    overdue: bool = False
+    assignee_id: str = Field('', max_length=100)
+    source: str = Field('', max_length=60)
+    status: Literal['active', 'all', 'open', 'in_progress', 'waiting', 'done', 'cancelled'] = 'active'
+
+
+class Prefs(BaseModel):
+    # Independent UI packages share this document. Preserve JSON preferences
+    # from newer sections while still validating every field owned here.
+    model_config = ConfigDict(extra='allow')
+    __pydantic_extra__: dict[str, JsonValue] = Field(init=False)
     theme: Literal['system', 'light', 'dark'] = 'system'
     density: Literal['compact', 'comfort', 'spacious'] = 'comfort'
     accent: Literal['green', 'blue', 'indigo', 'violet', 'pink', 'orange', 'teal', 'graphite'] = 'green'
@@ -22,6 +35,7 @@ class Prefs(BaseModel):
     collapsed: bool = False
     open_tabs: list[ObjectTab] = Field(default_factory=list, max_length=20)
     pinned_sections: list[Section] = Field(default_factory=list, max_length=10)
+    tasks: TaskPreferences = Field(default_factory=TaskPreferences)
 
     @field_validator('density', mode='before')
     @classmethod

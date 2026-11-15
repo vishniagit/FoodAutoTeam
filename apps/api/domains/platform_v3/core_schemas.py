@@ -91,6 +91,9 @@ class TaskItem(BaseModel):
     product: ProductRef | None
     href: str | None
     bucket: str | None
+    source_name: str
+    role_name: str
+    allowed_transitions: list[TaskStatus] = Field(default_factory=list)
 
 
 class TaskDetail(TaskItem):
@@ -99,6 +102,8 @@ class TaskDetail(TaskItem):
     comments: list[Comment]
     object_ref: str | None
     checklist_fixed: bool
+    description: str | None
+    description_reason: str | None
 
 
 class TaskPage(BaseModel):
@@ -118,6 +123,21 @@ class TaskBoard(BaseModel):
 class TaskCalendar(TaskPage):
     month: str
     timezone: str = 'Europe/Moscow'
+
+
+class TaskOption(BaseModel):
+    value: str
+    label: str
+
+
+class TaskFilters(BaseModel):
+    assignees: list[TaskOption]
+    sources: list[TaskOption]
+
+
+class TaskTransition(Input):
+    version: int = Field(ge=1, le=2147483646)
+    status: TaskStatus
 
 
 class TaskCreate(Input):
@@ -398,3 +418,5 @@ class MyDay(SnapshotState):
     unanswered_reviews: int | None
     reviews_reason: str | None
     role_data_reason: str | None
+    visible_blocks: list[Literal['sales', 'finance', 'content', 'tasks', 'decisions', 'attention', 'reviews']]
+    task_counts: dict[str, int]

@@ -11,11 +11,12 @@ router = APIRouter(prefix='/tasks', tags=['platform-tasks'])
 
 
 def filters(scope: Literal['mine', 'team'] = 'team', role: str = Query('', max_length=40), source: str = Query('', max_length=60),
+            assignee_id: str = Query('', max_length=100), overdue: bool = False,
             status: Literal['active', 'all', 'open', 'in_progress', 'waiting', 'done', 'cancelled'] = 'active',
             q: str = Query('', max_length=120), due_from: date | None = None, due_until: date | None = None,
             sort: Literal['due', 'priority', 'newest'] = 'due', cursor: str | None = Query(None, max_length=2048),
             limit: int = Query(50, ge=1, le=200)):
-    return dict(scope=scope, role=role, source=source, status=status, q=q, due_from=due_from, due_until=due_until,
+    return dict(scope=scope, role=role, source=source, assignee_id=assignee_id, overdue=overdue, status=status, q=q, due_from=due_from, due_until=due_until,
                 sort=sort, cursor=cursor, limit=limit)
 
 
@@ -31,6 +32,11 @@ def board(options=Depends(filters), user=Depends(require('tasks.read')), db=Depe
     if options['status'] == 'active': statuses = statuses[:3]
     elif options['status'] != 'all': statuses = [options['status']]
     return {'columns': [{'status': status, **service.listing(db, user, **{**options, 'status': status})} for status in statuses]}
+
+
+@router.get('/filters', response_model=s.TaskFilters)
+def filter_options(user=Depends(require('tasks.read')), db=Depends(db_session)):
+    return service.filter_options(db, user)
 
 
 @router.get('/calendar', response_model=s.TaskCalendar)
@@ -57,6 +63,11 @@ def detail(identity: str, user=Depends(require('tasks.read')), db=Depends(db_ses
 @router.patch('/{identity}', response_model=s.TaskDetail)
 def patch(identity: str, body: s.TaskPatch, user=Depends(require('tasks.write')), db=Depends(db_session)):
     result = service.patch(db, user, identity, body); db.commit(); return result
+
+
+@router.post('/{identity}/transition', response_model=s.TaskDetail)
+def transition(identity: str, body: s.TaskTransition, user=Depends(require('tasks.write')), db=Depends(db_session)):
+    result = service.patch(db, user, identity, s.TaskPatch(**body.model_dump())); db.commit(); return result
 
 
 @router.post('/{identity}/comments', response_model=s.CommentResult, status_code=201)

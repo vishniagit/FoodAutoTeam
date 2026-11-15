@@ -58,6 +58,7 @@ export function useLiveEvents(subject: string) {
                 sync_completed: s.syncCompleted,
                 table_changed: s.tableChanged,
                 snapshot_updated: "",
+                task_changed: "",
               }[kind];
           if (text) toast(text);
           if (

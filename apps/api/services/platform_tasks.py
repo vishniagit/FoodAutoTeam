@@ -12,6 +12,20 @@ from .task_access import assignee, can_work
 from .task_visibility import query_visible_tasks
 from .sla import utc
 
+TRANSITIONS = {'open': ('in_progress', 'cancelled'), 'in_progress': ('waiting', 'done', 'cancelled'),
+               'waiting': ('done', 'in_progress', 'cancelled'), 'done': (), 'cancelled': ()}
+
+
+def allowed_transitions(user, item):
+    if not item['can_update'] or 'tasks.write' not in permissions(user): return []
+    return [s for s in TRANSITIONS.get(item['status'], ())
+            if not (item['status'] == 'waiting' and s == 'done' and 'tasks.approve' not in permissions(user))]
+
+
+def present(user, item):
+    return {**item, 'can_update': item['can_update'] and 'tasks.write' in permissions(user),
+            'allowed_transitions': allowed_transitions(user, item)}
+
 
 def get(db, user, identity, lock=False):
     query = query_visible_tasks(user).where(Task.id == identity)
@@ -21,7 +35,7 @@ def get(db, user, identity, lock=False):
 
 
 def listing(db, user, *, scope='team', role='', source='', status='active', q='', due_from=None, due_until=None,
-            sort='due', cursor=None, limit=50):
+            assignee_id='', overdue=False, sort='due', cursor=None, limit=50):
     core.authorize(user, 'tasks.read')
     query = query_visible_tasks(user)
     if scope == 'mine':
@@ -29,6 +43,8 @@ def listing(db, user, *, scope='team', role='', source='', status='active', q=''
         query = query.where(Task.assignee_id.in_(own))
     if role: query = query.where(Task.role == role)
     if source: query = query.where(Task.source == source)
+    if assignee_id: query = query.where(Task.assignee_id == assignee_id)
+    if overdue: query = query.where(Task.status.in_(tasks_v2.ACTIVE), Task.due_at < now())
     if status == 'active': query = query.where(Task.status.in_(tasks_v2.ACTIVE))
     elif status != 'all': query = query.where(Task.status == status)
     if due_from: query = query.where(Task.due_at >= datetime.combine(due_from, time.min, tasks_v2.ZONE))
@@ -39,7 +55,7 @@ def listing(db, user, *, scope='team', role='', source='', status='active', q=''
     total = db.scalar(select(func.count()).select_from(query.subquery()))
     descending = sort == 'newest'
     field = Task.created_at if descending else Task.priority if sort == 'priority' else Task.due_at
-    scope_key = core.cursor_scope(user, 'tasks', [scope, role, source, status, q, due_from, due_until, sort])
+    scope_key = core.cursor_scope(user, 'tasks', [scope, role, source, status, q, due_from, due_until, sort, assignee_id, overdue])
     key = core.decode_cursor(cursor, scope_key)
     if key is not None:
         try:
@@ -53,7 +69,7 @@ def listing(db, user, *, scope='team', role='', source='', status='active', q=''
     rows = list(db.scalars(query.limit(limit+1)))
     more, rows = len(rows) > limit, rows[:limit]
     skus, refs, staff = tasks_v2.lookups(db, user['tenant_id'], rows)
-    items = [tasks_v2.item(db, user, t, utc(now()), skus, refs, staff) for t in rows]
+    items = [present(user, tasks_v2.item(db, user, t, utc(now()), skus, refs, staff)) for t in rows]
     def row_key(t):
         v = getattr(t, 'created_at' if descending else 'priority' if sort == 'priority' else 'due_at')
         return [v if isinstance(v, str) else utc(v).isoformat(), t.id]
@@ -66,8 +82,32 @@ def detail(db, user, task):
                         'lines': [h['how']]} for h in data['history']]
     comments = db.scalars(select(Audit).where(Audit.tenant_id == user['tenant_id'], Audit.action == 'task.comment_added',
         Audit.detail['id'].as_string() == task.id).order_by(Audit.created_at, Audit.id))
-    data['comments'] = [{'id': c.id, 'at': c.created_at, 'author': c.actor, 'text': c.detail['text']} for c in comments]
-    return data
+    names = dict(db.execute(select(Employee.subject, Employee.name).where(Employee.tenant_id == user['tenant_id'])).all())
+    data['comments'] = [{'id': c.id, 'at': c.created_at, 'author': names.get(c.actor, c.actor), 'text': c.detail['text']} for c in comments]
+    for event in db.scalars(select(Audit).where(Audit.tenant_id == user['tenant_id'],
+            Audit.action.in_(('task.checklist_changed', 'task.comment_added')),
+            Audit.detail['id'].as_string() == task.id).order_by(Audit.created_at, Audit.id)):
+        data['history'].append({'at': event.created_at, 'text': 'Изменён чек-лист' if event.action == 'task.checklist_changed' else 'Добавлен комментарий',
+                                'actor': names.get(event.actor, event.actor), 'lines': []})
+    data['history'].sort(key=lambda event: utc(event['at']).isoformat() if not isinstance(event['at'], str) else event['at'])
+    context = data.get('context') or {}
+    lines = [f"{f['label']}: {f['value']}" for f in context.get('facts', [])]
+    lines.extend(v for v in (context.get('quote'), context.get('title')) if v)
+    lines.extend(context.get('lines', []))
+    data['description'] = '\n'.join(lines) or None
+    data['description_reason'] = None if lines else 'нет данных: у задачи нет описания в источнике'
+    return present(user, data)
+
+
+def filter_options(db, user):
+    core.authorize(user, 'tasks.read')
+    visible = query_visible_tasks(user)
+    ids = visible.with_only_columns(Task.assignee_id).order_by(None)
+    staff = db.scalars(select(Employee).where(Employee.tenant_id == user['tenant_id'], Employee.id.in_(ids)).order_by(Employee.name, Employee.id))
+    from .workload_v2 import source_name
+    sources = db.scalars(visible.with_only_columns(Task.source).order_by(Task.source).distinct())
+    return {'assignees': [{'value': e.id, 'label': e.name} for e in staff],
+            'sources': [{'value': s, 'label': 'Поставлена вручную' if s == 'manual' else source_name(s)} for s in sources]}
 
 
 def due(value):
@@ -119,9 +159,7 @@ def patch(db, user, identity, body):
     if 'checklist' in fields: tasks_v2.set_checklist(db, user, task, body.checklist, task.version)
     if 'due_on' in fields: tasks_v2.reschedule(db, user, task, body.due_on, task.version)
     if 'status' in fields:
-        allowed = {'open': {'in_progress', 'cancelled'}, 'in_progress': {'waiting', 'done', 'cancelled'},
-                   'waiting': {'done', 'in_progress', 'cancelled'}, 'done': set(), 'cancelled': set()}
-        if body.status not in allowed[task.status]: raise HTTPException(422, 'Недопустимый переход')
+        if body.status not in TRANSITIONS[task.status]: raise HTTPException(422, 'Недопустимый переход')
         if task.status == 'waiting' and body.status == 'done' and 'tasks.approve' not in permissions(user):
             raise HTTPException(403, 'Согласование доступно руководителю')
         before = task.status

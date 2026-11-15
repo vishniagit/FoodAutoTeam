@@ -1,0 +1,2 @@
+slimteam_stand; default_transaction_read_only=on
+No new upgrade operations detected.

@@ -1,0 +1,209 @@
+import { useState } from "react";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { toast } from "sonner";
+import { api } from "../../api/client";
+import { ApiError, result, type Me } from "../../shell/model";
+import { QueryState } from "../../shell/Screens";
+import { p3 as t } from "../../i18n/p3";
+import { Badge, Button, Card } from "../../ui/primitives";
+import { Dialog } from "../../ui/overlays";
+import type { Day } from "./model";
+export default function Actions({
+  me,
+  decisions,
+}: {
+  me: Me;
+  decisions: Day["decisions"];
+}) {
+  const [id, setId] = useState<string | null>(() =>
+    new URLSearchParams(location.hash.slice(1)).get("action"),
+  );
+  const [open, setOpen] = useState(!!id);
+  const client = useQueryClient();
+  const canRead = me.permissions.includes("mp_actions.read");
+  const canConfirm =
+    me.permissions.includes("mp_actions.write") &&
+    me.roles.some((role) =>
+      ["head", "admin", "marketplace_manager"].includes(role),
+    );
+  const drafts = useInfiniteQuery({
+    queryKey: ["platform", "actions", "draft"],
+    enabled: canRead,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      result(
+        api.GET("/v3/actions", {
+          params: { query: { status: "draft", cursor: pageParam, limit: 100 } },
+        }),
+      ),
+    getNextPageParam: (last) => last.next_cursor || undefined,
+  });
+  const detail = useQuery({
+    queryKey: ["platform", "actions", "detail", id],
+    enabled: canRead && !!id && open,
+    queryFn: () =>
+      result(
+        api.GET("/v3/actions/{identity}", {
+          params: { path: { identity: id! } },
+        }),
+      ),
+    refetchInterval: (query) =>
+      ["confirmed", "running"].includes(query.state.data?.status || "")
+        ? 1000
+        : false,
+  });
+  const confirm = useMutation({
+    mutationFn: () =>
+      result(
+        api.POST("/v3/actions/{identity}/confirm", {
+          params: { path: { identity: id! } },
+          body: { version: detail.data!.version },
+        }),
+      ),
+    onSuccess: (data) => {
+      client.setQueryData(["platform", "actions", "detail", data.id], data);
+    },
+    onError: (error) =>
+      toast.error(
+        error instanceof ApiError && error.status === 409
+          ? t.conflict
+          : t.failed,
+      ),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ["platform", "actions"] });
+      void client.invalidateQueries({ queryKey: ["platform", "myday"] });
+    },
+  });
+  const action = detail.data;
+  const errors = action?.preview.validation_errors;
+  function show(identity: string) {
+    setId(identity);
+    setOpen(true);
+    history.replaceState(
+      history.state,
+      "",
+      `${location.pathname}#action=${encodeURIComponent(identity)}`,
+    );
+  }
+  return (
+    <Card title={t.decisions}>
+      {canRead && (
+        <>
+          <h3>{t.pendingActions}</h3>
+          <QueryState
+            pending={drafts.isPending}
+            error={drafts.error}
+            retry={() => void drafts.refetch()}
+          />
+          <ul className="live-list">
+            {drafts.data?.pages
+              .flatMap((page) => page.items)
+              .map((row) => (
+                <li key={row.id}>
+                  <span>
+                    {t.providersNames[row.provider]} · {t.kinds[row.kind]} ·{" "}
+                    {row.subject}
+                  </span>
+                  <Button onClick={() => show(row.id)}>{t.openAction}</Button>
+                </li>
+              ))}
+          </ul>
+          {drafts.data?.pages.every((page) => !page.items.length) && (
+            <p className="muted">{t.noActions}</p>
+          )}
+          {drafts.hasNextPage && (
+            <Button
+              disabled={drafts.isFetchingNextPage}
+              onClick={() => void drafts.fetchNextPage()}
+            >
+              {t.loadMore}
+            </Button>
+          )}
+        </>
+      )}
+      {decisions
+        .filter((row) => row.kind !== "mp_action")
+        .map((row) => (
+          <div className="p3-approval" key={row.id}>
+            <Badge>{t.approval}</Badge>
+            <span>{row.title}</span>
+            <small className="muted">{t.approvalHint}</small>
+          </div>
+        ))}
+      <Dialog
+        open={open}
+        onOpenChange={(value) => {
+          setOpen(value);
+          if (!value)
+            history.replaceState(history.state, "", location.pathname);
+        }}
+        title={t.preview}
+        description={t.notice}
+      >
+        <QueryState
+          pending={detail.isPending}
+          error={detail.error}
+          retry={() => void detail.refetch()}
+        />
+        {action && (
+          <div className="stack">
+            <h3>
+              {t.providersNames[action.provider]} · {t.kinds[action.kind]} ·{" "}
+              {action.subject}
+            </h3>
+            <div className="p3-preview">
+              <section>
+                <h3>{t.before}</h3>
+                <pre>
+                  {action.preview.before == null
+                    ? t.noData
+                    : JSON.stringify(action.preview.before, null, 2)}
+                </pre>
+              </section>
+              <section>
+                <h3>{t.after}</h3>
+                <pre>
+                  {action.preview.after == null
+                    ? t.noData
+                    : JSON.stringify(action.preview.after, null, 2)}
+                </pre>
+              </section>
+            </div>
+            {Array.isArray(errors) && errors.length > 0 && (
+              <p role="alert">
+                {t.validationErrors}: {errors.map(String).join(" · ")}
+              </p>
+            )}
+            <p role="status">
+              {action.status === "dry_run_ok"
+                ? t.dryRun
+                : ["confirmed", "running"].includes(action.status)
+                  ? t.confirmed
+                  : action.error || t.actionStatuses[action.status]}
+            </p>
+            {action.status === "draft" && canConfirm && (
+              <Button
+                variant="primary"
+                disabled={
+                  confirm.isPending ||
+                  (Array.isArray(errors) && errors.length > 0)
+                }
+                onClick={() => confirm.mutate()}
+              >
+                {t.confirm}
+              </Button>
+            )}
+            {action.status === "confirmed" && (
+              <p className="small muted">{t.dryRunHint}</p>
+            )}
+          </div>
+        )}
+      </Dialog>
+    </Card>
+  );
+}
