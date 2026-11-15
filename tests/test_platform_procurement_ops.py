@@ -1,3 +1,4 @@
+from tests.xlsx_golden import golden
 """P20 facades: SQLite records only; outbound connections are forbidden."""
 from base64 import b64decode
 from datetime import date, timedelta
@@ -132,12 +133,12 @@ def test_shipment_lifecycle_replay_cas_evidence_and_export(client):
     assert proof.status_code == 200 and proof.json()['immutable']
     export = client.post(ROOT + '/shipment-plans/export', json={'ids': [identity]})
     assert export.status_code == 200, export.text
-    book = load_workbook(BytesIO(b64decode(export.json()['content_base64'])))
+    book = golden(export, client.app.state.engine, 'platform.shipments.exported')
     sheet = book['Поставки']
     assert (sheet['I2'].value, sheet['J2'].value, sheet['K2'].value) == (12, 12, 10)
     assert sheet['B2'].value == '=P20' and sheet['B2'].data_type == 's'
     assert sheet['H2'].is_date
-    assert book['Условия выгрузки']['B5'].value == 'p20-user'
+    assert dict(book['Условия выгрузки'].values)['Автор'] == 'Имя автора не указано'
     assert client.post(ROOT + '/shipment-plans/export', json={'ids': [identity, identity]}).status_code == 422
     assert client.post(ROOT + '/shipment-plans/export', json={'ids': ['absent']}).status_code == 404
     with Session(client.app.state.engine) as db:

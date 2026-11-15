@@ -1,19 +1,13 @@
 """Server-built spreadsheets from the same authorized projections as the UI."""
-import base64
 import json
-import re
 from datetime import date, datetime
 from decimal import Decimal
-from io import BytesIO
-from openpyxl import Workbook
-from openpyxl.styles import Font
-from ..models import now
 from ..report_models import SavedReport, Dashboard
 from ..report_schemas import Query
 from . import platform_core as core, platform_sales_ui as sales, platform_sales_reports as source, reports_v3
-from .audit import log
+from . import xlsx_export as xl
+from .xlsx_export import MONEY, workbook
 
-MONEY = '# ##0.00 "₽"'
 NAMES = {
     'key': 'SKU / ключ строки',
     'returns_share': 'Доля возвратов, %',
@@ -63,7 +57,7 @@ def value(raw, key):
                     'evaluated': 'Результат сохранён', 'cancelled': 'Отклонено'}.get(raw, raw)
         if key in {'day', 'week', 'observed_at', 'captured_at'}:
             try:
-                return datetime.fromisoformat(raw.replace('Z', '+00:00')).replace(tzinfo=None) if 'T' in raw else date.fromisoformat(raw)
+                return datetime.fromisoformat(raw.replace('Z', '+00:00')) if 'T' in raw else date.fromisoformat(raw)
             except ValueError:
                 pass
         if key in MONETARY or key in {'units', 'orders', 'returns', 'count', 'sales_quantity', 'returns_quantity', 'returns_share', 'drr', 'share', 'net_units', 'ad_orders', 'daily', 'percent'}:
@@ -75,55 +69,10 @@ def value(raw, key):
 
 
 def sheet(book, title, rows, columns, labels=None, *, conditions_sheet=False):
-    name = re.sub(r'[\\/*?:\[\]]', ' ', title)[:31] or 'Данные'
-    if name.casefold() == 'условия выгрузки' and not conditions_sheet:
-        name = 'Данные отчёта'
-    ws = book.create_sheet(name)
-    ws.append([labels.get(key, NAMES.get(key, key)) if labels else NAMES.get(key, key) for key in columns])
-    for row in rows:
-        ws.append([value(row.get(key), key) for key in columns])
-    if not rows:
-        ws.append(['нет данных: источник не содержит строк'])
-    for cell in ws[1]:
-        cell.font = Font(bold=True)
-        if isinstance(cell.value, str): cell.data_type = 's'
-    for row in ws.iter_rows(min_row=2):
-        for key, cell in zip(columns, row):
-            if isinstance(cell.value, str):
-                # Explicit string cells protect names, notes and external IDs
-                # from formula injection without changing their visible text.
-                cell.data_type = 's'
-            elif isinstance(cell.value, (date, datetime)):
-                cell.number_format = 'DD.MM.YYYY HH:MM' if isinstance(cell.value, datetime) else 'DD.MM.YYYY'
-            elif key in MONETARY:
-                cell.number_format = MONEY
-    for col in ws.columns:
-        ws.column_dimensions[col[0].column_letter].width = min(55, max(18, len(str(col[0].value or ''))+2))
-    ws.freeze_panes = 'A2'
-    ws.auto_filter.ref = ws.dimensions
-    ws.sheet_properties.pageSetUpPr.fitToPage = True
-    ws.page_setup.orientation = 'landscape'
-    ws.page_setup.paperSize = ws.PAPERSIZE_A4
-    ws.page_setup.fitToWidth = 1
-    ws.page_setup.fitToHeight = 0
-    ws.print_title_rows = '1:1'
-    return ws
-
-
-def finish(db, user, book, filename, conditions):
-    sheet(book, 'Условия выгрузки', [dict(parameter=NAMES.get(k, k), value=v) for k, v in conditions],
-          ['parameter', 'value'], {'parameter': 'Условие', 'value': 'Значение'}, conditions_sheet=True)
-    output = BytesIO()
-    book.save(output)
-    log(db, user, 'platform.report_exported', {'filename': filename, 'sheets': book.sheetnames})
-    db.commit()
-    return dict(filename=filename, content_base64=base64.b64encode(output.getvalue()).decode())
-
-
-def workbook():
-    book = Workbook()
-    book.remove(book.active)
-    return book
+    kinds = {key: 'money' for key in columns if key in MONETARY}
+    kinds.update({key: 'percent' for key in columns if key in {'returns_share', 'drr', 'share', 'discount', 'delta_pct', 'percent', 'buyout_rate', 'units_change', 'revenue_change', 'gap_percent'}})
+    return xl.sheet(book, title, ({key: value(row.get(key), key) for key in columns} for row in rows),
+                    columns, {**NAMES, **(labels or {})}, kinds=kinds, conditions_sheet=conditions_sheet)
 
 
 def sales_export(db, user, body):
@@ -132,7 +81,7 @@ def sales_export(db, user, body):
     book = workbook()
     comparison = None if body.compare == 'none' else body.compare
     conditions = [('Раздел', TABS[body.tab]), ('Период с', window.since), ('Период по', window.until),
-        ('provider', body.provider), ('Сравнение', body.compare), ('Время расчёта', now().replace(tzinfo=None)), ('Автор', user['id'])]
+        ('Площадка', body.provider), ('Сравнение', body.compare)]
     def table(title, rows, columns):
         return sheet(book, title, rows, columns)
     def breakdown(title, rows):
@@ -207,6 +156,7 @@ def sales_export(db, user, body):
         offset, rows = 0, []
         while True:
             page = sales_decisions.listing(db, user, 100, offset)
+            xl.check_rows(len(rows) + len(page['items']))
             rows.extend(page['items'])
             if not page['has_more']: break
             offset += 100
@@ -231,7 +181,8 @@ def sales_export(db, user, body):
     for key, val in data.items():
         if key == 'reason' or key.endswith('_reason'):
             if val: conditions.append(('Примечание', val))
-    return finish(db, user, book, 'sales-'+body.tab+'.xlsx', conditions)
+    return xl.finish(db, user, book, xl.filename('продажи', TABS[body.tab], f'{window.since}_{window.until}'), conditions,
+                     action='platform.sales.exported', filters=body.model_dump(mode='json'))
 
 
 def report_sheet(book, db, user, query, title):
@@ -241,12 +192,14 @@ def report_sheet(book, db, user, query, title):
     columns = [*query.dimensions, *query.metrics]
     money = {r['key'] for r in catalog['metrics'] if r['unit'] == '₽'}
     currency_columns = set(query.metrics) & money
+    percent_columns = {r['key'] for r in catalog['metrics'] if r['unit'] == '%'} & set(query.metrics)
     if query.compare:
         for key in query.metrics:
             for suffix, label in [('previous', 'предыдущий период'), ('delta', 'изменение')]:
                 columns.append(key+'__'+suffix)
                 labels[key+'__'+suffix] = labels[key]+' · '+label
                 if key in money: currency_columns.add(key+'__'+suffix)
+                if key in percent_columns: percent_columns.add(key+'__'+suffix)
     partial = []
     for key in query.metrics:
         if any(not row['metrics'][key]['complete'] for row in [*data['rows'], data['totals']]):
@@ -257,6 +210,7 @@ def report_sheet(book, db, user, query, title):
                 columns.append(extra); labels[extra] = labels[key]+' · '+label; meta.append(extra)
             partial.append((key, *meta))
             if key in money: currency_columns.add(meta[0])
+            if key in percent_columns: percent_columns.add(meta[0])
     rows = []
     for row in [*data['rows'], data['totals']]:
         flat = {**row['dimensions'], **row['metrics']}
@@ -274,10 +228,10 @@ def report_sheet(book, db, user, query, title):
         rows.append(flat)
     ws = sheet(book, title, rows, columns, labels)
     for i, key in enumerate(columns, 1):
-        if key in currency_columns:
+        if key in currency_columns or key in percent_columns:
             for cells in ws.iter_cols(min_col=i, max_col=i, min_row=2):
                 for cell in cells:
-                    if isinstance(cell.value, (int, float, Decimal)): cell.number_format = MONEY
+                    if isinstance(cell.value, (int, float, Decimal)): cell.number_format = MONEY if key in currency_columns else xl.PERCENT
     return [('Отчёт', title), ('Период с', query.period.since), ('Период по', query.period.until),
         ('Запрос и фильтры', query.model_dump(mode='json')), ('Всего строк', data['row_count']),
         ('Строки ограничены как на экране', data['truncated']), ('Примечания', data['notes'])]
@@ -285,15 +239,27 @@ def report_sheet(book, db, user, query, title):
 
 def report_export(db, user, query=None, identity=None, dashboard=False):
     book = workbook()
-    conditions = [('Время расчёта', now().replace(tzinfo=None)), ('Автор', user['id'])]
+    conditions = []
+    periods = []
+    filters = []
     if identity:
         obj = reports_v3.document(db, user, Dashboard if dashboard else SavedReport, identity)
         if dashboard:
             for i, widget in enumerate(obj.widgets, 1):
                 report = reports_v3.document(db, user, SavedReport, widget['report_id'])
-                conditions += report_sheet(book, db, user, Query.model_validate(report.query), str(i)+' '+report.name)
+                effective = Query.model_validate(report.query)
+                periods += [str(effective.period.since), str(effective.period.until)]
+                filters.append(effective.model_dump(mode='json'))
+                conditions += report_sheet(book, db, user, effective, str(i)+' '+report.name)
         else:
-            conditions += report_sheet(book, db, user, Query.model_validate(obj.query), obj.name)
+            query = Query.model_validate(obj.query)
+            conditions += report_sheet(book, db, user, query, obj.name)
     else:
         conditions += report_sheet(book, db, user, query, 'Отчёт')
-    return finish(db, user, book, 'dashboard.xlsx' if dashboard else 'report.xlsx', conditions)
+    if query is not None:
+        periods += [str(query.period.since), str(query.period.until)]
+        filters.append(query.model_dump(mode='json'))
+    period = f'{min(periods)}_{max(periods)}' if periods else 'текущее-состояние'
+    return xl.finish(db, user, book, xl.filename('отчёты', obj.name if identity else 'конструктор', period), conditions,
+                     action='platform.dashboard.exported' if dashboard else 'platform.report.exported',
+                     filters={'id': identity, 'queries': filters})

@@ -1,0 +1,17 @@
+{
+  "pytest_full": "288 passed, 1 warning in 212.96s (0:03:32)",
+  "pytest_regressions": "3 passed, 1 warning in 9.55s",
+  "pytest_final_render_and_partial_report": "7 passed, 1 warning in 8.38s",
+  "vitest": [
+    "Test Files  54 passed (54)",
+    "Tests  204 passed (204)"
+  ],
+  "playwright_roles_and_accessibility": "4 passed (1.1m)",
+  "playwright_chart_snapshot": "1 passed (4.2s)",
+  "typecheck": "passed (NODE_OPTIONS=--max-old-space-size=1024)",
+  "lint": "passed: eslint --max-warnings 0 and lint-tokens",
+  "vite_build": "passed; 1.90s; NODE_OPTIONS=--max-old-space-size=512; RAYON_NUM_THREADS=1",
+  "alembic_check": "No new upgrade operations detected.",
+  "openapi": "regenerated full and platform contracts; no schema diff; test_openapi_snapshot.py included in full pytest",
+  "combined_pnpm_build": "attempts killed by shared-host memory pressure (137); typecheck and vite build passed separately"
+}

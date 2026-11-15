@@ -88,7 +88,7 @@ def save_preferences(chart_id: ChartId, body: ChartPreferences, user=Depends(act
 
 
 @router.post('/export', response_model=Export)
-def export(body: ChartExport, user=Depends(actor)):
+def export(body: ChartExport, user=Depends(actor), db=Depends(db_session)):
     # Does not read any source or accept a document ID. The caller supplies only
     # the cells already visible to them; source ACLs remain at their read endpoint.
-    return service.export(body, user)
+    return service.export(db, body, user).json()

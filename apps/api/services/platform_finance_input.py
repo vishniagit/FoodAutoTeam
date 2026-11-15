@@ -8,7 +8,7 @@ import base64
 import binascii
 
 from fastapi import HTTPException
-from openpyxl import load_workbook, Workbook
+from openpyxl import load_workbook
 from sqlalchemy import select, func
 
 from ..models import now, SKU
@@ -205,32 +205,14 @@ def apply_cost_file(db, user, body):
     return result
 
 
-def workbook(title, headings, rows, money_columns, conditions):
-    book = Workbook()
-    sheet = book.active
-    sheet.title = title
-    sheet.append(headings)
-    for values in rows:
-        sheet.append(values)
-    for row in sheet:
-        for cell in row:
-            if isinstance(cell.value, str):
-                cell.data_type = 's'  # Literal user text must never become an XLSX formula.
-            if isinstance(cell.value, date):
-                cell.number_format = 'DD.MM.YYYY'
-            if cell.row > 1 and cell.column in money_columns and cell.value is not None:
-                cell.value = Decimal(str(cell.value))
-                cell.number_format = '# ##0.00" ₽"'
-    sheet.freeze_panes = 'A2'
-    sheet.auto_filter.ref = sheet.dimensions
-    basis = book.create_sheet('Условия выгрузки')
-    basis.append(['Условие', 'Значение'])
-    for key, value in conditions.items():
-        basis.append([key, str(value)])
-        basis.cell(basis.max_row, 2).data_type = 's'
-    output = BytesIO()
-    book.save(output)
-    return output.getvalue()
+def workbook(db, user, title, headings, rows, money_columns, conditions, *, filename, filters):
+    from . import xlsx_export as xl
+    book = xl.workbook()
+    columns = list(range(1, len(headings) + 1))
+    kinds = {i: 'money' for i in money_columns}
+    kinds.update({i: 'percent' for i, heading in enumerate(headings, 1) if '%' in heading})
+    xl.sheet(book, title, rows, columns, dict(zip(columns, headings)), kinds=kinds)
+    return xl.finish(db, user, book, filename, conditions, action='platform.finance.exported', filters=filters)
 
 
 def invalidate(db, user):

@@ -91,4 +91,4 @@ def history(identity: str, limit: int = Query(50, ge=1, le=200), user=Depends(sa
 @router.post('/export', response_model=s.Workbook)
 def export(body: s.SalesExport, user=Depends(actor), db=Depends(db_session)):
     from ...services.platform_exports import sales_export
-    return sales_export(db, user, body)
+    return sales_export(db, user, body).json()

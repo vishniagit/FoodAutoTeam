@@ -1,3 +1,5 @@
+from tests.xlsx_golden import golden
+from apps.api.services.xlsx_export import MONEY
 """P20 offline acceptance: existing purchasing rules, CAS, permissions and inventory."""
 import base64
 from datetime import date, timedelta
@@ -175,12 +177,12 @@ def test_plan_order_approval_receipt_discrepancy_lot_stock_print_export_and_docu
     assert printed.status_code == 200 and '&lt;' not in printed.text and '=Тестовый товар' in printed.text
     export = client.post(ROOT + '/orders/' + identity + '/export')
     assert export.status_code == 200, export.text
-    wb = load_workbook(BytesIO(base64.b64decode(export.json()['content_base64'])))
+    wb = golden(export, client.app.state.engine, 'purchase.exported')
     ws = wb['Заказ поставщику']
     assert ws['D2'].value == '=Тестовый товар' and ws['D2'].data_type == 's'
     assert ws['E2'].value == card['quantity'] and ws['J2'].value == 12.34 and ws['K2'].value == 246.8
-    assert ws['J2'].number_format == '# ##0,00 ₽' and ws['F2'].is_date
-    assert wb['Условия выгрузки']['B5'].value == 'head'
+    assert ws['J2'].number_format == MONEY and ws['F2'].is_date
+    assert dict(wb['Условия выгрузки'].values)['Автор'] == 'Имя автора не указано'
     with Session(client.app.state.engine) as db:
         assert db.get(SKU, 'p20-sku').stock == 13
         assert db.get(Receipt, receipt_id).remaining == 13

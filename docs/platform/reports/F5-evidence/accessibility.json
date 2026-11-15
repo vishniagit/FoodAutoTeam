@@ -1,0 +1,32 @@
+[
+  {
+    "theme": "light",
+    "density": "compact",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "violations": 0
+  }
+]

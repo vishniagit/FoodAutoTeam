@@ -1,3 +1,4 @@
+import { downloadWorkbook } from "../../ui/WorkbookExport";
 import type { components } from "../../api/schema";
 import { c } from "./catalog-copy";
 export type CatalogData = components["schemas"]["CatalogData"];
@@ -37,17 +38,7 @@ export async function catalogResult<T>(
   return data;
 }
 export function download(file: components["schemas"]["Export"]) {
-  const url = URL.createObjectURL(
-    new Blob(
-      [Uint8Array.from(atob(file.content_base64), (c) => c.charCodeAt(0))],
-      { type: file.media_type },
-    ),
-  );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = file.filename;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadWorkbook(file);
 }
 export function readFile(file: File, max = 5 * 1024 * 1024): Promise<string> {
   if (file.size > max) return Promise.reject(new Error(c.fileTooLarge));

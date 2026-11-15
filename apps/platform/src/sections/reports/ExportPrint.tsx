@@ -1,57 +1,12 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Button } from "../../ui/primitives";
 import { output as t } from "./export-copy";
 import "./print.css";
 
-export function download(data: { filename: string; content_base64: string }) {
-  const bytes = Uint8Array.from(atob(data.content_base64), (c) =>
-    c.charCodeAt(0),
-  );
-  const url = URL.createObjectURL(
-    new Blob([bytes], {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    }),
-  );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = data.filename;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-export function ExportButton({
-  run,
-  disabled = false,
-  label = t.xlsx,
-}: {
-  run: () => Promise<{ filename: string; content_base64: string }>;
-  disabled?: boolean;
-  label?: string;
-}) {
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  return (
-    <span className="p17-output no-print">
-      <Button
-        disabled={busy || disabled}
-        onClick={async () => {
-          setBusy(true);
-          setError("");
-          try {
-            download(await run());
-          } catch (error) {
-            setError(error instanceof Error ? error.message : String(error));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        {busy ? t.busy : label}
-      </Button>
-      {error && <span role="alert">{error}</span>}
-    </span>
-  );
-}
+export {
+  ExportButton,
+  downloadWorkbook as download,
+} from "../../ui/WorkbookExport";
 
 export function PrintButton({ disabled = false }: { disabled?: boolean }) {
   return (
