@@ -85,7 +85,7 @@ class RequestMetrics:
         """Only application-owned registered path templates, not request paths."""
         with self._lock:
             for template in templates:
-                if len(self._routes)>=1000:break
+                if len(self._routes)>=4000:break  # all application templates; the platform added more than 1000
                 if isinstance(template,str) and len(template)<=200 and TEMPLATE.fullmatch(template) and not any(part in {'.','..'} for part in template.split('/')):
                     self._routes.add(template)
 

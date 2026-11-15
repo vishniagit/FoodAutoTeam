@@ -118,9 +118,9 @@ def test_missing_collector_returns_unavailable_and_invalid_tenants_not_recorded(
 
 
 def test_registration_memory_limit_and_finite_very_large_elapsed():
-    collector=RequestMetrics();collector.register_routes([f'/registered-{i}' for i in range(1500)])
-    assert len(collector._routes)==1000
-    assert collector.record('one','GET','/registered-1200',200,1e308)
+    collector=RequestMetrics();collector.register_routes([f'/registered-{i}' for i in range(4500)])
+    assert len(collector._routes)==4000
+    assert collector.record('one','GET','/registered-4200',200,1e308)
     result=collector.snapshot('one')
     assert result['series'][0]['route_template']=='unclassified' and result['latency_mean_ms']==600000
     json.dumps(result,allow_nan=False)

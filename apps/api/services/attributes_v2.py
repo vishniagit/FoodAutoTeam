@@ -6,7 +6,7 @@ from ..models import SKU
 from ..sku_attribute_models import SKUAttribute as Attribute
 from .sku_attributes import KEYS, SOURCES
 
-NAMES = {'dispatch_lead_days': 'Подготовка к отправке, дней', 'sale_pack_units': 'Штук в продаваемом комплекте', 'pallet_capacity_units': 'Штук на паллете',
+NAMES = {'package_length_mm': 'Длина упаковки, мм', 'package_width_mm': 'Ширина упаковки, мм', 'package_height_mm': 'Высота упаковки, мм', 'package_weight_g': 'Масса брутто, г', 'dispatch_lead_days': 'Подготовка к отправке, дней', 'sale_pack_units': 'Штук в продаваемом комплекте', 'pallet_capacity_units': 'Штук на паллете',
          'fragile_handling': 'Хрупкий товар', 'handling_note': 'Как обращаться с товаром', 'visual_brief': 'Для дизайнера', 'positioning_note': 'Позиционирование'}
 
 
