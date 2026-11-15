@@ -1,0 +1,55 @@
+
+Running 6 tests using 1 worker
+
+(node:33) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/p17.spec.ts:74:1 › legacy HTTP and xlsx: September/October, all providers and all breakdowns (1.6m)
+  ✓  2 e2e/p17.spec.ts:145:3 › head: sales permissions, every workbook, reports and print (30.1s)
+  ✓  3 e2e/p17.spec.ts:145:3 › manager: sales permissions, every workbook, reports and print (18.4s)
+  ✓  4 e2e/p17.spec.ts:145:3 › designer: sales permissions, every workbook, reports and print (1.7s)
+  ✘  5 e2e/p17.spec.ts:405:1 › signals: accept, task, reject and P7 draft without execution (7.1s)
+(node:384) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  6 e2e/p17.spec.ts:556:1 › light/dark, three densities: P17 accessibility and mobile (51.7s)
+
+
+  1) e2e/p17.spec.ts:405:1 › signals: accept, task, reject and P7 draft without execution ──────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 500
+
+      447 |       `${origin}/api/v3/tasks/${created.task_id}`,
+      448 |     );
+    > 449 |     expect(task.status()).toBe(200);
+          |                           ^
+      450 |     const article = page
+      451 |       .locator("article.p17-observation")
+      452 |       .filter({ hasText: "P17: приёмка решения" });
+        at /home/vishnia/Foodautoteam-wt/P17/apps/platform/e2e/p17.spec.ts:449:27
+
+    Error Context: ../../../../../../tmp/codex-P17-work/browser/p17-signals-accept-task-re-5ae82--P7-draft-without-execution/error-context.md
+
+  2) e2e/p17.spec.ts:556:1 › light/dark, three densities: P17 accessibility and mobile ─────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      596 |                 () => document.documentElement.scrollWidth <= innerWidth,
+      597 |               ),
+    > 598 |             ).toBe(true);
+          |               ^
+      599 |             await page.setViewportSize({ width: 1440, height: 1000 });
+      600 |           }
+      601 |         }
+        at /home/vishnia/Foodautoteam-wt/P17/apps/platform/e2e/p17.spec.ts:598:15
+
+    Error Context: ../../../../../../tmp/codex-P17-work/browser/p17-light-dark-three-densities-P17-accessibility-and-mobile/error-context.md
+
+  2 failed
+    e2e/p17.spec.ts:405:1 › signals: accept, task, reject and P7 draft without execution ───────────
+    e2e/p17.spec.ts:556:1 › light/dark, three densities: P17 accessibility and mobile ──────────────
+  4 passed (3.4m)

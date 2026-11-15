@@ -27,6 +27,12 @@ import { Value, Missing } from "./shared";
 import Chart from "./Chart";
 import { Trends, ABC, Geo, Funnel, Ads } from "./analytics";
 import Prices from "./Prices";
+import MarketplaceReport from "./MarketplaceReport";
+import Signals from "./Signals";
+import { ExportButton } from "../reports/ExportPrint";
+import { api } from "../../api/client";
+import { response } from "../tables/shared";
+import type { components } from "../../api/schema";
 import "./sales.css";
 export type SelectProduct = (item: SearchItem) => void;
 export default function Sales({
@@ -39,7 +45,9 @@ export default function Sales({
   select: SelectProduct;
 }) {
   const filters = readFilters(me.prefs.sales);
-  const [tab, setTab] = useState("overview");
+  const [tab, setTab] = useState(
+    () => new URLSearchParams(location.search).get("tab") ?? "overview",
+  );
   const change = (patch: Partial<Filters>) =>
     update({ sales: { ...filters, ...patch } });
   return (
@@ -70,6 +78,23 @@ export default function Sales({
           />
         </div>
       </Toolbar>
+      {!["marketplaces", "signals"].includes(tab) && (
+        <ExportButton
+          run={() =>
+            response(
+              api.POST("/v3/sales/export", {
+                body: {
+                  ...filters,
+                  q: "",
+                  sort: "source",
+                  breakdown: "sku",
+                  tab: tab as components["schemas"]["SalesExport"]["tab"],
+                },
+              }),
+            )
+          }
+        />
+      )}
       <div className="p5-tabs">
         <Tabs
           value={tab}
@@ -91,6 +116,10 @@ export default function Sales({
                   <Funnel filters={filters} />
                 ) : item.value === "prices" ? (
                   <Prices filters={filters} me={me} />
+                ) : item.value === "marketplaces" ? (
+                  <MarketplaceReport filters={filters} me={me} />
+                ) : item.value === "signals" ? (
+                  <Signals filters={filters} me={me} />
                 ) : (
                   <Ads filters={filters} select={select} />
                 )

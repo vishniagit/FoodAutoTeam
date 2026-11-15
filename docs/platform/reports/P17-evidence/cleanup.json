@@ -1,0 +1,27 @@
+{
+  "checked_at_utc": "2026-11-15T18:00:30.170866+00:00",
+  "api_exit_code": 0,
+  "preview_exit_code": 0,
+  "playwright_exit_code": 0,
+  "p1_capture_exit_code": 0,
+  "ports_13118_13119_free_on_all_addresses": true,
+  "ports_output": "State Recv-Q Send-Q Local Address:Port Peer Address:PortProcess",
+  "temporary_directories_removed": [
+    "/tmp/codex-P17-contract-final-pytest",
+    "/tmp/codex-P17-contract-pytest",
+    "/tmp/codex-P17-partial-final-pytest",
+    "/tmp/codex-P17-partial-pytest",
+    "/tmp/codex-P17-work"
+  ],
+  "remaining_p17_temporary_paths": [],
+  "logs_screenshots_and_pdf_saved_in": "docs/platform/reports/P17-evidence",
+  "shared_venv_and_tools_unchanged": true,
+  "vite_config_restored_and_compared": true,
+  "commits_created": 0,
+  "external_marketplace_telegram_requests": 0,
+  "env_files_changed": false,
+  "production_database_writes": false,
+  "systemd_units_changed_or_restarted": false,
+  "migrations_applied": false,
+  "stand_test_objects": "Created reports/dashboards soft-deleted; commercial decisions cancelled; P7 draft cancelled without confirmation or execution; preferences restored; audit retained."
+}

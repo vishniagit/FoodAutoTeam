@@ -1,0 +1,162 @@
+
+Running 6 tests using 1 worker
+
+(node:61) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/p17.spec.ts:74:1 › legacy HTTP and xlsx: September/October, all providers and all breakdowns (12.0s)
+(node:61) PromiseRejectionHandledWarning: Promise rejection was handled asynchronously (rejection id: 16)
+  ✘  2 e2e/p17.spec.ts:145:3 › head: sales permissions, every workbook, reports and print (30.7s)
+(node:218) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  3 e2e/p17.spec.ts:145:3 › manager: sales permissions, every workbook, reports and print (29.8s)
+(node:361) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  4 e2e/p17.spec.ts:145:3 › designer: sales permissions, every workbook, reports and print (2.3s)
+  ✓  5 e2e/p17.spec.ts:434:1 › signals: accept, task, reject and P7 draft without execution (17.3s)
+  ✘  6 e2e/p17.spec.ts:583:1 › light/dark, three densities: P17 accessibility and mobile (9.6s)
+
+
+  1) e2e/p17.spec.ts:145:3 › head: sales permissions, every workbook, reports and print ────────────
+
+    Error: page.waitForEvent: Page crashed
+    =========================== logs ===========================
+    waiting for event "download"
+    ============================================================
+
+      214 |           .first();
+      215 |         await expect(button).toBeEnabled();
+    > 216 |         const ready = page.waitForEvent("download");
+          |                            ^
+      217 |         await button.click();
+      218 |         const file = await ready;
+      219 |         const path = `/tmp/codex-P17-work/${role}-${i}.xlsx`;
+        at /home/vishnia/Foodautoteam-wt/P17/apps/platform/e2e/p17.spec.ts:216:28
+
+    Error: apiRequestContext.put: Test ended.
+
+      37 |   expect(
+      38 |     (
+    > 39 |       await context.request.put(`${origin}/api/v3/me/prefs`, {
+         |                             ^
+      40 |         headers: { Origin: origin },
+      41 |         data: value,
+      42 |       })
+        at prefs (/home/vishnia/Foodautoteam-wt/P17/apps/platform/e2e/p17.spec.ts:39:29)
+        at /home/vishnia/Foodautoteam-wt/P17/apps/platform/e2e/p17.spec.ts:430:13
+
+    Error Context: ../../../../../../tmp/codex-P17-work/browser/p17-head-sales-permissions-every-workbook-reports-and-print/error-context.md
+
+  2) e2e/p17.spec.ts:145:3 › manager: sales permissions, every workbook, reports and print ─────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('tab', { name: 'Отчёт WB/Ozon', exact: true })
+    Expected: visible
+    Timeout: 20000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('tab', { name: 'Отчёт WB/Ozon', exact: true }) with timeout 20000ms
+      - waiting for getByRole('tab', { name: 'Отчёт WB/Ozon', exact: true })
+
+
+      195 |       await expect(
+      196 |         page.getByRole("tab", { name: "Отчёт WB/Ozon", exact: true }),
+    > 197 |       ).toBeVisible();
+          |         ^
+      198 |       const tabs = [
+      199 |         "Сводка",
+      200 |         "Тренды",
+        at /home/vishnia/Foodautoteam-wt/P17/apps/platform/e2e/p17.spec.ts:197:9
+
+    Error Context: ../../../../../../tmp/codex-P17-work/browser/p17-manager-sales-permissi-8dfe5--workbook-reports-and-print/error-context.md
+
+  3) e2e/p17.spec.ts:583:1 › light/dark, three densities: P17 accessibility and mobile ─────────────
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 64
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+    +     "help": "Elements must meet minimum color contrast ratio thresholds",
+    +     "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=playwright",
+    +     "id": "color-contrast",
+    +     "impact": "serious",
+    +     "nodes": Array [
+    +       Object {
+    +         "all": Array [],
+    +         "any": Array [
+    +           Object {
+    +             "data": Object {
+    +               "bgColor": "#ffffff",
+    +               "contrastRatio": 1.48,
+    +               "expectedContrastRatio": "4.5:1",
+    +               "fgColor": "#d1d5d4",
+    +               "fontSize": "9.8pt (13px)",
+    +               "fontWeight": "normal",
+    +               "messageKey": null,
+    +             },
+    +             "id": "color-contrast",
+    +             "impact": "serious",
+    +             "message": "Element has insufficient color contrast of 1.48 (foreground color: #d1d5d4, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +             "relatedNodes": Array [
+    +               Object {
+    +                 "html": "<li tabindex=\"0\" class=\"\" data-sonner-toast=\"\" data-rich-colors=\"true\" data-styled=\"true\" data-mounted=\"true\" data-promise=\"false\" data-swiped=\"false\" data-removed=\"true\" data-visible=\"true\" data-y-position=\"bottom\" data-x-position=\"right\" data-index=\"0\" data-front=\"true\" data-swiping=\"false\" ...>",
+    +                 "target": Array [
+    +                   "li",
+    +                 ],
+    +               },
+    +               Object {
+    +                 "html": "<section class=\"card \">",
+    +                 "target": Array [
+    +                   ".card:nth-child(3)",
+    +                 ],
+    +               },
+    +             ],
+    +           },
+    +         ],
+    +         "failureSummary": "Fix any of the following:
+    +   Element has insufficient color contrast of 1.48 (foreground color: #d1d5d4, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+    +         "html": "<div data-title=\"\" class=\"\">Статус действия обновлён</div>",
+    +         "impact": "serious",
+    +         "none": Array [],
+    +         "target": Array [
+    +           "div[data-title=\"\"]",
+    +         ],
+    +       },
+    +     ],
+    +     "tags": Array [
+    +       "cat.color",
+    +       "wcag2aa",
+    +       "wcag143",
+    +       "TTv5",
+    +       "TT13.c",
+    +       "EN-301-549",
+    +       "EN-9.1.4.3",
+    +       "ACT",
+    +       "RGAAv4",
+    +       "RGAA-3.2.1",
+    +     ],
+    +   },
+    + ]
+
+      611 |             .analyze();
+      612 |           results.push({ theme, density, tab, violations: axe.violations });
+    > 613 |           expect(axe.violations).toEqual([]);
+          |                                  ^
+      614 |           if (theme === "dark" && density === "spacious") {
+      615 |             await page.setViewportSize({ width: 1920, height: 1080 });
+      616 |             await page.screenshot({
+        at /home/vishnia/Foodautoteam-wt/P17/apps/platform/e2e/p17.spec.ts:613:34
+
+    Error Context: ../../../../../../tmp/codex-P17-work/browser/p17-light-dark-three-densities-P17-accessibility-and-mobile/error-context.md
+
+  3 failed
+    e2e/p17.spec.ts:145:3 › head: sales permissions, every workbook, reports and print ─────────────
+    e2e/p17.spec.ts:145:3 › manager: sales permissions, every workbook, reports and print ──────────
+    e2e/p17.spec.ts:583:1 › light/dark, three densities: P17 accessibility and mobile ──────────────
+  3 passed (1.8m)

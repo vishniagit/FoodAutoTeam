@@ -464,7 +464,7 @@ def test_report_types_cover_every_endpoint_and_response():
     from scripts.export_openapi import platform_schema
     schema=platform_schema(app.openapi()); types=Path('apps/platform/src/api/schema.d.ts').read_text()
     routes={k:v for k,v in schema['paths'].items() if k.startswith(('/v3/reports','/v3/dashboards'))}
-    assert len(routes)==10
+    assert len(routes)==13  # P17 query, saved report and dashboard exports.
     for path,route in routes.items():
         assert json.dumps(path)+': {' in types
         for method,operation in route.items():

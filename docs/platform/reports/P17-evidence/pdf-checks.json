@@ -1,0 +1,57 @@
+[
+  {
+    "file": "dashboard.pdf",
+    "pages": 2,
+    "size": [
+      841.9,
+      595.0
+    ],
+    "navigation_present": false,
+    "calculation_stamp": true,
+    "period_present": true
+  },
+  {
+    "file": "head-marketplaces.pdf",
+    "pages": 3,
+    "size": [
+      841.9,
+      595.0
+    ],
+    "navigation_present": false,
+    "calculation_stamp": true,
+    "period_present": true
+  },
+  {
+    "file": "manager-marketplaces.pdf",
+    "pages": 3,
+    "size": [
+      841.9,
+      595.0
+    ],
+    "navigation_present": false,
+    "calculation_stamp": true,
+    "period_present": true
+  },
+  {
+    "file": "pnl.pdf",
+    "pages": 4,
+    "size": [
+      841.9,
+      595.0
+    ],
+    "navigation_present": false,
+    "calculation_stamp": true,
+    "period_present": true
+  },
+  {
+    "file": "report.pdf",
+    "pages": 1,
+    "size": [
+      841.9,
+      595.0
+    ],
+    "navigation_present": false,
+    "calculation_stamp": true,
+    "period_present": true
+  }
+]

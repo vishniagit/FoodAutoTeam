@@ -78,6 +78,9 @@ def listing(db, user, *, scope='team', role='', source='', status='active', q=''
 
 def detail(db, user, task):
     data = tasks_v2.detail(db, user, task)
+    # Legacy commercial decisions use null for free-form checklist keys.
+    # The platform contract represents the same untyped key as an empty string.
+    data['checklist'] = [{**item, 'key': item.get('key') or ''} for item in data['checklist']]
     data['history'] = [{'at': h['at'], 'text': ' → '.join(v for v in (h.get('from'), h.get('to')) if v), 'actor': h.get('who'),
                         'lines': [h['how']]} for h in data['history']]
     comments = db.scalars(select(Audit).where(Audit.tenant_id == user['tenant_id'], Audit.action == 'task.comment_added',

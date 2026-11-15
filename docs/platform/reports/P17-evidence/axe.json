@@ -1,0 +1,110 @@
+[
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "Отчёт WB/Ozon",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "Сигналы и фокус",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "Цены и акции",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "Отчёт WB/Ozon",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "Сигналы и фокус",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "Цены и акции",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "Отчёт WB/Ozon",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "Сигналы и фокус",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "Цены и акции",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "Отчёт WB/Ozon",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "Сигналы и фокус",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "Цены и акции",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "Отчёт WB/Ozon",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "Сигналы и фокус",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "Цены и акции",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "Отчёт WB/Ozon",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "Сигналы и фокус",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "Цены и акции",
+    "violations": []
+  }
+]

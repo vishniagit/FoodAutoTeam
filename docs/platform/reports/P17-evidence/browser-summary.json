@@ -1,0 +1,21 @@
+{
+  "http_and_xlsx_reconciliation": "passed",
+  "head": "passed on production preview",
+  "manager": "passed on production preview",
+  "designer": "passed (403 sales restrictions)",
+  "decision_task_reject_p7_draft": "passed; draft cancelled without execution",
+  "axe": "18 combinations passed, including expanded focus",
+  "cached_transition_ms": {
+    "head": 64.5,
+    "manager": 60.799999952316284
+  },
+  "final_production_run": {
+    "tests": 3,
+    "passed": 3,
+    "head_seconds": 25.3,
+    "manager_seconds": 15.4,
+    "axe_seconds": 57.3,
+    "log": "playwright-acceptance-final.txt"
+  },
+  "prototype_pair": "p1-report-1440.png / report-1440.png: light, comfort, 1440"
+}
