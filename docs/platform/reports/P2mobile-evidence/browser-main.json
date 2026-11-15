@@ -1,0 +1,405 @@
+{
+  "config": {
+    "argv": [
+      "/home/vishnia/Foodautoteam/.tools/node/bin/node",
+      "/home/vishnia/Foodautoteam-wt/P2mobile/apps/platform/node_modules/@playwright/test/cli.js",
+      "test",
+      "--config",
+      "playwright.p2mobile.config.ts"
+    ],
+    "configFile": "/home/vishnia/Foodautoteam-wt/P2mobile/apps/platform/playwright.p2mobile.config.ts",
+    "rootDir": "/home/vishnia/Foodautoteam-wt/P2mobile/apps/platform/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/tmp/codex-P2mobile-work/browser",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/home/vishnia/Foodautoteam-wt/P2mobile/apps/platform/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "p2mobile.spec.ts"
+        ],
+        "timeout": 600000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "/tmp/codex-P2mobile-work/browser-results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "p2mobile.spec.ts",
+      "file": "p2mobile.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "before: original acceptance screenshots",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 600000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "location": {
+                    "file": "/home/vishnia/Foodautoteam-wt/P2mobile/apps/platform/e2e/p2mobile.spec.ts",
+                    "line": 95,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 133,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T08:11:35.401Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "location": {
+                        "file": "/home/vishnia/Foodautoteam-wt/P2mobile/apps/platform/e2e/p2mobile.spec.ts",
+                        "line": 95,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "81ea736e4b1237923bde-7be78a02f1ab66c04fc5",
+          "file": "p2mobile.spec.ts",
+          "line": 94,
+          "column": 1
+        },
+        {
+          "title": "head: every permitted section at 390, 430, 768 and 1440; accessible light/dark",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 600000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 188309,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T08:11:35.694Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "81ea736e4b1237923bde-af128242fe5b0e6e274c",
+          "file": "p2mobile.spec.ts",
+          "line": 115,
+          "column": 3
+        },
+        {
+          "title": "manager: every permitted section at 390, 430, 768 and 1440; accessible light/dark",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 600000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 154898,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T08:14:44.016Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "81ea736e4b1237923bde-14cd8ec66536c1557905",
+          "file": "p2mobile.spec.ts",
+          "line": 115,
+          "column": 3
+        },
+        {
+          "title": "designer: every permitted section at 390, 430, 768 and 1440; accessible light/dark",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 600000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 115238,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T08:17:18.923Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "81ea736e4b1237923bde-5237d5ff2eb1418bde8c",
+          "file": "p2mobile.spec.ts",
+          "line": 115,
+          "column": 3
+        },
+        {
+          "title": "notifications: SSE card, counter, receipts, cursor history, platform object and settings",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 600000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 17374,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T08:19:14.171Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "81ea736e4b1237923bde-b3f6a7db01ff78d1e287",
+          "file": "p2mobile.spec.ts",
+          "line": 224,
+          "column": 1
+        },
+        {
+          "title": "administrator assistant: pending answer, Markdown, context, rating, history and deletion on mock",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 600000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 14768,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T08:19:31.555Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "81ea736e4b1237923bde-f3f57d4c2e1d6462be67",
+          "file": "p2mobile.spec.ts",
+          "line": 372,
+          "column": 1
+        },
+        {
+          "title": "mobile object screens and desktop P1 comparison",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 600000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 16044,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T08:19:46.338Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "81ea736e4b1237923bde-186e8327d78b63e54e89",
+          "file": "p2mobile.spec.ts",
+          "line": 515,
+          "column": 1
+        }
+      ],
+      "suites": [
+        {
+          "title": "PWA production",
+          "file": "p2mobile.spec.ts",
+          "line": 578,
+          "column": 6,
+          "specs": [
+            {
+              "title": "manifest, activated worker, device toggle and API-free cache",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 600000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "location": {
+                        "file": "/home/vishnia/Foodautoteam-wt/P2mobile/apps/platform/e2e/p2mobile.spec.ts",
+                        "line": 584,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 88,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-15T08:20:02.392Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "location": {
+                            "file": "/home/vishnia/Foodautoteam-wt/P2mobile/apps/platform/e2e/p2mobile.spec.ts",
+                            "line": 584,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81ea736e4b1237923bde-395299b52f982adbff4d",
+              "file": "p2mobile.spec.ts",
+              "line": 580,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-15T08:11:34.701Z",
+    "duration": 508024.216,
+    "expected": 6,
+    "skipped": 2,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

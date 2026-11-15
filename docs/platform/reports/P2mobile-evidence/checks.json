@@ -1,0 +1,39 @@
+{
+  "typecheck": "passed",
+  "lint": "passed",
+  "vitest": {
+    "files": 32,
+    "passed": 118
+  },
+  "pytest": {
+    "passed": 478,
+    "skipped": 13,
+    "seconds": 243.76
+  },
+  "openapi_final": {
+    "passed": 2,
+    "deselected": 1
+  },
+  "alembic": "No new upgrade operations detected (stand, READ ONLY)",
+  "build": {
+    "precache_entries": 165,
+    "precache_kib": 4673.04
+  },
+  "browser_main": {
+    "passed": 6,
+    "skipped": 2
+  },
+  "browser_production": {
+    "passed": 6,
+    "seconds": 53.1
+  },
+  "baseline_browser": {
+    "passed": 1
+  },
+  "png_count": 30,
+  "cleanup": {
+    "ports_13112_13113": "free",
+    "temporary_api_hook": "removed; original SHA-256 verified",
+    "temporary_directories": "removed"
+  }
+}

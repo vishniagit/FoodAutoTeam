@@ -51,7 +51,11 @@ import {
 import "./factory.css";
 
 export default function Factory({ me }: { me: Me }) {
-  const [tab, setTab] = useState("wizard");
+  const [tab, setTab] = useState(() =>
+    new URLSearchParams(location.search).get("tab") === "queue"
+      ? "queue"
+      : "wizard",
+  );
   const [q, setQ] = useState("");
   const [sku, setSku] = useState(
     () => new URLSearchParams(location.search).get("sku") ?? "",

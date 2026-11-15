@@ -1,0 +1,1095 @@
+[
+  {
+    "role": "manager",
+    "section": "home",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "home",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "home",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "tasks",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "tasks",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "tasks",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "products",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "products",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "products",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "sales",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": [
+        {
+          "tag": "SPAN",
+          "class": "",
+          "right": 398.03125
+        },
+        {
+          "tag": "svg",
+          "class": {},
+          "right": 398.03125
+        },
+        {
+          "tag": "path",
+          "class": {},
+          "right": 394.03125
+        },
+        {
+          "tag": "BUTTON",
+          "class": "tab",
+          "right": 432
+        }
+      ]
+    }
+  },
+  {
+    "role": "manager",
+    "section": "sales",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "sales",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "feedback",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "feedback",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "feedback",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "supply",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "supply",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "supply",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "settings",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "settings",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "settings",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "team",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "team",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "team",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "autopilot",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "autopilot",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "autopilot",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "tables",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "tables",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "tables",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "reports",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "reports",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "reports",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "factory",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "factory",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "factory",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "editor",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "editor",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "editor",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "home",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "home",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "tasks",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "tasks",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "products",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "products",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "sales",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": [
+        {
+          "tag": "BUTTON",
+          "class": "tab",
+          "right": 432
+        }
+      ]
+    }
+  },
+  {
+    "role": "manager",
+    "section": "sales",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "feedback",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "feedback",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "supply",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "supply",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "settings",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "settings",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "team",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "team",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "autopilot",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "autopilot",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "tables",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "tables",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "reports",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "reports",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "factory",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "factory",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "editor",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "editor",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "home",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "home",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "tasks",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "tasks",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "products",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "products",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "sales",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "sales",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "feedback",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "feedback",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "supply",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "supply",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "settings",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "settings",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "team",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "team",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "autopilot",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "autopilot",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "tables",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "tables",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "reports",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "reports",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "factory",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "factory",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "editor",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "editor",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "home",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "home",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "home",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "tasks",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "tasks",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "tasks",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "products",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "products",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "products",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "sales",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "sales",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "sales",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "feedback",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "feedback",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "feedback",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "supply",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "supply",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "supply",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "settings",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "settings",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "settings",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "team",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "team",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "team",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "autopilot",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "autopilot",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "autopilot",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "tables",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "tables",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "tables",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "reports",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "reports",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "reports",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "factory",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "factory",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "factory",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "editor",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "manager",
+    "section": "editor",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "section": "editor",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  }
+]

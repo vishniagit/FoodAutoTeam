@@ -1,0 +1,822 @@
+[
+  {
+    "role": "designer",
+    "section": "home",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "home",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "home",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "tasks",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "tasks",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "tasks",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "products",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "products",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "products",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "supply",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "supply",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "supply",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "settings",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "settings",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "settings",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "team",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "team",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "team",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "tables",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "tables",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "tables",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "reports",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "reports",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "reports",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "factory",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "factory",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "factory",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "editor",
+    "width": 390,
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "editor",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "editor",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "home",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "home",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "tasks",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "tasks",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "products",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "products",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "supply",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "supply",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "settings",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "settings",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "team",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "team",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "tables",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "tables",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "reports",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "reports",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "factory",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "factory",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "editor",
+    "width": 430,
+    "dimensions": {
+      "width": 430,
+      "scroll": 430,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "editor",
+    "width": 430,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "home",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "home",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "tasks",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "tasks",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "products",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "products",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "supply",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "supply",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "settings",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "settings",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "team",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "team",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "tables",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "tables",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "reports",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "reports",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "factory",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "factory",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "editor",
+    "width": 768,
+    "dimensions": {
+      "width": 768,
+      "scroll": 768,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "editor",
+    "width": 768,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "home",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "home",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "home",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "tasks",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "tasks",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "tasks",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "products",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "products",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "products",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "supply",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "supply",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "supply",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "settings",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "settings",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "settings",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "team",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "team",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "team",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "tables",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "tables",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "tables",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "reports",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "reports",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "reports",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "factory",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "factory",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "factory",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "editor",
+    "width": 1440,
+    "dimensions": {
+      "width": 1440,
+      "scroll": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "role": "designer",
+    "section": "editor",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "section": "editor",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  }
+]

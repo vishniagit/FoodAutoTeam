@@ -105,7 +105,7 @@ function People({
       header: t.name,
       cell: ({ row }) => (
         <>
-          <Button variant="ghost" onClick={() => setPerson(row.original)}>
+          <Button className="p13b-person-name" title={row.original.name} variant="ghost" onClick={() => setPerson(row.original)}>
             {row.original.name}
           </Button>
           {!row.original.active && (

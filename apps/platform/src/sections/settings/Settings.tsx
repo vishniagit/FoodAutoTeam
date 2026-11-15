@@ -48,6 +48,7 @@ import {
   type SettingsTab,
   type User,
 } from "./model";
+import NotificationDigest from "./NotificationDigest";
 import "../supply/supply.css";
 const key = ["platform", "settings"] as const;
 export default function Settings({
@@ -59,7 +60,10 @@ export default function Settings({
   profile: ReactNode;
   openAutopilot: () => void;
 }) {
-  const [tab, setTab] = useState<SettingsTab>("profile");
+  const [tab, setTab] = useState<SettingsTab>(() => {
+    const tab = location.pathname.split("/")[2] as SettingsTab;
+    return availableTabs(me).includes(tab) ? tab : "profile";
+  });
   return (
     <div className="p12-settings stack dashboard-gap">
       <div className="p12-tabs">
@@ -487,6 +491,7 @@ function Notifications() {
             initial={notificationPrefs(data.preferences)}
             refresh={() => void query.refetch()}
           />
+          <NotificationDigest />
           <Card title={t.telegram}>
             <dl className="live-facts">
               {[
@@ -528,6 +533,7 @@ function NotificationForm({
   initial: NotificationPrefs;
   refresh: () => void;
 }) {
+  const notificationClient = useQueryClient();
   const [prefs, setPrefs] = useState(initial),
     [start, setStart] = useState(clock(initial.quiet_start)),
     [end, setEnd] = useState(clock(initial.quiet_end));
@@ -544,6 +550,7 @@ function NotificationForm({
       ),
     onSuccess: (data) => {
       setPrefs(notificationPrefs(data));
+      void notificationClient.invalidateQueries({ queryKey: ["platform", "notifications", "digest"] });
       refresh();
       toast.success(t.saved);
     },

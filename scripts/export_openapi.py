@@ -9,7 +9,10 @@ sys.path.insert(0, str(root))
 from apps.api.main import app
 
 AUTH_PATHS = {'/auth/local/login', '/auth/local/setup', '/auth/logout', '/auth/login', '/auth/callback', '/me',
-              '/notifications/inbox', '/notifications/inbox/summary', '/notifications/inbox/read'}
+              '/notifications/inbox', '/notifications/inbox/summary', '/notifications/inbox/read',
+              '/assistant/status', '/assistant/ask', '/assistant/answers/{call_id}',
+              '/assistant/conversations', '/assistant/conversations/{conversation_id}',
+              '/assistant/messages/{message_id}/rating', '/notification-settings/digest'}
 
 
 def platform_schema(schema):

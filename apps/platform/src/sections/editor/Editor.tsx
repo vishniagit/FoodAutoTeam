@@ -28,6 +28,7 @@ import {
   Skeleton,
 } from "../../ui/primitives";
 import { e } from "./copy";
+import { mobileCopy } from "../../i18n/mobile";
 import {
   align,
   colors,
@@ -85,6 +86,7 @@ export default function Editor({ me }: { me: Me }) {
   return (
     <section className="p10b-editor">
       <PageHeader title={e.title} subtitle={e.subtitle} />
+      <p className="mobile-editor-hint">{mobileCopy.editorHint}</p>
       {back && (
         <Button asChild variant="primary">
           <a href={back}>
