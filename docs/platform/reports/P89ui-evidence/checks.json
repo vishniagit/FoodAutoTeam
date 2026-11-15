@@ -1,0 +1,32 @@
+{
+  "typecheck": "passed",
+  "lint": "passed",
+  "vitest": {
+    "files": 23,
+    "passed": 83
+  },
+  "pytest": {
+    "passed": 105,
+    "warnings": 1
+  },
+  "alembic_check": "No new upgrade operations detected.",
+  "playwright": {
+    "startTime": "2026-11-15T05:52:37.210Z",
+    "duration": 96943.482,
+    "expected": 7,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "axe": {
+    "matrices": 12,
+    "violations": 0
+  },
+  "screenshots": 19,
+  "build": "passed (fresh temporary output)",
+  "cleanup": {
+    "stand_documents": "deleted through API",
+    "temporary_directories": "removed after checks",
+    "ports_13112_13113": "listeners remained after tool-session Ctrl+C; Claude must identify and stop P89ui processes"
+  }
+}

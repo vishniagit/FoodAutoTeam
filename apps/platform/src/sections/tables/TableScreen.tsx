@@ -1,0 +1,1030 @@
+import { lazy, Suspense, useRef, useState } from "react";
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
+import { toast } from "sonner";
+import { api } from "../../api/client";
+import type { components } from "../../api/schema";
+import type { Me } from "../../shell/model";
+import {
+  Button,
+  Card,
+  Input,
+  Select,
+  Skeleton,
+  Toolbar,
+  Badge,
+  EmptyState,
+  JobProgress,
+} from "../../ui/primitives";
+import { Dialog, Tabs } from "../../ui/overlays";
+import { Kanban } from "../../ui/data";
+import { date } from "../../lib/format";
+import { t } from "./copy";
+import {
+  canWrite,
+  display,
+  parseCell,
+  photoUrl,
+  tableKey,
+  type Column,
+  type Detail,
+  type Edit,
+  type Filter,
+  type Row,
+  type Sort,
+  type View,
+} from "./model";
+import { Data, Failure, response, State, useAction } from "./shared";
+import ColumnDialog from "./ColumnDialog";
+const Grid = lazy(() => import("./LiveGrid"));
+type Rows = components["schemas"]["RowsOut"];
+const roles = ["head", "marketplace_manager", "designer", "viewer"];
+export default function TableScreen({
+  id,
+  me,
+  go,
+}: {
+  id: string;
+  me: Me;
+  go: (path: string) => void;
+}) {
+  const query = useQuery({
+    queryKey: [...tableKey, id, "detail"],
+    queryFn: () =>
+      response(
+        api.GET("/v3/tables/{identity}", {
+          params: { path: { identity: id } },
+        }),
+      ),
+    staleTime: 30_000,
+  });
+  return (
+    <div className="stack p89-tables" data-testid="table-screen">
+      <Toolbar>
+        <Button onClick={() => go("/tables")}>{t.back}</Button>
+        <span className="grow" />
+        <Button asChild>
+          <a href="/finance?tab=costs">{t.finance}</a>
+        </Button>
+      </Toolbar>
+      <State query={query} />
+      {query.data && <Content key={id} table={query.data} me={me} />}
+    </div>
+  );
+}
+function Content({ table, me }: { table: Detail; me: Me }) {
+  const id = table.id,
+    writable = canWrite(table, me),
+    client = useQueryClient();
+  const action = useAction([...tableKey, id]);
+  const [kind, setKind] = useState("grid"),
+    [viewId, setViewId] = useState(""),
+    [viewName, setViewName] = useState(table.name),
+    [filters, setFilters] = useState<Filter[]>([]),
+    [sorts, setSorts] = useState<Sort[]>([]),
+    [group, setGroup] = useState(""),
+    [photo, setPhoto] = useState("");
+  const [column, setColumn] = useState<Column | null | undefined>(undefined),
+    [selected, setSelected] = useState<string[]>([]),
+    [aiColumn, setAiColumn] = useState("");
+  const [history, setHistory] = useState(false),
+    [cell, setCell] = useState<{ row: Row; column: Column } | null>(null),
+    [cellOnly, setCellOnly] = useState(false),
+    [settings, setSettings] = useState(false);
+  const [saving, setSaving] = useState(0),
+    [writeError, setWriteError] = useState("");
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const rowsKey = [...tableKey, id, "rows", filters, sorts];
+  const rowsQuery = useInfiniteQuery({
+    queryKey: rowsKey,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      response(
+        api.GET("/v3/tables/{identity}/rows", {
+          params: {
+            path: { identity: id },
+            query: {
+              limit: 500,
+              cursor: pageParam,
+              filters: JSON.stringify(filters),
+              sorts: JSON.stringify(sorts),
+            },
+          },
+        }),
+      ),
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    staleTime: 30_000,
+    // The shell invalidates this query on table_changed. Polling every loaded
+    // cursor page would repeatedly transfer all 10k rows while the user edits.
+    retry: (count, error) =>
+      !(error instanceof Failure && error.status === 409) && count < 1,
+  });
+  const runs = useInfiniteQuery({
+    queryKey: [...tableKey, id, "runs"],
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      response(
+        api.GET("/v3/tables/{identity}/ai-runs", {
+          params: {
+            path: { identity: id },
+            query: { limit: 500, cursor: pageParam },
+          },
+        }),
+      ),
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    refetchInterval: 4000,
+  });
+  const historyQuery = useQuery({
+    queryKey: [...tableKey, id, "history", cellOnly ? cell?.row.id : null],
+    queryFn: () =>
+      response(
+        api.GET("/v3/tables/{identity}/history", {
+          params: {
+            path: { identity: id },
+            query: { row_id: cellOnly ? cell?.row.id : undefined, limit: 500 },
+          },
+        }),
+      ),
+    enabled: history,
+  });
+  const rows = rowsQuery.data?.pages.flatMap((p) => p.items) ?? [],
+    runItems = runs.data?.pages.flatMap((p) => p.items) ?? [];
+  const view = table.views.find((v) => v.id === viewId),
+    hidden = new Set(view?.hidden_columns ?? []);
+  const columns = table.columns
+    .filter((c) => !c.hidden && !hidden.has(c.key))
+    .map((c) => ({ ...c, width: view?.column_widths?.[c.key] ?? c.width }));
+  const options = table.columns.map((c) => ({ value: c.key, label: c.title }));
+  const aiColumns = table.columns.filter((c) => c.type === "ai"),
+    aiKey = aiColumn || aiColumns[0]?.key;
+  const loadMore = () => {
+    if (rowsQuery.hasNextPage && !rowsQuery.isFetching)
+      void rowsQuery.fetchNextPage({ cancelRefetch: false });
+  };
+  function chooseView(identity: string) {
+    setSelected([]);
+    setViewId(identity);
+    const v = table.views.find((v) => v.id === identity);
+    setKind(v?.kind ?? "grid");
+    setFilters(v?.filters ?? []);
+    setSorts(v?.sorts ?? []);
+    setGroup(v?.group_by ?? "");
+    setViewName(v?.name ?? table.name);
+  }
+  function write(edits: Edit[]) {
+    if (!edits.length || !writable) return;
+    setSaving((v) => v + 1);
+    setWriteError("");
+    queue.current = queue.current.then(async () => {
+      const current =
+        client
+          .getQueryData<InfiniteData<Rows>>(rowsKey)
+          ?.pages.flatMap((p) => p.items) ?? [];
+      try {
+        if (edits.length > 2000) throw new Error(t.blockLimit);
+        const result = await response(
+          api.PATCH("/v3/tables/{identity}/cells", {
+            params: { path: { identity: table.id } },
+            body: {
+              edits: edits.map((edit) => ({
+                ...edit,
+                version:
+                  current.find((r) => r.id === edit.row_id)?.version ?? 1,
+              })),
+            },
+          }),
+        );
+        const changed = new Map(result.items.map((r) => [r.id, r]));
+        client.setQueryData<InfiniteData<Rows>>(rowsKey, (old) =>
+          old
+            ? {
+                ...old,
+                pages: old.pages.map((p) => ({
+                  ...p,
+                  version: result.version,
+                  items: p.items.map((r) => changed.get(r.id) ?? r),
+                })),
+              }
+            : old,
+        );
+        await client.invalidateQueries({ queryKey: [...tableKey, id] });
+      } catch (e) {
+        const message = e instanceof Error ? e.message : t.failed;
+        setWriteError(message);
+        toast.error(message);
+        if (e instanceof Failure && e.status === 409) {
+          await client.resetQueries({ queryKey: [...tableKey, id, "rows"] });
+          await client.invalidateQueries({ queryKey: [...tableKey, id] });
+        }
+      } finally {
+        setSaving((v) => v - 1);
+      }
+    });
+  }
+  function saveView() {
+    const body = {
+      name: viewName,
+      kind: kind as View["kind"],
+      filters,
+      sorts,
+      group_by: group || null,
+      hidden_columns: view?.hidden_columns ?? [],
+      column_widths: view?.column_widths ?? {},
+    };
+    void action.run(
+      () =>
+        view
+          ? response(
+              api.PATCH("/v3/tables/{identity}/views/{view_id}", {
+                params: { path: { identity: id, view_id: view.id } },
+                body: { ...body, version: view.version },
+              }),
+            )
+          : response(
+              api.POST("/v3/tables/{identity}/views", {
+                params: { path: { identity: id } },
+                body,
+              }),
+            ),
+      (v) => setViewId(v.id),
+    );
+  }
+  function resize(col: Column, width: number) {
+    if (view)
+      void action.run(() =>
+        response(
+          api.PATCH("/v3/tables/{identity}/views/{view_id}", {
+            params: { path: { identity: id, view_id: view.id } },
+            body: {
+              name: view.name,
+              kind: view.kind,
+              filters: view.filters,
+              sorts: view.sorts,
+              group_by: view.group_by,
+              hidden_columns: view.hidden_columns,
+              version: view.version,
+              column_widths: { ...view.column_widths, [col.key]: width },
+            },
+          }),
+        ),
+      );
+    else
+      void action.run(() =>
+        response(
+          api.PATCH("/v3/tables/{identity}/columns/{column_id}", {
+            params: { path: { identity: id, column_id: col.id } },
+            body: {
+              key: col.key,
+              title: col.title,
+              type: col.type,
+              config: col.config,
+              position: col.position,
+              hidden: col.hidden,
+              width,
+              version: col.version,
+            },
+          }),
+        ),
+      );
+  }
+  const suggestions = runItems.filter((r) => r.status === "done"),
+    finished = runItems.filter(
+      (r) => !["queued", "running"].includes(r.status),
+    ).length;
+  function decide(run_ids: string[], decision: "accepted" | "rejected") {
+    void action.run(async () => {
+      for (let offset = 0; offset < run_ids.length; offset += 500)
+        await response(
+          api.POST("/v3/tables/{identity}/ai-runs/accept", {
+            params: { path: { identity: id } },
+            body: { run_ids: run_ids.slice(offset, offset + 500), decision },
+          }),
+        );
+    });
+  }
+  return (
+    <>
+      <Toolbar>
+        <Select
+          label={t.view}
+          value={viewId || "default"}
+          onChange={(v) => chooseView(v === "default" ? "" : v)}
+          options={[
+            { value: "default", label: t.newView },
+            ...table.views.map((v) => ({ value: v.id, label: v.name })),
+          ]}
+        />
+        <Tabs
+          value={kind}
+          onChange={setKind}
+          items={[
+            { value: "grid", label: t.grid },
+            { value: "kanban", label: t.kanban },
+            { value: "gallery", label: t.gallery },
+          ]}
+        />
+        <span className="grow" />
+        {!writable && <Badge>{t.readonly}</Badge>}
+        <Button onClick={() => setSettings(true)}>{t.rename}</Button>
+        <Button
+          onClick={() => {
+            setCellOnly(false);
+            setHistory(true);
+          }}
+        >
+          {t.history}
+        </Button>
+        <Button
+          onClick={() =>
+            void action.run(async () => {
+              const {
+                data,
+                error,
+                response: res,
+              } = await api.GET("/v3/tables/{identity}/export.xlsx", {
+                params: { path: { identity: id } },
+                parseAs: "blob",
+              });
+              if (!res.ok || !data) throw new Error(String(error ?? t.failed));
+              const url = URL.createObjectURL(data);
+              const anchor = document.createElement("a");
+              anchor.href = url;
+              anchor.download = `${table.name}.xlsx`;
+              anchor.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+            })
+          }
+        >
+          {t.export}
+        </Button>
+      </Toolbar>
+      <details className="p89-view-settings">
+        <summary>{t.advanced}</summary>
+        <div className="p89-controls">
+          <Input
+            label={t.viewName}
+            value={viewName}
+            onChange={(e) => setViewName(e.target.value)}
+          />
+          <Select
+            label={t.group}
+            value={group || "none"}
+            onChange={(v) => setGroup(v === "none" ? "" : v)}
+            options={[{ value: "none", label: t.noGroup }, ...options]}
+          />
+          {kind === "gallery" && (
+            <Select
+              label={t.photoColumn}
+              value={photo || "none"}
+              onChange={(v) => setPhoto(v === "none" ? "" : v)}
+              options={[{ value: "none", label: t.noPhoto }, ...options]}
+            />
+          )}{" "}
+          {writable && (
+            <>
+              <Button disabled={action.busy || !viewName} onClick={saveView}>
+                {t.saveView}
+              </Button>
+              {view && (
+                <Button
+                  disabled={action.busy}
+                  onClick={() =>
+                    void action.run(
+                      () =>
+                        response(
+                          api.DELETE("/v3/tables/{identity}/views/{view_id}", {
+                            params: {
+                              path: { identity: id, view_id: view.id },
+                            },
+                            body: { version: view.version },
+                          }),
+                        ),
+                      () => chooseView(""),
+                    )
+                  }
+                >
+                  {t.deleteView}
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+        <Filters
+          columns={table.columns}
+          filters={filters}
+          sorts={sorts}
+          change={(value) => {
+            setFilters(value);
+            setSelected([]);
+          }}
+          sort={(value) => {
+            setSorts(value);
+            setSelected([]);
+          }}
+        />
+      </details>
+      <div className="row-between">
+        <span className="muted small">
+          {t.loaded}: {rows.length} · {t.selected}: {selected.length}
+        </span>
+        <span role="status">{saving ? t.saving : writeError || t.saved}</span>
+      </div>
+      <State query={rowsQuery} />
+      {rowsQuery.error instanceof Failure && rowsQuery.error.status === 409 && (
+        <Button
+          onClick={() =>
+            void client.resetQueries({ queryKey: [...tableKey, id, "rows"] })
+          }
+        >
+          {t.retry}
+        </Button>
+      )}
+      <Card>
+        {kind === "grid" ? (
+          <Suspense fallback={<Skeleton rows={6} />}>
+            <Grid
+              columns={columns}
+              rows={rows}
+              writable={writable}
+              write={write}
+              more={rowsQuery.hasNextPage}
+              loadMore={loadMore}
+              selection={selected}
+              setSelection={setSelected}
+              inspect={(row, column) => setCell({ row, column })}
+              resize={resize}
+              runs={runItems}
+            />
+          </Suspense>
+        ) : kind === "kanban" ? (
+          table.columns.find((c) => c.key === group)?.type !== "select" ? (
+            <EmptyState reason={t.kanbanHint} />
+          ) : (
+            <Kanban
+              items={rows}
+              columns={[
+                ...new Set([
+                  ...((table.columns.find((c) => c.key === group)?.config
+                    ?.choices as string[] | undefined) ?? []),
+                  t.noValue,
+                ]),
+              ]}
+              groupBy={(r) => String(r.cells[group] ?? t.noValue)}
+              render={(r) => (
+                <>
+                  <strong>
+                    {columns[0]
+                      ? display(columns[0], r.cells[columns[0].key])
+                      : t.empty}
+                  </strong>
+                  {writable && (
+                    <Select
+                      label={t.group}
+                      value={String(r.cells[group] ?? "empty")}
+                      options={[
+                        { value: "empty", label: t.noValue },
+                        ...(
+                          (table.columns.find((c) => c.key === group)?.config
+                            ?.choices as string[] | undefined) ?? []
+                        ).map((value) => ({ value, label: value })),
+                      ]}
+                      onChange={(value) =>
+                        write([
+                          {
+                            row_id: r.id,
+                            key: group,
+                            value: value === "empty" ? null : value,
+                          },
+                        ])
+                      }
+                    />
+                  )}
+                </>
+              )}
+            />
+          )
+        ) : (
+          <div className="p89-cards">
+            {rows.map((row) => (
+              <article className="product-tile" key={row.id}>
+                {photo && photoUrl(row.cells[photo]) ? (
+                  <img
+                    className="p89-photo"
+                    src={photoUrl(row.cells[photo])!}
+                    referrerPolicy="no-referrer"
+                    alt=""
+                    loading="lazy"
+                  />
+                ) : (
+                  <span className="muted">{t.noPhoto}</span>
+                )}
+                {columns.slice(0, 4).map((col) => (
+                  <p key={col.key}>
+                    <strong>{col.title}: </strong>
+                    {display(col, row.cells[col.key])}
+                  </p>
+                ))}
+              </article>
+            ))}
+          </div>
+        )}
+        {!rows.length && !rowsQuery.isPending && (
+          <EmptyState
+            reason={rowsQuery.data?.pages[0]?.reason ?? t.emptyReason}
+          />
+        )}
+        {rowsQuery.hasNextPage && (
+          <Button disabled={rowsQuery.isFetching} onClick={loadMore}>
+            {t.more}
+          </Button>
+        )}
+      </Card>
+      <Toolbar>
+        {writable && (
+          <>
+            <Button
+              disabled={action.busy}
+              onClick={() =>
+                void action.run(() =>
+                  response(
+                    api.POST("/v3/tables/{identity}/rows", {
+                      params: { path: { identity: id } },
+                      body: { rows: [{ cells: {} }] },
+                    }),
+                  ),
+                )
+              }
+            >
+              {t.addRow}
+            </Button>
+            <Button onClick={() => setColumn(null)}>{t.addColumn}</Button>
+            {selected.length > 0 && (
+              <Button
+                variant="danger"
+                disabled={action.busy}
+                onClick={() => {
+                  if (window.confirm(t.deleteRows))
+                    void action.run(
+                      async () => {
+                        for (const row of rows.filter((r) =>
+                          selected.includes(r.id),
+                        ))
+                          await response(
+                            api.DELETE("/v3/tables/{identity}/rows/{row_id}", {
+                              params: {
+                                path: { identity: id, row_id: row.id },
+                              },
+                              body: { version: row.version },
+                            }),
+                          );
+                      },
+                      () => setSelected([]),
+                    );
+                }}
+              >
+                {t.deleteRows}
+              </Button>
+            )}
+          </>
+        )}
+        <Button
+          disabled={!cell}
+          onClick={() => {
+            setCellOnly(true);
+            setHistory(true);
+          }}
+        >
+          {t.cellHistory}
+        </Button>
+      </Toolbar>
+      {writable && (
+        <details>
+          <summary>{t.columns}</summary>
+          <div className="p89-column-list">
+            {table.columns.map((c) => (
+              <Button key={c.id} size="compact" onClick={() => setColumn(c)}>
+                {c.title}
+                {c.hidden ? ` · ${t.hidden}` : ""}
+              </Button>
+            ))}
+          </div>
+        </details>
+      )}
+      {aiColumns.length > 0 && (
+        <Card title={t.ai}>
+          <div className="p89-controls">
+            <Select
+              label={t.column}
+              value={aiKey}
+              onChange={setAiColumn}
+              options={aiColumns.map((c) => ({ value: c.key, label: c.title }))}
+            />
+            {writable && (
+              <>
+                <Button
+                  disabled={action.busy}
+                  onClick={() =>
+                    void action.run(() =>
+                      response(
+                        api.POST("/v3/tables/{identity}/ai-run", {
+                          params: { path: { identity: id } },
+                          body: { column: aiKey, all_empty: true },
+                        }),
+                      ),
+                    )
+                  }
+                >
+                  {t.runEmpty}
+                </Button>
+                <Button
+                  disabled={action.busy || !selected.length}
+                  onClick={() =>
+                    void action.run(() =>
+                      response(
+                        api.POST("/v3/tables/{identity}/ai-run", {
+                          params: { path: { identity: id } },
+                          body: {
+                            column: aiKey,
+                            row_ids: selected,
+                            all_empty: false,
+                          },
+                        }),
+                      ),
+                    )
+                  }
+                >
+                  {t.runSelected}
+                </Button>
+              </>
+            )}
+          </div>
+          <State query={runs} />
+          {!!runItems.length && (
+            <JobProgress
+              label={t.ai}
+              value={Math.round((finished / runItems.length) * 100)}
+              state={
+                finished === runItems.length
+                  ? "done"
+                  : runItems.some((r) => r.status === "running")
+                    ? "running"
+                    : "queued"
+              }
+            />
+          )}
+          <p className="small muted">
+            {runItems.filter((r) => r.status === "queued").length} {t.queued} ·{" "}
+            {runItems.filter((r) => r.status === "failed").length} {t.failedRun}
+          </p>
+          {writable && suggestions.length > 0 && (
+            <Button
+              disabled={action.busy}
+              onClick={() =>
+                decide(
+                  suggestions.map((r) => r.id),
+                  "accepted",
+                )
+              }
+            >
+              {t.acceptAll}
+            </Button>
+          )}
+          <div className="stack">
+            {runItems
+              .filter((r) => r.status === "done" || r.status === "failed")
+              .map((run) => (
+                <div className="p89-suggestion" key={run.id}>
+                  <strong>
+                    {table.columns.find((c) => c.id === run.column_id)?.title} ·{" "}
+                    {rows.findIndex((r) => r.id === run.row_id) + 1 ||
+                      run.row_id}
+                  </strong>
+                  <p>
+                    {run.error ??
+                      display(
+                        table.columns.find((c) => c.id === run.column_id) ?? {},
+                        run.output?.value,
+                      )}
+                  </p>
+                  {writable && run.status === "done" && (
+                    <>
+                      <Button
+                        disabled={action.busy}
+                        onClick={() => decide([run.id], "accepted")}
+                      >
+                        {t.accept}
+                      </Button>
+                      <Button
+                        disabled={action.busy}
+                        onClick={() => decide([run.id], "rejected")}
+                      >
+                        {t.reject}
+                      </Button>
+                    </>
+                  )}
+                </div>
+              ))}
+          </div>
+          {runs.hasNextPage && (
+            <Button
+              disabled={runs.isFetchingNextPage}
+              onClick={() => void runs.fetchNextPage()}
+            >
+              {t.more}
+            </Button>
+          )}
+        </Card>
+      )}
+      {table.binding && (
+        <Card title={t.binding}>
+          <p>{t.bindingHint}</p>
+          <Button asChild>
+            <a href="/finance?tab=costs">{t.finance}</a>
+          </Button>
+        </Card>
+      )}
+      {column !== undefined && (
+        <ColumnDialog
+          table={table}
+          column={column ?? undefined}
+          close={() => setColumn(undefined)}
+        />
+      )}
+      <Dialog
+        open={history}
+        onOpenChange={setHistory}
+        title={cellOnly ? t.cellHistory : t.history}
+        description={cellOnly ? (cell?.column.title ?? t.column) : table.name}
+      >
+        <State query={historyQuery} />
+        <div className="p89-history">
+          <Data
+            caption={t.history}
+            headings={[t.when, t.actor, t.column, t.before, t.after]}
+          >
+            {historyQuery.data?.items
+              .filter((h) => !cellOnly || h.column_key === cell?.column.key)
+              .map((h) => (
+                <tr key={h.id}>
+                  <td>
+                    {date(h.created_at.slice(0, 10))}{" "}
+                    {h.created_at.slice(11, 19)}
+                  </td>
+                  <td>{h.actor}</td>
+                  <td>{h.column_key}</td>
+                  <td>
+                    {display(
+                      table.columns.find((c) => c.key === h.column_key) ?? {},
+                      h.before?.value,
+                    )}
+                  </td>
+                  <td>
+                    {display(
+                      table.columns.find((c) => c.key === h.column_key) ?? {},
+                      h.after?.value,
+                    )}
+                  </td>
+                </tr>
+              ))}
+          </Data>
+        </div>
+      </Dialog>
+      {settings && (
+        <TableSettings table={table} me={me} close={() => setSettings(false)} />
+      )}
+    </>
+  );
+}
+function Filters({
+  columns,
+  filters,
+  sorts,
+  change,
+  sort,
+}: {
+  columns: Column[];
+  filters: Filter[];
+  sorts: Sort[];
+  change: (value: Filter[]) => void;
+  sort: (value: Sort[]) => void;
+}) {
+  const [key, setKey] = useState(""),
+    [op, setOp] = useState<Filter["op"]>("contains"),
+    [value, setValue] = useState("");
+  const column = columns.find((c) => c.key === (key || columns[0]?.key));
+  if (!column) return null;
+  return (
+    <div className="stack">
+      <div className="p89-controls">
+        <Select
+          label={t.filterColumn}
+          value={column.key}
+          onChange={setKey}
+          options={columns.map((c) => ({ value: c.key, label: c.title }))}
+        />
+        <Select
+          label={t.filter}
+          value={op ?? "contains"}
+          onChange={(v) => setOp(v as Filter["op"])}
+          options={Object.entries(t.ops).map(([value, label]) => ({
+            value,
+            label,
+          }))}
+        />
+        <Input
+          label={t.filterValue}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
+        <Button
+          disabled={filters.length >= 20}
+          onClick={() => {
+            try {
+              change([
+                ...filters,
+                {
+                  key: column.key,
+                  op,
+                  value:
+                    op === "empty" || op === "not_empty"
+                      ? null
+                      : op === "in"
+                        ? value
+                            .split(",")
+                            .map((v) => parseCell(column, v.trim()))
+                        : parseCell(column, value),
+                },
+              ]);
+            } catch (e) {
+              toast.error(e instanceof Error ? e.message : t.inputError);
+            }
+          }}
+        >
+          {t.addFilter}
+        </Button>
+        <Button
+          disabled={sorts.length >= 5}
+          onClick={() =>
+            sort([
+              ...sorts.filter((s) => s.key !== column.key),
+              { key: column.key, direction: "asc" },
+            ])
+          }
+        >
+          {t.sort}
+        </Button>
+        <Button
+          onClick={() => {
+            change([]);
+            sort([]);
+          }}
+        >
+          {t.reset}
+        </Button>
+      </div>
+      <div className="p89-column-list">
+        {filters.map((f, i) => (
+          <Button
+            key={i}
+            size="compact"
+            onClick={() => change(filters.filter((_, n) => n !== i))}
+          >
+            {columns.find((c) => c.key === f.key)?.title} ·{" "}
+            {t.ops[f.op ?? "eq"]} {String(f.value ?? "")} ×
+          </Button>
+        ))}
+        {sorts.map((s, i) => (
+          <Button
+            key={i}
+            size="compact"
+            onClick={() =>
+              sort(
+                sorts.map((old, n) =>
+                  n === i
+                    ? {
+                        ...old,
+                        direction: s.direction === "asc" ? "desc" : "asc",
+                      }
+                    : old,
+                ),
+              )
+            }
+          >
+            {columns.find((c) => c.key === s.key)?.title} ·{" "}
+            {s.direction === "asc" ? t.asc : t.desc}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
+function TableSettings({
+  table,
+  me,
+  close,
+}: {
+  table: Detail;
+  me: Me;
+  close: () => void;
+}) {
+  const [name, setName] = useState(table.name),
+    [description, setDescription] = useState(table.description ?? ""),
+    [access, setAccess] = useState(
+      table.acl?.read?.length ? "team" : "private",
+    );
+  const action = useAction(tableKey),
+    owner = table.owner === me.id || me.roles.includes("admin");
+  return (
+    <Dialog
+      open
+      onOpenChange={(value) => {
+        if (!value) close();
+      }}
+      title={t.rename}
+      description={table.name}
+    >
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void action.run(
+            () =>
+              response(
+                api.PATCH("/v3/tables/{identity}", {
+                  params: { path: { identity: table.id } },
+                  body: {
+                    name,
+                    description,
+                    version: table.version,
+                    acl: owner
+                      ? access === "team"
+                        ? {
+                            read: roles,
+                            write: roles.filter((r) => r !== "viewer"),
+                          }
+                        : { read: [], write: [] }
+                      : table.acl,
+                  },
+                }),
+              ),
+            close,
+          );
+        }}
+      >
+        <Input
+          label={t.name}
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          disabled={!canWrite(table, me)}
+        />
+        <Input
+          label={t.description}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          disabled={!canWrite(table, me)}
+        />
+        {owner && (
+          <Select
+            label={t.access}
+            value={access}
+            onChange={setAccess}
+            options={[
+              { value: "private", label: t.private },
+              { value: "team", label: t.team },
+            ]}
+          />
+        )}
+        <Button disabled={action.busy || !canWrite(table, me)}>{t.save}</Button>
+        {owner && table.source_kind !== "system" && (
+          <Button
+            type="button"
+            variant="danger"
+            disabled={action.busy}
+            onClick={() => {
+              if (window.confirm(t.confirmDelete))
+                void action.run(
+                  () =>
+                    response(
+                      api.DELETE("/v3/tables/{identity}", {
+                        params: { path: { identity: table.id } },
+                        body: { version: table.version },
+                      }),
+                    ),
+                  () => {
+                    location.assign("/tables");
+                  },
+                );
+            }}
+          >
+            {t.remove}
+          </Button>
+        )}
+      </form>
+    </Dialog>
+  );
+}

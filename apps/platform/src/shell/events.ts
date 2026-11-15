@@ -11,7 +11,8 @@ export function useLiveEvents(subject: string) {
   >("connecting");
   useEffect(() => {
     let source: EventSource | undefined,
-      timer: ReturnType<typeof setTimeout> | undefined;
+      timer: ReturnType<typeof setTimeout> | undefined,
+      tableTimer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false,
       attempt = 0;
     const seen = new Set<string>();
@@ -46,6 +47,20 @@ export function useLiveEvents(subject: string) {
           if (seen.has(key)) return;
           seen.add(key);
           if (seen.size > 500) seen.delete(seen.values().next().value!);
+          if (kind === "table_changed") {
+            // Imports and bulk edits emit several audit records in one SSE poll.
+            // Coalesce them before refetching every cursor page of a large grid.
+            clearTimeout(tableTimer);
+            tableTimer = setTimeout(() => {
+              for (const query of eventKeys.table_changed)
+                void client.invalidateQueries(
+                  { queryKey: ["platform", query] },
+                  { cancelRefetch: false },
+                );
+              toast(s.tableChanged);
+            }, 100);
+            return;
+          }
           for (const query of eventKeys[kind])
             void client.invalidateQueries({ queryKey: ["platform", query] });
           const notice = actionNotice(kind, payload);
@@ -98,6 +113,7 @@ export function useLiveEvents(subject: string) {
     return () => {
       stopped = true;
       clearTimeout(timer);
+      clearTimeout(tableTimer);
       source?.close();
       window.removeEventListener("online", online);
       window.removeEventListener("offline", offline);

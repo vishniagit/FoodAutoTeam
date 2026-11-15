@@ -1,0 +1,50 @@
+[
+  {
+    "month": "2026-09",
+    "provider": "wb",
+    "report": "5955980.410000",
+    "sales": "5955980.410000",
+    "difference": 0,
+    "complete": true
+  },
+  {
+    "month": "2026-09",
+    "provider": "ozon",
+    "report": "6378281.000000",
+    "sales": "6378281.000000",
+    "difference": 0,
+    "complete": true
+  },
+  {
+    "month": "2026-09",
+    "provider": "ym",
+    "report": "198942.000000",
+    "sales": "198942.000000",
+    "difference": 0,
+    "complete": true
+  },
+  {
+    "month": "2026-10",
+    "provider": "wb",
+    "report": "4585541.290000",
+    "sales": "4585541.290000",
+    "difference": 0,
+    "complete": true
+  },
+  {
+    "month": "2026-10",
+    "provider": "ozon",
+    "report": "4562870.710000",
+    "sales": "4562870.710000",
+    "difference": 0,
+    "complete": true
+  },
+  {
+    "month": "2026-10",
+    "provider": "ym",
+    "report": "357443.010000",
+    "sales": "357443.010000",
+    "difference": 0,
+    "complete": true
+  }
+]

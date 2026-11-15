@@ -1,0 +1,86 @@
+.p89-tables {
+  min-width: 0;
+}
+.p89-table-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: var(--space-4, 16px);
+}
+.p89-open {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  width: 100%;
+  gap: 8px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.p89-controls {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: end;
+}
+.p89-controls > * {
+  min-width: 120px;
+  max-width: 100%;
+}
+.p89-controls input,
+.p89-controls select {
+  max-width: 240px;
+}
+.p89-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.p89-editor {
+  padding: 8px;
+  min-width: 160px;
+  color: var(--text);
+  background: var(--surface);
+}
+.p89-editor input,
+.p89-editor select {
+  width: 100%;
+}
+.p89-suggestion {
+  background: var(--accent-soft);
+  border-inline-start: 4px solid var(--accent);
+  padding: 12px;
+}
+.p89-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 16px;
+}
+.p89-photo {
+  height: 160px;
+  width: 100%;
+  object-fit: contain;
+}
+.p89-column-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.p89-grid {
+  min-width: 0;
+  overflow: hidden;
+}
+.p89-history {
+  max-height: 480px;
+  overflow: auto;
+}
+@media (max-width: 600px) {
+  .p89-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .p89-controls > * {
+    flex: 1;
+  }
+}
