@@ -1,6 +1,3 @@
-import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
-import { useScreenState, useScreenParams } from "../../experience/Navigation";
-import { p23 as motionCopy } from "../../i18n/p23";
 import { p20 } from "../../i18n/p20";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -68,7 +65,7 @@ export default function Supply({
   select: (item: SearchItem) => void;
 }) {
   const allowed = availableTabs(me);
-  const params = useScreenParams();
+  const params = new URLSearchParams(location.search);
   const [focus, setFocus] = useState(params.get("selected") ?? "");
   const extra = me.permissions.includes("procurement.read")
     ? (Object.keys(procurementTabs) as (keyof typeof procurementTabs)[])
@@ -78,7 +75,7 @@ export default function Supply({
       : [];
   const allTabs = [...allowed, ...extra];
   const [tab, setTab] = useState<Tab | ProcurementTab>(() => { const requested = params.get("tab") as Tab | ProcurementTab; return allTabs.includes(requested) ? requested : allowed[0] ?? "stock"; });
-  const [search, setSearch] = useScreenState("search", ""),
+  const [search, setSearch] = useState(""),
     [provider, setProvider] = useState<"all" | "wb" | "ozon" | "ym">("all"),
     [days, setDays] = useState("28");
   return (
@@ -482,7 +479,7 @@ function SupplyView({
     ];
   }, [tab, canTask, visible, selected, select, data.kinds]);
   return (
-    <ScreenLayout page={`supply-${tab}`} className="stack dashboard-gap">
+    <div className="stack dashboard-gap" data-p12-tab={tab}>
       <State query={query} />
       {query.data && (
         <>
@@ -519,7 +516,7 @@ function SupplyView({
               ))}
             </div>
           )}
-          <ScreenBlock id="summary" title={motionCopy.blockTitles.summary}><div className="kpi-grid">
+          <div className="kpi-grid">
             <Kpi
               hint={t.sourceDate}
               label={t.count}
@@ -546,7 +543,7 @@ function SupplyView({
               label={t.selected}
               value={<Value value={selected.length} />}
             />
-          </div></ScreenBlock>
+          </div>
           {tab === "replenishment" && (
             <>
             {record(data.warehouse_freshness).stock_fresh === false && <p role="alert">{p27.stalePlan} <a className="p27-link" href="/settings/onec">{p27.update}</a></p>}
@@ -604,7 +601,6 @@ function SupplyView({
             </Suspense>
           )}
           <Card title={t.tabs[tab]}>
-          <ScreenBlock id="registry" title={t.tabs[tab]}><Card title={t.tabs[tab]}>
             {visible.length ? (
               <DataTable
                 caption={t.tabs[tab]}
@@ -620,8 +616,8 @@ function SupplyView({
                 }
               />
             )}
-          </Card></ScreenBlock>
-          {tab === "stock" && <ScreenBlock id="warehouse" title={motionCopy.blockTitles.warehouse}><Warehouse search={search} select={select} me={me}/></ScreenBlock>}
+          </Card>
+          {tab === "stock" && <Warehouse search={search} select={select} me={me} />}
         </>
       )}
       <Dialog
@@ -640,7 +636,7 @@ function SupplyView({
           />
         )}
       </Dialog>
-    </ScreenLayout>
+    </div>
   );
 }
 function Warehouse({

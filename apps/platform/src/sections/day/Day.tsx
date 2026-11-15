@@ -1,11 +1,7 @@
-import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
-import { DrillLink } from "../../experience/Navigation";
-import { p23 as motionCopy } from "../../i18n/p23";
-import { AnimatedNumber } from "../../ui/AnimatedNumber";
 import Approvals from "../tasks/Approvals";
 import { t as newProductsCopy } from "../new-products/copy";
 import RevenueBasis from "../../ui/RevenueBasis";
-import { lazy, memo, Suspense, useMemo } from "react";
+import { lazy, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, ArrowRight, TriangleAlert } from "lucide-react";
 import { api } from "../../api/client";
@@ -48,18 +44,18 @@ function Amount({
     <span title={measure?.reason || undefined}>
       {value == null
         ? t.noData
-        : <AnimatedNumber scope="kpi" value={value} format={n => currency
+        : currency
           ? compact
             ? new Intl.NumberFormat("ru-RU", {
                 style: "currency",
                 currency: "RUB",
                 notation: "compact",
                 maximumFractionDigits: 2,
-              }).format(n)
-            : money(n)
+              }).format(value)
+            : money(value)
           : new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(
-              n,
-            )}/> }
+              value,
+            )}
     </span>
   );
 }
@@ -86,12 +82,7 @@ export default function Day({
   const financial = allowed("finance");
   const metric = financial ? "revenue" : "units";
   const trend = day?.revenue_60d_total;
-  const providerPoints = day?.sales.daily;
-  const providers = useMemo(() => providerPoints ? chartSeries(providerPoints, metric) : null, [providerPoints, metric]);
-  const trendLabels = useMemo(() => trend?.map(p => date(p.day)) ?? [], [trend]);
-  const trendValues = useMemo(() => trend?.map(p => { const value = number(p.metrics[metric]?.value); return value === null ? null : value / (financial ? 1000 : 1); }) ?? [], [trend, metric, financial]);
-  const providerLabels = useMemo(() => providers?.days.map(date) ?? [], [providers]);
-  const providerSeries = useMemo(() => providers?.series.map(s => ({ ...s, values: s.values.map(v => v === null ? null : v / (financial ? 1000 : 1)) })) ?? [], [providers, financial]);
+  const providers = day && chartSeries(day.sales.daily, metric);
   const labels =
     day?.sales.daily
       .filter((p) => p.provider === "wb")
@@ -100,15 +91,12 @@ export default function Day({
     day?.revenue_60d_total
       ?.slice(-30)
       .map((p) => number(p.metrics[key]?.value));
-  const trendHref = trend?.length ? `/sales?period=${trend[0].day}:${trend.at(-1)!.day}` : "/sales";
-  const salesHref = day ? `/sales?period=${day.sales.period.since}:${day.sales.period.until}` : "/sales";
   const period = day
     ? `${date(day.sales.period.since).slice(0, 5)}–${date(day.sales.period.until).slice(0, 5)}`
     : "";
   const profit = day?.pnl.totals.find((row) => row.key === "before_tax");
-  const profitAmount = number(profit?.amount ?? profit?.draft_amount);
   return (
-    <ScreenLayout page="home" className="stack dashboard-gap p3-day">
+    <div className="stack dashboard-gap p3-day">
       <QueryState
         pending={query.isPending}
         error={query.error}
@@ -142,7 +130,7 @@ export default function Day({
             </div>
             <Button onClick={() => go("/tasks")}>{t.myTasks}</Button>
           </section>
-          <ScreenBlock id="summary" title={motionCopy.blockTitles.summary}><div className="kpi-grid">
+          <div className="kpi-grid">
             {allowed("sales") && (
               <>
                 {financial && (
@@ -160,7 +148,7 @@ export default function Day({
                     trendLabels={labels}
                     hint={
                       <>
-                        <DrillLink href={salesHref} title={t.revenue} className="p23-kpi-link"/><RevenueBasis basis="operational" />{" "}
+                        <RevenueBasis basis="operational" />{" "}
                         {day.sales.current.revenue?.reason || period}
                       </>
                     }
@@ -173,7 +161,7 @@ export default function Day({
                   values={daily("units")}
                   trendLabels={labels}
                   unit={t.units}
-                  hint={<><DrillLink href={salesHref} title={t.units}/>{day.sales.current.units?.reason || period}</>}
+                  hint={day.sales.current.units?.reason || period}
                 />
                 {financial && (
                   <Kpi
@@ -185,7 +173,7 @@ export default function Day({
                       />
                     }
                     change={number(day.sales.delta_pct.average_price?.value)}
-                    hint={<><DrillLink href={salesHref} title={t.average}/>{day.sales.current.average_price?.reason || period}</>}
+                    hint={day.sales.current.average_price?.reason || period}
                   />
                 )}
                 {allowed("tasks") && (
@@ -195,7 +183,7 @@ export default function Day({
                     hint={
                       <button
                         className="text-link"
-                        onClick={() => go("/tasks?overdue=true")}
+                        onClick={() => go("/tasks")}
                       >
                         {t.totalTasks}: {day.task_counts.total}
                       </button>
@@ -206,18 +194,34 @@ export default function Day({
                   label={t.returns}
                   value={<Amount measure={day.sales.current.returns} />}
                   change={number(day.sales.delta_pct.returns?.value)}
-                  hint={<><DrillLink href={salesHref} title={t.returns}/>{day.sales.current.returns?.reason || period}</>}
+                  hint={day.sales.current.returns?.reason || period}
                 />
               </>
             )}
             {financial && (
               <Kpi
                 label={t.profit}
-                value={profitAmount === null ? t.noData : <AnimatedNumber scope="kpi" value={profitAmount} format={value => new Intl.NumberFormat("ru-RU", {style: "currency", currency: "RUB", notation: "compact", maximumFractionDigits: 2}).format(value)}/>}
-                hint={<><DrillLink href={`/finance?month=${day.pnl.month}`} title={t.pnl}/>{
+                value={
+                  profit?.amount != null
+                    ? new Intl.NumberFormat("ru-RU", {
+                        style: "currency",
+                        currency: "RUB",
+                        notation: "compact",
+                        maximumFractionDigits: 2,
+                      }).format(Number(profit.amount))
+                    : profit?.draft_amount != null
+                      ? new Intl.NumberFormat("ru-RU", {
+                          style: "currency",
+                          currency: "RUB",
+                          notation: "compact",
+                          maximumFractionDigits: 2,
+                        }).format(Number(profit.draft_amount))
+                      : t.noData
+                }
+                hint={
                   profit?.preliminary
                     ? `${t.preliminary} · ${t.known} · ${day.pnl.month}`
-                    : day.pnl.reason || day.pnl.month}</>
+                    : day.pnl.reason || day.pnl.month
                 }
               />
             )}
@@ -227,28 +231,28 @@ export default function Day({
                 value={
                   day.role_data_reason ? t.noData : day.content_queue.length
                 }
-                hint={<DrillLink href="/factory" title={day.role_data_reason || t.content}/>}
+                hint={day.role_data_reason || t.content}
               />
             )}
             {allowed("tasks") && !allowed("sales") && (
               <Kpi
                 label={t.overdue}
                 value={day.task_counts.overdue}
-                hint={<DrillLink href="/tasks?overdue=true" title={`${t.totalTasks}: ${day.task_counts.total}`}/>}
+                hint={t.totalTasks + ": " + day.task_counts.total}
               />
             )}
             {allowed("reviews") && (
               <Kpi
                 label={t.reviews}
                 value={day.unanswered_reviews ?? t.noData}
-                hint={<DrillLink href="/feedback" title={day.reviews_reason || t.reviews}/>}
+                hint={day.reviews_reason || t.reviews}
               />
             )}
-          </div></ScreenBlock>
+          </div>
           {allowed("sales") && trend && providers && (
             <>
-              <ScreenBlock id="trend" title={motionCopy.blockTitles.trend} defaultWidth="half">
-                <Card title={financial ? t.revenue60 : t.units} aside={<DrillLink href={trendHref} title={motionCopy.open}/>}>
+              <div className="dashboard-main">
+                <Card title={financial ? t.revenue60 : t.units}>
                   <Suspense fallback={<Skeleton rows={5} />}>
                     <Chart
                       id="home.trend"
@@ -261,13 +265,9 @@ export default function Day({
                           : value / (financial ? 1000 : 1);
                       })}
                       unit={financial ? t.thousand : chartCopy.units}
-                      labels={trendLabels}
-                      values={trendValues}
-                      unit={financial ? t.thousand : t.units}
                     />
                   </Suspense>
                 </Card>
-</ScreenBlock><ScreenBlock id="movers" title={motionCopy.blockTitles.movers} defaultWidth="half">
                 {financial ? (
                   <Card title={t.movers}>
                     <div className="movers">
@@ -327,9 +327,9 @@ export default function Day({
                 ) : (
                   <Attention day={day} go={go} />
                 )}
-              </ScreenBlock>
-              <ScreenBlock id="providers" title={motionCopy.blockTitles.providers} defaultWidth="half">
-                <Card title={t.providers} aside={<span className="p23-inline-actions">{(["wb", "ozon", "ym"] as const).map(provider => <DrillLink key={provider} href={`${salesHref}&provider=${provider}`} title={t.providersNames[provider]}/>)}</span>}>
+              </div>
+              <div className="dashboard-main">
+                <Card title={t.providers}>
                   <Suspense fallback={<Skeleton rows={5} />}>
                     <Chart
                       id="home.providers"
@@ -343,19 +343,15 @@ export default function Day({
                         ),
                       }))}
                       unit={financial ? t.thousand : chartCopy.units}
-                      values={providerSeries[0]?.values ?? []}
-                      labels={providerLabels}
-                      series={providerSeries}
-                      unit={financial ? t.thousand : t.units}
                     />
                   </Suspense>
                 </Card>
-              </ScreenBlock>
-              {financial && <ScreenBlock id="pnl" title={motionCopy.blockTitles.pnl} defaultWidth="half"><MiniPnl data={day.pnl}/></ScreenBlock>}
+                {financial && <MiniPnl data={day.pnl} />}
+              </div>
             </>
           )}
           {allowed("content") && (
-            <ScreenBlock id="content" title={motionCopy.blockTitles.content}><Card title={t.content}>
+            <Card title={t.content}>
               <div className="p3-content-queue">
                 {day.content_queue.map((row) => (
                   <div
@@ -396,10 +392,10 @@ export default function Day({
               {!day.content_queue.length && (
                 <p className="muted">{day.role_data_reason || t.noContent}</p>
               )}
-            </Card></ScreenBlock>
+            </Card>
           )}
           {allowed("tasks") && (
-            <ScreenBlock id="tasks" title={motionCopy.blockTitles.tasks}><Card
+            <Card
               title={t.myTasks}
               aside={
                 <Button variant="ghost" onClick={() => go("/tasks")}>
@@ -413,13 +409,13 @@ export default function Day({
               {!day.tasks.items.length && (
                 <p className="muted">{t.noTasksHint}</p>
               )}
-            </Card></ScreenBlock>
+            </Card>
           )}
-          <ScreenBlock id="approvals" title={motionCopy.blockTitles.approvals}><Approvals/></ScreenBlock>
+          <Approvals/>
           {allowed("decisions") && (
-            <ScreenBlock id="decisions" title={motionCopy.blockTitles.decisions}><Actions me={me} decisions={day.decisions} /></ScreenBlock>
+            <Actions me={me} decisions={day.decisions} />
           )}
-          {allowed("attention") && financial && <ScreenBlock id="attention" title={motionCopy.blockTitles.attention}><Attention day={day} go={go}/></ScreenBlock>}
+          {allowed("attention") && financial && <Attention day={day} go={go} />}
         </>
       )}
       <div className="p3-sync muted small" aria-label={t.sync}>
@@ -431,7 +427,7 @@ export default function Day({
           )
           .join(" · ") || t.syncMissing}
       </div>
-    </ScreenLayout>
+    </div>
   );
 }
 function Attention({ day, go }: { day: DayData; go: (path: string) => void }) {
@@ -457,7 +453,7 @@ function Attention({ day, go }: { day: DayData; go: (path: string) => void }) {
     </Card>
   );
 }
-const MiniPnl = memo(function MiniPnl({ data }: { data: DayData["pnl"] }) {
+function MiniPnl({ data }: { data: DayData["pnl"] }) {
   const rows = data.groups ?? [];
   return (
     <Card
@@ -492,4 +488,4 @@ const MiniPnl = memo(function MiniPnl({ data }: { data: DayData["pnl"] }) {
       <p className="small muted waterfall-note">{t.pnlNote}</p>
     </Card>
   );
-});
+}

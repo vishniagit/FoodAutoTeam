@@ -1,4 +1,3 @@
-import { useMotionDisabled } from "../experience/Motion";
 import { msg } from "../i18n/ru";
 import { useRef, useState, type ReactNode } from "react";
 import {
@@ -11,7 +10,7 @@ import {
 } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowUpDown } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { EmptyState, Badge, Button } from "./primitives";
 import {
   ContextMenu,
@@ -36,11 +35,9 @@ export function DataTable<T>({
   virtual?: boolean;
   actions?: (row: T) => ContextAction[];
 }) {
-  const disabled = useMotionDisabled();
   const [sorting, setSorting] = useState<SortingState>([]);
   const table = useReactTable({
     data,
-    getRowId: (row, index) => row && typeof row === "object" && "id" in row && (typeof row.id === "string" || typeof row.id === "number") ? String(row.id) : String(index),
     columns,
     defaultColumn: {
       sortDescFirst: false,
@@ -206,40 +203,6 @@ export function DataTable<T>({
               content
             );
           })}
-          <AnimatePresence initial={false}>{items.map(({ row }) => (
-            <motion.tr
-              layout={rows.length <= 200 && !virtual && !disabled ? "position" : false}
-              initial={virtual || disabled ? false : { opacity: .7 }}
-              animate={{ opacity: 1 }}
-              exit={virtual || disabled ? undefined : { opacity: 0 }}
-              layoutDependency={rows}
-              transition={{ duration: disabled ? 0 : 0.16, ease: [0.2, 0, 0, 1] }}
-              key={row.id}
-              className={onOpen ? "clickable" : undefined}
-              tabIndex={onOpen ? 0 : undefined}
-              onClick={e => { if (!(e.target instanceof Element) || !e.target.closest("button,a,input,select,textarea,[role=checkbox],[role=combobox]")) onOpen?.(row.original); }}
-              onKeyDown={(e) => {
-                if (e.target !== e.currentTarget) return;
-                if (e.key === "Enter") onOpen?.(row.original);
-                if (e.key === "j" || e.key === "k") {
-                  e.preventDefault();
-                  const next =
-                    e.key === "j"
-                      ? e.currentTarget.nextElementSibling
-                      : e.currentTarget.previousElementSibling;
-                  (next as HTMLElement | null)?.focus();
-              }}
-            >
-              {row.getVisibleCells().map((c) => (
-                <td
-                  key={c.id}
-                  className={numericColumn(c.column.id) ? "numeric" : undefined}
-                >
-                  {flexRender(c.column.columnDef.cell, c.getContext())}
-                </td>
-              ))}
-            </motion.tr>
-          ))}</AnimatePresence>
           {virtual && visible.length > 0 && (
             <tr aria-hidden="true">
               <td
