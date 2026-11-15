@@ -1,0 +1,10 @@
+
+Running 3 tests using 1 worker
+
+(node:16) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/p23b.spec.ts:81:1 › chart point: home → sales with exact day → scoped registry → Back (2.7s)
+  ✓  2 e2e/p23b.spec.ts:120:1 › segments: category, SKU top-N and finance source keep their identity (5.5s)
+  ✓  3 e2e/p23b.spec.ts:170:1 › layout panel has one title and help does not reveal a floating skip link (3.5s)
+
+  3 passed (12.6s)

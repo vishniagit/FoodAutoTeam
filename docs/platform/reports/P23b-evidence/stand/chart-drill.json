@@ -1,0 +1,4 @@
+{
+  "sales": "/sales?period=2026-09-15%3A2026-09-15&provider=all",
+  "registry": "/products?period=2026-09-15%3A2026-09-15&provider=wb"
+}

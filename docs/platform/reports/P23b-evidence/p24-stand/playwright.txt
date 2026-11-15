@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+(node:17) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/p24.spec.ts:103:1 › stand: three roles, actual read permissions, menus, keyboard and accessible tasks (27.9s)
+
+  1 passed (29.0s)

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from "react";
+import { AnimatedNumber } from "../../ui/AnimatedNumber";
 import { Package } from "lucide-react";
 import { toast } from "sonner";
 import { date, money } from "../../lib/format";
@@ -53,7 +54,13 @@ export function Value({
       className={n == null ? "muted" : undefined}
     >
       {snapshotAt && !value?.complete ? "≥ " : ""}
-      {currency ? money(n) : `${nf.format(n)}${percent ? "%" : ""}`}
+      <AnimatedNumber
+        scope="kpi"
+        value={n}
+        format={(v) =>
+          currency ? money(v) : `${nf.format(v)}${percent ? "%" : ""}`
+        }
+      />
     </span>
   );
 }

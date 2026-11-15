@@ -1,7 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result } from "../../shell/model";
-import { useState } from "react";
+import { useMemo } from "react";
+import { FieldHelp } from "../../help/Help";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
+import { chartDestination } from "../../experience/chart-destination";
+import {
+  DrillLink,
+  useScreenState,
+  useDrillDown,
+} from "../../experience/Navigation";
+import { p23 as motionCopy } from "../../i18n/p23";
 import type { Me, Prefs, SearchItem } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
 import {
@@ -48,12 +57,24 @@ export default function Sales({
   update: (patch: Partial<Prefs>) => void;
   select: SelectProduct;
 }) {
-  const filters = readFilters(me.prefs.sales);
-  const [tab, setTab] = useState(
-    () => new URLSearchParams(location.search).get("tab") ?? "overview",
+  const [filters, setFilters] = useScreenState("filters", (params) => {
+    return readFilters({
+      ...me.prefs.sales,
+      ...(params.get("period") ? { period: params.get("period")! } : {}),
+      ...(["all", "wb", "ozon", "ym"].includes(params.get("provider") ?? "")
+        ? { provider: params.get("provider") as Filters["provider"] }
+        : {}),
+    });
+  });
+  const [tab, setTab] = useScreenState(
+    "tab",
+    (params) => params.get("tab") || "overview",
   );
-  const change = (patch: Partial<Filters>) =>
-    update({ sales: { ...filters, ...patch } });
+  const change = (patch: Partial<Filters>) => {
+    const next = { ...filters, ...patch };
+    setFilters(next);
+    update({ sales: next });
+  };
   return (
     <div className="p5-sales stack dashboard-gap">
       <Toolbar>
@@ -71,6 +92,11 @@ export default function Sales({
             onChange={(provider) =>
               change({ provider: provider as Filters["provider"] })
             }
+          />
+          <FieldHelp
+            title={t.compare}
+            text={motionCopy.compareHelp}
+            example={motionCopy.compareExample}
           />
           <Select
             label={t.compare}
@@ -141,6 +167,7 @@ function Overview({
   filters: Filters;
   select: SelectProduct;
 }) {
+  const drill = useDrillDown();
   const query = useOverview(filters),
     trends = useTrends(filters),
     data = query.data;
@@ -150,9 +177,11 @@ function Overview({
       result(api.GET("/v3/sales/abc", { params: { query: filters } })),
     staleTime: 60_000,
   });
-  const daily = data ? seriesFor(data.daily) : null;
+  const points = data?.daily;
+  const daily = useMemo(() => (points ? seriesFor(points) : null), [points]);
+  const dailyLabels = useMemo(() => daily?.labels.map(date) ?? [], [daily]);
   return (
-    <div className="stack dashboard-gap p5-overview">
+    <ScreenLayout page="sales" className="stack dashboard-gap p5-overview">
       <QueryState
         pending={query.isPending}
         error={query.error}
@@ -164,218 +193,260 @@ function Overview({
             ["revenue", "units", "average_price", "returns"],
             ["orders", "buyout_rate", "drr"],
           ].map((keys, index) => (
-            <div
-              className={`kpi-grid ${index ? "p5-secondary-kpis" : "p5-primary-kpis"}`}
+            <ScreenBlock
               key={index}
+              id={`summary-${index}`}
+              title={
+                index
+                  ? motionCopy.blockTitles.additionalSummary
+                  : motionCopy.blockTitles.summary
+              }
             >
-              {keys.map((key) => (
-                <Kpi
-                  key={key}
-                  label={t.metrics[key as keyof typeof t.metrics]}
-                  value={
-                    <Value
-                      value={data.current[key]}
-                      currency={["revenue", "average_price"].includes(key)}
-                      percent={["drr", "buyout_rate"].includes(key)}
-                    />
-                  }
-                  change={numeric(data.delta_pct[key])}
-                  hint={
-                    <>
-                      {key === "revenue" && <RevenueBasis basis="accrual" />}
-                      {filters.compare === "none" ? (
-                        t.noComparison
-                      ) : (
-                        <>
-                          <span
-                            title={data.delta_pct[key]?.reason ?? undefined}
-                          >
-                            {t.absolute}:{" "}
-                            <Value
-                              value={data.delta[key]}
-                              currency={["revenue", "average_price"].includes(
-                                key,
-                              )}
-                            />
-                          </span>
-                        </>
-                      )}
-                    </>
-                  }
-                />
-              ))}
-            </div>
-          ))}
-          <Card
-            title={t.daily}
-            aside={
-              <Badge tone="info">
-                {date(data.period.since)} — {date(data.period.until)}
-              </Badge>
-            }
-          >
-            {daily && (
-              <Chart
-                id="sales.daily"
-                basis={periodCopy.accrual}
-                reportQuery={{
-                  source: "system",
-                  metrics: ["revenue"],
-                  dimensions: ["day", "provider"],
-                  period: data.period,
-                  filters:
-                    filters.provider === "all"
-                      ? {}
-                      : { provider: [filters.provider ?? "wb"] },
-                  limit: 1000,
-                }}
-                metrics={["revenue", "units", "orders", "returns"].map(
-                  (metric) => {
-                    const points = seriesFor(data.daily, metric);
-                    const categories = breakdownSeries(
-                      trends.data?.categories ?? [],
-                      "category",
-                      metric,
-                    );
-                    const unit = metric === "revenue" ? t.rubles : t.units;
-                    return {
-                      id: metric,
-                      breakdowns: [
-                        ...(["revenue", "units"].includes(metric) && trends.data
-                          ? [
-                              {
-                                id: "categories",
-                                label: t.categories,
-                                data: {
-                                  labels: categories.labels,
-                                  series: categories.series,
-                                  unit,
-                                },
-                              },
-                            ]
-                          : []),
-                        ...(["revenue", "units"].includes(metric) &&
-                        products.data
-                          ? [
-                              {
-                                id: "products",
-                                label: t.products,
-                                data: {
-                                  labels: products.data.items.map(
-                                    (r) => r.name,
-                                  ),
-                                  series: [
-                                    {
-                                      id: "total",
-                                      label:
-                                        t.metrics[
-                                          metric as "revenue" | "units"
-                                        ],
-                                      values: products.data.items.map((r) =>
-                                        numeric(
-                                          r[metric as "revenue" | "units"],
-                                        ),
-                                      ),
-                                    },
-                                  ],
-                                  unit,
-                                  ranked: true,
-                                },
-                              },
-                            ]
-                          : []),
-                      ],
-                      label: t.metrics[metric as keyof typeof t.metrics],
-                      data: {
-                        labels: points.labels.map(date),
-                        series: points.series,
-                        unit: metric === "revenue" ? t.rubles : t.units,
-                      },
-                    };
-                  },
-                )}
-                label={t.daily}
-                labels={daily.labels.map(date)}
-                values={daily.series[0]?.values ?? []}
-                series={daily.series}
-                unit={t.rubles}
-              />
-            )}
-          </Card>
-          <section className="p5-channels" aria-label={t.shares}>
-            <div className="market-cards">
-              {data.providers.map((p) => (
-                <Card
-                  key={p.provider}
-                  className={`market-card market-${p.provider}`}
-                >
-                  <span className="market-card-name">
-                    <span
-                      className={`series-dot series-${["wb", "ozon", "ym"].indexOf(p.provider) + 1}`}
-                    />
-                    {providerName(p.provider)}
-                  </span>
+              <div
+                className={`kpi-grid ${index ? "p5-secondary-kpis" : "p5-primary-kpis"}`}
+                key={index}
+              >
+                {keys.map((key) => (
                   <Kpi
-                    label={t.revenue}
-                    value={<Value value={p.current.revenue} currency />}
+                    key={key}
+                    label={t.metrics[key as keyof typeof t.metrics]}
+                    value={
+                      <Value
+                        value={data.current[key]}
+                        currency={["revenue", "average_price"].includes(key)}
+                        percent={["drr", "buyout_rate"].includes(key)}
+                      />
+                    }
+                    change={numeric(data.delta_pct[key])}
                     hint={
                       <>
-                        <RevenueBasis basis="accrual" /> {t.share}:{" "}
-                        <Value value={p.share} percent /> ·{" "}
-                        <Value value={p.current.units} /> {t.units}
+                        {key === "revenue" && <RevenueBasis basis="accrual" />}
+                        {filters.compare === "none" ? (
+                          t.noComparison
+                        ) : (
+                          <>
+                            <span
+                              title={data.delta_pct[key]?.reason ?? undefined}
+                            >
+                              {t.absolute}:{" "}
+                              <Value
+                                value={data.delta[key]}
+                                currency={["revenue", "average_price"].includes(
+                                  key,
+                                )}
+                              />
+                            </span>
+                          </>
+                        )}
                       </>
                     }
                   />
-                </Card>
-              ))}
-            </div>
-            {data.providers.every((p) => numeric(p.share) !== null) ? (
-              <div
-                className="p5-share-bar"
-                role="img"
-                aria-label={data.providers
-                  .map(
-                    (p) => `${providerName(p.provider)}: ${numeric(p.share)}%`,
-                  )
-                  .join(", ")}
-              >
-                {data.providers.map((p) => (
-                  <span
-                    key={p.provider}
-                    className={`p5-share-${p.provider}`}
-                    style={{ flexGrow: numeric(p.share) ?? 0 }}
-                  />
                 ))}
               </div>
-            ) : (
-              <p className="p5-note">
-                <Missing
-                  reason={
-                    data.providers.find((p) => numeric(p.share) === null)?.share
-                      .reason
+            </ScreenBlock>
+          ))}
+          <ScreenBlock id="trend" title={motionCopy.blockTitles.trend}>
+            <Card
+              title={t.daily}
+              aside={
+                <Badge tone="info">
+                  <DrillLink
+                    href={`/products?period=${data.period.since}:${data.period.until}&provider=${filters.provider}`}
+                    title={motionCopy.open}
+                  />
+                  {date(data.period.since)} — {date(data.period.until)}
+                </Badge>
+              }
+            >
+              {daily && (
+                <Chart
+                  id="sales.daily"
+                  onPointClick={(point) =>
+                    drill(
+                      chartDestination(
+                        "/products",
+                        point,
+                        [data.period.since, data.period.until],
+                        filters.provider,
+                      ),
+                    )
                   }
+                  basis={periodCopy.accrual}
+                  reportQuery={{
+                    source: "system",
+                    metrics: ["revenue"],
+                    dimensions: ["day", "provider"],
+                    period: data.period,
+                    filters:
+                      filters.provider === "all"
+                        ? {}
+                        : { provider: [filters.provider ?? "wb"] },
+                    limit: 1000,
+                  }}
+                  metrics={["revenue", "units", "orders", "returns"].map(
+                    (metric) => {
+                      const points = seriesFor(data.daily, metric);
+                      const categories = breakdownSeries(
+                        trends.data?.categories ?? [],
+                        "category",
+                        metric,
+                      );
+                      const unit = metric === "revenue" ? t.rubles : t.units;
+                      return {
+                        id: metric,
+                        breakdowns: [
+                          ...(["revenue", "units"].includes(metric) &&
+                          trends.data
+                            ? [
+                                {
+                                  id: "categories",
+                                  label: t.categories,
+                                  data: {
+                                    labels: categories.labels,
+                                    pointIds: categories.labels,
+                                    series: categories.series,
+                                    unit,
+                                  },
+                                },
+                              ]
+                            : []),
+                          ...(["revenue", "units"].includes(metric) &&
+                          products.data
+                            ? [
+                                {
+                                  id: "products",
+                                  label: t.products,
+                                  data: {
+                                    labels: products.data.items.map(
+                                      (r) => r.name,
+                                    ),
+                                    series: [
+                                      {
+                                        id: "total",
+                                        label:
+                                          t.metrics[
+                                            metric as "revenue" | "units"
+                                          ],
+                                        values: products.data.items.map((r) =>
+                                          numeric(
+                                            r[metric as "revenue" | "units"],
+                                          ),
+                                        ),
+                                      },
+                                    ],
+                                    unit,
+                                    pointIds: products.data.items.map(
+                                      (r) => r.id,
+                                    ),
+                                    ranked: true,
+                                  },
+                                },
+                              ]
+                            : []),
+                        ],
+                        label: t.metrics[metric as keyof typeof t.metrics],
+                        data: {
+                          labels: points.labels.map(date),
+                          series: points.series,
+                          unit: metric === "revenue" ? t.rubles : t.units,
+                        },
+                      };
+                    },
+                  )}
+                  label={t.daily}
+                  labels={dailyLabels}
+                  values={daily.series[0]?.values ?? []}
+                  series={daily.series}
+                  unit={t.rubles}
                 />
-              </p>
-            )}
-          </section>
-          <Card title={t.signals}>
-            <QueryState
-              pending={trends.isPending}
-              error={trends.error}
-              retry={() => void trends.refetch()}
-            />
-            {trends.data && <Movers data={trends.data} select={select} />}
-          </Card>
+              )}
+            </Card>
+          </ScreenBlock>
+          <ScreenBlock id="providers" title={motionCopy.blockTitles.providers}>
+            <section className="p5-channels" aria-label={t.shares}>
+              <div className="market-cards">
+                {data.providers.map((p) => (
+                  <Card
+                    key={p.provider}
+                    className={`market-card market-${p.provider}`}
+                  >
+                    <span className="market-card-name">
+                      <span
+                        className={`series-dot series-${["wb", "ozon", "ym"].indexOf(p.provider) + 1}`}
+                      />
+                      <DrillLink
+                        href={`/products?provider=${p.provider}&period=${data.period.since}:${data.period.until}`}
+                        title={providerName(p.provider)}
+                      />
+                    </span>
+                    <Kpi
+                      label={t.revenue}
+                      value={<Value value={p.current.revenue} currency />}
+                      hint={
+                        <>
+                          <RevenueBasis basis="accrual" /> {t.share}:{" "}
+                          <Value value={p.share} percent /> ·{" "}
+                          <Value value={p.current.units} /> {t.units}
+                        </>
+                      }
+                    />
+                  </Card>
+                ))}
+              </div>
+              {data.providers.every((p) => numeric(p.share) !== null) ? (
+                <div
+                  className="p5-share-bar"
+                  role="img"
+                  aria-label={data.providers
+                    .map(
+                      (p) =>
+                        `${providerName(p.provider)}: ${numeric(p.share)}%`,
+                    )
+                    .join(", ")}
+                >
+                  {data.providers.map((p) => (
+                    <span
+                      key={p.provider}
+                      className={`p5-share-${p.provider}`}
+                      style={{ flexGrow: numeric(p.share) ?? 0 }}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className="p5-note">
+                  <Missing
+                    reason={
+                      data.providers.find((p) => numeric(p.share) === null)
+                        ?.share.reason
+                    }
+                  />
+                </p>
+              )}
+            </section>
+          </ScreenBlock>
+          <ScreenBlock id="movers" title={motionCopy.blockTitles.movers}>
+            <Card title={t.signals}>
+              <QueryState
+                pending={trends.isPending}
+                error={trends.error}
+                retry={() => void trends.refetch()}
+              />
+              {trends.data && (
+                <Movers data={trends.data} select={select} filters={filters} />
+              )}
+            </Card>
+          </ScreenBlock>
         </>
       )}
-    </div>
+    </ScreenLayout>
   );
 }
 export function Movers({
   data,
-  select,
+  filters,
 }: {
   data: NonNullable<ReturnType<typeof useTrends>["data"]>;
+  filters?: Filters;
   select: SelectProduct;
 }) {
   return (
@@ -386,18 +457,18 @@ export function Movers({
           <ul className="p5-mover-list">
             {data[key].map((row) => (
               <li key={row.id} className="mover">
-                <button
+                <DrillLink
                   className="product-cell"
-                  onClick={() =>
-                    select({ kind: "product", id: row.id, title: row.name })
-                  }
+                  href={`/products/${encodeURIComponent(row.id)}?tab=sales&period=${data.period.since}:${data.period.until}&provider=${filters?.provider ?? "all"}`}
+                  title={row.name}
+                  object={{ kind: "product", id: row.id, title: row.name }}
                 >
                   <ProductThumb photo={row.photo_url} name={row.name} />
                   <span>
                     <strong title={row.name}>{row.name}</strong>
                     <small className="muted">{row.code}</small>
                   </span>
-                </button>
+                </DrillLink>
                 <div className="p5-mover-change">
                   <span
                     className={`delta ${(numeric(row.delta) ?? 0) >= 0 ? "positive" : "negative"}`}

@@ -16,6 +16,7 @@ export type ChartDataset = {
   unit: string;
   dates?: string[];
   categoryIds?: string[];
+  pointIds?: string[];
   aggregation?: "sum" | "last" | "average" | "none";
   partial?: boolean;
   reason?: string;
@@ -201,6 +202,40 @@ export function prepareChart(
   let categoryIds = data.categoryIds
     ? entries.map(([, indices]) => data.categoryIds![indices[0]])
     : undefined;
+  let pointIds: (string | undefined)[] = entries.map(
+    ([, indices]) => data.pointIds?.[indices[0]],
+  );
+  let periods = entries.map(([key]) => {
+    if (!time || !range) return null;
+    const since = key.length === 7 ? key + "-01" : key;
+    const until =
+      settings.grain === "month"
+        ? new Date(
+            Date.UTC(Number(since.slice(0, 4)), Number(since.slice(5, 7)), 0),
+          )
+            .toISOString()
+            .slice(0, 10)
+        : shift(since, settings.grain === "week" ? 6 : 0);
+    const sourceGrain = datasetGrain(data);
+    const coverageUntil =
+      settings.period !== "loaded" || sourceGrain === "day"
+        ? range[1]
+        : sourceGrain === "week"
+          ? shift(range[1], 6)
+          : new Date(
+              Date.UTC(
+                Number(range[1].slice(0, 4)),
+                Number(range[1].slice(5, 7)),
+                0,
+              ),
+            )
+              .toISOString()
+              .slice(0, 10);
+    return [
+      since < range[0] ? range[0] : since,
+      until > coverageUntil ? coverageUntil : until,
+    ] as [string, string];
+  });
   const method = data.aggregation ?? "sum";
   const dayCount = range
     ? Math.round((Date.parse(range[1]) - Date.parse(range[0])) / dayMs) + 1
@@ -262,6 +297,8 @@ export function prepareChart(
     const top = ranked.slice(0, settings.top),
       rest = ranked.slice(settings.top);
     labels = [...top.map((i) => labels[i]), t.other];
+    pointIds = [...top.map((i) => pointIds[i]), undefined];
+    periods = [...top.map((i) => periods[i]), null];
     categoryIds = categoryIds
       ? [...top.map((i) => categoryIds![i]), "other"]
       : undefined;
@@ -345,6 +382,8 @@ export function prepareChart(
     labels,
     series,
     details,
+    pointIds,
+    periods,
     categoryIds,
     unit: share || settings.mode === "change" ? "%" : data.unit,
     detailUnit: share || settings.mode === "change" ? "%" : detail.unit,

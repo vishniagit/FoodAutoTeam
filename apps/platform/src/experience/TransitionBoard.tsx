@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { Button, Select } from "../ui/primitives";
+import { Badge, Button, Select } from "../ui/primitives";
 import { p23 as t } from "../i18n/p23";
 /** A drop proposes an existing domain action. The caller still opens its confirmation form. */
 export function TransitionBoard<T>({
   columns,
+  className = "",
+  columnClassName = "",
   items,
   id,
   status,
@@ -11,7 +13,9 @@ export function TransitionBoard<T>({
   render,
   move,
 }: {
-  columns: { value: string; label: string }[];
+  columns: { value: string; label: string; count?: number }[];
+  className?: string;
+  columnClassName?: string;
   items: T[];
   id: (item: T) => string;
   status: (item: T) => string;
@@ -46,11 +50,11 @@ export function TransitionBoard<T>({
       <p role="status" aria-live="polite">
         {message}
       </p>
-      <div className="kanban" aria-busy={busy}>
+      <div className={`kanban ${className}`} aria-busy={busy}>
         {columns.map((column) => (
           <section
             key={column.value}
-            className="kanban-column"
+            className={`kanban-column ${columnClassName}`}
             aria-label={column.label}
             onDragOver={(e) => {
               if (drag) e.preventDefault();
@@ -60,7 +64,15 @@ export function TransitionBoard<T>({
               if (drag) void propose(drag, column.value);
             }}
           >
-            <h3>{column.label}</h3>
+            <h3>
+              {column.label}
+              {column.count !== undefined && (
+                <>
+                  {" "}
+                  <Badge>{column.count}</Badge>
+                </>
+              )}
+            </h3>
             {items
               .filter((item) => status(item) === column.value)
               .map((item) => (

@@ -5,8 +5,10 @@ import { resolve } from "node:path";
 import { guides } from "../src/help/content";
 import { p23 as t } from "../src/i18n/p23";
 import type { components } from "../src/api/schema";
-const base = "http://127.0.0.1:13132";
-const evidence = resolve("../../docs/platform/reports/P23-evidence");
+const base = process.env.P23_BASE_URL ?? "http://127.0.0.1:13132";
+const evidence = resolve(
+  process.env.P23_EVIDENCE_DIR ?? "../../docs/platform/reports/P23-evidence",
+);
 mkdirSync(evidence, { recursive: true });
 const completed = Object.fromEntries(
   ["shell", ...guides.map((g) => g.id)].map((id) => [

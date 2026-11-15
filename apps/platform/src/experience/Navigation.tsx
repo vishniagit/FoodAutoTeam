@@ -9,6 +9,44 @@ import { useExperience } from "./context";
 import { internalPath } from "./model";
 type Crumb = { path: string; title: string };
 const EMPTY_TRAIL: Crumb[] = [];
+export function useDrillDown() {
+  const context = useExperience(),
+    router = useRouter({ warn: false });
+  const trail =
+    (router?.history.location.state as { p23Trail?: Crumb[] } | undefined)
+      ?.p23Trail ?? EMPTY_TRAIL;
+  const remember = () => {
+    const source = router.history.location.href;
+    const heading =
+      document.querySelector(".p23-route:not([hidden]) h1")?.textContent ||
+      document.title;
+    return [...trail, { path: source, title: heading }].slice(-8);
+  };
+  return (href: string, object?: SearchItem) => {
+    const path = internalPath(href);
+    if (
+      object &&
+      ["product", "task", "table", "report", "knowledge"].includes(object.kind)
+    )
+      context?.update({
+        open_tabs: addTab(
+          context.me.prefs.open_tabs,
+          object as Parameters<typeof addTab>[1],
+        ),
+        object_paths: Object.fromEntries(
+          [
+            ...Object.entries(context.me.prefs.object_paths ?? {}).filter(
+              ([key]) => key !== `${object.kind}:${object.id}`,
+            ),
+            [`${object.kind}:${object.id}`, path],
+          ].slice(-20),
+        ),
+      });
+    context?.dismiss();
+    if (router) router.history.push(path, { p23Trail: remember() });
+    else context?.go(path);
+  };
+}
 export function DrillLink({
   href,
   title,
@@ -22,19 +60,9 @@ export function DrillLink({
   children?: ReactNode;
   className?: string;
 }) {
-  const context = useExperience(),
-    router = useRouter();
+  const context = useExperience();
+  const drill = useDrillDown();
   const path = internalPath(href);
-  const trail =
-    (router.history.location.state as { p23Trail?: Crumb[] }).p23Trail ??
-    EMPTY_TRAIL;
-  const remember = () => {
-    const source = router.history.location.href;
-    const heading =
-      document.querySelector(".p23-route:not([hidden]) h1")?.textContent ||
-      document.title;
-    return [...trail, { path: source, title: heading }].slice(-8);
-  };
   return (
     <span className={`p23-drill ${className}`}>
       <a
@@ -49,28 +77,7 @@ export function DrillLink({
           }
           if (e.button !== 0 || e.shiftKey || e.altKey) return;
           e.preventDefault();
-          if (
-            object &&
-            ["product", "task", "table", "report", "knowledge"].includes(
-              object.kind,
-            )
-          )
-            context?.update({
-              open_tabs: addTab(
-                context.me.prefs.open_tabs,
-                object as Parameters<typeof addTab>[1],
-              ),
-              object_paths: Object.fromEntries(
-                [
-                  ...Object.entries(context.me.prefs.object_paths ?? {}).filter(
-                    ([key]) => key !== `${object.kind}:${object.id}`,
-                  ),
-                  [`${object.kind}:${object.id}`, path],
-                ].slice(-20),
-              ),
-            });
-          context?.dismiss();
-          router.history.push(path, { p23Trail: remember() });
+          drill(path, object);
         }}
         onAuxClick={(e) => {
           if (object && e.button === 1) {

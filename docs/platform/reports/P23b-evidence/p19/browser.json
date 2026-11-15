@@ -1,0 +1,377 @@
+{
+  "config": {
+    "argv": [
+      "/home/vishnia/Foodautoteam/.tools/node/bin/node",
+      "/home/vishnia/Foodautoteam-wt/P23b/apps/platform/node_modules/@playwright/test/cli.js",
+      "test",
+      "--config",
+      "playwright.p23b.config.ts"
+    ],
+    "configFile": "/home/vishnia/Foodautoteam-wt/P23b/apps/platform/playwright.p23b.config.ts",
+    "rootDir": "/home/vishnia/Foodautoteam-wt/P23b/apps/platform/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/tmp/codex-P23b-work/browser-p19",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/home/vishnia/Foodautoteam-wt/P23b/apps/platform/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "p19.spec.ts"
+        ],
+        "timeout": 480000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "/tmp/codex-P23b-work/p19-browser.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "p19.spec.ts",
+      "file": "p19.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "head: personal chart settings, reload and existing rights",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 480000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 17395,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T20:12:17.717Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a292913a1e8535134708-f7ffb08ae48d284b401b",
+          "file": "p19.spec.ts",
+          "line": 63,
+          "column": 3
+        },
+        {
+          "title": "manager: personal chart settings, reload and existing rights",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 480000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19447,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T20:12:35.413Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a292913a1e8535134708-547160410a14fc85793a",
+          "file": "p19.spec.ts",
+          "line": 63,
+          "column": 3
+        },
+        {
+          "title": "designer: personal chart settings, reload and existing rights",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 480000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1306,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T20:12:54.876Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a292913a1e8535134708-4287859fd8a63718f788",
+          "file": "p19.spec.ts",
+          "line": 63,
+          "column": 3
+        },
+        {
+          "title": "CSV, XLSX, tooltip, keyboard, PNG, fullscreen and report handoff",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 480000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 16093,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T20:12:56.195Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a292913a1e8535134708-1f1c42c62b303f6e5b8d",
+          "file": "p19.spec.ts",
+          "line": 171,
+          "column": 1
+        },
+        {
+          "title": "screens: chart inventory, themes, densities, mobile settings and axe",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 480000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 182370,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "P19 screen: home\n"
+                    },
+                    {
+                      "text": "P19 screen: sales\n"
+                    },
+                    {
+                      "text": "P19 screen: trends\n"
+                    },
+                    {
+                      "text": "P19 screen: abc\n"
+                    },
+                    {
+                      "text": "P19 screen: geo\n"
+                    },
+                    {
+                      "text": "P19 screen: funnel\n"
+                    },
+                    {
+                      "text": "P19 screen: prices\n"
+                    },
+                    {
+                      "text": "P19 screen: ads\n"
+                    },
+                    {
+                      "text": "P19 screen: pnl\n"
+                    },
+                    {
+                      "text": "P19 screen: structure\n"
+                    },
+                    {
+                      "text": "P19 screen: unit\n"
+                    },
+                    {
+                      "text": "P19 screen: supply\n"
+                    },
+                    {
+                      "text": "P19 screen: feedback\n"
+                    },
+                    {
+                      "text": "P19 screen: report-builder\n"
+                    },
+                    {
+                      "text": "P19 screen: product-sales\n"
+                    },
+                    {
+                      "text": "P19 screen: product-stock\n"
+                    },
+                    {
+                      "text": "P19 screen: table\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T20:13:12.309Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a292913a1e8535134708-7dabbaa78b80eb6eef60",
+          "file": "p19.spec.ts",
+          "line": 339,
+          "column": 1
+        },
+        {
+          "title": "saved report and dashboard use the common chart, original UI comparison",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 480000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 22044,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T20:16:14.702Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a292913a1e8535134708-d22e22bfd5b69fe7b3ac",
+          "file": "p19.spec.ts",
+          "line": 557,
+          "column": 1
+        },
+        {
+          "title": "mini charts preserve marketplace colors and do not sum ratings",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 480000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7906,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T20:16:36.759Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a292913a1e8535134708-e41ce824b9591becba5f",
+          "file": "p19.spec.ts",
+          "line": 700,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-15T20:12:16.965Z",
+    "duration": 267987.02900000004,
+    "expected": 7,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

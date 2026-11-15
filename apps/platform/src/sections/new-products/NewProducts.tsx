@@ -1,3 +1,7 @@
+import { TransitionBoard } from "../../experience/TransitionBoard";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
+import { useScreenState } from "../../experience/Navigation";
+import { p23 as motionCopy } from "../../i18n/p23";
 import Research from "./Research";
 import Packaging from "./Packaging";
 import { p22 } from "../../i18n/p22";
@@ -25,6 +29,7 @@ import Workbench from "./Workbench";
 import Forms, { key, RecordAction, type Mode } from "./forms";
 import { t } from "./copy";
 import {
+  proposedTransition,
   type Detail,
   type Item,
   type Row,
@@ -32,7 +37,6 @@ import {
   record,
   str,
   status,
-  group,
   dateValue,
   safeLink,
 } from "./model";
@@ -51,7 +55,10 @@ export default function NewProducts({
   me: Me;
   go: (path: string) => void;
 }) {
-  const [tab, setTab] = useState("funnel"),
+  const [tab, setTab] = useScreenState(
+      "tab",
+      (params) => params.get("tab") || "funnel",
+    ),
     [view, setView] = useState("board"),
     [search, setSearch] = useState(""),
     [stage, setStage] = useState("all"),
@@ -141,7 +148,7 @@ export default function NewProducts({
     },
   ];
   const records = (
-    <>
+    <ScreenLayout page="new-products">
       <div className="row-between np-wrap">
         <div className="row np-wrap">
           <Input
@@ -185,78 +192,103 @@ export default function NewProducts({
       />
       {data && (
         <>
-          <div className="kpi-grid">
-            <Kpi label={t.total} value={data.total} hint={t.duplicate} />
-            <Kpi
-              label={t.decision}
-              value={data.stages
-                .filter((s) => ["committee", "approval"].includes(s.key))
-                .reduce((n, s) => n + s.count, 0)}
-              hint={t.actionHint}
-            />
-            <Kpi
-              label={t.launchCount}
-              hint={t.launch}
-              value={data.stages.find((s) => s.key === "launched")?.count ?? 0}
-            />
-          </div>
+          <ScreenBlock id="summary" title={motionCopy.blockTitles.summary}>
+            <div className="kpi-grid">
+              <Kpi label={t.total} value={data.total} hint={t.duplicate} />
+              <Kpi
+                label={t.decision}
+                value={data.stages
+                  .filter((s) => ["committee", "approval"].includes(s.key))
+                  .reduce((n, s) => n + s.count, 0)}
+                hint={t.actionHint}
+              />
+              <Kpi
+                label={t.launchCount}
+                hint={t.launch}
+                value={
+                  data.stages.find((s) => s.key === "launched")?.count ?? 0
+                }
+              />
+            </div>
+          </ScreenBlock>
           {!data.items.length ? (
             <EmptyState title={t.empty} reason={data.reason ?? t.emptyReason} />
           ) : view === "table" ? (
-            <Card title={t.funnel}>
-              <DataTable
-                caption={t.funnel}
-                data={data.items}
-                columns={columns}
-                onOpen={setSelected}
-                actions={objectMenu}
-              />
-            </Card>
+            <ScreenBlock id="table" title={t.funnel}>
+              <Card title={t.funnel}>
+                <DataTable
+                  caption={t.funnel}
+                  data={data.items}
+                  columns={columns}
+                  onOpen={setSelected}
+                  actions={objectMenu}
+                />
+              </Card>
+            </ScreenBlock>
           ) : (
-            <div className="np-board" aria-label={t.board}>
-              {group(
-                data.items,
-                data.stages.filter((s) =>
-                  stage !== "all"
-                    ? s.key === stage
-                    : s.count > 0 ||
-                      ["draft", "committee", "approved", "brief"].includes(
-                        s.key,
-                      ),
-                ),
-              ).map((s) => (
-                <section className="np-column" key={s.key}>
-                  <h3>
-                    {s.label} <Badge>{s.count}</Badge>
-                  </h3>
-                  {s.items.map((item) => (
-                    <ContextMenu
-                      key={`${item.kind}:${item.id}`}
-                      label={item.title}
-                      actions={objectMenu(item)}
-                    >
-                      <div className="np-tile" data-interaction-row>
-                        <button
-                          className="text-link"
-                          data-action="open"
-                          onClick={() => setSelected(item)}
-                        >
-                          <strong>{item.title}</strong>
-                        </button>
-                        <ContextMenuButton />
-                        <span className="muted">
-                          {item.owner || mobileCopy.noOwner}
-                        </span>
-                        {item.due_on && <span>{dateValue(item.due_on)}</span>}
-                        <small>
-                          {item.kind === "idea" ? t.concept : t.dossierLabel}
-                        </small>
-                      </div>
-                    </ContextMenu>
-                  ))}
-                </section>
-              ))}
-            </div>
+            <ScreenBlock id="registry" title={t.funnel}>
+              <TransitionBoard
+                className="np-board"
+                columnClassName="np-column"
+                columns={data.stages
+                  .filter((s) =>
+                    stage !== "all"
+                      ? s.key === stage
+                      : s.count > 0 ||
+                        ["draft", "committee", "approved", "brief"].includes(
+                          s.key,
+                        ),
+                  )
+                  .map((s) => ({
+                    value: s.key,
+                    label: s.label,
+                    count: s.count,
+                  }))}
+                items={data.items}
+                id={(item) => `${item.kind}:${item.id}`}
+                status={(item) => item.stage}
+                title={(item) => item.title}
+                render={(item) => (
+                  <ContextMenu label={item.title} actions={objectMenu(item)}>
+                    <div className="np-tile" data-interaction-row>
+                      <button
+                        className="text-link"
+                        data-action="open"
+                        onClick={() => setSelected(item)}
+                      >
+                        <strong>{item.title}</strong>
+                      </button>
+                      <ContextMenuButton />
+                      <span className="muted">
+                        {item.owner || mobileCopy.noOwner}
+                      </span>
+                      {item.due_on && <span>{dateValue(item.due_on)}</span>}
+                      <small>
+                        {item.kind === "idea" ? t.concept : t.dossierLabel}
+                      </small>
+                    </div>
+                  </ContextMenu>
+                )}
+                move={async (item, target) => {
+                  const detail = await result(
+                    api.GET("/v3/new-products/{kind}/{identity}", {
+                      params: { path: { kind: item.kind, identity: item.id } },
+                    }),
+                  );
+                  const action = proposedTransition(
+                    item.kind,
+                    target,
+                    detail.actions,
+                    detail.data.next_stage,
+                    detail.data.blocker,
+                  );
+                  if (!action || !detail.actions.includes(action))
+                    return str(detail.data.blocker, motionCopy.unavailable);
+                  setSelected(item);
+                  return null;
+                }}
+              />
+            </ScreenBlock>
           )}
           <div className="row np-wrap">
             <Button
@@ -278,7 +310,7 @@ export default function NewProducts({
           </div>
         </>
       )}
-    </>
+    </ScreenLayout>
   );
   return (
     <div className="stack dashboard-gap np-root" data-p13a>

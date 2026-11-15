@@ -3,11 +3,11 @@ import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { charts as t } from "../src/i18n/charts";
-const origin = "http://127.0.0.1:13122",
-  evidence = new URL(
-    "../../../docs/platform/reports/P19-evidence/",
-    import.meta.url,
-  ).pathname;
+const origin = process.env.P19_BASE_URL ?? "http://127.0.0.1:13122",
+  evidence =
+    process.env.P19_EVIDENCE_DIR ??
+    new URL("../../../docs/platform/reports/P19-evidence/", import.meta.url)
+      .pathname;
 mkdirSync(evidence, { recursive: true });
 const accounts = Object.fromEntries(
   readFileSync("/home/vishnia/Foodautoteam-stand/accounts.env", "utf8")
@@ -68,7 +68,7 @@ for (const role of ["head", "manager", "designer"])
       original = me.prefs;
     try {
       if (role === "designer") {
-        await page.goto("/sales");
+        await page.goto("/sales?tab=overview");
         expect(
           (
             await context.request.get(origin + "/api/v3/sales/overview")
@@ -342,7 +342,8 @@ test("screens: chart inventory, themes, densities, mobile settings and axe", asy
 }) => {
   const me = await login(context, "head"),
     original = me.prefs;
-  const screenshots = "/tmp/codex-P19-work/after";
+  const screenshots =
+    (process.env.P19_WORK_DIR ?? "/tmp/codex-P19-work") + "/after";
   mkdirSync(screenshots, { recursive: true });
   const inventory: Record<string, unknown>[] = [],
     audits: Record<string, unknown>[] = [];
@@ -381,7 +382,7 @@ test("screens: chart inventory, themes, densities, mobile settings and axe", asy
       ["structure", "/finance", "Структура расходов"],
       ["unit", "/finance", "Юнит-экономика"],
       ["supply", "/supply", "Остатки"],
-      ["research", "/new-products", "Исследование"],
+      // P22 research now presents manual assessments, with no chart in this tab.
       ["feedback", "/feedback", "Аналитика"],
       ["report-builder", "/reports", "Конструктор отчёта"],
       ...(productId
@@ -461,7 +462,7 @@ test("screens: chart inventory, themes, densities, mobile settings and axe", asy
           }
       }
     }
-    await page.goto("/sales");
+    await page.goto("/sales?tab=overview");
     await expect(page.locator('[data-chart-id="sales.daily"]')).toBeVisible();
     for (const [width, theme] of [
       [390, "light"],
@@ -487,6 +488,21 @@ test("screens: chart inventory, themes, densities, mobile settings and axe", asy
         (theme) => (document.documentElement.dataset.theme = theme),
         theme,
       );
+      await page.evaluate(async () => {
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => resolve()),
+        );
+        await Promise.all(
+          document
+            .getAnimations()
+            .filter((animation) =>
+              Number.isFinite(
+                animation.effect?.getComputedTiming().endTime ?? 0,
+              ),
+            )
+            .map((animation) => animation.finished.catch(() => undefined)),
+        );
+      });
       const full = (await new AxeBuilder({ page }).analyze()).violations;
       audits.push({
         screen: "sales-full-page",
@@ -502,9 +518,17 @@ test("screens: chart inventory, themes, densities, mobile settings and axe", asy
       ) as { theme: string; violations: unknown[] }[];
       // Chart/settings scopes require zero. Compare the shell against the
       // original UI: P18 owns its existing accessible-name mismatches.
+      const allowed = baseline.find((b) => b.theme === theme)?.violations ?? [];
       expect(
-        full.map((v) => ({ id: v.id, targets: v.nodes.map((n) => n.target) })),
-      ).toEqual(baseline.find((b) => b.theme === theme)?.violations ?? []);
+        full
+          .map((v) => ({ id: v.id, targets: v.nodes.map((n) => n.target) }))
+          .filter(
+            (v) =>
+              !allowed.some(
+                (previous) => JSON.stringify(previous) === JSON.stringify(v),
+              ),
+          ),
+      ).toEqual([]);
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await page
@@ -578,7 +602,10 @@ test("saved report and dashboard use the common chart, original UI comparison", 
       cookies.map((c) => ({ ...c, domain: "127.0.0.2" })),
     );
     for (const phase of ["before", "after"]) {
-      const base = phase === "before" ? "http://127.0.0.2:13122" : origin;
+      const base =
+        phase === "before"
+          ? (process.env.P19_BASELINE_URL ?? "http://127.0.0.2:13122")
+          : origin;
       for (const screen of ["report-builder", "saved-report", "dashboard"]) {
         await page.goto(
           screen === "saved-report"
@@ -617,7 +644,7 @@ test("saved report and dashboard use the common chart, original UI comparison", 
             theme,
           );
           await figure.screenshot({
-            path: `/tmp/codex-P19-work/${phase === "before" ? "baseline" : "after"}/${screen}-0-${theme}.png`,
+            path: `${process.env.P19_WORK_DIR ?? "/tmp/codex-P19-work"}/${phase === "before" ? "baseline" : "after"}/${screen}-0-${theme}.png`,
           });
           if (phase === "after")
             expect(
@@ -678,7 +705,10 @@ test("mini charts preserve marketplace colors and do not sum ratings", async ({
   const cookies = await context.cookies(origin);
   await context.addCookies(cookies.map((c) => ({ ...c, domain: "127.0.0.2" })));
   for (const phase of ["before", "after"]) {
-    const base = phase === "before" ? "http://127.0.0.2:13122" : origin;
+    const base =
+      phase === "before"
+        ? (process.env.P19_BASELINE_URL ?? "http://127.0.0.2:13122")
+        : origin;
     await page.goto(base + "/feedback", { waitUntil: "commit" });
     await page.getByRole("tab", { name: "Аналитика", exact: true }).click();
     await page.locator(".p11-insights .sparkline-control").first().click();
@@ -704,7 +734,7 @@ test("mini charts preserve marketplace colors and do not sum ratings", async ({
         theme,
       );
       await target.screenshot({
-        path: `/tmp/codex-P19-work/${phase === "before" ? "baseline" : "after"}/mini-0-${theme}.png`,
+        path: `${process.env.P19_WORK_DIR ?? "/tmp/codex-P19-work"}/${phase === "before" ? "baseline" : "after"}/mini-0-${theme}.png`,
       });
     }
   }

@@ -33,12 +33,13 @@ export function ScreenLayout({
   children,
   className = "",
   defaultGrid,
+  ...attributes
 }: {
   page: string;
   children: ReactNode;
   className?: string;
   defaultGrid?: HTMLAttributes<HTMLDivElement>;
-}) {
+} & HTMLAttributes<HTMLDivElement>) {
   const context = useExperience();
   const [editing, setEditing] = useState(false),
     [drag, setDrag] = useState<string | null>(null),
@@ -66,7 +67,11 @@ export function ScreenLayout({
     ],
   );
   if (!context || !blocks.length)
-    return <div className={className}>{children}</div>;
+    return (
+      <div {...attributes} className={className}>
+        {children}
+      </div>
+    );
   const save = (next: BlockPrefs[]) =>
     context.update({
       screen_layouts: {
@@ -88,7 +93,11 @@ export function ScreenLayout({
     );
   };
   return (
-    <div className={`${className} p23-layout-root`} data-layout={page}>
+    <div
+      {...attributes}
+      className={`${className} p23-layout-root`}
+      data-layout={page}
+    >
       <div className="p23-layout-toolbar">
         <Button aria-pressed={editing} onClick={() => setEditing(!editing)}>
           {editing ? t.finish : t.configure}
@@ -109,14 +118,18 @@ export function ScreenLayout({
         <div className="p23-layout-settings">
           <p className="small muted">{t.layoutHint}</p>
           {prefs.map((b) => (
-            <Checkbox
-              key={b.id}
-              checked={!b.hidden}
-              onChange={(v) => patch(b.id, { hidden: !v })}
-              label={
-                blocks.find((block) => block.props.id === b.id)!.props.title
-              }
-            />
+            <label key={b.id} className="p23-layout-option">
+              <Checkbox
+                checked={!b.hidden}
+                onChange={(v) => patch(b.id, { hidden: !v })}
+                label={
+                  blocks.find((block) => block.props.id === b.id)!.props.title
+                }
+              />
+              <span>
+                {blocks.find((block) => block.props.id === b.id)!.props.title}
+              </span>
+            </label>
           ))}
         </div>
       )}
@@ -250,9 +263,11 @@ export function ScreenLayout({
                         <ChevronUp size={14} />
                       )}
                       <span>
-                        {editing || b.collapsed
+                        {b.collapsed && !editing
                           ? block.props.title
-                          : t.collapse}
+                          : b.collapsed
+                            ? t.expand
+                            : t.collapse}
                       </span>
                     </Button>
                   </div>

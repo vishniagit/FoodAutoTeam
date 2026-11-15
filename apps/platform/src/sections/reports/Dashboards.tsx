@@ -1,3 +1,6 @@
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
+import { DrillLink } from "../../experience/Navigation";
+import { p23 } from "../../i18n/p23";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -252,109 +255,139 @@ function Dashboard({
           )
           .join("; ")}
       >
-        <div
-          className="p89-dashboard"
-          onDragOver={(e) => {
-            if (writable) e.preventDefault();
-          }}
-          onDrop={(e) => {
-            if (!writable) return;
-            e.preventDefault();
-            const index = Number(
-              e.dataTransfer.getData("application/slimteam-widget"),
-            );
-            if (!Number.isInteger(index) || !widgets[index]) return;
-            const rect = e.currentTarget.getBoundingClientRect();
-            update(
-              index,
-              moveWidget(
-                widgets[index],
-                ((e.clientX - rect.left) / rect.width) * 12,
-                (e.clientY - rect.top) / 116,
-              ),
-            );
+        <ScreenLayout
+          page={`dashboard:${document.id}`}
+          defaultGrid={{
+            className: "p89-dashboard",
+            onDragOver: (e) => {
+              if (writable) e.preventDefault();
+            },
+            onDrop: (e) => {
+              if (!writable) return;
+              e.preventDefault();
+              const raw = e.dataTransfer.getData("application/slimteam-widget");
+              if (!raw) return;
+              const index = Number(raw);
+              if (!Number.isInteger(index) || !widgets[index]) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              update(
+                index,
+                moveWidget(
+                  widgets[index],
+                  ((e.clientX - rect.left) / rect.width) * 12,
+                  (e.clientY - rect.top) / 116,
+                ),
+              );
+            },
           }}
         >
           {widgets.map((widget, i) => (
-            <article
-              className="p89-widget stack"
+            <ScreenBlock
               key={`${widget.report_id}:${i}`}
-              style={{
-                gridColumn: `${(widget.x ?? 0) + 1} / span ${widget.width ?? 6}`,
-                gridRow: `${(widget.y ?? 0) + 1} / span ${widget.height ?? 4}`,
-              }}
+              id={`widget:${widget.report_id}:${i}`}
+              title={
+                reports.find((doc) => doc.id === widget.report_id)?.name ??
+                r.report
+              }
+              defaultWidth={
+                (widget.width ?? 6) >= 12
+                  ? "full"
+                  : (widget.width ?? 6) >= 6
+                    ? "half"
+                    : "third"
+              }
             >
-              <Toolbar>
+              <article
+                className="p89-widget stack"
+                key={`${widget.report_id}:${i}`}
+                style={{
+                  gridColumn: `${(widget.x ?? 0) + 1} / span ${widget.width ?? 6}`,
+                  gridRow: `${(widget.y ?? 0) + 1} / span ${widget.height ?? 4}`,
+                }}
+              >
+                <Toolbar>
+                  {writable && (
+                    <Button
+                      draggable
+                      onDragStart={(e) =>
+                        e.dataTransfer.setData(
+                          "application/slimteam-widget",
+                          String(i),
+                        )
+                      }
+                      aria-label={`${r.drag} ${i + 1}`}
+                    >
+                      ↕
+                    </Button>
+                  )}
+                  <strong>
+                    {reports.find((doc) => doc.id === widget.report_id)?.name ??
+                      r.report}
+                  </strong>
+                </Toolbar>
                 {writable && (
-                  <Button
-                    draggable
-                    onDragStart={(e) =>
-                      e.dataTransfer.setData(
-                        "application/slimteam-widget",
-                        String(i),
-                      )
-                    }
-                    aria-label={`${r.drag} ${i + 1}`}
-                  >
-                    ↕
-                  </Button>
-                )}
-                <strong>
-                  {reports.find((doc) => doc.id === widget.report_id)?.name ??
-                    r.report}
-                </strong>
-              </Toolbar>
-              {writable && (
-                <div className="p89-widget-fields">
-                  {(["x", "y", "width", "height"] as const).map((key) => (
-                    <Input
-                      key={key}
-                      label={`${r[key]} ${i + 1}`}
-                      type="number"
-                      min={key === "x" || key === "y" ? 0 : 1}
-                      max={
-                        key === "x"
-                          ? 12 - (widget.width ?? 6)
-                          : key === "width"
-                            ? 12 - (widget.x ?? 0)
-                            : key === "height"
-                              ? 30
-                              : 1000
-                      }
-                      value={widget[key]}
-                      onChange={(e) =>
-                        update(i, {
-                          ...widget,
-                          [key]: Math.max(
-                            key === "x" || key === "y" ? 0 : 1,
-                            Math.min(
-                              key === "x"
-                                ? 12 - (widget.width ?? 6)
-                                : key === "width"
-                                  ? 12 - (widget.x ?? 0)
-                                  : key === "height"
-                                    ? 30
-                                    : 1000,
-                              Number(e.target.value),
+                  <div className="p89-widget-fields">
+                    {(["x", "y", "width", "height"] as const).map((key) => (
+                      <Input
+                        key={key}
+                        label={`${r[key]} ${i + 1}`}
+                        type="number"
+                        min={key === "x" || key === "y" ? 0 : 1}
+                        max={
+                          key === "x"
+                            ? 12 - (widget.width ?? 6)
+                            : key === "width"
+                              ? 12 - (widget.x ?? 0)
+                              : key === "height"
+                                ? 30
+                                : 1000
+                        }
+                        value={widget[key]}
+                        onChange={(e) =>
+                          update(i, {
+                            ...widget,
+                            [key]: Math.max(
+                              key === "x" || key === "y" ? 0 : 1,
+                              Math.min(
+                                key === "x"
+                                  ? 12 - (widget.width ?? 6)
+                                  : key === "width"
+                                    ? 12 - (widget.x ?? 0)
+                                    : key === "height"
+                                      ? 30
+                                      : 1000,
+                                Number(e.target.value),
+                              ),
                             ),
-                          ),
-                        })
+                          })
+                        }
+                      />
+                    ))}
+                    <Button
+                      onClick={() =>
+                        setWidgets((v) => v.filter((_, n) => n !== i))
                       }
-                    />
-                  ))}
-                  <Button
-                    onClick={() =>
-                      setWidgets((v) => v.filter((_, n) => n !== i))
-                    }
-                  >
-                    {r.removeWidget}
-                  </Button>
-                </div>
-              )}
-              <WidgetResult id={widget.report_id} />
-            </article>
+                    >
+                      {r.removeWidget}
+                    </Button>
+                  </div>
+                )}
+                <DrillLink
+                  href={`/reports/${encodeURIComponent(widget.report_id)}`}
+                  title={p23.open}
+                  object={{
+                    kind: "report",
+                    id: widget.report_id,
+                    title:
+                      reports.find((doc) => doc.id === widget.report_id)
+                        ?.name ?? r.report,
+                  }}
+                />
+                <WidgetResult id={widget.report_id} />
+              </article>
+            </ScreenBlock>
           ))}
-        </div>
+        </ScreenLayout>
       </PrintArea>
     </div>
   );

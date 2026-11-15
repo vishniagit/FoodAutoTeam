@@ -2,6 +2,7 @@ import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { guides } from "../src/help/content";
 import { p24 as t } from "../src/i18n/p24";
 import { p as productCopy } from "../src/sections/products/copy";
 const base = process.env.P24_BASE_URL ?? "http://127.0.0.1:13134",
@@ -61,6 +62,25 @@ async function login(context: BrowserContext, role = "head") {
       })
     ).status(),
   ).toBe(200);
+  if (fixture) {
+    const me = await (await context.request.get(`${base}/api/v3/me`)).json();
+    expect(
+      (
+        await context.request.put(`${base}/api/v3/me/prefs`, {
+          headers: { Origin: base },
+          data: {
+            ...me.prefs,
+            help_progress: Object.fromEntries(
+              ["shell", ...guides.map((g) => g.id)].map((id) => [
+                id + "-v1",
+                "skipped",
+              ]),
+            ),
+          },
+        })
+      ).status(),
+    ).toBe(200);
+  }
 }
 async function audit(page: Page, selector: string, name: string) {
   const results: Record<string, unknown> = {};
@@ -307,7 +327,10 @@ test("fixture: drag task onto matching employee and undo reassignment", async ({
     });
   await expect(source).toBeVisible();
   const id = await source.getAttribute("data-p24-drag-task");
-  await source.dragTo(target);
+  await source.dragTo(target, {
+    sourcePosition: { x: 8, y: 8 },
+    targetPosition: { x: 8, y: 8 },
+  });
   await expect
     .poll(
       async () =>

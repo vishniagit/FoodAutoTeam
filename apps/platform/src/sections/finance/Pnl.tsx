@@ -1,6 +1,6 @@
 import { FieldHelp } from "../../help/Help";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
-import { DrillLink } from "../../experience/Navigation";
+import { DrillLink, useDrillDown } from "../../experience/Navigation";
 import { p23 as motionCopy } from "../../i18n/p23";
 import RevenueBasis from "../../ui/RevenueBasis";
 import { PrintArea, PrintButton } from "../reports/ExportPrint";
@@ -65,6 +65,7 @@ export default function Pnl({
       ),
     staleTime: 60_000,
   });
+  const drill = useDrillDown();
   const [editing, setEditing] = useState<Edit | null>(null);
   const [inspect, setInspect] = useState<Edit | null>(null);
   const data = query.data;
@@ -73,7 +74,7 @@ export default function Pnl({
   const cogs = latest?.rows.find((r) => r.code === "cogs");
   const waterfall = latest?.waterfall_groups ?? [];
   return (
-    <ScreenLayout page="finance">
+    <div className="stack dashboard-gap">
       <State query={query} />
       {latest && data && (
         <PrintArea
@@ -81,280 +82,304 @@ export default function Pnl({
           period={months.map(monthLabel).join("; ")}
           calculatedAt={data.computed_at ?? query.dataUpdatedAt}
         >
-          <PrintButton />
-          <div className="row-between">
-            <Badge tone={latest.status === "closed" ? "success" : "warning"}>
-              {latest.status === "closed" ? f.closed : f.onReview}
-            </Badge>
-            <span className="small muted">
-              {data.refreshing
-                ? f.refreshing
-                : data.computed_at
-                  ? `${f.computed}: ${date(data.computed_at)}`
-                  : ""}
-            </span>
-            <Button onClick={close}>{f.close}</Button>
-          </div>
-          <ScreenBlock id="summary" title={motionCopy.blockTitles.summary}><div className="kpi-grid">
-            {net && (
-              <Kpi
-                label={net.label}
-                value={<Value value={totalValue(net)} />}
-                hint={
-                  <>
-                    <RevenueBasis basis="accrual" /> {totalHint(net)}
-                  </>
-                }
-                change={number(
-                  data.deviations.find(
-                    (d) => d.month === latest.month && d.code === net.key,
-                  )?.percent,
-                )}
-              />
-            )}
-            {cogs && (
-              <Kpi
-                label={f.cost}
-                value={
-                  <Value value={cogs.amount} reason={cogs.issues[0]?.title} />
-                }
-                hint={rowState(cogs).label}
-              />
-            )}
-            {["gross_profit", "contribution", "before_tax"].map((key) => {
-              const t = latest.totals.find((t) => t.key === key);
-              return (
-                t && (
+          <ScreenLayout page="finance">
+            <PrintButton />
+            <div className="row-between">
+              <Badge tone={latest.status === "closed" ? "success" : "warning"}>
+                {latest.status === "closed" ? f.closed : f.onReview}
+              </Badge>
+              <span className="small muted">
+                {data.refreshing
+                  ? f.refreshing
+                  : data.computed_at
+                    ? `${f.computed}: ${date(data.computed_at)}`
+                    : ""}
+              </span>
+              <Button onClick={close}>{f.close}</Button>
+            </div>
+            <ScreenBlock id="summary" title={motionCopy.blockTitles.summary}>
+              <div className="kpi-grid">
+                {net && (
                   <Kpi
-                    key={key}
-                    label={t.label}
-                    value={<Value value={totalValue(t)} />}
-                    hint={totalHint(t)}
+                    label={net.label}
+                    value={<Value value={totalValue(net)} />}
+                    hint={
+                      <>
+                        <RevenueBasis basis="accrual" /> {totalHint(net)}
+                      </>
+                    }
                     change={number(
                       data.deviations.find(
-                        (d) => d.month === latest.month && d.code === key,
+                        (d) => d.month === latest.month && d.code === net.key,
                       )?.percent,
                     )}
                   />
-                )
-              );
-            })}
-            <Kpi
-              label={f.confirmedRows}
-              value={`${latest.rows.filter((r) => r.complete).length} / ${latest.rows.length}`}
-              hint={f.fromSnapshot}
-            />
-          </div></ScreenBlock>
-          <ScreenBlock id="trend" title={motionCopy.blockTitles.trend}><Card
-            title={f.flow}
-            aside={
-              <Badge
-                tone={
-                  latest.totals.find((t) => t.key === "before_tax")?.complete
-                    ? "success"
-                    : "warning"
+                )}
+                {cogs && (
+                  <Kpi
+                    label={f.cost}
+                    value={
+                      <Value
+                        value={cogs.amount}
+                        reason={cogs.issues[0]?.title}
+                      />
+                    }
+                    hint={rowState(cogs).label}
+                  />
+                )}
+                {["gross_profit", "contribution", "before_tax"].map((key) => {
+                  const t = latest.totals.find((t) => t.key === key);
+                  return (
+                    t && (
+                      <Kpi
+                        key={key}
+                        label={t.label}
+                        value={<Value value={totalValue(t)} />}
+                        hint={totalHint(t)}
+                        change={number(
+                          data.deviations.find(
+                            (d) => d.month === latest.month && d.code === key,
+                          )?.percent,
+                        )}
+                      />
+                    )
+                  );
+                })}
+                <Kpi
+                  label={f.confirmedRows}
+                  value={`${latest.rows.filter((r) => r.complete).length} / ${latest.rows.length}`}
+                  hint={f.fromSnapshot}
+                />
+              </div>
+            </ScreenBlock>
+            <ScreenBlock id="trend" title={motionCopy.blockTitles.trend}>
+              <Card
+                title={f.flow}
+                aside={
+                  <Badge
+                    tone={
+                      latest.totals.find((t) => t.key === "before_tax")
+                        ?.complete
+                        ? "success"
+                        : "warning"
+                    }
+                  >
+                    {latest.totals.find((t) => t.key === "before_tax")?.complete
+                      ? f.confirmed
+                      : f.preliminary}
+                  </Badge>
                 }
               >
-                {latest.totals.find((t) => t.key === "before_tax")?.complete
-                  ? f.confirmed
-                  : f.preliminary}
-              </Badge>
-            }
-          >
-            {waterfall.some((w) => w.amount !== null) ? (
-              <Suspense fallback={<Skeleton rows={4} />}>
-                <Chart
-                  id="finance.pnl"
-                  label={f.flow}
-                  type="waterfall"
-                  values={waterfall.map((w) =>
-                    number(w.amount) === null
-                      ? null
-                      : number(w.amount)! / 1_000_000,
-                  )}
-                  labels={waterfall.map((w) => w.label)}
-                  unit={f.million}
-                />
-              </Suspense>
-            ) : (
-              <NoData />
-            )}
-            <p className="small muted waterfall-note">{f.flowNote}</p>
-          </Card></ScreenBlock>
-          <ScreenBlock id="registry" title={motionCopy.blockTitles.registry}><Card
-            title={f.report}
-            aside={
-              <span className="small muted">
-                {f.rowCount(latest.rows.length)}
-              </span>
-            }
-          >
-            <Table
-              caption={f.report}
-              headings={[
-                f.article,
-                ...data.months.flatMap((m, i) => [
-                  monthLabel(m.month),
-                  ...(i ? [f.deviation] : []),
-                ]),
-                f.status,
-                f.source,
-              ]}
-            >
-              {latest.rows.map((row) => (
-                <Fragment key={row.code}>
-                  <tr>
-                    <th scope="row">
-                      <Button
-                        variant="ghost"
-                        onClick={() => setInspect({ month: latest, row })}
-                      >
-                        {row.label}
-                      </Button>
-                    </th>
-                    {data.months.flatMap((month, i) => {
-                      const r = month.rows.find((r) => r.code === row.code);
-                      const d = data.row_deviations?.find(
-                        (d) => d.month === month.month && d.code === row.code,
-                      );
-                      return [
-                        <td key={month.month} className="numeric">
-                          {r && canEditMonth(month) && !r.parent_code ? (
-                            <Button
-                              variant="ghost"
-                              aria-label={`${f.edit}: ${r.label} · ${monthLabel(month.month)}`}
-                              onClick={() => setEditing({ month, row: r })}
-                            >
-                              <Value
-                                value={r.amount}
-                                reason={r.issues[0]?.title}
-                              />
-                            </Button>
-                          ) : (
-                            <Value
-                              value={r?.amount}
-                              reason={r?.issues[0]?.title}
-                            />
-                          )}
-                          {r && (
-                            <small className="p6-cell-status">
-                              {rowState(r).label}
-                            </small>
-                          )}
-                        </td>,
-                        ...(i
-                          ? [
-                              <td
-                                key={`${month.month}-delta`}
-                                className="numeric"
-                              >
+                {waterfall.some((w) => w.amount !== null) ? (
+                  <Suspense fallback={<Skeleton rows={4} />}>
+                    <Chart
+                      id="finance.pnl"
+                      pointIds={waterfall.map((w) => w.code)}
+                      onPointClick={(point) => {
+                        if (point.pointId)
+                          drill(
+                            `/finance?tab=source&month=${latest.month}&group=${encodeURIComponent(point.pointId)}`,
+                          );
+                      }}
+                      label={f.flow}
+                      type="waterfall"
+                      values={waterfall.map((w) =>
+                        number(w.amount) === null
+                          ? null
+                          : number(w.amount)! / 1_000_000,
+                      )}
+                      labels={waterfall.map((w) => w.label)}
+                      unit={f.million}
+                    />
+                  </Suspense>
+                ) : (
+                  <NoData />
+                )}
+                <p className="small muted waterfall-note">{f.flowNote}</p>
+              </Card>
+            </ScreenBlock>
+            <ScreenBlock id="registry" title={motionCopy.blockTitles.registry}>
+              <Card
+                title={f.report}
+                aside={
+                  <span className="small muted">
+                    {f.rowCount(latest.rows.length)}
+                  </span>
+                }
+              >
+                <Table
+                  caption={f.report}
+                  headings={[
+                    f.article,
+                    ...data.months.flatMap((m, i) => [
+                      monthLabel(m.month),
+                      ...(i ? [f.deviation] : []),
+                    ]),
+                    f.status,
+                    f.source,
+                  ]}
+                >
+                  {latest.rows.map((row) => (
+                    <Fragment key={row.code}>
+                      <tr>
+                        <th scope="row">
+                          <Button
+                            variant="ghost"
+                            onClick={() => setInspect({ month: latest, row })}
+                          >
+                            {row.label}
+                          </Button>
+                        </th>
+                        {data.months.flatMap((month, i) => {
+                          const r = month.rows.find((r) => r.code === row.code);
+                          const d = data.row_deviations?.find(
+                            (d) =>
+                              d.month === month.month && d.code === row.code,
+                          );
+                          return [
+                            <td key={month.month} className="numeric">
+                              {r && canEditMonth(month) && !r.parent_code ? (
+                                <Button
+                                  variant="ghost"
+                                  aria-label={`${f.edit}: ${r.label} · ${monthLabel(month.month)}`}
+                                  onClick={() => setEditing({ month, row: r })}
+                                >
+                                  <Value
+                                    value={r.amount}
+                                    reason={r.issues[0]?.title}
+                                  />
+                                </Button>
+                              ) : (
                                 <Value
-                                  value={d?.amount}
-                                  reason={d?.reason ?? undefined}
+                                  value={r?.amount}
+                                  reason={r?.issues[0]?.title}
                                 />
-                                {d && !d.complete && d.amount !== null && (
-                                  <small className="p6-cell-status">
-                                    {f.preliminary}
-                                  </small>
-                                )}
-                              </td>,
-                            ]
-                          : []),
-                      ];
-                    })}
-                    <td>
-                      <Badge tone={rowState(row).tone}>
-                        {rowState(row).label}
-                      </Badge>
-                    </td>
-                    <td>
-                      <span
-                        className="pnl-issue"
-                        title={
-                          row.issues.map((i) => i.title).join("; ") ||
-                          text(record(row.auto).source)
-                        }
-                      >
-                        {row.issues[0]?.title || text(record(row.auto).source)}
-                      </span>
-                    </td>
-                  </tr>
-                  {editing?.row.code === row.code && (
-                    <tr>
-                      <td colSpan={3 + data.months.length * 2 - 1}>
-                        <Manual
-                          key={`${editing.month.month}:${editing.row.code}:${editing.month.version}`}
-                          edit={editing}
-                          done={() => setEditing(null)}
-                        />
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              ))}
-            </Table>
-          </Card></ScreenBlock>
-          <ScreenBlock id="totals" title={motionCopy.blockTitles.totals}><Card title={f.totals}>
-            <Table
-              caption={f.totals}
-              headings={[
-                f.article,
-                ...data.months.flatMap((m, i) => [
-                  monthLabel(m.month),
-                  ...(i ? [f.deviation] : []),
-                ]),
-              ]}
-            >
-              {latest.totals.map((total) => (
-                <tr key={total.key}>
-                  <th scope="row" title={total.formula}>
-                    {total.label}
-                  </th>
-                  {data.months.flatMap((month, i) => {
-                    const t = month.totals.find((t) => t.key === total.key);
-                    const d = data.deviations.find(
-                      (d) => d.month === month.month && d.code === total.key,
-                    );
-                    return [
-                      <td
-                        key={month.month}
-                        className="numeric"
-                        data-total={`${month.month}:${total.key}`}
-                      >
-                        <Value value={totalValue(t)} />
-                        {t && (
-                          <small className="p6-cell-status">
-                            {totalHint(t)}
-                          </small>
-                        )}
-                      </td>,
-                      ...(i
-                        ? [
-                            <td
-                              key={`${month.month}-delta`}
-                              className="numeric"
-                            >
-                              <Value
-                                value={d?.amount}
-                                reason={d?.reason ?? undefined}
-                              />
-                              {d && !d.complete && d.amount !== null && (
+                              )}
+                              {r && (
                                 <small className="p6-cell-status">
-                                  {f.preliminary}
+                                  {rowState(r).label}
                                 </small>
                               )}
                             </td>,
-                          ]
-                        : []),
-                    ];
-                  })}
-                </tr>
-              ))}
-            </Table>
-          </Card></ScreenBlock>
-          {!latest.payroll_access && (
-            <p className="small muted">{f.payrollHint}</p>
-          )}
+                            ...(i
+                              ? [
+                                  <td
+                                    key={`${month.month}-delta`}
+                                    className="numeric"
+                                  >
+                                    <Value
+                                      value={d?.amount}
+                                      reason={d?.reason ?? undefined}
+                                    />
+                                    {d && !d.complete && d.amount !== null && (
+                                      <small className="p6-cell-status">
+                                        {f.preliminary}
+                                      </small>
+                                    )}
+                                  </td>,
+                                ]
+                              : []),
+                          ];
+                        })}
+                        <td>
+                          <Badge tone={rowState(row).tone}>
+                            {rowState(row).label}
+                          </Badge>
+                        </td>
+                        <td>
+                          <span
+                            className="pnl-issue"
+                            title={
+                              row.issues.map((i) => i.title).join("; ") ||
+                              text(record(row.auto).source)
+                            }
+                          >
+                            {row.issues[0]?.title ||
+                              text(record(row.auto).source)}
+                          </span>
+                        </td>
+                      </tr>
+                      {editing?.row.code === row.code && (
+                        <tr>
+                          <td colSpan={3 + data.months.length * 2 - 1}>
+                            <Manual
+                              key={`${editing.month.month}:${editing.row.code}:${editing.month.version}`}
+                              edit={editing}
+                              done={() => setEditing(null)}
+                            />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  ))}
+                </Table>
+              </Card>
+            </ScreenBlock>
+            <ScreenBlock id="totals" title={motionCopy.blockTitles.totals}>
+              <Card title={f.totals}>
+                <Table
+                  caption={f.totals}
+                  headings={[
+                    f.article,
+                    ...data.months.flatMap((m, i) => [
+                      monthLabel(m.month),
+                      ...(i ? [f.deviation] : []),
+                    ]),
+                  ]}
+                >
+                  {latest.totals.map((total) => (
+                    <tr key={total.key}>
+                      <th scope="row" title={total.formula}>
+                        {total.label}
+                      </th>
+                      {data.months.flatMap((month, i) => {
+                        const t = month.totals.find((t) => t.key === total.key);
+                        const d = data.deviations.find(
+                          (d) =>
+                            d.month === month.month && d.code === total.key,
+                        );
+                        return [
+                          <td
+                            key={month.month}
+                            className="numeric"
+                            data-total={`${month.month}:${total.key}`}
+                          >
+                            <Value value={totalValue(t)} />
+                            {t && (
+                              <small className="p6-cell-status">
+                                {totalHint(t)}
+                              </small>
+                            )}
+                          </td>,
+                          ...(i
+                            ? [
+                                <td
+                                  key={`${month.month}-delta`}
+                                  className="numeric"
+                                >
+                                  <Value
+                                    value={d?.amount}
+                                    reason={d?.reason ?? undefined}
+                                  />
+                                  {d && !d.complete && d.amount !== null && (
+                                    <small className="p6-cell-status">
+                                      {f.preliminary}
+                                    </small>
+                                  )}
+                                </td>,
+                              ]
+                            : []),
+                        ];
+                      })}
+                    </tr>
+                  ))}
+                </Table>
+              </Card>
+            </ScreenBlock>
+            {!latest.payroll_access && (
+              <p className="small muted">{f.payrollHint}</p>
+            )}
+          </ScreenLayout>
         </PrintArea>
       )}
       <Inspector
@@ -364,7 +389,18 @@ export default function Pnl({
       >
         {inspect && (
           <>
-            <p>{monthLabel(inspect.month.month)}<FieldHelp title={f.article} text={motionCopy.pnlHelp} example={motionCopy.pnlExample}/></p><DrillLink href={`/finance?tab=source&month=${inspect.month.month}&source=${encodeURIComponent(inspect.row.code)}`} title={motionCopy.open}/>
+            <p>
+              {monthLabel(inspect.month.month)}
+              <FieldHelp
+                title={f.article}
+                text={motionCopy.pnlHelp}
+                example={motionCopy.pnlExample}
+              />
+            </p>
+            <DrillLink
+              href={`/finance?tab=source&month=${inspect.month.month}&source=${encodeURIComponent(inspect.row.code)}`}
+              title={motionCopy.open}
+            />
             <p>
               {inspect.row.issues.map((i) => i.title).join("; ") ||
                 text(record(inspect.row.auto).source)}
@@ -373,7 +409,7 @@ export default function Pnl({
           </>
         )}
       </Inspector>
-    </ScreenLayout>
+    </div>
   );
 }
 function Manual({
