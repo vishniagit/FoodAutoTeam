@@ -48,23 +48,6 @@ class Prefs(BaseModel):
     def legacy_density(cls, value):
         return 'comfort' if value == 'comfortable' else value
 
-    @field_validator('open_tabs', mode='before')
-    @classmethod
-    def drop_unknown_tabs(cls, value):
-        # Tabs saved by a newer or rolled-back release must not break /v3/me: drop unknown ones.
-        if not isinstance(value, list): return []
-        kept = []
-        for item in value[:20]:
-            try: kept.append(ObjectTab.model_validate(item))
-            except ValidationError: continue
-        return kept
-
-    @field_validator('pinned_sections', mode='before')
-    @classmethod
-    def drop_unknown_sections(cls, value):
-        if not isinstance(value, list): return []
-        allowed = set(get_args(Section))
-        return [item for item in value if item in allowed][:10]
 
 
 class SearchItem(BaseModel):
@@ -153,3 +136,20 @@ class Health(BaseModel):
     version: str
     marketplaces: list[SyncHealth]
     ai: AIHealth
+
+
+
+def readable_prefs(stored):
+    """Stored prefs for /v3/me. Writes stay strict (422); on read, tabs and pinned
+    sections saved by a newer or rolled-back release are dropped instead of failing."""
+    if not isinstance(stored, dict): return {}
+    value = dict(stored)
+    tabs = []
+    for item in value.get(open_tabs) or [] if isinstance(value.get(open_tabs), list) else []:
+        try: tabs.append(ObjectTab.model_validate(item).model_dump())
+        except ValidationError: continue
+    value[open_tabs] = tabs[:20]
+    allowed = set(get_args(Section))
+    pinned = value.get(pinned_sections)
+    value[pinned_sections] = [item for item in pinned if item in allowed][:10] if isinstance(pinned, list) else []
+    return value

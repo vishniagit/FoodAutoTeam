@@ -18,6 +18,7 @@ SECTION_PERMISSIONS = {
 
 
 def me(db, user):
+    from ..domains.platform_v3.schemas import readable_prefs
     grants = permissions(user)
     employee = db.scalar(select(Employee).where(Employee.tenant_id == user['tenant_id'], Employee.subject == user['id']))
     row = db.get(PlatformUserPrefs, (user['tenant_id'], user['id']))
@@ -25,7 +26,7 @@ def me(db, user):
             'roles': user['roles'], 'permissions': sorted(grants),
             'sections': [section for section, permission in SECTION_PERMISSIONS.items() if permission in grants],
             'domain_roles': {domain: sorted(roles | {'head', 'admin'}) for domain, roles in DOMAIN_ROLES.items()},
-            'available_roles': {role: ROLES[role] for role in PLATFORM_ROLES}, 'prefs': row.prefs if row else {}}
+            'available_roles': {role: ROLES[role] for role in PLATFORM_ROLES}, 'prefs': readable_prefs(row.prefs) if row else {}}
 
 
 def save_prefs(db, user, prefs):
