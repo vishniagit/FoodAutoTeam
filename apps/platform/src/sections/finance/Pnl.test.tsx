@@ -1,0 +1,159 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { api } from "../../api/client";
+import { f } from "./copy";
+import Pnl from "./Pnl";
+import type { PnlMonth } from "./model";
+vi.mock("../../api/client", () => ({ api: { GET: vi.fn(), PUT: vi.fn() } }));
+vi.mock("../../ui/Chart", () => ({ default: () => null }));
+beforeEach(() =>
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  ),
+);
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+});
+function month(known = true): PnlMonth {
+  return {
+    month: "2026-10",
+    version: 7,
+    source_hash: "a".repeat(64),
+    status: "draft",
+    rows: [
+      {
+        code: "interest",
+        label: "Проценты",
+        group: "financing",
+        sign: -1,
+        amount: known ? "100.01" : null,
+        draft_amount: known ? "100.01" : null,
+        status: "partial",
+        complete: false,
+        issues: [],
+        manual: {
+          mode: "auto",
+          amount: null,
+          source_note: "",
+          verified: false,
+        },
+        auto: { basis_hash: "b".repeat(64) },
+        contributing: true,
+        manual_stale: false,
+      },
+    ],
+    totals: [
+      {
+        key: "before_tax",
+        label: "Прибыль до налогов",
+        amount: null,
+        draft_amount: known ? "-100.01" : "0.00",
+        complete: false,
+        formula: "− Проценты",
+        row_codes: ["interest"],
+        known_count: known ? 1 : 0,
+      },
+    ],
+    waterfall: [],
+    waterfall_groups: [],
+    payroll_access: false,
+    can_close: false,
+    can_write: true,
+    can_transition: true,
+    settings: {},
+    budget: {},
+    forecast: {},
+    readiness: {},
+    blockers: [],
+    history: [],
+    refreshing: false,
+  };
+}
+function show(data: PnlMonth) {
+  vi.mocked(api.GET).mockResolvedValue({
+    data: {
+      months: [data],
+      deviations: [],
+      row_deviations: [],
+      refreshing: false,
+    },
+    response: new Response(),
+  } as never);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <Pnl months={["2026-10"]} fresh={false} close={() => {}} />
+    </QueryClientProvider>,
+  );
+}
+describe("P&L cells", () => {
+  it("does not render the zero draft of an entirely unknown total as real money", async () => {
+    const { container } = show(month(false));
+    await screen.findByRole("heading", { name: f.report });
+    const total = container.querySelector('[data-total="2026-10:before_tax"]')!;
+    expect(total.textContent).toContain(f.unknown);
+    expect(total.textContent).not.toContain("0,00");
+    expect(total.textContent).toContain("Заполнено 0 из 1");
+  });
+  it("requires a comment and sends a decimal string with the version and source proof", async () => {
+    const current = month();
+    show(current);
+    await screen.findByRole("heading", { name: f.report });
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Изменить: Проценты/ }),
+    );
+    const save = screen.getByRole("button", {
+      name: f.save,
+    }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(f.amount, { exact: true }), {
+      target: { value: "1 234,01" },
+    });
+    fireEvent.change(screen.getByLabelText(f.comment, { exact: true }), {
+      target: { value: "Документ № 6" },
+    });
+    expect(save.disabled).toBe(false);
+    vi.mocked(api.PUT).mockResolvedValue({
+      data: { ...current, version: 8 },
+      response: new Response(),
+    } as never);
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(api.PUT).toHaveBeenCalledWith(
+        "/v3/pnl/{month}/manual/{code}",
+        expect.objectContaining({
+          params: { path: { month: "2026-10", code: "interest" } },
+          body: expect.objectContaining({
+            amount: "1234.01",
+            source_note: "Документ № 6",
+            version: 7,
+            source_hash: "a".repeat(64),
+            source_proof: "b".repeat(64),
+            verified: false,
+          }),
+        }),
+      ),
+    );
+  });
+  it("keeps read-only and closed months free of editing controls", async () => {
+    show({ ...month(), can_write: false, status: "closed" });
+    await screen.findByRole("heading", { name: f.report });
+    expect(screen.queryByRole("button", { name: /^Изменить:/ })).toBeNull();
+  });
+});

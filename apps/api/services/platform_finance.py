@@ -42,13 +42,37 @@ def screen(db, user, months, *, snapshots=False):
     for month in values:
         pnl.month_dates(month)
     if snapshots:
-        from .platform_snapshots import read
+        from .platform_snapshots import identity, read, refresh
         items = [read(db, user, 'pnl_month', {'month': month}, lambda month=month: monthly(db, user, month))
                  for month in sorted(values)]
+        # Preserve a successful edit while a newer durable snapshot is queued.
+        for index, item in enumerate(items):
+            book = pnl.owned(db, user['tenant_id'], pnl.month_dates(item['month'])[0])
+            if book and book.version != item['version']:
+                params = {'month': item['month']}
+                if refresh(db.get_bind(), identity(db, user, 'pnl_month', params)[0]):
+                    db.expire_all()
+                    items[index] = read(db, user, 'pnl_month', params, lambda: monthly(db, user, item['month']))
+                else:
+                    items[index] = monthly(db, user, item['month']) | {'computed_at': pnl.now(), 'refreshing': False}
     else:
         items = [monthly(db, user, month) for month in sorted(values)]
+    items = deepcopy(items)
+    for item in items:
+        item['waterfall_groups'] = waterfall_groups(item)
     deviations = []
+    row_deviations = []
     for previous, current in zip(items, items[1:]):
+        old_rows = {r['code']: r for r in previous['rows']}
+        for row in current['rows']:
+            before = old_rows.get(row['code'], {})
+            a, b = row['amount'], before.get('amount')
+            delta = Decimal(a) - Decimal(b) if a is not None and b is not None else None
+            percent = delta / abs(Decimal(b)) * 100 if delta is not None and Decimal(b) else None
+            row_deviations.append({'month': current['month'], 'previous_month': previous['month'], 'code': row['code'],
+                'amount': pnl.money(delta), 'percent': pnl.money(percent),
+                'complete': row['complete'] and before.get('complete', False),
+                'reason': 'Нет данных для сравнения' if delta is None else 'Нулевая база сравнения' if percent is None else None})
         old = {r['key']: r for r in previous['totals']}
         for row in current['totals']:
             before = old.get(row['key'], {})
@@ -60,9 +84,27 @@ def screen(db, user, months, *, snapshots=False):
                 'amount': pnl.money(delta), 'percent': pnl.money(percent),
                 'complete': row['complete'] and before.get('complete', False),
                 'reason': 'Нет данных для сравнения' if delta is None else 'Нулевая база сравнения' if percent is None else None})
-    return ordered({'months': items, 'deviations': deviations,
+    return ordered({'months': items, 'deviations': deviations, 'row_deviations': row_deviations,
             'computed_at': min((m['computed_at'] for m in items), default=None) if snapshots else None,
             'refreshing': any(m.get('refreshing', False) for m in items)})
+
+
+def waterfall_groups(item):
+    """P1 chart stages, using exactly the before-tax contribution boundary."""
+    total = next((t for t in item['totals'] if t['key'] == 'before_tax'), None)
+    if total is None:
+        return []
+    groups = [('revenue', 'Выручка', {'revenue'}), ('costs', 'Себестоимость', {'goods'}),
+              ('marketplaces', 'Площадки', {'marketplace', 'promotion'}),
+              ('company', 'Компания', {'company', 'depreciation', 'financing'})]
+    result = []
+    for code, label, kinds in groups:
+        selected = [r for r in item['rows'] if r['code'] in total['row_codes'] and r['group'] in kinds and r.get('contributing', True)]
+        known = [Decimal(r['amount']) * r['sign'] for r in selected if r['amount'] is not None]
+        result.append({'code': code, 'label': label, 'amount': pnl.money(sum(known, Decimal(0))) if known else None,
+                       'complete': bool(selected) and all(r['complete'] for r in selected)})
+    result.append({'code': 'result', 'label': 'Результат', 'amount': total['amount'] or (total['draft_amount'] if total['known_count'] else None), 'complete': total['complete']})
+    return result
 
 
 def manual(db, user, month, code, body):

@@ -1,0 +1,1 @@
+{"rows": 98, "source_confirmed": 0, "temporarily_confirmed": 70, "applied": 69, "identical_to_kopeck": true, "both_savepoints_rolled_back": true}

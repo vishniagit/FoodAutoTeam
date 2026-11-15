@@ -42,6 +42,7 @@ import { Auth } from "./Auth";
 import { Commands } from "./Commands";
 import { Registry, Details, SectionStub, QueryState } from "./Screens";
 import Products from "../sections/products/Products";
+import Finance from "../sections/finance/Finance";
 import { useLiveEvents } from "./events";
 import { usePrefs } from "./preferences";
 import {
@@ -610,6 +611,8 @@ function Workspace({
                 </Suspense>
               ) : section === "products" ? (
                 <Products me={me} select={openObject} inspect={setSelected} />
+              ) : section === "finance" ? (
+                <Finance me={me} />
               ) : ["products", "tasks", "tables", "reports"].includes(
                   section,
                 ) ? (

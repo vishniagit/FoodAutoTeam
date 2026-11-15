@@ -1,0 +1,14 @@
+$ vitest run
+
+ RUN  v5.0.3 /home/vishnia/Foodautoteam-wt/P6/apps/platform
+
+
+ Test Files  14 passed (14)
+      Tests  41 passed (41)
+   Start at  03:47:52
+   Duration  13.18s (environment 64%, import 20%, tests 10%, transform 5%, worker 1%)
+
+Environment  jsdom was created 14 times · 7.59s total, 64% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

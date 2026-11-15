@@ -1,5 +1,6 @@
 """P8 has an independently generated platform contract; legacy web is untouched."""
 import json
+import re
 from pathlib import Path
 from apps.api.main import app
 from scripts.export_openapi import platform_schema
@@ -16,7 +17,9 @@ def test_platform_types_cover_all_p8_paths_and_transitive_schemas():
         if isinstance(value,dict):
             if '$ref' in value:
                 key = value['$ref'].rsplit('/',1)[-1]
-                assert key in definitions and ((key + ': {') in types or (json.dumps(key) + ': {') in types)
+                # Generated aliases may be unions or unknown (e.g. JsonValue),
+                # not only object declarations.
+                assert key in definitions and re.search(r'(?m)^\s*(?:' + re.escape(key) + '|' + re.escape(json.dumps(key)) + r'):\s', types)
             for child in value.values(): check(child)
         elif isinstance(value,list):
             for child in value: check(child)

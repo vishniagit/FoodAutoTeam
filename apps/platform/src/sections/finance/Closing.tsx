@@ -1,0 +1,130 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../../api/client";
+import type { Me } from "../../shell/model";
+import { Badge, Button, Card, Input } from "../../ui/primitives";
+import { Dialog } from "../../ui/overlays";
+import { f } from "./copy";
+import { canClose, monthLabel, response } from "./model";
+import { Failure, financeKey, State, useWrite } from "./shared";
+import type { Tab } from "./Finance";
+const destinations: Record<string, Tab> = {
+  sources: "expenses",
+  costs: "costs",
+  marketplace: "structure",
+  advertising: "structure",
+  company: "expenses",
+  execution: "expenses",
+  financing: "pnl",
+  taxes: "pnl",
+  close: "pnl",
+};
+export default function Closing({
+  month,
+  me,
+  go,
+}: {
+  month: string;
+  me: Me;
+  go: (tab: Tab) => void;
+}) {
+  const query = useQuery({
+    queryKey: [...financeKey, "close", month],
+    queryFn: () =>
+      response(
+        api.GET("/v3/pnl/{month}/close", { params: { path: { month } } }),
+      ),
+  });
+  const [confirm, setConfirm] = useState(false);
+  const [reason, setReason] = useState("");
+  const mutation = useWrite(
+    () =>
+      response(
+        api.POST("/v3/pnl/{month}/close", {
+          params: { path: { month } },
+          body: {
+            version: query.data!.version,
+            source_hash: query.data!.source_hash,
+            reason: reason.trim(),
+          },
+        }),
+      ),
+    () => setConfirm(false),
+  );
+  return (
+    <>
+      <State query={query} />
+      {query.data && (
+        <Card
+          title={`${f.tabs.close} · ${monthLabel(month)}`}
+          aside={
+            <Badge
+              tone={query.data.status === "closed" ? "success" : "warning"}
+            >
+              {query.data.status === "closed" ? f.closed : f.onReview}
+            </Badge>
+          }
+        >
+          <p className="muted">{f.closeHint}</p>
+          <ol className="p6-checklist">
+            {query.data.steps.map((step) => (
+              <li key={step.code}>
+                <div className="row-between">
+                  <strong>{step.label}</strong>
+                  <Badge
+                    tone={step.state === "complete" ? "success" : "warning"}
+                  >
+                    {f.steps[step.state]}
+                  </Badge>
+                  <Button onClick={() => go(destinations[step.code] || "pnl")}>
+                    {f.goSource}
+                  </Button>
+                </div>
+                {step.issues.length > 0 && (
+                  <ul>
+                    {step.issues.map((issue) => (
+                      <li key={issue}>{issue}</li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ol>
+          <Button
+            variant="primary"
+            disabled={!canClose(me, query.data)}
+            onClick={() => setConfirm(true)}
+          >
+            {f.close}
+          </Button>
+        </Card>
+      )}
+      <Dialog
+        open={confirm}
+        onOpenChange={setConfirm}
+        title={f.closeConfirm}
+        description={f.closeDescription}
+      >
+        <Input
+          label={f.comment}
+          value={reason}
+          minLength={3}
+          onChange={(e) => setReason(e.target.value)}
+        />
+        <Failure error={mutation.error} />
+        <Button
+          variant="primary"
+          disabled={
+            mutation.isPending ||
+            reason.trim().length < 3 ||
+            !query.data ||
+            !canClose(me, query.data)
+          }
+          onClick={() => mutation.mutate(undefined)}
+        >
+          {f.closeConfirm}
+        </Button>
+      </Dialog>
+    </>
+  );
+}
