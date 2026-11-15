@@ -2048,6 +2048,7 @@ export interface components {
             pinned_sections?: ("home" | "tasks" | "products" | "sales" | "supply" | "finance" | "settings" | "new-products" | "team" | "autopilot")[];
             tasks?: components["schemas"]["TaskPreferences"];
             products?: components["schemas"]["ProductPrefs"];
+            sales?: components["schemas"]["SalesPrefs"];
         } & {
             [key: string]: components["schemas"]["JsonValue"];
         };
@@ -2174,6 +2175,26 @@ export interface components {
              * @enum {string}
              */
             direction: "asc" | "desc";
+        };
+        /** SalesPrefs */
+        SalesPrefs: {
+            /**
+             * Period
+             * @default 30d
+             */
+            period: string;
+            /**
+             * Provider
+             * @default all
+             * @enum {string}
+             */
+            provider: "all" | "wb" | "ozon" | "ym";
+            /**
+             * Compare
+             * @default previous_period
+             * @enum {string}
+             */
+            compare: "previous_period" | "previous_year" | "none";
         };
         JsonValue: unknown;
         /** Health */
@@ -3350,7 +3371,7 @@ export interface components {
             sales: components["schemas"]["SalesOverview"];
             /** Revenue 60D */
             revenue_60d: components["schemas"]["SeriesPoint"][];
-            movers: components["schemas"]["Trends"];
+            movers: components["schemas"]["apps__api__domains__platform_v3__core_schemas__Trends"];
             pnl: components["schemas"]["MiniPnl"];
             tasks: components["schemas"]["TaskPage"];
             /** Decisions */
@@ -3467,7 +3488,7 @@ export interface components {
             provider: string;
         };
         /** Trends */
-        Trends: {
+        apps__api__domains__platform_v3__core_schemas__Trends: {
             period: components["schemas"]["Period-Output"];
             /** Growing */
             growing: components["schemas"]["Mover"][];
@@ -4177,6 +4198,63 @@ export interface components {
             /** Note */
             note: string;
         };
+        /** Overview */
+        Overview: {
+            /** Current */
+            current: {
+                [key: string]: components["schemas"]["Measure"];
+            };
+            /** Previous */
+            previous?: {
+                [key: string]: components["schemas"]["Measure"];
+            } | null;
+            /** Delta */
+            delta: {
+                [key: string]: components["schemas"]["Measure"];
+            };
+            /** Delta Pct */
+            delta_pct: {
+                [key: string]: components["schemas"]["Measure"];
+            };
+            period: components["schemas"]["Period-Output"];
+            previous_period: components["schemas"]["Period-Output"] | null;
+            /** Daily */
+            daily: components["schemas"]["SeriesPoint"][];
+            /** Providers */
+            providers: components["schemas"]["Channel-Output"][];
+            /**
+             * Source
+             * @default fact_sku_day / reports_v3 / money_v2
+             */
+            source: string;
+            /**
+             * Small Base
+             * @default false
+             */
+            small_base: boolean;
+        };
+        /** Channel */
+        "Channel-Output": {
+            /** Current */
+            current: {
+                [key: string]: components["schemas"]["Measure"];
+            };
+            /** Previous */
+            previous?: {
+                [key: string]: components["schemas"]["Measure"];
+            } | null;
+            /** Delta */
+            delta: {
+                [key: string]: components["schemas"]["Measure"];
+            };
+            /** Delta Pct */
+            delta_pct: {
+                [key: string]: components["schemas"]["Measure"];
+            };
+            /** Provider */
+            provider: string;
+            share: components["schemas"]["Measure"];
+        };
         /** ABC */
         ABC: {
             period: components["schemas"]["Period-Output"];
@@ -4184,6 +4262,10 @@ export interface components {
             items: components["schemas"]["ABCItem"][];
             /** Reason */
             reason: string | null;
+            /** Matrix */
+            matrix: components["schemas"]["Matrix"][];
+            /** Profit Reason */
+            profit_reason: string | null;
         };
         /** ABCItem */
         ABCItem: {
@@ -4198,6 +4280,54 @@ export interface components {
             share: components["schemas"]["Measure"];
             /** Abc */
             abc: ("A" | "B" | "C") | null;
+            profit: components["schemas"]["Measure"];
+            /** Profit Abc */
+            profit_abc: ("A" | "B" | "C") | null;
+        };
+        /** Matrix */
+        Matrix: {
+            /** Provider */
+            provider: string;
+            /**
+             * Abc
+             * @enum {string}
+             */
+            abc: "A" | "B" | "C";
+            count: components["schemas"]["Measure"];
+        };
+        /** Trends */
+        apps__api__domains__platform_v3__sales_schemas__Trends: {
+            period: components["schemas"]["Period-Output"];
+            /** Growing */
+            growing: components["schemas"]["Mover"][];
+            /** Falling */
+            falling: components["schemas"]["Mover"][];
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Small Base Threshold
+             * @default 1000
+             */
+            small_base_threshold: string;
+            /** Weekly */
+            weekly?: components["schemas"]["Breakdown"][];
+            /** Monthly */
+            monthly?: components["schemas"]["Breakdown"][];
+            /** Categories */
+            categories?: components["schemas"]["Breakdown"][];
+            /** Seasonality Reason */
+            seasonality_reason: string;
+        };
+        /** Breakdown */
+        Breakdown: {
+            /** Dimensions */
+            dimensions: {
+                [key: string]: string | null;
+            };
+            /** Metrics */
+            metrics: {
+                [key: string]: components["schemas"]["Measure"];
+            };
         };
         /** Geo */
         Geo: {
@@ -4215,6 +4345,10 @@ export interface components {
             countries: components["schemas"]["GeoItem"][];
             /** Regions */
             regions: components["schemas"]["GeoItem"][];
+            /** Warehouses */
+            warehouses?: components["schemas"]["GeoItem"][];
+            /** Warehouse Reason */
+            warehouse_reason: string;
         };
         /** GeoItem */
         GeoItem: {
@@ -4241,6 +4375,10 @@ export interface components {
             };
             /** Items */
             items: components["schemas"]["FunnelItem"][];
+            period?: components["schemas"]["Period-Output"] | null;
+            previous_period?: components["schemas"]["Period-Output"] | null;
+            /** Period Reason */
+            period_reason?: string | null;
         };
         /** FunnelItem */
         FunnelItem: {
@@ -4277,6 +4415,12 @@ export interface components {
              * @default нет данных: календарь акций не загружен; участие оформляется через mp_actions
              */
             promotion_reason: string;
+            /** Effects */
+            effects: components["schemas"]["Effect"][];
+            /** Effect Reason */
+            effect_reason: string | null;
+            /** Snapshot Reason */
+            snapshot_reason: string;
         };
         /** PriceItem */
         PriceItem: {
@@ -4296,6 +4440,29 @@ export interface components {
             discount: components["schemas"]["Measure"];
             /** Promotion */
             promotion: string | null;
+            /** Action Context */
+            action_context?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** Effect */
+        Effect: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Provider */
+            provider: string;
+            /** Day */
+            day: string;
+            before: components["schemas"]["Measure"];
+            after: components["schemas"]["Measure"];
+            units_change: components["schemas"]["Measure"];
+            revenue_change: components["schemas"]["Measure"];
+            /** Conclusion */
+            conclusion: string;
         };
         /** Ads */
         Ads: {
@@ -7757,7 +7924,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SalesOverview"];
+                    "application/json": components["schemas"]["Overview"];
                 };
             };
             /** @description Validation Error */
@@ -7806,6 +7973,7 @@ export interface operations {
     trends_v3_sales_trends_get: {
         parameters: {
             query?: {
+                compare?: "previous_period" | "previous_year" | "none";
                 period?: string;
                 provider?: "all" | "wb" | "ozon" | "ym";
             };
@@ -7821,7 +7989,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Trends"];
+                    "application/json": components["schemas"]["apps__api__domains__platform_v3__sales_schemas__Trends"];
                 };
             };
             /** @description Validation Error */
@@ -7838,7 +8006,9 @@ export interface operations {
     geo_v3_sales_geo_get: {
         parameters: {
             query?: {
-                days?: number;
+                period?: string;
+                provider?: "all" | "wb" | "ozon" | "ym";
+                days?: number | null;
                 sku?: string | null;
             };
             header?: never;
@@ -7871,6 +8041,8 @@ export interface operations {
         parameters: {
             query?: {
                 provider?: "wb" | "ozon" | "ym";
+                period?: string | null;
+                compare?: "previous_period" | "previous_year" | "none";
             };
             header?: never;
             path?: never;
@@ -7901,6 +8073,7 @@ export interface operations {
     prices_v3_sales_prices_get: {
         parameters: {
             query?: {
+                period?: string;
                 provider?: "all" | "wb" | "ozon" | "ym";
             };
             header?: never;

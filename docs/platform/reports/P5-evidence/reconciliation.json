@@ -1,0 +1,49 @@
+{
+  "period": {
+    "since": "2026-10-01",
+    "until": "2026-10-31"
+  },
+  "read_only": "on",
+  "providers": [
+    {
+      "provider": "wb",
+      "expected_revenue": "4585541.29",
+      "overview_revenue": "4585541.290000",
+      "reports_revenue": "4585541.290000",
+      "money_v2_finance_revenue": "4585541.29",
+      "money_v2_sales_net": "4585542.29",
+      "overview_units": "3795.000000",
+      "reports_units": "3795.000000",
+      "money_v2_sales_units": 3795,
+      "accrual_minus_operational": "-1.000000"
+    },
+    {
+      "provider": "ozon",
+      "expected_revenue": "4562870.71",
+      "overview_revenue": "4562870.710000",
+      "reports_revenue": "4562870.710000",
+      "money_v2_finance_revenue": "4562870.71",
+      "money_v2_sales_net": "4562018.00",
+      "overview_units": "3465.000000",
+      "reports_units": "3465.000000",
+      "money_v2_sales_units": 3465,
+      "accrual_minus_operational": "852.710000"
+    },
+    {
+      "provider": "ym",
+      "expected_revenue": "357443.01",
+      "overview_revenue": "357443.010000",
+      "reports_revenue": "357443.010000",
+      "money_v2_finance_revenue": "357443.01",
+      "money_v2_sales_net": "357443.01",
+      "overview_units": "293.000000",
+      "reports_units": "293.000000",
+      "money_v2_sales_units": 293,
+      "accrual_minus_operational": "0.000000"
+    }
+  ],
+  "total_revenue": "9505855.01",
+  "total_units": 7553,
+  "explanation": "overview и reports/query используют финансовую выручку money_v2.finance; money_v2.sales.net — оперативные продажи минус возвраты, другая метрика.",
+  "external_requests": 0
+}

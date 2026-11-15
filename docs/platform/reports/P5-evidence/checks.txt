@@ -1,0 +1,207 @@
+pnpm --dir apps/platform typecheck
+----------------------------------
+$ tsc --noEmit
+
+
+pnpm --dir apps/platform lint
+-----------------------------
+$ eslint . --max-warnings 0 && node scripts/lint-tokens.mjs
+PASS: no hex outside tokens, no arbitrary Tailwind geometry, CSS spacing follows 4px grid
+
+
+pnpm --dir apps/platform test
+-----------------------------
+$ vitest run
+
+ RUN  v5.0.3 /home/vishnia/Foodautoteam-wt/P5/apps/platform
+
+
+ Test Files  13 passed (13)
+      Tests  38 passed (38)
+   Start at  03:33:18
+   Duration  13.97s (environment 63%, import 20%, transform 9%, tests 7%, worker 1%)
+
+Environment  jsdom was created 13 times · 7.82s total, 63% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+
+
+pnpm --dir apps/platform build
+------------------------------
+$ tsc --noEmit && vite build
+vite v8.3.2 building client environment for production...
+transforming...
+✓ 3585 modules transformed.
+
+(!) outDir /tmp/codex-P5-build is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+../../../../../../tmp/codex-P5-build/manifest.webmanifest                           0.50 kB
+../../../../../../tmp/codex-P5-build/index.html                                     1.00 kB │ gzip:   0.54 kB
+../../../../../../tmp/codex-P5-build/assets/1201019142-5yBgA6Yt.webp               20.99 kB
+../../../../../../tmp/codex-P5-build/assets/1206010203-Br6gCXUe.webp               21.89 kB
+../../../../../../tmp/codex-P5-build/assets/1201010215-DoOdNTvj.webp               23.22 kB
+../../../../../../tmp/codex-P5-build/assets/1203011107-Db0PUpLr.webp               23.44 kB
+../../../../../../tmp/codex-P5-build/assets/1206010202-CqafMRfp.webp               24.15 kB
+../../../../../../tmp/codex-P5-build/assets/1204010211-HMJLXCBV.webp               24.23 kB
+../../../../../../tmp/codex-P5-build/assets/1206010208-BqV_sbJ1.webp               24.77 kB
+../../../../../../tmp/codex-P5-build/assets/1206010212-BH22EhVC.webp               24.88 kB
+../../../../../../tmp/codex-P5-build/assets/1206010207-ohVcRUPs.webp               25.89 kB
+../../../../../../tmp/codex-P5-build/assets/1201008118-DE3q5t09.webp               25.91 kB
+../../../../../../tmp/codex-P5-build/assets/1203014106-CnRT0Mn7.webp               25.93 kB
+../../../../../../tmp/codex-P5-build/assets/1206010229-BZRPj0sd.webp               26.05 kB
+../../../../../../tmp/codex-P5-build/assets/1205011104-DmqhAwH6.webp               26.45 kB
+../../../../../../tmp/codex-P5-build/assets/1206010226-Vvui3ZG7.webp               26.85 kB
+../../../../../../tmp/codex-P5-build/assets/1206010222-Dq7elnlO.webp               26.98 kB
+../../../../../../tmp/codex-P5-build/assets/1205011105-tG3KuSsU.webp               27.26 kB
+../../../../../../tmp/codex-P5-build/assets/1201020136-CSpiMbbK.webp               27.42 kB
+../../../../../../tmp/codex-P5-build/assets/1205011103-BnUySwFH.webp               27.43 kB
+../../../../../../tmp/codex-P5-build/assets/1205010212-8Z22NNpv.webp               27.55 kB
+../../../../../../tmp/codex-P5-build/assets/1201010216-WPPHbHT7.webp               27.82 kB
+../../../../../../tmp/codex-P5-build/.vite/manifest.json                           27.95 kB │ gzip:   3.46 kB
+../../../../../../tmp/codex-P5-build/assets/1205010201-DG9mHTRH.webp               27.99 kB
+../../../../../../tmp/codex-P5-build/assets/1201010217-GL5n9Y_g.webp               28.53 kB
+../../../../../../tmp/codex-P5-build/assets/1206010211-OQZeYTdW.webp               29.18 kB
+../../../../../../tmp/codex-P5-build/assets/1206010230-D0xdQa7e.webp               30.57 kB
+../../../../../../tmp/codex-P5-build/assets/1201010210-Dc6Z4LA0.webp               31.67 kB
+../../../../../../tmp/codex-P5-build/assets/1201010230-BZKvKqkz.webp               31.81 kB
+../../../../../../tmp/codex-P5-build/assets/1206010218-8epuALVG.webp               32.82 kB
+../../../../../../tmp/codex-P5-build/assets/1206010217-B2TO_dh3.webp               34.09 kB
+../../../../../../tmp/codex-P5-build/assets/1201009122-BL-IU2V0.webp               34.58 kB
+../../../../../../tmp/codex-P5-build/assets/1201010211-D1g7g6aM.webp               34.82 kB
+../../../../../../tmp/codex-P5-build/assets/1203005106-BZjG7-gM.webp               37.57 kB
+../../../../../../tmp/codex-P5-build/assets/1206010214-CQTgjkDR.webp               38.50 kB
+../../../../../../tmp/codex-P5-build/assets/1203005105-Dpr749lt.webp               38.94 kB
+../../../../../../tmp/codex-P5-build/assets/1201010228-BdSUTh3F.webp               39.04 kB
+../../../../../../tmp/codex-P5-build/assets/1201010214-B6MxH59d.webp               39.33 kB
+../../../../../../tmp/codex-P5-build/assets/1206010216-DAuQgmbQ.webp               39.38 kB
+../../../../../../tmp/codex-P5-build/assets/1201010233-3J87J6nD.webp               39.44 kB
+../../../../../../tmp/codex-P5-build/assets/1201021138-BraWakEV.webp               39.63 kB
+../../../../../../tmp/codex-P5-build/assets/1201008117-DjOVWM0-.webp               39.68 kB
+../../../../../../tmp/codex-P5-build/assets/1201008119-16Av8Hm7.webp               40.28 kB
+../../../../../../tmp/codex-P5-build/assets/1201008120-B15e5X8t.webp               40.89 kB
+../../../../../../tmp/codex-P5-build/assets/1201003132-C4kpfQfg.webp               41.16 kB
+../../../../../../tmp/codex-P5-build/assets/1201008121-CnEK3IOi.webp               41.39 kB
+../../../../../../tmp/codex-P5-build/assets/1206010201-D071LbOp.webp               41.89 kB
+../../../../../../tmp/codex-P5-build/assets/1205011102-DWncW6AY.webp               43.78 kB
+../../../../../../tmp/codex-P5-build/assets/1205011101-DV3Pi6Vr.webp               44.38 kB
+../../../../../../tmp/codex-P5-build/assets/1201010209-C9i-1_z_.webp               44.99 kB
+../../../../../../tmp/codex-P5-build/assets/1201010218-DU3x-BPT.webp               46.13 kB
+../../../../../../tmp/codex-P5-build/assets/model-DUaWocQi.json                   149.13 kB │ gzip:  23.83 kB
+../../../../../../tmp/codex-P5-build/assets/Day-CZXIVF_o.css                        1.25 kB │ gzip:   0.49 kB
+../../../../../../tmp/codex-P5-build/assets/Sales-1u0sRNFL.css                      1.65 kB │ gzip:   0.60 kB
+../../../../../../tmp/codex-P5-build/assets/tasks-BS_RRYlq.css                      1.75 kB │ gzip:   0.63 kB
+../../../../../../tmp/codex-P5-build/assets/LiveApp-BB0cOh7J.css                    2.39 kB │ gzip:   0.87 kB
+../../../../../../tmp/codex-P5-build/assets/Screens-CxxqfrRo.css                    3.21 kB │ gzip:   1.07 kB
+../../../../../../tmp/codex-P5-build/assets/Grid-CW5sRTxu.css                       8.07 kB │ gzip:   2.00 kB
+../../../../../../tmp/codex-P5-build/assets/index-DXIHzlcT.css                     97.66 kB │ gzip:  21.63 kB
+../../../../../../tmp/codex-P5-build/assets/plus-ar-8PYLD.js                        0.18 kB │ gzip:   0.17 kB
+../../../../../../tmp/codex-P5-build/assets/arrow-right-FwpPV26M.js                 0.19 kB │ gzip:   0.18 kB
+../../../../../../tmp/codex-P5-build/assets/context-oI3L51LN.js                     0.20 kB │ gzip:   0.17 kB
+../../../../../../tmp/codex-P5-build/assets/settings-uRT9XgRZ.js                    0.52 kB │ gzip:   0.27 kB
+../../../../../../tmp/codex-P5-build/assets/calendar-days-Clxe9Bze.js               0.52 kB │ gzip:   0.28 kB
+../../../../../../tmp/codex-P5-build/assets/sparkles-D6Xcjmwu.js                    0.54 kB │ gzip:   0.31 kB
+../../../../../../tmp/codex-P5-build/assets/DataSamples-BoHuYBfL.js                 0.59 kB │ gzip:   0.38 kB
+../../../../../../tmp/codex-P5-build/assets/list-BYq3SlbF.js                        0.65 kB │ gzip:   0.30 kB
+../../../../../../tmp/codex-P5-build/assets/TaskRow-Al8hKdHh.js                     0.79 kB │ gzip:   0.44 kB
+../../../../../../tmp/codex-P5-build/assets/queries-CT1H6s2-.js                     1.14 kB │ gzip:   0.60 kB
+../../../../../../tmp/codex-P5-build/assets/shared-D54lsrqe.js                      1.76 kB │ gzip:   0.90 kB
+../../../../../../tmp/codex-P5-build/assets/Personalization-BMcJgl4C.js             2.00 kB │ gzip:   0.78 kB
+../../../../../../tmp/codex-P5-build/assets/iteration3-B4AXIwPz.js                  2.26 kB │ gzip:   1.16 kB
+../../../../../../tmp/codex-P5-build/assets/Tasks-CRcmkpa3.js                       2.34 kB │ gzip:   1.16 kB
+../../../../../../tmp/codex-P5-build/assets/Screens-Ct5K6NMv.js                     2.38 kB │ gzip:   0.89 kB
+../../../../../../tmp/codex-P5-build/assets/Tables-BQeuPHnf.js                      2.78 kB │ gzip:   1.26 kB
+../../../../../../tmp/codex-P5-build/assets/wallet-3H-3Nngu.js                      3.29 kB │ gzip:   1.35 kB
+../../../../../../tmp/codex-P5-build/assets/Sales-DROKqiz4.js                       3.35 kB │ gzip:   1.29 kB
+../../../../../../tmp/codex-P5-build/assets/Chart-C5kKVIVm.js                       3.39 kB │ gzip:   1.57 kB
+../../../../../../tmp/codex-P5-build/assets/ProductScreen-Bc_kW5_k.js               3.60 kB │ gzip:   1.40 kB
+../../../../../../tmp/codex-P5-build/assets/data-grid-overlay-editor-eYswGuDx.js    3.70 kB │ gzip:   1.81 kB
+../../../../../../tmp/codex-P5-build/assets/Products-DefRZRb3.js                    3.83 kB │ gzip:   1.47 kB
+../../../../../../tmp/codex-P5-build/assets/react-dom-B0iBkxEe.js                   3.85 kB │ gzip:   1.39 kB
+../../../../../../tmp/codex-P5-build/assets/Reports-C7z3NcBt.js                     4.02 kB │ gzip:   1.62 kB
+../../../../../../tmp/codex-P5-build/assets/data-B3SctJfg.js                        4.25 kB │ gzip:   1.90 kB
+../../../../../../tmp/codex-P5-build/assets/Pnl-CIXqCH2m.js                         4.67 kB │ gzip:   1.62 kB
+../../../../../../tmp/codex-P5-build/assets/TaskDetails-DSprpgl_.js                 4.82 kB │ gzip:   1.71 kB
+../../../../../../tmp/codex-P5-build/assets/Day-uvNPhggP.js                         5.23 kB │ gzip:   1.79 kB
+../../../../../../tmp/codex-P5-build/assets/insights-DjrgjRYE.js                    5.42 kB │ gzip:   2.17 kB
+../../../../../../tmp/codex-P5-build/assets/workbox-window.prod.es5-Bd17z0YL.js     5.65 kB │ gzip:   2.20 kB
+../../../../../../tmp/codex-P5-build/assets/Factory-K3uJN_u8.js                     6.66 kB │ gzip:   2.26 kB
+../../../../../../tmp/codex-P5-build/assets/tasks-BDwd0fCW.js                       6.72 kB │ gzip:   2.93 kB
+../../../../../../tmp/codex-P5-build/assets/Chart-Cuz1S1qS.js                       7.05 kB │ gzip:   2.95 kB
+../../../../../../tmp/codex-P5-build/assets/Tasks-CF20bKWU.js                       7.15 kB │ gzip:   2.64 kB
+../../../../../../tmp/codex-P5-build/assets/react-BqBvWGiZ.js                       8.71 kB │ gzip:   3.36 kB
+../../../../../../tmp/codex-P5-build/assets/iteration2-YTx3szwu.js                  8.85 kB │ gzip:   3.14 kB
+../../../../../../tmp/codex-P5-build/assets/Gallery-DugwClBA.js                    11.46 kB │ gzip:   4.13 kB
+../../../../../../tmp/codex-P5-build/assets/Day-CQ-Qu_WS.js                        11.88 kB │ gzip:   3.89 kB
+../../../../../../tmp/codex-P5-build/assets/App-BwImFGWr.js                        15.31 kB │ gzip:   5.63 kB
+../../../../../../tmp/codex-P5-build/assets/number-overlay-editor-BQ0afVPW.js      16.04 kB │ gzip:   6.07 kB
+../../../../../../tmp/codex-P5-build/assets/Sales-DA9bsPDK.js                      32.51 kB │ gzip:  10.08 kB
+../../../../../../tmp/codex-P5-build/assets/LiveApp-Cb4UggsC.js                    39.66 kB │ gzip:  12.13 kB
+../../../../../../tmp/codex-P5-build/assets/Screens-DnzVtprw.js                    43.76 kB │ gzip:  14.30 kB
+../../../../../../tmp/codex-P5-build/assets/overlays-WmhAEKJe.js                   68.03 kB │ gzip:  20.93 kB
+../../../../../../tmp/codex-P5-build/assets/react-CBhJkIQk.js                      69.36 kB │ gzip:  22.75 kB
+../../../../../../tmp/codex-P5-build/assets/esm-Dg7H727-.js                        73.22 kB │ gzip:  19.56 kB
+../../../../../../tmp/codex-P5-build/assets/primitives-P8i454dI.js                213.23 kB │ gzip:  72.88 kB
+../../../../../../tmp/codex-P5-build/assets/Grid-C31KwU8z.js                      300.72 kB │ gzip:  96.69 kB
+../../../../../../tmp/codex-P5-build/assets/Editor-CidLJTGb.js                    335.13 kB │ gzip: 102.50 kB
+../../../../../../tmp/codex-P5-build/assets/index-CLyPz9Hj.js                     354.99 kB │ gzip: 112.76 kB
+../../../../../../tmp/codex-P5-build/assets/palette.tokens-Dv-cDfMz.js            523.47 kB │ gzip: 178.45 kB
+
+✓ built in 940ms
+
+PWA v2.0.0
+mode      generateSW
+precache  119 entries (4251.95 KiB)
+files generated
+  ../../../../../../tmp/codex-P5-build/sw.js
+  ../../../../../../tmp/codex-P5-build/workbox-9c191d2f.js
+
+
+pytest: P5 + regressions + platform/full OpenAPI; known pre-existing legacy test excluded
+-----------------------------------------------------------------------------------------
+........................................................................ [ 50%]
+......................................................................   [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /home/vishnia/Foodautoteam-wt/P5/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+142 passed, 1 deselected, 1 warning in 49.43s
+
+
+alembic check: read-only stand
+------------------------------
+No new upgrade operations detected.
+
+
+Playwright: live stand, roles and 42 axe scans
+----------------------------------------------
+
+Running 6 tests using 1 worker
+
+(node:32) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/sales.spec.ts:74:3 › head: live sales permission and all seven tabs (10.9s)
+  ✓  2 e2e/sales.spec.ts:74:3 › manager: live sales permission and all seven tabs (6.7s)
+  ✓  3 e2e/sales.spec.ts:74:3 › designer: live sales permission and all seven tabs (2.4s)
+  ✓  4 e2e/sales.spec.ts:146:1 › saved month, custom dates, provider, comparison and October reconciliation (6.8s)
+  ✓  5 e2e/sales.spec.ts:247:1 › price draft → preview → confirmation → actual dry_run_ok; unknown promo stays blocked (10.6s)
+  ✓  6 e2e/sales.spec.ts:372:1 › axe light/dark × three densities, P1 pairs, responsive and cached transition (1.8m)
+
+  6 passed (2.4m)
+
+
+Additional price regression after clarifying the WB list-price label
+--------------------------------------------------------------------
+
+Running 1 test using 1 worker
+
+(node:61) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/sales.spec.ts:249:1 › price draft → preview → confirmation → actual dry_run_ok; unknown promo stays blocked (9.7s)
+
+  1 passed (10.6s)

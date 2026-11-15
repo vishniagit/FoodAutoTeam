@@ -60,6 +60,7 @@ import {
 import { date } from "../lib/format";
 import "./shell.css";
 
+const Sales = lazy(() => import("../sections/sales/Sales"));
 const Day = lazy(() => import("../sections/day/Day"));
 const Tasks = lazy(() => import("../sections/tasks/Tasks"));
 const TaskDetails = lazy(() => import("../sections/tasks/TaskDetails"));
@@ -607,6 +608,10 @@ function Workspace({
                     inspect={setSelected}
                     create={() => setCreate(true)}
                   />
+                </Suspense>
+              ) : section === "sales" ? (
+                <Suspense fallback={<Skeleton rows={5} />}>
+                  <Sales me={me} update={update} select={openObject} />
                 </Suspense>
               ) : section === "products" ? (
                 <Products me={me} select={openObject} inspect={setSelected} />

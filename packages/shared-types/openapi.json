@@ -39122,7 +39122,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SalesOverview"
+                  "$ref": "#/components/schemas/Overview"
                 }
               }
             }
@@ -39211,6 +39211,21 @@
         "operationId": "trends_v3_sales_trends_get",
         "parameters": [
           {
+            "name": "compare",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "previous_period",
+                "previous_year",
+                "none"
+              ],
+              "type": "string",
+              "default": "previous_period",
+              "title": "Compare"
+            }
+          },
+          {
             "name": "period",
             "in": "query",
             "required": false,
@@ -39244,7 +39259,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Trends"
+                  "$ref": "#/components/schemas/apps__api__domains__platform_v3__sales_schemas__Trends"
                 }
               }
             }
@@ -39272,14 +39287,47 @@
         "operationId": "geo_v3_sales_geo_get",
         "parameters": [
           {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "default": "30d",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          },
+          {
             "name": "days",
             "in": "query",
             "required": false,
             "schema": {
-              "type": "integer",
-              "maximum": 365,
-              "minimum": 7,
-              "default": 30,
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 365,
+                  "minimum": 7
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "Days"
             }
           },
@@ -39348,6 +39396,38 @@
               "default": "wb",
               "title": "Provider"
             }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
+            }
+          },
+          {
+            "name": "compare",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "previous_period",
+                "previous_year",
+                "none"
+              ],
+              "type": "string",
+              "default": "previous_period",
+              "title": "Compare"
+            }
           }
         ],
         "responses": {
@@ -39383,6 +39463,17 @@
         "summary": "Prices",
         "operationId": "prices_v3_sales_prices_get",
         "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "default": "30d",
+              "title": "Period"
+            }
+          },
           {
             "name": "provider",
             "in": "query",
@@ -52058,13 +52149,33 @@
               }
             ],
             "title": "Reason"
+          },
+          "matrix": {
+            "items": {
+              "$ref": "#/components/schemas/Matrix"
+            },
+            "type": "array",
+            "title": "Matrix"
+          },
+          "profit_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Reason"
           }
         },
         "type": "object",
         "required": [
           "period",
           "items",
-          "reason"
+          "reason",
+          "matrix",
+          "profit_reason"
         ],
         "title": "ABC"
       },
@@ -52106,6 +52217,25 @@
               }
             ],
             "title": "Abc"
+          },
+          "profit": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "profit_abc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "B",
+                  "C"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Abc"
           }
         },
         "type": "object",
@@ -52116,7 +52246,9 @@
           "revenue",
           "units",
           "share",
-          "abc"
+          "abc",
+          "profit",
+          "profit_abc"
         ],
         "title": "ABCItem"
       },
@@ -54343,6 +54475,37 @@
         ],
         "title": "BatchEntry"
       },
+      "Breakdown": {
+        "properties": {
+          "dimensions": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Dimensions"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Metrics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dimensions",
+          "metrics"
+        ],
+        "title": "Breakdown"
+      },
       "Brief": {
         "properties": {
           "mode": {
@@ -55836,7 +55999,7 @@
         ],
         "title": "ChangeInput"
       },
-      "Channel": {
+      "Channel-Input": {
         "properties": {
           "channel": {
             "type": "string",
@@ -55979,6 +56142,61 @@
           "returns_unit",
           "tax_unit",
           "source_note"
+        ],
+        "title": "Channel"
+      },
+      "Channel-Output": {
+        "properties": {
+          "current": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Current"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/Measure"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous"
+          },
+          "delta": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Delta"
+          },
+          "delta_pct": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Delta Pct"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "share": {
+            "$ref": "#/components/schemas/Measure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current",
+          "delta",
+          "delta_pct",
+          "provider",
+          "share"
         ],
         "title": "Channel"
       },
@@ -59089,6 +59307,60 @@
         ],
         "title": "EditMessage"
       },
+      "Effect": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "day": {
+            "type": "string",
+            "title": "Day"
+          },
+          "before": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "after": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "units_change": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "revenue_change": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "conclusion": {
+            "type": "string",
+            "title": "Conclusion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "provider",
+          "day",
+          "before",
+          "after",
+          "units_change",
+          "revenue_change",
+          "conclusion"
+        ],
+        "title": "Effect"
+      },
       "EmployeeEdit": {
         "properties": {
           "name": {
@@ -60555,6 +60827,37 @@
             },
             "type": "array",
             "title": "Items"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Period-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "previous_period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Period-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "period_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Reason"
           }
         },
         "type": "object",
@@ -60845,6 +61148,17 @@
             },
             "type": "array",
             "title": "Regions"
+          },
+          "warehouses": {
+            "items": {
+              "$ref": "#/components/schemas/GeoItem"
+            },
+            "type": "array",
+            "title": "Warehouses"
+          },
+          "warehouse_reason": {
+            "type": "string",
+            "title": "Warehouse Reason"
           }
         },
         "type": "object",
@@ -60853,7 +61167,8 @@
           "complete",
           "reason",
           "countries",
-          "regions"
+          "regions",
+          "warehouse_reason"
         ],
         "title": "Geo"
       },
@@ -62636,6 +62951,33 @@
         ],
         "title": "Matching"
       },
+      "Matrix": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "abc": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C"
+            ],
+            "title": "Abc"
+          },
+          "count": {
+            "$ref": "#/components/schemas/Measure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "abc",
+          "count"
+        ],
+        "title": "Matrix"
+      },
       "Me": {
         "properties": {
           "id": {
@@ -63514,7 +63856,7 @@
             "title": "Revenue 60D"
           },
           "movers": {
-            "$ref": "#/components/schemas/Trends"
+            "$ref": "#/components/schemas/apps__api__domains__platform_v3__core_schemas__Trends"
           },
           "pnl": {
             "$ref": "#/components/schemas/MiniPnl"
@@ -64850,6 +65192,93 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Overrides"
+      },
+      "Overview": {
+        "properties": {
+          "current": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Current"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/Measure"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous"
+          },
+          "delta": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Delta"
+          },
+          "delta_pct": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Delta Pct"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period-Output"
+          },
+          "previous_period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Period-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesPoint"
+            },
+            "type": "array",
+            "title": "Daily"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/Channel-Output"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": "fact_sku_day / reports_v3 / money_v2"
+          },
+          "small_base": {
+            "type": "boolean",
+            "title": "Small Base",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "current",
+          "delta",
+          "delta_pct",
+          "period",
+          "previous_period",
+          "daily",
+          "providers"
+        ],
+        "title": "Overview"
       },
       "Page": {
         "properties": {
@@ -66547,6 +66976,9 @@
           },
           "products": {
             "$ref": "#/components/schemas/ProductPrefs"
+          },
+          "sales": {
+            "$ref": "#/components/schemas/SalesPrefs"
           }
         },
         "additionalProperties": {
@@ -66751,6 +67183,18 @@
               }
             ],
             "title": "Promotion"
+          },
+          "action_context": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Context"
           }
         },
         "type": "object",
@@ -66840,12 +67284,37 @@
             "type": "string",
             "title": "Promotion Reason",
             "default": "нет данных: календарь акций не загружен; участие оформляется через mp_actions"
+          },
+          "effects": {
+            "items": {
+              "$ref": "#/components/schemas/Effect"
+            },
+            "type": "array",
+            "title": "Effects"
+          },
+          "effect_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effect Reason"
+          },
+          "snapshot_reason": {
+            "type": "string",
+            "title": "Snapshot Reason"
           }
         },
         "type": "object",
         "required": [
           "items",
-          "reason"
+          "reason",
+          "effects",
+          "effect_reason",
+          "snapshot_reason"
         ],
         "title": "Prices"
       },
@@ -71244,6 +71713,40 @@
         ],
         "title": "SalesOverview"
       },
+      "SalesPrefs": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "maxLength": 32,
+            "title": "Period",
+            "default": "30d"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "all",
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider",
+            "default": "all"
+          },
+          "compare": {
+            "type": "string",
+            "enum": [
+              "previous_period",
+              "previous_year",
+              "none"
+            ],
+            "title": "Compare",
+            "default": "previous_period"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SalesPrefs"
+      },
       "SampleInput": {
         "properties": {
           "supplier_id": {
@@ -74932,50 +75435,6 @@
         ],
         "title": "Transition"
       },
-      "Trends": {
-        "properties": {
-          "period": {
-            "$ref": "#/components/schemas/Period-Output"
-          },
-          "growing": {
-            "items": {
-              "$ref": "#/components/schemas/Mover"
-            },
-            "type": "array",
-            "title": "Growing"
-          },
-          "falling": {
-            "items": {
-              "$ref": "#/components/schemas/Mover"
-            },
-            "type": "array",
-            "title": "Falling"
-          },
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason"
-          },
-          "small_base_threshold": {
-            "type": "string",
-            "title": "Small Base Threshold",
-            "default": "1000"
-          }
-        },
-        "type": "object",
-        "required": [
-          "period",
-          "growing",
-          "falling"
-        ],
-        "title": "Trends"
-      },
       "UnitCostApplyInput": {
         "properties": {
           "sheet": {
@@ -77487,7 +77946,7 @@
           },
           "economics": {
             "items": {
-              "$ref": "#/components/schemas/Channel"
+              "$ref": "#/components/schemas/Channel-Input"
             },
             "type": "array",
             "maxItems": 3,
@@ -77608,7 +78067,7 @@
           },
           "economics": {
             "items": {
-              "$ref": "#/components/schemas/Channel"
+              "$ref": "#/components/schemas/Channel-Input"
             },
             "type": "array",
             "maxItems": 3,
@@ -80217,6 +80676,50 @@
         ],
         "title": "HistoryItem"
       },
+      "apps__api__domains__platform_v3__core_schemas__Trends": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/Period-Output"
+          },
+          "growing": {
+            "items": {
+              "$ref": "#/components/schemas/Mover"
+            },
+            "type": "array",
+            "title": "Growing"
+          },
+          "falling": {
+            "items": {
+              "$ref": "#/components/schemas/Mover"
+            },
+            "type": "array",
+            "title": "Falling"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "small_base_threshold": {
+            "type": "string",
+            "title": "Small Base Threshold",
+            "default": "1000"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "growing",
+          "falling"
+        ],
+        "title": "Trends"
+      },
       "apps__api__domains__platform_v3__ops_schemas__Cost": {
         "properties": {
           "id": {
@@ -80614,6 +81117,76 @@
           "ids"
         ],
         "title": "Selection"
+      },
+      "apps__api__domains__platform_v3__sales_schemas__Trends": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/Period-Output"
+          },
+          "growing": {
+            "items": {
+              "$ref": "#/components/schemas/Mover"
+            },
+            "type": "array",
+            "title": "Growing"
+          },
+          "falling": {
+            "items": {
+              "$ref": "#/components/schemas/Mover"
+            },
+            "type": "array",
+            "title": "Falling"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "small_base_threshold": {
+            "type": "string",
+            "title": "Small Base Threshold",
+            "default": "1000"
+          },
+          "weekly": {
+            "items": {
+              "$ref": "#/components/schemas/Breakdown"
+            },
+            "type": "array",
+            "title": "Weekly"
+          },
+          "monthly": {
+            "items": {
+              "$ref": "#/components/schemas/Breakdown"
+            },
+            "type": "array",
+            "title": "Monthly"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/Breakdown"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "seasonality_reason": {
+            "type": "string",
+            "title": "Seasonality Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "growing",
+          "falling",
+          "seasonality_reason"
+        ],
+        "title": "Trends"
       },
       "apps__api__domains__platform_v3__schemas__Ok": {
         "properties": {

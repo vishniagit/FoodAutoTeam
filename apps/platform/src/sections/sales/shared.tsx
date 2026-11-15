@@ -1,0 +1,41 @@
+import { Info } from "lucide-react";
+import { toast } from "sonner";
+import { money } from "../../lib/format";
+import { sales as t } from "./copy";
+import { numeric, type Measure } from "./model";
+const nf = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+export function Missing({
+  reason = t.missingReason,
+}: {
+  reason?: string | null;
+}) {
+  const label = reason || t.missingReason;
+  return (
+    <button
+      type="button"
+      className="p5-missing muted"
+      title={label}
+      aria-label={label}
+      onClick={() => toast.info(label)}
+    >
+      {t.missing}
+      <Info size={12} />
+    </button>
+  );
+}
+export function Value({
+  value,
+  currency = false,
+  percent = false,
+}: {
+  value?: Measure | null;
+  currency?: boolean;
+  percent?: boolean;
+}) {
+  const n = numeric(value);
+  return n === null ? (
+    <Missing reason={value?.reason} />
+  ) : (
+    <span>{currency ? money(n) : `${nf.format(n)}${percent ? " %" : ""}`}</span>
+  );
+}

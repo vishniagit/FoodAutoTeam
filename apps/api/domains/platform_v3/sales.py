@@ -2,8 +2,8 @@
 from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from ...security import actor, db_session, require
-from ...services import platform_sales as service, platform_core as core
-from . import core_schemas as s
+from ...services import platform_sales_ui as service, platform_core as core
+from . import core_schemas as s, sales_schemas as ui
 
 router = APIRouter(prefix='/sales', tags=['platform-sales'])
 
@@ -17,36 +17,39 @@ def sales_user(user=Depends(require('sales.read'))):
     return user
 
 
-@router.get('/overview', response_model=s.SalesOverview)
+@router.get('/overview', response_model=ui.Overview)
 def overview(compare: Literal['previous_period', 'previous_year', 'none'] = 'previous_period',
              opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):
     return service.overview(db, user, **opts, compare=None if compare == 'none' else compare)
 
 
-@router.get('/abc', response_model=s.ABC)
+@router.get('/abc', response_model=ui.ABC)
 def abc(opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):
     return service.abc(db, user, **opts)
 
 
-@router.get('/trends', response_model=s.Trends)
-def trends(opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):
-    return service.trends(db, user, **opts)
+@router.get('/trends', response_model=ui.Trends)
+def trends(compare: Literal['previous_period', 'previous_year', 'none'] = 'previous_period', opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):
+    return service.trends(db, user, **opts, compare=None if compare == 'none' else compare)
 
 
-@router.get('/geo', response_model=s.Geo)
-def geo(days: int = Query(30, ge=7, le=365), sku: str | None = Query(None, max_length=100),
+@router.get('/geo', response_model=ui.Geo)
+def geo(period: str = Query('30d', max_length=32), provider: s.Provider = 'all',
+        days: int | None = Query(None, ge=7, le=365), sku: str | None = Query(None, max_length=100),
         user=Depends(sales_user), db=Depends(db_session)):
-    return service.geo(db, user, days, sku)
+    return service.geo(db, user, core.period(str(days)+'d' if days else period, db, user), provider, sku)
 
 
-@router.get('/funnel', response_model=s.Funnel)
-def funnel(provider: Literal['wb', 'ozon', 'ym'] = 'wb', user=Depends(sales_user), db=Depends(db_session)):
-    return service.funnel(db, user, provider)
+@router.get('/funnel', response_model=ui.Funnel)
+def funnel(provider: Literal['wb', 'ozon', 'ym'] = 'wb', period: str | None = Query(None, max_length=32),
+           compare: Literal['previous_period', 'previous_year', 'none'] = 'previous_period',
+           user=Depends(sales_user), db=Depends(db_session)):
+    return service.funnel(db, user, core.period(period, db, user) if period else None, provider, None if compare == 'none' else compare)
 
 
-@router.get('/prices', response_model=s.Prices)
-def prices(provider: s.Provider = 'all', user=Depends(sales_user), db=Depends(db_session)):
-    return service.prices(db, user, provider)
+@router.get('/prices', response_model=ui.Prices)
+def prices(opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):
+    return service.prices(db, user, **opts)
 
 
 @router.get('/ads', response_model=s.Ads)

@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 from .product_schemas import ProductPrefs
+from .sales_schemas import SalesPrefs
 
 PlatformRole = Literal['head', 'marketplace_manager', 'designer', 'admin', 'viewer']
 Section = Literal['home', 'tasks', 'products', 'sales', 'supply', 'finance', 'settings', 'new-products', 'team', 'autopilot']
@@ -38,6 +39,7 @@ class Prefs(BaseModel):
     pinned_sections: list[Section] = Field(default_factory=list, max_length=10)
     tasks: TaskPreferences = Field(default_factory=TaskPreferences)
     products: ProductPrefs = Field(default_factory=ProductPrefs)
+    sales: SalesPrefs = Field(default_factory=SalesPrefs)
 
     @field_validator('density', mode='before')
     @classmethod

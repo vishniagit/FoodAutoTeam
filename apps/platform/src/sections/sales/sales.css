@@ -1,0 +1,117 @@
+.p5-sales {
+  min-width: 0;
+}
+.p5-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  max-width: 100%;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.p5-period-input {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+}
+.p5-period-input input {
+  max-width: 164px;
+}
+.p5-tabs {
+  overflow-x: auto;
+}
+.p5-sales .kpi-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.p5-missing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  white-space: nowrap;
+}
+.p5-link {
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.p5-provider {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.p5-note {
+  font-size: var(--density-caption);
+  color: var(--muted);
+}
+.p5-queue-row {
+  border-bottom: 1px solid var(--border);
+  padding-block: var(--s3);
+}
+.p5-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.p5-preview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s4);
+}
+.p5-preview dl {
+  overflow-wrap: anywhere;
+  font-size: var(--density-caption);
+}
+.p5-sales .table-scroll {
+  max-width: 100%;
+  max-height: 560px;
+  overflow: auto;
+}
+.p5-movers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s5);
+  padding: var(--s5);
+}
+.p5-movers h3 {
+  margin-bottom: var(--s3);
+}
+.p5-movers .live-list li {
+  gap: var(--s3);
+  align-items: flex-start;
+}
+.p5-movers .live-list li > div {
+  max-width: 44%;
+  text-align: right;
+  flex-shrink: 0;
+}
+.p5-movers .live-list small {
+  display: block;
+}
+@media (max-width: 900px) {
+  .p5-sales .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .p5-sales .kpi-grid,
+  .p5-sales .market-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .p5-preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .p5-movers {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--s4);
+  }
+}
+
+.p5-preview dt {
+  color: var(--muted);
+}
+.p5-preview dd {
+  margin: 0 0 var(--s2);
+}
+.p5-queue-row {
+  padding: var(--s4);
+}

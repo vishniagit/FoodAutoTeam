@@ -1,0 +1,5311 @@
+{
+  "overview": {
+    "current": {
+      "revenue": {
+        "value": "9505855.010000",
+        "known_value": "9505855.010000",
+        "complete": true,
+        "reason": null
+      },
+      "units": {
+        "value": "7553.000000",
+        "known_value": "7553.000000",
+        "complete": true,
+        "reason": null
+      },
+      "orders": {
+        "value": null,
+        "known_value": "6595.000000",
+        "complete": false,
+        "reason": "нет данных: источник неполон"
+      },
+      "returns": {
+        "value": "13.000000",
+        "known_value": "13.000000",
+        "complete": true,
+        "reason": null
+      },
+      "buyout_rate": {
+        "value": null,
+        "known_value": null,
+        "complete": false,
+        "reason": "нет данных: нет сопоставленной когорты выкупа"
+      },
+      "average_price": {
+        "value": "1260.56",
+        "known_value": "1260.56",
+        "complete": true,
+        "reason": null
+      },
+      "drr": {
+        "value": "1.62",
+        "known_value": "1.62",
+        "complete": true,
+        "reason": null
+      }
+    },
+    "previous": {
+      "revenue": {
+        "value": "13131296.940000",
+        "known_value": "13131296.940000",
+        "complete": true,
+        "reason": null
+      },
+      "units": {
+        "value": "10856.000000",
+        "known_value": "10856.000000",
+        "complete": true,
+        "reason": null
+      },
+      "orders": {
+        "value": null,
+        "known_value": "10029.000000",
+        "complete": false,
+        "reason": "нет данных: источник неполон"
+      },
+      "returns": {
+        "value": "23.000000",
+        "known_value": "23.000000",
+        "complete": true,
+        "reason": null
+      },
+      "buyout_rate": {
+        "value": null,
+        "known_value": null,
+        "complete": false,
+        "reason": "нет данных: нет сопоставленной когорты выкупа"
+      },
+      "average_price": {
+        "value": "1212.26",
+        "known_value": "1212.26",
+        "complete": true,
+        "reason": null
+      },
+      "drr": {
+        "value": "0.46",
+        "known_value": "0.46",
+        "complete": true,
+        "reason": null
+      }
+    },
+    "delta": {
+      "revenue": {
+        "value": "-3625441.930000",
+        "known_value": "-3625441.930000",
+        "complete": true,
+        "reason": null
+      },
+      "units": {
+        "value": "-3303.000000",
+        "known_value": "-3303.000000",
+        "complete": true,
+        "reason": null
+      },
+      "orders": {
+        "value": null,
+        "known_value": null,
+        "complete": false,
+        "reason": "нет данных: источник не загружен или неполон"
+      },
+      "returns": {
+        "value": "-10.000000",
+        "known_value": "-10.000000",
+        "complete": true,
+        "reason": null
+      },
+      "buyout_rate": {
+        "value": null,
+        "known_value": null,
+        "complete": false,
+        "reason": "нет данных: источник не загружен или неполон"
+      },
+      "average_price": {
+        "value": "48.30",
+        "known_value": "48.30",
+        "complete": true,
+        "reason": null
+      },
+      "drr": {
+        "value": "1.16",
+        "known_value": "1.16",
+        "complete": true,
+        "reason": null
+      }
+    },
+    "delta_pct": {
+      "revenue": {
+        "value": "-27.61",
+        "known_value": "-27.61",
+        "complete": true,
+        "reason": null
+      },
+      "units": {
+        "value": "-30.43",
+        "known_value": "-30.43",
+        "complete": true,
+        "reason": null
+      },
+      "orders": {
+        "value": null,
+        "known_value": null,
+        "complete": false,
+        "reason": "нет данных: малая или отсутствующая база сравнения; доступно абсолютное изменение"
+      },
+      "returns": {
+        "value": null,
+        "known_value": null,
+        "complete": false,
+        "reason": "нет данных: малая или отсутствующая база сравнения; доступно абсолютное изменение"
+      },
+      "buyout_rate": {
+        "value": null,
+        "known_value": null,
+        "complete": false,
+        "reason": "нет данных: малая или отсутствующая база сравнения; доступно абсолютное изменение"
+      },
+      "average_price": {
+        "value": "3.98",
+        "known_value": "3.98",
+        "complete": true,
+        "reason": null
+      },
+      "drr": {
+        "value": null,
+        "known_value": null,
+        "complete": false,
+        "reason": "нет данных: малая или отсутствующая база сравнения; доступно абсолютное изменение"
+      }
+    },
+    "period": {
+      "since": "2026-10-01",
+      "until": "2026-10-31"
+    },
+    "previous_period": {
+      "since": "2026-08-31",
+      "until": "2026-09-30"
+    },
+    "daily": [
+      {
+        "day": "2026-10-01",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "194005.530000",
+            "known_value": "194005.530000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "173.000000",
+            "known_value": "173.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "155.000000",
+            "known_value": "155.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1121.42",
+            "known_value": "1121.42",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "5.88",
+            "known_value": "5.88",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-01",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "153408.000000",
+            "known_value": "153408.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "120.000000",
+            "known_value": "120.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "125.000000",
+            "known_value": "125.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1278.40",
+            "known_value": "1278.40",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.75",
+            "known_value": "0.75",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-01",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "2588.000000",
+            "known_value": "2588.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "2.000000",
+            "known_value": "2.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1294.00",
+            "known_value": "1294.00",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.21",
+            "known_value": "0.21",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-02",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "179296.180000",
+            "known_value": "179296.180000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "153.000000",
+            "known_value": "153.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "117.000000",
+            "known_value": "117.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "1.000000",
+            "known_value": "1.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1179.68",
+            "known_value": "1179.68",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-02",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "122741.000000",
+            "known_value": "122741.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "94.000000",
+            "known_value": "94.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "90.000000",
+            "known_value": "90.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1305.76",
+            "known_value": "1305.76",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.93",
+            "known_value": "0.93",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-02",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "3289.000000",
+            "known_value": "3289.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "3.000000",
+            "known_value": "3.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1096.33",
+            "known_value": "1096.33",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.09",
+            "known_value": "0.09",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-03",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "158222.810000",
+            "known_value": "158222.810000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "140.000000",
+            "known_value": "140.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "75.000000",
+            "known_value": "75.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1130.16",
+            "known_value": "1130.16",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-03",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "169410.000000",
+            "known_value": "169410.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "131.000000",
+            "known_value": "131.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "103.000000",
+            "known_value": "103.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1293.21",
+            "known_value": "1293.21",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.70",
+            "known_value": "0.70",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-03",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "4449.000000",
+            "known_value": "4449.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "4.000000",
+            "known_value": "4.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1112.25",
+            "known_value": "1112.25",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.08",
+            "known_value": "0.08",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-04",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "157967.800000",
+            "known_value": "157967.800000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "133.000000",
+            "known_value": "133.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "130.000000",
+            "known_value": "130.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1187.73",
+            "known_value": "1187.73",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "2.36",
+            "known_value": "2.36",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-04",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "157919.000000",
+            "known_value": "157919.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "122.000000",
+            "known_value": "122.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "87.000000",
+            "known_value": "87.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1294.42",
+            "known_value": "1294.42",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.76",
+            "known_value": "0.76",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-04",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "5450.000000",
+            "known_value": "5450.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "5.000000",
+            "known_value": "5.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1090.00",
+            "known_value": "1090.00",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.08",
+            "known_value": "0.08",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-05",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "207152.450000",
+            "known_value": "207152.450000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "171.000000",
+            "known_value": "171.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "141.000000",
+            "known_value": "141.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "1.000000",
+            "known_value": "1.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1216.33",
+            "known_value": "1216.33",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-05",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "165957.000000",
+            "known_value": "165957.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "127.000000",
+            "known_value": "127.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "117.000000",
+            "known_value": "117.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1306.75",
+            "known_value": "1306.75",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.70",
+            "known_value": "0.70",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-05",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "8950.000000",
+            "known_value": "8950.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "8.000000",
+            "known_value": "8.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1118.75",
+            "known_value": "1118.75",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.03",
+            "known_value": "0.03",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-06",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "138696.800000",
+            "known_value": "138696.800000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "120.000000",
+            "known_value": "120.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "109.000000",
+            "known_value": "109.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "1.000000",
+            "known_value": "1.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1171.97",
+            "known_value": "1171.97",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-06",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "128148.000000",
+            "known_value": "128148.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "102.000000",
+            "known_value": "102.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "88.000000",
+            "known_value": "88.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1256.35",
+            "known_value": "1256.35",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.95",
+            "known_value": "0.95",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-06",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "7944.000000",
+            "known_value": "7944.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "7.000000",
+            "known_value": "7.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1134.86",
+            "known_value": "1134.86",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.04",
+            "known_value": "0.04",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-07",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "134041.730000",
+            "known_value": "134041.730000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "118.000000",
+            "known_value": "118.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "152.000000",
+            "known_value": "152.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1135.95",
+            "known_value": "1135.95",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-07",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "165570.000000",
+            "known_value": "165570.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "126.000000",
+            "known_value": "126.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "115.000000",
+            "known_value": "115.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1314.05",
+            "known_value": "1314.05",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "1.15",
+            "known_value": "1.15",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-07",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "7919.000000",
+            "known_value": "7919.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "7.000000",
+            "known_value": "7.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1131.29",
+            "known_value": "1131.29",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.04",
+            "known_value": "0.04",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-08",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "168910.820000",
+            "known_value": "168910.820000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "143.000000",
+            "known_value": "143.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "111.000000",
+            "known_value": "111.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1181.19",
+            "known_value": "1181.19",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-08",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "149155.080000",
+            "known_value": "149155.080000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "116.000000",
+            "known_value": "116.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "133.000000",
+            "known_value": "133.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1285.71",
+            "known_value": "1285.71",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "1.22",
+            "known_value": "1.22",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-08",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "4849.000000",
+            "known_value": "4849.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "4.000000",
+            "known_value": "4.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1212.25",
+            "known_value": "1212.25",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.05",
+            "known_value": "0.05",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-09",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "152714.140000",
+            "known_value": "152714.140000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "130.000000",
+            "known_value": "130.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "123.000000",
+            "known_value": "123.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "1.000000",
+            "known_value": "1.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1183.92",
+            "known_value": "1183.92",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-09",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "133559.170000",
+            "known_value": "133559.170000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "104.000000",
+            "known_value": "104.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "105.000000",
+            "known_value": "105.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1284.02",
+            "known_value": "1284.02",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "1.40",
+            "known_value": "1.40",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-09",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "12239.010000",
+            "known_value": "12239.010000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "10.000000",
+            "known_value": "10.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1223.90",
+            "known_value": "1223.90",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.02",
+            "known_value": "0.02",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-10",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "148461.430000",
+            "known_value": "148461.430000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "122.000000",
+            "known_value": "122.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "97.000000",
+            "known_value": "97.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1223.78",
+            "known_value": "1223.78",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-10",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "153843.000000",
+            "known_value": "153843.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "113.000000",
+            "known_value": "113.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "102.000000",
+            "known_value": "102.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1361.44",
+            "known_value": "1361.44",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "1.28",
+            "known_value": "1.28",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-10",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "17500.000000",
+            "known_value": "17500.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "14.000000",
+            "known_value": "14.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1250.00",
+            "known_value": "1250.00",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.02",
+            "known_value": "0.02",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-11",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "158152.380000",
+            "known_value": "158152.380000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "131.000000",
+            "known_value": "131.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "108.000000",
+            "known_value": "108.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1200.86",
+            "known_value": "1200.86",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "4.60",
+            "known_value": "4.60",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-11",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "112427.000000",
+            "known_value": "112427.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "87.000000",
+            "known_value": "87.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "107.000000",
+            "known_value": "107.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1292.26",
+            "known_value": "1292.26",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "1.68",
+            "known_value": "1.68",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-11",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "2449.000000",
+            "known_value": "2449.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "2.000000",
+            "known_value": "2.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1224.50",
+            "known_value": "1224.50",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.08",
+            "known_value": "0.08",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-12",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "172355.770000",
+            "known_value": "172355.770000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "141.000000",
+            "known_value": "141.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "115.000000",
+            "known_value": "115.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1222.38",
+            "known_value": "1222.38",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-12",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "164687.000000",
+            "known_value": "164687.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "122.000000",
+            "known_value": "122.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "97.000000",
+            "known_value": "97.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1349.89",
+            "known_value": "1349.89",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.93",
+            "known_value": "0.93",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-12",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "16688.000000",
+            "known_value": "16688.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "13.000000",
+            "known_value": "13.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1283.69",
+            "known_value": "1283.69",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.02",
+            "known_value": "0.02",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-13",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "175908.860000",
+            "known_value": "175908.860000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "150.000000",
+            "known_value": "150.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "89.000000",
+            "known_value": "89.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1172.73",
+            "known_value": "1172.73",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-13",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "136784.000000",
+            "known_value": "136784.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "107.000000",
+            "known_value": "107.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "111.000000",
+            "known_value": "111.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1278.36",
+            "known_value": "1278.36",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "1.22",
+            "known_value": "1.22",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-13",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "15399.000000",
+            "known_value": "15399.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "13.000000",
+            "known_value": "13.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1184.54",
+            "known_value": "1184.54",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.02",
+            "known_value": "0.02",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-14",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "131385.210000",
+            "known_value": "131385.210000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "111.000000",
+            "known_value": "111.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "104.000000",
+            "known_value": "104.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1183.65",
+            "known_value": "1183.65",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-14",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "87678.000000",
+            "known_value": "87678.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "67.000000",
+            "known_value": "67.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "94.000000",
+            "known_value": "94.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1308.63",
+            "known_value": "1308.63",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "2.04",
+            "known_value": "2.04",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-14",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "17039.000000",
+            "known_value": "17039.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "14.000000",
+            "known_value": "14.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1217.07",
+            "known_value": "1217.07",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.02",
+            "known_value": "0.02",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-15",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "142393.230000",
+            "known_value": "142393.230000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "115.000000",
+            "known_value": "115.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "111.000000",
+            "known_value": "111.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1238.20",
+            "known_value": "1238.20",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-15",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "115434.000000",
+            "known_value": "115434.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "89.000000",
+            "known_value": "89.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "107.000000",
+            "known_value": "107.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1297.01",
+            "known_value": "1297.01",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "1.57",
+            "known_value": "1.57",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-15",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "10800.000000",
+            "known_value": "10800.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "9.000000",
+            "known_value": "9.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1200.00",
+            "known_value": "1200.00",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.03",
+            "known_value": "0.03",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-16",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "131090.920000",
+            "known_value": "131090.920000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "109.000000",
+            "known_value": "109.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "77.000000",
+            "known_value": "77.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1202.67",
+            "known_value": "1202.67",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-16",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "140646.700000",
+            "known_value": "140646.700000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "106.000000",
+            "known_value": "106.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "87.000000",
+            "known_value": "87.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "1.000000",
+            "known_value": "1.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1331.76",
+            "known_value": "1331.76",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "1.28",
+            "known_value": "1.28",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-16",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "6290.000000",
+            "known_value": "6290.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "5.000000",
+            "known_value": "5.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1258.00",
+            "known_value": "1258.00",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.05",
+            "known_value": "0.05",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-17",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "123970.080000",
+            "known_value": "123970.080000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "102.000000",
+            "known_value": "102.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "72.000000",
+            "known_value": "72.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1215.39",
+            "known_value": "1215.39",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-17",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "123563.000000",
+            "known_value": "123563.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "93.000000",
+            "known_value": "93.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "76.000000",
+            "known_value": "76.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1328.63",
+            "known_value": "1328.63",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "1.52",
+            "known_value": "1.52",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-17",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "10096.000000",
+            "known_value": "10096.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "9.000000",
+            "known_value": "9.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1121.78",
+            "known_value": "1121.78",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.03",
+            "known_value": "0.03",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-18",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "146581.530000",
+            "known_value": "146581.530000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "121.000000",
+            "known_value": "121.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "80.000000",
+            "known_value": "80.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1211.42",
+            "known_value": "1211.42",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "5.18",
+            "known_value": "5.18",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-18",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "113161.000000",
+            "known_value": "113161.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "86.000000",
+            "known_value": "86.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "86.000000",
+            "known_value": "86.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1315.83",
+            "known_value": "1315.83",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "1.84",
+            "known_value": "1.84",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-18",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "3999.000000",
+            "known_value": "3999.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "3.000000",
+            "known_value": "3.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1333.00",
+            "known_value": "1333.00",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.08",
+            "known_value": "0.08",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-19",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "84718.980000",
+            "known_value": "84718.980000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "71.000000",
+            "known_value": "71.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "176.000000",
+            "known_value": "176.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1193.23",
+            "known_value": "1193.23",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-19",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "141419.000000",
+            "known_value": "141419.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "106.000000",
+            "known_value": "106.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "81.000000",
+            "known_value": "81.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1334.14",
+            "known_value": "1334.14",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "1.42",
+            "known_value": "1.42",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-19",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "10580.000000",
+            "known_value": "10580.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "9.000000",
+            "known_value": "9.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1175.56",
+            "known_value": "1175.56",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.03",
+            "known_value": "0.03",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-20",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "148076.250000",
+            "known_value": "148076.250000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "115.000000",
+            "known_value": "115.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "156.000000",
+            "known_value": "156.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "1.000000",
+            "known_value": "1.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1298.01",
+            "known_value": "1298.01",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-20",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "126059.760000",
+            "known_value": "126059.760000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "98.000000",
+            "known_value": "98.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "86.000000",
+            "known_value": "86.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1285.05",
+            "known_value": "1285.05",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "3.45",
+            "known_value": "3.45",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-20",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "3700.000000",
+            "known_value": "3700.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "3.000000",
+            "known_value": "3.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1233.33",
+            "known_value": "1233.33",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.08",
+            "known_value": "0.08",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-21",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "129153.480000",
+            "known_value": "129153.480000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "100.000000",
+            "known_value": "100.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "124.000000",
+            "known_value": "124.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "1.000000",
+            "known_value": "1.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1303.49",
+            "known_value": "1303.49",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-21",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "159286.000000",
+            "known_value": "159286.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "119.000000",
+            "known_value": "119.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "145.000000",
+            "known_value": "145.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1338.54",
+            "known_value": "1338.54",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "4.87",
+            "known_value": "4.87",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-21",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "5650.000000",
+            "known_value": "5650.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "6.000000",
+            "known_value": "6.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "941.67",
+            "known_value": "941.67",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.05",
+            "known_value": "0.05",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-22",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "135901.930000",
+            "known_value": "135901.930000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "113.000000",
+            "known_value": "113.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "157.000000",
+            "known_value": "157.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "2.000000",
+            "known_value": "2.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1225.11",
+            "known_value": "1225.11",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-22",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "130112.000000",
+            "known_value": "130112.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "101.000000",
+            "known_value": "101.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "130.000000",
+            "known_value": "130.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1288.24",
+            "known_value": "1288.24",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "6.19",
+            "known_value": "6.19",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-22",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "4479.000000",
+            "known_value": "4479.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "4.000000",
+            "known_value": "4.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1119.75",
+            "known_value": "1119.75",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.06",
+            "known_value": "0.06",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-23",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "155278.500000",
+            "known_value": "155278.500000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "126.000000",
+            "known_value": "126.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "115.000000",
+            "known_value": "115.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1232.37",
+            "known_value": "1232.37",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-23",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "108389.000000",
+            "known_value": "108389.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "83.000000",
+            "known_value": "83.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "128.000000",
+            "known_value": "128.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "1.000000",
+            "known_value": "1.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1322.16",
+            "known_value": "1322.16",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "6.81",
+            "known_value": "6.81",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-23",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "7034.000000",
+            "known_value": "7034.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "5.000000",
+            "known_value": "5.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1406.80",
+            "known_value": "1406.80",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.04",
+            "known_value": "0.04",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-24",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "170221.040000",
+            "known_value": "170221.040000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "139.000000",
+            "known_value": "139.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "85.000000",
+            "known_value": "85.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1224.61",
+            "known_value": "1224.61",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-24",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "122857.000000",
+            "known_value": "122857.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "94.000000",
+            "known_value": "94.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "92.000000",
+            "known_value": "92.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1306.99",
+            "known_value": "1306.99",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "5.65",
+            "known_value": "5.65",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-24",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "3818.000000",
+            "known_value": "3818.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "4.000000",
+            "known_value": "4.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "954.50",
+            "known_value": "954.50",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.08",
+            "known_value": "0.08",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-25",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "175144.890000",
+            "known_value": "175144.890000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "140.000000",
+            "known_value": "140.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "118.000000",
+            "known_value": "118.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1251.04",
+            "known_value": "1251.04",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "4.06",
+            "known_value": "4.06",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-25",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "162829.000000",
+            "known_value": "162829.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "119.000000",
+            "known_value": "119.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "90.000000",
+            "known_value": "90.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1368.31",
+            "known_value": "1368.31",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "4.56",
+            "known_value": "4.56",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-25",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "14728.000000",
+            "known_value": "14728.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "11.000000",
+            "known_value": "11.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1338.91",
+            "known_value": "1338.91",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.02",
+            "known_value": "0.02",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-26",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "163097.490000",
+            "known_value": "163097.490000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "127.000000",
+            "known_value": "127.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "77.000000",
+            "known_value": "77.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1284.23",
+            "known_value": "1284.23",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-26",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "183163.000000",
+            "known_value": "183163.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "146.000000",
+            "known_value": "146.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "132.000000",
+            "known_value": "132.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "1.000000",
+            "known_value": "1.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1260.56",
+            "known_value": "1260.56",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "3.70",
+            "known_value": "3.70",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-26",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "24870.000000",
+            "known_value": "24870.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "20.000000",
+            "known_value": "20.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1243.50",
+            "known_value": "1243.50",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.01",
+            "known_value": "0.01",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-27",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "133533.200000",
+            "known_value": "133533.200000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "109.000000",
+            "known_value": "109.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "73.000000",
+            "known_value": "73.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "1.000000",
+            "known_value": "1.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1236.04",
+            "known_value": "1236.04",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-27",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "188965.000000",
+            "known_value": "188965.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "144.000000",
+            "known_value": "144.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "97.000000",
+            "known_value": "97.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1312.26",
+            "known_value": "1312.26",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "3.85",
+            "known_value": "3.85",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-27",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "29732.000000",
+            "known_value": "29732.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "23.000000",
+            "known_value": "23.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1292.70",
+            "known_value": "1292.70",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.01",
+            "known_value": "0.01",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-28",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "154351.580000",
+            "known_value": "154351.580000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "121.000000",
+            "known_value": "121.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "55.000000",
+            "known_value": "55.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1275.63",
+            "known_value": "1275.63",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-28",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "167970.000000",
+            "known_value": "167970.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "125.000000",
+            "known_value": "125.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "128.000000",
+            "known_value": "128.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1343.76",
+            "known_value": "1343.76",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "4.35",
+            "known_value": "4.35",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-28",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "21376.000000",
+            "known_value": "21376.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "17.000000",
+            "known_value": "17.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1257.41",
+            "known_value": "1257.41",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.01",
+            "known_value": "0.01",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-29",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "124358.600000",
+            "known_value": "124358.600000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "100.000000",
+            "known_value": "100.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "86.000000",
+            "known_value": "86.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "1.000000",
+            "known_value": "1.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1256.79",
+            "known_value": "1256.79",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-29",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "217136.000000",
+            "known_value": "217136.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "162.000000",
+            "known_value": "162.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "81.000000",
+            "known_value": "81.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1340.35",
+            "known_value": "1340.35",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "3.47",
+            "known_value": "3.47",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-29",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "18936.000000",
+            "known_value": "18936.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "15.000000",
+            "known_value": "15.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1262.40",
+            "known_value": "1262.40",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.02",
+            "known_value": "0.02",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-30",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "104055.680000",
+            "known_value": "104055.680000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "84.000000",
+            "known_value": "84.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "91.000000",
+            "known_value": "91.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1238.76",
+            "known_value": "1238.76",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-30",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "142660.000000",
+            "known_value": "142660.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "100.000000",
+            "known_value": "100.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "106.000000",
+            "known_value": "106.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1426.60",
+            "known_value": "1426.60",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "4.97",
+            "known_value": "4.97",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-30",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "27817.000000",
+            "known_value": "27817.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "23.000000",
+            "known_value": "23.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1209.43",
+            "known_value": "1209.43",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.01",
+            "known_value": "0.01",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-31",
+        "provider": "wb",
+        "metrics": {
+          "revenue": {
+            "value": "86342.000000",
+            "known_value": "86342.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "67.000000",
+            "known_value": "67.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "89.000000",
+            "known_value": "89.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1288.69",
+            "known_value": "1288.69",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-31",
+        "provider": "ozon",
+        "metrics": {
+          "revenue": {
+            "value": "217934.000000",
+            "known_value": "217934.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "156.000000",
+            "known_value": "156.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "101.000000",
+            "known_value": "101.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1396.85",
+            "known_value": "1396.85",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "3.38",
+            "known_value": "3.38",
+            "complete": true,
+            "reason": null
+          }
+        }
+      },
+      {
+        "day": "2026-10-31",
+        "provider": "ym",
+        "metrics": {
+          "revenue": {
+            "value": "26786.000000",
+            "known_value": "26786.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "21.000000",
+            "known_value": "21.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1275.52",
+            "known_value": "1275.52",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.01",
+            "known_value": "0.01",
+            "complete": true,
+            "reason": null
+          }
+        }
+      }
+    ],
+    "providers": [
+      {
+        "current": {
+          "revenue": {
+            "value": "4585541.290000",
+            "known_value": "4585541.290000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "3795.000000",
+            "known_value": "3795.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "3368.000000",
+            "known_value": "3368.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "10.000000",
+            "known_value": "10.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1211.63",
+            "known_value": "1211.63",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.81",
+            "known_value": "0.81",
+            "complete": true,
+            "reason": null
+          }
+        },
+        "previous": {
+          "revenue": {
+            "value": "6166922.950000",
+            "known_value": "6166922.950000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "5343.000000",
+            "known_value": "5343.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "5068.000000",
+            "known_value": "5068.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "7.000000",
+            "known_value": "7.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1155.69",
+            "known_value": "1155.69",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.44",
+            "known_value": "0.44",
+            "complete": true,
+            "reason": null
+          }
+        },
+        "delta": {
+          "revenue": {
+            "value": "-1581381.660000",
+            "known_value": "-1581381.660000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "-1548.000000",
+            "known_value": "-1548.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "-1700.000000",
+            "known_value": "-1700.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "3.000000",
+            "known_value": "3.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: источник не загружен или неполон"
+          },
+          "average_price": {
+            "value": "55.94",
+            "known_value": "55.94",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.37",
+            "known_value": "0.37",
+            "complete": true,
+            "reason": null
+          }
+        },
+        "delta_pct": {
+          "revenue": {
+            "value": "-25.64",
+            "known_value": "-25.64",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "-28.97",
+            "known_value": "-28.97",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "-33.54",
+            "known_value": "-33.54",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "42.86",
+            "known_value": "42.86",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нулевая база или неполный период"
+          },
+          "average_price": {
+            "value": "4.84",
+            "known_value": "4.84",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "84.09",
+            "known_value": "84.09",
+            "complete": true,
+            "reason": null
+          }
+        },
+        "provider": "wb",
+        "share": {
+          "value": "48.24",
+          "known_value": "48.24",
+          "complete": true,
+          "reason": null
+        }
+      },
+      {
+        "current": {
+          "revenue": {
+            "value": "4562870.710000",
+            "known_value": "4562870.710000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "3465.000000",
+            "known_value": "3465.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "3227.000000",
+            "known_value": "3227.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "3.000000",
+            "known_value": "3.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1317.59",
+            "known_value": "1317.59",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "2.55",
+            "known_value": "2.55",
+            "complete": true,
+            "reason": null
+          }
+        },
+        "previous": {
+          "revenue": {
+            "value": "6758202.990000",
+            "known_value": "6758202.990000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "5331.000000",
+            "known_value": "5331.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "4961.000000",
+            "known_value": "4961.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "16.000000",
+            "known_value": "16.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1271.68",
+            "known_value": "1271.68",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.48",
+            "known_value": "0.48",
+            "complete": true,
+            "reason": null
+          }
+        },
+        "delta": {
+          "revenue": {
+            "value": "-2195332.280000",
+            "known_value": "-2195332.280000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "-1866.000000",
+            "known_value": "-1866.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "-1734.000000",
+            "known_value": "-1734.000000",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "-13.000000",
+            "known_value": "-13.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: источник не загружен или неполон"
+          },
+          "average_price": {
+            "value": "45.91",
+            "known_value": "45.91",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "2.07",
+            "known_value": "2.07",
+            "complete": true,
+            "reason": null
+          }
+        },
+        "delta_pct": {
+          "revenue": {
+            "value": "-32.48",
+            "known_value": "-32.48",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "-35.00",
+            "known_value": "-35.00",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": "-34.95",
+            "known_value": "-34.95",
+            "complete": true,
+            "reason": null
+          },
+          "returns": {
+            "value": "-81.25",
+            "known_value": "-81.25",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нулевая база или неполный период"
+          },
+          "average_price": {
+            "value": "3.61",
+            "known_value": "3.61",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "431.25",
+            "known_value": "431.25",
+            "complete": true,
+            "reason": null
+          }
+        },
+        "provider": "ozon",
+        "share": {
+          "value": "48.00",
+          "known_value": "48.00",
+          "complete": true,
+          "reason": null
+        }
+      },
+      {
+        "current": {
+          "revenue": {
+            "value": "357443.010000",
+            "known_value": "357443.010000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "293.000000",
+            "known_value": "293.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1219.94",
+            "known_value": "1219.94",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.03",
+            "known_value": "0.03",
+            "complete": true,
+            "reason": null
+          }
+        },
+        "previous": {
+          "revenue": {
+            "value": "206171.000000",
+            "known_value": "206171.000000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "182.000000",
+            "known_value": "182.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": "0.000000",
+            "complete": false,
+            "reason": "нет данных: источник неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нет сопоставленной когорты выкупа"
+          },
+          "average_price": {
+            "value": "1132.81",
+            "known_value": "1132.81",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.03",
+            "known_value": "0.03",
+            "complete": true,
+            "reason": null
+          }
+        },
+        "delta": {
+          "revenue": {
+            "value": "151272.010000",
+            "known_value": "151272.010000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "111.000000",
+            "known_value": "111.000000",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: источник не загружен или неполон"
+          },
+          "returns": {
+            "value": "0.000000",
+            "known_value": "0.000000",
+            "complete": true,
+            "reason": null
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: источник не загружен или неполон"
+          },
+          "average_price": {
+            "value": "87.13",
+            "known_value": "87.13",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        },
+        "delta_pct": {
+          "revenue": {
+            "value": "73.37",
+            "known_value": "73.37",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "60.99",
+            "known_value": "60.99",
+            "complete": true,
+            "reason": null
+          },
+          "orders": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нулевая база или неполный период"
+          },
+          "returns": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нулевая база или неполный период"
+          },
+          "buyout_rate": {
+            "value": null,
+            "known_value": null,
+            "complete": false,
+            "reason": "нет данных: нулевая база или неполный период"
+          },
+          "average_price": {
+            "value": "7.69",
+            "known_value": "7.69",
+            "complete": true,
+            "reason": null
+          },
+          "drr": {
+            "value": "0.00",
+            "known_value": "0.00",
+            "complete": true,
+            "reason": null
+          }
+        },
+        "provider": "ym",
+        "share": {
+          "value": "3.76",
+          "known_value": "3.76",
+          "complete": true,
+          "reason": null
+        }
+      }
+    ],
+    "source": "fact_sku_day / reports_v3 / money_v2",
+    "small_base": false
+  },
+  "report": {
+    "source": "system",
+    "period": {
+      "since": "2026-10-01",
+      "until": "2026-10-31"
+    },
+    "previous_period": null,
+    "rows": [
+      {
+        "dimensions": {
+          "provider": "ozon"
+        },
+        "metrics": {
+          "revenue": {
+            "value": "4562870.710000",
+            "known_value": "4562870.710000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "3465.000000",
+            "known_value": "3465.000000",
+            "complete": true,
+            "reason": null
+          }
+        },
+        "previous": null,
+        "delta": null
+      },
+      {
+        "dimensions": {
+          "provider": "wb"
+        },
+        "metrics": {
+          "revenue": {
+            "value": "4585541.290000",
+            "known_value": "4585541.290000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "3795.000000",
+            "known_value": "3795.000000",
+            "complete": true,
+            "reason": null
+          }
+        },
+        "previous": null,
+        "delta": null
+      },
+      {
+        "dimensions": {
+          "provider": "ym"
+        },
+        "metrics": {
+          "revenue": {
+            "value": "357443.010000",
+            "known_value": "357443.010000",
+            "complete": true,
+            "reason": null
+          },
+          "units": {
+            "value": "293.000000",
+            "known_value": "293.000000",
+            "complete": true,
+            "reason": null
+          }
+        },
+        "previous": null,
+        "delta": null
+      }
+    ],
+    "totals": {
+      "dimensions": {},
+      "metrics": {
+        "revenue": {
+          "value": "9505855.010000",
+          "known_value": "9505855.010000",
+          "complete": true,
+          "reason": null
+        },
+        "units": {
+          "value": "7553.000000",
+          "known_value": "7553.000000",
+          "complete": true,
+          "reason": null
+        }
+      },
+      "previous": null,
+      "delta": null
+    },
+    "row_count": 3,
+    "truncated": false,
+    "notes": [
+      "Финансовые источники выбраны за календарный месяц. Штуки и возвраты — оперативные продажи.",
+      "Категория, бренд и статус SKU — текущие значения справочника."
+    ]
+  }
+}
