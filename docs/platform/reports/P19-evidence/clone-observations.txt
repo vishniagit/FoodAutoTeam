@@ -1,0 +1,4 @@
+marketplace_facts 91411
+/tmp/codex-P19-work/copy-observations.py:14: SADeprecationWarning: Passing expression to ``distinct`` to generate a DISTINCT ON clause is deprecated. Use instead the ``postgresql.distinct_on`` function as an extension.
+  else:query=query.distinct(s.c.tenant_id,s.c.account_id,s.c.kind).order_by(s.c.tenant_id,s.c.account_id,s.c.kind,s.c.captured_at.desc(),s.c.id.desc())
+marketplace_snapshots 6

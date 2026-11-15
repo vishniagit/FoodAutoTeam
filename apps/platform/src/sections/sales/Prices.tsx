@@ -15,6 +15,7 @@ import { Dialog } from "../../ui/overlays";
 import { DataTable } from "../../ui/data";
 import { date } from "../../lib/format";
 import { sales as t } from "./copy";
+import Chart from "./Chart";
 import { numeric, providerName, actionPayload, type Filters } from "./model";
 import { Value, Missing } from "./shared";
 import Competition from "./Competition";
@@ -218,6 +219,151 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
               }}
             />
           )}
+          <p className="p5-note">{data.snapshot_reason}</p>
+          <Card title={t.prices}>
+            <Chart
+              id="sales.prices"
+              label={t.prices}
+              type="bar"
+              labels={data.items.map(
+                (r) => `${r.name} · ${providerName(r.provider)}`,
+              )}
+              values={data.items.map((r) => numeric(r.price))}
+              unit={t.rubles}
+              aggregation="none"
+              basis={data.snapshot_reason ?? undefined}
+            {data.items.length ? (
+              <DataTable
+                data={data.items}
+                caption={t.prices}
+                columns={[
+                  { accessorKey: "name", header: t.product },
+                  {
+                    accessorKey: "provider",
+                    header: t.provider,
+                    cell: ({ row }) => providerName(row.original.provider),
+                  },
+                  {
+                    id: "price",
+                    header: t.price,
+                    accessorFn: (r) => numeric(r.price),
+                    cell: ({ row }) => (
+                      <Value value={row.original.price} currency />
+                    ),
+                  },
+                  {
+                    id: "buyer",
+                    header: t.buyer,
+                    accessorFn: (r) => numeric(r.buyer_price),
+                    cell: ({ row }) => (
+                      <Value value={row.original.buyer_price} currency />
+                    ),
+                  },
+                  {
+                    id: "index",
+                    header: t.index,
+                    accessorFn: (r) => numeric(r.index),
+                    cell: ({ row }) => <Value value={row.original.index} />,
+                  },
+                  {
+                    id: "promotion",
+                    header: t.promotion,
+                    cell: ({ row }) =>
+                      row.original.promotion || (
+                        <Missing reason={data.promotion_reason} />
+                      ),
+                  },
+                  {
+                    id: "actions",
+                    header: t.preview,
+                    cell: ({ row }) => (
+                      <div className="p5-action-buttons">
+                        <Button
+                          disabled={!canWrite || !row.original.action_context}
+                          onClick={() =>
+                            setEdit({ row: row.original, kind: "price" })
+                          }
+                        >
+                          {t.priceChange}
+                        </Button>
+                        <Button
+                          disabled={!canWrite || !row.original.action_context}
+                          onClick={() =>
+                            setEdit({ row: row.original, kind: "promo_join" })
+                          }
+                        >
+                          {t.promoJoin}
+                        </Button>
+                      </div>
+                    ),
+                  },
+                ]}
+              />
+            ) : (
+              <EmptyState
+                title={t.noData}
+                reason={data.reason || t.noContext}
+              />
+            )}
+          </Card>
+          <Card title={t.promotion}>
+            <p className="muted">{data.promotion_reason}</p>
+          </Card>
+          <Card title={t.priceEffect}>
+            {data.effects.length ? (
+              <DataTable
+                caption={t.priceEffect}
+                data={data.effects}
+                columns={[
+                  { accessorKey: "name", header: t.product },
+                  {
+                    accessorKey: "provider",
+                    header: t.provider,
+                    cell: ({ row }) => providerName(row.original.provider),
+                  },
+                  {
+                    accessorKey: "day",
+                    header: t.date,
+                    cell: ({ row }) => date(row.original.day),
+                  },
+                  {
+                    id: "before",
+                    header: t.before,
+                    cell: ({ row }) => (
+                      <Value value={row.original.before} currency />
+                    ),
+                  },
+                  {
+                    id: "after",
+                    header: t.observedAfter,
+                    cell: ({ row }) => (
+                      <Value value={row.original.after} currency />
+                    ),
+                  },
+                  {
+                    id: "units_change",
+                    header: t.deltaUnits,
+                    cell: ({ row }) => (
+                      <Value value={row.original.units_change} percent />
+                    ),
+                  },
+                  {
+                    id: "revenue_change",
+                    header: t.deltaRevenue,
+                    cell: ({ row }) => (
+                      <Value value={row.original.revenue_change} percent />
+                    ),
+                  },
+                  { accessorKey: "conclusion", header: t.conclusion },
+                ]}
+              />
+            ) : (
+              <EmptyState
+                title={t.noData}
+                reason={data.effect_reason || t.noRows}
+              />
+            )}
+          </Card>
         </>
       )}
     </div>

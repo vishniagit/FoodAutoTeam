@@ -1,0 +1,224 @@
+.chart-panel {
+  min-width: 0;
+  margin: 0;
+  container-type: inline-size;
+}
+.chart-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.chart-heading h2 {
+  font-size: var(--text-sm);
+  line-height: 20px;
+  margin: 0;
+  font-weight: 600;
+}
+.chart-heading p {
+  margin: 4px 0 12px;
+}
+.chart-toolbar {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.chart-field {
+  display: grid;
+  gap: 4px;
+  font-size: var(--text-caption);
+  min-width: 0;
+}
+.chart-field > span {
+  color: var(--muted);
+}
+.chart-field select {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r1);
+  min-height: 32px;
+  padding: 4px 8px;
+  max-width: 100%;
+}
+.chart-total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: baseline;
+  margin-bottom: 8px;
+  font-size: var(--text-caption);
+}
+.chart-total strong {
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+}
+.chart-total > span:first-child {
+  color: var(--muted);
+}
+.chart-notice {
+  margin: 8px 0;
+  font-size: var(--text-caption);
+  color: var(--muted);
+}
+.chart-settings-sheet {
+  position: fixed;
+  z-index: 90;
+  inset: 16px 16px 16px auto;
+  width: min(420px, calc(100vw - 32px));
+  padding: 24px;
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r3);
+  box-shadow: var(--shadow-overlay);
+}
+.chart-settings-sheet h2 {
+  font-size: var(--text-lg);
+  margin: 0;
+}
+.chart-settings-sheet .period-trigger {
+  width: 100%;
+}
+.chart-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: var(--text-sm);
+}
+.chart-checkbox input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+.chart-series {
+  border: 1px solid var(--border);
+  border-radius: var(--r1);
+  padding: 8px 12px;
+}
+.chart-series legend {
+  padding: 0 4px;
+  font-size: var(--text-caption);
+}
+.chart-export {
+  position: relative;
+}
+.chart-export summary {
+  cursor: pointer;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+  font-size: var(--text-caption);
+  border: 1px solid var(--border);
+  border-radius: var(--r1);
+}
+.chart-export > div {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  left: 0;
+  display: grid;
+  min-width: 184px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 4px;
+  border-radius: var(--r1);
+  box-shadow: var(--shadow-raised);
+}
+.chart-panel .chart-legend {
+  padding: 8px 0;
+  gap: 4px 12px;
+}
+.chart-panel .chart-legend button {
+  min-height: 32px;
+  min-width: 24px;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: var(--r1);
+  color: var(--text);
+}
+.chart-panel .chart-legend button[aria-pressed="false"] {
+  text-decoration: line-through;
+  background: var(--surface-hover);
+}
+.chart-panel .chart-legend small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.mp-marker {
+  display: inline-block;
+  min-width: 16px;
+  font-size: 16px;
+  color: var(--series-4);
+  text-align: center;
+}
+.mp-wb {
+  color: var(--mp-wb);
+}
+.mp-ozon {
+  color: var(--mp-ozon);
+}
+.mp-ym {
+  color: var(--mp-ym);
+}
+.market-key,
+.series-dot {
+  flex-shrink: 0;
+}
+.ozon .market-key,
+.series-dot.series-2 {
+  border-radius: 0;
+}
+.ym .market-key,
+.series-dot.series-3 {
+  border-radius: 0;
+  clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+}
+.chart-panel:fullscreen {
+  background: var(--surface);
+  padding: 24px;
+  overflow: auto;
+}
+.chart-panel:fullscreen .chart {
+  height: calc(100vh - 360px);
+  min-height: 280px;
+}
+.chart-panel :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .chart-panel {
+    padding: 12px;
+  }
+  .chart-heading h2 {
+    overflow-wrap: anywhere;
+  }
+  .chart-toolbar {
+    align-items: center;
+  }
+  .chart-toolbar > .button:last-child {
+    width: 100%;
+    justify-content: start;
+    white-space: normal;
+    text-align: left;
+  }
+  .chart-settings-sheet {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: 88dvh;
+    border-radius: var(--r3) var(--r3) 0 0;
+    padding: 20px;
+  }
+  .chart-total {
+    gap: 4px 8px;
+  }
+  .chart-panel .chart {
+    height: 280px;
+  }
+}

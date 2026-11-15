@@ -1,0 +1,39 @@
+{
+  "environment": "Vite development; Chromium 1440; local read-only stand data copy",
+  "warmup": [
+    {
+      "route": "/sales",
+      "id": "sales.daily",
+      "ms": 511.6
+    },
+    {
+      "route": "/home",
+      "id": "home.trend",
+      "ms": 134.2
+    }
+  ],
+  "cached": [
+    {
+      "route": "/sales",
+      "id": "sales.daily",
+      "ms": 94.9
+    },
+    {
+      "route": "/home",
+      "id": "home.trend",
+      "ms": 119.3
+    },
+    {
+      "route": "/sales",
+      "id": "sales.daily",
+      "ms": 99.9
+    },
+    {
+      "route": "/home",
+      "id": "home.trend",
+      "ms": 138.6
+    }
+  ],
+  "target_ms": 200,
+  "pass": true
+}

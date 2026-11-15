@@ -68,6 +68,8 @@ function InsightBody() {
           <div className="kpi-grid">
             {data.providers.map((p) => (
               <Kpi
+                aggregation="none"
+                seriesId={p.provider}
                 key={p.provider}
                 label={`${marketName(p.provider)} · ${f.average}`}
                 value={
@@ -91,6 +93,8 @@ function InsightBody() {
           <Card title={f.ratingTrend}>
             {dates.length ? (
               <Chart
+                id="feedback.ratings"
+                aggregation="none"
                 label={f.ratingTrend}
                 values={series[0]?.values ?? []}
                 labels={dates.map(date)}
@@ -107,6 +111,8 @@ function InsightBody() {
           <Card title={f.share}>
             {data.providers.some((p) => p.count > 0) ? (
               <Chart
+                id="feedback.share"
+                aggregation="none"
                 label={f.share}
                 type="bar"
                 values={data.providers.map((p) =>

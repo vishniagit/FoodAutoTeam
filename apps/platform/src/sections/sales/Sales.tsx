@@ -1,3 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../../api/client";
+import { result } from "../../shell/model";
 import { useState } from "react";
 import type { Me, Prefs, SearchItem } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
@@ -10,6 +13,7 @@ import {
   Sparkline,
 } from "../../ui/primitives";
 import PeriodPicker from "../../ui/PeriodPicker";
+import { periodCopy } from "../../ui/period-copy";
 import RevenueBasis from "../../ui/RevenueBasis";
 import { ProductThumb } from "../day/ProductThumb";
 import { Tabs } from "../../ui/overlays";
@@ -20,6 +24,7 @@ import {
   numeric,
   providerName,
   seriesFor,
+  breakdownSeries,
   type Filters,
 } from "./model";
 import { useOverview, useTrends } from "./queries";
@@ -140,6 +145,12 @@ function Overview({
   const query = useOverview(filters),
     trends = useTrends(filters),
     data = query.data;
+  const products = useQuery({
+    queryKey: ["platform", "sales", "abc", filters],
+    queryFn: () =>
+      result(api.GET("/v3/sales/abc", { params: { query: filters } })),
+    staleTime: 60_000,
+  });
   const daily = data ? seriesFor(data.daily) : null;
   return (
     <div className="stack dashboard-gap p5-overview">
@@ -206,6 +217,84 @@ function Overview({
           >
             {daily && (
               <Chart
+                id="sales.daily"
+                basis={periodCopy.accrual}
+                reportQuery={{
+                  source: "system",
+                  metrics: ["revenue"],
+                  dimensions: ["day", "provider"],
+                  period: data.period,
+                  filters:
+                    filters.provider === "all"
+                      ? {}
+                      : { provider: [filters.provider ?? "wb"] },
+                  limit: 1000,
+                }}
+                metrics={["revenue", "units", "orders", "returns"].map(
+                  (metric) => {
+                    const points = seriesFor(data.daily, metric);
+                    const categories = breakdownSeries(
+                      trends.data?.categories ?? [],
+                      "category",
+                      metric,
+                    );
+                    const unit = metric === "revenue" ? t.rubles : t.units;
+                    return {
+                      id: metric,
+                      breakdowns: [
+                        ...(["revenue", "units"].includes(metric) && trends.data
+                          ? [
+                              {
+                                id: "categories",
+                                label: t.categories,
+                                data: {
+                                  labels: categories.labels,
+                                  series: categories.series,
+                                  unit,
+                                },
+                              },
+                            ]
+                          : []),
+                        ...(["revenue", "units"].includes(metric) &&
+                        products.data
+                          ? [
+                              {
+                                id: "products",
+                                label: t.products,
+                                data: {
+                                  labels: products.data.items.map(
+                                    (r) => r.name,
+                                  ),
+                                  series: [
+                                    {
+                                      id: "total",
+                                      label:
+                                        t.metrics[
+                                          metric as "revenue" | "units"
+                                        ],
+                                      values: products.data.items.map((r) =>
+                                        numeric(
+                                          r[metric as "revenue" | "units"],
+                                        ),
+                                      ),
+                                    },
+                                  ],
+                                  unit,
+                                  ranked: true,
+                                },
+                              },
+                            ]
+                          : []),
+                      ],
+                      label: t.metrics[metric as keyof typeof t.metrics],
+                      data: {
+                        labels: points.labels.map(date),
+                        series: points.series,
+                        unit: metric === "revenue" ? t.rubles : t.units,
+                      },
+                    };
+                  },
+                )}
                 label={t.daily}
                 labels={daily.labels.map(date)}
                 values={daily.series[0]?.values ?? []}
@@ -327,6 +416,9 @@ export function Movers({
                   </small>
                 </div>
                 <Sparkline
+                  id={`sales.mover.${row.id}`}
+                  label={row.name}
+                  grain="week"
                   compact
                   values={(row.sparkline ?? []).map((p) =>
                     numeric(p.metrics.revenue),

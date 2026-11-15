@@ -1,6 +1,8 @@
 import { p20 } from "../../i18n/p20";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { lazy, Suspense, useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { api } from "../../api/client";
 import { result, type Me, type SearchItem } from "../../shell/model";
@@ -46,6 +48,9 @@ import ProcurementOperations from "./ProcurementOperations";
 import { procurementTabs, type ProcurementTab } from "./procurement-model";
 import "./supply.css";
 import WarehouseImport from "./WarehouseImport";
+import { charts as chartCopy } from "../../i18n/charts";
+import { Skeleton } from "../../ui/primitives";
+const Chart = lazy(() => import("../../ui/Chart"));
 const providers = [
   { value: "all", label: t.all },
   { value: "wb", label: t.wb },
@@ -571,6 +576,24 @@ function SupplyView({
             <p className="muted">{t.valueHint}</p>
           )}
           {data.has_more === true && <p role="status">{t.partialList}</p>}
+          {["stock", "wb", "regions", "turnover"].includes(tab) && (
+            <Suspense fallback={<Skeleton rows={5} />}>
+              <Chart
+                id={`supply.${tab}`}
+                type="bar"
+                label={chartCopy.stock}
+                labels={visible.map((r, i) =>
+                  text(r.name ?? r.sku_name ?? r.code, String(i + 1)),
+                )}
+                values={visible.map((r) =>
+                  numeric(r.available ?? r.stock ?? r.quantity),
+                )}
+                unit={chartCopy.units}
+                basis={chartCopy.stockBasis}
+                partial={data.has_more === true}
+              />
+            </Suspense>
+          )}
           <Card title={t.tabs[tab]}>
             {visible.length ? (
               <DataTable

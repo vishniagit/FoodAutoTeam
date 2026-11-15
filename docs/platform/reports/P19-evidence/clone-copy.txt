@@ -1,0 +1,6 @@
+ai_table_rows 82378
+audit 34824
+calculation_records 90102
+calculation_source_rows 10412
+fact_sku_day 11479
+COPY COMPLETE 260786 rows; 245186560 bytes

@@ -1,8 +1,6 @@
 import { useMemo, type ComponentProps } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Chart from "./Chart";
-import { EmptyState } from "./primitives";
-import { c } from "../i18n/real";
 import { Context, type LabContext } from "../lab/context";
 import { getMe, sessionKey } from "../shell/model";
 
@@ -29,12 +27,6 @@ export default function LiveChart(props: ComponentProps<typeof Chart>) {
     }),
     [me],
   );
-  if (
-    !(props.series ?? [{ values: props.values }]).some((s) =>
-      s.values.some((v) => v !== null),
-    )
-  )
-    return <EmptyState title={c.unknown} reason={c.nullReason} />;
   return (
     <Context.Provider value={context}>
       <Chart {...props} />

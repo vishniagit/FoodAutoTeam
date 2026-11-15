@@ -22,6 +22,7 @@ type Props = (Single | Multiple) & {
   disabled?: boolean;
   min?: string;
   max?: string;
+  portalContainer?: HTMLElement | null;
 };
 const pad = (n: number) => String(n).padStart(2, "0");
 export function russianDate(iso: string) {
@@ -199,7 +200,7 @@ function Picker(props: Props) {
         <CalendarDays size={16} aria-hidden="true" />
         <span>{values.map(periodLabel).join(" · ")}</span>
       </Popover.Trigger>
-      <Popover.Portal>
+      <Popover.Portal container={props.portalContainer}>
         <Popover.Content
           className="popover period-picker"
           sideOffset={8}

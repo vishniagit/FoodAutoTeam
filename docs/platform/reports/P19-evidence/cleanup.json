@@ -1,0 +1,12 @@
+{
+  "removed_temporary_paths": [
+    "/tmp/codex-P19-before",
+    "/tmp/codex-P19-check",
+    "/tmp/codex-P19-clone",
+    "/tmp/codex-P19-pytest",
+    "/tmp/codex-P19-pytest-final",
+    "/tmp/codex-P19-work"
+  ],
+  "removed_reproducible_pycache_directories": 0,
+  "temporary_paths_remaining": []
+}

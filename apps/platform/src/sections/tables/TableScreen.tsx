@@ -25,6 +25,7 @@ import { Dialog, Menu, Tabs } from "../../ui/overlays";
 import { Kanban } from "../../ui/data";
 import { date } from "../../lib/format";
 import { t } from "./copy";
+import { charts as chartCopy } from "../../i18n/charts";
 import {
   canWrite,
   display,
@@ -41,6 +42,7 @@ import {
 } from "./model";
 import { Data, Failure, response, State, useAction } from "./shared";
 import ColumnDialog from "./ColumnDialog";
+const TableChart = lazy(() => import("./TableChart"));
 const Grid = lazy(() => import("./LiveGrid"));
 type Rows = components["schemas"]["RowsOut"];
 const roles = ["head", "marketplace_manager", "designer", "viewer"];
@@ -322,6 +324,7 @@ function Content({ table, me }: { table: Detail; me: Me }) {
             { value: "grid", label: t.grid },
             { value: "kanban", label: t.kanban },
             { value: "gallery", label: t.gallery },
+            { value: "chart", label: chartCopy.chartsTab },
           ]}
         />
         <span className="grow" />
@@ -477,7 +480,17 @@ function Content({ table, me }: { table: Detail; me: Me }) {
         </Button>
       )}
       <Card>
-        {kind === "grid" ? (
+        {kind === "chart" ? (
+          <Suspense fallback={<Skeleton rows={5} />}>
+            <TableChart
+              id={id}
+              name={table.name}
+              columns={columns}
+              rows={rows}
+              partial={!!rowsQuery.hasNextPage}
+            />
+          </Suspense>
+        ) : kind === "grid" ? (
           <Suspense fallback={<Skeleton rows={6} />}>
             <Grid
               columns={columns}

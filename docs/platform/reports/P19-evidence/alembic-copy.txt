@@ -1,0 +1,2 @@
+Temporary stand copy; query_only=ON
+No new upgrade operations detected.

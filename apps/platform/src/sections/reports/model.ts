@@ -63,7 +63,7 @@ export function label(key: string, value: unknown) {
   if (["day", "week"].includes(key)) return russianDate(text) || text;
   return text;
 }
-export function chartData(data: Pick<Result,"rows">, key: string) {
+export function chartData(data: Pick<Result, "rows">, key: string) {
   const time = ["day", "week", "month"].find((key) =>
     data.rows.some((row) => key in row.dimensions),
   );
@@ -71,6 +71,13 @@ export function chartData(data: Pick<Result,"rows">, key: string) {
     data.rows.some((row) => row.dimensions.provider === p),
   );
   const keys = Object.keys(data.rows[0]?.dimensions ?? {});
+  const hasPrevious = data.rows.some((row) => !!row.previous);
+  const previousCells = new Map(
+    data.rows.map((row) => [
+      `${row.dimensions[time!]}:${row.dimensions.provider}`,
+      numeric((row as Result["rows"][number]).previous?.[key]),
+    ]),
+  );
   // Series by marketplace are safe only when no further dimension would collapse rows.
   if (time && providers.length && keys.length === 2) {
     const times = [
@@ -89,6 +96,13 @@ export function chartData(data: Pick<Result,"rows">, key: string) {
         id,
         label: r.providers[id as keyof typeof r.providers],
         values: times.map((day) => cells.get(`${day}:${id}`) ?? null),
+        ...(hasPrevious
+          ? {
+              previousValues: times.map(
+                (day) => previousCells.get(`${day}:${id}`) ?? null,
+              ),
+            }
+          : {}),
       })),
     };
   }
@@ -100,6 +114,9 @@ export function chartData(data: Pick<Result,"rows">, key: string) {
           .join(" · ") || r.total,
     ),
     values: data.rows.map((row) => numeric(row.metrics[key])),
+    previousValues: data.rows.map((row) =>
+      numeric((row as Result["rows"][number]).previous?.[key]),
+    ),
     categoryIds:
       keys.length === 1 && keys[0] === "provider"
         ? data.rows.map((row) => String(row.dimensions.provider))

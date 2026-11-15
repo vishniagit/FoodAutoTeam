@@ -12,6 +12,7 @@ import {
 } from "../../ui/primitives";
 import { date } from "../../lib/format";
 import { f } from "./copy";
+import { charts as chartCopy } from "../../i18n/charts";
 import { list, monthLabel, number, record, response, text } from "./model";
 import { financeKey, NoData, State, Table, Value } from "./shared";
 import { ExportButton } from "./InputShared";
@@ -53,6 +54,7 @@ export function Structure({ months }: { months: string[] }) {
                 <Suspense fallback={<Skeleton rows={4} />}>
                   <Chart
                     type="bar"
+                    id="finance.structure"
                     label={f.tabs.structure}
                     unit={f.rubles}
                     values={latest.rows.map((r) => number(r.amount))}
@@ -162,6 +164,18 @@ export function Unit({ month }: { month: string }) {
       <State query={query} />
       {query.data && (
         <Card title={`${f.tabs.unit} · ${monthLabel(month)}`}>
+          <Suspense fallback={<Skeleton rows={5} />}>
+            <Chart
+              id="finance.unit"
+              label={chartCopy.unitEconomics}
+              type="bar"
+              labels={rows.map((r) => text(r.code))}
+              values={rows.map((r) => number(r.profit))}
+              unit={f.rubles}
+              aggregation="none"
+              basis={f.missingReason}
+            />
+          </Suspense>
           {rows.length ? (
             <Table
               caption={f.tabs.unit}

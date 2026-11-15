@@ -31,6 +31,7 @@ import Automation from "./Automation";
 import { ExportButton, PrintArea, PrintButton } from "./ExportPrint";
 import { periodLabel } from "../../ui/PeriodPicker";
 import { output } from "./export-copy";
+import { readChartTransfer } from "../../ui/ChartTransfer";
 function Select({
   hint,
   ...props
@@ -83,9 +84,29 @@ function Editor({
   document?: Document;
   open: (doc: { id: string; name: string }) => void;
 }) {
-  const [draft, setDraft] = useState<Query>(document?.query ?? defaultQuery),
-    [name, setName] = useState(document?.name ?? r.new),
-    [kind, setKind] = useState<Kind>((document?.kind as Kind) ?? "bar"),
+  const [transfer] = useState(() =>
+    document ? null : readChartTransfer(`${me.tenant_id}:${me.id}`),
+  );
+  const [draft, setDraft] = useState<Query>(
+      document?.query ?? transfer?.query ?? defaultQuery,
+    ),
+    [name, setName] = useState(document?.name ?? transfer?.label ?? r.new),
+    [kind, setKind] = useState<Kind>(
+      (document?.kind as Kind) ??
+        (transfer
+          ? (
+              {
+                line: "line",
+                area: "line",
+                bar: "bar",
+                stacked: "bar",
+                percent: "bar",
+                waterfall: "waterfall",
+                table: "table",
+              } as const
+            )[transfer.settings.view]
+          : "bar"),
+    ),
     [access, setAccess] = useState(
       document?.acl.read?.length ? "team" : "private",
     ),
@@ -560,6 +581,14 @@ function Editor({
                       kind={kind ?? "table"}
                     />
                   </PrintArea>
+                  <ReportResult
+                    chartId={`report.${document?.id ?? "preview"}`}
+                    reportQuery={effective}
+                    initialSettings={transfer?.settings}
+                    data={query.data}
+                    catalog={catalog.data}
+                    kind={kind ?? "table"}
+                  />
                 )}
               </>
             )}

@@ -168,7 +168,7 @@ def test_server_filter_sort_cursor_views_and_atomic_batch(client):
     assert client.get(f'{ROOT}/{identity}/rows', params={'filters': '[', 'limit': 3}).status_code == 422
     assert client.get(f'{ROOT}/{identity}/rows', params={'cursor': 'invalid'}).status_code == 422
     assert client.get(f'{ROOT}/{identity}/rows', params={'limit': 501}).status_code == 422
-    for kind in ('grid', 'kanban', 'gallery'):
+    for kind in ('grid', 'kanban', 'gallery', 'chart'):
         view = client.post(f'{ROOT}/{identity}/views', json={'name': kind, 'kind': kind, 'filters': filters, 'sorts': sorts, 'group_by': 'name'})
         assert view.status_code == 201
         v = view.json()

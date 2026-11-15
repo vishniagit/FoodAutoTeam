@@ -160,6 +160,7 @@ export default function Pnl({
             {waterfall.some((w) => w.amount !== null) ? (
               <Suspense fallback={<Skeleton rows={4} />}>
                 <Chart
+                  id="finance.pnl"
                   label={f.flow}
                   type="waterfall"
                   values={waterfall.map((w) =>

@@ -18,6 +18,7 @@ import { r } from "./copy";
 import "./reports.css";
 const Builder = lazy(() => import("./Builder"));
 const Dashboards = lazy(() => import("./Dashboards"));
+const ChartTransfer = lazy(() => import("../../ui/ChartTransfer"));
 export default function Reports({
   me,
   id,
@@ -29,7 +30,11 @@ export default function Reports({
   select: (item: SearchItem) => void;
   go: (path: string) => void;
 }) {
-  const [tab, setTab] = useState("saved");
+  const [tab, setTab] = useState(() =>
+    new URLSearchParams(window.location.search).has("chart")
+      ? "builder"
+      : "saved",
+  );
   const reports = useQuery({
     queryKey: [...reportKey, "list"],
     queryFn: () => response(api.GET("/v3/reports")),
@@ -76,6 +81,9 @@ export default function Reports({
           )}
         </Toolbar>
         <Suspense fallback={<Skeleton rows={5} />}>
+          {tab === "builder" && (
+            <ChartTransfer owner={`${me.tenant_id}:${me.id}`} />
+          )}
           {id || tab === "builder" ? (
             <Builder key={id ?? "new"} me={me} id={id} open={open} />
           ) : tab === "dashboards" ? (

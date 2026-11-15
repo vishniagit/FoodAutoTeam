@@ -1,0 +1,3 @@
+STAND port 5441; transaction_read_only=on
+revision: d6b2a8f4c0e1
+CommandError: Target database is not up to date.
