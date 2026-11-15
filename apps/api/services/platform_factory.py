@@ -200,10 +200,22 @@ def validate(db, user, identity, form):
                 n = Decimal(value)
                 if not n.is_finite() or abs(n) > Decimal('1e12') or a['type'] == 'integer' and n % 1: raise InvalidOperation
             except InvalidOperation: error('attributes.'+key, 'Нужно число: '+a['name'])
+    from . import platform_editor
+    from ..connectors.mp_actions import editor_asset_id, EDITOR_PUBLICATION_NOTICE
+    form = form.model_copy(deep=True)
+    exports = {a.id: a for a in platform_editor.assets(db, user, identity, media=True)} if any(editor_asset_id(p.url) for p in form.photos) else {}
     if not form.photos: error('photos', 'Добавьте фото товара из системы')
     minimum_w, minimum_h, maximum_bytes = MEDIA[form.provider]
     for i, photo in enumerate(form.photos):
-        if not media_url(photo.url): error('photos', 'Для площадки нужна HTTPS-ссылка на фото')
+        asset_id = editor_asset_id(photo.url)
+        if asset_id:
+            asset = exports.get(asset_id)
+            if asset is None:
+                error('photos', 'Экспорт редактора не найден у этого товара')
+                continue
+            photo.width, photo.height, photo.bytes = asset.width, asset.height, asset.bytes
+            if EDITOR_PUBLICATION_NOTICE not in warnings: warnings.append(EDITOR_PUBLICATION_NOTICE)
+        elif not media_url(photo.url): error('photos', 'Для площадки нужна HTTPS-ссылка на фото')
         if photo.width and photo.width < minimum_w or photo.height and photo.height < minimum_h:
             error('photos', f'Фото {i+1}: минимум {minimum_w} × {minimum_h} px')
         if photo.bytes and photo.bytes > maximum_bytes: error('photos', f'Фото {i+1}: превышен размер файла')

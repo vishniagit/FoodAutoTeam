@@ -1,0 +1,13 @@
+{
+  "sku_id": "c207c58f-c4f4-4dfc-b863-a1a6225b2e22",
+  "asset_id": "cb6da67c-cf8c-4ce2-a580-242e884b3fe5",
+  "format": "wb",
+  "width": 900,
+  "height": 1200,
+  "bytes": 635026,
+  "rendered_phrase": "Уточните состав и пищевую ценность по этикетке",
+  "id": "52b02da5-912e-449c-86f2-c66c79b27d00",
+  "status": "dry_run_ok",
+  "reason": "Файл будет опубликован после настройки хранилища",
+  "external_requests": 0
+}

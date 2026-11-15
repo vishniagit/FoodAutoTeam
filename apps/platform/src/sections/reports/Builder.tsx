@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
+import { Info } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { Me } from "../../shell/model";
@@ -7,7 +8,8 @@ import {
   Card,
   Checkbox,
   Input,
-  Select,
+  Select as BaseSelect,
+  Tooltip,
   Badge,
 } from "../../ui/primitives";
 import { Tabs } from "../../ui/overlays";
@@ -26,6 +28,26 @@ import {
 } from "./model";
 import ReportResult from "./ReportResult";
 import Automation from "./Automation";
+function Select({
+  hint,
+  ...props
+}: ComponentProps<typeof BaseSelect> & { hint?: string }) {
+  return (
+    <div className="field p1089-select">
+      <span>
+        {props.label}
+        {hint && (
+          <Tooltip text={hint}>
+            <Button variant="ghost" aria-label={r.metricHelp}>
+              <Info size={14} />
+            </Button>
+          </Tooltip>
+        )}
+      </span>
+      <BaseSelect {...props} />
+    </div>
+  );
+}
 export default function Builder({
   me,
   id,
@@ -190,6 +212,19 @@ function Editor({
               <>
                 <Select
                   label={r.metric}
+                  hint={[
+                    catalog.data.metrics
+                      .find((m) => m.key === effective.metrics[0])
+                      ?.description.replace(
+                        /[,;]?\s*money_v2(?:\.[a-z_]+)?\.?/g,
+                        ".",
+                      ),
+                    ...(query.data?.notes.filter((note) =>
+                      note.startsWith(r.financialNote),
+                    ) ?? []),
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
                   value={effective.metrics[0] ?? "none"}
                   onChange={(key) =>
                     change({
@@ -204,14 +239,6 @@ function Editor({
                     label: m.name,
                   }))}
                 />
-                <p className="small muted">
-                  {catalog.data.metrics
-                    .find((m) => m.key === effective.metrics[0])
-                    ?.description.replace(
-                      /[,;]?\s*money_v2(?:\.[a-z_]+)?\.?/g,
-                      ".",
-                    )}
-                </p>
                 <details>
                   <summary>
                     {r.moreMetrics} · {effective.metrics.length}
@@ -267,7 +294,7 @@ function Editor({
                     })
                   }
                   options={[
-                    { value: "none", label: r.none },
+                    { value: "none", label: r.noDimension },
                     ...catalog.data.dimensions
                       .filter((d) => d.available !== false)
                       .map((d) => ({ value: d.key, label: d.name })),
@@ -312,15 +339,18 @@ function Editor({
               </>
             )}
             {catalog.data?.metrics.length === 0 && <p>{r.noMetrics}</p>}
-            <PeriodPicker
-              mode="period"
-              label={r.period}
-              value={range}
-              onChange={(value) => {
-                setRange(value);
-                change({ period: period(value) });
-              }}
-            />
+            <div className="field">
+              <span>{r.period}</span>
+              <PeriodPicker
+                mode="period"
+                label={r.period}
+                value={range}
+                onChange={(value) => {
+                  setRange(value);
+                  change({ period: period(value) });
+                }}
+              />
+            </div>
             {draft.source?.startsWith("ai_table:") && (
               <Select
                 label={r.dateColumn}
@@ -415,7 +445,7 @@ function Editor({
                 })
               }
               options={[
-                { value: "none", label: r.none },
+                { value: "none", label: r.noOrder },
                 ...[...effective.metrics, ...(effective.dimensions ?? [])].map(
                   (value) => ({
                     value,

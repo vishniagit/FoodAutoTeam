@@ -6388,6 +6388,12 @@ export interface components {
             bytes: number;
             /** Image Url */
             image_url: string;
+            /** Created At */
+            created_at?: string | null;
+            /** Format */
+            format?: ("wb" | "ozon_square" | "ozon_portrait" | "ym") | null;
+            /** Encoding */
+            encoding?: ("png" | "jpeg") | null;
         };
         /** AssetUpload */
         AssetUpload: {

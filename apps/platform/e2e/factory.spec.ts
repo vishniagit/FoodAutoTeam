@@ -1,17 +1,20 @@
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { e } from "../src/sections/editor/copy";
 import { f } from "../src/sections/factory/copy";
 import { shell as s } from "../src/i18n/shell";
 import { copy2 } from "../src/i18n/iteration2";
 import type { components } from "../src/api/schema";
 type Prefs = components["schemas"]["Prefs"];
-const origin = "http://127.0.0.1:13114";
-const evidence = new URL(
-  "../../../docs/platform/reports/P10a-evidence/",
-  import.meta.url,
-).pathname;
-const work = "/tmp/codex-P10a-work/";
+const origin = process.env.P1089FIX_ORIGIN ?? "http://127.0.0.1:13114";
+const evidence = process.env.P1089FIX_EVIDENCE
+  ? `${process.env.P1089FIX_EVIDENCE}/P10a/`
+  : new URL("../../../docs/platform/reports/P10a-evidence/", import.meta.url)
+      .pathname;
+const work = process.env.P1089FIX_WORK
+  ? `${process.env.P1089FIX_WORK}/`
+  : "/tmp/codex-P10a-work/";
 const products = JSON.parse(readFileSync(`${work}products.json`, "utf8")) as {
   id: string;
   code: string;
@@ -31,7 +34,9 @@ const accounts = Object.fromEntries(
 
 async function login(page: Page, role: string) {
   await page.goto("/login");
-  await page.getByLabel(s.username, { exact: true }).fill(`stand-${role}`);
+  await page
+    .getByLabel(s.username, { exact: true })
+    .fill(`${process.env.P1089FIX_LOGIN_PREFIX ?? "stand"}-${role}`);
   await page.locator('input[name="password"]').evaluate((el, value) => {
     (el as HTMLInputElement).value = value;
   }, accounts[`STAND_${role.toUpperCase()}_PASSWORD`]);
@@ -112,6 +117,14 @@ test.beforeEach(async ({ context }) => {
       });
     return route.abort();
   });
+  // Register after the network fence: Playwright tries the last route first.
+  // This negative UI case must never enqueue a real model run on the shared stand.
+  await context.route("**/api/v3/factory/products/*/content", (route) =>
+    route.fulfill({
+      status: 409,
+      json: { detail: "ИИ-функция выключена. Включите её в настройках ИИ" },
+    }),
+  );
 });
 
 for (const role of ["head", "manager", "designer"])
@@ -137,7 +150,7 @@ for (const role of ["head", "manager", "designer"])
     await page
       .getByLabel(f.titleField, { exact: true })
       .fill("Моё название P10a");
-    // The existing disabled route is surfaced with the actual backend reason.
+    // A disabled route is surfaced with its API reason; shared AI policy is unchanged.
     await page.getByRole("button", { name: f.ai, exact: true }).click();
     await expect(page.getByRole("alert")).toContainText("ИИ-функция выключена");
     await step(page, 2);
@@ -152,8 +165,8 @@ for (const role of ["head", "manager", "designer"])
       );
     }
     await page.getByRole("link", { name: f.editor, exact: true }).click();
-    await expect(page.getByText(f.editorStub, { exact: true })).toBeVisible();
-    await page.getByRole("link", { name: f.editorBack, exact: true }).click();
+    await expect(page.locator(".p10b-canvas canvas").first()).toBeVisible();
+    await page.getByRole("link", { name: e.back, exact: true }).click();
     await expect(page.locator(".factory-heading")).toBeVisible();
     await step(page, 1);
     await expect(page.getByLabel(f.titleField, { exact: true })).toHaveValue(
@@ -170,17 +183,27 @@ for (const role of ["head", "manager", "designer"])
     await expect(page.locator(".p10-diff-row").first()).toContainText(
       "Моё название P10a",
     );
+    const prepared = page.waitForResponse(
+      (res) =>
+        res.url().endsWith("/v3/actions") && res.request().method() === "POST",
+    );
     await page.getByRole("button", { name: f.prepare, exact: true }).click();
+    const created = (await (await prepared).json()).items as { id: string }[];
     await expect(page.getByText(f.prepared, { exact: true })).toBeVisible();
     const actions = (
       await (await context.request.get(`${origin}/api/v3/factory/queue`)).json()
     ).items as { action_id: string | null; status: string }[];
     const own = actions.find((a) => a.action_id && a.status === "draft");
     expect(own).toBeDefined();
-    if (role !== "designer")
+    if (role !== "designer") {
+      const confirmed = page.waitForResponse((res) =>
+        /\/actions\/batches\/[^/]+\/confirm$/.test(res.url()),
+      );
       await page
         .getByRole("button", { name: f.confirmBatch, exact: true })
         .click();
+      expect((await confirmed).status()).toBe(200);
+    }
     if (role === "designer") {
       await expect(
         page.getByRole("button", { name: f.confirmBatch, exact: true }),
@@ -214,6 +237,7 @@ for (const role of ["head", "manager", "designer"])
     const me = await (await context.request.get(`${origin}/api/v3/me`)).json();
     for (const a of rows.filter(
       (a) =>
+        created.some((item) => item.id === a.id) &&
         a.created_by === me.id &&
         a.payload.factory &&
         ["draft", "confirmed"].includes(a.status),
@@ -304,16 +328,14 @@ test("P1 pairs, axe light/dark × densities, widths and cached transition", asyn
         await step(page, 1);
         await step(page, 2);
         await page.getByRole("link", { name: f.editor, exact: true }).click();
-        await expect(
-          page.getByText(f.editorStub, { exact: true }),
-        ).toBeVisible();
+        await expect(page.locator(".p10b-canvas canvas").first()).toBeVisible();
         const editorAudit = await new AxeBuilder({ page })
           .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
           .analyze();
         audits.push({
           theme,
           density,
-          view: "editor-placeholder",
+          view: "editor",
           violations: editorAudit.violations,
         });
         expect(editorAudit.violations).toEqual([]);
@@ -417,6 +439,8 @@ test("action preview: before/after, final dry-run status and accessible dialog",
         await open(page);
         await page.getByRole("tab", { name: f.queue, exact: true }).click();
         await page
+          .locator(".live-list li")
+          .filter({ hasText: f.statuses.dry_run_ok })
           .getByRole("button", { name: f.open, exact: true })
           .first()
           .click();

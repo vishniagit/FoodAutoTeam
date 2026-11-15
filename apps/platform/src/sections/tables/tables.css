@@ -1,6 +1,38 @@
 .p89-tables {
   min-width: 0;
 }
+@font-face {
+  font-family: "Inter Tabular";
+  src: url("/fonts/InterVariable-v2.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-feature-settings: "tnum" 1;
+}
+.p89-grid {
+  font-variant-numeric: tabular-nums;
+}
+.p89-tables .p1089-table-toolbar {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.p1089-table-toolbar > .select {
+  min-width: 100px;
+  max-width: 240px;
+  flex: 1;
+}
+.p1089-table-toolbar > .select > span:first-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.p1089-table-toolbar > .button {
+  flex-shrink: 0;
+}
+@media (max-width: 760px) {
+  .p89-tables .p1089-table-toolbar {
+    flex-wrap: wrap;
+  }
+}
 .p89-table-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));

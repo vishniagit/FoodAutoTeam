@@ -171,6 +171,16 @@ export function ActionDetail({
               </p>
             ))}
           {a.error && <p role="alert">{a.error}</p>}
+          {Array.isArray(a.preview.validation_warnings) &&
+            a.preview.validation_warnings.map((warning: unknown) => (
+              <p className="p10-warning" key={String(warning)}>
+                {String(warning)}
+              </p>
+            ))}
+          {a.status === "dry_run_ok" &&
+            typeof a.response.reason === "string" && (
+              <p role="status">{a.response.reason}</p>
+            )}
           {typeof a.response.media_action_id === "string" && (
             <Button onClick={() => open(a.response.media_action_id as string)}>
               {f.mediaFollowup}

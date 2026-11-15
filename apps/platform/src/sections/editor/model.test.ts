@@ -10,9 +10,31 @@ import {
   snap,
   template,
   undo,
+  withPhoto,
 } from "./model";
 
 describe("editor documents", () => {
+  it("fits the product photo into a new template without changing its aspect ratio", () => {
+    const doc = template("benefits", "Товар");
+    const next = withPhoto(doc, {
+      id: "source",
+      name: "Фото товара",
+      kind: "source",
+      width: 600,
+      height: 1200,
+      bytes: 1000,
+      image_url: "/api/v3/editor/assets/source/image",
+    });
+    const photo = next.layers.at(-1)!;
+    expect(doc.layers.some((l) => l.kind === "photo")).toBe(false);
+    expect(photo).toMatchObject({
+      kind: "photo",
+      asset_id: "source",
+      width: 315,
+      height: 630,
+    });
+    expect(withPhoto(doc)).toBe(doc);
+  });
   it("retains at least 50 undo steps, redoes them, clears redo after a branch", () => {
     let state = history(template("benefits", "Товар"));
     for (let i = 0; i < 70; i++)

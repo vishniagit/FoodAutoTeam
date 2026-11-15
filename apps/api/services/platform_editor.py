@@ -27,9 +27,11 @@ def asset_url(identity):
     return '/api/v3/editor/assets/' + identity + '/image'
 
 
-def asset_view(row, size):
+def asset_view(row, size, metadata=None):
+    metadata = metadata or {}
     return s.AssetView(id=row.id, name=row.name, kind=row.kind, width=row.width, height=row.height,
-                       bytes=size, image_url=asset_url(row.id))
+                       bytes=size, image_url=asset_url(row.id), created_at=row.created_at.isoformat(),
+                       format=metadata.get('format'), encoding=metadata.get('encoding'))
 
 
 def decode_image(value):
@@ -72,7 +74,11 @@ def assets(db, user, sku_id, *, media=False):
     if media:
         query = query.where(DesignAsset.id.in_(select(Audit.detail['asset_id'].as_string()).where(
             Audit.tenant_id == user['tenant_id'], Audit.action == 'editor.exported')))
-    return [asset_view(row, size) for row, size in db.execute(query.order_by(DesignAsset.created_at.desc()).limit(100))]
+    rows = list(db.execute(query.order_by(DesignAsset.created_at.desc(), DesignAsset.id).limit(100)))
+    metadata = {a.detail['asset_id']: a.detail for a in db.scalars(select(Audit).where(
+        Audit.tenant_id == user['tenant_id'], Audit.action == 'editor.exported',
+        Audit.detail['asset_id'].as_string().in_([row.id for row, _ in rows])))} if rows else {}
+    return [asset_view(row, size, metadata.get(row.id)) for row, size in rows]
 
 
 def workspace(db, user, sku_id):
@@ -206,4 +212,4 @@ def export(db, user, identity, body):
     log(db, user, 'editor.exported', {'project_id': row.id, 'version': row.version, 'sku_id': row.sku_id,
         'asset_id': image.id, 'format': body.format, 'encoding': encoding, 'quality': body.quality, 'bytes': size})
     db.commit()
-    return asset_view(image, size)
+    return asset_view(image, size, {'format': body.format, 'encoding': encoding})

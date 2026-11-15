@@ -1,6 +1,20 @@
 .p89-reports {
   min-width: 0;
 }
+.p1089-select > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.p1089-select > span .button {
+  padding: 0;
+  min-width: 24px;
+  min-height: 24px;
+}
+.p1089-select > .select {
+  width: 100%;
+  min-width: 0;
+}
 .p89-reports .report-layout {
   grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
   align-items: start;

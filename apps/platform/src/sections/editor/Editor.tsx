@@ -1,8 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import {
+  ArrowLeft,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  UnlockKeyhole,
+  Image as ImageIcon,
+  Type,
+  Shapes,
+  Tag,
+  Sparkles,
+  MoreHorizontal,
+} from "lucide-react";
 import { api } from "../../api/client";
-import { result, type Me } from "../../shell/model";
+import { result, factoryReturn, type Me } from "../../shell/model";
+import { Menu } from "../../ui/overlays";
 import {
   Badge,
   Button,
@@ -17,6 +31,8 @@ import { e } from "./copy";
 import {
   align,
   colors,
+  exportPalette,
+  withPhoto,
   commit,
   history,
   layer,
@@ -34,11 +50,17 @@ import {
   type Project,
 } from "./model";
 import Canvas, { type CanvasHandle } from "./Canvas";
+import TemplatePreview from "./TemplatePreview";
 import "./editor.css";
 
 export default function Editor({ me }: { me: Me }) {
   const [search, setSearch] = useState(""),
-    [sku, setSku] = useState("");
+    [sku, setSku] = useState(
+      () => new URLSearchParams(location.search).get("sku") ?? "",
+    );
+  const back = factoryReturn(
+    new URLSearchParams(location.search).get("return"),
+  );
   const products = useQuery({
     queryKey: ["platform", "editor", "products", search],
     queryFn: () =>
@@ -50,10 +72,27 @@ export default function Editor({ me }: { me: Me }) {
     staleTime: 60_000,
   });
   const selected = products.data?.items.find((p) => p.id === sku);
+  const detail = useQuery({
+    queryKey: ["platform", "factory", "product", sku],
+    enabled: !!sku,
+    queryFn: () =>
+      result(
+        api.GET("/v3/factory/products/{sku}", { params: { path: { sku } } }),
+      ),
+    staleTime: 60_000,
+  });
   const [name, setName] = useState("");
   return (
     <section className="p10b-editor">
       <PageHeader title={e.title} subtitle={e.subtitle} />
+      {back && (
+        <Button asChild variant="primary">
+          <a href={back}>
+            <ArrowLeft size={16} />
+            {e.back}
+          </a>
+        </Button>
+      )}
       <div className="toolbar p10b-products">
         <Input
           label={e.product}
@@ -68,7 +107,12 @@ export default function Editor({ me }: { me: Me }) {
             setSku(id);
             setName(products.data?.items.find((p) => p.id === id)?.name ?? "");
           }}
-          options={(products.data?.items ?? []).map((p) => ({
+          options={[
+            ...(products.data?.items ?? []),
+            ...(detail.data && !products.data?.items.some((p) => p.id === sku)
+              ? [detail.data]
+              : []),
+          ].map((p) => ({
             value: p.id,
             label: `${p.code} · ${p.name}`,
           }))}
@@ -76,8 +120,18 @@ export default function Editor({ me }: { me: Me }) {
       </div>
       {products.isError ? (
         <EmptyState title={e.empty} reason={e.error} />
-      ) : sku ? (
-        <Workspace key={sku} sku={sku} name={selected?.name ?? name} me={me} />
+      ) : sku && detail.data ? (
+        <Workspace
+          key={sku}
+          sku={sku}
+          name={selected?.name ?? detail.data.name ?? name}
+          source={detail.data.photo_url}
+          me={me}
+        />
+      ) : sku && detail.isPending ? (
+        <Skeleton rows={3} />
+      ) : sku && detail.isError ? (
+        <EmptyState title={e.empty} reason={e.error} />
       ) : products.isPending ? (
         <Skeleton rows={3} />
       ) : (
@@ -87,13 +141,25 @@ export default function Editor({ me }: { me: Me }) {
   );
 }
 
-function Workspace({ sku, name, me }: { sku: string; name: string; me: Me }) {
+function Workspace({
+  sku,
+  name,
+  source,
+  me,
+}: {
+  sku: string;
+  name: string;
+  source: string | null;
+  me: Me;
+}) {
   const client = useQueryClient(),
     canvas = useRef<CanvasHandle>(null),
     root = useRef<HTMLDivElement>(null),
     fileInput = useRef<HTMLInputElement>(null);
   const [state, setState] = useState(() => history(template("benefits", name))),
     [selected, setSelected] = useState("");
+  const [seeded, setSeeded] = useState(false),
+    [sourceFailed, setSourceFailed] = useState(false);
   const [project, setProject] = useState<Project | null>(null),
     [title, setTitle] = useState(name.slice(0, 200)),
     [brief, setBrief] = useState("");
@@ -137,6 +203,66 @@ function Workspace({ sku, name, me }: { sku: string; name: string; me: Me }) {
   const doc = state.present,
     active = doc.layers.find((l) => l.id === selected),
     readonly = !me.permissions.includes("design.write");
+  const initialPhoto =
+    workspace.data?.assets.find((a) => a.kind === "source") ??
+    workspace.data?.assets.find((a) => a.format);
+  if (workspace.data && !seeded) {
+    setSeeded(true);
+    setState(history(withPhoto(template("benefits", name), initialPhoto)));
+  }
+  useEffect(() => {
+    if (!seeded || initialPhoto || !source || readonly) return;
+    let disposed = false;
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => {
+      void (async () => {
+        try {
+          const buffer = document.createElement("canvas");
+          const ratio = Math.min(
+            1,
+            1800 / Math.max(image.naturalWidth, image.naturalHeight),
+          );
+          buffer.width = Math.round(image.naturalWidth * ratio);
+          buffer.height = Math.round(image.naturalHeight * ratio);
+          buffer
+            .getContext("2d")!
+            .drawImage(image, 0, 0, buffer.width, buffer.height);
+          if (disposed) return;
+          const asset = await result(
+            api.POST("/v3/editor/assets", {
+              body: {
+                sku_id: sku,
+                name: name.slice(0, 200),
+                rights: e.systemRights,
+                image: buffer.toDataURL("image/png"),
+              },
+            }),
+          );
+          if (!disposed) {
+            setState((old) =>
+              old.past.length ||
+              old.present.layers.some((l) => l.kind === "photo")
+                ? old
+                : history(withPhoto(old.present, asset)),
+            );
+            void client.invalidateQueries({
+              queryKey: ["platform", "editor", sku],
+            });
+          }
+        } catch {
+          if (!disposed) setSourceFailed(true);
+        }
+      })();
+    };
+    image.onerror = () => {
+      if (!disposed) setSourceFailed(true);
+    };
+    image.src = source;
+    return () => {
+      disposed = true;
+    };
+  }, [seeded, initialPhoto, source, readonly, sku, name, client]);
   const signature = JSON.stringify({ doc, title, brief }),
     dirty = signature !== baseline;
   const change = useCallback(
@@ -399,29 +525,20 @@ function Workspace({ sku, name, me }: { sku: string; name: string; me: Me }) {
         {!readonly && (
           <>
             <Button
-              disabled={busy}
-              onClick={() => {
-                setProject(null);
-                setState(history(template("benefits", name)));
-                setTitle(name);
-                setBrief("");
-                setBaseline("");
-                setSelected("");
-              }}
-            >
-              {e.new}
-            </Button>
-            <Button
+              title={e.undo}
+              aria-label={e.undo}
               disabled={busy || !state.past.length}
               onClick={() => setState(undo)}
             >
-              {e.undo}
+              <ArrowLeft size={16} />
             </Button>
             <Button
+              title={e.redo}
+              aria-label={e.redo}
               disabled={busy || !state.future.length}
               onClick={() => setState(redo)}
             >
-              {e.redo}
+              <ArrowLeft size={16} className="p10b-redo" />
             </Button>
             <Button
               variant="primary"
@@ -430,7 +547,39 @@ function Workspace({ sku, name, me }: { sku: string; name: string; me: Me }) {
             >
               {e.save}
             </Button>
-            {dirty && <Badge>{e.unsaved}</Badge>}
+            {dirty && (
+              <span
+                className="p10b-dirty"
+                role="img"
+                title={e.unsaved}
+                aria-label={e.unsaved}
+              />
+            )}
+            <Menu
+              trigger={
+                <Button aria-label={e.more}>
+                  <MoreHorizontal size={16} />
+                </Button>
+              }
+              items={[
+                {
+                  label: e.new,
+                  action: () => {
+                    setProject(null);
+                    setState(
+                      history(
+                        withPhoto(template("benefits", name), initialPhoto),
+                      ),
+                    );
+                    setTitle(name);
+                    setBrief("");
+                    setBaseline("");
+                    setSelected("");
+                  },
+                  disabled: busy,
+                },
+              ]}
+            />
           </>
         )}
       </div>
@@ -439,32 +588,70 @@ function Workspace({ sku, name, me }: { sku: string; name: string; me: Me }) {
           <div className="stack p10b-layer-list">
             <div role="list" aria-label={e.layers}>
               {[...doc.layers].reverse().map((l) => (
-                <div key={l.id} role="listitem" className="p10b-layer-row">
+                <div
+                  key={l.id}
+                  role="listitem"
+                  className="p10b-layer-row"
+                  draggable={!readonly && !l.locked}
+                  onDragStart={(event) =>
+                    event.dataTransfer.setData("text/plain", l.id)
+                  }
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    if (readonly) return;
+                    const from = doc.layers.findIndex(
+                      (item) =>
+                        item.id === event.dataTransfer.getData("text/plain"),
+                    );
+                    const to = doc.layers.findIndex((item) => item.id === l.id);
+                    if (from < 0 || doc.layers[from].locked) return;
+                    const layers = [...doc.layers];
+                    const [item] = layers.splice(from, 1);
+                    layers.splice(to, 0, item);
+                    change({ ...doc, layers });
+                  }}
+                >
                   <Button
                     className="p10b-layer-name"
+                    title={l.name}
                     variant={selected === l.id ? "primary" : "ghost"}
                     aria-pressed={selected === l.id}
                     onClick={() => setSelected(l.id)}
                   >
-                    {l.name}
-                    {!l.visible ? " · ○" : ""}
-                    {l.locked ? " · ▣" : ""}
+                    {(() => {
+                      const Icon = {
+                        text: Type,
+                        photo: ImageIcon,
+                        shape: Shapes,
+                        badge: Tag,
+                        icon: Sparkles,
+                      }[l.kind];
+                      return <Icon size={16} aria-hidden />;
+                    })()}
+                    <span>{l.name}</span>
                   </Button>
                   {!readonly && (
                     <div className="p10b-layer-controls">
                       <Button
                         size="compact"
                         aria-label={`${l.visible ? e.hide : e.show} ${l.name}`}
+                        title={`${l.visible ? e.hide : e.show} ${l.name}`}
                         onClick={() => patch({ ...l, visible: !l.visible })}
                       >
-                        {l.visible ? "◉" : "○"}
+                        {l.visible ? <Eye size={14} /> : <EyeOff size={14} />}
                       </Button>
                       <Button
                         size="compact"
                         aria-label={`${l.locked ? e.unlock : e.lock} ${l.name}`}
+                        title={`${l.locked ? e.unlock : e.lock} ${l.name}`}
                         onClick={() => patch({ ...l, locked: !l.locked })}
                       >
-                        {l.locked ? "▣" : "□"}
+                        {l.locked ? (
+                          <LockKeyhole size={14} />
+                        ) : (
+                          <UnlockKeyhole size={14} />
+                        )}
                       </Button>
                     </div>
                   )}
@@ -522,6 +709,15 @@ function Workspace({ sku, name, me }: { sku: string; name: string; me: Me }) {
             change={patch}
             readonly={readonly || busy}
             safe={safe}
+            addPhoto={() => {
+              if (rights.trim().length < 3)
+                root.current
+                  ?.querySelector<HTMLInputElement>(
+                    'input[name="photo_rights"]',
+                  )
+                  ?.focus();
+              else fileInput.current?.click();
+            }}
           />
           <label className="p10b-check">
             <input
@@ -561,20 +757,82 @@ function Workspace({ sku, name, me }: { sku: string; name: string; me: Me }) {
                   setSelected("");
                 }}
               />
+              <div
+                className="p10b-templates"
+                role="group"
+                aria-label={e.templates}
+              >
+                {Object.entries(e.templateNames).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={doc.template === key}
+                    onClick={() => {
+                      const next = resize(
+                        template(
+                          key as NonNullable<Document["template"]>,
+                          name,
+                        ),
+                        doc.format,
+                      );
+                      change({
+                        ...next,
+                        layers: [
+                          ...next.layers,
+                          ...doc.layers.filter((l) => l.kind === "photo"),
+                        ],
+                      });
+                      setSelected("");
+                    }}
+                  >
+                    <TemplatePreview
+                      name={key as NonNullable<Document["template"]>}
+                      title={name}
+                      photo={initialPhoto}
+                    />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
               <Select
                 label={e.format}
                 value={doc.format}
                 options={e.formats}
                 onChange={(v) => change(resize(doc, v as Format))}
               />
-              <Input
-                label={e.background}
-                type="color"
-                value={doc.background}
-                onChange={(ev) =>
-                  change({ ...doc, background: ev.target.value })
-                }
-              />
+              <div className="p10b-background">
+                <Input
+                  label={e.background}
+                  type="color"
+                  value={doc.background}
+                  onChange={(ev) =>
+                    change({ ...doc, background: ev.target.value })
+                  }
+                />
+                <Input
+                  key={doc.background}
+                  label={e.backgroundHex}
+                  defaultValue={doc.background}
+                  pattern="#[a-fA-F0-9]{6}"
+                  onChange={(ev) => {
+                    if (/^#[a-fA-F0-9]{6}$/.test(ev.target.value))
+                      change({ ...doc, background: ev.target.value });
+                  }}
+                />
+              </div>
+              <div className="p10b-palette" role="group" aria-label={e.palette}>
+                {exportPalette.map((color) => (
+                  <button
+                    key={color}
+                    type="button"
+                    style={{ background: color }}
+                    aria-label={`${e.background}: ${color}`}
+                    title={color}
+                    aria-pressed={doc.background === color}
+                    onClick={() => change({ ...doc, background: color })}
+                  />
+                ))}
+              </div>
               {active ? (
                 <fieldset disabled={active.locked} className="p10b-fieldset">
                   <Input
@@ -691,6 +949,7 @@ function Workspace({ sku, name, me }: { sku: string; name: string; me: Me }) {
               )}
               <Input
                 label={e.rights}
+                name="photo_rights"
                 hint={e.rightsHint}
                 value={rights}
                 onChange={(ev) => setRights(ev.target.value)}
@@ -701,7 +960,7 @@ function Workspace({ sku, name, me }: { sku: string; name: string; me: Me }) {
                 type="file"
                 hidden
                 accept="image/png,image/jpeg"
-                disabled={rights.trim().length < 3}
+                disabled={readonly || busy || rights.trim().length < 3}
                 onChange={(ev) => {
                   const file = ev.target.files?.[0];
                   if (file) void mutate(() => upload(file));
@@ -728,6 +987,9 @@ function Workspace({ sku, name, me }: { sku: string; name: string; me: Me }) {
                 ))}
               </div>
             </fieldset>
+            {sourceFailed && (
+              <p className="small muted">{e.sourceUnavailable}</p>
+            )}
           </div>
         </Card>
       </div>

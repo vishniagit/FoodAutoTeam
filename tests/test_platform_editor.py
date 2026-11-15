@@ -138,6 +138,9 @@ def test_export_dimensions_weight_product_media(setup, fmt, size, encoding):
     response = c.post('/v3/editor/projects/'+row['id']+'/export',json=body)
     assert response.status_code == 201,response.text
     image = response.json()
+    assert image['format'] == fmt and image['encoding'] == encoding and image['created_at']
+    listed = c.get('/v3/editor/media/sku-one').json()[0]
+    assert (listed['format'], listed['encoding'], listed['created_at']) == (fmt, encoding, image['created_at'])
     assert (image['width'],image['height']) == size and image['bytes'] < 10_000_000
     raw = c.get(image['image_url'].removeprefix('/api'))
     assert raw.headers['content-type'] == 'image/'+encoding

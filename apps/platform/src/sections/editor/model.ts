@@ -15,6 +15,21 @@ export const sizes: Record<Format, [number, number]> = {
 };
 export const maxBytes = 10_000_000;
 export const colors = art;
+export const exportPalette = Object.values(art);
+export function photoLayer(asset: Asset): Layer {
+  const ratio = Math.min(600 / asset.width, 630 / asset.height);
+  return layer("photo", {
+    name: asset.name,
+    asset_id: asset.id,
+    x: (900 - asset.width * ratio) / 2,
+    y: 360,
+    width: asset.width * ratio,
+    height: asset.height * ratio,
+  });
+}
+export function withPhoto(doc: Document, asset?: Asset): Document {
+  return asset ? { ...doc, layers: [...doc.layers, photoLayer(asset)] } : doc;
+}
 export function layer(kind: Layer["kind"], patch: Partial<Layer> = {}): Layer {
   return {
     id: crypto.randomUUID(),

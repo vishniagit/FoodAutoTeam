@@ -24,11 +24,11 @@ type Detail = components["schemas"]["TableDetail"];
 type Row = components["schemas"]["RowOut"];
 type Prefs = components["schemas"]["Prefs"];
 type Run = components["schemas"]["RunOut"];
-const origin = "http://127.0.0.1:13112";
-const evidence = new URL(
-  "../../../docs/platform/reports/P89ui-evidence/",
-  import.meta.url,
-).pathname;
+const origin = process.env.P1089FIX_ORIGIN ?? "http://127.0.0.1:13112";
+const evidence = process.env.P1089FIX_EVIDENCE
+  ? `${process.env.P1089FIX_EVIDENCE}/P89ui/`
+  : new URL("../../../docs/platform/reports/P89ui-evidence/", import.meta.url)
+      .pathname;
 const accounts = Object.fromEntries(
   readFileSync("/home/vishnia/Foodautoteam-stand/accounts.env", "utf8")
     .split("\n")
@@ -44,7 +44,7 @@ async function login(context: BrowserContext, role = "head") {
     {
       headers: { Origin: origin },
       data: {
-        login: `stand-${role}`,
+        login: `${process.env.P1089FIX_LOGIN_PREFIX ?? "stand"}-${role}`,
         password: accounts[`STAND_${role.toUpperCase()}_PASSWORD`],
       },
     },
@@ -109,7 +109,7 @@ async function gridEdit(page: Page, value: string, x = 110, y = 60) {
   ).toHaveCount(0);
 }
 test.afterEach(async ({ page }, info) => {
-  if (info.status !== info.expectedStatus) {
+  if (!process.env.P1089FIX_WORK && info.status !== info.expectedStatus) {
     await page.screenshot({ path: "/tmp/codex-P89ui-work/failure.png" });
     writeFileSync(
       "/tmp/codex-P89ui-work/failure.txt",
@@ -209,7 +209,8 @@ test("head: live checklist import, edit, conflict, views, history, mock AI 20 ro
       await gridEdit(page, "P89ui проверено");
       expect((await patched).status()).toBe(200);
     }
-    await page.getByRole("button", { name: t.history, exact: true }).click();
+    await page.getByRole("button", { name: t.actions, exact: true }).click();
+    await page.getByRole("menuitem", { name: t.history, exact: true }).click();
     await expect(page.getByRole("dialog")).toContainText(t.before);
     await page
       .getByRole("dialog")
@@ -823,7 +824,8 @@ test("head: money/date/select editors, block paste, fill-down, formulas and tabl
       192,
     );
     const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: t.export, exact: true }).click();
+    await page.getByRole("button", { name: t.actions, exact: true }).click();
+    await page.getByRole("menuitem", { name: t.export, exact: true }).click();
     expect((await download).suggestedFilename()).toMatch(/\.xlsx$/);
     await page.goto("/reports");
     await page.getByRole("button", { name: r.new, exact: true }).click();

@@ -74,6 +74,9 @@ class AssetView(Strict):
     height: int
     bytes: int
     image_url: str
+    created_at: str | None = None
+    format: Format | None = None
+    encoding: Literal['png', 'jpeg'] | None = None
 
 
 class VersionView(Strict):

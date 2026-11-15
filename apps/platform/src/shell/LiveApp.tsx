@@ -11,6 +11,7 @@ import {
   Sparkles,
   PanelLeftClose,
   PanelLeftOpen,
+  PanelRightOpen,
   X,
   Layers,
   House,
@@ -140,7 +141,7 @@ export default function LiveApp() {
       client.setQueryData(sessionKey, null);
       if (!location.pathname.startsWith("/auth/"))
         router.history.replace(
-          `/login?returnTo=${encodeURIComponent(safeReturn(location.pathname))}`,
+          `/login?returnTo=${encodeURIComponent(safeReturn(location.pathname + location.search))}`,
         );
     };
     window.addEventListener("platform:auth-check", check);
@@ -155,7 +156,7 @@ export default function LiveApp() {
       pathname !== "/login"
     )
       router.history.replace(
-        `/login?returnTo=${encodeURIComponent(safeReturn(pathname))}`,
+        `/login?returnTo=${encodeURIComponent(safeReturn(pathname + location.search))}`,
       );
     if (me.data && !hasInvite && (pathname === "/login" || pathname === "/"))
       router.history.replace(
@@ -255,15 +256,17 @@ function Workspace({
     ...(me.permissions.includes("tables.read") ? ["tables"] : []),
     ...(me.permissions.includes("reports.read") ? ["reports"] : []),
     ...(me.permissions.includes("mp_actions.read") ? ["factory"] : []),
-    ...(me.permissions.includes('design.read') || ['sales.read', 'mp_actions.read'].every(p => me.permissions.includes(p)) ? ["editor"] : []),
+    ...(me.permissions.includes("design.read") ||
+    ["sales.read", "mp_actions.read"].every((p) => me.permissions.includes(p))
+      ? ["editor"]
+      : []),
   ] as Section[];
-  const ordered = [
-    ...sections.filter((id) =>
-      me.prefs.pinned_sections.includes(id as Me["sections"][number]),
-    ),
-    ...sections.filter(
-      (id) => !me.prefs.pinned_sections.includes(id as Me["sections"][number]),
-    ),
+  const navigation: Section[][] = [
+    ["home", "tasks"],
+    ["products", "supply", "new-products"],
+    ["factory", "editor", "feedback"],
+    ["sales", "reports", "tables", "finance"],
+    ["team", "autopilot"],
   ];
   const [sectionName, objectId] = pathname.split("/").slice(1);
   const section = (sectionName || "home") as Section;
@@ -412,53 +415,84 @@ function Workspace({
               {!me.prefs.collapsed && <strong>{s.brand}</strong>}
             </div>
             <nav aria-label={s.navigation}>
-              {ordered.map((id) => {
-                const Icon = icons[id];
+              {navigation.map((items, index) => {
+                const visible = items.filter((id) => sections.includes(id));
+                if (!visible.length) return null;
                 return (
-                  <div
-                    className={`live-nav-row ${me.prefs.pinned_sections.includes(id as Me["sections"][number]) ? "p3-pinned" : ""}`}
-                    key={id}
-                  >
-                    <Link
-                      to="/$section"
-                      params={{ section: id }}
-                      className={`nav-item ${section === id ? "active" : ""}`}
-                      aria-current={section === id ? "page" : undefined}
-                      aria-label={s.sections[id]}
-                      title={s.sections[id]}
-                      onClick={() => setMobile(false)}
-                    >
-                      <Icon size={20} />
-                      {!me.prefs.collapsed && <span>{s.sections[id]}</span>}
-                    </Link>
-                    {!me.prefs.collapsed &&
-                      me.sections.includes(id as Me["sections"][number]) && (
-                        <IconButton
-                          label={`${me.prefs.pinned_sections.includes(id as Me["sections"][number]) ? s.unpin : s.pin}: ${s.sections[id]}`}
-                          onClick={() =>
-                            update({
-                              pinned_sections:
-                                me.prefs.pinned_sections.includes(
-                                  id as Me["sections"][number],
-                                )
-                                  ? me.prefs.pinned_sections.filter(
-                                      (p) => p !== id,
-                                    )
-                                  : [
-                                      ...me.prefs.pinned_sections,
-                                      id as Me["sections"][number],
-                                    ],
-                            })
-                          }
+                  <div className="live-nav-group" key={index}>
+                    {!me.prefs.collapsed && (
+                      <p className="live-nav-group-label">
+                        {s.navigationGroups[index]}
+                      </p>
+                    )}
+                    {visible.map((id) => {
+                      const Icon = icons[id];
+                      return (
+                        <div
+                          className={`live-nav-row ${me.prefs.pinned_sections.includes(id as Me["sections"][number]) ? "p3-pinned" : ""}`}
+                          key={id}
                         >
-                          <Pin size={12} />
-                        </IconButton>
-                      )}
+                          <Link
+                            to="/$section"
+                            params={{ section: id }}
+                            className={`nav-item ${section === id ? "active" : ""}`}
+                            aria-current={section === id ? "page" : undefined}
+                            aria-label={s.sections[id]}
+                            title={s.sections[id]}
+                            onClick={() => setMobile(false)}
+                          >
+                            <Icon size={20} />
+                            {!me.prefs.collapsed && (
+                              <span>{s.sections[id]}</span>
+                            )}
+                          </Link>
+                          {!me.prefs.collapsed &&
+                            me.sections.includes(
+                              id as Me["sections"][number],
+                            ) && (
+                              <IconButton
+                                label={`${me.prefs.pinned_sections.includes(id as Me["sections"][number]) ? s.unpin : s.pin}: ${s.sections[id]}`}
+                                onClick={() =>
+                                  update({
+                                    pinned_sections:
+                                      me.prefs.pinned_sections.includes(
+                                        id as Me["sections"][number],
+                                      )
+                                        ? me.prefs.pinned_sections.filter(
+                                            (p) => p !== id,
+                                          )
+                                        : [
+                                            ...me.prefs.pinned_sections,
+                                            id as Me["sections"][number],
+                                          ],
+                                  })
+                                }
+                              >
+                                <Pin size={12} />
+                              </IconButton>
+                            )}
+                        </div>
+                      );
+                    })}
                   </div>
                 );
               })}
             </nav>
             <div className="sidebar-bottom">
+              {sections.includes("settings") && (
+                <Link
+                  to="/$section"
+                  params={{ section: "settings" }}
+                  className={`nav-item ${section === "settings" ? "active" : ""}`}
+                  aria-current={section === "settings" ? "page" : undefined}
+                  aria-label={s.sections.settings}
+                  title={s.sections.settings}
+                  onClick={() => setMobile(false)}
+                >
+                  <Settings size={20} />
+                  {!me.prefs.collapsed && <span>{s.sections.settings}</span>}
+                </Link>
+              )}
               <Button
                 variant="ghost"
                 aria-label={me.prefs.collapsed ? s.expand : s.collapse}
@@ -586,12 +620,22 @@ function Workspace({
           )}
           <div className="content-with-dock">
             <main id="content" tabIndex={-1}>
-              {(!["products", "feedback", "factory", "editor"].includes(section) || activeObject) && (
+              {(!["products", "feedback", "factory", "editor"].includes(
+                section,
+              ) ||
+                activeObject) && (
                 <PageHeader
                   title={title}
                   subtitle=""
                   action={
-                    activeObject ? (
+                    activeObject && section === "tables" ? (
+                      <IconButton
+                        label={s.inspect}
+                        onClick={() => setSelected({ ...activeObject, title })}
+                      >
+                        <PanelRightOpen size={18} />
+                      </IconButton>
+                    ) : activeObject ? (
                       <Button
                         onClick={() => setSelected({ ...activeObject, title })}
                       >
@@ -604,9 +648,23 @@ function Workspace({
               {!permitted ? (
                 <EmptyState title={s.unavailable} reason={s.forbidden} />
               ) : section === "tables" ? (
-                <Suspense fallback={<Skeleton rows={5} />}><Tables me={me} id={activeObject?.id} select={openObject} go={go} /></Suspense>
+                <Suspense fallback={<Skeleton rows={5} />}>
+                  <Tables
+                    me={me}
+                    id={activeObject?.id}
+                    select={openObject}
+                    go={go}
+                  />
+                </Suspense>
               ) : section === "reports" ? (
-                <Suspense fallback={<Skeleton rows={5} />}><Reports me={me} id={activeObject?.id} select={openObject} go={go} /></Suspense>
+                <Suspense fallback={<Skeleton rows={5} />}>
+                  <Reports
+                    me={me}
+                    id={activeObject?.id}
+                    select={openObject}
+                    go={go}
+                  />
+                </Suspense>
               ) : activeObject ? (
                 <section className="panel">
                   <Suspense fallback={<Skeleton rows={5} />}>
@@ -640,13 +698,19 @@ function Workspace({
                   <Sales me={me} update={update} select={openObject} />
                 </Suspense>
               ) : section === "feedback" ? (
-                <Suspense fallback={<Skeleton rows={5} />}><Feedback me={me} update={update} /></Suspense>
+                <Suspense fallback={<Skeleton rows={5} />}>
+                  <Feedback me={me} update={update} />
+                </Suspense>
               ) : section === "editor" ? (
-                <Suspense fallback={<Skeleton rows={5} />}><Editor me={me} /></Suspense>
+                <Suspense fallback={<Skeleton rows={5} />}>
+                  <Editor me={me} />
+                </Suspense>
               ) : section === "products" ? (
                 <Products me={me} select={openObject} inspect={setSelected} />
               ) : section === "factory" ? (
-                <Suspense fallback={<Skeleton rows={5} />}><Factory me={me} /></Suspense>
+                <Suspense fallback={<Skeleton rows={5} />}>
+                  <Factory me={me} />
+                </Suspense>
               ) : section === "finance" ? (
                 <Finance me={me} />
               ) : ["products", "tasks", "tables", "reports"].includes(
@@ -660,9 +724,13 @@ function Workspace({
                   inspect={setSelected}
                 />
               ) : section === "supply" ? (
-                <Suspense fallback={<Skeleton rows={5} />}><Supply me={me} select={openObject} /></Suspense>
+                <Suspense fallback={<Skeleton rows={5} />}>
+                  <Supply me={me} select={openObject} />
+                </Suspense>
               ) : section === "settings" ? (
-                <Suspense fallback={<Skeleton rows={5} />}><SettingsScreen me={me} profile={pref} /></Suspense>
+                <Suspense fallback={<Skeleton rows={5} />}>
+                  <SettingsScreen me={me} profile={pref} />
+                </Suspense>
               ) : (
                 <SectionStub section={section} />
               )}

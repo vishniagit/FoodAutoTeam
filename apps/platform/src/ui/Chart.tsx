@@ -8,6 +8,7 @@ import { SVGRenderer } from "echarts/renderers";
 import { Button } from "./primitives";
 import { useLab } from "../lab/context";
 import palette from "./palette.tokens.json" with { type: "json" };
+import { valueLabelTarget } from "./chart-labels";
 register([LineChart, BarChart, GridComponent, TooltipComponent, SVGRenderer]);
 const formatMetric = (value: number | null | undefined) =>
   value == null
@@ -29,6 +30,7 @@ export default function Chart({
   unit = msg("chart_unit_money"),
   series: provided,
   categoryIds,
+  valueLabels = "all",
 }: {
   values: (number | null)[];
   label: string;
@@ -38,6 +40,7 @@ export default function Chart({
   axisLabels?: string[];
   unit?: string;
   series?: ChartSeries[];
+  valueLabels?: "all" | "maximum";
 }) {
   const detailScale =
     unit === c.moneyUnit ? 1000 : unit === c.millionUnit ? 1000000 : 1;
@@ -75,6 +78,14 @@ export default function Chart({
           document.documentElement.dataset.theme === "dark" ? "dark" : "light"
         ].series;
       const nf = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+      const target = valueLabelTarget(
+        visible,
+        chart.getWidth() - 80,
+        type === "waterfall",
+      );
+      const labelNumber = new Intl.NumberFormat("ru-RU", {
+        maximumFractionDigits: detailScale > 1 ? 0 : 2,
+      });
       const positions: number[] = [];
       let running = 0;
       values.forEach((v, i) => {
@@ -256,10 +267,18 @@ export default function Chart({
                       }: {
                         value: number;
                         dataIndex: number;
-                      }) =>
-                        formatMetric(
-                          type === "waterfall" ? values[dataIndex] : value,
-                        ),
+                      }) => {
+                        if (
+                          valueLabels === "maximum" &&
+                          (target?.series !== i || target.index !== dataIndex)
+                        )
+                          return "";
+                        const amount =
+                          type === "waterfall" ? values[dataIndex] : value;
+                        return valueLabels === "maximum" && amount != null
+                          ? `${labelNumber.format(amount)} ${unit}`
+                          : formatMetric(amount);
+                      },
                       color: color("--text"),
                       fontSize,
                     }
@@ -302,7 +321,10 @@ export default function Chart({
       const e = event as { axesInfo?: { value: number }[] };
       if (e.axesInfo?.[0]) setActive(Number(e.axesInfo[0].value));
     });
-    const resize = new ResizeObserver(() => chart.resize());
+    const resize = new ResizeObserver(() => {
+      chart.resize();
+      update();
+    });
     resize.observe(ref.current);
     const theme = new MutationObserver(update);
     theme.observe(document.documentElement, {
@@ -333,6 +355,7 @@ export default function Chart({
     categoryIds,
     detailScale,
     detailUnit,
+    valueLabels,
   ]);
   const selected = Math.min(active, values.length - 1);
   return (

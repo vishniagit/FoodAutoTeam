@@ -2,7 +2,7 @@
 from uuid import uuid4
 from fastapi import HTTPException
 from sqlalchemy import and_, or_, select, update
-from ..connectors.mp_actions import action_type, clean, has_secrets
+from ..connectors.mp_actions import action_type, clean, has_secrets, has_editor_media, EDITOR_PUBLICATION_NOTICE
 from ..models import now
 from ..mp_action_models import MPAction
 from ..security import DOMAIN_ROLES, permissions
@@ -61,7 +61,7 @@ def create(db, user, bodies, *, commit=True):
         payload = clean(body.payload)
         request = adapter.build_request().dump() if not errors else {}
         preview = {'before': payload.get('before'), 'after': clean(adapter.desired()) if not errors else None,
-                   'validation_errors': errors, 'validation_warnings': adapter.warnings(), 'source': 'local_snapshot',
+                   'validation_errors': errors, 'validation_warnings': adapter.warnings() + ([EDITOR_PUBLICATION_NOTICE] if has_editor_media(payload) else []), 'source': 'local_snapshot',
                    'notice': 'Снимок из локальных данных. Перед живой записью площадка читается повторно.'}
         row = MPAction(id=str(uuid4()), tenant_id=user['tenant_id'], provider=body.provider, kind=body.kind,
             subject=body.subject, payload=payload, preview=preview, request=request, status='draft',
