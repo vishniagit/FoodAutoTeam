@@ -49,7 +49,6 @@ class Prefs(BaseModel):
         return 'comfort' if value == 'comfortable' else value
 
 
-
 class SearchItem(BaseModel):
     kind: Literal['product', 'task', 'table', 'report', 'knowledge']
     id: str
@@ -138,18 +137,17 @@ class Health(BaseModel):
     ai: AIHealth
 
 
-
 def readable_prefs(stored):
     """Stored prefs for /v3/me. Writes stay strict (422); on read, tabs and pinned
     sections saved by a newer or rolled-back release are dropped instead of failing."""
     if not isinstance(stored, dict): return {}
     value = dict(stored)
     tabs = []
-    for item in value.get(open_tabs) or [] if isinstance(value.get(open_tabs), list) else []:
+    for item in value.get('open_tabs') or [] if isinstance(value.get('open_tabs'), list) else []:
         try: tabs.append(ObjectTab.model_validate(item).model_dump())
         except ValidationError: continue
-    value[open_tabs] = tabs[:20]
+    value['open_tabs'] = tabs[:20]
     allowed = set(get_args(Section))
-    pinned = value.get(pinned_sections)
-    value[pinned_sections] = [item for item in pinned if item in allowed][:10] if isinstance(pinned, list) else []
+    pinned = value.get('pinned_sections')
+    value['pinned_sections'] = [item for item in pinned if item in allowed][:10] if isinstance(pinned, list) else []
     return value
