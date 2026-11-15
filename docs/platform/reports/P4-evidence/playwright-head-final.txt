@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+(node:33) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/products.spec.ts:73:3 › head: live registry, inspector and seven detail sections (8.7s)
+
+  1 passed (9.5s)

@@ -1,0 +1,13 @@
+
+Running 6 tests using 1 worker
+
+(node:32) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/products.spec.ts:73:3 › head: live registry, inspector and seven detail sections (8.6s)
+  ✓  2 e2e/products.spec.ts:73:3 › manager: live registry, inspector and seven detail sections (6.0s)
+  ✓  3 e2e/products.spec.ts:73:3 › designer: live registry, inspector and seven detail sections (5.9s)
+  ✓  4 e2e/products.spec.ts:181:1 › saved view, filters, selected XLSX export and bulk tasks (5.9s)
+  ✓  5 e2e/products.spec.ts:281:1 › axe light/dark × three densities; responsive screens and cached transition (45.8s)
+  ✓  6 e2e/products.spec.ts:412:1 › 1000 rows: bounded DOM and frame timings (synthetic performance dataset) (4.1s)
+
+  6 passed (1.3m)

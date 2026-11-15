@@ -1,0 +1,362 @@
+[
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "registry",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "tiles",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "matching",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "Обзор",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "Контент по площадкам",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "Продажи",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "Остатки",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "Экономика",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "Документы и качество",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "История",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "registry",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "tiles",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "matching",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "Обзор",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "Контент по площадкам",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "Продажи",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "Остатки",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "Экономика",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "Документы и качество",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "История",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "registry",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "tiles",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "matching",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "Обзор",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "Контент по площадкам",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "Продажи",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "Остатки",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "Экономика",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "Документы и качество",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "История",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "registry",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "tiles",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "matching",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "Обзор",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "Контент по площадкам",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "Продажи",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "Остатки",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "Экономика",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "Документы и качество",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "История",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "registry",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "tiles",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "matching",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "Обзор",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "Контент по площадкам",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "Продажи",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "Остатки",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "Экономика",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "Документы и качество",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "История",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "registry",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "tiles",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "matching",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "Обзор",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "Контент по площадкам",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "Продажи",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "Остатки",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "Экономика",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "Документы и качество",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "История",
+    "violations": []
+  }
+]

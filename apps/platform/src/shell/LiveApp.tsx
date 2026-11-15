@@ -40,6 +40,7 @@ import { Dialog, Inspector, Popover } from "../ui/overlays";
 import { Auth } from "./Auth";
 import { Commands } from "./Commands";
 import { Home, Registry, Details, SectionStub, QueryState } from "./Screens";
+import Products from "../sections/products/Products";
 import { useLiveEvents } from "./events";
 import { usePrefs } from "./preferences";
 import {
@@ -577,6 +578,8 @@ function Workspace({
                 </section>
               ) : section === "home" ? (
                 <Home select={openObject} />
+              ) : section === "products" ? (
+                <Products me={me} select={openObject} inspect={setSelected} />
               ) : ["products", "tasks", "tables", "reports"].includes(
                   section,
                 ) ? (

@@ -33,6 +33,7 @@ export const getMe = async (): Promise<Me> => {
           : (me.prefs.density ?? "comfort"),
       open_tabs: me.prefs.open_tabs ?? [],
       pinned_sections: me.prefs.pinned_sections ?? [],
+      products: me.prefs.products ?? { layout: "table" },
     },
   };
 };

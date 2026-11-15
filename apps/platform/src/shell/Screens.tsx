@@ -4,6 +4,7 @@ import { shell as s } from "../i18n/shell";
 import { Button, EmptyState, Skeleton } from "../ui/primitives";
 import { date, money } from "../lib/format";
 import { ApiError, result, type SearchItem } from "./model";
+import ProductScreen from "../sections/products/ProductScreen";
 
 export function QueryState({
   pending,
@@ -201,6 +202,9 @@ export function Registry({
 }
 
 export function Details({ item }: { item: Pick<SearchItem, "kind" | "id"> }) {
+  return item.kind === "product" ? <ProductScreen id={item.id} /> : <OtherDetails item={item} />;
+}
+function OtherDetails({ item }: { item: Pick<SearchItem, "kind" | "id"> }) {
   const query = useQuery({
     queryKey: [
       "platform",

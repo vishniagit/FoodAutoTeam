@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from .product_schemas import ProductPrefs
 
 PlatformRole = Literal['head', 'marketplace_manager', 'designer', 'admin', 'viewer']
 Section = Literal['home', 'tasks', 'products', 'sales', 'supply', 'finance', 'settings', 'new-products', 'team', 'autopilot']
@@ -14,7 +15,9 @@ class ObjectTab(BaseModel):
 
 
 class Prefs(BaseModel):
-    model_config = ConfigDict(extra='forbid')
+    # Independent UI packages persist their section preferences in the same JSON.
+    # Preserve scopes introduced by another package during rolling acceptance.
+    model_config = ConfigDict(extra='allow')
     theme: Literal['system', 'light', 'dark'] = 'system'
     density: Literal['compact', 'comfort', 'spacious'] = 'comfort'
     accent: Literal['green', 'blue', 'indigo', 'violet', 'pink', 'orange', 'teal', 'graphite'] = 'green'
@@ -22,6 +25,7 @@ class Prefs(BaseModel):
     collapsed: bool = False
     open_tabs: list[ObjectTab] = Field(default_factory=list, max_length=20)
     pinned_sections: list[Section] = Field(default_factory=list, max_length=10)
+    products: ProductPrefs = Field(default_factory=ProductPrefs)
 
     @field_validator('density', mode='before')
     @classmethod
