@@ -93,14 +93,14 @@ class Category(Input):
     name: str = Field(min_length=1, max_length=60)
     kind: Kind
     direction: Literal['in', 'out', 'both']
-    pnl_code: Literal['company_opex', 'advertising', 'fulfillment', 'delivery', 'interest'] | None = None
+    pnl_code: Literal['company_opex', 'advertising', 'fulfillment', 'delivery', 'interest', 'sales', 'other_income', 'cogs'] | None = None
 
 
 class CategoryEdit(Input):
     name: str = Field(min_length=1, max_length=60)
     kind: Kind
     direction: Literal['in', 'out', 'both']
-    pnl_code: Literal['company_opex', 'advertising', 'fulfillment', 'delivery', 'interest'] | None = None
+    pnl_code: Literal['company_opex', 'advertising', 'fulfillment', 'delivery', 'interest', 'sales', 'other_income', 'cogs'] | None = None
     version: int = Field(ge=0, strict=True)
     active: bool = True
 
@@ -145,6 +145,8 @@ def account_opening(code: str, body: AccountOpening, user=Depends(require('finan
     service.payroll_required(db, user)
     row = db.scalar(select(CashAccount).where(CashAccount.tenant_id == user['tenant_id'], CashAccount.code == code).with_for_update())
     if row is None: raise HTTPException(404)
+    from ..services.pnl_period_lock import assert_month_open
+    assert_month_open(db,user['tenant_id'],row.opening_on,body.opening_on,through_future=True)
     from hashlib import sha256
     from ..cash_audit_models import CashEntryRevision
     claim(db, row, body.version)
@@ -215,6 +217,8 @@ def delete(identity: str, version: int = Query(ge=1), user=Depends(require('fina
     from ..services.cash_audit import save_revision
     from ..services.expense_requests import assert_cash_editable
     row = service.owned(db, user, identity)
+    from ..services.pnl_period_lock import assert_entry_open
+    assert_entry_open(db, user['tenant_id'], row)
     assert_cash_editable(db,user['tenant_id'],identity)
     save_revision(db, user, row); claim(db, row, version); row.deleted_at = now()
     save_revision(db, user, row)
@@ -364,6 +368,8 @@ def recurring(body: Recurring, user=Depends(require('finance.write')), db=Depend
     while month <= body.ends_on:
         day = month.replace(day=min(body.day_of_month, calendar.monthrange(month.year, month.month)[1]))
         if body.starts_on <= day <= body.ends_on:
+            from ..services.pnl_period_lock import assert_month_open
+            assert_month_open(db, user['tenant_id'], month)
             entry = Entry(tenant_id=user['tenant_id'], day=day, period=month, amount=body.amount, account=body.account,
                 category=template['category'], category_code=body.category_code, kind=template['kind'], note=body.note,
                 planned=True, created_by=user['id'], source_key=reader.digest({'recurring': row.id, 'day': str(day)}), source={'recurring_id': row.id})
@@ -562,6 +568,8 @@ class Settle(Input):
 @router.post('/operations/{identity}/settle')
 def settle(identity: str, body: Settle, user=Depends(require('finance.write')), db=Depends(db_session)):
     planned = service.owned(db, user, identity); actual = service.owned(db, user, body.actual_id)
+    from ..services.pnl_period_lock import assert_entry_open
+    assert_entry_open(db,user['tenant_id'],planned);assert_entry_open(db,user['tenant_id'],actual)
     from ..services.expense_requests import assert_cash_editable
     assert_cash_editable(db,user['tenant_id'],planned.id);assert_cash_editable(db,user['tenant_id'],actual.id)
     if not planned.planned or actual.planned or actual.review or planned.id == actual.id:

@@ -6,6 +6,7 @@ import PeriodPicker from "../../ui/PeriodPicker";
 import type { Me } from "../../shell/model";
 import { response, list, record, text, type Data } from "./model";
 import { State, NoData, Value, Failure, useWrite, Table } from "./shared";
+import { f2 } from "./f2Copy";
 import { a } from "./advanced-copy";
 import {
   key,
@@ -40,7 +41,11 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
       <State query={query} />
       {query.data && !rows.length && <NoData />}
       {rows.map((row) => (
-        <article className="p21-card stack" key={text(row.key)}>
+        <article
+          className="p21-card stack"
+          key={text(row.key)}
+          data-period={text(row.key)}
+        >
           <div className="row-between">
             <h3>
               {text(row.channel)} · {date(text(row.since))} —{" "}
@@ -86,6 +91,10 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
           )}
           {writeAllowed(me) &&
             !["matched", "accepted"].includes(text(row.state)) && (
+              <Matches row={row} />
+            )}
+          {writeAllowed(me) &&
+            !["matched", "accepted"].includes(text(row.state)) && (
               <details>
                 <summary>{a.receipt}</summary>
                 <Receipt row={row} />
@@ -121,7 +130,8 @@ function Receipt({ row }: { row: Data }) {
     [bank, setBank] = useState(""),
     [document, setDocument] = useState(""),
     [note, setNote] = useState(""),
-    [decision, setDecision] = useState<"accept" | "mismatch">("accept");
+    [decision, setDecision] = useState<"accept" | "mismatch">("mismatch");
+  const [approvalReason, setApprovalReason] = useState("");
   const attempt = useAttempt();
   const save = useWrite(() => {
     const body = {
@@ -131,6 +141,7 @@ function Receipt({ row }: { row: Data }) {
       document,
       note,
       decision,
+      approval_reason: approvalReason,
     };
     return response(
       api.POST("/v3/finance/advanced/payouts/{provider}/{since}/received", {
@@ -188,6 +199,20 @@ function Receipt({ row }: { row: Data }) {
               { value: "mismatch", label: a.mismatch },
             ]}
           />
+          <p>
+            {f2.difference}:{" "}
+            <Value
+              value={receiptDifference(row.amount, row.received, amount)}
+            />
+          </p>
+          <p className="muted">{f2.threshold}</p>
+          {decision === "accept" && (
+            <Input
+              label={f2.approvalReason}
+              value={approvalReason}
+              onChange={(e) => setApprovalReason(e.target.value)}
+            />
+          )}
           <Note value={note} onChange={setNote} />
         </Grid>
       </fieldset>
@@ -197,4 +222,72 @@ function Receipt({ row }: { row: Data }) {
       </Button>
     </form>
   );
+}
+
+function Matches({ row }: { row: Data }) {
+  const attempt = useAttempt();
+  const match = useWrite((item: Data) =>
+    response(
+      api.POST("/v3/finance/advanced/payouts/{provider}/{since}/match", {
+        params: {
+          path: { provider: text(row.provider), since: text(row.since) },
+        },
+        body: {
+          operation_id: text(item.id),
+          operation_version: Number(item.version),
+          request_key: attempt(item),
+        },
+      }),
+    ),
+  );
+  const items = list(row.suggestions);
+  return (
+    items.length > 0 && (
+      <div className="stack">
+        <p>{f2.suggestions}</p>
+        {items.map((item) => (
+          <div className="row-between" key={text(item.id)}>
+            <span>
+              {date(text(item.received_on))} · {text(item.account)} ·{" "}
+              <Value value={item.amount} />
+              <span>
+                {" "}
+                · {text(item.counterparty, "")} · {text(item.note, "")}
+              </span>
+              <span>
+                {" "}
+                · {f2.difference}: <Value value={item.difference} />
+              </span>
+            </span>
+            <Button
+              disabled={match.isPending}
+              onClick={() => match.mutate(item)}
+            >
+              {f2.match}
+            </Button>
+          </div>
+        ))}
+        <Failure error={match.error} />
+      </div>
+    )
+  );
+}
+export function receiptDifference(
+  expected: unknown,
+  received: unknown,
+  amount: string,
+) {
+  const cents = (value: unknown) => {
+    const s = String(value ?? "").replace(",", ".");
+    if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+    const [whole, part = ""] = s.split(".");
+    return BigInt(whole) * 100n + BigInt(part.padEnd(2, "0"));
+  };
+  const e = cents(expected),
+    r = cents(received),
+    a = cents(amount);
+  if (e === null || r === null || a === null) return null;
+  const delta = r + a - e,
+    value = delta < 0 ? -delta : delta;
+  return `${delta < 0 ? "-" : ""}${value / 100n}.${String(value % 100n).padStart(2, "0")}`;
 }

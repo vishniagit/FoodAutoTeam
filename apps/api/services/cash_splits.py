@@ -21,6 +21,8 @@ def prepare(db, user, row, body):
     from . import cash_ledger
     from .expense_requests import assert_cash_editable
     if row.planned: raise HTTPException(422, 'Разделение доступно для фактического банковского платежа')
+    from .pnl_period_lock import assert_entry_open
+    assert_entry_open(db, user['tenant_id'], row)
     assert_cash_editable(db, user['tenant_id'], row.id)
     if row.kind == 'other_income':
         from .b2b_orders import allocated
@@ -29,6 +31,8 @@ def prepare(db, user, row, body):
     for part in body.parts:
         if part.kind not in KINDS or part.kind == 'unclassified': raise HTTPException(422, 'Выберите подтверждённое назначение каждой части')
         direction = 'out' if part.kind in EXPENSE_KINDS else 'in' if part.kind in {'marketplace_income', 'other_income'} else row.direction
+        if row.direction=='in' and row.kind in EXPENSE_KINDS and part.kind in EXPENSE_KINDS:
+            direction='in'
         values = cash_ledger.validate(db, user, {'amount': part.amount, 'kind': part.kind, 'category_code': part.category_code,
             'period': part.period, 'vat': part.vat, 'note': part.note, 'direction': direction,
             'day': row.day, 'account': row.account, 'planned': False, 'counterparty': row.counterparty, 'links': {}})

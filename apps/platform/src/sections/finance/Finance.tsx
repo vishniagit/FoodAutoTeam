@@ -1,10 +1,11 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Skeleton, Toolbar, EmptyState } from "../../ui/primitives";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { Context } from "../../lab/context";
 import { defaults } from "../../lib/preferences";
 import type { Me } from "../../shell/model";
+import { f2 } from "./f2Copy";
 import { f } from "./copy";
 import { a } from "./advanced-copy";
 import "./advanced.css";
@@ -37,15 +38,42 @@ const BudgetPlan = lazy(() => import("./BudgetPlan"));
 const CalculationHub = lazy(() => import("./CalculationHub"));
 const tabs = { ...f.tabs, ...a.tabs };
 export type Tab = keyof typeof tabs;
+const groups: Record<keyof typeof f2.groups, Tab[]> = {
+  result: ["pnl", "budget", "structure", "unit", "close"],
+  money: ["calendar", "payouts", "reconciliation", "requests", "supplier"],
+  costs: ["costs", "lots", "calculations"],
+  sources: ["expenses", "marketplace"],
+};
 export default function Finance({ me }: { me: Me }) {
   const [tab, setTab] = useState<Tab>(() => {
-    const requested = new URLSearchParams(location.search).get("tab");
+    const requested =
+      new URLSearchParams(location.search).get("tab") ||
+      sessionStorage.getItem("finance-tab");
     return requested && Object.hasOwn(tabs, requested)
       ? (requested as Tab)
       : "pnl";
   });
   const [fresh, setFresh] = useState(false);
-  const [months, setMonths] = useState(() => previousMonths(lastMonth(), 2));
+  const [months, setMonths] = useState(() => {
+    const saved = (
+      new URLSearchParams(location.search).get("months") ||
+      sessionStorage.getItem("finance-months") ||
+      ""
+    ).split(",");
+    return validMonths(saved) ? saved : previousMonths(lastMonth(), 2);
+  });
+  useEffect(() => {
+    sessionStorage.setItem("finance-tab", tab);
+    sessionStorage.setItem("finance-months", months.join(","));
+    const url = new URL(location.href);
+    url.searchParams.set("tab", tab);
+    url.searchParams.set("months", months.join(","));
+    history.replaceState(history.state, "", url);
+  }, [tab, months]);
+  const group = (Object.keys(groups) as (keyof typeof groups)[]).find((g) =>
+    groups[g].includes(tab),
+  )!;
+  const visibleTabs = groups[group];
   const client = useQueryClient();
   if (!me.permissions.includes("finance.read"))
     return <EmptyState title={f.denied} reason={f.readonly} />;
@@ -77,41 +105,58 @@ export default function Finance({ me }: { me: Me }) {
       }}
     >
       <div className="stack dashboard-gap p6-finance" data-testid="finance">
-        <div className="p6-tabs" role="tablist" aria-label={f.title}>
-          {Object.entries(tabs).map(([id, title]) => (
-            <button
-              type="button"
+        <div className="p6-tabs" role="group" aria-label={f.title}>
+          {(Object.keys(groups) as (keyof typeof groups)[]).map((id) => (
+            <Button
               key={id}
-              role="tab"
-              id={`finance-tab-${id}`}
-              aria-controls="finance-panel"
-              aria-selected={tab === id}
-              tabIndex={tab === id ? 0 : -1}
-              onKeyDown={(e) => {
-                if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key))
-                  return;
-                e.preventDefault();
-                const keys = Object.keys(tabs) as Tab[];
-                const index = keys.indexOf(tab);
-                const next =
-                  e.key === "Home"
-                    ? keys[0]
-                    : e.key === "End"
-                      ? keys.at(-1)!
-                      : keys[
-                          (index +
-                            (e.key === "ArrowRight" ? 1 : -1) +
-                            keys.length) %
-                            keys.length
-                        ];
-                setTab(next);
-                document.getElementById(`finance-tab-${next}`)?.focus();
-              }}
-              onClick={() => setTab(id as Tab)}
+              aria-pressed={group === id}
+              onClick={() => setTab(groups[id][0])}
             >
-              {title}
-            </button>
+              {f2.groups[id]}
+            </Button>
           ))}
+        </div>
+        <div className="p6-tabs" role="tablist" aria-label={f.title}>
+          {Object.entries(tabs)
+            .filter(([id]) => visibleTabs.includes(id as Tab))
+            .map(([id, title]) => (
+              <button
+                type="button"
+                key={id}
+                role="tab"
+                id={`finance-tab-${id}`}
+                aria-controls="finance-panel"
+                aria-selected={tab === id}
+                tabIndex={tab === id ? 0 : -1}
+                onKeyDown={(e) => {
+                  if (
+                    !["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)
+                  )
+                    return;
+                  e.preventDefault();
+                  const keys = (Object.keys(tabs) as Tab[]).filter((id) =>
+                    visibleTabs.includes(id),
+                  );
+                  const index = keys.indexOf(tab);
+                  const next =
+                    e.key === "Home"
+                      ? keys[0]
+                      : e.key === "End"
+                        ? keys.at(-1)!
+                        : keys[
+                            (index +
+                              (e.key === "ArrowRight" ? 1 : -1) +
+                              keys.length) %
+                              keys.length
+                          ];
+                  setTab(next);
+                  document.getElementById(`finance-tab-${next}`)?.focus();
+                }}
+                onClick={() => setTab(id as Tab)}
+              >
+                {title}
+              </button>
+            ))}
         </div>
         <Toolbar>
           {period &&

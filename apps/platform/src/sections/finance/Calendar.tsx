@@ -6,11 +6,13 @@ import { Button, Card, Input, Select, Toolbar } from "../../ui/primitives";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { Dialog } from "../../ui/overlays";
 import { date } from "../../lib/format";
+import { f2 } from "./f2Copy";
 import { f } from "./copy";
 import { inputCopy as t } from "./inputCopy";
 import {
   exactAmount,
   list,
+  record,
   monthLabel,
   response,
   text,
@@ -82,6 +84,43 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
       <State query={query} />
       {query.data && (
         <>
+          <Card title={f2.cashflow}>
+            <p className="muted">{f2.forecastHint}</p>
+            {list(query.data.cashflow).length === 0 && <NoData />}
+            {list(query.data.cashflow).map((account) => (
+              <section key={text(account.code)}>
+                <h3>{text(account.name)}</h3>
+                <p>
+                  {f2.opening}: <Value value={account.opening} /> · {f2.closing}
+                  : <Value value={account.closing} />
+                </p>
+                {!account.movement_coverage_complete && (
+                  <p className="muted">{f2.missingBalance}</p>
+                )}
+                <Table
+                  caption={text(account.name)}
+                  headings={[f.month, f2.income, f2.payments, f2.transfers]}
+                >
+                  {list(account.months).map((item) => (
+                    <tr key={text(item.period)}>
+                      <th>{monthLabel(text(item.period).slice(0, 7))}</th>
+                      {["income", "payments", "transfers"].map((key) => (
+                        <td key={key}>
+                          <Value value={item[key]} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </Table>
+                <p>
+                  {f2.forecast}:{" "}
+                  {account.forecast
+                    ? text(record(account.forecast).funding_gap, f.missing)
+                    : f2.missingBalance}
+                </p>
+              </section>
+            ))}
+          </Card>
           <Card title={t.calendar}>
             <p className="muted">{t.planHint}</p>
             {list(query.data.matrix).length ? (
@@ -133,6 +172,7 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
                       f.date,
                       f.counterparty,
                       f.category,
+                      f.direction,
                       f.amount,
                       f.status,
                     ]}
@@ -142,6 +182,7 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
                         <td>{date(text(r.paid_on))}</td>
                         <td>{text(r.counterparty)}</td>
                         <td>{text(r.category)}</td>
+                        <td>{f.directions[r.direction as "in" | "out"]}</td>
                         <td>
                           <Value value={r.amount} />
                         </td>

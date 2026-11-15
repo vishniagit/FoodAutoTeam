@@ -44,16 +44,22 @@ export function previousMonths(month: string, count: number) {
     return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
   });
 }
-export function lastMonth() {
-  const d = new Date();
-  d.setUTCDate(1);
-  d.setUTCMonth(d.getUTCMonth() - 1);
-  return d.toISOString().slice(0, 7);
+export function moscowDate(now = new Date()) {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Moscow",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+export function lastMonth(now = new Date()) {
+  const [year, month] = moscowDate(now).slice(0, 7).split("-").map(Number);
+  return new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 7);
 }
 export function validMonths(values: string[]) {
   return (
     values.length >= 1 &&
-    values.length <= 3 &&
+    values.length <= 12 &&
     new Set(values).size === values.length &&
     values.every((v) => /^(20\d{2}|2100)-(0[1-9]|1[0-2])$/.test(v))
   );
@@ -109,15 +115,13 @@ export async function response<T>(
     const detail = record(result.error).detail;
     throw new FinanceError(
       result.response.status,
-      result.response.status === 409
-        ? f.conflict
-        : typeof detail === "string"
-          ? detail
-          : result.response.status === 403
-            ? f.denied
-            : result.response.status === 422
-              ? f.invalid
-              : f.network,
+      typeof detail === "string"
+        ? detail
+        : result.response.status === 403
+          ? f.denied
+          : result.response.status === 422
+            ? f.invalid
+            : f.network,
     );
   }
   return result.data;

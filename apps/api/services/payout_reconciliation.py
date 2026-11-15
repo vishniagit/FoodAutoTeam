@@ -1,5 +1,6 @@
 """Manual internal receipt allocation; no bank verification or ledger writes."""
 from datetime import datetime,timezone,date
+from zoneinfo import ZoneInfo
 from decimal import Decimal,InvalidOperation
 import hashlib,json
 from uuid import uuid4
@@ -77,7 +78,7 @@ def create(db,user,kind,body):
         if previous.request_hash!=fingerprint:raise HTTPException(409,'Ключ источника уже использован с другим содержимым')
         if not valid(previous):raise HTTPException(409,'Целостность исходной записи не подтверждена')
         return previous,True
-    if kind=='receipt' and date.fromisoformat(payload['received_on'])>now().date():raise HTTPException(422,'Дата зарегистрированного поступления не может быть в будущем относительно даты UTC')
+    if kind=='receipt' and date.fromisoformat(payload['received_on'])>now().astimezone(ZoneInfo('Europe/Moscow')).date():raise HTTPException(422,'Дата зарегистрированного поступления не может быть в будущем по Москве')
     scope=(model.channel==payload['channel'],model.account==payload['account']) if kind=='expected' else (model.bank_account_label==payload['bank_account_label'],)
     duplicate=db.scalar(select(model.id).where(model.tenant_id==user['tenant_id'],model.source_transaction_id==payload['source_transaction_id'],*scope))
     if duplicate:raise HTTPException(409,'Такая строка источника уже зарегистрирована; откройте её, а не создавайте дубликат')
@@ -140,7 +141,7 @@ def calculation(db,user,body,expected,receipt,lock=False):
         'remaining_difference':money(receipt_remaining-expected_remaining),'maximum_allocation':money(min(expected_remaining,receipt_remaining)),
         'blockers':blockers,'can_allocate':not blockers,'linked_report_current':linked_current,'bank_verified':False,
         'bank_coverage_known':False,'external_writes':0,'basis':'explicit_manual_pair_not_automatic_bank_matching',
-        'validation_date_basis':'UTC_date_for_receipt_registration_not_verified_bank_value_date'}
+        'validation_date_basis':'Europe/Moscow_date_for_receipt_registration_not_verified_bank_value_date'}
     value['preview_hash']=digest(value)
     return value
 

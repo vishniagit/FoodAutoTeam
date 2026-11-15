@@ -215,9 +215,17 @@ def sources(db, user, month):
                 'average_sale_price': serial_money(Decimal(hist['revenue'])/unit_count) if unit_count else None},
             'actual': {'units': str(Decimal(actual_row['units'])/factor) if actual_row and actual_row['units'] is not None and factor else None,
                 'revenue': actual_row['revenue'] if actual_row else None,
-                'profit': actual_row['profit'] if actual_complete else None, 'complete': actual_complete},
+                'profit': serial_money(number(actual_row['profit'])) if actual_complete else None, 'complete': actual_complete},
             'actions': actions, 'source': source, 'source_hash': costs.digest(source)})
-    return {'month': month, 'as_of': str(today), 'items': items, 'settings': settings,
+    represented={i['offer_id'] for i in items}
+    unlinked=[r for r in actual['products'] if not r.get('shared') and r.get('offer_id') not in represented]
+    unlinked_by_provider={}
+    for provider in ('wb','ozon','ym'):
+        selected=[r for r in unlinked if r.get('account_id') in accounts and accounts[r['account_id']].provider==provider]
+        unlinked_by_provider[provider]={'count':len(selected),'revenue':serial_money(sum((number(r['revenue']) or ZERO for r in selected),ZERO)) if selected else None}
+    return {'unlinked':{'name':'Непривязанные офферы','count':len(unlinked),
+        'revenue':serial_money(sum((number(r['revenue']) or ZERO for r in unlinked),ZERO)) if unlinked else None,
+        'items':unlinked,'by_provider':unlinked_by_provider},'month': month, 'as_of': str(today), 'items': items, 'settings': settings,
         'shared': [r for r in actual['products'] if r.get('shared')],
         'source_hash': costs.digest([{'offer_id': i['offer_id'], 'hash': i['source_hash']} for i in sorted(items, key=lambda i:i['offer_id'])])}
 

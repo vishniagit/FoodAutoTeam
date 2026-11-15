@@ -10,7 +10,7 @@ from .marketplace_reports import today as moscow_today
 from calendar import monthrange
 from datetime import date, timedelta
 from decimal import Decimal
-from sqlalchemy import case, select, func
+from sqlalchemy import Numeric, String, cast, column, select, func, true, or_, and_
 from ..models import now
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceJob as Job
 from .marketplace_work import coverage
@@ -25,20 +25,19 @@ def period_of(provider, day):
     return day.replace(day=16), day.replace(day=monthrange(day.year, day.month)[1])
 
 
-def wb_payout():
-    """«Итого к оплате» of one WB finance report row, summed in the database:
-    a sale adds forPay, a return subtracts it, service rows subtract what WB
-    withholds (see money_v2.wb_operations, which splits the same row)."""
-    def number(key): return func.coalesce(Fact.raw[key].as_float(), 0)
-    document, operation = Fact.raw['docTypeName'].as_string(), Fact.raw['sellerOperName'].as_string()
-    paid = case((operation.in_(('Продажа', 'Возврат')) & (document == 'Возврат'), -func.abs(number('forPay'))),
-                (operation.in_(('Продажа', 'Возврат')) & (document == 'Продажа'), func.abs(number('forPay'))), else_=number('forPay'))
-    return paid-number('deliveryService')-number('rebillLogisticCost')-number('paidStorage')-number('paidAcceptance') \
-        -number('penalty')-number('deduction')+number('additionalPayment')
+def wb_payout(raw=None, db=None):
+    """Use the same signed settlement components as the detailed WB report."""
+    from .wb_finance_math import sql_split
+    from .search import contains_text
+    def field(key):return raw.c[key] if raw is not None else Fact.raw[key].as_string()
+    def contains(value,term):
+        return contains_text(db,[value],term) if db is not None else func.lower(value).contains(term)
+    return sql_split(field,contains)['payout']
 
 
-def overview(db, user, days=90):
-    tenant = user['tenant_id']; today = moscow_today(); start = today-timedelta(days=days)
+def overview(db, user, days=None):
+    # Settlement periods remain available until reconciled, regardless of age.
+    tenant = user['tenant_id']; today = moscow_today(); start = date(2000, 1, 1)
     accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
     periods = {}
     for account in accounts.values():
@@ -47,16 +46,36 @@ def overview(db, user, days=90):
         if account.provider not in ('wb', 'ozon'): continue
         # WB weeks come from the finance report where it is loaded and from
         # sales (forPay, before logistics, storage and fines) otherwise.
-        sources = [('finance', Fact.raw[('total_amount', 'amount')].as_float())] if account.provider == 'ozon' else [('finance', wb_payout()), ('sales', Fact.raw['forPay'].as_float())]
+        raw = None
+        if account.provider == 'wb' and db.get_bind().dialect.name == 'postgresql':
+            from .wb_finance_math import MONEY_FIELDS
+            fields = ('docTypeName','sellerOperName','bonusTypeName','quantity',*MONEY_FIELDS)
+            raw = func.json_to_record(Fact.raw).table_valued(*(column(key, String) for key in fields)).render_derived(with_types=True).lateral()
+        sources = [('finance', cast(Fact.raw[('total_amount', 'amount')].as_string(), Numeric(24, 6)))] if account.provider == 'ozon' else [('finance', wb_payout(raw,db)), ('sales', cast(Fact.raw['forPay'].as_string(), Numeric(24, 6)))]
+        finance_jobs=[]
         for kind, value in sources:
             jobs = list(db.scalars(select(Job).where(Job.tenant_id == tenant, Job.account_id == account.id, Job.kind == kind, Job.status == 'done')))
+            if kind=='finance':finance_jobs=jobs
             # Summed per day in the database: parsing tens of thousands of raw
             # operations in Python took over a second.
             query = select(Fact.day, func.sum(value), func.count()).where(
                 Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == kind, Fact.day >= start).group_by(Fact.day)
+            if raw is not None and kind == 'finance':
+                query = query.select_from(Fact).join(raw, true())
+            if kind=='sales' and finance_jobs:
+                # Sales are only a fallback: don't parse their JSON again for
+                # complete finance weeks that will win the selection anyway.
+                first=period_of('wb',min(j.since for j in finance_jobs))[0]
+                covered=[]
+                while first<=today:
+                    last=first+timedelta(days=6)
+                    if coverage(finance_jobs,first,min(last,today)):
+                        covered.append(and_(Fact.day>=first,Fact.day<=last))
+                    first+=timedelta(days=7)
+                if covered:query=query.where(~or_(*covered))
             for day, total, count in db.execute(query):
                 since, until = period_of(account.provider, day)
-                p = periods.setdefault((account.id, since, kind), {'provider': account.provider, 'name': PROVIDERS.get(account.provider, account.provider),
+                p = periods.setdefault((account.id, since, kind), {'account_id': account.id, 'provider': account.provider, 'name': PROVIDERS.get(account.provider, account.provider),
                                                                    'since': since, 'until': until, 'amount': Decimal(0), 'operations': 0, '_jobs': jobs, '_kind': kind})
                 p['amount'] += Decimal(str(total or 0)); p['operations'] += count
     items, chosen = [], {}

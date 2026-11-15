@@ -70,3 +70,33 @@ def split(raw):
             'seller_net': seller_net, 'components': components,
             'payout': revenue+sum(components.values(), ZERO),
             'transport_reference': values['rebillLogisticCost']}
+
+
+def sql_split(field, contains):
+    """SQL equivalent of split for aggregates and paged operation filters.
+
+    ``field`` supplies columns of a single json_to_record lateral join; parsing
+    and row validation still belong to the existing ingestion/report pipeline.
+    """
+    from sqlalchemy import Numeric, case, cast, func
+    def number(key):return func.coalesce(cast(func.nullif(field(key),''),Numeric(24,6)),0)
+    sign=case((field('docTypeName')=='Возврат',-1),else_=1)
+    sale=func.coalesce(field('sellerOperName').in_(('Продажа','Возврат')) & field('docTypeName').in_(('Продажа','Возврат')),False)
+    revenue=case((sale,sign*number('retailPriceWithDisc')*number('quantity')),else_=0)
+    acquiring=case((sale,-sign*number('acquiringFee')),else_=0)
+    seller_net=case((sale,sign*number('forPay')),else_=0)
+    promotion=contains(func.coalesce(field('bonusTypeName'),''),'продвижен')
+    components={
+        'commission':seller_net-revenue-acquiring,'acquiring':acquiring,
+        'logistics':-number('deliveryService'),'storage':-number('paidStorage'),
+        'acceptance':-number('paidAcceptance'),'penalties':-number('penalty'),
+        'ads':case((promotion,-number('deduction')),else_=0),
+        'other':case((promotion,0),else_=-number('deduction')),
+        'loyalty':-sign*(number('cashbackAmount')+number('cashbackCommissionChange')),
+        'compensation':case((~sale,sign*number('forPay')),else_=0)+number('additionalPayment')+
+            case((contains(field('sellerOperName'),'компенсация скидки') & (number('forPay')==0),sign*number('cashbackDiscount')),else_=0),
+    }
+    # Acquiring and commission cancel in the payout; avoid duplicating their
+    # expanded expressions in the SQL aggregate. Rebill is informative only.
+    payout=seller_net+sum((value for key,value in components.items() if key not in {'commission','acquiring'}),0)
+    return {'revenue':revenue,'payout':payout,'components':components}

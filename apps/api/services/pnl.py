@@ -116,6 +116,7 @@ def report(db,user,month,*,live=False):
     if auto['normalization']['stale_rows'] or auto['normalization']['errors']:
         blockers.append({'key':'normalization','title':'Сохранённые строки площадок требуют пересчёта по актуальным правилам','href':'/finance/pnl/readiness?month='+month+'#pnl-normalization'})
     result={'id':book.id if book else None,'month':month,'since':str(start),'until':str(end),'as_of':str(today()),'version':book.version if book else 0,'status':book.status if book else 'draft',
+            'excluded':auto['excluded'],'hidden_unresolved_count':auto['hidden_unresolved_count'],
             'settings':settings.model_dump(mode='json'),'source_hash':source_hash,'layout':pnl_articles.layout(rows,STAGES),'rows':rows,'totals':totals,'quality':auto['quality'],
             'bank_tax_payments':auto['bank_tax_payments'],'payroll_access':auto['payroll_access'],'cost_method':'Существующие версии себестоимости на дату операции',
             'blockers':blockers,'can_close':not blockers,'can_write':'finance.write' in permissions(user),'can_transition':pnl_management.can_transition(user),
@@ -305,6 +306,8 @@ def snapshot(report):
 
 def transition(db,user,month,body,action):
     pnl_management.require_head(user)
+    from .cash_ledger import ledger_lock
+    ledger_lock(db, user['tenant_id'])
     first,_=month_dates(month);book=owned(db,user['tenant_id'],first,lock=True)
     if not book or book.version!=body.version:raise HTTPException(409,'Версия месяца изменилась; обновите форму')
     current=report(db,user,month)

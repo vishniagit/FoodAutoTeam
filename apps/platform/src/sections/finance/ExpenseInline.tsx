@@ -22,7 +22,13 @@ export function ExpenseInline({
   const client = useQueryClient();
   const refresh = () => client.invalidateQueries({ queryKey: financeKey });
   const categories = dictionary.categories.filter(
-    (c) => c.direction === "both" || c.direction === row.direction,
+    (c) =>
+      c.direction === "both" ||
+      c.direction === row.direction ||
+      (row.direction === "in" &&
+        ["opex", "salary", "financial_expense", "tax", "cogs_payment"].includes(
+          c.kind,
+        )),
   );
   return (
     <InlineEdit

@@ -66,6 +66,8 @@ class Waterfall(BaseModel):
 
 
 class PnlMonth(SnapshotState):
+    excluded: list[Data] = Field(default_factory=list)
+    hidden_unresolved_count: int = 0
     month: str
     version: int
     source_hash: str
@@ -166,6 +168,7 @@ class Expense(BaseModel):
 
 
 class Expenses(BaseModel):
+    hidden_count: int = 0
     items: list[Expense]
     count: int
     offset: int

@@ -15,14 +15,14 @@ from .expense_requests import allocated_payment_amounts,recognized_accruals
 from .opex import money
 
 ZERO=Decimal(0)
-PNL_CODES={'company_opex','advertising','fulfillment','delivery','interest','other_income','writeoffs','depreciation'}
+PNL_CODES={'company_opex','advertising','fulfillment','delivery','interest','other_income','writeoffs','depreciation','sales','cogs'}
 # Journal advertising counts in profit under these policies. 'both' is for companies whose
 # bank advertising (bloggers, social media) is not a top-up of a marketplace ad account.
 BANK_ADS={'bank','both'}
 
 
 def category_pnl(row,categories):
-    if row.kind in {'tax','cogs_payment','financing','transfer','marketplace_income','other_income','unclassified'}:return None
+    if row.kind in {'tax','financing','transfer','marketplace_income','unclassified'}:return None
     configured=getattr(categories.get(row.category_code),'pnl_code',None)
     if configured in PNL_CODES:return configured
     if row.kind=='financial_expense':return 'interest'
@@ -51,6 +51,8 @@ def projection(db,tenant,since,until,*,hide_payroll=False):
     for row in ledger:
         if row.review or row.kind=='unclassified':continue
         amount=row.amount-mapped.get(row.id,ZERO)
+        income_code=category_pnl(row,catalog) in {'sales','other_income'}
+        if (row.direction == 'out' if income_code else row.direction == 'in'):amount=-amount
         if row.kind=='tax':tax_payments+=amount;continue
         code=category_pnl(row,catalog)
         if code is None:continue
@@ -82,7 +84,7 @@ def projection(db,tenant,since,until,*,hide_payroll=False):
     pending=cash_ledger.pending_import(db,tenant,since,until)
     unresolved=[row for row in ledger if row.review or row.kind=='unclassified']
     full_months=since.day==1 and (until+timedelta(days=1)).day==1
-    opex=sum((amount for code,amount in by_pnl.items() if code!='interest'),ZERO)
+    opex=sum((amount for code,amount in by_pnl.items() if code not in {'interest','sales','other_income','cogs'}),ZERO)
     summary={'count':count,'ads_source':ads_source,'compatible_window':not monthly or full_months,
         'opex':money(opex),'financial_expense':money(by_pnl['interest']),
         'bank_ads':money(ledger_by_pnl['advertising']),'tax_payments':money(tax_payments),

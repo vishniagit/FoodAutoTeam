@@ -1,5 +1,6 @@
 """Finance screens use the core's payroll boundary, CAS and transaction audit."""
 import json
+from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import select
@@ -11,6 +12,7 @@ from ...services import platform_finance as view, pnl, finance_sources, cash_rul
 from ...domains import cash_ledger as ledger_api
 from ...domains.pnl import persist
 from ...services.platform_ops_cache import cached
+from ...services.platform_finance_cache import finance_cached
 from ...services import platform_snapshots
 from . import ops_schemas as s
 from .ops_common import private_response, whole_assortment
@@ -46,7 +48,7 @@ def manual(month: str, code: str, body: s.ManualInput, user=Depends(require('fin
 
 @router.get('/pnl/{month}/close', response_model=s.CloseScreen)
 def close_checklist(month: str, user=Depends(require('finance.read')), db=Depends(db_session)):
-    return cached(db, user, 'pnl-close', lambda: view.closing(pnl.report(db, user, month)), month)
+    return finance_cached(db, user, 'pnl-close', lambda: view.closing(view.source_month(db, user, month)), month)
 
 
 @router.post('/pnl/{month}/close', response_model=s.CloseScreen)
@@ -59,9 +61,9 @@ def close(month: str, body: PnlTransition, user=Depends(require('finance.write')
 @router.get('/expenses', response_model=s.Expenses)
 def expenses(period: str, category: str | None = Query(None, max_length=60), review: bool | None = None,
              offset: int = Query(0, ge=0, le=100000), limit: int = Query(50, ge=1, le=100),
-             q: str = Query('', max_length=200), kind: str = Query('', max_length=30),
+             q: str = Query('', max_length=200), kind: str = Query('', max_length=30), direction: Literal['in','out',''] = 'out',
              user=Depends(require('finance.read')), db=Depends(db_session)):
-    return view.expenses(db, user, period, category, review, offset, limit, q, kind)
+    return view.expenses(db, user, period, category, review, offset, limit, q, kind, direction)
 
 
 @router.patch('/expenses/{identity}', response_model=s.Expense)
@@ -118,9 +120,16 @@ def unit(month: str, user=Depends(require('finance.read')), db=Depends(db_sessio
 
 @router.get('/finance/payouts', response_model=s.Payouts)
 def payouts(user=Depends(require('finance.read')), db=Depends(db_session)):
-    return cached(db, user, 'payouts', lambda: view.payouts(db, user))
+    return finance_cached(db, user, 'payouts', lambda: view.payouts(db, user))
 
 
 @router.get('/costs', response_model=s.Costs)
 def costs(user=Depends(require('finance.read')), db=Depends(db_session)):
     return cached(db, user, 'costs', lambda: jsonable_encoder(view.costs(db, user)))
+
+
+@router.post('/pnl/{month}/reopen', response_model=s.CloseScreen)
+def reopen(month: str, body: PnlTransition, user=Depends(require('finance.write')), db=Depends(db_session)):
+    if 'head' not in user['roles']:
+        raise HTTPException(403,'Корректировку открывает руководитель')
+    return persist(db,lambda: view.closing(pnl.transition(db,user,month,body,'reopen')))

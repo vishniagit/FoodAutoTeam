@@ -35,6 +35,19 @@ def monthly(db, user, month):
     return jsonable_encoder(result)
 
 
+def source_month(db, user, month):
+    """Reuse the existing month snapshot across finance screens; plans stay live."""
+    if not user['id'].startswith('local:'):
+        return pnl.report(db,user,month)
+    from .platform_snapshots import read
+    result=read(db,user,'pnl_month',{'month':month},lambda: monthly(db,user,month))
+    book=pnl.owned(db,user['tenant_id'],pnl.month_dates(month)[0])
+    if book and book.version!=result['version']:
+        return pnl.report(db,user,month)
+    pnl.overlay(db,user,book,result)
+    return result
+
+
 def screen(db, user, months, *, snapshots=False):
     values = months.split(',')
     if not 1 <= len(values) <= 12 or len(set(values)) != len(values):
@@ -59,6 +72,9 @@ def screen(db, user, months, *, snapshots=False):
         items = [monthly(db, user, month) for month in sorted(values)]
     items = deepcopy(items)
     for item in items:
+        if item['status']=='draft' and 'excluded' not in item:
+            from .pnl_sources import draft_exclusions
+            item.update(draft_exclusions(db,user,*pnl.month_dates(item['month'])))
         item['waterfall_groups'] = waterfall_groups(item)
     deviations = []
     row_deviations = []
@@ -146,10 +162,12 @@ def closing(data):
         'steps': steps, 'can_close': bool(data['can_close'] and data['version'] and data['status'] == 'draft' and data['can_transition'])}
 
 
-def expenses(db, user, month, category, review, offset, limit, q='', kind=''):
+def expenses(db, user, month, category, review, offset, limit, q='', kind='', direction='out'):
     start, end = pnl.month_dates(month)
     accrual = func.coalesce(OpexEntry.period, OpexEntry.day)
     query = cash_ledger.visible_query(db, user).where(accrual >= start, accrual <= end)
+    if direction:
+        query=query.where(OpexEntry.direction==direction)
     if category:
         query = query.where(OpexEntry.category_code == category)
     if review is not None:
@@ -161,8 +179,15 @@ def expenses(db, user, month, category, review, offset, limit, q='', kind=''):
         query = query.where(contains_text(db, [OpexEntry.note, OpexEntry.counterparty, OpexEntry.category], q))
     count = db.scalar(select(func.count()).select_from(query.subquery()))
     rows = list(db.scalars(query.order_by(OpexEntry.day.desc(), OpexEntry.id).offset(offset).limit(limit + 1)))
+    total_review = db.scalar(select(func.count()).select_from(OpexEntry).where(
+        OpexEntry.tenant_id == user['tenant_id'], OpexEntry.deleted_at.is_(None),
+        accrual >= start, accrual <= end, OpexEntry.review.is_(True)))
+    visible_review = db.scalar(select(func.count()).select_from(cash_ledger.visible_query(db, user).where(
+        accrual >= start, accrual <= end, OpexEntry.review.is_(True)).subquery()))
     return {'items': [cash_ledger.present(r) for r in rows[:limit]], 'count': count, 'offset': offset,
-            'has_more': len(rows) > limit, 'payroll_access': cash_ledger.can_payroll(db, user), 'since': start, 'until': end}
+            'hidden_count': max(0, total_review-visible_review), 'has_more': len(rows) > limit,
+            'payroll_access': cash_ledger.can_payroll(db, user), 'since': start, 'until': end}
+
 
 
 def edit_expense(db, user, identity, body):

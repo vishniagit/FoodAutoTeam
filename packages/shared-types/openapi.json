@@ -40888,6 +40888,21 @@
               "default": "",
               "title": "Kind"
             }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "in",
+                "out",
+                ""
+              ],
+              "type": "string",
+              "default": "out",
+              "title": "Direction"
+            }
           }
         ],
         "responses": {
@@ -41459,6 +41474,105 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Costs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/pnl/{month}/reopen": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-finance"
+        ],
+        "summary": "Reopen",
+        "operationId": "reopen_v3_pnl__month__reopen_post",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Month"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PnlTransition"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloseScreen"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/finance/categories": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-finance-input"
+        ],
+        "summary": "Category",
+        "operationId": "category_v3_finance_categories_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Category"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/JsonValue"
+                  },
+                  "type": "object",
+                  "title": "Response Category V3 Finance Categories Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -46014,8 +46128,98 @@
               "type": "string",
               "title": "Month"
             }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "month",
+                "quarter",
+                "ytd"
+              ],
+              "type": "string",
+              "default": "month",
+              "title": "Mode"
+            }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceObject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/finance/advanced/supplier-aging": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-finance-advanced"
+        ],
+        "summary": "Supplier Aging",
+        "operationId": "supplier_aging_v3_finance_advanced_supplier_aging_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/finance/advanced/lot-costs/{identity}/apply": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-finance-advanced"
+        ],
+        "summary": "Apply Lot Cost",
+        "operationId": "apply_lot_cost_v3_finance_advanced_lot_costs__identity__apply_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyLotCost"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -46212,6 +46416,68 @@
                 "schema": {
                   "type": "string",
                   "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/finance/advanced/payouts/{provider}/{since}/match": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-finance-advanced"
+        ],
+        "summary": "Match Payout",
+        "operationId": "match_payout_v3_finance_advanced_payouts__provider___since__match_post",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Provider"
+            }
+          },
+          {
+            "name": "since",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Since"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Match"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceObject"
                 }
               }
             }
@@ -74319,6 +74585,32 @@
         ],
         "title": "AppendInput"
       },
+      "ApplyLotCost": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "expected_version",
+          "request_key"
+        ],
+        "title": "ApplyLotCost"
+      },
       "Archive": {
         "properties": {
           "version": {
@@ -77830,7 +78122,10 @@
                   "advertising",
                   "fulfillment",
                   "delivery",
-                  "interest"
+                  "interest",
+                  "sales",
+                  "other_income",
+                  "cogs"
                 ]
               },
               {
@@ -77940,7 +78235,10 @@
                   "advertising",
                   "fulfillment",
                   "delivery",
-                  "interest"
+                  "interest",
+                  "sales",
+                  "other_income",
+                  "cogs"
                 ]
               },
               {
@@ -83361,6 +83659,11 @@
       },
       "Expenses": {
         "properties": {
+          "hidden_count": {
+            "type": "integer",
+            "title": "Hidden Count",
+            "default": 0
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/Expense"
@@ -84689,6 +84992,16 @@
             "maxLength": 30,
             "title": "Entry Kind",
             "default": ""
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out",
+              ""
+            ],
+            "title": "Direction",
+            "default": "out"
           },
           "provider": {
             "type": "string",
@@ -88012,6 +88325,34 @@
           "interval_minutes"
         ],
         "title": "MarketplaceStreamSettings"
+      },
+      "Match": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Operation Id"
+          },
+          "operation_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Operation Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 36,
+            "title": "Request Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "operation_id",
+          "operation_version",
+          "request_key"
+        ],
+        "title": "Match"
       },
       "MatchTask": {
         "properties": {
@@ -92236,6 +92577,21 @@
             "title": "Refreshing",
             "default": false
           },
+          "excluded": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Excluded"
+          },
+          "hidden_unresolved_count": {
+            "type": "integer",
+            "title": "Hidden Unresolved Count",
+            "default": 0
+          },
           "month": {
             "type": "string",
             "title": "Month"
@@ -95894,10 +96250,17 @@
             "title": "Note",
             "default": ""
           },
+          "approval_reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Approval Reason",
+            "default": ""
+          },
           "decision": {
             "type": "string",
             "pattern": "^(accept|mismatch)$",
-            "title": "Decision"
+            "title": "Decision",
+            "default": "mismatch"
           },
           "idempotency_key": {
             "type": "string",
@@ -95912,7 +96275,6 @@
           "received_on",
           "bank_account",
           "document",
-          "decision",
           "idempotency_key"
         ],
         "title": "Received"

@@ -14,7 +14,8 @@ import {
   Skeleton,
 } from "../../ui/primitives";
 import { Inspector } from "../../ui/overlays";
-import { date } from "../../lib/format";
+import { date, money as formatMoney } from "../../lib/format";
+import { f2 } from "./f2Copy";
 import { f } from "./copy";
 import {
   canEditMonth,
@@ -78,6 +79,23 @@ export default function Pnl({
           calculatedAt={data.computed_at ?? query.dataUpdatedAt}
         >
           <PrintButton />
+          {latest.status === "draft" && (latest.excluded?.length ?? 0) > 0 && (
+            <details className="p6-excluded">
+              <summary>
+                {f2.excluded} · {latest.excluded?.length}
+              </summary>
+              <p className="muted">{f2.excludedHint}</p>
+              {latest.excluded?.map((item) => (
+                <p key={text(item.code)}>
+                  {text(item.label)}: <Value value={item.amount} />
+                </p>
+              ))}
+            </details>
+          )}
+          {!!latest.hidden_unresolved_count && (
+            <p role="status">{f2.hidden(latest.hidden_unresolved_count)}</p>
+          )}
+
           <div className="row-between">
             <Badge tone={latest.status === "closed" ? "success" : "warning"}>
               {latest.status === "closed" ? f.closed : f.onReview}
@@ -218,7 +236,7 @@ export default function Pnl({
                           {r && canEditMonth(month) && !r.parent_code ? (
                             <Button
                               variant="ghost"
-                              aria-label={`${f.edit}: ${r.label} · ${monthLabel(month.month)}`}
+                              aria-label={`${f.edit}: ${r.label} · ${monthLabel(month.month)} · ${r.amount == null ? f.unknown : formatMoney(Number(r.amount))}`}
                               onClick={() => setEditing({ month, row: r })}
                             >
                               <Value

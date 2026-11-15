@@ -1,0 +1,38 @@
+{
+  "payouts": {
+    "cold_ms": 2013.72,
+    "warm_p50_ms": 5.76,
+    "all_ms": [
+      2013.72,
+      7.23,
+      5.76,
+      5.18
+    ],
+    "ready": null,
+    "items": 27
+  },
+  "wb": {
+    "cold_ms": 1841.6,
+    "warm_p50_ms": 5.91,
+    "all_ms": [
+      1841.6,
+      12.99,
+      5.91,
+      5.73
+    ],
+    "ready": true,
+    "items": 52
+  },
+  "wb_operations": {
+    "cold_ms": 2195.52,
+    "warm_p50_ms": 5.94,
+    "all_ms": [
+      2195.52,
+      6.34,
+      5.94,
+      5.78
+    ],
+    "ready": true,
+    "items": 25
+  }
+}

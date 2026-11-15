@@ -72,7 +72,8 @@ def resolve_category(db, source, operation, applies_to):
     category = spec(db, source.tenant_id, result.get('category_code', '')) if result.get('category_code') else None
     if not category or not category['active']:
         return result, 'unknown_category'
-    if category['kind'] != result.get('kind') or category['direction'] not in ('both', result.get('direction', 'out')):
+    from .cash_categories import allows_direction
+    if category['kind'] != result.get('kind') or not allows_direction(category,result.get('direction','out')):
         return result, 'category_direction_conflict'
     result['category'] = category['name']
     return result, None

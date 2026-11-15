@@ -31,6 +31,7 @@ afterEach(() => {
 function month(known = true): PnlMonth {
   return {
     month: "2026-10",
+    hidden_unresolved_count: 0,
     version: 7,
     source_hash: "a".repeat(64),
     status: "draft",

@@ -1,0 +1,14 @@
+{
+  "validation": "stand, outer transaction rollback",
+  "period": "ozon:2026-10-01",
+  "response": {
+    "state": "mismatch",
+    "action": "allocate",
+    "allocated": "550863.00",
+    "task_created": true,
+    "external_writes": 0,
+    "id": "832444b4-49a2-44fe-b1e8-64833a34f081",
+    "unchanged": false
+  },
+  "bank_data_preserved": true
+}

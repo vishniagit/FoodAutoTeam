@@ -15,6 +15,7 @@ import {
 } from "../../ui/primitives";
 import { Dialog, Inspector } from "../../ui/overlays";
 import { date } from "../../lib/format";
+import { f2 } from "./f2Copy";
 import { f } from "./copy";
 import {
   exactAmount,
@@ -36,6 +37,7 @@ import {
   useWrite,
   Value,
 } from "./shared";
+import CategoryCreate from "./CategoryCreate";
 import ExpenseCreate from "./ExpenseCreate";
 import Imports from "./Imports";
 import { ExportButton } from "./InputShared";
@@ -69,6 +71,7 @@ export default function Expenses({ month, me }: { month: string; me: Me }) {
           </Button>
         ))}
       </div>
+      {me.permissions.includes("finance.write") && <CategoryCreate />}
       <State query={dictionary} />
       {dictionary.data &&
         (tab === "journal" ? (
@@ -98,6 +101,7 @@ function Journal({
   me: Me;
   dictionary: Dictionary;
 }) {
+  const [direction, setDirection] = useState<"in" | "out" | "">("out");
   const [category, setCategory] = useState("all");
   const [search, setSearch] = useState("");
   const [checked, setChecked] = useState<Expense[]>([]);
@@ -128,6 +132,7 @@ function Journal({
     queryKey: [
       ...financeKey,
       "expenses",
+      direction,
       month,
       category,
       review,
@@ -140,6 +145,7 @@ function Journal({
           params: {
             query: {
               period: month,
+              direction,
               q: search,
               category: category === "all" ? undefined : category,
               review: review === "all" ? undefined : review === "yes",
@@ -150,7 +156,13 @@ function Journal({
         }),
       ),
   });
-  const selectionScope = JSON.stringify({ month, category, review, search });
+  const selectionScope = JSON.stringify({
+    month,
+    category,
+    review,
+    search,
+    direction,
+  });
   const currentScope = useRef(selectionScope);
   currentScope.current = selectionScope;
   const selectAll = useMutation({
@@ -165,6 +177,7 @@ function Journal({
             params: {
               query: {
                 period: month,
+                direction,
                 category: category === "all" ? undefined : category,
                 review: review === "all" ? undefined : review === "yes",
                 q: search,
@@ -199,6 +212,16 @@ function Journal({
   return (
     <>
       <Toolbar>
+        <Select
+          label={f.direction}
+          value={direction}
+          options={[...f2.directions]}
+          onChange={(v) => {
+            setDirection(v as typeof direction);
+            setOffset(0);
+            setChecked([]);
+          }}
+        />
         <Input
           label={t.search}
           value={search}
@@ -252,6 +275,7 @@ function Journal({
         <ExportButton
           body={{
             kind: "expenses",
+            direction,
             months: month,
             q: search,
             category: category === "all" ? undefined : category,
@@ -354,6 +378,8 @@ function Journal({
                 f.period,
                 f.counterparty,
                 f.category,
+                f.direction,
+                f2.purpose,
                 f.amount,
                 f.comment,
                 f.status,
@@ -428,6 +454,10 @@ function Journal({
                       disabled={!me.permissions.includes("finance.write")}
                     />
                   </td>
+                  <td>{f.directions[row.direction as "in" | "out"]}</td>
+                  <td>
+                    {t.kinds[row.kind as keyof typeof t.kinds] || row.kind}
+                  </td>
                   <td className="numeric">
                     <ExpenseInline
                       row={row}
@@ -483,6 +513,9 @@ function Journal({
               {f.next}
             </Button>
           </div>
+          {!!query.data.hidden_count && (
+            <p role="status">{f2.hidden(query.data.hidden_count)}</p>
+          )}
           {!query.data.payroll_access && (
             <p className="small muted">{f.payrollHint}</p>
           )}
@@ -540,7 +573,13 @@ function ExpenseEditor({
   const [period, setPeriod] = useState(row.period.slice(0, 7));
   const [note, setNote] = useState(row.note);
   const categories = dictionary.categories.filter(
-    (c) => c.direction === "both" || c.direction === row.direction,
+    (c) =>
+      c.direction === "both" ||
+      c.direction === row.direction ||
+      (row.direction === "in" &&
+        ["opex", "salary", "financial_expense", "tax", "cogs_payment"].includes(
+          c.kind,
+        )),
   );
   const chosen = categories.find((c) => c.code === category);
   const mutation = useWrite(

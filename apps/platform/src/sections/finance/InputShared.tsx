@@ -25,7 +25,13 @@ export function ExportButton({
   const mutation = useMutation({
     mutationFn: async () => {
       const result = await api.POST("/v3/finance/export", {
-        body: { q: "", entry_kind: "", provider: "all", ...body },
+        body: {
+          q: "",
+          entry_kind: "",
+          provider: "all",
+          direction: "out",
+          ...body,
+        },
         parseAs: "blob",
       });
       const file: unknown = result.data;

@@ -66,6 +66,8 @@ def present(row):
 
 
 def validate(db, user, values):
+    from .pnl_period_lock import assert_month_open
+    assert_month_open(db, user['tenant_id'], values.get('period'), values.get('day'))
     from zoneinfo import ZoneInfo
     if values.get('day') and values['day'] > now().astimezone(ZoneInfo('Europe/Moscow')).date() and not values.get('planned'):
         raise HTTPException(422, 'Будущая дата платежа требует плановой операции')
@@ -73,17 +75,15 @@ def validate(db, user, values):
     if values.get('category_code') == 'salary': values['kind'] = 'salary'
     account = db.scalar(select(CashAccount).where(CashAccount.tenant_id == user['tenant_id'], CashAccount.code == values['account']))
     if not account: raise HTTPException(422, 'Выберите существующий счёт')
-    from .cash_categories import spec
+    from .cash_categories import spec, allows_direction
     category = spec(db,user['tenant_id'],values.get('category_code',''))
     if category:
-        if not category['active'] or values['kind'] != category['kind'] or category['direction'] not in {'both',values['direction']}: raise HTTPException(422, 'Статья не соответствует назначению или направлению операции')
+        if not category['active'] or values['kind'] != category['kind'] or not allows_direction(category,values['direction']): raise HTTPException(422, 'Статья не соответствует назначению или направлению операции')
         values['category'] = category['name']
     elif values['kind'] != 'unclassified': raise HTTPException(422, 'Выберите статью из справочника')
     else: values['category'] = 'Без статьи'
     values['review'] = values['kind'] == 'unclassified'
     values['period'] = values['period'].replace(day=1)
-    if values['direction'] == 'in' and values['kind'] in {'opex', 'salary', 'tax', 'financial_expense', 'cogs_payment'}:
-        raise HTTPException(422, 'Для этого назначения нужен расход')
     for key, identity in values.get('links', {}).items():
         from ..workspace_models import PurchaseOrder, Receipt
         models = {'purchase_order_id': PurchaseOrder, 'lot_id': Receipt, 'planned_entry_id': Entry}
@@ -105,6 +105,8 @@ def write(db, user, body, identity=None, source_entry=None):
         values.update(source_key=source_entry['source_key'], source=provenance)
     if identity:
         row = owned(db, user, identity)
+        from .pnl_period_lock import assert_entry_open
+        assert_entry_open(db, user['tenant_id'], row)
         if (row.source or {}).get('split_key'): raise HTTPException(409, 'Для разделённого платежа используйте «Изменить разделение»')
         from .expense_requests import assert_cash_editable
         assert_cash_editable(db,user['tenant_id'],identity)
@@ -292,6 +294,15 @@ def apply_import(db, user, row, version):
     ledger_lock(db,user['tenant_id'])
     if row.version != version: raise HTTPException(409, 'Предпросмотр изменился — обновите')
     if row.applied: return {'id': row.id, 'unchanged': True, 'created': 0}
+    from .pnl_period_lock import assert_month_open
+    known = set(db.scalars(select(Entry.source_key).where(Entry.tenant_id == user['tenant_id'], Entry.source_key.is_not(None))))
+    operations=deepcopy(row.snapshot['operations'])
+    for operation in operations:
+        operation.pop('existing_id',None);operation.pop('settles_planned',None)
+    match_statement(db,user['tenant_id'],operations)
+    for operation in operations:
+        if not operation.get('existing_id') and operation['source_key'] not in known:
+            assert_month_open(db, user['tenant_id'], operation.get('period'), operation.get('paid_on'))
     claim(db, row, version)
     seed(db, user['tenant_id'])
     for a in row.snapshot['accounts']:
@@ -301,11 +312,6 @@ def apply_import(db, user, row, version):
                               opening_on=date.fromisoformat(a['opening_on']), opening_balance=Decimal(a['opening_balance']),
                               opening_verified=a.get('opening_verified', True)))
     db.flush()
-    known = set(db.scalars(select(Entry.source_key).where(Entry.tenant_id == user['tenant_id'], Entry.source_key.is_not(None))))
-    operations=deepcopy(row.snapshot['operations'])
-    for operation in operations:
-        operation.pop('existing_id',None);operation.pop('settles_planned',None)
-    match_statement(db,user['tenant_id'],operations)
     created = skipped = 0
     imported = []
     replaced = replace_monthly_plans(db, user['tenant_id'], operations, allow_payroll=can_payroll(db,user))
@@ -323,9 +329,9 @@ def apply_import(db, user, row, version):
         purpose='plan' if values.get('planned') and not values.get('paid_on') else 'actual'
         rule=resolve_rule(db,user['tenant_id'],label,values.get('direction','out'),scope,purpose,values.get('counterparty',''))
         if rule:
-            from .cash_categories import spec
+            from .cash_categories import spec, allows_direction
             category=spec(db,user['tenant_id'],rule.category_code)
-            if category and category['active'] and category['kind']==rule.kind and category['direction'] in {'both',values.get('direction','out')}:
+            if category and category['active'] and category['kind']==rule.kind and allows_direction(category,values.get('direction','out')):
                 values.update(kind=rule.kind,category_code=rule.category_code,category=category['name'])
                 values['review']=bool(values.get('issues')) or not values.get('period')
                 values['source']={**values['source'],'label':label,'classification_rule_id':rule.id,'classification_rule_version':rule.version}
@@ -381,15 +387,15 @@ def replace_monthly_plans(db, tenant, operations, *, allow_payroll=True):
 def accrual_rows(db, tenant, since, until):
     """One accrual selection for totals, quality and the category read model."""
     query = select(Entry).where(Entry.tenant_id == tenant, Entry.deleted_at.is_(None), Entry.planned.is_(False), or_(
-        Entry.source['split_key'].as_string().is_not(None), and_(Entry.direction == 'out', or_(
+        Entry.source['split_key'].as_string().is_not(None), or_(
             and_(Entry.period.is_not(None), Entry.period >= since.replace(day=1), Entry.period <= until.replace(day=1)),
-            and_(Entry.period.is_(None), Entry.day >= since, Entry.day <= until)))))
+            and_(Entry.period.is_(None), Entry.day >= since, Entry.day <= until))))
     from .cash_splits import parts, accrual_parts
     result = []
     for row in db.scalars(query):
         if not parts(row): result.append(row); continue
         for part in accrual_parts(row):
-            if part.direction == 'out' and since.replace(day=1) <= part.period <= until.replace(day=1): result.append(part)
+            if since.replace(day=1) <= part.period <= until.replace(day=1): result.append(part)
     return result
 
 
@@ -488,13 +494,15 @@ def cashflow(db, user, since, until):
     for a in accounts:
         actual = [r for r in rows if r.account == a.code and not r.planned and a.opening_on <= r.day <= until]
         balance = a.opening_balance + sum((r.amount * (1 if r.direction == 'in' else -1) for r in actual if r.day < since), Decimal(0))
-        opening = balance; monthly = defaultdict(lambda: {'income': Decimal(0), 'payments': Decimal(0)})
+        opening = balance; monthly = defaultdict(lambda: {'income': Decimal(0), 'payments': Decimal(0), 'transfers': Decimal(0)})
         for r in actual:
             if r.day < since: continue
-            monthly[str(r.day.replace(day=1))]['income' if r.direction == 'in' else 'payments'] += r.amount
+            bucket=monthly[str(r.day.replace(day=1))]
+            if r.kind=='transfer':bucket['transfers']+=r.amount*(1 if r.direction=='in' else -1)
+            else:bucket['income' if r.direction=='in' else 'payments']+=r.amount
         items = []
         for period, values in sorted(monthly.items()):
-            before = balance; balance += values['income'] - values['payments']
+            before = balance; balance += values['income'] - values['payments'] + values['transfers']
             items.append({'period': period, 'opening': money(before), **{k: money(v) for k, v in values.items()}, 'closing': money(balance)})
         planned = [r for r in rows if r.account == a.code and r.planned and not r.review and until < r.day <= until + timedelta(days=60) and not r.links.get('settled_by')]
         if a.code == 'manual' and not a.opening_verified and not actual and not planned: continue
@@ -503,11 +511,12 @@ def cashflow(db, user, since, until):
         scenario = SimpleNamespace(opening_cash=balance, lines=[SimpleNamespace(day=r.day, direction=r.direction,
             category='opex', amount=r.amount, source_ref='Плановый платёж', external_ref=r.id) for r in planned])
         forecast = budget(scenario)
-        complete = a.opening_verified and not incomplete[a.code]
-        result.append({'code': a.code, 'name': a.name, 'opening': money(opening) if a.opening_verified else None,
-                       'closing': money(balance) if complete else None, 'calculated_closing': money(balance) if a.opening_verified else None,
+        opening_known=a.opening_verified and a.opening_on<=since
+        complete = opening_known and not incomplete[a.code]
+        result.append({'code': a.code, 'name': a.name, 'opening_on':str(a.opening_on),'opening': money(opening) if opening_known else None,
+                       'closing': money(balance) if complete else None, 'calculated_closing': money(balance) if opening_known else None,
                        'opening_verified': a.opening_verified, 'movement_coverage_complete': complete, 'unresolved_rows': incomplete[a.code],
-                       'months': items if a.opening_verified else [{**item, 'opening': None, 'closing': None} for item in items],
+                       'months': items if opening_known else [{**item, 'opening': None, 'closing': None} for item in items],
                        'planned_30': money(sum((r.amount for r in planned if r.day <= until+timedelta(days=30) and r.direction == 'out'), Decimal(0))),
                        'planned_60': money(sum((r.amount for r in planned if r.direction == 'out'), Decimal(0))), 'forecast': forecast if complete else None})
     return result
