@@ -407,7 +407,14 @@ class Photo(ProductRef):
     photo_url: str
 
 
+class NewProductDecisions(BaseModel):
+    count: int
+    href: str
+    reason: str | None
+
+
 class MyDay(SnapshotState):
+    new_products: NewProductDecisions | None = None
     role: str
     generated_at: datetime
     sales: SalesOverview

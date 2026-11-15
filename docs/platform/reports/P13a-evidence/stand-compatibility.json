@@ -1,0 +1,12 @@
+{
+  "endpoint": "/v3/me",
+  "observed_status": 500,
+  "cause": "Saved open_tabs include a kind not supported by this worktree response model",
+  "open_tab_kinds": [
+    "knowledge",
+    "report",
+    "table"
+  ],
+  "read_only": "on",
+  "prefs_changed_by_p13a": false
+}

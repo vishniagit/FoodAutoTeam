@@ -31,6 +31,7 @@ def pnl_groups(result):
 
 
 def live_state(db, user, role):
+    from .platform_new_products import pending
     blocks = ['tasks', 'attention']
     if role != 'designer': blocks.append('sales')
     if 'finance.read' in permissions(user): blocks.append('finance')
@@ -39,7 +40,8 @@ def live_state(db, user, role):
     if role == 'marketplace_manager' and 'reviews.read' in permissions(user): blocks.append('reviews')
     counts = tasks_v2.queue(db, user, limit=1)
     return {'visible_blocks': blocks, 'task_counts': {'total': counts['total'], 'overdue': counts['buckets']['overdue']},
-            'tasks': platform_tasks.listing(db, user, scope='mine', limit=20)}
+            'tasks': platform_tasks.listing(db, user, scope='mine', limit=20),
+            'new_products': pending(db, user) if role in ('head', 'admin') else None}
 
 
 def myday(db, user, role=None):

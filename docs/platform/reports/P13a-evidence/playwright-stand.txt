@@ -1,0 +1,70 @@
+
+Running 3 tests using 1 worker
+
+(node:32) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 e2e/p13a.spec.ts:43:1 › stand: three roles, empty data, cached navigation and response budget (15.9s)
+(node:174) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 e2e/p13a.spec.ts:105:1 › stand: themes, densities and viewport screenshots (15.7s)
+(node:318) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  -  3 e2e/p13a.spec.ts:175:1 › fixture: head moves idea, reads history and opens selected SKU factory
+
+
+  1) e2e/p13a.spec.ts:43:1 › stand: three roles, empty data, cached navigation and response budget ─
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('[data-p13a]')
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('[data-p13a]') with timeout 15000ms
+      - waiting for locator('[data-p13a]')
+
+
+      36 | async function opened(page: Page) {
+      37 |   await page.goto("/new-products");
+    > 38 |   await expect(page.locator("[data-p13a]")).toBeVisible();
+         |                                             ^
+      39 |   await expect(
+      40 |     page.getByRole("tab", { name: t.funnel, exact: true }),
+      41 |   ).toBeVisible();
+        at opened (/home/vishnia/Foodautoteam-wt/P13a/apps/platform/e2e/p13a.spec.ts:38:45)
+        at /home/vishnia/Foodautoteam-wt/P13a/apps/platform/e2e/p13a.spec.ts:60:7
+
+    Error Context: ../../../../../../tmp/codex-P13a-browser/p13a-stand-three-roles-emp-659f3-igation-and-response-budget/error-context.md
+
+  2) e2e/p13a.spec.ts:105:1 › stand: themes, densities and viewport screenshots ────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('[data-p13a]')
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('[data-p13a]') with timeout 15000ms
+      - waiting for locator('[data-p13a]')
+
+
+      36 | async function opened(page: Page) {
+      37 |   await page.goto("/new-products");
+    > 38 |   await expect(page.locator("[data-p13a]")).toBeVisible();
+         |                                             ^
+      39 |   await expect(
+      40 |     page.getByRole("tab", { name: t.funnel, exact: true }),
+      41 |   ).toBeVisible();
+        at opened (/home/vishnia/Foodautoteam-wt/P13a/apps/platform/e2e/p13a.spec.ts:38:45)
+        at /home/vishnia/Foodautoteam-wt/P13a/apps/platform/e2e/p13a.spec.ts:111:3
+
+    Error Context: ../../../../../../tmp/codex-P13a-browser/p13a-stand-themes-densities-and-viewport-screenshots/error-context.md
+
+  2 failed
+    e2e/p13a.spec.ts:43:1 › stand: three roles, empty data, cached navigation and response budget ──
+    e2e/p13a.spec.ts:105:1 › stand: themes, densities and viewport screenshots ─────────────────────
+  1 skipped

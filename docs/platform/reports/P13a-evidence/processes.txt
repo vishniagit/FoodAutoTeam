@@ -1,0 +1,7 @@
+State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+LISTEN 0      2048       127.0.0.1:13115      0.0.0.0:*          
+LISTEN 0      511        127.0.0.1:13114      0.0.0.0:*          
+
+127.0.0.2:13114 (Vite) and :13115 (isolated API) stopped via task-owned marker files.
+127.0.0.1:13114 (initial Vite) and :13115 (initial API) remain listening; host PIDs are not visible in executor PID namespaces.
+Initial exec shells received Ctrl-C. Do not restart stand systemd units to stop these task-owned processes. Host-side PID lookup is required.

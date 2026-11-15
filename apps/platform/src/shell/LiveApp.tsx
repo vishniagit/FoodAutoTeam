@@ -74,6 +74,7 @@ const TaskDetails = lazy(() => import("../sections/tasks/TaskDetails"));
 const Tables = lazy(() => import("../sections/tables/Tables"));
 const Reports = lazy(() => import("../sections/reports/Reports"));
 const Factory = lazy(() => import("../sections/factory/Factory"));
+const NewProducts = lazy(() => import("../sections/new-products/NewProducts"));
 const Editor = lazy(() => import("../sections/editor/Editor"));
 
 const icons = {
@@ -661,6 +662,8 @@ function Workspace({
                 />
               ) : section === "supply" ? (
                 <Suspense fallback={<Skeleton rows={5} />}><Supply me={me} select={openObject} /></Suspense>
+              ) : section === "new-products" ? (
+                <Suspense fallback={<Skeleton rows={5} />}><NewProducts me={me} go={go} /></Suspense>
               ) : section === "settings" ? (
                 <Suspense fallback={<Skeleton rows={5} />}><SettingsScreen me={me} profile={pref} /></Suspense>
               ) : (

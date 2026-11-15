@@ -1,3 +1,4 @@
+import { t as newProductsCopy } from "../new-products/copy";
 import RevenueBasis from "../../ui/RevenueBasis";
 import { lazy, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -101,6 +102,18 @@ export default function Day({
       />
       {day && (
         <>
+          {day.new_products && day.new_products.count > 0 && (
+            <Card
+              title={newProductsCopy.newProductDecisions}
+              aside={
+                <Button onClick={() => go(day.new_products!.href)}>
+                  {newProductsCopy.open}
+                </Button>
+              }
+            >
+              <strong>{day.new_products.count}</strong>
+            </Card>
+          )}
           <section className="day-hero">
             <div>
               <span className="eyebrow">
