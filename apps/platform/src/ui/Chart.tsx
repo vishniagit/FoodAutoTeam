@@ -8,6 +8,7 @@ import {
   MarkLineComponent,
 } from "echarts/components";
 import { SVGRenderer } from "echarts/renderers";
+import { LabelLayout } from "echarts/features";
 import {
   MoreHorizontal,
   ChartLine,
@@ -38,7 +39,7 @@ import {
   type ChartSettings,
   type ChartSeries,
 } from "./chart-model";
-import { chartOptions } from "./chart-options";
+import { chartMinHeight, chartOptions } from "./chart-options";
 import { downloadCSV, downloadPNG, downloadXLSX } from "./chart-download";
 import { useChartSettings } from "./use-chart-settings";
 import { chartPoint, type ChartPoint } from "./chart-point";
@@ -51,6 +52,7 @@ register([
   TooltipComponent,
   MarkLineComponent,
   SVGRenderer,
+  LabelLayout,
 ]);
 export type { ChartSeries } from "./chart-model";
 export type ChartProps = {
@@ -854,6 +856,7 @@ export default function Chart(props: ChartProps) {
           <div
             ref={plot}
             className="chart"
+            style={{ minHeight: chartMinHeight(data, view) }}
             role="img"
             tabIndex={0}
             aria-label={`${label}. ${t.helpText}`}

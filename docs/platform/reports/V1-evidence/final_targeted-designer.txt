@@ -1,0 +1,43 @@
+designer light 1440 /home: 0
+designer light 1440 /supply?tab=stock: 0
+designer light 1440 /sales?tab=trends: 1
+designer light 1440 /sales?tab=prices: 1
+designer light 1440 /sales?tab=marketplaces: 1
+designer light 1440 /settings?tab=integrations: 0
+designer light 1920 /home: 0
+designer light 1920 /supply?tab=stock: 0
+designer light 1920 /sales?tab=trends: 1
+designer light 1920 /sales?tab=prices: 1
+designer light 1920 /sales?tab=marketplaces: 1
+designer light 1920 /settings?tab=integrations: 0
+designer light 390 /home: 0
+designer light 390 /supply?tab=stock: 0
+designer light 390 /sales?tab=trends: 1
+designer light 390 /sales?tab=prices: 1
+designer light 390 /sales?tab=marketplaces: 1
+designer light 390 /settings?tab=integrations: 0
+designer dark 1440 /home: 0
+designer dark 1440 /supply?tab=stock: 0
+designer dark 1440 /sales?tab=trends: 1
+designer dark 1440 /sales?tab=prices: 1
+designer dark 1440 /sales?tab=marketplaces: 1
+designer dark 1440 /settings?tab=integrations: 0
+designer dark 1920 /home: 0
+designer dark 1920 /supply?tab=stock: 0
+designer dark 1920 /sales?tab=trends: 1
+designer dark 1920 /sales?tab=prices: 1
+designer dark 1920 /sales?tab=marketplaces: 1
+designer dark 1920 /settings?tab=integrations: 0
+designer dark 390 /home: 0
+designer dark 390 /supply?tab=stock: 0
+designer dark 390 /sales?tab=trends: 1
+designer dark 390 /sales?tab=prices: 1
+designer dark 390 /sales?tab=marketplaces: 1
+designer dark 390 /settings?tab=integrations: 0
+defects: 9
+by type:
+  near-empty: 9
+by screen:
+  /sales?tab=trends: 3
+  /sales?tab=prices: 3
+  /sales?tab=marketplaces: 3

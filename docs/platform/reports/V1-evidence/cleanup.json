@@ -1,0 +1,19 @@
+{
+  "owned_data_directory_verified": true,
+  "owned_postgres_stopped": true,
+  "private_socket_exists": false,
+  "temporary_root": "/tmp/codex-V1-work",
+  "temporary_root_removed": true,
+  "dependency_links_removed": true,
+  "existing_tools_and_venv_links_preserved": true,
+  "remaining_v1_listeners": [
+    "127.0.0.2:13178",
+    "127.0.0.2:13179",
+    "127.0.0.1:13179",
+    "127.0.0.1:13178"
+  ],
+  "host_pids_visible": false,
+  "owner_action_required": "Stop the four V1 API/preview listeners from the host PID namespace; no systemd restart is needed.",
+  "production_units_changed": false,
+  "commits_created": false
+}

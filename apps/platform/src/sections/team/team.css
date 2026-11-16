@@ -49,6 +49,8 @@
   min-width: 0;
 }
 .p13b-task .button {
+  height: auto;
+  min-height: var(--control);
   white-space: normal;
   text-align: left;
 }

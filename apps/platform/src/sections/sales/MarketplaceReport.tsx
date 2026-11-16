@@ -202,18 +202,19 @@ export default function MarketplaceReport({
                           ? `${row.key} / ${row.article}`
                           : "—"}
                       </td>
-                      <td>{number(row.sales_quantity)}</td>
-                      <td>{number(row.returns_quantity)}</td>
+                      <td className="numeric">{number(row.sales_quantity)}</td>
+                      <td className="numeric">{number(row.returns_quantity)}</td>
                       <td
+                        className="numeric"
                         title={
                           row.returns_share == null ? t.noShare : undefined
                         }
                       >
                         {number(row.returns_share)}
                       </td>
-                      <td>{money(row.sales_amount)}</td>
-                      <td>{money(row.returns_amount)}</td>
-                      <td>{money(row.net_amount)}</td>
+                      <td className="numeric">{money(row.sales_amount)}</td>
+                      <td className="numeric">{money(row.returns_amount)}</td>
+                      <td className="numeric">{money(row.net_amount)}</td>
                     </tr>
                   ))}
                   {source.totals && (
@@ -229,7 +230,7 @@ export default function MarketplaceReport({
                         "returns_amount",
                         "net_amount",
                       ].map((key) => (
-                        <td key={key} data-metric={`${source.provider}:${key}`}>
+                        <td className="numeric" key={key} data-metric={`${source.provider}:${key}`}>
                           {key === "returns_share"
                             ? number(source.returns_share)
                             : key.endsWith("amount")

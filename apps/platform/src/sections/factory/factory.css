@@ -1,6 +1,11 @@
 .p10-factory {
   min-width: 0;
 }
+.p10-factory td > .badge {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .p10-product-picker > *,
 .p10-factory .select {
   min-width: 0;

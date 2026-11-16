@@ -67,7 +67,8 @@ export default function Autopilot({
   me: Me;
   select: (item: SearchItem) => void;
 }) {
-  const [tab, setTab] = useState<Tab | "task-rules">("rules"),
+  const [tab, setTab] = useState<Tab | "task-rules">(() =>
+    (new URLSearchParams(location.search).get("tab") || "rules") as Tab | "task-rules"),
     [editing, setEditing] = useState<Rule | "new" | null>(null),
     [trial, setTrial] = useState<Rule | null>(null);
   const rules = useQuery({

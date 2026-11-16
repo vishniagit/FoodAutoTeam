@@ -1,0 +1,39 @@
+manager light 1440 /home: 0
+manager light 1440 /supply?tab=stock: 0
+manager light 1440 /sales?tab=trends: 0
+manager light 1440 /sales?tab=prices: 0
+manager light 1440 /sales?tab=marketplaces: 0
+manager light 1440 /settings?tab=integrations: 0
+manager light 1920 /home: 0
+manager light 1920 /supply?tab=stock: 0
+manager light 1920 /sales?tab=trends: 0
+manager light 1920 /sales?tab=prices: 0
+manager light 1920 /sales?tab=marketplaces: 0
+manager light 1920 /settings?tab=integrations: 0
+manager light 390 /home: 0
+manager light 390 /supply?tab=stock: 0
+manager light 390 /sales?tab=trends: 0
+manager light 390 /sales?tab=prices: 0
+manager light 390 /sales?tab=marketplaces: 0
+manager light 390 /settings?tab=integrations: 0
+manager dark 1440 /home: 0
+manager dark 1440 /supply?tab=stock: 0
+manager dark 1440 /sales?tab=trends: 0
+manager dark 1440 /sales?tab=prices: 0
+manager dark 1440 /sales?tab=marketplaces: 0
+manager dark 1440 /settings?tab=integrations: 0
+manager dark 1920 /home: 0
+manager dark 1920 /supply?tab=stock: 0
+manager dark 1920 /sales?tab=trends: 0
+manager dark 1920 /sales?tab=prices: 0
+manager dark 1920 /sales?tab=marketplaces: 0
+manager dark 1920 /settings?tab=integrations: 0
+manager dark 390 /home: 0
+manager dark 390 /supply?tab=stock: 0
+manager dark 390 /sales?tab=trends: 0
+manager dark 390 /sales?tab=prices: 0
+manager dark 390 /sales?tab=marketplaces: 0
+manager dark 390 /settings?tab=integrations: 0
+defects: 0
+by type:
+by screen:

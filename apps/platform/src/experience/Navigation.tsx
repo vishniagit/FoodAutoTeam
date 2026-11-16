@@ -207,6 +207,7 @@ export function useScreenParams() {
 export function useScreenState<T>(
   name: string,
   initial: T | ((params: URLSearchParams) => T),
+  preferTabAddress = name === "tab" || name.endsWith(":tab"),
 ) {
   const context = useExperience();
   const address = useScreenAddress();
@@ -216,6 +217,8 @@ export function useScreenState<T>(
   const storageAddress = storage.pathname + storage.search + storage.hash;
   const key = `slimteam:p23:${context?.me.tenant_id ?? "lab"}:${context?.me.id ?? "lab"}:${storageAddress}:${name}`;
   const [value, set] = useState<T>(() => {
+    if (preferTabAddress && params.has("tab"))
+      return initial instanceof Function ? initial(params) : initial;
     try {
       const saved = sessionStorage.getItem(key);
       if (saved !== null) return JSON.parse(saved) as T;

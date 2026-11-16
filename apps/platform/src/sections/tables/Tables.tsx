@@ -37,7 +37,7 @@ export default function Tables({
     queryFn: () => response(api.GET("/v3/tables")),
     staleTime: 30_000,
   });
-  const [scope, setScope] = useState("all"),
+  const [scope, setScope] = useState(() => new URLSearchParams(location.search).get("tab") || "all"),
     [creating, setCreating] = useState(false),
     [importing, setImporting] = useState(false),
     [name, setName] = useState("");

@@ -95,7 +95,10 @@ export default function Products({
     ...linkedFilters,
     ...(linkedAttention === "true" ? { attention: true } : {}),
   };
-  const [mode, setMode] = useState(() => new URLSearchParams(location.search).get("tab") === "matching" ? "matching" : "registry");
+  const [mode, setMode] = useState(() => {
+    const tab = new URLSearchParams(location.search).get("tab") || "registry";
+    return ["registry", "matching", "import", ...(me.permissions.includes("compliance.read") ? ["documents"] : [])].includes(tab) ? tab : "registry";
+  });
   const [query, setQuery] = useScreenState("search", filters.q);
   const [selected, setSelected] = useState<string[]>([]);
   const [includeCost, setIncludeCost] = useState(false);

@@ -1,0 +1,5 @@
+head light 1920 /finance: 0
+head dark 1920 /finance: 0
+defects: 0
+by type:
+by screen:

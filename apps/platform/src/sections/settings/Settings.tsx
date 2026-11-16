@@ -67,7 +67,7 @@ export default function Settings({
   openAutopilot: () => void;
 }) {
   const [tab, setTab] = useState<SettingsTab>(() => {
-    const tab = location.pathname.split("/")[2] as SettingsTab;
+    const tab = (new URLSearchParams(location.search).get("tab") || location.pathname.split("/")[2]) as SettingsTab;
     return availableTabs(me).includes(tab) ? tab : "profile";
   });
   return (

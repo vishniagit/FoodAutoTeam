@@ -9,7 +9,9 @@ import {
   useParams,
   Outlet,
   useRouterState,
+  redirect,
 } from "@tanstack/react-router";
+import { canonicalSectionAddress } from "./experience/section-routing";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { registerSW } from "virtual:pwa-register";
 import { toast } from "sonner";
@@ -46,6 +48,10 @@ function RootView() {
 }
 
 const root = createRootRoute({
+  beforeLoad: ({ location }) => {
+    const href = canonicalSectionAddress(location.href);
+    if (href) throw redirect({ href, replace: true });
+  },
   component: RootView,
   errorComponent: ({ reset }) => (
     <EmptyState
@@ -106,6 +112,11 @@ const liveObject = createRoute({
   path: "/$section/$objectId",
   component: () => null,
 });
+const liveNested = createRoute({
+  getParentRoute: () => root,
+  path: "/$section/$objectId/$",
+  component: () => null,
+});
 const setup = createRoute({
   getParentRoute: () => root,
   path: "/auth/setup",
@@ -118,6 +129,7 @@ const router = createRouter({
     screen,
     liveSection,
     liveObject,
+    liveNested,
     setup,
   ]),
   defaultPreload: "intent",

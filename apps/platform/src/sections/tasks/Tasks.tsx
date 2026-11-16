@@ -138,6 +138,10 @@ export default function Tasks({
   const root = useRef<HTMLDivElement>(null),
     actions = useTaskInteractions();
   const filterOptions = useQuery({
+  const [filters, setFilters] = useScreenState<Filters>("filters", (params) => { return { ...defaultFilters, ...me.prefs.tasks, ...(["mine", "team"].includes(params.get("scope") ?? "") ? {scope: params.get("scope") as Filters["scope"], status: "active" as const, assignee_id: "", source: "", overdue: false, view: "list" as const} : {}), ...(params.has("overdue") ? { overdue: params.get("overdue") === "true", status: "active" as const, scope: "team" as const, assignee_id: "", source: "", view: "list" as const } : {}), ...(params.get("assignee_id") ? { assignee_id: params.get("assignee_id")!, scope: "team" as const } : {}), ...(["list", "kanban", "calendar"].includes(params.get("tab") ?? "") ? {view: params.get("tab") as Filters["view"]} : {}) }; }, true);
+  const set = (patch: Partial<Filters>) =>
+    { const next = { ...filters, ...patch }; setFilters(next); update({ tasks: next }); };
+  const options = useQuery({
     queryKey: [...tasksKey, "filters"],
     queryFn: readFilters,
   });

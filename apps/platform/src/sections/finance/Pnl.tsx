@@ -134,6 +134,7 @@ export default function Pnl({
                   <Kpi
                     label={net.label}
                     value={<Value value={totalValue(net)} />}
+                    hintTitle={totalHint(net)}
                     hint={
                       <span title={totalHint(net)}>
                         <RevenueBasis basis="accrual" /> {totalHint(net)}

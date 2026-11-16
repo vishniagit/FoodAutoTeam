@@ -64,8 +64,8 @@ export default function Feedback({
   update: (v: Partial<Prefs>) => void;
 }) {
   const client = useQueryClient();
-  const filters: Filters = { ...defaults, ...me.prefs.feedback, ...(new URLSearchParams(location.search).get("unanswered") === "true" ? {unanswered: true} : {}) };
-  const [tab, setTab] = useState("feed");
+  const filters: Filters = { ...defaults, ...me.prefs.feedback, ...(new URLSearchParams(location.search).get("unanswered") === "true" ? {unanswered: true} : {}), ...(new URLSearchParams(location.search).get("kind") === "question" ? {kind: "question" as const} : {}) };
+  const [tab, setTab] = useState(() => new URLSearchParams(location.search).get("tab") || "feed");
   const [selected, setSelected] = useState<Item[]>([]);
   const [inspected, setInspected] = useState<Item | null>(null);
   const [replies, setReplies] = useState<Record<string, Reply>>({});
@@ -520,7 +520,7 @@ function Feed({
                     </button>
                     <p
                       className="p11-excerpt"
-                      title={!item.text ? f.noText : undefined}
+                      title={item.text || f.noText}
                     >
                       {item.text || f.unknown}
                     </p>

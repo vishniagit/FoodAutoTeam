@@ -367,18 +367,18 @@ function MetricCells({
 }) {
   return (
     <>
-      <td>
+      <td className="numeric">
         <Value metric={current} unit={unit} />
       </td>
       {compared && (
         <>
-          <td>
+          <td className="numeric">
             <Value metric={previous} unit={unit} />
           </td>
-          <td>
+          <td className="numeric">
             {number(delta)} {delta == null ? "" : unit}
           </td>
-          <td>
+          <td className="numeric">
             {number(deltaPercent)} {deltaPercent == null ? "" : "%"}
           </td>
         </>
