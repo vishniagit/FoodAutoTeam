@@ -391,9 +391,9 @@ function SupplyView({
         { id:"quantity", header:t.tableQuantity, size:88, meta:{numeric:true}, accessorFn:r=>numeric(quantities[text(r.id)] ?? r.quantity),
           cell:({row:{original:r}})=>canTask ? <input type="number" min="0" step="1" aria-label={`${t.quantity}: ${text(r.name)}`} disabled={r.stock_fresh === false} value={quantities[text(r.id)] ?? (r.quantity == null ? "" : String(r.quantity))} onChange={event=>setQuantities(old=>({...old,[text(r.id)]:event.target.value}))}/> : <Value value={r.quantity} reason={r.reason}/>,
         },
-        {id:"amount",header:t.amount,size:96,meta:{numeric:true},accessorFn:r=>quantities[text(r.id)] !== undefined && numeric(quantities[text(r.id)]) !== numeric(r.quantity) ? null : numeric(record(r.funding).amount),cell:({getValue})=><Value value={getValue()} currency reason={t.checkCalculation}/>},
+        {id:"amount",header:t.amount,size:124,meta:{numeric:true},accessorFn:r=>quantities[text(r.id)] !== undefined && numeric(quantities[text(r.id)]) !== numeric(r.quantity) ? null : numeric(record(r.funding).amount),cell:({getValue})=><Value value={getValue()} currency reason={t.checkCalculation}/>},
         {...col("supplier_name", t.supplier, "text"),size:112},
-        {id:"actions",header:t.tableAction,size:88,enableSorting:false,meta:{actions:true},cell:({row:{original:r}})=>canTask ? <Button size="compact" disabled={r.stock_fresh === false} onClick={()=>{setSelected([text(r.id)]);setDialog(true);}}>{t.orderAction}</Button> : <Missing reason={r.reason}/>},
+        {id:"actions",header:t.tableAction,size:116,enableSorting:false,meta:{actions:true},cell:({row:{original:r}})=>canTask ? <Button size="compact" disabled={r.stock_fresh === false} onClick={()=>{setSelected([text(r.id)]);setDialog(true);}}>{t.orderAction}</Button> : <Missing reason={r.reason}/>},
         {id:"pack",header:t.pack,meta:{numeric:true},accessorFn:r=>numeric(record(record(r.pipeline).rounding).pack_size)},
         {
           id: "reason",

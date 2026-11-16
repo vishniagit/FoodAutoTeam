@@ -505,7 +505,7 @@
 .live-shell .kpi {
   container-type: inline-size;
 }
-.live-shell .kpi > strong {
+.live-shell .card.kpi > strong {
   font-size: clamp(13px, 10.5cqi, var(--density-kpi));
 }
 /* Legacy field grids span the shared section, keeping exactly two columns. */

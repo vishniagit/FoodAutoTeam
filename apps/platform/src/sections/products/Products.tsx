@@ -83,6 +83,16 @@ import { useListKeyboard } from "../../ui/useShortcuts";
 import { p24 } from "../../i18n/p24";
 import { productDrag, useObjectFileDrop } from "../../ui/DragDrop";
 
+/** Widths that fit the longest real value (e.g. "1 026 449,47 ₽") without clipping. */
+const COLUMN_SIZES: Record<string, number> = {
+  revenue: 148,
+  change: 112,
+  stock: 88,
+  trend: 128,
+  channels: 140,
+  status: 124,
+};
+
 export default function Products({
   me,
   select,
@@ -372,7 +382,7 @@ export default function Products({
                       .map((channel) => channel.provider)
                       .join(" ")
                   : product.sparkline.map((point) => point.day).join(" "),
-      size: 104,
+      size: COLUMN_SIZES[id] ?? 112,
       meta: {
         numeric: ["revenue", "change", "stock"].includes(id),
         label: columnNames[id],

@@ -57,3 +57,12 @@
 .p4-no-sales {
   white-space: nowrap;
 }
+
+/* One baseline per row: text, numbers, inputs and buttons line up. */
+.live-shell .table-scroll :is(td, th) {
+  vertical-align: middle;
+}
+/* Buttons in cells never break mid-word. */
+.live-shell .table-scroll td .button {
+  white-space: nowrap;
+}
