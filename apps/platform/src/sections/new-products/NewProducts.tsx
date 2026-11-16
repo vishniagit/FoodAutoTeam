@@ -5,6 +5,7 @@ import { useScreenState } from "../../experience/Navigation";
 import { p23 as motionCopy } from "../../i18n/p23";
 import Research from "./Research";
 import Packaging from "./Packaging";
+import { n11 } from "../../i18n/n11";
 import { p22 } from "../../i18n/p22";
 import { mobileCopy } from "../../i18n/mobile";
 import { useEffect, useState } from "react";
@@ -749,7 +750,7 @@ function Details({
   );
 }
 function AI({ detail }: { detail: Detail }) {
-  const [job, setJob] = useState<string | null>(null);
+  const [job, setJob] = useState<string | null>(() => detail.data.research_job_id ? str(detail.data.research_job_id) : null);
   const enqueue = useMutation({
     mutationFn: () =>
       result(
@@ -797,6 +798,7 @@ function AI({ detail }: { detail: Detail }) {
       {query.data && (
         <p role="status">
           {status(query.data.status)} {query.data.error}
+          {query.data.rating != null && <> · {n11.aiRating}: {query.data.rating}</>}
         </p>
       )}
       {out && (

@@ -1,3 +1,4 @@
+import { SectionCard as Card } from "./SectionCard";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -7,10 +8,10 @@ import { result } from "./request";
 import {
   Badge,
   Button,
-  Card,
   Input,
   Select,
   EmptyState,
+  PageHeader,
 } from "../../ui/primitives";
 import { State, Failure, Value } from "../../ui/Operations";
 import { p22 as t } from "../../i18n/p22";
@@ -24,7 +25,10 @@ import {
   type Item,
 } from "./model";
 import { key } from "./forms";
-import Competitors from "./ResearchCompetitors";
+import { Dialog } from "../../ui/overlays";
+import ManualResearch from "./ManualResearch";
+import Overview from "./ResearchOverview";
+import { n11 } from "../../i18n/n11";
 
 type Brief = components["schemas"]["Brief"];
 const blank: Brief = {
@@ -46,6 +50,8 @@ export default function Research({
     [brief, setBrief] = useState<Brief>(blank),
     [offset, setOffset] = useState(0),
     [selected, setSelected] = useState("");
+  const [builder, setBuilder] = useState(false),
+    [manual, setManual] = useState(false);
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
   const query = useQuery({
     queryKey: [...key, "discovery", offset],
@@ -68,10 +74,6 @@ export default function Research({
       ),
     refetchInterval: (q) =>
       ["queued", "running"].includes(str(q.state.data?.status)) ? 1500 : false,
-  });
-  const radar = useQuery({
-    queryKey: [...key, "radar"],
-    queryFn: () => result(api.GET("/v3/new-products/radar")),
   });
   async function refresh() {
     await client.invalidateQueries({ queryKey: key });
@@ -139,229 +141,255 @@ export default function Research({
   }
   return (
     <div className="stack dashboard-gap" data-p22-research>
-      <State query={query} />
-      {query.data && (
-        <>
-          {write && (
-            <Card title={t.search}>
-              <form
-                className="stack"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  start.mutate();
-                }}
-              >
-                <Input
-                  label={t.query}
-                  required
-                  minLength={5}
-                  maxLength={1000}
-                  value={brief.query}
-                  onChange={(e) => update({ ...brief, query: e.target.value })}
-                />
-                <div className="np-form-grid">
-                  <Select
-                    label={t.mode}
-                    value={brief.mode ?? "opportunities"}
-                    onChange={(mode) =>
-                      update({ ...brief, mode: mode as Brief["mode"] })
-                    }
-                    options={[
-                      { value: "opportunities", label: t.opportunities },
-                      { value: "manufacturers", label: t.manufacturers },
-                    ]}
-                  />
+      <PageHeader
+        level={2}
+        title={n11.research}
+        subtitle={n11.researchHint}
+        action={
+          write ? (
+            <Button variant="primary" onClick={() => setBuilder(true)}>
+              {n11.start}
+            </Button>
+          ) : undefined
+        }
+      />
+      <Overview
+        me={me}
+        open={open}
+        start={(category) => {
+          if (category) update({ ...brief, category, query: category });
+          setBuilder(true);
+        }}
+        showSearch={(id) => {
+          setSelected(id);
+          setBuilder(true);
+        }}
+      />
+      <details
+        open={builder}
+        onToggle={(e) => setBuilder(e.currentTarget.open)}
+      >
+        <summary>{n11.builder}</summary>
+        <State query={query} />
+        {query.data && (
+          <>
+            {write && (
+              <Card title={t.search}>
+                <form
+                  className="stack"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    start.mutate();
+                  }}
+                >
                   <Input
-                    label={t.category}
-                    maxLength={100}
-                    value={brief.category ?? ""}
-                    onChange={(e) =>
-                      update({ ...brief, category: e.target.value })
-                    }
-                  />
-                  <Input
-                    label={t.geography}
+                    label={t.query}
                     required
-                    minLength={2}
-                    maxLength={200}
-                    value={brief.geography ?? ""}
+                    minLength={5}
+                    maxLength={1000}
+                    value={brief.query}
                     onChange={(e) =>
-                      update({ ...brief, geography: e.target.value })
+                      update({ ...brief, query: e.target.value })
                     }
                   />
-                </div>
-                <label className="field">
-                  <span>{t.requirements}</span>
-                  <textarea
-                    value={(brief.requirements ?? []).join("\n")}
-                    onChange={(e) =>
-                      update({
-                        ...brief,
-                        requirements: e.target.value.split("\n"),
-                      })
-                    }
-                  />
-                </label>
-                <div className="row np-wrap">
-                  <Button
-                    variant="primary"
-                    disabled={
-                      start.isPending ||
-                      !settings.enabled ||
-                      !settings.configured
-                    }
-                  >
-                    {t.start}
-                  </Button>
-                  <Button
-                    type="button"
-                    disabled={save.isPending || brief.query.trim().length < 5}
-                    onClick={() => save.mutate()}
-                  >
-                    {t.saveQuery}
-                  </Button>
-                  <Badge>{settings.enabled ? t.enabled : t.disabled}</Badge>
-                </div>
-                <Failure error={start.error ?? save.error} />
-              </form>
-            </Card>
-          )}
-          {settings.can_configure === true && (
-            <Policy
-              key={str(settings.version)}
-              settings={settings}
-              done={refresh}
-            />
-          )}
-          <Card title={t.saved}>
-            {rows(query.data.saved).map((row) => (
-              <div className="np-record" key={str(row.id)}>
-                <Button
-                  variant="ghost"
-                  onClick={() => update(record(row.brief) as Brief)}
-                >
-                  {str(row.title)}
-                </Button>
-                <span>{row.weekly ? t.weekly : t.disabled}</span>
-                {write && (
-                  <Button
-                    disabled={toggle.isPending}
-                    onClick={() => toggle.mutate(row)}
-                  >
-                    {row.weekly ? t.disable : t.enable}
-                  </Button>
-                )}
-              </div>
-            ))}
-            <Failure error={toggle.error} />
-          </Card>
-          <Card title={t.history}>
-            {rows(query.data.items).map((row) => (
-              <div className="np-record" key={str(row.id)}>
-                <Button
-                  variant={selected === row.id ? "secondary" : "ghost"}
-                  onClick={() => setSelected(str(row.id))}
-                >
-                  {str(record(row.brief).query)}
-                </Button>
-                <span>
-                  {state(row.status)} · {dateValue(row.created_at)}
-                </span>
-              </div>
-            ))}
-            {!rows(query.data.items).length && (
-              <p className="muted">{t.noSearches}</p>
+                  <div className="np-form-grid">
+                    <Select
+                      label={t.mode}
+                      value={brief.mode ?? "opportunities"}
+                      onChange={(mode) =>
+                        update({ ...brief, mode: mode as Brief["mode"] })
+                      }
+                      options={[
+                        { value: "opportunities", label: t.opportunities },
+                        { value: "manufacturers", label: t.manufacturers },
+                      ]}
+                    />
+                    <Input
+                      label={t.category}
+                      maxLength={100}
+                      value={brief.category ?? ""}
+                      onChange={(e) =>
+                        update({ ...brief, category: e.target.value })
+                      }
+                    />
+                    <Input
+                      label={t.geography}
+                      required
+                      minLength={2}
+                      maxLength={200}
+                      value={brief.geography ?? ""}
+                      onChange={(e) =>
+                        update({ ...brief, geography: e.target.value })
+                      }
+                    />
+                  </div>
+                  <label className="field">
+                    <span>{t.requirements}</span>
+                    <textarea
+                      value={(brief.requirements ?? []).join("\n")}
+                      onChange={(e) =>
+                        update({
+                          ...brief,
+                          requirements: e.target.value.split("\n"),
+                        })
+                      }
+                    />
+                  </label>
+                  <div className="row np-wrap">
+                    <Button
+                      variant="primary"
+                      disabled={
+                        start.isPending ||
+                        !settings.enabled ||
+                        !settings.configured
+                      }
+                    >
+                      {t.start}
+                    </Button>
+                    <Button
+                      type="button"
+                      disabled={save.isPending || brief.query.trim().length < 5}
+                      onClick={() => save.mutate()}
+                    >
+                      {t.saveQuery}
+                    </Button>
+                    <Button type="button" onClick={() => setManual(true)}>
+                      {n11.addSource}
+                    </Button>
+                    <Badge>{settings.enabled ? t.enabled : t.disabled}</Badge>
+                  </div>
+                  <Failure error={start.error ?? save.error} />
+                </form>
+              </Card>
             )}
-            <div className="row">
-              <Button
-                disabled={!offset}
-                onClick={() => setOffset(Math.max(0, offset - 25))}
-              >
-                {t.previous}
-              </Button>
-              <Button
-                disabled={!query.data.has_more}
-                onClick={() => setOffset(offset + 25)}
-              >
-                {t.next}
-              </Button>
-            </div>
-          </Card>
-        </>
-      )}
-      {selected && <State query={detail} />}
-      {detail.data && (
-        <Card title={str(record(detail.data.brief).query)}>
-          <p role="status">
-            {state(detail.data.status)} · {str(detail.data.progress)}
-          </p>
-          <p role={detail.data.error ? "alert" : undefined}>
-            {str(detail.data.error, "")}
-          </p>
-          {write && ["queued", "running"].includes(str(detail.data.status)) && (
-            <Button disabled={stop.isPending} onClick={() => stop.mutate()}>
-              {t.stop}
-            </Button>
-          )}
-          <Failure error={stop.error} />
-          {!rows(detail.data.candidates).length && (
-            <EmptyState title={t.candidates} reason={t.noResults} />
-          )}
-          {rows(detail.data.candidates).map((candidate) => (
-            <Candidate
-              key={str(candidate.id) + ":" + str(candidate.version)}
-              candidate={candidate}
-              mode={str(record(detail.data.brief).mode)}
-              me={me}
-              done={refresh}
-              open={open}
-            />
-          ))}
-          <h3>{t.sources}</h3>
-          {rows(detail.data.sources).map((source, i) => (
-            <article className="np-record" key={i}>
-              {safeLink(source.url) && (
-                <a href={safeLink(source.url)} target="_blank" rel="noreferrer">
-                  {str(source.title)}
-                </a>
-              )}
-              <p>{str(source.excerpt)}</p>
-              <small>{dateValue(source.retrieved_at)}</small>
-            </article>
-          ))}
-        </Card>
-      )}
-      <Card title={t.radar}>
-        <State query={radar} />
-        <p className="muted">{str(radar.data?.source)}</p>
-        {rows(radar.data?.rows).map((row) => (
-          <div className="np-record" key={str(row.id)}>
-            <Button
-              variant="ghost"
-              onClick={() =>
-                open({
-                  id: str(row.id),
-                  kind: "idea",
-                  title: str(row.title),
-                  stage: str(row.status),
-                  version: Number(row.idea_version),
-                  updated_at: new Date().toISOString(),
-                })
-              }
-            >
-              {str(row.title)}
-            </Button>
-            <span>
-              {t.score}:{" "}
-              <Value
-                value={row.score}
-                reason={rows(row.missing).length ? t.missingCosts : undefined}
+            {settings.can_configure === true && (
+              <Policy
+                key={str(settings.version)}
+                settings={settings}
+                done={refresh}
               />
-            </span>
-          </div>
-        ))}
-      </Card>
-      {me.permissions.includes("sales.read") && <Competitors me={me} />}
+            )}
+            <Card title={t.saved}>
+              {rows(query.data.saved).map((row) => (
+                <div className="np-record" key={str(row.id)}>
+                  <Button
+                    variant="ghost"
+                    onClick={() => update(record(row.brief) as Brief)}
+                  >
+                    {str(row.title)}
+                  </Button>
+                  <span>{row.weekly ? t.weekly : t.disabled}</span>
+                  {write && (
+                    <Button
+                      disabled={toggle.isPending}
+                      onClick={() => toggle.mutate(row)}
+                    >
+                      {row.weekly ? t.disable : t.enable}
+                    </Button>
+                  )}
+                </div>
+              ))}
+              <Failure error={toggle.error} />
+            </Card>
+            <Card title={t.history}>
+              {rows(query.data.items).map((row) => (
+                <div className="np-record" key={str(row.id)}>
+                  <Button
+                    variant={selected === row.id ? "secondary" : "ghost"}
+                    onClick={() => setSelected(str(row.id))}
+                  >
+                    {str(record(row.brief).query)}
+                  </Button>
+                  <span>
+                    {state(row.status)} · {dateValue(row.created_at)}
+                  </span>
+                </div>
+              ))}
+              {!rows(query.data.items).length && (
+                <p className="muted">{t.noSearches}</p>
+              )}
+              <div className="row">
+                <Button
+                  disabled={!offset}
+                  onClick={() => setOffset(Math.max(0, offset - 25))}
+                >
+                  {t.previous}
+                </Button>
+                <Button
+                  disabled={!query.data.has_more}
+                  onClick={() => setOffset(offset + 25)}
+                >
+                  {t.next}
+                </Button>
+              </div>
+            </Card>
+          </>
+        )}
+        {selected && <State query={detail} />}
+        {detail.data && (
+          <Card title={str(record(detail.data.brief).query)}>
+            <p role="status">
+              {state(detail.data.status)} · {str(detail.data.progress)}
+            </p>
+            <p role={detail.data.error ? "alert" : undefined}>
+              {str(detail.data.error, "")}
+            </p>
+            {write &&
+              ["queued", "running"].includes(str(detail.data.status)) && (
+                <Button disabled={stop.isPending} onClick={() => stop.mutate()}>
+                  {t.stop}
+                </Button>
+              )}
+            <Failure error={stop.error} />
+            {!rows(detail.data.candidates).length && (
+              <EmptyState title={t.candidates} reason={t.noResults} />
+            )}
+            {rows(detail.data.candidates).map((candidate) => (
+              <Candidate
+                key={str(candidate.id) + ":" + str(candidate.version)}
+                candidate={candidate}
+                mode={str(record(detail.data.brief).mode)}
+                me={me}
+                done={refresh}
+                open={open}
+              />
+            ))}
+            <h3>{t.sources}</h3>
+            {rows(detail.data.sources).map((source, i) => (
+              <article className="np-record" key={i}>
+                {safeLink(source.url) && (
+                  <a
+                    href={safeLink(source.url)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {str(source.title)}
+                  </a>
+                )}
+                <p>{str(source.excerpt)}</p>
+                <small>{dateValue(source.retrieved_at)}</small>
+              </article>
+            ))}
+          </Card>
+        )}
+      </details>
+      <Dialog
+        open={manual}
+        onOpenChange={setManual}
+        title={n11.addSource}
+        description={n11.excerpt}
+      >
+        {manual && (
+          <ManualResearch
+            brief={brief}
+            done={async (id) => {
+              setSelected(id);
+              setManual(false);
+              await refresh();
+            }}
+          />
+        )}
+      </Dialog>
     </div>
   );
 }

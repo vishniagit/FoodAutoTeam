@@ -18796,23 +18796,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v3/packaging/ai/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** History */
-        get: operations["history_v3_packaging_ai_history_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v3/packaging/preview": {
         parameters: {
             query?: never;
@@ -18942,6 +18925,23 @@ export interface paths {
         };
         /** Packaging Source */
         get: operations["packaging_source_v3_packaging_source__sku_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/packaging/ai/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Packaging History */
+        get: operations["packaging_history_v3_packaging_ai_history_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -29509,6 +29509,10 @@ export interface components {
         };
         /** NewProductResearch */
         NewProductResearch: {
+            /** Assortments */
+            assortments?: {
+                [key: string]: unknown;
+            }[];
             /** Candidates */
             candidates: {
                 [key: string]: unknown;
@@ -77350,42 +77354,6 @@ export interface operations {
             };
         };
     };
-    history_v3_packaging_ai_history_get: {
-        parameters: {
-            query: {
-                sku_id: string;
-                offset?: number;
-                limit?: number;
-                kind?: "packaging" | "product_card";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     preview_v3_packaging_preview_post: {
         parameters: {
             query?: never;
@@ -77675,6 +77643,42 @@ export interface operations {
             path: {
                 sku_id: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    packaging_history_v3_packaging_ai_history_get: {
+        parameters: {
+            query: {
+                sku_id: string;
+                offset?: number;
+                limit?: number;
+                kind?: "packaging" | "product_card";
+            };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;

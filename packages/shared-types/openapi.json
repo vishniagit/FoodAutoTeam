@@ -62141,91 +62141,6 @@
         }
       }
     },
-    "/v3/packaging/ai/history": {
-      "get": {
-        "tags": [
-          "platform-v3",
-          "platform-files-research"
-        ],
-        "summary": "History",
-        "operationId": "history_v3_packaging_ai_history_get",
-        "parameters": [
-          {
-            "name": "sku_id",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 100,
-              "title": "Sku Id"
-            }
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 10000,
-              "minimum": 0,
-              "default": 0,
-              "title": "Offset"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 25,
-              "minimum": 1,
-              "default": 6,
-              "title": "Limit"
-            }
-          },
-          {
-            "name": "kind",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "enum": [
-                "packaging",
-                "product_card"
-              ],
-              "type": "string",
-              "default": "packaging",
-              "title": "Kind"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response History V3 Packaging Ai History Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v3/packaging/preview": {
       "post": {
         "tags": [
@@ -62665,6 +62580,90 @@
                   "type": "object",
                   "additionalProperties": true,
                   "title": "Response Packaging Source V3 Packaging Source  Sku Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/packaging/ai/history": {
+      "get": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Packaging History",
+        "operationId": "packaging_history_v3_packaging_ai_history_get",
+        "parameters": [
+          {
+            "name": "sku_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "title": "Sku Id"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 25,
+              "minimum": 1,
+              "default": 6,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "packaging",
+                "product_card"
+              ],
+              "type": "string",
+              "default": "packaging",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Packaging History V3 Packaging Ai History Get"
                 }
               }
             }
@@ -92096,6 +92095,14 @@
       },
       "NewProductResearch": {
         "properties": {
+          "assortments": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Assortments"
+          },
           "candidates": {
             "items": {
               "additionalProperties": true,

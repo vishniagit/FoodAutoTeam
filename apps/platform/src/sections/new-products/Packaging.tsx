@@ -1,3 +1,4 @@
+import { SectionCard as Card } from "./SectionCard";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -7,10 +8,10 @@ import { result } from "./request";
 import {
   Badge,
   Button,
-  Card,
   Input,
   Select,
   EmptyState,
+  PageHeader,
 } from "../../ui/primitives";
 import {
   State,
@@ -24,6 +25,11 @@ import { saveBlob } from "../../ui/Attachments";
 import { p22 as t } from "../../i18n/p22";
 import { key } from "./forms";
 import "./new-products.css";
+import PackagingReferences from "./PackagingReferences";
+import PackagingGallery from "./PackagingGallery";
+import { dateValue } from "./model";
+import { designActions } from "./research-model";
+import { n11 } from "../../i18n/n11";
 type Brief = components["schemas"]["BriefInput"];
 const status = (value: unknown) => t.states[text(value)] ?? text(value);
 export default function Packaging({ me, skuId }: { me: Me; skuId?: string }) {
@@ -42,16 +48,22 @@ export default function Packaging({ me, skuId }: { me: Me; skuId?: string }) {
   if (!me.permissions.includes("design.read")) return null;
   return (
     <div className="stack dashboard-gap" data-p22-packaging>
-      {!skuId && <h2>{t.packaging}</h2>}
+      {!skuId && (
+        <PageHeader
+          level={2}
+          title={n11.packaging}
+          subtitle={n11.packagingHint}
+        />
+      )}
       {!skuId && (
         <div className="np-form-grid">
           <Input
-            label={t.sku}
+            label={n11.productSearch}
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
           <Select
-            label={t.sku}
+            label={n11.productChoice}
             value={sku}
             onChange={setSku}
             options={[
@@ -68,7 +80,18 @@ export default function Packaging({ me, skuId }: { me: Me; skuId?: string }) {
       {sku ? (
         <Studio key={sku} sku={sku} me={me} />
       ) : (
-        <EmptyState title={t.packaging} reason={t.noPackaging} />
+        <EmptyState
+          title={
+            products.data?.items.length === 0
+              ? n11.noProducts
+              : n11.packagingEmpty
+          }
+          reason={
+            products.data?.items.length === 0
+              ? n11.noProductsReason
+              : n11.packagingEmptyReason
+          }
+        />
       )}
     </div>
   );
@@ -139,18 +162,18 @@ function Studio({ sku, me }: { sku: string; me: Me }) {
     }),
     [brief, setBrief] = useState<Row>(),
     [requestId, setRequestId] = useState(() => crypto.randomUUID());
-  const [references, setReferences] = useState<string[]>([]),
-    [showMedia, setShowMedia] = useState(false);
-  const media = useQuery({
-    queryKey: [...key, "packaging-media", sku],
-    enabled: showMedia,
-    queryFn: () =>
-      result(
-        api.GET("/v3/editor/workspace/{sku_id}", {
-          params: { path: { sku_id: sku } },
-        }),
-      ),
-  });
+  const [references, setReferences] = useState<string[]>([]);
+  const [step, setStep] = useState(0),
+    [includeRequired, setIncludeRequired] = useState(true);
+  const facts = record(source.data?.food),
+    product = record(source.data?.sku);
+  const requiredText = [
+    facts.ingredients ? `${n11.ingredients}: ${text(facts.ingredients)}` : "",
+    product.ean ? `${n11.barcode}: ${text(product.ean)}` : "",
+    n11.markingValue,
+  ]
+    .filter(Boolean)
+    .join("\n");
   const body: Brief = {
     mode: "create",
     packaging: "pouch",
@@ -159,7 +182,6 @@ function Studio({ sku, me }: { sku: string; me: Me }) {
     palette: "",
     material: "",
     preserve: "",
-    instructions: "",
     variants: 1,
     deliverable: "mockup",
     width_mm: 120,
@@ -172,10 +194,16 @@ function Studio({ sku, me }: { sku: string; me: Me }) {
     sku_id: sku,
     sku_version: Number(record(source.data?.sku).version),
     source_asset_ids: references,
+    instructions: [form.instructions, includeRequired ? requiredText : ""]
+      .filter(Boolean)
+      .join("\n"),
   };
   const preview = useMutation({
     mutationFn: () => result(api.POST("/v3/packaging/ai/brief", { body })),
-    onSuccess: setBrief,
+    onSuccess: (value) => {
+      setBrief(value);
+      setStep(2);
+    },
   });
   const generate = useMutation({
     mutationFn: () =>
@@ -202,92 +230,110 @@ function Studio({ sku, me }: { sku: string; me: Me }) {
   });
   const canWrite = me.permissions.includes("design.write");
   function update(next: Partial<Brief>) {
-    setForm({ ...form, ...next });
+    setForm({ ...form, ...next, custom_prompt: "" });
     setBrief(undefined);
     setRequestId(crypto.randomUUID());
   }
   const projects = [
-    ...rows(job.data?.projects),
     ...rows(history.data?.items),
+    ...rows(job.data?.projects),
   ].filter((row, i, all) => all.findIndex((v) => v.id === row.id) === i);
   return (
     <>
+      <nav className="row np-wrap" aria-label={n11.packagingHint}>
+        {[n11.brief, n11.required, n11.previewStep].map((label, i) => (
+          <Button
+            key={label}
+            aria-pressed={step === i}
+            disabled={i === 2 && !brief}
+            onClick={() => setStep(i)}
+          >
+            {label}
+          </Button>
+        ))}
+      </nav>
       <State query={source} />
       <State query={available} />
       {source.data && (
-        <Card title={t.brief}>
-          <form
-            className="stack"
-            onSubmit={(e) => {
-              e.preventDefault();
-              preview.mutate();
-            }}
-          >
-            <p>{text(record(source.data.sku).name)}</p>
-            <fieldset
-              className="np-form-grid"
-              disabled={!canWrite || generate.isPending}
+        <div id="n11-brief">
+          <Card title={n11.brief}>
+            <form
+              className="stack"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (step === 0) setStep(1);
+                else preview.mutate();
+              }}
             >
-              <Select
-                label={t.generationMode}
-                value={form.mode ?? "create"}
-                onChange={(mode) => update({ mode: mode as Brief["mode"] })}
-                options={[
-                  { value: "create", label: t.createDesign },
-                  { value: "refine", label: t.refine },
-                ]}
-              />
-              <Input
-                label={t.preserve}
-                maxLength={240}
-                value={form.preserve ?? ""}
-                onChange={(event) => update({ preserve: event.target.value })}
-              />
-              <Select
-                label={t.pack}
-                value={form.packaging ?? "pouch"}
-                onChange={(v) => update({ packaging: v as Brief["packaging"] })}
-                options={(
-                  ["pouch", "box", "jar", "bottle", "label"] as const
-                ).map((value) => ({ value, label: t[value] }))}
-              />
-              <Select
-                label={t.style}
-                value={form.style ?? "natural"}
-                onChange={(v) => update({ style: v as Brief["style"] })}
-                options={(
-                  ["natural", "minimal", "premium", "bright"] as const
-                ).map((value) => ({ value, label: t[value] }))}
-              />
-              <Select
-                label={t.deliverable}
-                value={form.deliverable ?? "mockup"}
-                onChange={(v) =>
-                  update({ deliverable: v as Brief["deliverable"] })
-                }
-                options={(["mockup", "artwork"] as const).map((value) => ({
-                  value,
-                  label: t[value],
-                }))}
-              />
-              {(["width_mm", "height_mm", "variants"] as const).map(
-                (field, i) => (
-                  <Input
-                    key={field}
-                    label={[t.width, t.height, t.variants][i]}
-                    type="number"
-                    min={i === 2 ? 1 : 40}
-                    max={i === 0 ? 400 : i === 1 ? 500 : 3}
-                    required
-                    value={String(form[field])}
-                    onChange={(e) =>
-                      update({ [field]: Number(e.target.value) })
-                    }
-                  />
-                ),
-              )}
-              {(["audience", "palette", "material", "front_text"] as const).map(
-                (field, i) => (
+              <p>{text(record(source.data.sku).name)}</p>
+              <fieldset
+                className="np-form-grid"
+                hidden={step !== 0}
+                disabled={!canWrite || generate.isPending || step !== 0}
+              >
+                <Select
+                  label={t.generationMode}
+                  value={form.mode ?? "create"}
+                  onChange={(mode) => update({ mode: mode as Brief["mode"] })}
+                  options={[
+                    { value: "create", label: t.createDesign },
+                    { value: "refine", label: t.refine },
+                  ]}
+                />
+                <Input
+                  label={t.preserve}
+                  maxLength={240}
+                  value={form.preserve ?? ""}
+                  onChange={(event) => update({ preserve: event.target.value })}
+                />
+                <Select
+                  label={t.pack}
+                  value={form.packaging ?? "pouch"}
+                  onChange={(v) =>
+                    update({ packaging: v as Brief["packaging"] })
+                  }
+                  options={(
+                    ["pouch", "box", "jar", "bottle", "label"] as const
+                  ).map((value) => ({ value, label: t[value] }))}
+                />
+                <Select
+                  label={t.style}
+                  value={form.style ?? "natural"}
+                  onChange={(v) => update({ style: v as Brief["style"] })}
+                  options={(
+                    ["natural", "minimal", "premium", "bright"] as const
+                  ).map((value) => ({ value, label: t[value] }))}
+                />
+                <Select
+                  label={t.deliverable}
+                  value={form.deliverable ?? "mockup"}
+                  onChange={(v) =>
+                    update({ deliverable: v as Brief["deliverable"] })
+                  }
+                  options={(["mockup", "artwork"] as const).map((value) => ({
+                    value,
+                    label: t[value],
+                  }))}
+                />
+                {(["width_mm", "height_mm", "variants"] as const).map(
+                  (field, i) => (
+                    <Input
+                      key={field}
+                      label={[t.width, t.height, t.variants][i]}
+                      type="number"
+                      min={i === 2 ? 1 : 40}
+                      max={i === 0 ? 400 : i === 1 ? 500 : 3}
+                      required
+                      value={String(form[field])}
+                      onChange={(e) =>
+                        update({ [field]: Number(e.target.value) })
+                      }
+                    />
+                  ),
+                )}
+                {(
+                  ["audience", "palette", "material", "front_text"] as const
+                ).map((field, i) => (
                   <Input
                     key={field}
                     label={[t.audience, t.palette, t.material, t.front][i]}
@@ -295,94 +341,117 @@ function Studio({ sku, me }: { sku: string; me: Me }) {
                     value={form[field] ?? ""}
                     onChange={(e) => update({ [field]: e.target.value })}
                   />
-                ),
-              )}
-              <label className="field">
-                <span>{t.instructions}</span>
-                <textarea
-                  maxLength={1600}
-                  value={form.instructions ?? ""}
-                  onChange={(e) => update({ instructions: e.target.value })}
-                />
-              </label>
-            </fieldset>
-            <Button type="button" onClick={() => setShowMedia((v) => !v)}>
-              {t.references}
-            </Button>
-            {showMedia && (
-              <>
-                <State query={media} />
-                <div className="row np-wrap">
-                  {media.data?.assets.map((asset) => (
-                    <Button
-                      type="button"
-                      key={asset.id}
-                      aria-pressed={references.includes(asset.id)}
-                      disabled={
-                        !references.includes(asset.id) && references.length >= 3
-                      }
-                      onClick={() => {
-                        setReferences(
-                          references.includes(asset.id)
-                            ? references.filter((id) => id !== asset.id)
-                            : [...references, asset.id],
-                        );
+                ))}
+                <label className="field">
+                  <span>{t.instructions}</span>
+                  <textarea
+                    maxLength={1600}
+                    value={form.instructions ?? ""}
+                    onChange={(e) => update({ instructions: e.target.value })}
+                  />
+                </label>
+              </fieldset>
+              {step === 1 && (
+                <section className="stack">
+                  <h3>{n11.required}</h3>
+                  <dl className="n11-metrics">
+                    <div>
+                      <dt>{n11.ingredients}</dt>
+                      <dd>{text(facts.ingredients, n11.absent)}</dd>
+                    </div>
+                    <div>
+                      <dt>{n11.barcode}</dt>
+                      <dd>{text(product.ean, n11.absent)}</dd>
+                    </div>
+                    <div>
+                      <dt>{n11.marking}</dt>
+                      <dd>{n11.markingValue}</dd>
+                    </div>
+                  </dl>
+                  <p className="muted">{n11.requiredHint}</p>
+                  <label className="row">
+                    <input
+                      type="checkbox"
+                      checked={includeRequired}
+                      disabled={!canWrite}
+                      onChange={(e) => {
+                        setIncludeRequired(e.target.checked);
+                        setForm({ ...form, custom_prompt: "" });
                         setBrief(undefined);
                         setRequestId(crypto.randomUUID());
                       }}
-                    >
-                      {asset.name}
-                    </Button>
-                  ))}
-                </div>
-              </>
-            )}
-            <Button disabled={preview.isPending || !canWrite}>
-              {t.buildBrief}
-            </Button>
-            {brief && (
-              <>
-                <label className="field">
-                  <span>{t.brief}</span>
-                  <textarea
-                    rows={8}
-                    maxLength={3000}
-                    value={form.custom_prompt || text(brief.prompt)}
-                    onChange={(event) => {
-                      setForm({ ...form, custom_prompt: event.target.value });
-                      setBrief({ ...brief, prompt: event.target.value });
+                    />
+                    {n11.includeRequired}
+                  </label>
+                  <PackagingReferences
+                    sku={sku}
+                    me={me}
+                    onFilesChanged={() => {
+                      setBrief(undefined);
+                      setRequestId(crypto.randomUUID());
+                    }}
+                    selected={references}
+                    change={(ids) => {
+                      setReferences(ids);
+                      setForm({ ...form, custom_prompt: "" });
+                      setBrief(undefined);
                       setRequestId(crypto.randomUUID());
                     }}
                   />
-                </label>
-                {(Array.isArray(brief.warnings) ? brief.warnings : []).map(
-                  (v, i) => (
-                    <p key={i}>{text(v)}</p>
-                  ),
-                )}
-                <Button
-                  type="button"
-                  variant="primary"
-                  disabled={
-                    generate.isPending || !available.data?.codex_available
-                  }
-                  onClick={() => generate.mutate()}
-                >
-                  {t.generate}
-                </Button>
-              </>
-            )}
-            {available.data && !available.data.codex_available && (
-              <p className="muted">{t.codexUnavailable}</p>
-            )}
-            <Failure error={preview.error ?? generate.error} />
-          </form>
-        </Card>
+                </section>
+              )}
+              <Button disabled={preview.isPending || !canWrite}>
+                {step === 0 ? n11.required : t.buildBrief}
+              </Button>
+              {brief && step === 2 && (
+                <>
+                  <label className="field">
+                    <span>{t.brief}</span>
+                    <textarea
+                      rows={8}
+                      maxLength={3000}
+                      value={form.custom_prompt || text(brief.prompt)}
+                      onChange={(event) => {
+                        setForm({ ...form, custom_prompt: event.target.value });
+                        setBrief({ ...brief, prompt: event.target.value });
+                        setRequestId(crypto.randomUUID());
+                      }}
+                    />
+                  </label>
+                  {(Array.isArray(brief.warnings) ? brief.warnings : []).map(
+                    (v, i) => (
+                      <p key={i}>{text(v)}</p>
+                    ),
+                  )}
+                  <Button
+                    type="button"
+                    variant="primary"
+                    disabled={
+                      generate.isPending || !available.data?.codex_available
+                    }
+                    onClick={() => generate.mutate()}
+                  >
+                    {t.generate}
+                  </Button>
+                </>
+              )}
+              {available.data && !available.data.codex_available && (
+                <p className="muted">
+                  {me.roles.includes("admin")
+                    ? t.codexUnavailable
+                    : n11.generatorAdmin}
+                </p>
+              )}
+              <Failure error={preview.error ?? generate.error} />
+            </form>
+          </Card>
+        </div>
       )}
       <State query={history} />
       {rows(requests.data?.items).map((r) => (
         <Button
-          key={text(record(r.input).instructions, t.brief).slice(0, 120)}
+          className="n11-request"
+          key={text(r.request_id)}
           onClick={() => {
             setRequest(text(r.request_id));
             setForm(record(r.input) as Partial<Brief>);
@@ -421,13 +490,33 @@ function Studio({ sku, me }: { sku: string; me: Me }) {
           <Failure error={run.error} />
         </>
       )}
-      {projects.map((project) => (
-        <Project
-          key={text(project.id) + ":" + text(project.version)}
-          project={project}
-          me={me}
-        />
-      ))}
+      <PackagingGallery
+        items={projects}
+        start={() => {
+          setStep(0);
+          document
+            .getElementById("n11-brief")
+            ?.scrollIntoView({ block: "start" });
+        }}
+        render={(project, close) => (
+          <Project
+            key={text(project.id) + ":" + text(project.version)}
+            project={project}
+            me={me}
+            refine={() => {
+              setForm({ ...form, mode: "refine", instructions: "" });
+              setReferences([text(project.result_asset_id)]);
+              setBrief(undefined);
+              setRequestId(crypto.randomUUID());
+              setStep(0);
+              close();
+              document
+                .getElementById("n11-brief")
+                ?.scrollIntoView({ block: "start" });
+            }}
+          />
+        )}
+      />
       <div className="row">
         <Button
           disabled={!historyOffset}
@@ -446,7 +535,15 @@ function Studio({ sku, me }: { sku: string; me: Me }) {
     </>
   );
 }
-function Project({ project: p, me }: { project: Row; me: Me }) {
+function Project({
+  project: p,
+  me,
+  refine,
+}: {
+  project: Row;
+  me: Me;
+  refine: () => void;
+}) {
   const client = useQueryClient(),
     [comment, setComment] = useState("");
   const mutation = useMutation({
@@ -483,43 +580,53 @@ function Project({ project: p, me }: { project: Row; me: Me }) {
         }
         alt={text(p.title)}
       />
-      <Badge>{status(p.status)}</Badge>
+      <Badge>{n11.states[text(p.status)] ?? status(p.status)}</Badge>
+      <p className="muted">
+        {n11.author}: {text(p.creator, n11.unknownAuthor)} · {n11.version}{" "}
+        {text(p.version)}
+      </p>
       <Input
-        label={t.notes}
+        label={n11.comment}
         value={comment}
         maxLength={2000}
         onChange={(e) => setComment(e.target.value)}
       />
-      {me.permissions.includes("design.write") && (
-        <div className="row np-wrap">
-          {["draft", "rejected"].includes(text(p.status)) && (
+      <div className="row np-wrap">
+        {designActions(text(p.status), me.permissions, me.roles).map(
+          (action) => (
             <Button
-              disabled={mutation.isPending}
-              onClick={() => mutation.mutate("submit")}
+              key={action}
+              disabled={
+                mutation.isPending || (action === "reject" && !comment.trim())
+              }
+              onClick={() => mutation.mutate(action)}
             >
-              {t.submit}
+              {n11[action]}
             </Button>
-          )}
-          {p.status === "review" &&
-            me.roles.some((r) =>
-              ["head", "admin", "product_manager"].includes(r),
-            ) && (
-              <>
-                <Button
-                  disabled={mutation.isPending}
-                  onClick={() => mutation.mutate("approve")}
-                >
-                  {t.approve}
-                </Button>
-                <Button
-                  disabled={mutation.isPending || !comment.trim()}
-                  onClick={() => mutation.mutate("reject")}
-                >
-                  {t.return}
-                </Button>
-              </>
-            )}
-        </div>
+          ),
+        )}
+      </div>
+      <h3>{n11.history}</h3>
+      {rows(p.history).length ? (
+        <ol className="np-history">
+          {rows(p.history).map((event) => (
+            <li key={text(event.version)}>
+              <strong>
+                {n11.actions[text(event.action)] ?? text(event.action)}
+              </strong>
+              <span>
+                {text(event.actor, n11.unknownAuthor)} · {dateValue(event.at)} ·{" "}
+                {n11.version} {text(event.version)}
+              </span>
+              <p>{text(event.comment, "")}</p>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="muted">{n11.noDecisions}</p>
+      )}
+      {me.permissions.includes("design.write") && (
+        <Button onClick={refine}>{n11.refine}</Button>
       )}
       <p className="muted">{t.printNote}</p>
       <Button disabled={download.isPending} onClick={() => download.mutate()}>

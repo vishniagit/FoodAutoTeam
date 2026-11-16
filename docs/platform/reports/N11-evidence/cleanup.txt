@@ -1,0 +1,5 @@
+Own ports 13180 and 13181: free.
+Removed reproducible check data and caches:
+/tmp/codex-N11-work
+/tmp/codex-N11-pytest
+No /tmp/codex-N11-* entries remain.

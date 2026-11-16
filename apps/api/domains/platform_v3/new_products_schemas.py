@@ -52,6 +52,7 @@ class NewProductDetail(BaseModel):
     related_reason: str | None = None
 
 class NewProductResearch(BaseModel):
+    assortments: list[Data] = Field(default_factory=list)
     candidates: list[Data]
     searches: list[Data]
     radar: list[Data]

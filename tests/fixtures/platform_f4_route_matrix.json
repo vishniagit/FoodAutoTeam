@@ -772,7 +772,7 @@
     "permissions": [
       "design.read"
     ],
-    "handler": "apps.api.domains.packaging_ai.history"
+    "handler": "apps.api.domains.platform_v3.files_research.packaging_history"
   },
   "GET /v3/packaging/ai/projects/{project_id}/package": {
     "actor": true,

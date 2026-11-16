@@ -1,0 +1,39 @@
+head light 1440 /new-products: 0
+head light 1440 /new-products › Воронка идей: 0
+head light 1440 /new-products › Исследование: 0
+head light 1440 /new-products › Упаковка: 0
+head light 1440 /new-products › Образцы и поставщики: 0
+head light 1440 /new-products › Запуск SKU: 0
+head light 1920 /new-products: 0
+head light 1920 /new-products › Воронка идей: 0
+head light 1920 /new-products › Исследование: 0
+head light 1920 /new-products › Упаковка: 0
+head light 1920 /new-products › Образцы и поставщики: 0
+head light 1920 /new-products › Запуск SKU: 0
+head light 390 /new-products: 0
+head light 390 /new-products › Воронка идей: 0
+head light 390 /new-products › Исследование: 0
+head light 390 /new-products › Упаковка: 0
+head light 390 /new-products › Образцы и поставщики: 0
+head light 390 /new-products › Запуск SKU: 0
+head dark 1440 /new-products: 0
+head dark 1440 /new-products › Воронка идей: 0
+head dark 1440 /new-products › Исследование: 0
+head dark 1440 /new-products › Упаковка: 0
+head dark 1440 /new-products › Образцы и поставщики: 0
+head dark 1440 /new-products › Запуск SKU: 0
+head dark 1920 /new-products: 0
+head dark 1920 /new-products › Воронка идей: 0
+head dark 1920 /new-products › Исследование: 0
+head dark 1920 /new-products › Упаковка: 0
+head dark 1920 /new-products › Образцы и поставщики: 0
+head dark 1920 /new-products › Запуск SKU: 0
+head dark 390 /new-products: 0
+head dark 390 /new-products › Воронка идей: 0
+head dark 390 /new-products › Исследование: 0
+head dark 390 /new-products › Упаковка: 0
+head dark 390 /new-products › Образцы и поставщики: 0
+head dark 390 /new-products › Запуск SKU: 0
+defects: 0
+by type:
+by screen:
