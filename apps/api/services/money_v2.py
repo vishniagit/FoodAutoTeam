@@ -62,9 +62,12 @@ def per_session(function=None, *, scope=None):
         def wrapper(db, user, *args, **kwargs):
             from ..security import permissions
             part = scope(user) if scope else frozenset(permissions(user))
-            db.connection()
+            transaction = db.info.get('projection-request')
+            if transaction is None:
+                db.connection()
+                transaction = db.get_transaction()
             params = json.dumps([args, kwargs], sort_keys=True, default=str)
-            key = (function.__module__, function.__name__, db.get_transaction(), user['tenant_id'], user['id'], part, params)
+            key = (function.__module__, function.__name__, transaction, user['tenant_id'], user['id'], part, params)
             if key not in db.info: db.info[key] = function(db, user, *args, **kwargs)
             # A shallow copy: callers may replace top-level keys (the prices endpoint filters items).
             return deepcopy(db.info[key])

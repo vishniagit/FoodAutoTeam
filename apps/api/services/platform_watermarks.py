@@ -20,11 +20,11 @@ PRODUCTS = SALES + ('catalog.', 'quality.', 'design.', 'content.', 'mp_action.',
                     'fulfillment.', 'inventory.')
 SUPPLY = PRODUCTS + ('purchase.', 'receipt.', 'supplier.', 'procurement.', 'shipment.', 'order_payment.')
 SOURCES = {
-    'finance': (MarketplaceJob, FactSKUDay, SKU, MarketplaceOffer),
+    'finance': (MarketplaceJob, MarketplaceFact, FactSKUDay, SKU, MarketplaceOffer),
     'sales': (MarketplaceJob, MarketplaceFact, FactSKUDay, SKU, MarketplaceOffer),
     'products': (MarketplaceJob, MarketplaceFact, FactSKUDay, SKU, MarketplaceOffer),
     'supply': (MarketplaceJob, MarketplaceFact, FactSKUDay, SKU, MarketplaceOffer),
-    'all': (MarketplaceJob, FactSKUDay, SKU, MarketplaceOffer),
+    'all': (MarketplaceJob, MarketplaceFact, FactSKUDay, SKU, MarketplaceOffer),
 }
 
 
@@ -54,8 +54,14 @@ def version(db, tenant, *, domain='all', prefixes=()):
 def request_version(db, tenant, *, domain='all', prefixes=()):
     # Session == request or a worker calculation. Transaction identity ensures
     # a later commit in tests/tools cannot reuse an earlier request's stamp.
-    db.connection()
-    key = ('platform-version', db.get_transaction(), tenant, domain, tuple(prefixes))
+    scope = db.info.get('projection-request')
+    if scope is None:
+        db.connection()
+        scope = db.get_transaction()
+    # A read projection deliberately commits each materialized SELECT. Its
+    # request stamp remains stable across those commits; publication rechecks
+    # the uncached source version after computation.
+    key = ('platform-version', scope, tenant, domain, tuple(prefixes))
     if key not in db.info:
         db.info[key] = version(db, tenant, domain=domain, prefixes=prefixes)
     return db.info[key]

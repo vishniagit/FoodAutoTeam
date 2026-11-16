@@ -1,3 +1,6 @@
+import { ErrorBoundary } from "../ui/ErrorBoundary";
+import { SlowRequest, SectionRequestNotice } from "./SlowRequest";
+import { loadWithRetry, lazyWithRetry as lazy } from "../ui/lazyWithRetry";
 import { safeAccents, displayAccent } from "../ui/safe-accents";
 import { useFocusVisibility } from "../ui/useFocusVisibility";
 import { ScreenCache } from "../experience/ScreenCache";
@@ -8,7 +11,7 @@ import { p23 } from "../i18n/p23";
 import { p22 } from "../i18n/p22";
 const PeriodPicker = lazy(() => import("../ui/PeriodPicker"));
 const Team = lazy(() => import("../sections/team/Team"));
-import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
+import { lazy as reactLazy, memo, Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { MotionConfig } from "motion/react";
@@ -52,9 +55,9 @@ import {
 } from "../ui/primitives";
 import { Dialog, Inspector, Popover } from "../ui/overlays";
 import { Auth } from "./Auth";
-const Commands = lazy(() => import("./Commands").then((m) => ({ default: m.Commands })));
+const Commands = reactLazy(() => loadWithRetry(() => import("./Commands")).then((m) => ({ default: m.Commands })));
 import { Registry, Details, SectionStub, QueryState } from "./Screens";
-const Products = lazy(() => import("../sections/products/Products"));
+const Products = memo(lazy(() => import("../sections/products/Products")));
 const Finance = lazy(() => import("../sections/finance/Finance"));
 import { useLiveEvents } from "./events";
 import { usePrefs } from "./preferences";
@@ -137,7 +140,7 @@ export default function LiveApp() {
     retry: false,
     staleTime: 60_000,
   });
-  const go = (path: string) => router.history.push(path);
+  const go = useCallback((path: string) => router.history.push(path), [router]);
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);
     window.addEventListener("online", sync);
@@ -309,8 +312,8 @@ function Workspace({
     )?.title ||
     (sectionName === "help" ? p23.help : s.sections[section]) ||
     s.unavailable;
-  const tabPath = (item: Parameters<typeof objectPath>[0]) => me.prefs.object_paths?.[`${item.kind}:${item.id}`] || objectPath(item);
-  function openObject(item: SearchItem, path?: string) {
+  const tabPath = useCallback((item: Parameters<typeof objectPath>[0]) => me.prefs.object_paths?.[`${item.kind}:${item.id}`] || objectPath(item), [me.prefs.object_paths]);
+  const openObject = useCallback((item: SearchItem, path?: string) => {
     if (item.kind === "supplier" || item.kind === "purchase_order") { go(objectPath(item)); return; }
     update({
       ...(path ? { object_paths: Object.fromEntries([...Object.entries(me.prefs.object_paths ?? {}).filter(([key]) => key !== `${item.kind}:${item.id}`), [`${item.kind}:${item.id}`, path]].slice(-20)) } : {}),
@@ -322,7 +325,8 @@ function Workspace({
     });
     go(path || tabPath(item));
     setSelected(null);
-  }
+  }, [go, me.prefs.object_paths, me.prefs.open_tabs, tabPath, update]);
+  const dismiss = useCallback(() => setSelected(null), []);
   const canNotice = me.permissions.includes("notifications.read");
   const health = useQuery({
     queryKey: ["platform", "health"],
@@ -414,7 +418,7 @@ function Workspace({
     </div>
   );
   return (
-    <ExperienceProvider me={me} address={address} go={go} inspect={setSelected} open={openObject} dismiss={() => setSelected(null)}>
+    <ExperienceProvider me={me} address={address} go={go} inspect={setSelected} open={openObject} dismiss={dismiss}>
       <a className="skip-link" href="#content">
         {p23.skipToContent}
       </a>
@@ -635,6 +639,8 @@ function Workspace({
               <Breadcrumbs/>
               {permitted && <SectionHelp section={section}/>}
               <ScreenCache screen={address} identity={`${me.id}:${me.permissions.join(",")}`}>
+              <ErrorBoundary key={address}><Suspense fallback={<SlowRequest/>}>
+              <SectionRequestNotice section={section}/>
               {(!["home", "products", "feedback", "factory", "editor", "insights"].includes(
                 section,
               ) ||
@@ -663,7 +669,7 @@ function Workspace({
               {!permitted ? (
                 <EmptyState title={s.unavailable} reason={s.forbidden} />
               ) : sectionName === "help" ? <HelpCenter/> : section === "tables" ? (
-                <Suspense fallback={<Skeleton rows={5} />}>
+                <Suspense fallback={<SlowRequest/>}>
                   <Tables
                     me={me}
                     id={activeObject?.id}
@@ -672,9 +678,9 @@ function Workspace({
                   />
                 </Suspense>
               ) : section === "insights" ? (
-                <Suspense fallback={<Skeleton rows={5} />}><Insights me={me} go={go} create={(context) => {setInsightTask(context); setCreate(true);}}/></Suspense>
+                <Suspense fallback={<SlowRequest/>}><Insights me={me} go={go} create={(context) => {setInsightTask(context); setCreate(true);}}/></Suspense>
               ) : section === "reports" ? (
-                <Suspense fallback={<Skeleton rows={5} />}>
+                <Suspense fallback={<SlowRequest/>}>
                   <Reports
                     me={me}
                     id={activeObject?.id}
@@ -683,10 +689,10 @@ function Workspace({
                   />
                 </Suspense>
               ) : section === "team" ? (
-                <Suspense fallback={<Skeleton rows={5} />}><Team me={me} id={activeObject?.id} select={openObject} go={go} /></Suspense>
+                <Suspense fallback={<SlowRequest/>}><Team me={me} id={activeObject?.id} select={openObject} go={go} /></Suspense>
               ) : activeObject ? (
                 <section className="panel">
-                  <Suspense fallback={<Skeleton rows={5} />}>
+                  <Suspense fallback={<SlowRequest/>}>
                     {activeObject.kind === "task" ? (
                       <TaskDetails
                         key={activeObject.id}
@@ -699,11 +705,11 @@ function Workspace({
                   </Suspense>
                 </section>
               ) : section === "home" ? (
-                <Suspense fallback={<Skeleton rows={5} />}>
+                <Suspense fallback={<SlowRequest/>}>
                   <Day me={me} select={openObject} go={go} />
                 </Suspense>
               ) : section === "tasks" ? (
-                <Suspense fallback={<Skeleton rows={5} />}>
+                <Suspense fallback={<SlowRequest/>}>
                   <Tasks
                     me={me}
                     update={update}
@@ -713,23 +719,23 @@ function Workspace({
                   />
                 </Suspense>
               ) : section === "sales" ? (
-                <Suspense fallback={<Skeleton rows={5} />}>
+                <Suspense fallback={<SlowRequest/>}>
                   <Sales me={me} update={update} select={openObject} />
                 </Suspense>
               ) : section === "feedback" ? (
-                <Suspense fallback={<Skeleton rows={5} />}>
+                <Suspense fallback={<SlowRequest/>}>
                   <Feedback me={me} update={update} />
                 </Suspense>
               ) : section === "editor" && new URL(address, location.origin).searchParams.get('tab') === 'packaging' && me.permissions.includes('design.read') ? (
-                <Suspense fallback={<Skeleton rows={5} />}><PageHeader title={p22.packaging} subtitle="" action={<Button onClick={() => go('/editor')}>{p22.editor}</Button>}/><Packaging me={me} /></Suspense>
+                <Suspense fallback={<SlowRequest/>}><PageHeader title={p22.packaging} subtitle="" action={<Button onClick={() => go('/editor')}>{p22.editor}</Button>}/><Packaging me={me} /></Suspense>
               ) : section === "editor" ? (
-                <Suspense fallback={<Skeleton rows={5} />}>
+                <Suspense fallback={<SlowRequest/>}>
                   <Editor me={me} action={<Button onClick={() => go("/editor?tab=packaging")}>{p22.packaging}</Button>} />
                 </Suspense>
               ) : section === "products" ? (
                 <Products me={me} select={openObject} inspect={setSelected} />
               ) : section === "factory" ? (
-                <Suspense fallback={<Skeleton rows={5} />}>
+                <Suspense fallback={<SlowRequest/>}>
                   <Factory key={address} me={me} />
                 </Suspense>
               ) : section === "finance" ? (
@@ -745,15 +751,15 @@ function Workspace({
                   inspect={setSelected}
                 />
               ) : section === "supply" ? (
-                <Suspense fallback={<Skeleton rows={5} />}>
+                <Suspense fallback={<SlowRequest/>}>
                   <Supply key={address} me={me} select={openObject} />
                 </Suspense>
               ) : section === "new-products" ? (
-                <Suspense fallback={<Skeleton rows={5} />}><NewProducts me={me} go={go} /></Suspense>
+                <Suspense fallback={<SlowRequest/>}><NewProducts me={me} go={go} /></Suspense>
               ) : section === "settings" ? (
-                <Suspense fallback={<Skeleton rows={5} />}><SettingsScreen key={pathname} me={me} profile={pref} openAutopilot={() => go("/autopilot")} /></Suspense>
+                <Suspense fallback={<SlowRequest/>}><SettingsScreen key={pathname} me={me} profile={pref} openAutopilot={() => go("/autopilot")} /></Suspense>
               ) : section === "autopilot" ? (
-                <Suspense fallback={<Skeleton rows={5} />}><Autopilot me={me} select={openObject} /></Suspense>
+                <Suspense fallback={<SlowRequest/>}><Autopilot me={me} select={openObject} /></Suspense>
               ) : (
                 <SectionStub section={section} />
               )}
@@ -769,6 +775,7 @@ function Workspace({
                   {s.install}
                 </Button>
               )}
+              </Suspense></ErrorBoundary>
               </ScreenCache>
             </main>
 
@@ -800,7 +807,7 @@ function Workspace({
       >
         {selected && (
           <>
-            <Suspense fallback={<Skeleton rows={5} />}>
+            <Suspense fallback={<SlowRequest/>}>
               {selected.kind === "task" ? (
                 <TaskDetails
                   key={selected.id}

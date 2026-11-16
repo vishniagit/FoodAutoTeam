@@ -1,3 +1,4 @@
+from ...services.platform_read_session import read_session
 from typing import Literal
 from fastapi import APIRouter, Depends
 from ...security import db_session, require
@@ -10,7 +11,7 @@ router = APIRouter(tags=['platform-myday'])
 
 @router.get('/myday', response_model=MyDay)
 def myday(role: Literal['head', 'marketplace_manager', 'designer', 'admin'] | None = None,
-          user=Depends(require('tasks.read')), db=Depends(db_session)):
+          user=Depends(require('tasks.read')), db=Depends(read_session)):
     role = role or next((r for r in ('head', 'marketplace_manager', 'designer') if r in user['roles']), user['roles'][0])
     data = platform_snapshots.read(db, user, 'myday', {'role': role}, lambda: compose(db, user, role))
     # Task state is small and must not wait for the financial snapshot worker.

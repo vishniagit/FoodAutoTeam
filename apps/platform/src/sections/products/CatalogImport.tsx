@@ -40,12 +40,14 @@ export function CatalogImport({ me }: { me: Me }) {
   const columns = useQuery({
     queryKey: ["platform", "products", "catalog", "import-columns"],
     enabled: write,
+    staleTime: 10 * 60_000,
     queryFn: () =>
       catalogResult(api.GET("/v3/products/catalog/import/columns")),
   });
   const accounts = useQuery({
     queryKey: ["platform", "products", "catalog", "import-accounts"],
     enabled: write,
+    staleTime: 10 * 60_000,
     queryFn: () =>
       catalogResult(api.GET("/v3/products/catalog/import/accounts")),
   });

@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from "react";
+import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
+import { Suspense, useState } from "react";
 import { AnimatedNumber } from "../../ui/AnimatedNumber";
 import { Package } from "lucide-react";
 import { toast } from "sonner";

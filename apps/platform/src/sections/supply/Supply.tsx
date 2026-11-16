@@ -1,3 +1,4 @@
+import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { dailyDemand } from "./model";
 import OnecMatching from "./OnecMatching";
 import Fulfillment from "./Fulfillment";
@@ -10,7 +11,7 @@ import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useScreenState, useScreenParams } from "../../experience/Navigation";
 import { p23 as motionCopy } from "../../i18n/p23";
 import { p20 } from "../../i18n/p20";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { api } from "../../api/client";

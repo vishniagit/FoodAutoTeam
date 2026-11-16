@@ -1,8 +1,10 @@
 import createClient from "openapi-fetch";
 import type { paths } from "./schema";
+import { resilientFetch } from "./resilience";
 export const api = createClient<paths>({
   baseUrl: "/api",
   credentials: "same-origin",
+  fetch: resilientFetch,
 });
 api.use({
   onResponse({ response, request }) {

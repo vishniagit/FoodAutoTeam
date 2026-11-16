@@ -1,3 +1,4 @@
+import { loadWithRetry, lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import AskData from "../ai-data/AskData";
 import { ff } from "../supply/fulfillment-copy";
 import { designIssue } from "../factory/queue-view";
@@ -11,7 +12,7 @@ import { AnimatedNumber } from "../../ui/AnimatedNumber";
 import Approvals from "../tasks/Approvals";
 import { t as newProductsCopy } from "../new-products/copy";
 import RevenueBasis from "../../ui/RevenueBasis";
-import { lazy, memo, Suspense, useMemo } from "react";
+import { lazy as reactLazy, memo, Suspense, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, TriangleAlert } from "lucide-react";
 import { api } from "../../api/client";
@@ -40,7 +41,7 @@ import Actions from "./Actions";
 import { ProductThumb } from "./ProductThumb";
 import "./day.css";
 import "../tasks/tasks.css";
-const InsightsHome = lazy(() => import("../insights/Insights").then(m => ({ default: m.InsightsHome })));
+const InsightsHome = reactLazy(() => loadWithRetry(() => import("../insights/Insights")).then(m => ({ default: m.InsightsHome })));
 const Chart = lazy(() => import("../../ui/LiveChart"));
 function Amount({
   measure,

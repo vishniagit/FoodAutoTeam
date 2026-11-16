@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
+import { Suspense, useState, type ReactNode } from "react";
 import { Kpi, EmptyState, Skeleton, Badge, Button } from "../../ui/primitives";
 import { Data } from "../tables/shared";
 import {

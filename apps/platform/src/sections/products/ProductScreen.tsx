@@ -1,7 +1,8 @@
+import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { useScreenState, useScreenParams } from "../../experience/Navigation";
 import RevenueBasis from "../../ui/RevenueBasis";
 import { f as factoryCopy } from "../factory/copy";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";

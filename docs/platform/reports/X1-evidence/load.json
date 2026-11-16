@@ -1,0 +1,187 @@
+{
+  "fixture": "PA1: 3 marketplaces, 70 days, 420 fact_sku_day rows, local product cards",
+  "pool": "4+2",
+  "requests": [
+    {
+      "path": "/v3/myday",
+      "status": 503,
+      "elapsed_ms": 905.6094179395586
+    },
+    {
+      "path": "/v3/insights?since=2026-10-01&until=2026-10-31",
+      "status": 503,
+      "elapsed_ms": 1284.7170198801905
+    },
+    {
+      "path": "/v3/products",
+      "status": 200,
+      "elapsed_ms": 1184.139204910025
+    },
+    {
+      "path": "/v3/pnl?months=2026-10",
+      "status": 503,
+      "elapsed_ms": 1158.848182996735
+    },
+    {
+      "path": "/v3/factory/queue",
+      "status": 200,
+      "elapsed_ms": 818.4729819186032
+    },
+    {
+      "path": "/v3/myday",
+      "status": 503,
+      "elapsed_ms": 1285.1547240279615
+    },
+    {
+      "path": "/v3/myday",
+      "status": 503,
+      "elapsed_ms": 849.2254971060902
+    },
+    {
+      "path": "/v3/insights?since=2026-10-01&until=2026-10-31",
+      "status": 503,
+      "elapsed_ms": 817.6573710516095
+    },
+    {
+      "path": "/v3/products",
+      "status": 200,
+      "elapsed_ms": 1010.5312471278012
+    },
+    {
+      "path": "/v3/pnl?months=2026-10",
+      "status": 200,
+      "elapsed_ms": 1273.161691147834
+    },
+    {
+      "path": "/v3/factory/queue",
+      "status": 200,
+      "elapsed_ms": 1210.9245620667934
+    },
+    {
+      "path": "/v3/myday",
+      "status": 503,
+      "elapsed_ms": 1247.3341119475663
+    },
+    {
+      "path": "/v3/myday",
+      "status": 503,
+      "elapsed_ms": 994.3064900580794
+    },
+    {
+      "path": "/v3/insights?since=2026-10-01&until=2026-10-31",
+      "status": 503,
+      "elapsed_ms": 1183.4667928051203
+    },
+    {
+      "path": "/v3/products",
+      "status": 200,
+      "elapsed_ms": 1073.7535280641168
+    },
+    {
+      "path": "/v3/pnl?months=2026-10",
+      "status": 503,
+      "elapsed_ms": 1115.319216158241
+    },
+    {
+      "path": "/v3/factory/queue",
+      "status": 200,
+      "elapsed_ms": 738.9040950220078
+    },
+    {
+      "path": "/v3/myday",
+      "status": 200,
+      "elapsed_ms": 1341.315439902246
+    }
+  ],
+  "home_p95_ms": 1341.315439902246,
+  "pool_hold_max_ms": 130.97536796703935,
+  "before_after": {
+    "pnl": {
+      "before": {
+        "elapsed_ms": 41.621695971116424,
+        "hold_max_ms": 41.39274009503424,
+        "hold_total_ms": 41.39274009503424,
+        "checkouts": 1
+      },
+      "after": {
+        "elapsed_ms": 37.890759063884616,
+        "hold_max_ms": 0.40828692726790905,
+        "hold_total_ms": 20.478433230891824,
+        "checkouts": 81
+      }
+    },
+    "products": {
+      "before": {
+        "elapsed_ms": 31.8334330804646,
+        "hold_max_ms": 31.477349111810327,
+        "hold_total_ms": 31.477349111810327,
+        "checkouts": 1
+      },
+      "after": {
+        "elapsed_ms": 22.116740001365542,
+        "hold_max_ms": 0.7157661020755768,
+        "hold_total_ms": 11.60858990624547,
+        "checkouts": 40
+      }
+    },
+    "factory": {
+      "before": {
+        "elapsed_ms": 30.6682710070163,
+        "hold_max_ms": 30.5082390550524,
+        "hold_total_ms": 30.5082390550524,
+        "checkouts": 1
+      },
+      "after": {
+        "elapsed_ms": 6.168793188408017,
+        "hold_max_ms": 0.29738014563918114,
+        "hold_total_ms": 3.1540447380393744,
+        "checkouts": 14
+      }
+    },
+    "insights": {
+      "before": {
+        "elapsed_ms": 40.259379195049405,
+        "hold_max_ms": 39.98748888261616,
+        "hold_total_ms": 39.98748888261616,
+        "checkouts": 1
+      },
+      "after": {
+        "elapsed_ms": 27.425646083429456,
+        "hold_max_ms": 2.8804789762943983,
+        "hold_total_ms": 9.182510431855917,
+        "checkouts": 22
+      }
+    },
+    "myday": {
+      "before": {
+        "elapsed_ms": 287.9997680429369,
+        "hold_max_ms": 173.64368704147637,
+        "hold_total_ms": 264.4262430258095,
+        "checkouts": 101
+      },
+      "after": {
+        "elapsed_ms": 60.771439922973514,
+        "hold_max_ms": 3.4670429304242134,
+        "hold_total_ms": 28.50173134356737,
+        "checkouts": 76
+      }
+    }
+  },
+  "home_retry": [
+    {
+      "path": "/v3/myday",
+      "status": 200,
+      "elapsed_ms": 135.03253203816712
+    },
+    {
+      "path": "/v3/myday",
+      "status": 200,
+      "elapsed_ms": 128.5555982030928
+    },
+    {
+      "path": "/v3/myday",
+      "status": 200,
+      "elapsed_ms": 23.432087153196335
+    }
+  ]
+}

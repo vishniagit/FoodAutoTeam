@@ -41,6 +41,9 @@
   white-space: normal;
   line-height: 1.4;
 }
+.live-shell .nav-item:hover > span {
+  color: var(--text);
+}
 .live-nav-row > .button {
   flex-shrink: 0;
 }

@@ -1,9 +1,10 @@
+import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { a9 } from "../../i18n/a9";
 import { tableTemplates } from "./templates";
 import { aiResponse } from "../ai-data/job";
 import { system } from "../../i18n/system";
 import { Toolbar } from "../../ui/primitives";
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { Me, SearchItem } from "../../shell/model";

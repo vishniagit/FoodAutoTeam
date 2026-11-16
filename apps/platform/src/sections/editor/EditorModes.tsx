@@ -1,4 +1,5 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
+import { Suspense, type ReactNode } from "react";
 import { useScreenParams, useDrillDown } from "../../experience/Navigation";
 import { Button, Skeleton } from "../../ui/primitives";
 import type { Me } from "../../shell/model";

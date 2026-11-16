@@ -1,3 +1,4 @@
+from ...services.platform_read_session import read_session
 """Finance screens use the core's payroll boundary, CAS and transaction audit."""
 import json
 from typing import Literal
@@ -37,7 +38,7 @@ def imports(user=Depends(require('finance.read')), db=Depends(db_session)):
 
 
 @router.get('/pnl', response_model=s.PnlScreen)
-def screen(months: str = Query(min_length=7, max_length=95), fresh: bool = False, user=Depends(require('finance.read')), db=Depends(db_session)):
+def screen(months: str = Query(min_length=7, max_length=95), fresh: bool = False, user=Depends(require('finance.read')), db=Depends(read_session)):
     return view.screen(db, user, months, snapshots=not fresh)
 
 

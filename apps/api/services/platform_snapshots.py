@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 from fastapi.encoders import jsonable_encoder
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session, defer
 
 from ..local_account_models import LocalAccount
@@ -25,6 +25,8 @@ from .access_policy_runtime import resolve
 from .audit import log
 from .cash_ledger import can_payroll
 from . import platform_core as core, platform_watermarks as marks
+from .platform_read_session import ProjectionSession
+from .durable_read_cache import cacheable
 
 MAX_AGE = timedelta(minutes=30)
 REFRESH_AFTER = timedelta(minutes=30)
@@ -129,28 +131,36 @@ def enqueue(engine, user, kind, params, *, at=None):
 
 def read(db, user, kind, params, compute):
     authorize(user, kind, params)
-    pk, _ = identity(db, user, kind, params)
-    row = db.get(Snapshot, pk)
-    at = now()
-    stale = due(row, at, watermark(db, user['tenant_id'], kind))
+    engine = db.get_bind()
+    # Never retain the caller's connection while enqueue/refresh takes another.
+    # A request projection already releases every SELECT independently.
+    if cacheable(db) and not db.in_nested_transaction():
+        db.rollback()
+    with Session(engine) as lookup:
+        pk, _ = identity(lookup, user, kind, params)
+        row = lookup.get(Snapshot, pk)
+        at = now()
+        stale = due(row, at, watermark(lookup, user['tenant_id'], kind))
+        payload = row.payload if row is not None else None
+        computed_at = aware(row.computed_at) if row is not None else None
+        running = bool(row and row.lease_token and row.lease_until and aware(row.lease_until) > at)
     if stale:
-        enqueue(db.get_bind(), user, kind, params, at=at)
-    if row is not None and row.payload is not None:
+        enqueue(engine, user, kind, params, at=at)
+    if payload is not None:
         # A queued request (or failed worker) is not an active calculation.
-        running = bool(row.lease_token and row.lease_until and aware(row.lease_until) > at)
-        return {**deepcopy(row.payload), 'computed_at': aware(row.computed_at), 'refreshing': running}
+        return {**deepcopy(payload), 'computed_at': computed_at, 'refreshing': running}
     if kind in ('sales_focus', 'sales_signals', 'sales_prices', 'insights'):
         raise HTTPException(503, 'Данные готовятся; повторите запрос через несколько секунд',
                             headers={'Retry-After': '2'})
     # Previously every cold read recalculated without persisting its result and
     # advertised refreshing forever when no worker served the key. Warm once
     # using the same lease/ACL/publication path as the worker.
-    refresh(db.get_bind(), pk)
+    refresh(engine, pk)
     # A worker may be in REPEATABLE READ (myday -> cold pnl). Its outer
     # transaction cannot see a snapshot published by the independent writer.
     # Read publication in a short fresh transaction instead of expiring every
     # caller entity or calculating the heavy report a second time.
-    with Session(db.get_bind()) as published:
+    with Session(engine) as published:
         row = published.get(Snapshot, pk)
         if row is not None and row.payload is not None:
             running = bool(row.lease_token and row.lease_until and aware(row.lease_until) > now())
@@ -211,23 +221,21 @@ def compute(db, user, kind, params):
 
 
 def refresh(engine, pk, *, at=None):
-    """Claim briefly; calculate on a consistent read; publish payload + audit atomically."""
+    """Atomic cross-process claim; disconnected reads; publish after ACL/source checks."""
     at = at or now()
     token = str(uuid4())
     with Session(engine) as db:
-        row = db.scalar(select(Snapshot).options(defer(Snapshot.payload)).where(Snapshot.tenant_id == pk[0], Snapshot.kind == pk[1], Snapshot.key == pk[2],
-            or_(Snapshot.lease_until.is_(None), Snapshot.lease_until <= at)).with_for_update(skip_locked=True))
+        # Conditional UPDATE works across workers, including SQLite test engines.
+        row = db.execute(update(Snapshot).where(Snapshot.tenant_id == pk[0], Snapshot.kind == pk[1], Snapshot.key == pk[2],
+            or_(Snapshot.lease_until.is_(None), Snapshot.lease_until <= at),
+            or_(Snapshot.computed_at.is_(None), Snapshot.computed_at <= at-MIN_REFRESH))
+            .values(lease_token=token, lease_until=at+LEASE).returning(Snapshot.subject, Snapshot.params)).first()
         if row is None:
             return False
-        if row.computed_at and at-aware(row.computed_at) < MIN_REFRESH:
-            return False
         subject, params = row.subject, row.params
-        row.lease_token, row.lease_until = token, at + LEASE
         db.commit()
     try:
-        with Session(engine) as db:
-            if engine.dialect.name == 'postgresql':
-                db.connection(execution_options={'isolation_level': 'REPEATABLE READ'})
+        with ProjectionSession(engine) as db:
             user = current_actor(db, subject, pk[0])
             actual_pk, acl = identity(db, user, pk[1], params)
             if actual_pk != pk:
@@ -239,6 +247,8 @@ def refresh(engine, pk, *, at=None):
             latest = current_actor(db, subject, pk[0])
             if identity(db, latest, pk[1], params)[0] != pk:
                 raise HTTPException(403, 'Права снимка изменились')
+            if watermark(db, pk[0], pk[1]) != mark:
+                raise HTTPException(503, 'Источники обновляются; данные готовятся', headers={'Retry-After': '2'})
             row = db.get(Snapshot, pk, with_for_update=True, options=[defer(Snapshot.payload)])
             if row is None or row.lease_token != token:
                 return False
@@ -255,7 +265,10 @@ def refresh(engine, pk, *, at=None):
                     action = 'platform.snapshot_discarded'
                 else:
                     # Keep the last valid payload. Retry with a bounded delay.
-                    row.lease_token, row.lease_until = None, now() + timedelta(seconds=30)
+                    # A nested cold snapshot may still be publishing. Its 503
+                    # must be retryable immediately by the bounded GET backoff.
+                    delay = 0 if isinstance(error, HTTPException) and error.status_code == 503 else 30
+                    row.lease_token, row.lease_until = None, now() + timedelta(seconds=delay)
                     action = 'platform.snapshot_retry'
                 log(db, {'tenant_id': pk[0], 'id': 'system:platform-snapshots'}, action, {'kind': pk[1], 'key': pk[2]})
                 db.commit()

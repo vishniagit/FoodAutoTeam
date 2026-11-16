@@ -1,3 +1,4 @@
+import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { FieldHelp } from "../../help/Help";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { DrillLink, useDrillDown } from "../../experience/Navigation";
@@ -5,7 +6,7 @@ import { p23 as motionCopy } from "../../i18n/p23";
 import { useChartGuidance } from "../../ui/use-chart-guidance";
 import RevenueBasis from "../../ui/RevenueBasis";
 import { PrintArea } from "../reports/ExportPrint";
-import { Fragment, lazy, Suspense, useState } from "react";
+import { Fragment, Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import {
