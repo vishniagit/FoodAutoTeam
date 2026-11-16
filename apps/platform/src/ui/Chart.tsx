@@ -41,6 +41,7 @@ import {
   type ChartSeries,
 } from "./chart-model";
 import { chartMinHeight, chartOptions } from "./chart-options";
+import { echartsColors } from "./echarts-colors";
 import {
   defaultChartGrain,
   legendMode,
@@ -296,12 +297,14 @@ export default function Chart(props: ChartProps) {
     instance.current = chart;
     const update = () => {
       chart.setOption(
-        chartOptions(
-          data,
-          effective,
-          chart.getWidth(),
-          context?.chartPatterns ?? false,
-          /₽|руб/.test(data.unit) ? props.guidance : undefined,
+        echartsColors(
+          chartOptions(
+            data,
+            effective,
+            chart.getWidth(),
+            context?.chartPatterns ?? false,
+            /₽|руб/.test(data.unit) ? props.guidance : undefined,
+          ),
         ),
         true,
       );
