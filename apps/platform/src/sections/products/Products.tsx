@@ -680,7 +680,8 @@ export default function Products({
                     ...columns,
                     {
                       id: "actions",
-                      header: p24.actions,
+                      // Icon-only 48 px column: the name stays for screen readers.
+                      header: () => <span className="sr-only">{p24.actions}</span>,
                       cell: () => <ContextMenuButton />,
                     },
                   ]}
