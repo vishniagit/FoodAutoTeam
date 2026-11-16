@@ -74,8 +74,9 @@ def assets(db, user, sku_id, *, media=False):
     query = select(DesignAsset, func.length(DesignAsset.data)).options(defer(DesignAsset.data)).where(
         DesignAsset.tenant_id == user['tenant_id'], DesignAsset.sku_id == sku_id)
     if media:
-        query = query.where(DesignAsset.id.in_(select(Audit.detail['asset_id'].as_string()).where(
-            Audit.tenant_id == user['tenant_id'], Audit.action == 'editor.exported')))
+        query = query.where((DesignAsset.kind == 'source') | DesignAsset.id.in_(
+            select(Audit.detail['asset_id'].as_string()).where(
+                Audit.tenant_id == user['tenant_id'], Audit.action == 'editor.exported')))
     rows = list(db.execute(query.order_by(DesignAsset.created_at.desc(), DesignAsset.id).limit(100)))
     metadata = {a.detail['asset_id']: a.detail for a in db.scalars(select(Audit).where(
         Audit.tenant_id == user['tenant_id'], Audit.action == 'editor.exported',

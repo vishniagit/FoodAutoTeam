@@ -1,0 +1,3 @@
+$ eslint . --max-warnings 0 && node scripts/lint-tokens.mjs
+Killed
+[ELIFECYCLE] Command failed with exit code 137.

@@ -1,0 +1,62 @@
+{
+  "stats": {
+    "startTime": "2026-11-16T02:36:06.029Z",
+    "duration": 79000.249,
+    "expected": 5,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "scenarios": [
+    {
+      "name": "product photo → real PhotoCraft ready/delivered → export → save → product, layout and factory media",
+      "ok": true,
+      "results": [
+        {
+          "status": "passed",
+          "duration_ms": 12092
+        }
+      ]
+    },
+    {
+      "name": "manager can edit an uploaded photo but cannot save; original design API remains forbidden",
+      "ok": true,
+      "results": [
+        {
+          "status": "passed",
+          "duration_ms": 4226
+        }
+      ]
+    },
+    {
+      "name": "pagination, manual result, reload/SPA protection, missing installation, CSP and precache",
+      "ok": true,
+      "results": [
+        {
+          "status": "passed",
+          "duration_ms": 4978
+        }
+      ]
+    },
+    {
+      "name": "light/dark, three densities and three widths: editor and native workspace accessibility",
+      "ok": true,
+      "results": [
+        {
+          "status": "passed",
+          "duration_ms": 31253
+        }
+      ]
+    },
+    {
+      "name": "45 second recovery, fullscreen, reopening the same asset and workspace axe outside iframe",
+      "ok": true,
+      "results": [
+        {
+          "status": "passed",
+          "duration_ms": 25259
+        }
+      ]
+    }
+  ]
+}
