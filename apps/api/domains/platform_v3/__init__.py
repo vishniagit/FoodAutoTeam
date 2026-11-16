@@ -14,6 +14,7 @@ from .sales import router as sales_router
 from .sales_reports import router as sales_reports_router
 from .finance import router as finance_router
 from .finance_input import router as finance_input_router
+from .expenses import router as expenses_router
 from .finance_advanced import router as finance_advanced_router
 from .feedback import router as feedback_router
 from .supply import router as supply_router
@@ -59,6 +60,7 @@ router.include_router(sales_reports_router)
 
 router.include_router(finance_router)
 router.include_router(finance_input_router)
+router.include_router(expenses_router)
 router.include_router(finance_advanced_router)
 router.include_router(feedback_router)
 router.include_router(supply_router)

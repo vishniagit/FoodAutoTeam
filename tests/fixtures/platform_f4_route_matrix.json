@@ -23,6 +23,13 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.files_research.file_delete"
   },
+  "DELETE /v3/finance/recurring/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.recurring_delete"
+  },
   "DELETE /v3/reports/{identity}": {
     "actor": true,
     "permissions": [],
@@ -191,6 +198,41 @@
       "finance.read"
     ],
     "handler": "apps.api.domains.platform_v3.finance.expenses"
+  },
+  "GET /v3/expenses/quick-defaults": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.quick_defaults"
+  },
+  "GET /v3/expenses/source-review": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.source_errors"
+  },
+  "GET /v3/expenses/suggestions": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.suggestions"
+  },
+  "GET /v3/expenses/summary": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.summary"
+  },
+  "GET /v3/expenses/{identity}/destinations": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.destinations"
   },
   "GET /v3/expenses/{identity}/history": {
     "actor": true,
@@ -586,6 +628,13 @@
       "finance.read"
     ],
     "handler": "apps.api.domains.platform_v3.finance.payouts"
+  },
+  "GET /v3/finance/recurring": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.recurring_list"
   },
   "GET /v3/finance/rules": {
     "actor": true,
@@ -2248,6 +2297,41 @@
     ],
     "handler": "apps.api.domains.platform_v3.finance_input.bulk_category"
   },
+  "POST /v3/expenses/rules": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.rule_create"
+  },
+  "POST /v3/expenses/rules/preview": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.rule_preview"
+  },
+  "POST /v3/expenses/suggest": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.draft_suggestion"
+  },
+  "POST /v3/expenses/suggestions/accept": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.suggestions_accept"
+  },
+  "POST /v3/expenses/suggestions/preview": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.suggestions_preview"
+  },
   "POST /v3/factory/products/{sku}/category": {
     "actor": true,
     "permissions": [],
@@ -2562,6 +2646,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.finance_input.import_apply"
   },
+  "POST /v3/finance/recurring": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.recurring_create"
+  },
   "POST /v3/finance/rules/preview": {
     "actor": true,
     "permissions": [
@@ -2575,6 +2666,13 @@
       "finance.write"
     ],
     "handler": "apps.api.domains.platform_v3.finance_input.source_apply"
+  },
+  "POST /v3/finance/source-runs/{identity}/resolve": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.resolve_source"
   },
   "POST /v3/finance/sources": {
     "actor": true,
@@ -3630,6 +3728,13 @@
       "finance.write"
     ],
     "handler": "apps.api.domains.platform_v3.finance_input.plan"
+  },
+  "PUT /v3/finance/recurring/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.recurring_update"
   },
   "PUT /v3/finance/rules": {
     "actor": true,

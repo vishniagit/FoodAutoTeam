@@ -135,9 +135,9 @@ export default function Pnl({
                     label={net.label}
                     value={<Value value={totalValue(net)} />}
                     hint={
-                      <>
+                      <span title={totalHint(net)}>
                         <RevenueBasis basis="accrual" /> {totalHint(net)}
-                      </>
+                      </span>
                     }
                     change={number(
                       data.deviations.find(
@@ -279,7 +279,7 @@ export default function Pnl({
                 >
                   {latest.rows.map((row) => (
                     <Fragment key={row.code}>
-                      <tr>
+                      <tr key={row.code}>
                         <th scope="row">
                           <Button
                             variant="ghost"
@@ -358,7 +358,7 @@ export default function Pnl({
                         </td>
                       </tr>
                       {editing?.row.code === row.code && (
-                        <tr>
+                        <tr key={`${row.code}:edit`}>
                           <td colSpan={3 + data.months.length * 2 - 1}>
                             <Manual
                               key={`${editing.month.month}:${editing.row.code}:${editing.month.version}`}

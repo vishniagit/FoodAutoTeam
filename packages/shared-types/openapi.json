@@ -41657,6 +41657,17 @@
               "default": "out",
               "title": "Direction"
             }
+          },
+          {
+            "name": "pnl_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60,
+              "default": "",
+              "title": "Pnl Code"
+            }
           }
         ],
         "responses": {
@@ -43065,6 +43076,699 @@
                 "schema": {
                   "type": "string",
                   "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/expenses/suggestions/preview": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-expenses"
+        ],
+        "summary": "Suggestions Preview",
+        "operationId": "suggestions_preview_v3_expenses_suggestions_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptSuggestions"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/JsonValue"
+                  },
+                  "type": "object",
+                  "title": "Response Suggestions Preview V3 Expenses Suggestions Preview Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/expenses/suggestions/accept": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-expenses"
+        ],
+        "summary": "Suggestions Accept",
+        "operationId": "suggestions_accept_v3_expenses_suggestions_accept_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptSuggestions"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/JsonValue"
+                  },
+                  "type": "object",
+                  "title": "Response Suggestions Accept V3 Expenses Suggestions Accept Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/finance/recurring": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-expenses"
+        ],
+        "summary": "Recurring List",
+        "operationId": "recurring_list_v3_finance_recurring_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-expenses"
+        ],
+        "summary": "Recurring Create",
+        "operationId": "recurring_create_v3_finance_recurring_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecurringCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/finance/recurring/{identity}": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-expenses"
+        ],
+        "summary": "Recurring Update",
+        "operationId": "recurring_update_v3_finance_recurring__identity__put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecurringChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "platform-v3",
+          "platform-expenses"
+        ],
+        "summary": "Recurring Delete",
+        "operationId": "recurring_delete_v3_finance_recurring__identity__delete",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Version"
+            }
+          },
+          {
+            "name": "effective_on",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Effective On"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/expenses/quick-defaults": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-expenses"
+        ],
+        "summary": "Quick Defaults",
+        "operationId": "quick_defaults_v3_expenses_quick_defaults_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/JsonValue"
+                  },
+                  "type": "object",
+                  "title": "Response Quick Defaults V3 Expenses Quick Defaults Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/expenses/suggest": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-expenses"
+        ],
+        "summary": "Draft Suggestion",
+        "operationId": "draft_suggestion_v3_expenses_suggest_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftSuggestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ExpenseSuggestion"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Draft Suggestion V3 Expenses Suggest Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/expenses/suggestions": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-expenses"
+        ],
+        "summary": "Suggestions",
+        "operationId": "suggestions_v3_expenses_suggestions_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
+            }
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 6500,
+              "default": "",
+              "title": "Ids"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Suggestions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/expenses/summary": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-expenses"
+        ],
+        "summary": "Summary",
+        "operationId": "summary_v3_expenses_summary_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/JsonValue"
+                  },
+                  "title": "Response Summary V3 Expenses Summary Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/expenses/rules/preview": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-expenses"
+        ],
+        "summary": "Rule Preview",
+        "operationId": "rule_preview_v3_expenses_rules_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectedRule"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/JsonValue"
+                  },
+                  "type": "object",
+                  "title": "Response Rule Preview V3 Expenses Rules Preview Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/expenses/rules": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-expenses"
+        ],
+        "summary": "Rule Create",
+        "operationId": "rule_create_v3_expenses_rules_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectedRule"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/JsonValue"
+                  },
+                  "type": "object",
+                  "title": "Response Rule Create V3 Expenses Rules Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/expenses/source-review": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-expenses"
+        ],
+        "summary": "Source Errors",
+        "operationId": "source_errors_v3_expenses_source_review_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/finance/source-runs/{identity}/resolve": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-expenses"
+        ],
+        "summary": "Resolve Source",
+        "operationId": "resolve_source_v3_finance_source_runs__identity__resolve_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceResolution"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/JsonValue"
+                  },
+                  "title": "Response Resolve Source V3 Finance Source Runs  Identity  Resolve Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/expenses/{identity}/destinations": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-expenses"
+        ],
+        "summary": "Destinations",
+        "operationId": "destinations_v3_expenses__identity__destinations_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/JsonValue"
+                  },
+                  "title": "Response Destinations V3 Expenses  Identity  Destinations Get"
                 }
               }
             }
@@ -75197,6 +75901,44 @@
         ],
         "title": "AITaskSettings"
       },
+      "AcceptSuggestions": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SelectedExpense"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "minimum_confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Minimum Confidence",
+            "default": 0.9
+          },
+          "preview_hash": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Hash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "AcceptSuggestions"
+      },
       "Account": {
         "properties": {
           "code": {
@@ -84744,6 +85486,53 @@
         ],
         "title": "DraftSettings"
       },
+      "DraftSuggestion": {
+        "properties": {
+          "paid_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Paid On"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
+              }
+            ],
+            "title": "Amount"
+          },
+          "account": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Account"
+          },
+          "counterparty": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Counterparty",
+            "default": ""
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "paid_on",
+          "amount",
+          "account"
+        ],
+        "title": "DraftSuggestion"
+      },
       "DueInput": {
         "properties": {
           "due_on": {
@@ -86021,6 +86810,40 @@
           "amount"
         ],
         "title": "ExpenseRow"
+      },
+      "ExpenseSuggestion": {
+        "properties": {
+          "category_code": {
+            "type": "string",
+            "title": "Category Code"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "history",
+              "recurring",
+              "ai"
+            ],
+            "title": "Source"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category_code",
+          "confidence",
+          "source",
+          "explanation"
+        ],
+        "title": "ExpenseSuggestion"
       },
       "Expenses": {
         "properties": {
@@ -87374,6 +88197,12 @@
               }
             ],
             "title": "Category"
+          },
+          "pnl_code": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Pnl Code",
+            "default": ""
           },
           "review": {
             "anyOf": [
@@ -99207,6 +100036,172 @@
         ],
         "title": "Recurring"
       },
+      "RecurringChange": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "effective_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective On"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "effective_on"
+        ],
+        "title": "RecurringChange"
+      },
+      "RecurringCreate": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
+              }
+            ],
+            "title": "Amount"
+          },
+          "account": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Account"
+          },
+          "category_code": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Category Code"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "opex",
+              "salary",
+              "tax",
+              "cogs_payment",
+              "transfer",
+              "financing",
+              "financial_expense",
+              "marketplace_income",
+              "other_income",
+              "unclassified"
+            ],
+            "title": "Kind",
+            "default": "opex"
+          },
+          "day_of_month": {
+            "type": "integer",
+            "maximum": 31.0,
+            "minimum": 1.0,
+            "title": "Day Of Month"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends On"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "default": ""
+          },
+          "counterparty": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Counterparty",
+            "default": ""
+          },
+          "expense_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expense Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "amount",
+          "account",
+          "category_code",
+          "day_of_month",
+          "starts_on",
+          "ends_on"
+        ],
+        "title": "RecurringCreate"
+      },
+      "RecurringList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RecurringView"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "RecurringList"
+      },
       "RecurringTaskSchedule": {
         "properties": {
           "id": {
@@ -99378,6 +100373,103 @@
           "roles"
         ],
         "title": "RecurringTaskSchedules"
+      },
+      "RecurringView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "account": {
+            "type": "string",
+            "title": "Account"
+          },
+          "category_code": {
+            "type": "string",
+            "title": "Category Code"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "opex",
+              "salary",
+              "tax",
+              "cogs_payment",
+              "transfer",
+              "financing",
+              "financial_expense",
+              "marketplace_income",
+              "other_income",
+              "unclassified"
+            ],
+            "title": "Kind"
+          },
+          "day_of_month": {
+            "type": "integer",
+            "title": "Day Of Month"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends On"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "counterparty": {
+            "type": "string",
+            "title": "Counterparty"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "created": {
+            "type": "integer",
+            "title": "Created",
+            "default": 0
+          },
+          "changed": {
+            "type": "integer",
+            "title": "Changed",
+            "default": 0
+          },
+          "unchanged": {
+            "type": "boolean",
+            "title": "Unchanged",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "amount",
+          "account",
+          "category_code",
+          "kind",
+          "day_of_month",
+          "starts_on",
+          "ends_on",
+          "note",
+          "counterparty",
+          "active"
+        ],
+        "title": "RecurringView"
       },
       "RegistryView": {
         "properties": {
@@ -102864,6 +103956,60 @@
         ],
         "title": "SelectedExpense"
       },
+      "SelectedRule": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SelectedExpense"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "counterparty",
+              "description",
+              "account"
+            ],
+            "title": "Condition",
+            "default": "counterparty"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 280,
+            "title": "Value",
+            "default": ""
+          },
+          "category_code": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Category Code"
+          },
+          "preview_hash": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Hash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "category_code"
+        ],
+        "title": "SelectedRule"
+      },
       "SelfProfile": {
         "properties": {
           "name": {
@@ -103827,6 +104973,62 @@
         ],
         "title": "SourceInput"
       },
+      "SourceResolution": {
+        "properties": {
+          "source_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Source Version"
+          },
+          "preview_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Preview Hash"
+          },
+          "row_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Row Id"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "map",
+              "date",
+              "skip"
+            ],
+            "title": "Action"
+          },
+          "category_code": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Category Code",
+            "default": ""
+          },
+          "paid_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid On"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_version",
+          "preview_hash",
+          "row_id",
+          "action"
+        ],
+        "title": "SourceResolution"
+      },
       "SourceReviewInput": {
         "properties": {
           "policy_version": {
@@ -104737,6 +105939,29 @@
         ],
         "title": "Structure"
       },
+      "SuggestedExpense": {
+        "properties": {
+          "expense": {
+            "$ref": "#/components/schemas/Expense"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExpenseSuggestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "expense",
+          "suggestion"
+        ],
+        "title": "SuggestedExpense"
+      },
       "Suggestion": {
         "properties": {
           "kind": {
@@ -104769,6 +105994,32 @@
           "priority"
         ],
         "title": "Suggestion"
+      },
+      "Suggestions": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestedExpense"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "count",
+          "has_more"
+        ],
+        "title": "Suggestions"
       },
       "SummaryHistory": {
         "properties": {

@@ -1,6 +1,6 @@
 import { useScreenState } from "../../experience/Navigation";
 import PeriodPicker from "../../ui/PeriodPicker";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -50,10 +50,55 @@ import { requestObjectTask } from "../../ui/InteractionHost";
 import { p24 } from "../../i18n/p24";
 import { BulkBar, BulkConfirm, rangeSelection } from "../../ui/BulkBar";
 import { undoToast } from "../../ui/UndoToast";
+import QuickExpense from "./QuickExpense";
+import ExpenseReview from "./ExpenseReview";
+import RecurringPayments, { RecurringCreate } from "./Recurring";
+import ExpenseRule from "./ExpenseRule";
+import ExpenseSummary from "./ExpenseSummary";
+import ExpenseDestinations from "./ExpenseDestinations";
+import { x7 } from "./x7-copy";
+import { ScreenActive, useScreenActive } from "../../experience/address";
 type Dictionary = components["schemas"]["FinanceDictionary"];
 type Rule = components["schemas"]["LabelRule"];
+const ReviewPanel = memo(ExpenseReview);
+const RecurringPanel = memo(RecurringPayments);
 export default function Expenses({ month, me }: { month: string; me: Me }) {
-  const [tab, setTab] = useState<keyof typeof f.expensesTabs>("journal");
+  const active = useScreenActive();
+  const [tab, setTab] = useScreenState<keyof typeof x7.tabs>(
+    "expenseTab",
+    (params) => {
+      const value = params.get("expenseTab");
+      return value && value in x7.tabs
+        ? (value as keyof typeof x7.tabs)
+        : "journal";
+    },
+  );
+  const [visited, setVisited] = useState(() => new Set([tab]));
+  useEffect(() => {
+    if (!visited.has(tab)) setVisited((old) => new Set([...old, tab]));
+  }, [tab, visited]);
+  useEffect(() => {
+    if (!active || !me.permissions.includes("finance.write")) return;
+    const handler = (e: KeyboardEvent) => {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "n" &&
+        !document.querySelector('[role="dialog"]') &&
+        tab !== "journal"
+      ) {
+        e.preventDefault();
+        setTab("journal");
+        setTimeout(
+          () =>
+            [...document.querySelectorAll<HTMLInputElement>("[data-quick-expense-amount]")]
+              .find((input) => input.checkVisibility())?.focus(),
+          100,
+        );
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [tab, setTab, me.permissions, active]);
   const dictionary = useQuery({
     queryKey: [...financeKey, "dictionary"],
     queryFn: () => response(api.GET("/v3/finance/dictionary")),
@@ -61,7 +106,7 @@ export default function Expenses({ month, me }: { month: string; me: Me }) {
   return (
     <>
       <div className="p6-tabs" role="group" aria-label={f.tabs.expenses}>
-        {Object.entries(f.expensesTabs).map(([id, title]) => (
+        {Object.entries(x7.tabs).map(([id, title]) => (
           <Button
             key={id}
             aria-pressed={tab === id}
@@ -74,26 +119,71 @@ export default function Expenses({ month, me }: { month: string; me: Me }) {
       </div>
       {me.permissions.includes("finance.write") && <CategoryCreate />}
       <State query={dictionary} />
-      {dictionary.data &&
-        (tab === "journal" ? (
-          <Journal
-            key={month}
-            month={month}
-            me={me}
-            dictionary={dictionary.data}
-          />
-        ) : tab === "rules" ? (
-          <Rules me={me} dictionary={dictionary.data} />
-        ) : (
-          <>
-            <Imports me={me} dictionary={dictionary.data} />
-            <Sources />
-          </>
-        ))}
+      {dictionary.data && (
+        <>
+          <ScreenActive.Provider value={active && tab === "journal"}>
+            <div className="stack x7-panel" hidden={tab !== "journal"}>
+              {(tab === "journal" || visited.has("journal")) && (
+                <>
+                  <ExpenseSummary
+                    month={month}
+                    review={() => setTab("review")}
+                  />
+                  {me.permissions.includes("finance.write") && (
+                    <QuickExpense keyboard />
+                  )}
+                  <Journal
+                    key={month}
+                    month={month}
+                    me={me}
+                    dictionary={dictionary.data}
+                  />
+                </>
+              )}
+            </div>
+          </ScreenActive.Provider>
+          <ScreenActive.Provider value={active && tab === "review"}>
+            <div className="stack x7-panel" hidden={tab !== "review"}>
+              {(tab === "review" || visited.has("review")) && (
+                <ReviewPanel
+                  key={month}
+                  month={month}
+                  me={me}
+                  dictionary={dictionary.data}
+                />
+              )}
+            </div>
+          </ScreenActive.Provider>
+          <ScreenActive.Provider value={active && tab === "recurring"}>
+            <div className="stack x7-panel" hidden={tab !== "recurring"}>
+              {(tab === "recurring" || visited.has("recurring")) && (
+                <RecurringPanel me={me} dictionary={dictionary.data} />
+              )}
+            </div>
+          </ScreenActive.Provider>
+          <ScreenActive.Provider value={active && tab === "rules"}>
+            <div className="stack x7-panel" hidden={tab !== "rules"}>
+              {(tab === "rules" || visited.has("rules")) && (
+                <Rules me={me} dictionary={dictionary.data} />
+              )}
+            </div>
+          </ScreenActive.Provider>
+          <ScreenActive.Provider value={active && tab === "imports"}>
+            <div className="stack x7-panel" hidden={tab !== "imports"}>
+              {(tab === "imports" || visited.has("imports")) && (
+                <>
+                  <Imports me={me} dictionary={dictionary.data} />
+                  <Sources />
+                </>
+              )}
+            </div>
+          </ScreenActive.Provider>
+        </>
+      )}
     </>
   );
 }
-function Journal({
+const Journal = memo(function Journal({
   month,
   me,
   dictionary,
@@ -102,8 +192,18 @@ function Journal({
   me: Me;
   dictionary: Dictionary;
 }) {
-  const [direction, setDirection] = useScreenState<"in" | "out" | "">("direction", "out");
-  const [category, setCategory] = useScreenState("category", (params) => params.get("category") || "all");
+  const [direction, setDirection] = useScreenState<"in" | "out" | "">(
+    "direction",
+    "out",
+  );
+  const [pnlSource, setPnlSource] = useScreenState(
+    "pnl",
+    (params) => params.get("pnl") || "",
+  );
+  const [category, setCategory] = useScreenState(
+    "category",
+    (params) => params.get("category") || "all",
+  );
   const [search, setSearch] = useScreenState("search", "");
   const [checked, setChecked] = useState<Expense[]>([]);
   const [bulkCategory, setBulkCategory] = useState("");
@@ -133,6 +233,7 @@ function Journal({
     queryKey: [
       ...financeKey,
       "expenses",
+      pnlSource,
       direction,
       month,
       category,
@@ -146,6 +247,7 @@ function Journal({
           params: {
             query: {
               period: month,
+              pnl_code: pnlSource,
               direction,
               q: search,
               category: category === "all" ? undefined : category,
@@ -163,6 +265,7 @@ function Journal({
     review,
     search,
     direction,
+    pnlSource,
   });
   const currentScope = useRef(selectionScope);
   currentScope.current = selectionScope;
@@ -178,6 +281,7 @@ function Journal({
             params: {
               query: {
                 period: month,
+                pnl_code: pnlSource,
                 direction,
                 category: category === "all" ? undefined : category,
                 review: review === "all" ? undefined : review === "yes",
@@ -213,6 +317,17 @@ function Journal({
   return (
     <>
       <Toolbar>
+        {pnlSource && (
+          <Button
+            onClick={() => {
+              setPnlSource("");
+              setChecked([]);
+              setOffset(0);
+            }}
+          >
+            {x7.pnl} · {x7.clear}
+          </Button>
+        )}
         <Select
           label={f.direction}
           value={direction}
@@ -276,6 +391,7 @@ function Journal({
         <ExportButton
           body={{
             kind: "expenses",
+            pnl_code: pnlSource,
             direction,
             months: month,
             q: search,
@@ -291,6 +407,7 @@ function Journal({
       <Failure error={selectAll.error} />
       {me.permissions.includes("finance.write") && checked.length > 0 && (
         <BulkBar count={checked.length} clear={() => setChecked([])}>
+          <ExpenseRule items={checked} dictionary={dictionary} />
           <Button
             onClick={() => {
               changed.current = [];
@@ -483,7 +600,7 @@ function Journal({
                   <td>
                     <Button
                       onClick={() => setSelected(row)}
-                      aria-label={`${f.history}: ${row.counterparty || row.category}`}
+                      aria-label={`${me.permissions.includes("finance.write") ? f.edit : f.history}: ${row.counterparty || row.category}`}
                     >
                       {me.permissions.includes("finance.write")
                         ? f.edit
@@ -529,6 +646,11 @@ function Journal({
       >
         {selected && (
           <>
+            <ExpenseDestinations row={selected} />
+            {me.permissions.includes("finance.write") &&
+              selected.direction === "out" && (
+                <RecurringCreate expense={selected} dictionary={dictionary} />
+              )}
             {me.permissions.includes("finance.write") && (
               <ExpenseEditor
                 key={`${selected.id}:${selected.version}`}
@@ -544,7 +666,7 @@ function Journal({
       </Inspector>
     </>
   );
-}
+});
 function ExpenseEditor({
   row,
   dictionary,

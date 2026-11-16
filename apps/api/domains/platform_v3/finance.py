@@ -62,8 +62,8 @@ def close(month: str, body: PnlTransition, user=Depends(require('finance.write')
 def expenses(period: str, category: str | None = Query(None, max_length=60), review: bool | None = None,
              offset: int = Query(0, ge=0, le=100000), limit: int = Query(50, ge=1, le=100),
              q: str = Query('', max_length=200), kind: str = Query('', max_length=30), direction: Literal['in','out',''] = 'out',
-             user=Depends(require('finance.read')), db=Depends(db_session)):
-    return view.expenses(db, user, period, category, review, offset, limit, q, kind, direction)
+             pnl_code: str = Query('', max_length=60), user=Depends(require('finance.read')), db=Depends(db_session)):
+    return view.expenses(db, user, period, category, review, offset, limit, q, kind, direction, pnl_code)
 
 
 @router.patch('/expenses/{identity}', response_model=s.Expense)

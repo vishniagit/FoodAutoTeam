@@ -1,0 +1,116 @@
+{
+  "before": {
+    "rows": {
+      "sales": "9521883.01",
+      "returns": "16028.00",
+      "other_income": null,
+      "cogs": "2791397.95",
+      "marketplace_costs": "4441640.14",
+      "compensation": "31870.94",
+      "advertising": "153551.33",
+      "company_opex": "689988.38",
+      "fulfillment": "256306.15",
+      "delivery": "122229.75",
+      "writeoffs": null,
+      "depreciation": null,
+      "interest": "49659.58",
+      "taxes": null,
+      "vat_adjustment": null
+    },
+    "totals": {
+      "net_revenue": {
+        "amount": null,
+        "draft_amount": "9505855.01",
+        "complete": false
+      },
+      "gross_profit": {
+        "amount": null,
+        "draft_amount": "6714457.06",
+        "complete": false
+      },
+      "contribution": {
+        "amount": null,
+        "draft_amount": "2151136.53",
+        "complete": false
+      },
+      "ebitda": {
+        "amount": null,
+        "draft_amount": "1082612.25",
+        "complete": false
+      },
+      "operating_profit": {
+        "amount": null,
+        "draft_amount": "1082612.25",
+        "complete": false
+      },
+      "before_tax": {
+        "amount": null,
+        "draft_amount": "1032952.67",
+        "complete": false
+      },
+      "net_profit": {
+        "amount": null,
+        "draft_amount": "1032952.67",
+        "complete": false
+      }
+    }
+  },
+  "after": {
+    "rows": {
+      "sales": "9521883.01",
+      "returns": "16028.00",
+      "other_income": null,
+      "cogs": "2791397.95",
+      "marketplace_costs": "4441640.14",
+      "compensation": "31870.94",
+      "advertising": "153551.33",
+      "company_opex": "689988.38",
+      "fulfillment": "256306.15",
+      "delivery": "122229.75",
+      "writeoffs": null,
+      "depreciation": null,
+      "interest": "49659.58",
+      "taxes": null,
+      "vat_adjustment": null
+    },
+    "totals": {
+      "net_revenue": {
+        "amount": null,
+        "draft_amount": "9505855.01",
+        "complete": false
+      },
+      "gross_profit": {
+        "amount": null,
+        "draft_amount": "6714457.06",
+        "complete": false
+      },
+      "contribution": {
+        "amount": null,
+        "draft_amount": "2151136.53",
+        "complete": false
+      },
+      "ebitda": {
+        "amount": null,
+        "draft_amount": "1082612.25",
+        "complete": false
+      },
+      "operating_profit": {
+        "amount": null,
+        "draft_amount": "1082612.25",
+        "complete": false
+      },
+      "before_tax": {
+        "amount": null,
+        "draft_amount": "1032952.67",
+        "complete": false
+      },
+      "net_profit": {
+        "amount": null,
+        "draft_amount": "1032952.67",
+        "complete": false
+      }
+    }
+  },
+  "equal": true,
+  "note": "Separate stand copy; comparison before and after X7 migration and November browser writes"
+}

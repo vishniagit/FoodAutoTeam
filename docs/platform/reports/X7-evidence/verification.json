@@ -1,0 +1,60 @@
+{
+  "pytest_finance_and_contracts": {
+    "passed": 6206,
+    "skipped": 5
+  },
+  "pytest_final_r4_openapi_x7_cash": {
+    "passed": 6006
+  },
+  "pytest_final_x7_and_cash": {
+    "passed": 33
+  },
+  "pytest_final_x7_source_skip_and_salary": {
+    "passed": 14
+  },
+  "vitest": {
+    "files": 78,
+    "passed": 300
+  },
+  "playwright": {
+    "passed": 6,
+    "failed": 0
+  },
+  "axe": {
+    "combinations": 18,
+    "violations": 0
+  },
+  "ui_sweep": {
+    "base": "http://127.0.0.1:13174",
+    "routes": "/finance",
+    "max_tabs": 20,
+    "widths": [
+      1440,
+      1920,
+      390
+    ],
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "defects": 0
+  },
+  "typecheck": "passed",
+  "lint": "passed",
+  "build": "passed",
+  "alembic_check": "No new upgrade operations detected (isolated copy, READ ONLY transaction)",
+  "migration_roundtrip": "passed",
+  "marketplace_api_calls": 0,
+  "commits": 0,
+  "period": "2026-10",
+  "pnl_unchanged": true,
+  "cleanup": {
+    "database_copy_removed": true,
+    "temporary_files_removed": true,
+    "remaining_listener_ports": [
+      13174,
+      13175
+    ],
+    "reason": "PID unavailable in exec namespace; host-side cleanup needed"
+  }
+}

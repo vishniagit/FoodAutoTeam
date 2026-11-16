@@ -162,7 +162,7 @@ def closing(data):
         'steps': steps, 'can_close': bool(data['can_close'] and data['version'] and data['status'] == 'draft' and data['can_transition'])}
 
 
-def expenses(db, user, month, category, review, offset, limit, q='', kind='', direction='out'):
+def expenses(db, user, month, category, review, offset, limit, q='', kind='', direction='out', pnl_code=''):
     start, end = pnl.month_dates(month)
     accrual = func.coalesce(OpexEntry.period, OpexEntry.day)
     query = cash_ledger.visible_query(db, user).where(accrual >= start, accrual <= end)
@@ -170,6 +170,16 @@ def expenses(db, user, month, category, review, offset, limit, q='', kind='', di
         query=query.where(OpexEntry.direction==direction)
     if category:
         query = query.where(OpexEntry.category_code == category)
+    if pnl_code:
+        from types import SimpleNamespace
+        from sqlalchemy import and_, or_, false
+        from ..opex_models import CashCategory
+        from .business_accrual import category_pnl
+        catalog = {c.code: c for c in db.scalars(select(CashCategory).where(CashCategory.tenant_id == user['tenant_id']))}
+        pairs = db.execute(cash_ledger.visible_query(db, user).with_only_columns(OpexEntry.kind, OpexEntry.category_code).distinct())
+        matches = [and_(OpexEntry.kind == kind, OpexEntry.category_code == code) for kind, code in pairs
+            if category_pnl(SimpleNamespace(kind=kind, category_code=code), catalog) == pnl_code]
+        query = query.where(or_(*matches) if matches else false())
     if review is not None:
         query = query.where(OpexEntry.review == review)
     if kind:

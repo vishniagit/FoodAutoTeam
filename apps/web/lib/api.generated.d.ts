@@ -12956,6 +12956,229 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/expenses/suggestions/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggestions Preview */
+        post: operations["suggestions_preview_v3_expenses_suggestions_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/expenses/suggestions/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggestions Accept */
+        post: operations["suggestions_accept_v3_expenses_suggestions_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/finance/recurring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recurring List */
+        get: operations["recurring_list_v3_finance_recurring_get"];
+        put?: never;
+        /** Recurring Create */
+        post: operations["recurring_create_v3_finance_recurring_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/finance/recurring/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Recurring Update */
+        put: operations["recurring_update_v3_finance_recurring__identity__put"];
+        post?: never;
+        /** Recurring Delete */
+        delete: operations["recurring_delete_v3_finance_recurring__identity__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/expenses/quick-defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quick Defaults */
+        get: operations["quick_defaults_v3_expenses_quick_defaults_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/expenses/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft Suggestion */
+        post: operations["draft_suggestion_v3_expenses_suggest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/expenses/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggestions */
+        get: operations["suggestions_v3_expenses_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/expenses/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary_v3_expenses_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/expenses/rules/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rule Preview */
+        post: operations["rule_preview_v3_expenses_rules_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/expenses/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rule Create */
+        post: operations["rule_create_v3_expenses_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/expenses/source-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Source Errors */
+        get: operations["source_errors_v3_expenses_source_review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/finance/source-runs/{identity}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve Source */
+        post: operations["resolve_source_v3_finance_source_runs__identity__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/expenses/{identity}/destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Destinations */
+        get: operations["destinations_v3_expenses__identity__destinations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/finance/advanced/supplier-payments": {
         parameters: {
             query?: never;
@@ -23572,6 +23795,18 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** AcceptSuggestions */
+        AcceptSuggestions: {
+            /** Items */
+            items: components["schemas"]["SelectedExpense"][];
+            /**
+             * Minimum Confidence
+             * @default 0.9
+             */
+            minimum_confidence: number;
+            /** Preview Hash */
+            preview_hash?: string | null;
+        };
         /** Account */
         Account: {
             /** Code */
@@ -26980,6 +27215,28 @@ export interface components {
                 [key: string]: "revenue" | "returns" | "commission" | "logistics" | "storage" | "ads" | "other" | "tax" | "compensation";
             };
         };
+        /** DraftSuggestion */
+        DraftSuggestion: {
+            /**
+             * Paid On
+             * Format: date
+             */
+            paid_on: string;
+            /** Amount */
+            amount: number | string;
+            /** Account */
+            account: string;
+            /**
+             * Counterparty
+             * @default
+             */
+            counterparty: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** DueInput */
         DueInput: {
             /**
@@ -27416,6 +27673,20 @@ export interface components {
              * @default
              */
             correction_note: string;
+        };
+        /** ExpenseSuggestion */
+        ExpenseSuggestion: {
+            /** Category Code */
+            category_code: string;
+            /** Confidence */
+            confidence: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "rule" | "history" | "recurring" | "ai";
+            /** Explanation */
+            explanation: string;
         };
         /** Expenses */
         Expenses: {
@@ -27920,6 +28191,11 @@ export interface components {
             months: string;
             /** Category */
             category?: string | null;
+            /**
+             * Pnl Code
+             * @default
+             */
+            pnl_code: string;
             /** Review */
             review?: boolean | null;
             /**
@@ -31987,6 +32263,69 @@ export interface components {
              */
             note: string;
         };
+        /** RecurringChange */
+        RecurringChange: {
+            /** Version */
+            version: number;
+            /**
+             * Effective On
+             * Format: date
+             */
+            effective_on: string;
+            /** Amount */
+            amount?: number | string | null;
+            /** Active */
+            active?: boolean | null;
+        };
+        /** RecurringCreate */
+        RecurringCreate: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id?: string;
+            /** Amount */
+            amount: number | string;
+            /** Account */
+            account: string;
+            /** Category Code */
+            category_code: string;
+            /**
+             * Kind
+             * @default opex
+             * @enum {string}
+             */
+            kind: "opex" | "salary" | "tax" | "cogs_payment" | "transfer" | "financing" | "financial_expense" | "marketplace_income" | "other_income" | "unclassified";
+            /** Day Of Month */
+            day_of_month: number;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Counterparty
+             * @default
+             */
+            counterparty: string;
+            /** Expense Id */
+            expense_id?: string | null;
+        };
+        /** RecurringList */
+        RecurringList: {
+            /** Items */
+            items: components["schemas"]["RecurringView"][];
+        };
         /** RecurringTaskSchedule */
         RecurringTaskSchedule: {
             /** Id */
@@ -32044,6 +32383,57 @@ export interface components {
             roles: {
                 [key: string]: string;
             };
+        };
+        /** RecurringView */
+        RecurringView: {
+            /** Id */
+            id: string;
+            /** Version */
+            version: number;
+            /** Amount */
+            amount: string;
+            /** Account */
+            account: string;
+            /** Category Code */
+            category_code: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "opex" | "salary" | "tax" | "cogs_payment" | "transfer" | "financing" | "financial_expense" | "marketplace_income" | "other_income" | "unclassified";
+            /** Day Of Month */
+            day_of_month: number;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /** Note */
+            note: string;
+            /** Counterparty */
+            counterparty: string;
+            /** Active */
+            active: boolean;
+            /**
+             * Created
+             * @default 0
+             */
+            created: number;
+            /**
+             * Changed
+             * @default 0
+             */
+            changed: number;
+            /**
+             * Unchanged
+             * @default false
+             */
+            unchanged: boolean;
         };
         /** RegistryView */
         RegistryView: {
@@ -33401,6 +33791,26 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** SelectedRule */
+        SelectedRule: {
+            /** Items */
+            items: components["schemas"]["SelectedExpense"][];
+            /**
+             * Condition
+             * @default counterparty
+             * @enum {string}
+             */
+            condition: "counterparty" | "description" | "account";
+            /**
+             * Value
+             * @default
+             */
+            value: string;
+            /** Category Code */
+            category_code: string;
+            /** Preview Hash */
+            preview_hash?: string | null;
+        };
         /** SelfProfile */
         SelfProfile: {
             /** Name */
@@ -33752,6 +34162,27 @@ export interface components {
             /** Identity Source */
             identity_source: components["schemas"]["EmployeeSource"] | components["schemas"]["ManualSource"];
         };
+        /** SourceResolution */
+        SourceResolution: {
+            /** Source Version */
+            source_version: number;
+            /** Preview Hash */
+            preview_hash: string;
+            /** Row Id */
+            row_id: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "map" | "date" | "skip";
+            /**
+             * Category Code
+             * @default
+             */
+            category_code: string;
+            /** Paid On */
+            paid_on?: string | null;
+        };
         /** SourceReviewInput */
         SourceReviewInput: {
             /** Policy Version */
@@ -34021,6 +34452,11 @@ export interface components {
             /** Closed Months */
             closed_months?: string[];
         };
+        /** SuggestedExpense */
+        SuggestedExpense: {
+            expense: components["schemas"]["Expense"];
+            suggestion: components["schemas"]["ExpenseSuggestion"] | null;
+        };
         /** Suggestion */
         Suggestion: {
             /**
@@ -34034,6 +34470,15 @@ export interface components {
             reason: string;
             /** Priority */
             priority: number;
+        };
+        /** Suggestions */
+        Suggestions: {
+            /** Items */
+            items: components["schemas"]["SuggestedExpense"][];
+            /** Count */
+            count: number;
+            /** Has More */
+            has_more: boolean;
         };
         /** SummaryHistory */
         SummaryHistory: {
@@ -64110,6 +64555,7 @@ export interface operations {
                 q?: string;
                 kind?: string;
                 direction?: "in" | "out" | "";
+                pnl_code?: string;
             };
             header?: never;
             path?: never;
@@ -65128,6 +65574,480 @@ export interface operations {
                 };
                 content: {
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggestions_preview_v3_expenses_suggestions_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptSuggestions"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["JsonValue"];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggestions_accept_v3_expenses_suggestions_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptSuggestions"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["JsonValue"];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recurring_list_v3_finance_recurring_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringList"];
+                };
+            };
+        };
+    };
+    recurring_create_v3_finance_recurring_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recurring_update_v3_finance_recurring__identity__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recurring_delete_v3_finance_recurring__identity__delete: {
+        parameters: {
+            query: {
+                version: number;
+                effective_on: string;
+            };
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quick_defaults_v3_expenses_quick_defaults_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["JsonValue"];
+                    };
+                };
+            };
+        };
+    };
+    draft_suggestion_v3_expenses_suggest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftSuggestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseSuggestion"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggestions_v3_expenses_suggestions_get: {
+        parameters: {
+            query?: {
+                period?: string | null;
+                ids?: string;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Suggestions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summary_v3_expenses_summary_get: {
+        parameters: {
+            query: {
+                period: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["JsonValue"];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rule_preview_v3_expenses_rules_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelectedRule"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["JsonValue"];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rule_create_v3_expenses_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelectedRule"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["JsonValue"];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    source_errors_v3_expenses_source_review_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Items"];
+                };
+            };
+        };
+    };
+    resolve_source_v3_finance_source_runs__identity__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceResolution"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["JsonValue"];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    destinations_v3_expenses__identity__destinations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["JsonValue"];
+                    };
                 };
             };
             /** @description Validation Error */

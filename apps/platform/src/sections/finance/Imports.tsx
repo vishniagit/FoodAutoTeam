@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -169,6 +169,13 @@ function LinkedSources({ me, payroll }: { me: Me; payroll: boolean }) {
   const [name, setName] = useState("");
   const [run, setRun] = useState<Data | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
+  const linkedRun = new URLSearchParams(location.search).get("run");
+  const linkedPreview = useQuery({
+    queryKey: [...financeKey, "linked-source-preview", linkedRun],
+    enabled: !!linkedRun && payroll,
+    queryFn: () => response(api.GET("/v3/finance/source-runs/{identity}/preview", {params: {path: {identity: linkedRun!}}})),
+  });
+  useEffect(() => { if (linkedPreview.data) {setRun(linkedPreview.data); setSelected([]);} }, [linkedPreview.data]);
   const [key, setKey] = useState(() => crypto.randomUUID());
   const sources = useQuery({
     queryKey: [...financeKey, "sources"],
