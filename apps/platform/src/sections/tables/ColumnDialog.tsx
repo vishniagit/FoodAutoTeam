@@ -1,3 +1,5 @@
+import { FormSection } from "../../ui/primitives";
+import { Textarea } from "../../ui/primitives";
 import ColumnTemplates from "./ColumnTemplates";
 import { a9 } from "../../i18n/a9";
 import { useState } from "react";
@@ -85,155 +87,155 @@ export default function ColumnDialog({
           );
         }}
       >
-        <div className="p89-fields">
-          <Input
-            label={t.key}
-            pattern="[a-zA-Z][a-zA-Z0-9_]{0,63}"
-            value={key}
-            disabled={!!column}
-            required
-            onChange={(e) => setKey(e.target.value)}
-          />
-          <Input
-            label={t.name}
-            value={title}
-            required
-            maxLength={200}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          <Select
-            label={t.type}
-            value={type}
-            onChange={(v) => {
-              setType(v as typeof type);
-              setConfig({});
-            }}
-            options={Object.entries(t.types).map(([value, label]) => ({
-              value,
-              label,
-            }))}
-          />
-          <Input
-            label={t.width}
-            type="number"
-            min={40}
-            max={2000}
-            value={width}
-            onChange={(e) => setWidth(Number(e.target.value))}
-          />
-        </div>
-        <Switch label={t.hidden} checked={hidden} onChange={setHidden} />
-        {type === "formula" && (
-          <Input
-            label={t.expression}
-            hint={a9.formulaHint}
-            value={String(config.expression ?? "")}
-            onChange={(e) => update("expression", e.target.value)}
-            required
-            aria-invalid={!!action.error}
-          />
-        )}
-        {type === "ai" && (
-          <>
-            <ColumnTemplates config={config} columns={table.columns.filter(c => c.key !== key)} change={setConfig} />
-            <label className="field">
-              <span>{t.prompt}</span>
-              <textarea
-                aria-label={t.prompt}
-                value={String(config.prompt ?? "")}
-                rows={4}
-                required
-                onChange={(e) => update("prompt", e.target.value)}
-              />
-            </label>
-            <Select
-              label={t.resultType}
-              value={String(config.result_type ?? "text")}
-              onChange={(v) => update("result_type", v)}
-              options={["text", "number", "select", "json"].map((value) => ({
-                value,
-                label:
-                  value === "json"
-                    ? "JSON"
-                    : t.types[value as "text" | "number" | "select"],
-              }))}
-            />
-          </>
-        )}
-        {(["select", "multiselect"].includes(type) ||
-          (type === "ai" && config.result_type === "select")) && (
-          <label className="field">
-            <span>{t.choices}</span>
-            <textarea
-              aria-label={t.choices}
-              value={options}
-              rows={4}
+        <FormSection>
+          <div className="p89-fields">
+            <Input
+              label={t.key}
+              pattern="[a-zA-Z][a-zA-Z0-9_]{0,63}"
+              value={key}
+              disabled={!!column}
               required
-              onChange={(e) => setOptions(e.target.value)}
+              onChange={(e) => setKey(e.target.value)}
             />
-          </label>
-        )}
-        {type === "link" && (
-          <>
+            <Input
+              label={t.name}
+              value={title}
+              required
+              maxLength={200}
+              onChange={(e) => setTitle(e.target.value)}
+            />
             <Select
-              label={t.linkTarget}
-              value={String(config.target ?? "product")}
-              onChange={(v) => update("target", v)}
-              options={Object.entries(t.targets).map(([value, label]) => ({
+              label={t.type}
+              value={type}
+              onChange={(v) => {
+                setType(v as typeof type);
+                setConfig({});
+              }}
+              options={Object.entries(t.types).map(([value, label]) => ({
                 value,
                 label,
               }))}
             />
             <Input
-              label={t.linkedTable}
-              value={String(config.table_id ?? "")}
-              onChange={(e) => update("table_id", e.target.value)}
+              label={t.width}
+              type="number"
+              min={40}
+              max={2000}
+              value={width}
+              onChange={(e) => setWidth(Number(e.target.value))}
             />
-          </>
-        )}
-        {type === "lookup" && (
-          <>
+          </div>
+          <Switch label={t.hidden} checked={hidden} onChange={setHidden} />
+          {type === "formula" && (
             <Input
-              label={t.linkColumn}
-              value={String(config.link_column ?? "")}
-              onChange={(e) => update("link_column", e.target.value)}
+              label={t.expression}
+              hint={a9.formulaHint}
+              value={String(config.expression ?? "")}
+              onChange={(e) => update("expression", e.target.value)}
               required
+              aria-invalid={!!action.error}
             />
-            <Input
-              label={t.lookupField}
-              value={String(config.field ?? "")}
-              onChange={(e) => update("field", e.target.value)}
+          )}
+          {type === "ai" && (
+            <>
+              <ColumnTemplates
+                config={config}
+                columns={table.columns.filter((c) => c.key !== key)}
+                change={setConfig}
+              />
+              <Textarea
+                label={t.prompt}
+                value={String(config.prompt ?? "")}
+                rows={4}
+                required
+                onChange={(e) => update("prompt", e.target.value)}
+              />
+              <Select
+                label={t.resultType}
+                value={String(config.result_type ?? "text")}
+                onChange={(v) => update("result_type", v)}
+                options={["text", "number", "select", "json"].map((value) => ({
+                  value,
+                  label:
+                    value === "json"
+                      ? "JSON"
+                      : t.types[value as "text" | "number" | "select"],
+                }))}
+              />
+            </>
+          )}
+          {(["select", "multiselect"].includes(type) ||
+            (type === "ai" && config.result_type === "select")) && (
+            <Textarea
+              label={t.choices}
+              value={options}
+              rows={4}
               required
+              onChange={(e) => setOptions(e.target.value)}
             />
-          </>
-        )}
-        {action.error && <p role="alert">{action.error}</p>}
-        <Button variant="primary" disabled={action.busy}>
-          {t.save}
-        </Button>
-        {column && (
-          <Button
-            type="button"
-            variant="danger"
-            disabled={action.busy}
-            onClick={() =>
-              void action.run(
-                () =>
-                  response(
-                    api.DELETE("/v3/tables/{identity}/columns/{column_id}", {
-                      params: {
-                        path: { identity: table.id, column_id: column.id },
-                      },
-                      body: { version: column.version },
-                    }),
-                  ),
-                close,
-              )
-            }
-          >
-            {t.remove}
+          )}
+          {type === "link" && (
+            <>
+              <Select
+                label={t.linkTarget}
+                value={String(config.target ?? "product")}
+                onChange={(v) => update("target", v)}
+                options={Object.entries(t.targets).map(([value, label]) => ({
+                  value,
+                  label,
+                }))}
+              />
+              <Input
+                label={t.linkedTable}
+                value={String(config.table_id ?? "")}
+                onChange={(e) => update("table_id", e.target.value)}
+              />
+            </>
+          )}
+          {type === "lookup" && (
+            <>
+              <Input
+                label={t.linkColumn}
+                value={String(config.link_column ?? "")}
+                onChange={(e) => update("link_column", e.target.value)}
+                required
+              />
+              <Input
+                label={t.lookupField}
+                value={String(config.field ?? "")}
+                onChange={(e) => update("field", e.target.value)}
+                required
+              />
+            </>
+          )}
+          {action.error && <p role="alert">{action.error}</p>}
+          <Button variant="primary" disabled={action.busy}>
+            {t.save}
           </Button>
-        )}
+          {column && (
+            <Button
+              type="button"
+              variant="danger"
+              disabled={action.busy}
+              onClick={() =>
+                void action.run(
+                  () =>
+                    response(
+                      api.DELETE("/v3/tables/{identity}/columns/{column_id}", {
+                        params: {
+                          path: { identity: table.id, column_id: column.id },
+                        },
+                        body: { version: column.version },
+                      }),
+                    ),
+                  close,
+                )
+              }
+            >
+              {t.remove}
+            </Button>
+          )}
+        </FormSection>
       </form>
     </Dialog>
   );

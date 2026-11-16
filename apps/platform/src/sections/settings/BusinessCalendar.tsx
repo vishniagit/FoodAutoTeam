@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { f3 } from "../autopilot/f3-copy";
 import { ToolSelect as Select } from "../tasks/ToolSelect";
 import { useState } from "react";
@@ -74,137 +75,139 @@ function Form({ initial }: { initial: Calendar }) {
           save.mutate();
         }}
       >
-        <fieldset
-          className="stack p16-fieldset"
-          disabled={!canEdit || save.isPending}
-        >
-          <legend>{t.workweek}</legend>
-          <div className="row p16-wrap">
-            {t.weekdays.map((label, i) => (
-              <label className="inline" key={label}>
-                <Checkbox
-                  label={label}
-                  checked={body.workweek?.includes(i) ?? false}
-                  onChange={(checked) =>
-                    setBody({
-                      ...body,
-                      workweek: checked
-                        ? [...(body.workweek ?? []), i]
-                        : (body.workweek ?? []).filter((v) => v !== i),
-                    })
-                  }
-                />
-                {label}
-              </label>
-            ))}
-          </div>
-          <Select
-            label={t.timezone}
-            value={body.timezone ?? "Europe/Moscow"}
-            onChange={(v) =>
-              setBody({
-                ...body,
-                timezone:
-                  v as components["schemas"]["CalendarSettings"]["timezone"],
-              })
-            }
-            options={[
-              { value: "Europe/Moscow", label: "Europe/Moscow" },
-              { value: "UTC", label: "UTC" },
-            ]}
-          />
-          <Input
-            label={t.startTime}
-            type="time"
-            required
-            value={clock(body.start_minute ?? 540)}
-            onChange={(e) =>
-              setBody({ ...body, start_minute: minute(e.target.value) })
-            }
-          />
-          <Input
-            label={t.endTime}
-            type="time"
-            required
-            value={clock(body.end_minute ?? 1080)}
-            onChange={(e) =>
-              setBody({ ...body, end_minute: minute(e.target.value) })
-            }
-          />
-          <details>
-            <summary>
-              {t.overrides} · {body.overrides?.length ?? 0}
-            </summary>
-            <ul>
-              {body.overrides?.map((r, i) => (
-                <li key={r.date}>
-                  <DateValue value={r.date} /> ·{" "}
-                  {r.working ? t.working : t.disabled} · {r.reason}{" "}
-                  <Button
-                    type="button"
-                    onClick={() =>
+        <FormSection>
+          <fieldset
+            className="stack p16-fieldset"
+            disabled={!canEdit || save.isPending}
+          >
+            <legend>{t.workweek}</legend>
+            <div className="row p16-wrap">
+              {t.weekdays.map((label, i) => (
+                <label className="inline" key={label}>
+                  <Checkbox
+                    label={label}
+                    checked={body.workweek?.includes(i) ?? false}
+                    onChange={(checked) =>
                       setBody({
                         ...body,
-                        overrides: body.overrides?.filter(
-                          (_, index) => index !== i,
-                        ),
+                        workweek: checked
+                          ? [...(body.workweek ?? []), i]
+                          : (body.workweek ?? []).filter((v) => v !== i),
                       })
                     }
-                  >
-                    {t.remove}
-                  </Button>
-                </li>
+                  />
+                  {label}
+                </label>
               ))}
-            </ul>
-          </details>
-          <PeriodPicker
-            mode="date"
-            label={t.date}
-            value={day}
-            onChange={setDay}
-          />
-          <label className="inline">
-            <Checkbox
-              label={t.working}
-              checked={working}
-              onChange={setWorking}
+            </div>
+            <Select
+              label={t.timezone}
+              value={body.timezone ?? "Europe/Moscow"}
+              onChange={(v) =>
+                setBody({
+                  ...body,
+                  timezone:
+                    v as components["schemas"]["CalendarSettings"]["timezone"],
+                })
+              }
+              options={[
+                { value: "Europe/Moscow", label: "Europe/Moscow" },
+                { value: "UTC", label: "UTC" },
+              ]}
             />
-            {t.working}
-          </label>
-          <Input
-            label={t.reason}
-            value={reason}
-            maxLength={500}
-            onChange={(e) => setReason(e.target.value)}
-          />
-          <Button
-            type="button"
-            disabled={
-              !day ||
-              !reason.trim() ||
-              !!body.overrides?.some((r) => r.date === day)
-            }
-            onClick={() => {
-              setBody({
-                ...body,
-                overrides: [
-                  ...(body.overrides ?? []),
-                  { date: day, working, reason },
-                ],
-              });
-              setDay("");
-              setReason("");
-            }}
-          >
-            {t.addDay}
-          </Button>
-        </fieldset>
-        <Failure error={save.error} />
-        {canEdit && (
-          <Button type="submit" disabled={save.isPending}>
-            {t.save}
-          </Button>
-        )}
+            <Input
+              label={t.startTime}
+              type="time"
+              required
+              value={clock(body.start_minute ?? 540)}
+              onChange={(e) =>
+                setBody({ ...body, start_minute: minute(e.target.value) })
+              }
+            />
+            <Input
+              label={t.endTime}
+              type="time"
+              required
+              value={clock(body.end_minute ?? 1080)}
+              onChange={(e) =>
+                setBody({ ...body, end_minute: minute(e.target.value) })
+              }
+            />
+            <details>
+              <summary>
+                {t.overrides} · {body.overrides?.length ?? 0}
+              </summary>
+              <ul>
+                {body.overrides?.map((r, i) => (
+                  <li key={r.date}>
+                    <DateValue value={r.date} /> ·{" "}
+                    {r.working ? t.working : t.disabled} · {r.reason}{" "}
+                    <Button
+                      type="button"
+                      onClick={() =>
+                        setBody({
+                          ...body,
+                          overrides: body.overrides?.filter(
+                            (_, index) => index !== i,
+                          ),
+                        })
+                      }
+                    >
+                      {t.remove}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+            <PeriodPicker
+              mode="date"
+              label={t.date}
+              value={day}
+              onChange={setDay}
+            />
+            <label className="inline">
+              <Checkbox
+                label={t.working}
+                checked={working}
+                onChange={setWorking}
+              />
+              {t.working}
+            </label>
+            <Input
+              label={t.reason}
+              value={reason}
+              maxLength={500}
+              onChange={(e) => setReason(e.target.value)}
+            />
+            <Button
+              type="button"
+              disabled={
+                !day ||
+                !reason.trim() ||
+                !!body.overrides?.some((r) => r.date === day)
+              }
+              onClick={() => {
+                setBody({
+                  ...body,
+                  overrides: [
+                    ...(body.overrides ?? []),
+                    { date: day, working, reason },
+                  ],
+                });
+                setDay("");
+                setReason("");
+              }}
+            >
+              {t.addDay}
+            </Button>
+          </fieldset>
+          <Failure error={save.error} />
+          {canEdit && (
+            <Button type="submit" disabled={save.isPending}>
+              {t.save}
+            </Button>
+          )}
+        </FormSection>
       </form>
       <form
         className="stack"
@@ -213,31 +216,33 @@ function Form({ initial }: { initial: Calendar }) {
           preview.mutate();
         }}
       >
-        <h3>{t.deadlinePreview}</h3>
-        <PeriodPicker
-          mode="date"
-          label={t.date}
-          value={start}
-          onChange={setStart}
-          required
-        />
-        <Input
-          label={t.duration}
-          type="number"
-          value={minutes}
-          min={1}
-          max={100000}
-          onChange={(e) => setMinutes(Number(e.target.value))}
-        />
-        <Failure error={preview.error} />
-        <Button type="submit" disabled={!start || preview.isPending}>
-          {t.deadlinePreview}
-        </Button>
-        {preview.data && (
-          <p aria-live="polite">
-            {t.deadline}: <DateValue value={preview.data.due_at} time />
-          </p>
-        )}
+        <FormSection>
+          <h3>{t.deadlinePreview}</h3>
+          <PeriodPicker
+            mode="date"
+            label={t.date}
+            value={start}
+            onChange={setStart}
+            required
+          />
+          <Input
+            label={t.duration}
+            type="number"
+            value={minutes}
+            min={1}
+            max={100000}
+            onChange={(e) => setMinutes(Number(e.target.value))}
+          />
+          <Failure error={preview.error} />
+          <Button type="submit" disabled={!start || preview.isPending}>
+            {t.deadlinePreview}
+          </Button>
+          {preview.data && (
+            <p aria-live="polite">
+              {t.deadline}: <DateValue value={preview.data.due_at} time />
+            </p>
+          )}
+        </FormSection>
       </form>
     </div>
   );

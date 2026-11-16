@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { date } from "../../lib/format";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -245,118 +246,132 @@ function OrderPlan({ order, me, row }: { order: string; me: Me; row: Data }) {
                 save.mutate("terms");
               }}
             >
-              {stages.map((s, i) => (
-                <div className="p21-row" key={s.stage_id}>
-                  <Input
-                    label={a.stage}
-                    required
-                    minLength={3}
-                    value={s.label}
-                    onChange={(e) =>
-                      setStages(
-                        stages.map((r, n) =>
-                          n === i ? { ...r, label: e.target.value } : r,
-                        ),
-                      )
-                    }
-                  />
-                  <PeriodPicker
-                    mode="date"
-                    label={a.due}
-                    value={s.due_on}
-                    onChange={(due_on) =>
-                      setStages(
-                        stages.map((r, n) => (n === i ? { ...r, due_on } : r)),
-                      )
-                    }
-                    required
-                  />
-                  <Input
-                    label={a.amount}
-                    required
-                    value={s.amount}
-                    onChange={(e) =>
-                      setStages(
-                        stages.map((r, n) =>
-                          n === i
-                            ? { ...r, amount: e.target.value.replace(",", ".") }
-                            : r,
-                        ),
-                      )
-                    }
-                  />
-                  {me.permissions.includes("finance.read") && (
-                    <NativeSelect
-                      label={a.plannedCash}
-                      value={s.cash_entry_id || ""}
-                      onChange={(id) => {
-                        const cash = list(record(cashOptions.data).items).find(
-                          (c) => c.id === id,
-                        );
+              <FormSection>
+                {stages.map((s, i) => (
+                  <div className="p21-row" key={s.stage_id}>
+                    <Input
+                      label={a.stage}
+                      required
+                      minLength={3}
+                      value={s.label}
+                      onChange={(e) =>
+                        setStages(
+                          stages.map((r, n) =>
+                            n === i ? { ...r, label: e.target.value } : r,
+                          ),
+                        )
+                      }
+                    />
+                    <PeriodPicker
+                      mode="date"
+                      label={a.due}
+                      value={s.due_on}
+                      onChange={(due_on) =>
+                        setStages(
+                          stages.map((r, n) =>
+                            n === i ? { ...r, due_on } : r,
+                          ),
+                        )
+                      }
+                      required
+                    />
+                    <Input
+                      label={a.amount}
+                      required
+                      value={s.amount}
+                      onChange={(e) =>
                         setStages(
                           stages.map((r, n) =>
                             n === i
                               ? {
                                   ...r,
-                                  cash_entry_id: id || null,
-                                  cash_source_hash: cash
-                                    ? text(cash.source_hash)
-                                    : null,
+                                  amount: e.target.value.replace(",", "."),
                                 }
                               : r,
                           ),
-                        );
-                      }}
-                      options={[
-                        { value: "", label: a.choose },
-                        ...(s.cash_entry_id &&
-                        !list(record(cashOptions.data).items).some(
-                          (c) => c.id === s.cash_entry_id,
                         )
-                          ? [{ value: s.cash_entry_id, label: s.cash_entry_id }]
-                          : []),
-                        ...list(record(cashOptions.data).items).map((c) => ({
-                          value: text(c.id),
-                          label: `${text(c.day)} · ${text(c.label)} · ${text(c.amount)} ₽`,
-                        })),
-                      ]}
+                      }
                     />
-                  )}
-                  <Button
-                    type="button"
-                    onClick={() => setStages(stages.filter((_, n) => n !== i))}
-                  >
-                    {a.remove}
-                  </Button>
-                </div>
-              ))}
-              <Button
-                type="button"
-                onClick={() =>
-                  setStages([
-                    ...stages,
-                    {
-                      stage_id: crypto.randomUUID(),
-                      label: "",
-                      due_on: today(),
-                      amount: "",
-                    },
-                  ])
-                }
-              >
-                {a.add}
-              </Button>
-              <Button
-                type="submit"
-                disabled={
-                  !stages.length ||
-                  ref.length < 3 ||
-                  note.length < 3 ||
-                  save.isPending
-                }
-              >
-                {a.save}
-              </Button>
+                    {me.permissions.includes("finance.read") && (
+                      <NativeSelect
+                        label={a.plannedCash}
+                        value={s.cash_entry_id || ""}
+                        onChange={(id) => {
+                          const cash = list(
+                            record(cashOptions.data).items,
+                          ).find((c) => c.id === id);
+                          setStages(
+                            stages.map((r, n) =>
+                              n === i
+                                ? {
+                                    ...r,
+                                    cash_entry_id: id || null,
+                                    cash_source_hash: cash
+                                      ? text(cash.source_hash)
+                                      : null,
+                                  }
+                                : r,
+                            ),
+                          );
+                        }}
+                        options={[
+                          { value: "", label: a.choose },
+                          ...(s.cash_entry_id &&
+                          !list(record(cashOptions.data).items).some(
+                            (c) => c.id === s.cash_entry_id,
+                          )
+                            ? [
+                                {
+                                  value: s.cash_entry_id,
+                                  label: s.cash_entry_id,
+                                },
+                              ]
+                            : []),
+                          ...list(record(cashOptions.data).items).map((c) => ({
+                            value: text(c.id),
+                            label: `${text(c.day)} · ${text(c.label)} · ${text(c.amount)} ₽`,
+                          })),
+                        ]}
+                      />
+                    )}
+                    <Button
+                      type="button"
+                      onClick={() =>
+                        setStages(stages.filter((_, n) => n !== i))
+                      }
+                    >
+                      {a.remove}
+                    </Button>
+                  </div>
+                ))}
+                <Button
+                  type="button"
+                  onClick={() =>
+                    setStages([
+                      ...stages,
+                      {
+                        stage_id: crypto.randomUUID(),
+                        label: "",
+                        due_on: today(),
+                        amount: "",
+                      },
+                    ])
+                  }
+                >
+                  {a.add}
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={
+                    !stages.length ||
+                    ref.length < 3 ||
+                    note.length < 3 ||
+                    save.isPending
+                  }
+                >
+                  {a.save}
+                </Button>
+              </FormSection>
             </form>
           )}
           {data.may_confirm === true && plan.id && (
@@ -387,47 +402,51 @@ function OrderPlan({ order, me, row }: { order: string; me: Me; row: Data }) {
                 save.mutate("payment");
               }}
             >
-              <Grid>
-                <NativeSelect
-                  label={a.stage}
-                  value={stage}
-                  onChange={setStage}
-                  options={[
-                    { value: "", label: a.choose },
-                    ...list(plan.stages).map((s) => ({
-                      value: text(s.stage_id),
-                      label: text(s.label),
-                    })),
-                  ]}
-                  required
-                />
-                <Input
-                  label={a.amount}
-                  value={amount}
-                  required
-                  onChange={(e) => setAmount(e.target.value.replace(",", "."))}
-                />
-                <PeriodPicker
-                  mode="date"
-                  label={a.paidOn}
-                  value={on}
-                  onChange={setOn}
-                  required
-                  max={today()}
-                />
-              </Grid>
-              <Button
-                type="submit"
-                disabled={
-                  !stage ||
-                  ref.length < 3 ||
-                  note.length < 3 ||
-                  save.isPending ||
-                  !me.permissions.includes("finance.write")
-                }
-              >
-                {a.pay}
-              </Button>
+              <FormSection>
+                <Grid>
+                  <NativeSelect
+                    label={a.stage}
+                    value={stage}
+                    onChange={setStage}
+                    options={[
+                      { value: "", label: a.choose },
+                      ...list(plan.stages).map((s) => ({
+                        value: text(s.stage_id),
+                        label: text(s.label),
+                      })),
+                    ]}
+                    required
+                  />
+                  <Input
+                    label={a.amount}
+                    value={amount}
+                    required
+                    onChange={(e) =>
+                      setAmount(e.target.value.replace(",", "."))
+                    }
+                  />
+                  <PeriodPicker
+                    mode="date"
+                    label={a.paidOn}
+                    value={on}
+                    onChange={setOn}
+                    required
+                    max={today()}
+                  />
+                </Grid>
+                <Button
+                  type="submit"
+                  disabled={
+                    !stage ||
+                    ref.length < 3 ||
+                    note.length < 3 ||
+                    save.isPending ||
+                    !me.permissions.includes("finance.write")
+                  }
+                >
+                  {a.pay}
+                </Button>
+              </FormSection>
             </form>
           )}
           <details>

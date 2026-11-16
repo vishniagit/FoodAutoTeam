@@ -1,0 +1,2210 @@
+[
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=users",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=profile",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=automation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Сетка",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Канбан",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Галерея",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "График",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/settings?tab=users",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/settings?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/settings?tab=profile",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/settings?tab=automation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Сетка",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Канбан",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Галерея",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "График",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 14
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=automation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=users",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=profile",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=automation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Сетка",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Канбан",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Галерея",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "График",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/settings?tab=users",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/settings?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/settings?tab=profile",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/settings?tab=automation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Сетка",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Канбан",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Галерея",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "График",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 14
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=automation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=users",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=profile",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=automation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Сетка",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Канбан",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Галерея",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "График",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/settings?tab=users",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/settings?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/settings?tab=profile",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/settings?tab=automation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Сетка",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Канбан",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Галерея",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "График",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=automation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=users",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=profile",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=automation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Сетка",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Канбан",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Галерея",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "График",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/settings?tab=users",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/settings?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/settings?tab=profile",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/settings?tab=automation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Сетка",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Канбан",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Галерея",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "График",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=automation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=users",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=profile",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=automation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Сетка",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Канбан",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Галерея",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "График",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 1920,
+    "route": "/settings?tab=users",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 1920,
+    "route": "/settings?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 1920,
+    "route": "/settings?tab=profile",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 1920,
+    "route": "/settings?tab=automation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Сетка",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Канбан",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Галерея",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "График",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=automation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=users",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=profile",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=automation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Сетка",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Канбан",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Галерея",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "График",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/settings?tab=users",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/settings?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/settings?tab=profile",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/settings?tab=automation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Сетка",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Канбан",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Галерея",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "График",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=automation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 390,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  }
+]

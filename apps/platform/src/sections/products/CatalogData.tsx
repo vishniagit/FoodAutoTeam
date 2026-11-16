@@ -2,7 +2,14 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { Me } from "../../shell/model";
-import { Button, Card, Checkbox, Input, Select } from "../../ui/primitives";
+import {
+  Button,
+  Card,
+  Checkbox,
+  Input,
+  Select,
+  FormSection,
+} from "../../ui/primitives";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { QueryState } from "../../shell/Screens";
 import { Dialog } from "../../ui/overlays";
@@ -16,10 +23,7 @@ import {
 } from "./catalog-model";
 import { useCatalogMutation } from "./catalog-shared";
 import "./catalog.css";
-import { InlineEdit } from "../../ui/InlineEdit";
 import { useObjectFileDrop } from "../../ui/DragDrop";
-import { result } from "../../shell/model";
-import { useQueryClient } from "@tanstack/react-query";
 
 export function CatalogData({ id, me }: { id: string; me: Me }) {
   const files = useObjectFileDrop("product", id);
@@ -48,7 +52,6 @@ export function CatalogData({ id, me }: { id: string; me: Me }) {
   );
 }
 function DataForms({ data, me }: { data: Data; me: Me }) {
-  const client = useQueryClient();
   const core = data.core;
   const write =
     me.permissions.includes("catalog.write") && core.status !== "archived";
@@ -81,61 +84,6 @@ function DataForms({ data, me }: { data: Data; me: Me }) {
   return (
     <>
       <Card title={c.base}>
-        <dl className="live-facts">
-          {(["name", "brand", "category", "ean"] as const).map((field) => (
-            <div key={field}>
-              <dt>
-                {field === "name"
-                  ? p.title
-                  : field === "category"
-                    ? p.category
-                    : field === "brand"
-                      ? p.brand
-                      : "EAN-13"}
-              </dt>
-              <dd>
-                <InlineEdit
-                  label={
-                    field === "name"
-                      ? p.title
-                      : field === "category"
-                        ? p.category
-                        : field === "brand"
-                          ? p.brand
-                          : "EAN-13"
-                  }
-                  value={core[field] ?? ""}
-                  disabled={!write}
-                  required={field === "name" || field === "category"}
-                  refresh={() =>
-                    client.invalidateQueries({
-                      queryKey: ["platform", "products"],
-                    })
-                  }
-                  save={async (value) => {
-                    await result(
-                      api.PATCH("/v3/products/catalog/items/{identity}/data", {
-                        params: { path: { identity: core.id } },
-                        body: {
-                          version: core.version,
-                          name: core.name,
-                          category: core.category,
-                          brand: core.brand,
-                          is_bundle: core.is_bundle,
-                          ean: core.ean,
-                          [field]: field === "ean" ? value || null : value,
-                        },
-                      }),
-                    );
-                    await client.invalidateQueries({
-                      queryKey: ["platform", "products"],
-                    });
-                  }}
-                />
-              </dd>
-            </div>
-          ))}
-        </dl>
         <form
           className="stack"
           onSubmit={(e) => {
@@ -143,7 +91,7 @@ function DataForms({ data, me }: { data: Data; me: Me }) {
             edit.mutate(new FormData(e.currentTarget));
           }}
         >
-          <div className="p15-fields">
+          <FormSection>
             {[
               ["name", p.title, core.name],
               ["brand", p.brand, core.brand],
@@ -159,7 +107,7 @@ function DataForms({ data, me }: { data: Data; me: Me }) {
                 required={["name", "category"].includes(name)}
               />
             ))}
-          </div>
+          </FormSection>
           <fieldset disabled={!write}>
             <label className="inline">
               <Checkbox
@@ -183,6 +131,7 @@ function DataForms({ data, me }: { data: Data; me: Me }) {
             )}
             {me.permissions.includes("catalog.write") && (
               <Button
+                type="button"
                 variant="secondary"
                 onClick={() => setConfirmStatus(true)}
               >
@@ -341,7 +290,7 @@ function SpecForm({
           save.mutate(new FormData(e.currentTarget));
         }}
       >
-        <div className="p15-fields">
+        <FormSection>
           {Object.entries(c.fields).map(([key, label]) => {
             const numeric = [
               "energy_kcal",
@@ -374,7 +323,7 @@ function SpecForm({
             }
             disabled={!write}
           />
-        </div>
+        </FormSection>
         <small className="muted">{c.allergensHint}</small>
         <fieldset disabled={!write}>
           <label className="inline">
@@ -445,50 +394,52 @@ function AttributeForm({
         save.mutate(new FormData(e.currentTarget));
       }}
     >
-      {attr.value_type === "boolean" ? (
+      <FormSection>
+        {attr.value_type === "boolean" ? (
+          <Select
+            label={c.value}
+            value={value}
+            onChange={setValue}
+            options={[
+              { value: "true", label: c.yes },
+              { value: "false", label: c.no },
+            ]}
+          />
+        ) : (
+          <Input
+            label={c.value}
+            type={attr.value_type === "integer" ? "number" : "text"}
+            value={value}
+            required
+            onChange={(e) => setValue(e.target.value)}
+          />
+        )}
         <Select
-          label={c.value}
-          value={value}
-          onChange={setValue}
-          options={[
-            { value: "true", label: c.yes },
-            { value: "false", label: c.no },
-          ]}
+          label={c.source}
+          value={source}
+          onChange={setSource}
+          options={[...c.sources]}
         />
-      ) : (
         <Input
-          label={c.value}
-          type={attr.value_type === "integer" ? "number" : "text"}
-          value={value}
+          label={c.reference}
+          name="reference"
+          minLength={3}
+          maxLength={200}
+          defaultValue={attr.source_ref ?? ""}
           required
-          onChange={(e) => setValue(e.target.value)}
         />
-      )}
-      <Select
-        label={c.source}
-        value={source}
-        onChange={setSource}
-        options={[...c.sources]}
-      />
-      <Input
-        label={c.reference}
-        name="reference"
-        minLength={3}
-        maxLength={200}
-        defaultValue={attr.source_ref ?? ""}
-        required
-      />
-      <PeriodPicker
-        mode="date"
-        label={c.effective}
-        value={effective}
-        onChange={setEffective}
-        required
-      />
-      {save.error && <p role="alert">{save.error.message}</p>}
-      <Button type="submit" disabled={!effective || save.isPending}>
-        {c.save}
-      </Button>
+        <PeriodPicker
+          mode="date"
+          label={c.effective}
+          value={effective}
+          onChange={setEffective}
+          required
+        />
+        {save.error && <p role="alert">{save.error.message}</p>}
+        <Button type="submit" disabled={!effective || save.isPending}>
+          {c.save}
+        </Button>
+      </FormSection>
     </form>
   );
 }

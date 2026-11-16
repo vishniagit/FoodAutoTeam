@@ -168,46 +168,51 @@ it("reserves AI suggestions and accepts only confidence >= 0.9", () => {
   }));
   expect(confident(items).map((r) => r.expense.id)).toEqual(["1", "2"]);
 });
-it("keeps one expense after an upload failure and lets the user remove the rejected receipt", async () => {
-  vi.mocked(api.GET).mockResolvedValue(answer({ object_version: 1 }));
-  vi.mocked(api.POST).mockImplementation(async (path, options) => {
-    if (path === "/v3/expenses")
-      return answer({ ...row, ...(options as { body: object }).body });
-    if (path === "/v3/files/{object_type}/{object_id}")
-      return {
-        error: { detail: "Некорректный PDF" },
-        response: new Response(null, { status: 422 }),
-      } as never;
-    return answer(null);
-  });
-  const user = userEvent.setup();
-  mount(
-    <QuickExpenseForm
-      dictionary={dictionary}
-      defaults={{ account: "bank", last: row }}
-      keyboard
-    />,
-  );
-  fireEvent.click(screen.getByRole("button", { name: t.repeat }));
-  await user.upload(
-    screen.getByLabelText(t.receipt),
-    new File(["broken"], "bad.pdf", { type: "application/pdf" }),
-  );
-  fireEvent.click(screen.getByRole("button", { name: t.saveNext }));
-  await screen.findByRole("alert");
-  fireEvent.click(
-    screen.getByRole("button", { name: `${t.removeReceipt}: bad.pdf` }),
-  );
-  fireEvent.click(screen.getByRole("button", { name: t.saveNext }));
-  await waitFor(() =>
-    expect(screen.getByLabelText(f.amount)).toHaveProperty("value", ""),
-  );
-  const calls = vi.mocked(api.POST).mock.calls as unknown as [
-    string,
-    unknown,
-  ][];
-  expect(calls.filter(([path]) => path === "/v3/expenses")).toHaveLength(1);
-});
+it.each(["chip", "picker"])(
+  "keeps one expense after an upload failure and removes the rejected receipt using %s",
+  async (control) => {
+    vi.mocked(api.GET).mockResolvedValue(answer({ object_version: 1 }));
+    vi.mocked(api.POST).mockImplementation(async (path, options) => {
+      if (path === "/v3/expenses")
+        return answer({ ...row, ...(options as { body: object }).body });
+      if (path === "/v3/files/{object_type}/{object_id}")
+        return {
+          error: { detail: "Некорректный PDF" },
+          response: new Response(null, { status: 422 }),
+        } as never;
+      return answer(null);
+    });
+    const user = userEvent.setup();
+    mount(
+      <QuickExpenseForm
+        dictionary={dictionary}
+        defaults={{ account: "bank", last: row }}
+        keyboard
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: t.repeat }));
+    await user.upload(
+      screen.getByLabelText(t.receipt),
+      new File(["broken"], "bad.pdf", { type: "application/pdf" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: t.saveNext }));
+    await screen.findByRole("alert");
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: control === "chip" ? `${t.removeReceipt}: bad.pdf` : "Убрать",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: t.saveNext }));
+    await waitFor(() =>
+      expect(screen.getByLabelText(f.amount)).toHaveProperty("value", ""),
+    );
+    const calls = vi.mocked(api.POST).mock.calls as unknown as [
+      string,
+      unknown,
+    ][];
+    expect(calls.filter(([path]) => path === "/v3/expenses")).toHaveLength(1);
+  },
+);
 it("shows server count and amount before accepting confident suggestions", async () => {
   const items: Suggested[] = [0.9, 1, 0.7].map((confidence, i) => ({
     expense: { ...row, id: String(i) },

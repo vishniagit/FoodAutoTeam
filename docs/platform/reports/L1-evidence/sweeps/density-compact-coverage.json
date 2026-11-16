@@ -1,0 +1,156 @@
+[
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/home",
+  "tab": "",
+  "checks": [
+   "axe"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/products",
+  "tab": "",
+  "checks": [
+   "axe"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/products?tab=import",
+  "tab": "",
+  "checks": [
+   "axe"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "",
+  "checks": [
+   "axe"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "",
+  "checks": [
+   "axe"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/finance",
+  "tab": "",
+  "checks": [
+   "axe"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/settings",
+  "tab": "",
+  "checks": [
+   "axe"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/home",
+  "tab": "",
+  "checks": [
+   "axe"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/products",
+  "tab": "",
+  "checks": [
+   "axe"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/products?tab=import",
+  "tab": "",
+  "checks": [
+   "axe"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "",
+  "checks": [
+   "axe"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "",
+  "checks": [
+   "axe"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/finance",
+  "tab": "",
+  "checks": [
+   "axe"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/settings",
+  "tab": "",
+  "checks": [
+   "axe"
+  ],
+  "defects": 0
+ }
+]

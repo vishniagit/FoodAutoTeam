@@ -1,0 +1,79 @@
+[
+  {
+    "type": "squeezed-control",
+    "text": "Применить календарь РФ 2026–2027",
+    "rect": {
+      "x": 61,
+      "y": 662,
+      "w": 268,
+      "h": 44
+    },
+    "detail": "270 > 266",
+    "path": "div#radix-_r_1o_-content-calendar>div.stack.dashboard-gap>section.card>div.stack.p16-form>button.size-default",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=calendar",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":3}",
+    "text": "Изменить роли",
+    "rect": {
+      "x": 249,
+      "y": 1124.890625,
+      "w": 107,
+      "h": 44
+    },
+    "path": "tbody>tr>td>div.p12-actions>button.button.secondary",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":3}",
+    "text": "Сбросить пароль",
+    "rect": {
+      "x": 249,
+      "y": 1836.890625,
+      "w": 107,
+      "h": 44
+    },
+    "path": "tbody>tr>td>div.p12-actions>button.button.secondary",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":3}",
+    "text": "Отключить",
+    "rect": {
+      "x": 249,
+      "y": 1888.890625,
+      "w": 107,
+      "h": 44
+    },
+    "path": "tbody>tr>td>div.p12-actions>button.button.secondary",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  }
+]

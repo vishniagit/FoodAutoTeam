@@ -30,6 +30,8 @@ import "./ui/directions.tokens.css";
 import "./ui/personalization.tokens.css";
 import "./styles.css";
 import "./ui/system.css";
+import "./ui/layout.tokens.css";
+import "./ui/layout.css";
 import { shell } from "./i18n/shell";
 
 function RootView() {

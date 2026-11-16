@@ -1,0 +1,664 @@
+/* Shared page rhythm and form geometry. Loaded after the base design system. */
+.live-shell main#content {
+  position: relative;
+  width: 100%;
+  max-width: calc(var(--page-max) + 2 * var(--page-inset));
+  margin-inline: auto;
+  padding: var(--page-inset);
+}
+.live-shell .p23-route {
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-gap);
+}
+.live-shell .p23-route > :is(.stack, .p23-layout-root) {
+  gap: var(--page-gap);
+}
+.live-shell .page-header {
+  margin: 0;
+  min-height: 40px;
+  align-items: start;
+  padding-inline-end: 48px;
+}
+.live-shell .page-header h1 {
+  margin: 0;
+  line-height: 1.3;
+}
+.live-shell .page-header p {
+  margin: 4px 0 0;
+}
+.live-shell .p23-help-trigger {
+  position: absolute;
+  top: var(--page-inset);
+  right: var(--page-inset);
+  margin: 0;
+  z-index: 2;
+}
+.live-shell .p23-breadcrumbs {
+  margin: 0 0 var(--page-gap);
+}
+.live-shell
+  :is(
+    .toolbar,
+    .filter-bar,
+    .filter-bar-fields,
+    .filter-bar-actions,
+    .p89-controls
+  ) {
+  align-items: end;
+  gap: 8px;
+}
+.live-shell
+  :is(.toolbar, .filter-bar, .p89-controls)
+  :is(
+    .button,
+    .select,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"])
+  ) {
+  height: var(--form-control);
+  min-height: var(--form-control);
+}
+.live-shell :is(.toolbar, .filter-bar) .field:not(.file-field) > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.live-shell :is(.toolbar, .filter-bar) .select-field {
+  min-width: 100px;
+  max-width: 240px;
+}
+.live-shell .field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+.field > :is(label, span:first-child) {
+  font-size: var(--form-label);
+  font-weight: 500;
+  line-height: 1.4;
+}
+.field > :is(input, select, textarea, .select) {
+  width: 100%;
+  min-width: 0;
+  height: var(--form-control);
+  min-height: var(--form-control);
+}
+.field > :is(input, textarea, select) {
+  padding-inline: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r1);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.field > textarea {
+  height: auto;
+  min-height: 96px;
+  padding-block: 8px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.field small {
+  color: var(--muted);
+  line-height: 1.5;
+}
+.field .field-error {
+  color: var(--danger);
+}
+.field [aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.field > .field > label {
+  display: none;
+}
+.form-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.form-section > legend {
+  padding: 0;
+  margin-bottom: 16px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.form-section > p {
+  margin: 0 0 16px;
+}
+.form-section-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+  grid-column: 1 / -1;
+}
+.file-field {
+  width: 100%;
+}
+.file-drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px dashed var(--border);
+  border-radius: var(--r2);
+  background: var(--surface);
+}
+.file-dragging .file-drop {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.file-summary {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.live-shell .field > input.file-native {
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+.live-shell .card {
+  padding: var(--form-inset);
+}
+.live-shell .card-heading {
+  padding: 0;
+  margin-bottom: var(--page-gap);
+}
+.live-shell
+  .card
+  > :is(
+    .stack,
+    .form-grid,
+    .detail-grid,
+    .inline,
+    .job,
+    .select,
+    .tab-body,
+    p,
+    .toolbar,
+    form,
+    .profile-settings
+  ) {
+  padding: 0;
+}
+.live-shell .card > :is(.field, .form-section, .row-between, .p15-fields) {
+  margin-block: 16px;
+}
+.live-shell .card > :first-child {
+  margin-top: 0;
+}
+.live-shell .card > :last-child {
+  margin-bottom: 0;
+}
+.live-shell .empty {
+  padding: 24px;
+}
+.live-shell .topbar {
+  gap: 8px;
+}
+.live-shell .topbar .global-search {
+  flex: 0 1 240px;
+  min-width: 100px;
+}
+.live-shell .topbar .object-tabs {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 80px;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  height: var(--object-tab-height);
+  overflow: visible;
+}
+.live-shell .object-tab {
+  height: var(--object-tab-height);
+  min-height: 0;
+  flex: 0 0 156px;
+  max-width: 156px;
+  border: 1px solid var(--border);
+  border-radius: var(--r1);
+}
+.live-shell .object-tab > button:first-child {
+  min-height: 0;
+  height: 100%;
+  padding: 0 8px;
+  gap: 4px;
+}
+.live-shell .object-tab > .button {
+  min-height: 24px;
+  height: 24px;
+  width: 24px;
+  padding: 0;
+}
+.live-shell .object-tab span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.object-tab-menu {
+  display: grid;
+  gap: 8px;
+  padding: 4px;
+  min-width: 200px;
+}
+.object-tab-menu .object-tab {
+  display: flex;
+  max-width: none;
+  align-items: center;
+}
+.object-tab-menu .object-tab > button:first-child {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+.object-tab-menu .object-tab span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
+.live-shell .product-page {
+  padding: 0;
+  min-width: 0;
+}
+.live-shell .product-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.product-summary .product-thumb {
+  width: var(--product-photo);
+  height: var(--product-photo);
+  flex-shrink: 0;
+}
+.product-summary-identity {
+  display: grid;
+  gap: 8px;
+}
+.product-summary-numbers {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 0;
+}
+.product-summary-numbers dt {
+  color: var(--muted);
+  font-size: var(--form-label);
+}
+.product-summary-numbers dd {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+.live-shell .p4-detail > div > .tabs {
+  overflow: visible;
+  flex-wrap: wrap;
+  width: 100%;
+  gap: 4px;
+}
+.live-shell .p4-detail > div > .tabs .tab {
+  flex: 0 0 auto;
+  text-align: center;
+}
+.inspector:has(.p4-detail) {
+  width: min(760px, 100vw);
+}
+.inspector .product-summary .product-thumb {
+  width: var(--product-photo);
+  height: var(--product-photo);
+}
+.defect-card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  min-width: 0;
+}
+.defect-card > p {
+  margin: 8px 0 16px;
+}
+@media (max-width: 767px) {
+  .form-section-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .live-shell .topbar .global-search {
+    flex: 0 0 36px;
+    min-width: 36px;
+  }
+  .live-shell .topbar .object-tabs {
+    min-width: 64px;
+  }
+  .live-shell .product-page-heading .page-header {
+    flex-wrap: wrap;
+  }
+  .product-summary-numbers {
+    flex-basis: 100%;
+    gap: 16px;
+  }
+  .product-summary-numbers > div {
+    flex: 1 1 40%;
+  }
+  .live-shell .p4-detail > div > .tabs .tab {
+    flex: 1 1 30%;
+    white-space: normal;
+  }
+}
+.live-shell .topbar .global-search > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.quick-expense-fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.live-shell .p6-editor > .form-section {
+  width: 100%;
+}
+.form-section-grid
+  > :is(
+    .button,
+    [role="alert"],
+    .p6-error,
+    .p6-check,
+    .checkbox-label,
+    .form-section,
+    .file-field
+  ) {
+  grid-column: 1 / -1;
+}
+.form-section-grid > .button {
+  justify-self: start;
+}
+.form-section-grid
+  > :is(
+    fieldset,
+    .stack,
+    h2,
+    h3,
+    p,
+    details,
+    .toolbar,
+    .row,
+    .inline,
+    .p21-row,
+    .p18-actions
+  ) {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.form-section-grid > fieldset:not(.p12-roles) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.form-section-grid
+  > fieldset
+  > :is(legend, .form-section, .p18-grid, .p21-grid, .p6-check, .inline) {
+  grid-column: 1 / -1;
+}
+@media (max-width: 767px) {
+  .form-section-grid > fieldset:not(.p12-roles) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Nested workflows retain their own state, while their heading leads the page. */
+.live-shell .p10-factory:has(.factory-queue),
+.live-shell .photo-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-gap);
+}
+.live-shell .p10-factory > .factory-queue,
+.live-shell .photo-section > :is(.p10b-editor, .photo-editor) {
+  display: contents;
+}
+.live-shell .factory-queue > .page-header,
+.live-shell .photo-section > :is(.p10b-editor, .photo-editor) > .page-header {
+  order: -1;
+}
+.inspector .product-page-heading > .page-header {
+  display: none;
+}
+.inspector .product-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding-block: 16px;
+}
+.inspector .product-summary-numbers {
+  flex-basis: 100%;
+}
+.live-shell .p13b-task > .select-field {
+  flex: 0 1 240px;
+  max-width: 240px;
+}
+.select-field > label {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  line-height: 1.4;
+}
+.live-shell :is(.toolbar, .filter-bar) .switch-label {
+  min-height: var(--form-control);
+  align-items: center;
+}
+.live-shell .photo-section > .photo-section {
+  display: contents;
+}
+.live-shell .photo-section > .photo-section > .page-header {
+  order: -1;
+}
+/* File selection gets a full row instead of inheriting the narrow search width. */
+.live-shell .p15-catalog .toolbar:has(> .file-field) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+}
+.live-shell .p15-catalog .toolbar > .file-field {
+  grid-column: 1 / -1;
+  order: -1;
+  min-width: 0;
+  max-width: none;
+}
+.live-shell .p15-catalog .toolbar:has(> .file-field) > .button {
+  justify-self: start;
+}
+.live-shell .p15-catalog .toolbar:has(> .file-field) > .button:last-child {
+  justify-self: end;
+}
+
+/* Long, exact amounts must fit even when a dashboard has six KPI columns. */
+.live-shell .kpi {
+  container-type: inline-size;
+}
+.live-shell .kpi > strong {
+  font-size: clamp(16px, 12cqi, var(--density-kpi));
+}
+/* Legacy field grids span the shared section, keeping exactly two columns. */
+form > .form-section {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+}
+:is(.form-section-grid, .form-section-grid > fieldset)
+  > :is(
+    .p89-fields,
+    .p89-controls,
+    .p15-fields,
+    .p18-grid,
+    .p21-grid,
+    .p6-rule-fields,
+    .p20-fields,
+    .x7-fields,
+    .table-scroll,
+    .data-cards
+  ) {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.form-section-grid > .field:has(> textarea) {
+  grid-column: 1 / -1;
+}
+.live-shell .p4-matching .p4-match-name {
+  max-width: min(
+    20rem,
+    calc(100vw - 2 * var(--page-inset) - 2 * var(--form-inset) - 7rem - 16px)
+  );
+}
+@media (max-width: 767px) {
+  .live-shell .p4-detail > div > .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .live-shell .p4-detail > div > .tabs:has(> .tab:nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.live-shell .card > .profile-settings {
+  width: 100%;
+  max-width: 640px;
+}
+@media (max-width: 767px) {
+  .live-shell .p3-day .live-list > li {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: start;
+  }
+  .live-shell .p3-day .live-list > li > .grow {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .live-shell .p3-day .live-list > li > .button:last-child {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+  .live-shell .p15-catalog .toolbar:has(> .file-field) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .live-shell .p15-catalog .toolbar:has(> .file-field) > .button:last-child {
+    justify-self: start;
+  }
+}
+
+/* Radix dialogs live outside the shell; shared form geometry applies there too. */
+:is(.dialog, .inspector, .shell-side-panel) .card:has(form) {
+  padding: var(--form-inset);
+}
+:is(.dialog, .inspector, .shell-side-panel)
+  .card:has(form)
+  > :is(.card-heading, .stack, form) {
+  padding: 0;
+}
+:is(.dialog, .inspector, .shell-side-panel) .card:has(form) > .card-heading {
+  margin-bottom: 16px;
+}
+.file-drop .button {
+  min-height: var(--form-control);
+  height: var(--form-control);
+}
+
+.live-shell .p12-actions .button:focus-visible {
+  outline-offset: -2px;
+}
+.live-shell .p16-form > .button {
+  height: auto;
+  min-height: var(--form-control);
+  padding-block: 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+/* Keep body controls aligned with card headings after legacy section styles load. */
+:root
+  .live-shell
+  .card
+  > :is(
+    form,
+    .toolbar,
+    .stack,
+    .form-grid,
+    .detail-grid,
+    .inline,
+    .profile-settings,
+    .p18-form,
+    .p18-grid
+  ) {
+  margin: 0;
+  padding: 0;
+}
+:root .live-shell .p3-day .card > .live-list {
+  margin-inline: 0;
+}
+.live-shell .p26-layout-toolbar {
+  align-items: end;
+}
+.live-shell .p26-layout-toolbar .field > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.live-shell .p26-layout-toolbar :is(.button, .select) {
+  height: var(--form-control);
+  min-height: var(--form-control);
+}
+.live-shell .p12-actions {
+  padding: 4px;
+}
+:root
+  :is(.dialog, .inspector, .shell-side-panel)
+  .field
+  > :is(input:not([type="file"]), select, .select) {
+  min-height: var(--form-control);
+  height: var(--form-control);
+}
+.dialog > form:has(.form-section) {
+  padding: var(--form-inset);
+}
+@media (max-width: 767px) {
+  /* A long user name must not cover the focused action in a narrow scrollport. */
+  :root
+    .live-shell
+    .p12-settings
+    .p12-table:has(.p12-actions)
+    tr
+    > :first-child {
+    position: static;
+  }
+}

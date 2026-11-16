@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import BusinessCalendar from "./BusinessCalendar";
 import Synchronizations from "./Synchronizations";
 import OnecStock from "./OnecStock";
@@ -67,7 +68,8 @@ export default function Settings({
   openAutopilot: () => void;
 }) {
   const [tab, setTab] = useState<SettingsTab>(() => {
-    const tab = (new URLSearchParams(location.search).get("tab") || location.pathname.split("/")[2]) as SettingsTab;
+    const tab = (new URLSearchParams(location.search).get("tab") ||
+      location.pathname.split("/")[2]) as SettingsTab;
     return availableTabs(me).includes(tab) ? tab : "profile";
   });
   return (
@@ -86,7 +88,7 @@ export default function Settings({
                   {value === "profile" ? (
                     <Card title={t.settingsTabs.profile}>{profile}</Card>
                   ) : value === "calendar" ? (
-                    <BusinessCalendar/>
+                    <BusinessCalendar />
                   ) : value === "users" ? (
                     <Users me={me} />
                   ) : value === "integrations" ? (
@@ -286,64 +288,66 @@ function Users({ me }: { me: Me }) {
             save.mutate();
           }}
         >
-          {action ? (
-            <strong>
-              {action.user.name} · {action.user.login}
-            </strong>
-          ) : (
-            <>
-              <Input
-                label={t.person}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                maxLength={200}
-              />
-              <Input
-                label={t.login}
-                value={login}
-                onChange={(e) => setLogin(e.target.value)}
-                required
-                minLength={3}
-                maxLength={80}
-                pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}"
-                autoComplete="off"
-              />
-            </>
-          )}
-          {(!action || action.kind === "roles") && (
-            <fieldset className="p12-roles">
-              <legend>{t.role}</legend>
-              {Object.entries(t.roles).map(([value, label]) => (
-                <label key={value}>
-                  <Checkbox
-                    label={label}
-                    checked={roles.includes(value)}
-                    onChange={(checked) =>
-                      setRoles((old) =>
-                        checked
-                          ? [...old, value]
-                          : old.filter((r) => r !== value),
-                      )
-                    }
-                  />
-                  {label}
-                </label>
-              ))}
-            </fieldset>
-          )}
-          <Failure error={save.error} />
-          <Button
-            variant={
-              action?.kind === "active" && action.user.active
-                ? "danger"
-                : "primary"
-            }
-            disabled={save.isPending || !roles.length}
-            type="submit"
-          >
-            {action && action.kind !== "roles" ? t.confirm : t.save}
-          </Button>
+          <FormSection>
+            {action ? (
+              <strong>
+                {action.user.name} · {action.user.login}
+              </strong>
+            ) : (
+              <>
+                <Input
+                  label={t.person}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                  maxLength={200}
+                />
+                <Input
+                  label={t.login}
+                  value={login}
+                  onChange={(e) => setLogin(e.target.value)}
+                  required
+                  minLength={3}
+                  maxLength={80}
+                  pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}"
+                  autoComplete="off"
+                />
+              </>
+            )}
+            {(!action || action.kind === "roles") && (
+              <fieldset className="p12-roles">
+                <legend>{t.role}</legend>
+                {Object.entries(t.roles).map(([value, label]) => (
+                  <label key={value}>
+                    <Checkbox
+                      label={label}
+                      checked={roles.includes(value)}
+                      onChange={(checked) =>
+                        setRoles((old) =>
+                          checked
+                            ? [...old, value]
+                            : old.filter((r) => r !== value),
+                        )
+                      }
+                    />
+                    {label}
+                  </label>
+                ))}
+              </fieldset>
+            )}
+            <Failure error={save.error} />
+            <Button
+              variant={
+                action?.kind === "active" && action.user.active
+                  ? "danger"
+                  : "primary"
+              }
+              disabled={save.isPending || !roles.length}
+              type="submit"
+            >
+              {action && action.kind !== "roles" ? t.confirm : t.save}
+            </Button>
+          </FormSection>
         </form>
       </Dialog>
       <Dialog
@@ -515,71 +519,77 @@ function NotificationForm({
           if (valid) save.mutate();
         }}
       >
-        <Switch
-          label={t.notificationEnabled}
-          checked={prefs.enabled ?? true}
-          onChange={(enabled) => setPrefs({ ...prefs, enabled })}
-        />
-        <fieldset className="p12-roles">
-          <legend>{t.notificationKinds}</legend>
-          {Object.entries(t.kinds).map(([value, label]) => (
-            <label key={value}>
-              <Checkbox
-                label={label}
-                checked={
-                  prefs.kinds?.includes(value as keyof typeof t.kinds) ?? false
-                }
-                onChange={(checked) =>
-                  setPrefs({
-                    ...prefs,
-                    kinds: checked
-                      ? [...(prefs.kinds ?? []), value as keyof typeof t.kinds]
-                      : (prefs.kinds ?? []).filter((k) => k !== value),
-                  })
-                }
-              />
-              {label}
-            </label>
-          ))}
-        </fieldset>
-        <Select
-          label={t.timezone}
-          value={prefs.timezone ?? "Europe/Moscow"}
-          options={[
-            { value: "Europe/Moscow", label: "Europe/Moscow" },
-            { value: "UTC", label: "UTC" },
-          ]}
-          onChange={(timezone) =>
-            setPrefs({
-              ...prefs,
-              timezone: timezone as NotificationPrefs["timezone"],
-            })
-          }
-        />
-        <div className="row p12-wrap">
-          <Input
-            label={t.quietStart}
-            type="time"
-            value={start}
-            onChange={(e) => setStart(e.target.value)}
+        <FormSection>
+          <Switch
+            label={t.notificationEnabled}
+            checked={prefs.enabled ?? true}
+            onChange={(enabled) => setPrefs({ ...prefs, enabled })}
           />
-          <Input
-            label={t.quietEnd}
-            type="time"
-            value={end}
-            onChange={(e) => setEnd(e.target.value)}
+          <fieldset className="p12-roles">
+            <legend>{t.notificationKinds}</legend>
+            {Object.entries(t.kinds).map(([value, label]) => (
+              <label key={value}>
+                <Checkbox
+                  label={label}
+                  checked={
+                    prefs.kinds?.includes(value as keyof typeof t.kinds) ??
+                    false
+                  }
+                  onChange={(checked) =>
+                    setPrefs({
+                      ...prefs,
+                      kinds: checked
+                        ? [
+                            ...(prefs.kinds ?? []),
+                            value as keyof typeof t.kinds,
+                          ]
+                        : (prefs.kinds ?? []).filter((k) => k !== value),
+                    })
+                  }
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          <Select
+            label={t.timezone}
+            value={prefs.timezone ?? "Europe/Moscow"}
+            options={[
+              { value: "Europe/Moscow", label: "Europe/Moscow" },
+              { value: "UTC", label: "UTC" },
+            ]}
+            onChange={(timezone) =>
+              setPrefs({
+                ...prefs,
+                timezone: timezone as NotificationPrefs["timezone"],
+              })
+            }
           />
-        </div>
-        <p className="muted">{t.quietHint}</p>
-        {!valid && <p role="alert">{t.invalidQuiet}</p>}
-        <Failure error={save.error} />
-        <Button
-          type="submit"
-          variant="primary"
-          disabled={!valid || save.isPending}
-        >
-          {t.save}
-        </Button>
+          <div className="row p12-wrap">
+            <Input
+              label={t.quietStart}
+              type="time"
+              value={start}
+              onChange={(e) => setStart(e.target.value)}
+            />
+            <Input
+              label={t.quietEnd}
+              type="time"
+              value={end}
+              onChange={(e) => setEnd(e.target.value)}
+            />
+          </div>
+          <p className="muted">{t.quietHint}</p>
+          {!valid && <p role="alert">{t.invalidQuiet}</p>}
+          <Failure error={save.error} />
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={!valid || save.isPending}
+          >
+            {t.save}
+          </Button>
+        </FormSection>
       </form>
     </Card>
   );

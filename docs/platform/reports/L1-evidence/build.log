@@ -1,0 +1,260 @@
+$ tsc --noEmit && vite build
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./photocraft" without a file extension (vite.config.ts:5:28). Add the file extension
+  - JSON import "./photocraft.manifest.json" without import attributes (photocraft.ts:14:22). Add `with { type: 'json' }`
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+vite v8.3.2 building client environment for production...
+transforming...
+✓ 3908 modules transformed.
+
+(!) outDir /tmp/codex-L1-work/dist-release is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+../../../../../../tmp/codex-L1-work/dist-release/manifest.webmanifest                            0.50 kB
+../../../../../../tmp/codex-L1-work/dist-release/index.html                                      1.49 kB │ gzip:   0.70 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201019142-5yBgA6Yt.webp                20.99 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1206010203-Br6gCXUe.webp                21.89 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201010215-DoOdNTvj.webp                23.22 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1203011107-Db0PUpLr.webp                23.44 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1206010202-CqafMRfp.webp                24.15 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1204010211-HMJLXCBV.webp                24.23 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1206010208-BqV_sbJ1.webp                24.77 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1206010212-BH22EhVC.webp                24.88 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1206010207-ohVcRUPs.webp                25.89 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201008118-DE3q5t09.webp                25.91 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1203014106-CnRT0Mn7.webp                25.93 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1206010229-BZRPj0sd.webp                26.05 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1205011104-DmqhAwH6.webp                26.45 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1206010226-Vvui3ZG7.webp                26.85 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1206010222-Dq7elnlO.webp                26.98 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1205011105-tG3KuSsU.webp                27.26 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201020136-CSpiMbbK.webp                27.42 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1205011103-BnUySwFH.webp                27.43 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1205010212-8Z22NNpv.webp                27.55 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201010216-WPPHbHT7.webp                27.82 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1205010201-DG9mHTRH.webp                27.99 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201010217-GL5n9Y_g.webp                28.53 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1206010211-OQZeYTdW.webp                29.18 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1206010230-D0xdQa7e.webp                30.57 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201010210-Dc6Z4LA0.webp                31.67 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201010230-BZKvKqkz.webp                31.81 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1206010218-8epuALVG.webp                32.82 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1206010217-B2TO_dh3.webp                34.09 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201009122-BL-IU2V0.webp                34.58 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201010211-D1g7g6aM.webp                34.82 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1203005106-BZjG7-gM.webp                37.57 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1206010214-CQTgjkDR.webp                38.50 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1203005105-Dpr749lt.webp                38.94 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201010228-BdSUTh3F.webp                39.04 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201010214-B6MxH59d.webp                39.33 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1206010216-DAuQgmbQ.webp                39.38 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201010233-3J87J6nD.webp                39.44 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201021138-BraWakEV.webp                39.63 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201008117-DjOVWM0-.webp                39.68 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201008119-16Av8Hm7.webp                40.28 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201008120-B15e5X8t.webp                40.89 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201003132-C4kpfQfg.webp                41.16 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201008121-CnEK3IOi.webp                41.39 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1206010201-D071LbOp.webp                41.89 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1205011102-DWncW6AY.webp                43.78 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1205011101-DV3Pi6Vr.webp                44.38 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201010209-C9i-1_z_.webp                44.99 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/1201010218-DU3x-BPT.webp                46.13 kB
+../../../../../../tmp/codex-L1-work/dist-release/.vite/manifest.json                            73.36 kB │ gzip:   8.48 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/model-DUaWocQi.json                    149.13 kB │ gzip:  23.83 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/RevenueBasis-B5eyvk2H.css                0.10 kB │ gzip:   0.10 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/AskData-BwbIBren.css                     0.18 kB │ gzip:   0.14 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/DecisionPreview-CR87wUE6.css             0.52 kB │ gzip:   0.29 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/WorkbookExport-DEJy2me1.css              0.70 kB │ gzip:   0.36 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Attachments-R7B0nvyF.css                 0.83 kB │ gzip:   0.38 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/p18-B2DLlFaW.css                         0.84 kB │ gzip:   0.38 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/QuickExpense-BfCHXeAa.css                1.03 kB │ gzip:   0.46 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/task-tools-DgfKPv8S.css                  1.14 kB │ gzip:   0.47 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Autopilot-BzXHIJt7.css                   1.38 kB │ gzip:   0.54 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/ExportPrint-BArSrN9c.css                 1.46 kB │ gzip:   0.60 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/tasks-BwXJSSOh.css                       1.81 kB │ gzip:   0.65 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Feedback-DNXhV20N.css                    1.85 kB │ gzip:   0.74 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/usePhoneLayout-Do76tJoR.css              2.16 kB │ gzip:   0.83 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Team-Bx9o1Qlg.css                        2.42 kB │ gzip:   0.77 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Day-NyxwDTG5.css                         2.99 kB │ gzip:   0.97 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Finance-6U3LZv71.css                     3.45 kB │ gzip:   1.05 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Insights-BckE4iVw.css                    3.76 kB │ gzip:   1.07 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Packaging-BtEBbvg2.css                   4.32 kB │ gzip:   1.21 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Sales-BFsrsgd2.css                       4.38 kB │ gzip:   1.27 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Factory-B0mH7NDn.css                     4.69 kB │ gzip:   1.28 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/supply-CTNWHVD3.css                      4.79 kB │ gzip:   1.38 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Navigation-GTzR0ll6.css                  5.01 kB │ gzip:   1.50 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Reports-CBIbUIIv.css                     5.20 kB │ gzip:   1.42 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Chart-D6a7HfO6.css                       5.62 kB │ gzip:   1.64 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Tables-C5fV5Pcn.css                      5.71 kB │ gzip:   1.71 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Editor-DTpaMYqi.css                      6.56 kB │ gzip:   1.66 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Tasks-WujxN4Ia.css                       7.16 kB │ gzip:   1.90 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/canvas-color-CW5sRTxu.css                8.07 kB │ gzip:   2.00 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/LiveApp-igJGWW5Y.css                    18.73 kB │ gzip:   4.41 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/index-5H3jpPoZ.css                     127.25 kB │ gzip:  26.65 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/safe-accents-bi3NO77b.js                 0.08 kB │ gzip:   0.09 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/plus-l7rQkwzu.js                         0.18 kB │ gzip:   0.17 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/arrow-left-CUWnZo4e.js                   0.19 kB │ gzip:   0.18 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/arrow-right-By4KaS3-.js                  0.19 kB │ gzip:   0.18 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/context-DXTuts5s.js                      0.22 kB │ gzip:   0.18 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/chart-line-BCI3FLcR.js                   0.24 kB │ gzip:   0.21 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/maximize-2-B6jr2if8.js                   0.27 kB │ gzip:   0.21 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/ellipsis-DSuSGNJ-.js                     0.28 kB │ gzip:   0.20 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/image-BPfaeMxY.js                        0.30 kB │ gzip:   0.24 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/ContextTableRow-DXYC0hM6.js              0.31 kB │ gzip:   0.22 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/arrow-up-DjRm_ocn.js                     0.33 kB │ gzip:   0.23 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/UndoToast--fDcIWWA.js                    0.34 kB │ gzip:   0.25 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/RevenueBasis-CnppxI2P.js                 0.35 kB │ gzip:   0.26 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/shield-check-BHmk9anA.js                 0.35 kB │ gzip:   0.27 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/OverflowActions-ClqRgOUT.js              0.39 kB │ gzip:   0.25 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/image-plus-DiPma_P-.js                   0.39 kB │ gzip:   0.27 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/grip-vertical-Xcd0kJia.js                0.40 kB │ gzip:   0.22 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/eye-off-DK4BB7_B.js                      0.46 kB │ gzip:   0.29 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/use-chart-guidance-UYcUtyQQ.js           0.46 kB │ gzip:   0.32 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/p18-model-BiouRYnV.js                    0.48 kB │ gzip:   0.33 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/settings-Brblg4fX.js                     0.52 kB │ gzip:   0.28 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/calendar-days-CVOG1hbu.js                0.52 kB │ gzip:   0.28 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/sparkles-DPvGE67s.js                     0.54 kB │ gzip:   0.32 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/DataSamples-h2JP_E7T.js                  0.59 kB │ gzip:   0.38 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/ExportPrint-i5udMaX8.js                  0.63 kB │ gzip:   0.37 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/list-L8rXvQ1D.js                         0.65 kB │ gzip:   0.30 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/readable-DMNDvHJz.js                     0.69 kB │ gzip:   0.47 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/LiveChart-BBd8UhCs.js                    0.73 kB │ gzip:   0.46 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/preferences-CzizpQ4L.js                  0.86 kB │ gzip:   0.48 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/ProductThumb-oIwkh4uk.js                 0.89 kB │ gzip:   0.55 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/SectionTabs-CPp4fWAV.js                  0.90 kB │ gzip:   0.50 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/table-2-Cam_ebUQ.js                      0.92 kB │ gzip:   0.45 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/AIConfirmation-DrY9Wn3w.js               0.95 kB │ gzip:   0.46 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/SearchSelect-CReBNGlI.js                 1.00 kB │ gzip:   0.55 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/TableCards-C61gMohd.js                   1.05 kB │ gzip:   0.52 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/chart-layout-D2jZCOSr.js                 1.14 kB │ gzip:   0.63 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/model-CrcNWMXw.js                        1.21 kB │ gzip:   0.67 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/TableChart-BodH1j8S.js                   1.24 kB │ gzip:   0.71 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/TransitionBoard-DHNXSDrM.js              1.53 kB │ gzip:   0.81 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/FilterBar-CtXsBsGe.js                    1.67 kB │ gzip:   0.81 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/system-FeLbCARh.js                       1.90 kB │ gzip:   1.01 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/job-DKyXCRHM.js                          1.95 kB │ gzip:   1.04 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/BulkBar-DzFIGMbx.js                      1.99 kB │ gzip:   1.01 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Personalization-FUWWapT5.js              2.07 kB │ gzip:   0.81 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/PeriodControl-pRDzibud.js                2.08 kB │ gzip:   0.93 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/iteration3-9Nw8ccKk.js                   2.22 kB │ gzip:   1.14 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/wallet-BO0wdef4.js                       2.23 kB │ gzip:   0.94 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/shared-Cj-mnW5j.js                       2.28 kB │ gzip:   1.15 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/InlineEdit-CxrIcjyc.js                   2.36 kB │ gzip:   1.13 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/model-BIPNOUiZ.js                        2.37 kB │ gzip:   1.12 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Tasks-CP7yI7wZ.js                        2.37 kB │ gzip:   1.17 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/useMutation-BrVspkM6.js                  2.38 kB │ gzip:   0.99 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Closing-D1XYtWvs.js                      2.48 kB │ gzip:   1.10 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/ChartTransfer-DyarZuGx.js                2.59 kB │ gzip:   1.28 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/AskData-Dq1n3CAO.js                      2.63 kB │ gzip:   1.22 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/a9-DRI_LxSi.js                           2.80 kB │ gzip:   1.36 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/fulfillment-copy-DyVzkqbW.js             2.81 kB │ gzip:   1.18 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Screens-R6KV7Sms.js                      2.89 kB │ gzip:   1.08 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Tables-C0Eb3grE.js                       2.89 kB │ gzip:   1.32 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/EditorModes-BORvkXS_.js                  3.09 kB │ gzip:   1.45 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/advanced-shared-DdLj6vKp.js              3.34 kB │ gzip:   1.52 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Sales-CTjHIhoB.js                        3.37 kB │ gzip:   1.30 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/usePhoneLayout-DJnFRFgF.js               3.39 kB │ gzip:   1.51 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/useQueries-z124PKqJ.js                   3.54 kB │ gzip:   1.54 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/data-grid-overlay-editor-X7Ef-SbY.js     3.73 kB │ gzip:   1.83 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Products-Cwujn4xo.js                     3.85 kB │ gzip:   1.48 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/react-dom-C4DreHx6.js                    3.87 kB │ gzip:   1.40 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/ProductScreen-DGDr2ROd.js                4.13 kB │ gzip:   1.65 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Grid-mIq-mJ-x.js                         4.38 kB │ gzip:   2.12 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/task-tools-EiCkbnFr.js                   4.44 kB │ gzip:   1.99 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Calendar-BRK3BPs1.js                     4.49 kB │ gzip:   1.69 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Reports-ed9ZKpHx.js                      4.55 kB │ gzip:   1.88 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/DragDrop-D8Y45J8G.js                     4.68 kB │ gzip:   1.89 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/BudgetPlan-BCMh8bqc.js                   4.69 kB │ gzip:   1.65 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Pnl-6S-tY4FP.js                          4.70 kB │ gzip:   1.62 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/SourceDrill-DrRaL4cV.js                  4.73 kB │ gzip:   1.92 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/f3-copy-BqiCDPOy.js                      4.77 kB │ gzip:   2.09 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/DecisionPreview-Cd4N7Bg3.js              4.78 kB │ gzip:   2.01 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/ContextMenu-DjQbB3mu.js                  4.99 kB │ gzip:   2.18 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Editor-iYNF0fV-.js                       5.02 kB │ gzip:   2.00 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/ScreenLayout-Br4pfyP9.js                 5.06 kB │ gzip:   2.00 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Day-D1UkCrh6.js                          5.23 kB │ gzip:   1.79 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/PayoutReconciliation-CUQRRdAS.js         5.48 kB │ gzip:   2.08 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/unit-sync-copy-b29xmSdc.js               5.63 kB │ gzip:   2.35 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/workbox-window.prod.es5-Bd17z0YL.js      5.65 kB │ gzip:   2.20 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Reports-qiDTqeE3.js                      5.87 kB │ gzip:   2.63 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/insights-RVN4e9av.js                     5.96 kB │ gzip:   2.43 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Factory-BzW5rReT.js                      6.15 kB │ gzip:   1.98 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/p3-0JnEsIxh.js                           6.20 kB │ gzip:   2.59 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Navigation-nRT-GwbA.js                   6.70 kB │ gzip:   3.05 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Commands-BmpXuAEB.js                     7.07 kB │ gzip:   2.71 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/SupplierPaymentsAdvanced-DPUFJcLD.js     7.09 kB │ gzip:   2.38 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/inputCopy-Cotj-X2Y.js                    7.34 kB │ gzip:   3.16 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/MarketplaceFinance-DlVCqDdf.js           7.39 kB │ gzip:   2.74 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/ReportResult-B0xud6Q4.js                 8.21 kB │ gzip:   3.01 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/model-C93L_3Yk.js                        8.42 kB │ gzip:   3.44 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/copy-CgNKqLDS.js                         8.43 kB │ gzip:   3.01 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/chart-model-Xl7OZRhv.js                  8.59 kB │ gzip:   3.33 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/iteration2-BbN7nR0m.js                   8.81 kB │ gzip:   3.13 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Readouts-B2XQG6-L.js                     8.83 kB │ gzip:   3.01 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/p18-ChN8kngd.js                          9.02 kB │ gzip:   3.60 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/shared-CuTiGKdM.js                       9.09 kB │ gzip:   3.93 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/TaskDetails-jitRgU2K.js                  9.10 kB │ gzip:   2.98 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/supply-BjnU4Oza.js                       9.14 kB │ gzip:   3.77 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/LotFinance-CAagtFZz.js                   9.26 kB │ gzip:   2.96 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/tasks-Q0bvf1PZ.js                        9.29 kB │ gzip:   3.95 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Tables-Gr2Tu_yK.js                       9.72 kB │ gzip:   4.18 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/QuickExpense-Dqfe-9aa.js                 9.83 kB │ gzip:   4.03 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/LiveGrid-MLqyWgk1.js                    10.17 kB │ gzip:   4.34 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Costs-BmFRIjPY.js                       10.88 kB │ gzip:   3.38 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/model-a6osHFIJ.js                       10.92 kB │ gzip:   4.58 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/interactions-B57BVqhL.js                10.96 kB │ gzip:   4.57 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/RequestWorkflow-BLdny-tn.js             11.02 kB │ gzip:   3.35 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Attachments-BEMMMtwk.js                 11.43 kB │ gzip:   4.90 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Gallery-CuA_967C.js                     11.69 kB │ gzip:   4.21 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Dashboards-ChN2Xkkz.js                  11.73 kB │ gzip:   4.21 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/emotion-is-prop-valid.esm-6fckpeuk.js   13.13 kB │ gzip:   5.51 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/PhotoEditor-CT8Qb9H0.js                 13.27 kB │ gzip:   4.55 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/model-DBYEHH8_.js                       13.57 kB │ gzip:   5.08 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/CalculationHub-Y0i7ApUT.js              13.69 kB │ gzip:   4.03 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Operations-PFpnNOer.js                  14.12 kB │ gzip:   5.71 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/App-CN3FRb_k.js                         14.22 kB │ gzip:   5.18 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/query-C91ZjOEY.js                       14.71 kB │ gzip:   5.02 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/number-overlay-editor-CnAjMBXi.js       16.07 kB │ gzip:   6.09 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Insights-Dp3vgtSs.js                    20.01 kB │ gzip:   7.01 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Day--Um0UMgK.js                         21.06 kB │ gzip:   6.85 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/dist-BI2GsSWy.js                        22.66 kB │ gzip:   7.74 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Tasks-CcdnEHdm.js                       23.24 kB │ gzip:   7.82 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Builder-BbK7A2mg.js                     23.97 kB │ gzip:   7.56 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Feedback-BbJPmLiy.js                    24.69 kB │ gzip:   7.79 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Autopilot-CzC67YWp.js                   25.30 kB │ gzip:   7.18 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/esm-ZoEySqPH.js                         26.37 kB │ gzip:   7.76 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Finance-D33CNKjY.js                     33.69 kB │ gzip:  12.10 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Factory-BzVA1Oj6.js                     33.74 kB │ gzip:  10.23 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Packaging-BrjniD6X.js                   35.52 kB │ gzip:  10.93 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Products-DCtK-dXD.js                    36.17 kB │ gzip:  10.63 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/TableScreen-CiZGFd3d.js                 39.55 kB │ gzip:  12.53 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/NewProducts-CfHhfDgF.js                 41.35 kB │ gzip:  10.48 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Expenses-Dr-Jnj2S.js                    41.94 kB │ gzip:  10.52 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Team-BbKZ9JUw.js                        42.62 kB │ gzip:  12.03 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/WorkbookExport-CfN64Mlg.js              44.22 kB │ gzip:  16.74 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/overlays-BM9sNKsp.js                    46.69 kB │ gzip:  14.74 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Editor-Cx0BKsy2.js                      47.00 kB │ gzip:  15.73 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/useRouterState-5MVQAfEI.js              57.49 kB │ gzip:  20.45 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/data-DNK-cC9x.js                        58.04 kB │ gzip:  16.42 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Sales-4qfcsiC9.js                       58.62 kB │ gzip:  16.71 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/react-CffGt0a2.js                       63.89 kB │ gzip:  20.12 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Settings-CvnBE2H9.js                    64.94 kB │ gzip:  15.22 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Supply-CNEQtfb0.js                     127.98 kB │ gzip:  33.63 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/LiveApp-DG8GVeEP.js                    156.72 kB │ gzip:  47.08 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/Chart-rG4S7Bvi.js                      280.41 kB │ gzip:  96.75 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/index-68387E89.js                      285.39 kB │ gzip:  90.35 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/canvas-color-z0-JYOVF.js               296.45 kB │ gzip:  94.99 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/ReactKonva-CpmFgekh.js                 330.46 kB │ gzip: 100.87 kB
+../../../../../../tmp/codex-L1-work/dist-release/assets/primitives-_r3X3KJP.js                 551.85 kB │ gzip: 189.22 kB
+
+✓ built in 2.50s
+
+PWA v2.0.0
+mode      generateSW
+precache  247 entries (5641.34 KiB)
+files generated
+  ../../../../../../tmp/codex-L1-work/dist-release/sw.js
+  ../../../../../../tmp/codex-L1-work/dist-release/workbox-9c191d2f.js

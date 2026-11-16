@@ -371,3 +371,12 @@ body:has(.p26-fullscreen) {
     overflow-y: auto;
   }
 }
+
+/* L1: breathing room for list cards and column settings. */
+.live-shell .p89-table-list .card { padding: 20px; }
+.p89-table-list .p89-open { padding: 0; margin-bottom: 16px; }
+.p89-column-list { padding: 12px; }
+.p89-column-list .badge { padding: 4px 8px; }
+.p89-editor { padding: 16px; }
+.p1089-table-toolbar > .select-field { flex: 0 1 200px; min-width: 100px; }
+.p89-tables :is(.p89-fields, .p89-controls) { gap: 16px; }

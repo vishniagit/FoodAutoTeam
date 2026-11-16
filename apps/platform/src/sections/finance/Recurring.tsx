@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -181,37 +182,39 @@ function RecurringEdit({
         mutation.mutate(undefined);
       }}
     >
-      <PeriodPicker
-        mode="date"
-        label={t.effective}
-        value={day}
-        min={row.starts_on}
-        max={row.ends_on}
-        required
-        onChange={setDay}
-      />
-      {action === "amount" && (
-        <Input
-          label={f.amount}
-          value={amount}
-          inputMode="decimal"
+      <FormSection>
+        <PeriodPicker
+          mode="date"
+          label={t.effective}
+          value={day}
+          min={row.starts_on}
+          max={row.ends_on}
           required
-          onChange={(e) => setAmount(e.target.value)}
+          onChange={setDay}
         />
-      )}
-      <Failure error={mutation.error} />
-      <Button
-        variant="primary"
-        type="submit"
-        disabled={
-          mutation.isPending ||
-          !day ||
-          (action === "amount" &&
-            (!exactAmount(amount) || Number(exactAmount(amount)) <= 0))
-        }
-      >
-        {t.confirm}
-      </Button>
+        {action === "amount" && (
+          <Input
+            label={f.amount}
+            value={amount}
+            inputMode="decimal"
+            required
+            onChange={(e) => setAmount(e.target.value)}
+          />
+        )}
+        <Failure error={mutation.error} />
+        <Button
+          variant="primary"
+          type="submit"
+          disabled={
+            mutation.isPending ||
+            !day ||
+            (action === "amount" &&
+              (!exactAmount(amount) || Number(exactAmount(amount)) <= 0))
+          }
+        >
+          {t.confirm}
+        </Button>
+      </FormSection>
     </form>
   );
 }
@@ -299,80 +302,82 @@ function CreateForm({
         mutation.mutate(undefined);
       }}
     >
-      <Input
-        label={f.amount}
-        value={amount}
-        inputMode="decimal"
-        required
-        onChange={(e) => setAmount(e.target.value)}
-      />
-      <Select
-        label={f.category}
-        value={category}
-        onChange={setCategory}
-        options={dictionary.categories
-          .filter((c) => c.direction !== "in")
-          .map((c) => ({ value: c.code, label: c.name }))}
-      />
-      <Select
-        label={inputCopy.account}
-        value={account}
-        onChange={setAccount}
-        options={(dictionary.accounts || []).map((c) => ({
-          value: c.code,
-          label: c.name,
-        }))}
-      />
-      <Input
-        label={t.day}
-        type="number"
-        min={1}
-        max={31}
-        value={day}
-        required
-        onChange={(e) => setDay(e.target.value)}
-      />
-      <PeriodPicker
-        mode="date"
-        label={t.starts}
-        value={starts}
-        required
-        onChange={setStarts}
-      />
-      <PeriodPicker
-        mode="date"
-        label={t.ends}
-        value={ends}
-        min={starts}
-        required
-        onChange={setEnds}
-      />
-      <Input
-        label={f.counterparty}
-        value={counterparty}
-        maxLength={300}
-        onChange={(e) => setCounterparty(e.target.value)}
-      />
-      <Input
-        label={f.comment}
-        value={note}
-        maxLength={500}
-        onChange={(e) => setNote(e.target.value)}
-      />
-      <Failure error={mutation.error} />
-      <Button
-        variant="primary"
-        type="submit"
-        disabled={
-          mutation.isPending ||
-          !chosen ||
-          !account ||
-          !exactAmount(amount) ||
-          Number(exactAmount(amount)) <= 0
-        }
-      >
-        {f.save}
-      </Button>
+      <FormSection>
+        <Input
+          label={f.amount}
+          value={amount}
+          inputMode="decimal"
+          required
+          onChange={(e) => setAmount(e.target.value)}
+        />
+        <Select
+          label={f.category}
+          value={category}
+          onChange={setCategory}
+          options={dictionary.categories
+            .filter((c) => c.direction !== "in")
+            .map((c) => ({ value: c.code, label: c.name }))}
+        />
+        <Select
+          label={inputCopy.account}
+          value={account}
+          onChange={setAccount}
+          options={(dictionary.accounts || []).map((c) => ({
+            value: c.code,
+            label: c.name,
+          }))}
+        />
+        <Input
+          label={t.day}
+          type="number"
+          min={1}
+          max={31}
+          value={day}
+          required
+          onChange={(e) => setDay(e.target.value)}
+        />
+        <PeriodPicker
+          mode="date"
+          label={t.starts}
+          value={starts}
+          required
+          onChange={setStarts}
+        />
+        <PeriodPicker
+          mode="date"
+          label={t.ends}
+          value={ends}
+          min={starts}
+          required
+          onChange={setEnds}
+        />
+        <Input
+          label={f.counterparty}
+          value={counterparty}
+          maxLength={300}
+          onChange={(e) => setCounterparty(e.target.value)}
+        />
+        <Input
+          label={f.comment}
+          value={note}
+          maxLength={500}
+          onChange={(e) => setNote(e.target.value)}
+        />
+        <Failure error={mutation.error} />
+        <Button
+          variant="primary"
+          type="submit"
+          disabled={
+            mutation.isPending ||
+            !chosen ||
+            !account ||
+            !exactAmount(amount) ||
+            Number(exactAmount(amount)) <= 0
+          }
+        >
+          {f.save}
+        </Button>
+      </FormSection>
     </form>
   );
 }

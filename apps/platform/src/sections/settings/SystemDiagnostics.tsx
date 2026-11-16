@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -199,18 +200,20 @@ export default function SystemDiagnostics({ me }: { me: Me }) {
             requeue.mutate();
           }}
         >
-          <Input
-            label={t.reason}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            required
-            minLength={3}
-            maxLength={1000}
-          />
-          <Failure error={requeue.error} />
-          <Button type="submit" disabled={requeue.isPending}>
-            {t.requeue}
-          </Button>
+          <FormSection>
+            <Input
+              label={t.reason}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              required
+              minLength={3}
+              maxLength={1000}
+            />
+            <Failure error={requeue.error} />
+            <Button type="submit" disabled={requeue.isPending}>
+              {t.requeue}
+            </Button>
+          </FormSection>
         </form>
       </Dialog>
     </>
@@ -245,21 +248,23 @@ function QueueForm({ initial, done }: { initial: Row; done: () => void }) {
           mutation.mutate();
         }}
       >
-        {Object.entries(t.queueFields).map(([key, label]) => (
-          <Input
-            key={key}
-            label={label}
-            type="number"
-            value={text(values[key])}
-            onChange={(e) => setValues({ ...values, [key]: e.target.value })}
-            required
-            min={key === "max_requeues" ? 0 : 1}
-          />
-        ))}
-        <Failure error={mutation.error} />
-        <Button type="submit" disabled={mutation.isPending}>
-          {t.save}
-        </Button>
+        <FormSection>
+          {Object.entries(t.queueFields).map(([key, label]) => (
+            <Input
+              key={key}
+              label={label}
+              type="number"
+              value={text(values[key])}
+              onChange={(e) => setValues({ ...values, [key]: e.target.value })}
+              required
+              min={key === "max_requeues" ? 0 : 1}
+            />
+          ))}
+          <Failure error={mutation.error} />
+          <Button type="submit" disabled={mutation.isPending}>
+            {t.save}
+          </Button>
+        </FormSection>
       </form>
     </details>
   );

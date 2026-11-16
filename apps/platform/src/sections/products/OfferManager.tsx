@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -333,67 +334,71 @@ function OfferAction({
         mutation.mutate(new FormData(e.currentTarget));
       }}
     >
-      {mode === "link" && first.unit_factor == null && <p>{c.unknownUnits}</p>}
-      {mode === "link" && (
-        <>
-          <ChoicePicker
-            value={sku}
-            onChange={setSku}
-            initial={
-              first.sku_id
-                ? { id: first.sku_id, name: first.sku_name || first.sku_id }
-                : first.suggestions[0]
-            }
-          />
-          <Select
-            label={c.packaging}
-            value={packaging}
-            onChange={setPackaging}
-            options={[...c.packOptions]}
-          />
-          <Input
-            label={c.factor}
-            type="number"
-            min={1}
-            max={10000}
-            value={factor}
-            onChange={(e) => setFactor(Number(e.target.value))}
-          />
-        </>
-      )}
-      {mode === "create" && (
-        <>
-          {[
-            ["code", p.code, first.article],
-            ["name", p.title, first.name],
-            ["category", p.category, ""],
-            ["brand", p.brand, ""],
-            ["ean", "EAN-13", first.barcodes[0] ?? ""],
-            ["price", p.price, ""],
-            ["cost", p.cost, ""],
-          ].map(([name, label, value]) => (
-            <Input
-              key={name}
-              name={name}
-              label={label}
-              defaultValue={value}
-              required={!["brand", "ean"].includes(name)}
-              type={["price", "cost"].includes(name) ? "number" : "text"}
-              step="0.01"
+      <FormSection>
+        {mode === "link" && first.unit_factor == null && (
+          <p>{c.unknownUnits}</p>
+        )}
+        {mode === "link" && (
+          <>
+            <ChoicePicker
+              value={sku}
+              onChange={setSku}
+              initial={
+                first.sku_id
+                  ? { id: first.sku_id, name: first.sku_name || first.sku_id }
+                  : first.suggestions[0]
+              }
             />
-          ))}
-        </>
-      )}
-      {mutation.error && <p role="alert">{mutation.error.message}</p>}
-      <Button
-        type="submit"
-        disabled={
-          mutation.isPending ||
-          (mode === "link" && (!sku || !choices.data || choices.isFetching))
-        }
-      >
-        {mode === "unlink" ? c.unlink : c.save}
-      </Button>
+            <Select
+              label={c.packaging}
+              value={packaging}
+              onChange={setPackaging}
+              options={[...c.packOptions]}
+            />
+            <Input
+              label={c.factor}
+              type="number"
+              min={1}
+              max={10000}
+              value={factor}
+              onChange={(e) => setFactor(Number(e.target.value))}
+            />
+          </>
+        )}
+        {mode === "create" && (
+          <>
+            {[
+              ["code", p.code, first.article],
+              ["name", p.title, first.name],
+              ["category", p.category, ""],
+              ["brand", p.brand, ""],
+              ["ean", "EAN-13", first.barcodes[0] ?? ""],
+              ["price", p.price, ""],
+              ["cost", p.cost, ""],
+            ].map(([name, label, value]) => (
+              <Input
+                key={name}
+                name={name}
+                label={label}
+                defaultValue={value}
+                required={!["brand", "ean"].includes(name)}
+                type={["price", "cost"].includes(name) ? "number" : "text"}
+                step="0.01"
+              />
+            ))}
+          </>
+        )}
+        {mutation.error && <p role="alert">{mutation.error.message}</p>}
+        <Button
+          type="submit"
+          disabled={
+            mutation.isPending ||
+            (mode === "link" && (!sku || !choices.data || choices.isFetching))
+          }
+        >
+          {mode === "unlink" ? c.unlink : c.save}
+        </Button>
+      </FormSection>
     </form>
   );
 }

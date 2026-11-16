@@ -1,0 +1,210 @@
+{
+  "allChecks": [
+    "legacy",
+    "content",
+    "hover",
+    "focus",
+    "axe",
+    "layout-rhythm"
+  ],
+  "hoverLimit": 12,
+  "focusLimit": 40,
+  "states": 1536,
+  "matrix": [
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "routes": 94,
+      "states": 112,
+      "defects": 3
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1920,
+      "routes": 94,
+      "states": 112,
+      "defects": 3
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "routes": 94,
+      "states": 108,
+      "defects": 3
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 1440,
+      "routes": 94,
+      "states": 112,
+      "defects": 3
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 1920,
+      "routes": 94,
+      "states": 112,
+      "defects": 3
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 390,
+      "routes": 94,
+      "states": 108,
+      "defects": 3
+    },
+    {
+      "role": "manager",
+      "theme": "light",
+      "width": 1440,
+      "routes": 73,
+      "states": 83,
+      "defects": 2
+    },
+    {
+      "role": "manager",
+      "theme": "light",
+      "width": 1920,
+      "routes": 73,
+      "states": 83,
+      "defects": 2
+    },
+    {
+      "role": "manager",
+      "theme": "light",
+      "width": 390,
+      "routes": 73,
+      "states": 79,
+      "defects": 2
+    },
+    {
+      "role": "manager",
+      "theme": "dark",
+      "width": 1440,
+      "routes": 73,
+      "states": 83,
+      "defects": 2
+    },
+    {
+      "role": "manager",
+      "theme": "dark",
+      "width": 1920,
+      "routes": 73,
+      "states": 83,
+      "defects": 2
+    },
+    {
+      "role": "manager",
+      "theme": "dark",
+      "width": 390,
+      "routes": 73,
+      "states": 79,
+      "defects": 2
+    },
+    {
+      "role": "designer",
+      "theme": "light",
+      "width": 1440,
+      "routes": 57,
+      "states": 65,
+      "defects": 1
+    },
+    {
+      "role": "designer",
+      "theme": "light",
+      "width": 1920,
+      "routes": 57,
+      "states": 65,
+      "defects": 1
+    },
+    {
+      "role": "designer",
+      "theme": "light",
+      "width": 390,
+      "routes": 57,
+      "states": 61,
+      "defects": 1
+    },
+    {
+      "role": "designer",
+      "theme": "dark",
+      "width": 1440,
+      "routes": 57,
+      "states": 65,
+      "defects": 1
+    },
+    {
+      "role": "designer",
+      "theme": "dark",
+      "width": 1920,
+      "routes": 57,
+      "states": 65,
+      "defects": 1
+    },
+    {
+      "role": "designer",
+      "theme": "dark",
+      "width": 390,
+      "routes": 57,
+      "states": 61,
+      "defects": 1
+    }
+  ],
+  "remainingTypes": {
+    "console-error": 36
+  },
+  "remainingRoutes": {
+    "/settings?tab=integrations": 18,
+    "/sales?tab=marketplaces": 12,
+    "/supply?tab=fulfillment": 6
+  },
+  "runCounts": {
+    "final-head": {
+      "states": 800,
+      "defects": 53
+    },
+    "final-manager": {
+      "states": 566,
+      "defects": 59
+    },
+    "final-designer": {
+      "states": 487,
+      "defects": 47
+    },
+    "head-completion": {
+      "states": 33,
+      "defects": 5
+    },
+    "mobile-recheck": {
+      "states": 54,
+      "defects": 0
+    },
+    "closing-recheck": {
+      "states": 138,
+      "defects": 6
+    },
+    "users-final": {
+      "states": 2,
+      "defects": 0
+    },
+    "residual-final": {
+      "states": 18,
+      "defects": 4
+    },
+    "console-count-final": {
+      "states": 6,
+      "defects": 3
+    }
+  },
+  "excludedSupplement": {
+    "states": 4,
+    "reason": "Explicitly requested sales routes are outside designer navigation; expected access denial, recorded as near-empty by generic detector. Original full sweep does not discover them."
+  },
+  "coverageNote": "Older sweep coverage counted geometry before console errors. Consolidated coverage includes both; original records are preserved."
+}

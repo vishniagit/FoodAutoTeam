@@ -1,0 +1,22 @@
+[
+  {
+    "path": "/api/v3/finance/unit-links",
+    "status": 403,
+    "detail": "Нужно личное право finance.payroll"
+  },
+  {
+    "path": "/api/v3/sales/marketplaces",
+    "status": 403,
+    "detail": "API-ключи не привязаны к вашей организации."
+  },
+  {
+    "path": "/api/v3/settings/streams",
+    "status": 403,
+    "detail": "API-ключи не привязаны к вашей организации."
+  },
+  {
+    "path": "/api/v3/reports/chart-guidance",
+    "status": 200,
+    "detail": null
+  }
+]

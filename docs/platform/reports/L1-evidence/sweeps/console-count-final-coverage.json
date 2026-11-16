@@ -1,0 +1,98 @@
+[
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/supply?tab=fulfillment",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы фулфилмента",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Составы наборов",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 1
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/sales?tab=marketplaces",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 1
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=integrations",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 1
+  }
+]

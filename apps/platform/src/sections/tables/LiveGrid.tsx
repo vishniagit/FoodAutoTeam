@@ -355,7 +355,7 @@ export default function LiveGrid({
       baseFontStyle: `${(parseFloat(styles.getPropertyValue("--density-text")) || 14) * scale}px`,
       headerFontStyle: `600 ${14 * scale}px`,
       checkboxMaxSize: 18,
-      cellHorizontalPadding: 12,
+      cellHorizontalPadding: 8,
       cellVerticalPadding: 8,
     } satisfies Partial<Theme>;
   }, [themeRevision, scale]);

@@ -1,0 +1,290 @@
+[
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=overview",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=trends",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=audit",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/sales?tab=overview",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/sales?tab=trends",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=audit",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=overview",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=trends",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=audit",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/sales?tab=overview",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/sales?tab=trends",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=audit",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=overview",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 1
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=trends",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 1
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=audit",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 390,
+    "route": "/sales?tab=overview",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 1
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 390,
+    "route": "/sales?tab=trends",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 1
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=audit",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  }
+]

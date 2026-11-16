@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -88,112 +89,121 @@ export default function WbReportImport({
           calculate.mutate();
         }}
       >
-        <fieldset disabled={calculate.isPending || save.isPending}>
-          <Grid>
-            <NativeSelect
-              label={a.headings.account}
-              value={account}
-              required
-              onChange={setAccount}
-              options={[
-                { value: "", label: a.choose },
-                ...accounts.map((r) => ({
-                  value: text(r.id),
-                  label: text(r.label),
-                })),
-              ]}
-            />
-            <Input
-              label={a.reportNumber}
-              value={report}
-              onChange={(e) => setReport(e.target.value)}
-              pattern="[1-9][0-9]{0,19}"
-              required
-            />
-            <PeriodPicker
-              mode="date"
-              label={a.headings.since}
-              value={since}
-              onChange={setSince}
-              required
-            />
-            <PeriodPicker
-              mode="date"
-              label={a.headings.until}
-              value={until}
-              onChange={setUntil}
-              required
-              min={since}
-            />
-            <NativeSelect
-              label={a.reportType}
-              value={type}
-              onChange={setType}
-              options={[
-                { value: "1", label: a.weekly },
-                { value: "2", label: a.daily },
-              ]}
-            />
-            <Input
-              label={a.expectedRows}
-              value={count}
-              onChange={(e) => setCount(e.target.value)}
-              inputMode="numeric"
-              required
-            />
-            <Input
-              label={a.expected}
-              value={payout}
-              onChange={(e) => setPayout(e.target.value.replace(",", "."))}
-              inputMode="decimal"
-              required
-            />
-            <Note label={a.source} value={source} onChange={setSource} />
-            <Input
-              label={a.file}
-              type="file"
-              accept=".xlsx,.csv,.json"
-              onChange={(e) => {
-                if (e.target.files?.[0])
-                  void read(e.target.files[0]).catch(() =>
-                    setFileError(a.fileTooLarge),
-                  );
-              }}
-            />
-          </Grid>
-          <label className="p6-check">
-            <input
-              type="checkbox"
-              checked={confirmed}
-              onChange={(e) => setConfirmed(e.target.checked)}
-            />
-            {a.fullReport}
-          </label>
-        </fieldset>
-        <Button
-          type="submit"
-          disabled={!file || !confirmed || calculate.isPending}
-        >
-          {a.importPreview}
-        </Button>
-        {fileError && <p role="alert">{fileError}</p>}
-        <Failure error={calculate.error} />
-        <Failure error={save.error} />
-        {preview?.fingerprint === JSON.stringify(body) && (
-          <>
-            <p>
-              {a.expectedRows}: {text(preview.rows)} · {a.expected}:{" "}
-              <Value value={preview.payout} />
-            </p>
-            <Button
-              type="button"
-              disabled={save.isPending}
-              onClick={() => save.mutate()}
-            >
-              {a.importSave}
-            </Button>
-          </>
-        )}
+        <FormSection>
+          <fieldset disabled={calculate.isPending || save.isPending}>
+            <Grid>
+              <NativeSelect
+                label={a.headings.account}
+                value={account}
+                required
+                onChange={setAccount}
+                options={[
+                  { value: "", label: a.choose },
+                  ...accounts.map((r) => ({
+                    value: text(r.id),
+                    label: text(r.label),
+                  })),
+                ]}
+              />
+              <Input
+                label={a.reportNumber}
+                value={report}
+                onChange={(e) => setReport(e.target.value)}
+                pattern="[1-9][0-9]{0,19}"
+                required
+              />
+              <PeriodPicker
+                mode="date"
+                label={a.headings.since}
+                value={since}
+                onChange={setSince}
+                required
+              />
+              <PeriodPicker
+                mode="date"
+                label={a.headings.until}
+                value={until}
+                onChange={setUntil}
+                required
+                min={since}
+              />
+              <NativeSelect
+                label={a.reportType}
+                value={type}
+                onChange={setType}
+                options={[
+                  { value: "1", label: a.weekly },
+                  { value: "2", label: a.daily },
+                ]}
+              />
+              <Input
+                label={a.expectedRows}
+                value={count}
+                onChange={(e) => setCount(e.target.value)}
+                inputMode="numeric"
+                required
+              />
+              <Input
+                label={a.expected}
+                value={payout}
+                onChange={(e) => setPayout(e.target.value.replace(",", "."))}
+                inputMode="decimal"
+                required
+              />
+              <Note label={a.source} value={source} onChange={setSource} />
+              <Input
+                label={a.file}
+                type="file"
+                accept=".xlsx,.csv,.json"
+                onChange={(e) => {
+                  setConfirmed(false);
+                  setPreview(null);
+                  setFileError("");
+                  if (!e.target.files?.[0]) {
+                    setFile(null);
+                    return;
+                  }
+                  if (e.target.files?.[0])
+                    void read(e.target.files[0]).catch(() =>
+                      setFileError(a.fileTooLarge),
+                    );
+                }}
+              />
+            </Grid>
+            <label className="p6-check">
+              <input
+                type="checkbox"
+                checked={confirmed}
+                onChange={(e) => setConfirmed(e.target.checked)}
+              />
+              {a.fullReport}
+            </label>
+          </fieldset>
+          <Button
+            type="submit"
+            disabled={!file || !confirmed || calculate.isPending}
+          >
+            {a.importPreview}
+          </Button>
+          {fileError && <p role="alert">{fileError}</p>}
+          <Failure error={calculate.error} />
+          <Failure error={save.error} />
+          {preview?.fingerprint === JSON.stringify(body) && (
+            <>
+              <p>
+                {a.expectedRows}: {text(preview.rows)} · {a.expected}:{" "}
+                <Value value={preview.payout} />
+              </p>
+              <Button
+                type="button"
+                disabled={save.isPending}
+                onClick={() => save.mutate()}
+              >
+                {a.importSave}
+              </Button>
+            </>
+          )}
+        </FormSection>
       </form>
     </details>
   );

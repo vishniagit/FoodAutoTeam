@@ -1,7 +1,12 @@
+import { FormSection } from "../../ui/primitives";
 import { f1 } from "./f1-copy";
 import { TransitionBoard } from "../../experience/TransitionBoard";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
-import { DrillLink, useScreenState, useScreenParams } from "../../experience/Navigation";
+import {
+  DrillLink,
+  useScreenState,
+  useScreenParams,
+} from "../../experience/Navigation";
 import { p23 } from "../../i18n/p23";
 import { p20 } from "../../i18n/p20";
 import { procurementStatus, procurementText } from "../../i18n/procurement";
@@ -192,85 +197,87 @@ function BatchComposer({
         if (!problem && !preview.isPending) preview.mutate();
       }}
     >
-      <p>{p20.copy013}</p>
-      {drafts.map((draft, i) => (
-        <Card key={draft.sku_id} title={text(selected[i].name)}>
-          <Fields
-            value={draft}
-            fields={[
-              {
-                key: "supplier_id",
-                label: p20.copy014,
-                options: options(data.suppliers),
-              },
-              { key: "quantity", label: p20.copy015, type: "number", min: 1 },
-              {
-                key: "unit_cost",
-                label: p20.copy016,
-                type: "number",
-                min: 0.01,
-                step: "0.01",
-              },
-              { key: "expected_on", label: p20.copy017, type: "date" },
-            ]}
-            set={(next) => {
-              setDrafts((old) =>
-                old.map((r, at) =>
-                  at === i
-                    ? {
-                        ...r,
-                        ...next,
-                        unit_cost:
-                          next.supplier_id !== r.supplier_id
-                            ? quotePrice(data, r.sku_id, next.supplier_id)
-                            : next.unit_cost,
-                      }
-                    : r,
-                ),
-              );
-              setKey(crypto.randomUUID());
-              preview.reset();
-              create.reset();
-            }}
-          />
-          <State query={conditions[i]} />
-          <Conditions data={conditions[i].data ?? {}} />
-        </Card>
-      ))}
-      {problem && <p role="status">{problem}</p>}
-      <Failure error={preview.error ?? create.error} />
-      <Button
-        type="submit"
-        disabled={!!problem || preview.isPending || create.isPending}
-      >
-        {p20.copy018}
-      </Button>
-      {preview.data && (
-        <Card title={p20.copy019}>
-          <ul>
-            {rows(preview.data.response.items).map((r, i) => (
-              <li key={i}>
-                {text(r.sku)} · {text(r.supplier)} ·{" "}
-                <Value value={r.quantity} /> {p20.copy020}
-                <Value value={r.amount} currency />
-              </li>
-            ))}
-          </ul>
-          <p>
-            {p20.copy021}
-            <Value value={preview.data.response.total} currency />
-          </p>
-          <p>{p20.copy022}</p>
-          <Button
-            type="button"
-            variant="primary"
-            disabled={create.isPending}
-            onClick={() => create.mutate()}
-          >
-            {p20.copy023}
-          </Button>
-        </Card>
-      )}
+      <FormSection>
+        <p>{p20.copy013}</p>
+        {drafts.map((draft, i) => (
+          <Card key={draft.sku_id} title={text(selected[i].name)}>
+            <Fields
+              value={draft}
+              fields={[
+                {
+                  key: "supplier_id",
+                  label: p20.copy014,
+                  options: options(data.suppliers),
+                },
+                { key: "quantity", label: p20.copy015, type: "number", min: 1 },
+                {
+                  key: "unit_cost",
+                  label: p20.copy016,
+                  type: "number",
+                  min: 0.01,
+                  step: "0.01",
+                },
+                { key: "expected_on", label: p20.copy017, type: "date" },
+              ]}
+              set={(next) => {
+                setDrafts((old) =>
+                  old.map((r, at) =>
+                    at === i
+                      ? {
+                          ...r,
+                          ...next,
+                          unit_cost:
+                            next.supplier_id !== r.supplier_id
+                              ? quotePrice(data, r.sku_id, next.supplier_id)
+                              : next.unit_cost,
+                        }
+                      : r,
+                  ),
+                );
+                setKey(crypto.randomUUID());
+                preview.reset();
+                create.reset();
+              }}
+            />
+            <State query={conditions[i]} />
+            <Conditions data={conditions[i].data ?? {}} />
+          </Card>
+        ))}
+        {problem && <p role="status">{problem}</p>}
+        <Failure error={preview.error ?? create.error} />
+        <Button
+          type="submit"
+          disabled={!!problem || preview.isPending || create.isPending}
+        >
+          {p20.copy018}
+        </Button>
+        {preview.data && (
+          <Card title={p20.copy019}>
+            <ul>
+              {rows(preview.data.response.items).map((r, i) => (
+                <li key={i}>
+                  {text(r.sku)} · {text(r.supplier)} ·{" "}
+                  <Value value={r.quantity} /> {p20.copy020}
+                  <Value value={r.amount} currency />
+                </li>
+              ))}
+            </ul>
+            <p>
+              {p20.copy021}
+              <Value value={preview.data.response.total} currency />
+            </p>
+            <p>{p20.copy022}</p>
+            <Button
+              type="button"
+              variant="primary"
+              disabled={create.isPending}
+              onClick={() => create.mutate()}
+            >
+              {p20.copy023}
+            </Button>
+          </Card>
+        )}
+      </FormSection>
     </form>
   );
 }
@@ -329,7 +336,14 @@ function CreateOne({
       {query.data && (
         <>
           <Conditions data={conditions} />
-          {rows(conditions.open_orders).length > 0 && <p role="alert">{f1.openOrders} {rows(conditions.open_orders).map(o => `${text(o.id)}: ${text(o.quantity)}`).join("; ")}</p>}
+          {rows(conditions.open_orders).length > 0 && (
+            <p role="alert">
+              {f1.openOrders}{" "}
+              {rows(conditions.open_orders)
+                .map((o) => `${text(o.id)}: ${text(o.quantity)}`)
+                .join("; ")}
+            </p>
+          )}
           <ProcurementForm
             key={`${draft.sku_id}:${draft.supplier_id}`}
             initial={draft}
@@ -414,7 +428,10 @@ export function ProcurementOrders({
     staleTime: 30_000,
   });
   const [create, setCreate] = useState(false),
-    [focus, setFocus] = useState<Row | null>(() => { const id = params.get("selected"); return id ? { id } : null; }),
+    [focus, setFocus] = useState<Row | null>(() => {
+      const id = params.get("selected");
+      return id ? { id } : null;
+    }),
     [ask, setAsk] = useState<{ order: Row; action: string } | null>(null),
     [view, setView] = useState("open"),
     [error, setError] = useState<unknown>(null);
@@ -463,7 +480,11 @@ export function ProcurementOrders({
     }
   }
   return (
-    <ScreenLayout page="supply-orders" data-p20-tab="orders" className="stack dashboard-gap">
+    <ScreenLayout
+      page="supply-orders"
+      data-p20-tab="orders"
+      className="stack dashboard-gap"
+    >
       <State query={query} />
       {query.data && (
         <>
@@ -489,119 +510,160 @@ export function ProcurementOrders({
             <Button onClick={() => void query.refetch()}>{p20.copy036}</Button>
           </Toolbar>
           <Failure error={error} />
-          <ScreenBlock id="orders" title={p20.copy037}><Button aria-pressed={board} onClick={() => setBoard(!board)}>{p23.board}</Button>
-          {board ? <TransitionBoard columns={rows(data.statuses).map(s => ({value: text(s.key), label: text(s.label)}))} items={items} id={r => text(r.id)} status={r => text(r.status)} title={r => text(r.sku_name)} render={r => <Button onClick={() => setFocus(r)}>{text(r.sku_name)} · {text(r.supplier_name)}</Button>} move={async (order, target) => { const action = ({approved: "approve", in_transit: "ship", received: "receive", cancelled: "cancel"} as Record<string,string>)[target]; if (!action || !Array.isArray(order.actions) || !order.actions.includes(action)) return text(order.approval_blocker, p23.unavailable); setAsk({order, action}); return null; }}/> : items.length ? (
-            <Card title={p20.copy037}>
-              <div className="p20-table">
-                <table>
-                  <thead>
-                    <tr>
-                      {[
-                        p20.copy038,
-                        p20.copy039,
-                        p20.copy040,
-                        p20.copy041,
-                        p20.copy042,
-                        p20.copy043,
-                        p24.actions,
-                      ].map((label) => (
-                        <th key={label} scope="col">
-                          {label}
-                        </th>
+          <ScreenBlock id="orders" title={p20.copy037}>
+            <Button aria-pressed={board} onClick={() => setBoard(!board)}>
+              {p23.board}
+            </Button>
+            {board ? (
+              <TransitionBoard
+                columns={rows(data.statuses).map((s) => ({
+                  value: text(s.key),
+                  label: text(s.label),
+                }))}
+                items={items}
+                id={(r) => text(r.id)}
+                status={(r) => text(r.status)}
+                title={(r) => text(r.sku_name)}
+                render={(r) => (
+                  <Button onClick={() => setFocus(r)}>
+                    {text(r.sku_name)} · {text(r.supplier_name)}
+                  </Button>
+                )}
+                move={async (order, target) => {
+                  const action = (
+                    {
+                      approved: "approve",
+                      in_transit: "ship",
+                      received: "receive",
+                      cancelled: "cancel",
+                    } as Record<string, string>
+                  )[target];
+                  if (
+                    !action ||
+                    !Array.isArray(order.actions) ||
+                    !order.actions.includes(action)
+                  )
+                    return text(order.approval_blocker, p23.unavailable);
+                  setAsk({ order, action });
+                  return null;
+                }}
+              />
+            ) : items.length ? (
+              <Card title={p20.copy037}>
+                <div className="p20-table">
+                  <table>
+                    <thead>
+                      <tr>
+                        {[
+                          p20.copy038,
+                          p20.copy039,
+                          p20.copy040,
+                          p20.copy041,
+                          p20.copy042,
+                          p20.copy043,
+                          p24.actions,
+                        ].map((label) => (
+                          <th key={label} scope="col">
+                            {label}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {items.map((r) => (
+                        <ContextTableRow
+                          key={text(r.id)}
+                          label={text(r.sku_name)}
+                          actions={objectActions({
+                            open: () => setFocus(r),
+                            preview: () => setFocus(r),
+                            href: `/supply?tab=orders&selected=${encodeURIComponent(text(r.id))}`,
+                            code: text(r.id),
+                            export: () => download(r),
+                            task: me.permissions.includes("tasks.write")
+                              ? () =>
+                                  requestObjectTask({
+                                    title: text(r.sku_name),
+                                    sku: text(r.sku_id),
+                                    href: `/supply?tab=orders&selected=${encodeURIComponent(text(r.id))}`,
+                                  })
+                              : undefined,
+                          })}
+                        >
+                          <td>
+                            <button
+                              className="p12-product"
+                              onClick={() => setFocus(r)}
+                            >
+                              <strong>{text(r.sku_name)}</strong>
+                              <small>
+                                {text(r.sku_code)} · {text(r.supplier_name)}
+                              </small>
+                            </button>
+                          </td>
+                          <td>
+                            <Badge tone={r.late ? "warning" : "neutral"}>
+                              {text(r.stage)}
+                            </Badge>
+                          </td>
+                          <td>
+                            <DateValue value={r.expected_on} />
+                          </td>
+                          <td>
+                            <Value value={r.quantity} /> /{" "}
+                            <Value value={r.accepted} />
+                          </td>
+                          <td>
+                            <Value
+                              value={r.total}
+                              currency
+                              reason={p20.copy044}
+                            />
+                          </td>
+                          <td>
+                            <div className="p20-actions">
+                              {Array.isArray(r.actions) &&
+                                r.actions.map((action) => (
+                                  <Button
+                                    key={String(action)}
+                                    size="compact"
+                                    onClick={() =>
+                                      setAsk({
+                                        order: r,
+                                        action: String(action),
+                                      })
+                                    }
+                                  >
+                                    {actionNames[String(action)]}
+                                  </Button>
+                                ))}
+                              <Button
+                                size="compact"
+                                onClick={() => void download(r, true)}
+                              >
+                                {p20.copy045}
+                              </Button>
+                              <Button
+                                size="compact"
+                                onClick={() => void download(r)}
+                              >
+                                XLSX
+                              </Button>
+                            </div>
+                          </td>
+                        </ContextTableRow>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((r) => (
-                      <ContextTableRow
-                        key={text(r.id)}
-                        label={text(r.sku_name)}
-                        actions={objectActions({
-                          open: () => setFocus(r),
-                          preview: () => setFocus(r),
-                          href: `/supply?tab=orders&selected=${encodeURIComponent(text(r.id))}`,
-                          code: text(r.id),
-                          export: () => download(r),
-                          task: me.permissions.includes("tasks.write")
-                            ? () =>
-                                requestObjectTask({
-                                  title: text(r.sku_name),
-                                  sku: text(r.sku_id),
-                                  href: `/supply?tab=orders&selected=${encodeURIComponent(text(r.id))}`,
-                                })
-                            : undefined,
-                        })}
-                      >
-                        <td>
-                          <button
-                            className="p12-product"
-                            onClick={() => setFocus(r)}
-                          >
-                            <strong>{text(r.sku_name)}</strong>
-                            <small>
-                              {text(r.sku_code)} · {text(r.supplier_name)}
-                            </small>
-                          </button>
-                        </td>
-                        <td>
-                          <Badge tone={r.late ? "warning" : "neutral"}>
-                            {text(r.stage)}
-                          </Badge>
-                        </td>
-                        <td>
-                          <DateValue value={r.expected_on} />
-                        </td>
-                        <td>
-                          <Value value={r.quantity} /> /{" "}
-                          <Value value={r.accepted} />
-                        </td>
-                        <td>
-                          <Value
-                            value={r.total}
-                            currency
-                            reason={p20.copy044}
-                          />
-                        </td>
-                        <td>
-                          <div className="p20-actions">
-                            {Array.isArray(r.actions) &&
-                              r.actions.map((action) => (
-                                <Button
-                                  key={String(action)}
-                                  size="compact"
-                                  onClick={() =>
-                                    setAsk({ order: r, action: String(action) })
-                                  }
-                                >
-                                  {actionNames[String(action)]}
-                                </Button>
-                              ))}
-                            <Button
-                              size="compact"
-                              onClick={() => void download(r, true)}
-                            >
-                              {p20.copy045}
-                            </Button>
-                            <Button
-                              size="compact"
-                              onClick={() => void download(r)}
-                            >
-                              XLSX
-                            </Button>
-                          </div>
-                        </td>
-                      </ContextTableRow>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
-          ) : (
-            <EmptyState
-              title={p20.copy046}
-              reason={all.length ? p20.copy047 : p20.copy048}
-            />
-          )}</ScreenBlock>
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            ) : (
+              <EmptyState
+                title={p20.copy046}
+                reason={all.length ? p20.copy047 : p20.copy048}
+              />
+            )}
+          </ScreenBlock>
         </>
       )}
       <Dialog
@@ -678,8 +740,23 @@ function OrderAction({
       <p>
         {text(order.sku_name)} · {text(order.supplier_name)}
       </p>
-      {order.supplier_id && <DrillLink href={`/supply?tab=suppliers&selected=${encodeURIComponent(text(order.supplier_id))}`} title={text(order.supplier_name)}/>}
-      {order.sku_id && <DrillLink href={`/products/${encodeURIComponent(text(order.sku_id))}`} title={text(order.sku_name)} object={{kind: "product", id: text(order.sku_id), title: text(order.sku_name)}}/>}
+      {order.supplier_id && (
+        <DrillLink
+          href={`/supply?tab=suppliers&selected=${encodeURIComponent(text(order.supplier_id))}`}
+          title={text(order.supplier_name)}
+        />
+      )}
+      {order.sku_id && (
+        <DrillLink
+          href={`/products/${encodeURIComponent(text(order.sku_id))}`}
+          title={text(order.sku_name)}
+          object={{
+            kind: "product",
+            id: text(order.sku_id),
+            title: text(order.sku_name),
+          }}
+        />
+      )}
       <Conditions
         data={record(
           action === "refresh_conditions"

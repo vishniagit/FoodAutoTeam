@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { date } from "../../lib/format";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -243,31 +244,33 @@ function LotEditor({
           save.mutate(false);
         }}
       >
-        <fieldset disabled={!editable || save.isPending}>
-          <Grid>
-            <Note label={a.baseSource} value={source} onChange={setSource} />
-            <PeriodPicker
-              mode="date"
-              label={a.effective}
-              value={on}
-              onChange={setOn}
-              required
-              max={today()}
-            />
-            <Input
-              label={a.note}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </Grid>
-          <Charges rows={charges} onChange={setCharges} />
-        </fieldset>
-        {editable && (
-          <Button type="submit" disabled={save.isPending}>
-            {a.save}
-          </Button>
-        )}
-        <Failure error={save.error} />
+        <FormSection>
+          <fieldset disabled={!editable || save.isPending}>
+            <Grid>
+              <Note label={a.baseSource} value={source} onChange={setSource} />
+              <PeriodPicker
+                mode="date"
+                label={a.effective}
+                value={on}
+                onChange={setOn}
+                required
+                max={today()}
+              />
+              <Input
+                label={a.note}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </Grid>
+            <Charges rows={charges} onChange={setCharges} />
+          </fieldset>
+          {editable && (
+            <Button type="submit" disabled={save.isPending}>
+              {a.save}
+            </Button>
+          )}
+          <Failure error={save.error} />
+        </FormSection>
       </form>
       {editable && cost?.basis_current === true && (
         <Button
@@ -371,107 +374,109 @@ function Allocation({ bases, write }: { bases: Data[]; write: boolean }) {
         calculate.mutate();
       }}
     >
-      <fieldset disabled={calculate.isPending || save.isPending}>
-        <Grid>
-          {bases.map((b) => (
-            <div key={text(b.receipt_id)}>
-              <label className="p6-check">
-                <input
-                  type="checkbox"
-                  checked={chosen.includes(text(b.receipt_id))}
-                  onChange={(e) =>
-                    setChosen(
-                      e.target.checked
-                        ? [...chosen, text(b.receipt_id)]
-                        : chosen.filter((id) => id !== b.receipt_id),
-                    )
-                  }
-                />
-                {text(b.sku_code)} · {text(b.lot)}
-              </label>
-              {method === "manual_weight" &&
-                chosen.includes(text(b.receipt_id)) && (
-                  <>
-                    <Input
-                      label={a.weight}
-                      value={weights[text(b.receipt_id)]?.value || ""}
-                      required
-                      onChange={(e) =>
-                        setWeights({
-                          ...weights,
-                          [text(b.receipt_id)]: {
-                            ...weights[text(b.receipt_id)],
-                            value: e.target.value.replace(",", "."),
-                          },
-                        })
-                      }
-                    />
-                    <Input
-                      label={a.weightSource}
-                      value={weights[text(b.receipt_id)]?.source || ""}
-                      required
-                      minLength={3}
-                      onChange={(e) =>
-                        setWeights({
-                          ...weights,
-                          [text(b.receipt_id)]: {
-                            ...weights[text(b.receipt_id)],
-                            source: e.target.value,
-                          },
-                        })
-                      }
-                    />
-                  </>
-                )}
-            </div>
-          ))}
-        </Grid>
-        <Grid>
-          <NativeSelect
-            label={a.method}
-            value={method}
-            onChange={(v) => setMethod(v as typeof method)}
-            options={entries(a.methods)}
-          />
-          <PeriodPicker
-            mode="date"
-            label={a.effective}
-            value={on}
-            onChange={setOn}
-            max={today()}
-            required
-          />
-          <Note label={a.baseSource} value={source} onChange={setSource} />
-          <Input
-            label={a.note}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </Grid>
-        <Charges rows={charges} onChange={setCharges} />
-      </fieldset>
-      <Button
-        type="submit"
-        disabled={chosen.length < 2 || !charges.length || calculate.isPending}
-      >
-        {a.preview}
-      </Button>
-      <Failure error={calculate.error} />
-      <Failure error={save.error} />
-      {preview && preview.fingerprint === fingerprint && (
-        <>
-          <AllocationResult result={record(preview.result)} />
-          {write && (
-            <Button
-              type="button"
-              disabled={save.isPending}
-              onClick={() => save.mutate()}
-            >
-              {a.save}
-            </Button>
-          )}
-        </>
-      )}
+      <FormSection>
+        <fieldset disabled={calculate.isPending || save.isPending}>
+          <Grid>
+            {bases.map((b) => (
+              <div key={text(b.receipt_id)}>
+                <label className="p6-check">
+                  <input
+                    type="checkbox"
+                    checked={chosen.includes(text(b.receipt_id))}
+                    onChange={(e) =>
+                      setChosen(
+                        e.target.checked
+                          ? [...chosen, text(b.receipt_id)]
+                          : chosen.filter((id) => id !== b.receipt_id),
+                      )
+                    }
+                  />
+                  {text(b.sku_code)} · {text(b.lot)}
+                </label>
+                {method === "manual_weight" &&
+                  chosen.includes(text(b.receipt_id)) && (
+                    <>
+                      <Input
+                        label={a.weight}
+                        value={weights[text(b.receipt_id)]?.value || ""}
+                        required
+                        onChange={(e) =>
+                          setWeights({
+                            ...weights,
+                            [text(b.receipt_id)]: {
+                              ...weights[text(b.receipt_id)],
+                              value: e.target.value.replace(",", "."),
+                            },
+                          })
+                        }
+                      />
+                      <Input
+                        label={a.weightSource}
+                        value={weights[text(b.receipt_id)]?.source || ""}
+                        required
+                        minLength={3}
+                        onChange={(e) =>
+                          setWeights({
+                            ...weights,
+                            [text(b.receipt_id)]: {
+                              ...weights[text(b.receipt_id)],
+                              source: e.target.value,
+                            },
+                          })
+                        }
+                      />
+                    </>
+                  )}
+              </div>
+            ))}
+          </Grid>
+          <Grid>
+            <NativeSelect
+              label={a.method}
+              value={method}
+              onChange={(v) => setMethod(v as typeof method)}
+              options={entries(a.methods)}
+            />
+            <PeriodPicker
+              mode="date"
+              label={a.effective}
+              value={on}
+              onChange={setOn}
+              max={today()}
+              required
+            />
+            <Note label={a.baseSource} value={source} onChange={setSource} />
+            <Input
+              label={a.note}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </Grid>
+          <Charges rows={charges} onChange={setCharges} />
+        </fieldset>
+        <Button
+          type="submit"
+          disabled={chosen.length < 2 || !charges.length || calculate.isPending}
+        >
+          {a.preview}
+        </Button>
+        <Failure error={calculate.error} />
+        <Failure error={save.error} />
+        {preview && preview.fingerprint === fingerprint && (
+          <>
+            <AllocationResult result={record(preview.result)} />
+            {write && (
+              <Button
+                type="button"
+                disabled={save.isPending}
+                onClick={() => save.mutate()}
+              >
+                {a.save}
+              </Button>
+            )}
+          </>
+        )}
+      </FormSection>
     </form>
   );
 }

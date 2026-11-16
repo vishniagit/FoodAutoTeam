@@ -1,3 +1,5 @@
+import { FormSection } from "../../ui/primitives";
+import { Textarea } from "../../ui/primitives";
 import { date } from "../../lib/format";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -237,190 +239,190 @@ function RequestForm({
         save.mutate();
       }}
     >
-      <fieldset disabled={save.isPending}>
-        {!row && (
-          <NativeSelect
-            label={a.order}
-            value={orderId}
-            onChange={setOrderId}
-            options={[
-              { value: "", label: a.choose },
-              ...list(record(orders.data).items).map((o) => ({
-                value: text(o.order_id),
-                label: `${text(o.supplier)} · ${text(o.sku_name)} · ${text(o.order_id)}`,
-              })),
-            ]}
-          />
-        )}
-        <Grid>
-          <Input
-            label={a.requestTitle}
-            value={title}
-            required
-            minLength={3}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          <Input
-            label={a.counterparty}
-            value={counterparty}
-            required
-            onChange={(e) => setCounterparty(e.target.value)}
-          />
-          <Input
-            label={a.amount}
-            value={amount}
-            inputMode="decimal"
-            required
-            onChange={(e) => setAmount(e.target.value.replace(",", "."))}
-          />
-          <NativeSelect
-            label={a.article}
-            value={code}
-            onChange={setCode}
-            options={list(options.pnl_codes).map((v) => ({
-              value: text(v.code),
-              label: text(v.label),
-            }))}
-          />
-          <Note value={source} onChange={setSource} />
-          <Input
-            label={a.correctionId}
-            value={correction}
-            onChange={(e) => setCorrection(e.target.value)}
-          />
-        </Grid>
-        <label className="field">
-          <span>{a.documents}</span>
-          <textarea
+      <FormSection>
+        <fieldset disabled={save.isPending}>
+          {!row && (
+            <NativeSelect
+              label={a.order}
+              value={orderId}
+              onChange={setOrderId}
+              options={[
+                { value: "", label: a.choose },
+                ...list(record(orders.data).items).map((o) => ({
+                  value: text(o.order_id),
+                  label: `${text(o.supplier)} · ${text(o.sku_name)} · ${text(o.order_id)}`,
+                })),
+              ]}
+            />
+          )}
+          <Grid>
+            <Input
+              label={a.requestTitle}
+              value={title}
+              required
+              minLength={3}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+            <Input
+              label={a.counterparty}
+              value={counterparty}
+              required
+              onChange={(e) => setCounterparty(e.target.value)}
+            />
+            <Input
+              label={a.amount}
+              value={amount}
+              inputMode="decimal"
+              required
+              onChange={(e) => setAmount(e.target.value.replace(",", "."))}
+            />
+            <NativeSelect
+              label={a.article}
+              value={code}
+              onChange={setCode}
+              options={list(options.pnl_codes).map((v) => ({
+                value: text(v.code),
+                label: text(v.label),
+              }))}
+            />
+            <Note value={source} onChange={setSource} />
+            <Input
+              label={a.correctionId}
+              value={correction}
+              onChange={(e) => setCorrection(e.target.value)}
+            />
+          </Grid>
+          <Textarea
+            label={a.documents}
             value={documents}
             onChange={(e) => setDocuments(e.target.value)}
           />
-        </label>
-        {options.can_payroll === true && (
-          <label className="p6-check">
-            <input
-              type="checkbox"
-              checked={payroll}
-              onChange={(e) => setPayroll(e.target.checked)}
-            />
-            {a.payroll}
-          </label>
-        )}
-        <h3>{a.recognition}</h3>
-        {allocations.map((v, i) => (
-          <div className="p21-row" key={i}>
-            <PeriodPicker
-              mode="month"
-              label={a.month}
-              value={v.month}
-              onChange={(month) =>
-                setAllocations(
-                  allocations.map((r, n) => (i === n ? { ...r, month } : r)),
-                )
-              }
-            />
-            <Input
-              label={a.amount}
-              value={v.amount}
-              required
-              onChange={(e) =>
-                setAllocations(
-                  allocations.map((r, n) =>
-                    i === n
-                      ? { ...r, amount: e.target.value.replace(",", ".") }
-                      : r,
-                  ),
-                )
-              }
-            />
-            <Button
-              type="button"
-              disabled={allocations.length === 1}
-              onClick={() =>
-                setAllocations(allocations.filter((_, n) => n !== i))
-              }
-            >
-              {a.remove}
-            </Button>
-          </div>
-        ))}
-        <Button
-          type="button"
-          onClick={() =>
-            setAllocations([...allocations, { month, amount: "" }])
-          }
-        >
-          {a.add}
+          {options.can_payroll === true && (
+            <label className="p6-check">
+              <input
+                type="checkbox"
+                checked={payroll}
+                onChange={(e) => setPayroll(e.target.checked)}
+              />
+              {a.payroll}
+            </label>
+          )}
+          <h3>{a.recognition}</h3>
+          {allocations.map((v, i) => (
+            <div className="p21-row" key={i}>
+              <PeriodPicker
+                mode="month"
+                label={a.month}
+                value={v.month}
+                onChange={(month) =>
+                  setAllocations(
+                    allocations.map((r, n) => (i === n ? { ...r, month } : r)),
+                  )
+                }
+              />
+              <Input
+                label={a.amount}
+                value={v.amount}
+                required
+                onChange={(e) =>
+                  setAllocations(
+                    allocations.map((r, n) =>
+                      i === n
+                        ? { ...r, amount: e.target.value.replace(",", ".") }
+                        : r,
+                    ),
+                  )
+                }
+              />
+              <Button
+                type="button"
+                disabled={allocations.length === 1}
+                onClick={() =>
+                  setAllocations(allocations.filter((_, n) => n !== i))
+                }
+              >
+                {a.remove}
+              </Button>
+            </div>
+          ))}
+          <Button
+            type="button"
+            onClick={() =>
+              setAllocations([...allocations, { month, amount: "" }])
+            }
+          >
+            {a.add}
+          </Button>
+          <h3>{a.schedule}</h3>
+          {stages.map((v, i) => (
+            <div className="p21-card p21-row" key={v.id}>
+              <Input
+                label={a.stage}
+                value={v.label}
+                required
+                onChange={(e) =>
+                  setStages(
+                    stages.map((r, n) =>
+                      i === n ? { ...r, label: e.target.value } : r,
+                    ),
+                  )
+                }
+              />
+              <PeriodPicker
+                mode="date"
+                label={a.due}
+                value={v.due_on}
+                required
+                onChange={(due_on) =>
+                  setStages(
+                    stages.map((r, n) => (i === n ? { ...r, due_on } : r)),
+                  )
+                }
+              />
+              <Input
+                label={a.amount}
+                value={v.amount}
+                required
+                onChange={(e) =>
+                  setStages(
+                    stages.map((r, n) =>
+                      i === n
+                        ? { ...r, amount: e.target.value.replace(",", ".") }
+                        : r,
+                    ),
+                  )
+                }
+              />
+              <Button
+                type="button"
+                onClick={() => setStages(stages.filter((_, n) => n !== i))}
+              >
+                {a.remove}
+              </Button>
+            </div>
+          ))}
+          <Button
+            type="button"
+            onClick={() =>
+              setStages([
+                ...stages,
+                {
+                  id: crypto.randomUUID(),
+                  label: "",
+                  due_on: today(),
+                  amount: "",
+                },
+              ])
+            }
+          >
+            {a.add}
+          </Button>
+        </fieldset>
+        <Failure error={save.error} />
+        <Button type="submit" disabled={save.isPending}>
+          {a.save}
         </Button>
-        <h3>{a.schedule}</h3>
-        {stages.map((v, i) => (
-          <div className="p21-card p21-row" key={v.id}>
-            <Input
-              label={a.stage}
-              value={v.label}
-              required
-              onChange={(e) =>
-                setStages(
-                  stages.map((r, n) =>
-                    i === n ? { ...r, label: e.target.value } : r,
-                  ),
-                )
-              }
-            />
-            <PeriodPicker
-              mode="date"
-              label={a.due}
-              value={v.due_on}
-              required
-              onChange={(due_on) =>
-                setStages(
-                  stages.map((r, n) => (i === n ? { ...r, due_on } : r)),
-                )
-              }
-            />
-            <Input
-              label={a.amount}
-              value={v.amount}
-              required
-              onChange={(e) =>
-                setStages(
-                  stages.map((r, n) =>
-                    i === n
-                      ? { ...r, amount: e.target.value.replace(",", ".") }
-                      : r,
-                  ),
-                )
-              }
-            />
-            <Button
-              type="button"
-              onClick={() => setStages(stages.filter((_, n) => n !== i))}
-            >
-              {a.remove}
-            </Button>
-          </div>
-        ))}
-        <Button
-          type="button"
-          onClick={() =>
-            setStages([
-              ...stages,
-              {
-                id: crypto.randomUUID(),
-                label: "",
-                due_on: today(),
-                amount: "",
-              },
-            ])
-          }
-        >
-          {a.add}
-        </Button>
-      </fieldset>
-      <Failure error={save.error} />
-      <Button type="submit" disabled={save.isPending}>
-        {a.save}
-      </Button>
+      </FormSection>
     </form>
   );
 }

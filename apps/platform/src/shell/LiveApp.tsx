@@ -1,6 +1,7 @@
 import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { SlowRequest, SectionRequestNotice } from "./SlowRequest";
 import { loadWithRetry, lazyWithRetry as lazy } from "../ui/lazyWithRetry";
+import { ObjectTabs } from "../ui/ObjectTabs";
 import { safeAccents, displayAccent } from "../ui/safe-accents";
 import { useFocusVisibility } from "../ui/useFocusVisibility";
 import { ScreenCache } from "../experience/ScreenCache";
@@ -23,7 +24,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightOpen,
-  X,
   Layers,
   House,
   Package,
@@ -570,7 +570,11 @@ function Workspace({
               <span>{s.search}</span>{" "}
               <kbd aria-hidden="true">Ctrl K</kbd>
             </button>
-            <div className="grow" />
+            <ObjectTabs tabs={me.prefs.open_tabs} path={tabPath} pathname={pathname} go={go} close={tab => {
+              const open_tabs = me.prefs.open_tabs.filter(t => t.kind !== tab.kind || t.id !== tab.id);
+              update({ open_tabs });
+              if (tabPath(tab).split("?")[0] === pathname) go(open_tabs.length ? tabPath(open_tabs.at(-1)!) : "/home");
+            }}/>
             <span className={`connection ${connection}`} role="status">
               {s[connection]}
             </span>
@@ -601,38 +605,6 @@ function Workspace({
               {s.offline} · {s.offlineHint}
             </div>
           )}
-          {!!me.prefs.open_tabs.length && (
-            <nav className="object-tabs" aria-label={s.tabs}>
-              {me.prefs.open_tabs.map((tab) => (
-                <div
-                  className={`object-tab ${tabPath(tab) === pathname ? "active" : ""}`}
-                  key={`${tab.kind}:${tab.id}`}
-                >
-                  <button onClick={() => go(tabPath(tab))} title={tab.title}>
-                    <Layers size={13} />
-                    <span>{tab.title}</span>
-                  </button>
-                  <IconButton
-                    label={`${s.closeTab}: ${tab.title}`}
-                    onClick={() => {
-                      const open_tabs = me.prefs.open_tabs.filter(
-                        (t) => t.kind !== tab.kind || t.id !== tab.id,
-                      );
-                      update({ open_tabs });
-                      if (tabPath(tab) === pathname)
-                        go(
-                          open_tabs.length
-                            ? tabPath(open_tabs.at(-1)!)
-                            : "/home",
-                        );
-                    }}
-                  >
-                    <X size={12} />
-                  </IconButton>
-                </div>
-              ))}
-            </nav>
-          )}
           <div className="content-with-dock">
             <main id="content" tabIndex={-1}>
               <ScrollMemory/>
@@ -644,7 +616,7 @@ function Workspace({
               {(!["home", "products", "feedback", "factory", "editor", "insights"].includes(
                 section,
               ) ||
-                activeObject) && (
+                (activeObject && activeObject.kind !== "product")) && (
                 <PageHeader
                   title={title}
                   subtitle=""
@@ -691,7 +663,7 @@ function Workspace({
               ) : section === "team" ? (
                 <Suspense fallback={<SlowRequest/>}><Team me={me} id={activeObject?.id} select={openObject} go={go} /></Suspense>
               ) : activeObject ? (
-                <section className="panel">
+                <section className={activeObject.kind === "product" ? "product-page" : "panel"}>
                   <Suspense fallback={<SlowRequest/>}>
                     {activeObject.kind === "task" ? (
                       <TaskDetails

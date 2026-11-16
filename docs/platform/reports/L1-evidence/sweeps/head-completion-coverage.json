@@ -1,0 +1,530 @@
+[
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/autopilot?tab=journal",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/autopilot?tab=queue",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/autopilot?tab=rules",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/autopilot?tab=task-rules",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/finance?tab=budget",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/finance?tab=calculations",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/finance?tab=costs",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/finance?tab=lots",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/finance?tab=marketplace",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/finance?tab=reconciliation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/finance?tab=requests",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/finance?tab=source",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/finance?tab=supplier",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/help",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=data",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=overview",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=ai",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=audit",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=automation",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 1
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=integrations",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=notifications",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=onec",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=sessions",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=system",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 14
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team?tab=chats",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team?tab=knowledge",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team?tab=people",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team?tab=processes",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  }
+]

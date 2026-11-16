@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -71,106 +72,111 @@ export default function WarehouseImport({ me, data }: { me: Me; data: Row }) {
             mutation.mutate(false);
           }}
         >
-          <Input
-            label={t.file}
-            type="file"
-            accept=".xls,.xlsx,.csv,.txt,.tsv"
-            disabled={mutation.isPending}
-            onChange={(e) => {
-              invalidate();
-              const value = e.target.files?.[0];
-              setFile(value);
-              if (value && value.size > 5 * 1024 * 1024)
-                setError(t.fileTooLarge);
-            }}
-          />
-          <PeriodPicker
-            mode="date"
-            label={t.asOf}
-            max={moscowToday()}
-            value={asOf}
-            onChange={(v) => {
-              invalidate();
-              setAsOf(v);
-            }}
-            disabled={mutation.isPending}
-          />
-          <p className="muted">{t.stockHint}</p>
-          {error && <p role="alert">{error}</p>}
-          <Failure error={mutation.error} />
-          <Button
-            type="submit"
-            disabled={!file || !!error || mutation.isPending}
-          >
-            {t.preview}
-          </Button>
-          {preview && (
-            <section className="stack">
-              <h3>{t.mapping}</h3>
-              <p>
-                {t.matched}: <Value value={preview.matched} /> · {t.unmatched}:{" "}
-                {rows(preview.unmatched).length}
-              </p>
-              <Table
-                label={t.mapping}
-                headings={[t.code, t.name, t.before, t.after]}
-              >
-                {rows(preview.changes).map((v) => (
-                  <tr key={text(v.code)}>
-                    <th scope="row">{text(v.code)}</th>
-                    <td>{text(v.name)}</td>
-                    <td>
-                      <Value value={v.before} />
-                    </td>
-                    <td>
-                      <Value value={v.after} />
-                    </td>
-                  </tr>
-                ))}
-              </Table>
-              {!!rows(preview.unmatched).length && (
-                <Table label={t.unmatched} headings={[t.code, t.name, t.count]}>
-                  {rows(preview.unmatched).map((v) => (
+          <FormSection>
+            <Input
+              label={t.file}
+              type="file"
+              accept=".xls,.xlsx,.csv,.txt,.tsv"
+              disabled={mutation.isPending}
+              onChange={(e) => {
+                invalidate();
+                const value = e.target.files?.[0];
+                setFile(value);
+                if (value && value.size > 5 * 1024 * 1024)
+                  setError(t.fileTooLarge);
+              }}
+            />
+            <PeriodPicker
+              mode="date"
+              label={t.asOf}
+              max={moscowToday()}
+              value={asOf}
+              onChange={(v) => {
+                invalidate();
+                setAsOf(v);
+              }}
+              disabled={mutation.isPending}
+            />
+            <p className="muted">{t.stockHint}</p>
+            {error && <p role="alert">{error}</p>}
+            <Failure error={mutation.error} />
+            <Button
+              type="submit"
+              disabled={!file || !!error || mutation.isPending}
+            >
+              {t.preview}
+            </Button>
+            {preview && (
+              <section className="stack">
+                <h3>{t.mapping}</h3>
+                <p>
+                  {t.matched}: <Value value={preview.matched} /> · {t.unmatched}
+                  : {rows(preview.unmatched).length}
+                </p>
+                <Table
+                  label={t.mapping}
+                  headings={[t.code, t.name, t.before, t.after]}
+                >
+                  {rows(preview.changes).map((v) => (
                     <tr key={text(v.code)}>
                       <th scope="row">{text(v.code)}</th>
                       <td>{text(v.name)}</td>
                       <td>
-                        <Value value={v.quantity} />
+                        <Value value={v.before} />
+                      </td>
+                      <td>
+                        <Value value={v.after} />
                       </td>
                     </tr>
                   ))}
                 </Table>
-              )}
-              {Array.isArray(preview.warnings) &&
-                preview.warnings.length > 0 && (
-                  <div>
-                    <h4>{t.warnings}</h4>
-                    {preview.warnings.map((v, i) => (
-                      <p key={i}>{text(v)}</p>
-                    ))}
-                  </div>
-                )}
-              {preview.dry_run ? (
-                <>
-                  <Checkbox
-                    label={t.confirmStock}
-                    checked={confirmed}
-                    onChange={setConfirmed}
-                  />
-                  <Button
-                    type="button"
-                    variant="primary"
-                    disabled={!confirmed || mutation.isPending}
-                    onClick={() => mutation.mutate(true)}
+                {!!rows(preview.unmatched).length && (
+                  <Table
+                    label={t.unmatched}
+                    headings={[t.code, t.name, t.count]}
                   >
-                    {t.apply}
-                  </Button>
-                </>
-              ) : (
-                <p role="status">{t.uploadDone}</p>
-              )}
-            </section>
-          )}
+                    {rows(preview.unmatched).map((v) => (
+                      <tr key={text(v.code)}>
+                        <th scope="row">{text(v.code)}</th>
+                        <td>{text(v.name)}</td>
+                        <td>
+                          <Value value={v.quantity} />
+                        </td>
+                      </tr>
+                    ))}
+                  </Table>
+                )}
+                {Array.isArray(preview.warnings) &&
+                  preview.warnings.length > 0 && (
+                    <div>
+                      <h4>{t.warnings}</h4>
+                      {preview.warnings.map((v, i) => (
+                        <p key={i}>{text(v)}</p>
+                      ))}
+                    </div>
+                  )}
+                {preview.dry_run ? (
+                  <>
+                    <Checkbox
+                      label={t.confirmStock}
+                      checked={confirmed}
+                      onChange={setConfirmed}
+                    />
+                    <Button
+                      type="button"
+                      variant="primary"
+                      disabled={!confirmed || mutation.isPending}
+                      onClick={() => mutation.mutate(true)}
+                    >
+                      {t.apply}
+                    </Button>
+                  </>
+                ) : (
+                  <p role="status">{t.uploadDone}</p>
+                )}
+              </section>
+            )}
+          </FormSection>
         </form>
       )}
       <h3>{t.snapshots}</h3>
@@ -242,7 +248,10 @@ function MatchingTask({ code }: { code: string }) {
       {task.data && (
         <p role="status">
           {p27.matchCreated} ·{" "}
-          <a className="p27-link" href={`/tasks?selected=${encodeURIComponent(task.data.id)}`}>
+          <a
+            className="p27-link"
+            href={`/tasks?selected=${encodeURIComponent(task.data.id)}`}
+          >
             {p27.taskLink}
           </a>
         </p>

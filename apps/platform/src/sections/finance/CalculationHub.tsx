@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { date } from "../../lib/format";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -196,238 +197,248 @@ function Scenario({
           calculate.mutate();
         }}
       >
-        <fieldset disabled={calculate.isPending || save.isPending}>
-          <Grid>
-            {kind !== "launch" && (
-              <NativeSelect
-                label={a.provider}
-                value={provider}
-                onChange={(v) => {
-                  setProvider(v);
-                  if (v !== "all") setBasis("manual_channel_allocation");
-                }}
-                options={[
-                  { value: "wb", label: "WB" },
-                  { value: "ozon", label: "Ozon" },
-                  ...(kind === "procurement"
-                    ? [{ value: "all", label: a.all }]
-                    : []),
-                ]}
-              />
-            )}
+        <FormSection>
+          <fieldset disabled={calculate.isPending || save.isPending}>
+            <Grid>
+              {kind !== "launch" && (
+                <NativeSelect
+                  label={a.provider}
+                  value={provider}
+                  onChange={(v) => {
+                    setProvider(v);
+                    if (v !== "all") setBasis("manual_channel_allocation");
+                  }}
+                  options={[
+                    { value: "wb", label: "WB" },
+                    { value: "ozon", label: "Ozon" },
+                    ...(kind === "procurement"
+                      ? [{ value: "all", label: a.all }]
+                      : []),
+                  ]}
+                />
+              )}
+              {kind === "procurement" && (
+                <NativeSelect
+                  label={a.source}
+                  value={basis}
+                  onChange={setBasis}
+                  options={[
+                    { value: "manual_channel_allocation", label: a.provider },
+                    ...(provider === "all"
+                      ? [{ value: "global_shared_stock", label: a.all }]
+                      : []),
+                  ]}
+                />
+              )}{" "}
+              {scenarioFields[kind].map((name) => (
+                <Input
+                  key={name}
+                  label={a.fields[name as keyof typeof a.fields]}
+                  value={values[name] || ""}
+                  onChange={(e) =>
+                    setValues({ ...values, [name]: e.target.value })
+                  }
+                  required
+                  inputMode="decimal"
+                />
+              ))}
+              <Note label={a.calcSource} value={source} onChange={setSource} />
+            </Grid>
             {kind === "procurement" && (
-              <NativeSelect
-                label={a.source}
-                value={basis}
-                onChange={setBasis}
-                options={[
-                  { value: "manual_channel_allocation", label: a.provider },
-                  ...(provider === "all"
-                    ? [{ value: "global_shared_stock", label: a.all }]
-                    : []),
-                ]}
-              />
-            )}{" "}
-            {scenarioFields[kind].map((name) => (
-              <Input
-                key={name}
-                label={a.fields[name as keyof typeof a.fields]}
-                value={values[name] || ""}
-                onChange={(e) =>
-                  setValues({ ...values, [name]: e.target.value })
-                }
-                required
-                inputMode="decimal"
-              />
-            ))}
-            <Note label={a.calcSource} value={source} onChange={setSource} />
-          </Grid>
-          {kind === "procurement" && (
-            <>
-              <h3>{a.schedule}</h3>
-              {inbound.map((r, i) => (
-                <Grid key={i}>
-                  <PeriodPicker
-                    mode="date"
-                    label={a.due}
-                    value={r.day}
-                    onChange={(day) =>
-                      setInbound(
-                        inbound.map((v, n) => (n === i ? { ...v, day } : v)),
-                      )
-                    }
-                    required
-                    min={on}
-                  />
-                  <Input
-                    label={a.headings.quantity}
-                    value={r.quantity}
-                    required
-                    inputMode="numeric"
-                    onChange={(e) =>
-                      setInbound(
-                        inbound.map((v, n) =>
-                          n === i ? { ...v, quantity: e.target.value } : v,
-                        ),
-                      )
-                    }
-                  />
-                  <Note
-                    value={r.source_ref}
-                    onChange={(source_ref) =>
-                      setInbound(
-                        inbound.map((v, n) =>
-                          n === i ? { ...v, source_ref } : v,
-                        ),
-                      )
-                    }
-                  />
-                  <Button
-                    type="button"
-                    onClick={() =>
-                      setInbound(inbound.filter((_, n) => n !== i))
-                    }
-                  >
-                    {a.remove}
-                  </Button>
-                </Grid>
-              ))}
-              <Button
-                type="button"
-                onClick={() =>
-                  setInbound([
-                    ...inbound,
-                    { day: on, quantity: "", source_ref: "" },
-                  ])
-                }
-              >
-                {a.add}
-              </Button>
-            </>
-          )}
-          {kind === "launch" && (
-            <>
-              <h3>{a.tasting}</h3>
-              {scores.map((r, i) => (
-                <Grid key={i}>
-                  <Input
-                    label={a.criterion}
-                    required
-                    value={r.criterion}
-                    onChange={(e) =>
-                      setScores(
-                        scores.map((v, n) =>
-                          n === i ? { ...v, criterion: e.target.value } : v,
-                        ),
-                      )
-                    }
-                  />
-                  <Input
-                    label={a.evaluator}
-                    required
-                    value={r.evaluator}
-                    onChange={(e) =>
-                      setScores(
-                        scores.map((v, n) =>
-                          n === i ? { ...v, evaluator: e.target.value } : v,
-                        ),
-                      )
-                    }
-                  />
-                  <Input
-                    label={a.score}
-                    required
-                    value={r.score}
-                    onChange={(e) =>
-                      setScores(
-                        scores.map((v, n) =>
-                          n === i
-                            ? { ...v, score: e.target.value.replace(",", ".") }
-                            : v,
-                        ),
-                      )
-                    }
-                  />
-                  <NativeSelect
-                    label={a.scale}
-                    value={String(r.scale)}
-                    onChange={(v) =>
-                      setScores(
-                        scores.map((s, n) =>
-                          n === i ? { ...s, scale: Number(v) as 5 | 10 } : s,
-                        ),
-                      )
-                    }
-                    options={[
-                      { value: "5", label: "5" },
-                      { value: "10", label: "10" },
-                    ]}
-                  />
-                  <NativeSelect
-                    label={a.category}
-                    value={r.category}
-                    onChange={(category) =>
-                      setScores(
-                        scores.map((s, n) =>
-                          n === i
-                            ? { ...s, category: category as typeof s.category }
-                            : s,
-                        ),
-                      )
-                    }
-                    options={[
-                      { value: "sensory", label: a.taste },
-                      { value: "repurchase", label: a.repurchase },
-                    ]}
-                  />
-                  <Button
-                    type="button"
-                    onClick={() => setScores(scores.filter((_, n) => n !== i))}
-                  >
-                    {a.remove}
-                  </Button>
-                </Grid>
-              ))}
-              <Button
-                type="button"
-                onClick={() =>
-                  setScores([
-                    ...scores,
-                    {
-                      criterion: "",
-                      evaluator: "",
-                      score: "",
-                      scale: 5,
-                      category: "sensory",
-                    },
-                  ])
-                }
-              >
-                {a.add}
-              </Button>
-            </>
-          )}
-        </fieldset>
-        <Button type="submit" disabled={calculate.isPending}>
-          {a.preview}
-        </Button>
-        {invalid && <p role="alert">{a.inputInvalid}</p>}
-        <Failure error={calculate.error} />
-        <Failure error={save.error} />
-        {preview && previewMatches(preview, body) && (
-          <>
-            <Results data={preview} />
-            {write && (
-              <Button
-                type="button"
-                disabled={save.isPending}
-                onClick={() => save.mutate()}
-              >
-                {a.save}
-              </Button>
+              <>
+                <h3>{a.schedule}</h3>
+                {inbound.map((r, i) => (
+                  <Grid key={i}>
+                    <PeriodPicker
+                      mode="date"
+                      label={a.due}
+                      value={r.day}
+                      onChange={(day) =>
+                        setInbound(
+                          inbound.map((v, n) => (n === i ? { ...v, day } : v)),
+                        )
+                      }
+                      required
+                      min={on}
+                    />
+                    <Input
+                      label={a.headings.quantity}
+                      value={r.quantity}
+                      required
+                      inputMode="numeric"
+                      onChange={(e) =>
+                        setInbound(
+                          inbound.map((v, n) =>
+                            n === i ? { ...v, quantity: e.target.value } : v,
+                          ),
+                        )
+                      }
+                    />
+                    <Note
+                      value={r.source_ref}
+                      onChange={(source_ref) =>
+                        setInbound(
+                          inbound.map((v, n) =>
+                            n === i ? { ...v, source_ref } : v,
+                          ),
+                        )
+                      }
+                    />
+                    <Button
+                      type="button"
+                      onClick={() =>
+                        setInbound(inbound.filter((_, n) => n !== i))
+                      }
+                    >
+                      {a.remove}
+                    </Button>
+                  </Grid>
+                ))}
+                <Button
+                  type="button"
+                  onClick={() =>
+                    setInbound([
+                      ...inbound,
+                      { day: on, quantity: "", source_ref: "" },
+                    ])
+                  }
+                >
+                  {a.add}
+                </Button>
+              </>
             )}
-          </>
-        )}
+            {kind === "launch" && (
+              <>
+                <h3>{a.tasting}</h3>
+                {scores.map((r, i) => (
+                  <Grid key={i}>
+                    <Input
+                      label={a.criterion}
+                      required
+                      value={r.criterion}
+                      onChange={(e) =>
+                        setScores(
+                          scores.map((v, n) =>
+                            n === i ? { ...v, criterion: e.target.value } : v,
+                          ),
+                        )
+                      }
+                    />
+                    <Input
+                      label={a.evaluator}
+                      required
+                      value={r.evaluator}
+                      onChange={(e) =>
+                        setScores(
+                          scores.map((v, n) =>
+                            n === i ? { ...v, evaluator: e.target.value } : v,
+                          ),
+                        )
+                      }
+                    />
+                    <Input
+                      label={a.score}
+                      required
+                      value={r.score}
+                      onChange={(e) =>
+                        setScores(
+                          scores.map((v, n) =>
+                            n === i
+                              ? {
+                                  ...v,
+                                  score: e.target.value.replace(",", "."),
+                                }
+                              : v,
+                          ),
+                        )
+                      }
+                    />
+                    <NativeSelect
+                      label={a.scale}
+                      value={String(r.scale)}
+                      onChange={(v) =>
+                        setScores(
+                          scores.map((s, n) =>
+                            n === i ? { ...s, scale: Number(v) as 5 | 10 } : s,
+                          ),
+                        )
+                      }
+                      options={[
+                        { value: "5", label: "5" },
+                        { value: "10", label: "10" },
+                      ]}
+                    />
+                    <NativeSelect
+                      label={a.category}
+                      value={r.category}
+                      onChange={(category) =>
+                        setScores(
+                          scores.map((s, n) =>
+                            n === i
+                              ? {
+                                  ...s,
+                                  category: category as typeof s.category,
+                                }
+                              : s,
+                          ),
+                        )
+                      }
+                      options={[
+                        { value: "sensory", label: a.taste },
+                        { value: "repurchase", label: a.repurchase },
+                      ]}
+                    />
+                    <Button
+                      type="button"
+                      onClick={() =>
+                        setScores(scores.filter((_, n) => n !== i))
+                      }
+                    >
+                      {a.remove}
+                    </Button>
+                  </Grid>
+                ))}
+                <Button
+                  type="button"
+                  onClick={() =>
+                    setScores([
+                      ...scores,
+                      {
+                        criterion: "",
+                        evaluator: "",
+                        score: "",
+                        scale: 5,
+                        category: "sensory",
+                      },
+                    ])
+                  }
+                >
+                  {a.add}
+                </Button>
+              </>
+            )}
+          </fieldset>
+          <Button type="submit" disabled={calculate.isPending}>
+            {a.preview}
+          </Button>
+          {invalid && <p role="alert">{a.inputInvalid}</p>}
+          <Failure error={calculate.error} />
+          <Failure error={save.error} />
+          {preview && previewMatches(preview, body) && (
+            <>
+              <Results data={preview} />
+              {write && (
+                <Button
+                  type="button"
+                  disabled={save.isPending}
+                  onClick={() => save.mutate()}
+                >
+                  {a.save}
+                </Button>
+              )}
+            </>
+          )}
+        </FormSection>
       </form>
       <h3>{a.saved}</h3>
       <State query={history} />
@@ -568,6 +579,9 @@ function ImportSource() {
           accept=".xlsx,.csv"
           disabled={read.isPending}
           onChange={(e) => {
+            setParsed(null);
+            setPreview(null);
+            read.reset();
             if (e.target.files?.[0]) read.mutate(e.target.files[0]);
           }}
         />
@@ -760,144 +774,153 @@ function CashBudget({ write, on }: { write: boolean; on: string }) {
           calculate.mutate();
         }}
       >
-        <fieldset disabled={calculate.isPending || save.isPending}>
-          <Grid>
-            <PeriodPicker
-              label={a.headings.since}
-              mode="date"
-              value={since}
-              onChange={setSince}
-              required
-            />
-            <PeriodPicker
-              label={a.headings.until}
-              mode="date"
-              value={until}
-              onChange={setUntil}
-              required
-              min={since}
-            />
-            <Input
-              label={a.opening}
-              value={opening}
-              onChange={(e) => setOpening(e.target.value.replace(",", "."))}
-              required
-            />
-            <Note label={a.source} value={source} onChange={setSource} />
-          </Grid>
-          {lines.map((r, i) => (
-            <div className="p21-card" key={i}>
-              <Grid>
-                <PeriodPicker
-                  mode="date"
-                  label={a.due}
-                  value={r.day}
-                  onChange={(day) =>
-                    setLines(lines.map((v, n) => (n === i ? { ...v, day } : v)))
-                  }
-                  required
-                />
-                <NativeSelect
-                  label={a.direction}
-                  value={r.direction}
-                  onChange={(direction) =>
-                    setLines(
-                      lines.map((v, n) =>
-                        n === i
-                          ? { ...v, direction: direction as typeof v.direction }
-                          : v,
-                      ),
-                    )
-                  }
-                  options={[
-                    { value: "in", label: a.cashIn },
-                    { value: "out", label: a.cashOut },
-                  ]}
-                />
-                <NativeSelect
-                  label={a.article}
-                  value={r.category}
-                  onChange={(category) =>
-                    setLines(
-                      lines.map((v, n) =>
-                        n === i
-                          ? { ...v, category: category as typeof v.category }
-                          : v,
-                      ),
-                    )
-                  }
-                  options={entries(a.cashCategories)}
-                />
-                <Input
-                  label={a.amount}
-                  required
-                  value={r.amount}
-                  onChange={(e) =>
-                    setLines(
-                      lines.map((v, n) =>
-                        n === i
-                          ? { ...v, amount: e.target.value.replace(",", ".") }
-                          : v,
-                      ),
-                    )
-                  }
-                />
-                <Note
-                  label={a.source}
-                  value={r.source_ref}
-                  onChange={(source_ref) =>
-                    setLines(
-                      lines.map((v, n) => (n === i ? { ...v, source_ref } : v)),
-                    )
-                  }
-                />
-              </Grid>
-              <Button
-                type="button"
-                onClick={() => setLines(lines.filter((_, n) => n !== i))}
-              >
-                {a.remove}
-              </Button>
-            </div>
-          ))}
-          <Button
-            type="button"
-            onClick={() =>
-              setLines([
-                ...lines,
-                {
-                  day: since,
-                  direction: "out",
-                  category: "opex",
-                  amount: "",
-                  source_ref: "",
-                  external_ref: crypto.randomUUID(),
-                },
-              ])
-            }
-          >
-            {a.add}
+        <FormSection>
+          <fieldset disabled={calculate.isPending || save.isPending}>
+            <Grid>
+              <PeriodPicker
+                label={a.headings.since}
+                mode="date"
+                value={since}
+                onChange={setSince}
+                required
+              />
+              <PeriodPicker
+                label={a.headings.until}
+                mode="date"
+                value={until}
+                onChange={setUntil}
+                required
+                min={since}
+              />
+              <Input
+                label={a.opening}
+                value={opening}
+                onChange={(e) => setOpening(e.target.value.replace(",", "."))}
+                required
+              />
+              <Note label={a.source} value={source} onChange={setSource} />
+            </Grid>
+            {lines.map((r, i) => (
+              <div className="p21-card" key={i}>
+                <Grid>
+                  <PeriodPicker
+                    mode="date"
+                    label={a.due}
+                    value={r.day}
+                    onChange={(day) =>
+                      setLines(
+                        lines.map((v, n) => (n === i ? { ...v, day } : v)),
+                      )
+                    }
+                    required
+                  />
+                  <NativeSelect
+                    label={a.direction}
+                    value={r.direction}
+                    onChange={(direction) =>
+                      setLines(
+                        lines.map((v, n) =>
+                          n === i
+                            ? {
+                                ...v,
+                                direction: direction as typeof v.direction,
+                              }
+                            : v,
+                        ),
+                      )
+                    }
+                    options={[
+                      { value: "in", label: a.cashIn },
+                      { value: "out", label: a.cashOut },
+                    ]}
+                  />
+                  <NativeSelect
+                    label={a.article}
+                    value={r.category}
+                    onChange={(category) =>
+                      setLines(
+                        lines.map((v, n) =>
+                          n === i
+                            ? { ...v, category: category as typeof v.category }
+                            : v,
+                        ),
+                      )
+                    }
+                    options={entries(a.cashCategories)}
+                  />
+                  <Input
+                    label={a.amount}
+                    required
+                    value={r.amount}
+                    onChange={(e) =>
+                      setLines(
+                        lines.map((v, n) =>
+                          n === i
+                            ? { ...v, amount: e.target.value.replace(",", ".") }
+                            : v,
+                        ),
+                      )
+                    }
+                  />
+                  <Note
+                    label={a.source}
+                    value={r.source_ref}
+                    onChange={(source_ref) =>
+                      setLines(
+                        lines.map((v, n) =>
+                          n === i ? { ...v, source_ref } : v,
+                        ),
+                      )
+                    }
+                  />
+                </Grid>
+                <Button
+                  type="button"
+                  onClick={() => setLines(lines.filter((_, n) => n !== i))}
+                >
+                  {a.remove}
+                </Button>
+              </div>
+            ))}
+            <Button
+              type="button"
+              onClick={() =>
+                setLines([
+                  ...lines,
+                  {
+                    day: since,
+                    direction: "out",
+                    category: "opex",
+                    amount: "",
+                    source_ref: "",
+                    external_ref: crypto.randomUUID(),
+                  },
+                ])
+              }
+            >
+              {a.add}
+            </Button>
+          </fieldset>
+          <Button type="submit" disabled={!lines.length || calculate.isPending}>
+            {a.preview}
           </Button>
-        </fieldset>
-        <Button type="submit" disabled={!lines.length || calculate.isPending}>
-          {a.preview}
-        </Button>
-        <Failure error={calculate.error} />
-        <Failure error={save.error} />
-        {preview && previewMatches(preview, inputs) && (
-          <>
-            <Results data={preview} />
-            {write && (
-              <Button
-                type="button"
-                disabled={save.isPending}
-                onClick={() => save.mutate()}
-              >
-                {a.save}
-              </Button>
-            )}
-          </>
-        )}
+          <Failure error={calculate.error} />
+          <Failure error={save.error} />
+          {preview && previewMatches(preview, inputs) && (
+            <>
+              <Results data={preview} />
+              {write && (
+                <Button
+                  type="button"
+                  disabled={save.isPending}
+                  onClick={() => save.mutate()}
+                >
+                  {a.save}
+                </Button>
+              )}
+            </>
+          )}
+        </FormSection>
       </form>
       <h3>{a.saved}</h3>
       <State query={history} />

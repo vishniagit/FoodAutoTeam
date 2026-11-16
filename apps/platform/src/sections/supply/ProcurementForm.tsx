@@ -1,9 +1,11 @@
+import { Textarea } from "../../ui/primitives";
 import { p20 } from "../../i18n/p20";
 import { useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Button,
+  FormSection,
   Checkbox,
   Input,
   Select,
@@ -71,16 +73,15 @@ export function Fields({
           );
         if (f.type === "textarea")
           return (
-            <label key={f.key} className="field">
-              <span>{f.label}</span>
-              <textarea
-                value={v}
-                onChange={(e) => change(e.target.value)}
-                required={f.required}
-                maxLength={f.maxLength ?? 4000}
-                rows={3}
-              />
-            </label>
+            <Textarea
+              key={f.key}
+              label={f.label}
+              value={v}
+              onChange={(e) => change(e.target.value)}
+              required={f.required}
+              maxLength={f.maxLength ?? 4000}
+              rows={3}
+            />
           );
         return (
           <Input
@@ -143,17 +144,19 @@ export function ProcurementForm({
         if (!mutation.isPending && !problem) mutation.mutate();
       }}
     >
-      <fieldset disabled={mutation.isPending} className="p20-fields">
-        <Fields
-          fields={fields}
-          value={value}
-          set={(next) => {
-            setValue(next);
-            setKey(crypto.randomUUID());
-            mutation.reset();
-          }}
-        />
-        {children}
+      <fieldset disabled={mutation.isPending}>
+        <FormSection>
+          <Fields
+            fields={fields}
+            value={value}
+            set={(next) => {
+              setValue(next);
+              setKey(crypto.randomUUID());
+              mutation.reset();
+            }}
+          />
+          {children}
+        </FormSection>
       </fieldset>
       {problem && (
         <p role="status" className="muted">

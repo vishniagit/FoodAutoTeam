@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Button, Input } from "../../ui/primitives";
@@ -181,63 +182,67 @@ function CellSheet({
           }
         }}
       >
-        {column.type === "date" ? (
-          <PeriodPicker
-            label={t.editCell}
-            mode="date"
-            value={
-              /^\d{4}-/.test(value)
-                ? value
-                : value.split(".").reverse().join("-")
-            }
-            onChange={setValue}
-            disabled={!enabled}
-          />
-        ) : column.type === "select" || column.type === "multiselect" ? (
-          <label className="field">
-            <span>{t.editCell}</span>
-            <select
-              disabled={!enabled}
-              aria-label={t.editCell}
-              multiple={column.type === "multiselect"}
-              value={column.type === "multiselect" ? value.split(", ") : value}
-              onChange={(e) =>
-                setValue(
-                  Array.from(e.target.selectedOptions)
-                    .map((o) => o.value)
-                    .join(", "),
-                )
+        <FormSection>
+          {column.type === "date" ? (
+            <PeriodPicker
+              label={t.editCell}
+              mode="date"
+              value={
+                /^\d{4}-/.test(value)
+                  ? value
+                  : value.split(".").reverse().join("-")
               }
-            >
-              <option value="">{t.noValue}</option>
-              {choices(column).map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
-          </label>
-        ) : column.type === "checkbox" ? (
-          <label className="p26-checkbox">
-            <input
-              type="checkbox"
+              onChange={setValue}
               disabled={!enabled}
-              checked={value === "true"}
-              onChange={(e) => setValue(String(e.target.checked))}
             />
-            {t.editCell}
-          </label>
-        ) : (
-          <Input
-            label={t.editCell}
-            value={value}
-            disabled={!enabled}
-            onChange={(e) => setValue(e.target.value)}
-          />
-        )}
-        {error && <p role="alert">{error}</p>}
-        {row.missing?.[column.key] && (
-          <p className="muted">{row.missing[column.key]}</p>
-        )}
-        {enabled && <Button variant="primary">{t.save}</Button>}
+          ) : column.type === "select" || column.type === "multiselect" ? (
+            <label className="field">
+              <span>{t.editCell}</span>
+              <select
+                disabled={!enabled}
+                aria-label={t.editCell}
+                multiple={column.type === "multiselect"}
+                value={
+                  column.type === "multiselect" ? value.split(", ") : value
+                }
+                onChange={(e) =>
+                  setValue(
+                    Array.from(e.target.selectedOptions)
+                      .map((o) => o.value)
+                      .join(", "),
+                  )
+                }
+              >
+                <option value="">{t.noValue}</option>
+                {choices(column).map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+          ) : column.type === "checkbox" ? (
+            <label className="p26-checkbox">
+              <input
+                type="checkbox"
+                disabled={!enabled}
+                checked={value === "true"}
+                onChange={(e) => setValue(String(e.target.checked))}
+              />
+              {t.editCell}
+            </label>
+          ) : (
+            <Input
+              label={t.editCell}
+              value={value}
+              disabled={!enabled}
+              onChange={(e) => setValue(e.target.value)}
+            />
+          )}
+          {error && <p role="alert">{error}</p>}
+          {row.missing?.[column.key] && (
+            <p className="muted">{row.missing[column.key]}</p>
+          )}
+          {enabled && <Button variant="primary">{t.save}</Button>}
+        </FormSection>
       </form>
     </Dialog>
   );

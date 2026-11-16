@@ -4,7 +4,13 @@ import { toast } from "sonner";
 import { api } from "../../api/client";
 import { result } from "../../shell/model";
 import type { components } from "../../api/schema";
-import { Button, Input, Select } from "../../ui/primitives";
+import {
+  Button,
+  Input,
+  Select,
+  FormSection,
+  FileInput,
+} from "../../ui/primitives";
 import { encodedFile, validFile } from "../../ui/Attachments";
 import { Failure, State, financeKey, useWrite } from "./shared";
 import { exactAmount, moscowDate, record } from "./model";
@@ -255,75 +261,81 @@ export function QuickExpenseForm({
             mutation.mutate(undefined);
         }}
       >
-        <fieldset disabled={mutation.isPending || staged} className="x7-fields">
-          <PeriodPicker
-            label={f.date}
-            mode="date"
-            value={day}
-            required
-            onChange={setDay}
-          />
-          <Input
-            data-quick-expense-amount
-            label={f.amount}
-            value={amount}
-            required
-            inputMode="decimal"
-            onChange={(e) => setAmount(e.target.value)}
-          />
-          <div className="field">
-            <span>{f.category}</span>
-            <Select
-              label={f.category}
-              value={category}
-              onChange={setCategory}
-              options={categories.map((c) => ({
-                value: c.code,
-                label: c.name,
-              }))}
+        <fieldset
+          disabled={mutation.isPending || staged}
+          className="quick-expense-fields"
+        >
+          <FormSection>
+            <PeriodPicker
+              label={f.date}
+              mode="date"
+              value={day}
+              required
+              onChange={setDay}
             />
-          </div>
-          <div className="field">
-            <span>{inputCopy.account}</span>
-            <Select
-              label={inputCopy.account}
-              value={account}
-              onChange={setAccount}
-              options={(dictionary.accounts || []).map((a) => ({
-                value: a.code,
-                label: a.name,
-              }))}
+            <Input
+              data-quick-expense-amount
+              label={f.amount}
+              value={amount}
+              required
+              inputMode="decimal"
+              onChange={(e) => setAmount(e.target.value)}
             />
-          </div>
-          <Input
-            label={f.counterparty}
-            value={counterparty}
-            maxLength={300}
-            onChange={(e) => setCounterparty(e.target.value)}
-          />
-          <Input
-            label={f.comment}
-            value={note}
-            maxLength={500}
-            onChange={(e) => setNote(e.target.value)}
-          />
+            <div className="field">
+              <span>{f.category}</span>
+              <Select
+                label={f.category}
+                value={category}
+                onChange={setCategory}
+                options={categories.map((c) => ({
+                  value: c.code,
+                  label: c.name,
+                }))}
+              />
+            </div>
+            <div className="field">
+              <span>{inputCopy.account}</span>
+              <Select
+                label={inputCopy.account}
+                value={account}
+                onChange={setAccount}
+                options={(dictionary.accounts || []).map((a) => ({
+                  value: a.code,
+                  label: a.name,
+                }))}
+              />
+            </div>
+            <Input
+              label={f.counterparty}
+              value={counterparty}
+              maxLength={300}
+              onChange={(e) => setCounterparty(e.target.value)}
+            />
+            <Input
+              label={f.comment}
+              value={note}
+              maxLength={500}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </FormSection>
         </fieldset>
         <div className="row x7-wrap">
-          <label className="x7-receipt">
-            <span>{t.drop}</span>
-            <input
-              type="file"
-              className="sr-only"
-              aria-label={t.receipt}
-              accept=".pdf,.png,.jpg,.jpeg"
-              multiple
-              disabled={mutation.isPending}
-              onChange={(e) => {
-                addFiles([...(e.target.files ?? [])]);
-                e.target.value = "";
-              }}
-            />
-          </label>
+          <FileInput
+            label={t.receipt}
+            hint={t.drop}
+            accept=".pdf,.png,.jpg,.jpeg"
+            multiple
+            disabled={mutation.isPending}
+            onChange={(event) => {
+              const chosen = Array.from(event.target.files ?? []);
+              if (chosen.length) addFiles(chosen);
+              else {
+                setFiles([]);
+                setFileError(undefined);
+              }
+              event.target.value = "";
+            }}
+          />
           {files.map((file, i) => (
             <span className="small row" key={i}>
               {file.name}{" "}
