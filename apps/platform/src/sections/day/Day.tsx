@@ -195,6 +195,7 @@ export default function Day({
                         />
                       }
                       change={number(day.sales.delta_pct.revenue?.value)}
+                      hintTitle={day.sales.current.revenue?.reason || period}
                       values={daily("revenue")}
                       trendLabels={labels}
                       hint={
@@ -217,6 +218,7 @@ export default function Day({
                     values={daily("units")}
                     trendLabels={labels}
                     unit={t.units}
+                    hintTitle={day.sales.current.units?.reason || period}
                     hint={
                       <>
                         <DrillLink href={salesHref} title={t.units} />
@@ -234,6 +236,7 @@ export default function Day({
                         />
                       }
                       change={number(day.sales.delta_pct.average_price?.value)}
+                      hintTitle={day.sales.current.average_price?.reason || period}
                       hint={
                         <>
                           <DrillLink href={salesHref} title={t.average} />
@@ -260,6 +263,7 @@ export default function Day({
                     label={t.returns} navigate={go} href={salesHref}
                     value={<Amount measure={day.sales.current.returns} />}
                     change={number(day.sales.delta_pct.returns?.value)}
+                    hintTitle={day.sales.current.returns?.reason || period}
                     hint={
                       <>
                         <DrillLink href={salesHref} title={t.returns} />
@@ -272,6 +276,9 @@ export default function Day({
               {financial && (
                 <Kpi
                   label={t.profit} navigate={go} href={`/finance?tab=pnl&month=${day.pnl.month}`}
+                  hintTitle={profit?.preliminary
+                    ? `${t.preliminary} · ${t.known} · ${day.pnl.month}`
+                    : day.pnl.reason || day.pnl.month}
                   value={
                     profitAmount === null ? (
                       t.noData

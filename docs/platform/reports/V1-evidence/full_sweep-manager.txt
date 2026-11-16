@@ -1,0 +1,348 @@
+manager light 1440 /home: 0
+manager light 1440 /home › Ждут моего решения: 0
+manager light 1440 /home › Мои запросы: 0
+manager light 1440 /tasks: 0
+manager light 1440 /tasks › Список: 0
+manager light 1440 /tasks › Канбан: 0
+manager light 1440 /tasks › Календарь: 0
+manager light 1440 /products: 0
+manager light 1440 /products › Реестр товаров: 0
+manager light 1440 /products › Качество сопоставления: 1
+manager light 1440 /products › Импорт матрицы: 1
+manager light 1440 /supply: 0
+manager light 1440 /supply › Остатки: 0
+manager light 1440 /supply › Склад фулфилмента: 0
+manager light 1440 /supply › WB по складам: 0
+manager light 1440 /supply › Зависшие: 0
+manager light 1440 /supply › Оборачиваемость: 0
+manager light 1440 /supply › Ozon по регионам: 0
+manager light 1440 /factory: 0
+manager light 1440 /factory › Создать карточки: 0
+manager light 1440 /factory › Очередь карточек: 0
+manager light 1440 /editor: 1
+manager light 1440 /feedback: 0
+manager light 1440 /feedback › Лента: 0
+manager light 1440 /feedback › Аналитика: 0
+manager light 1440 /feedback › Шаблоны: 1
+manager light 1440 /sales: 0
+manager light 1440 /sales › Сводка: 0
+manager light 1440 /sales › Тренды: 0
+manager light 1440 /sales › ABC: 0
+manager light 1440 /sales › География: 0
+manager light 1440 /sales › Воронка: 0
+manager light 1440 /sales › Цены и акции: 0
+manager light 1440 /sales › Реклама: 0
+manager light 1440 /sales › Отчёт WB/Ozon: 0
+manager light 1440 /sales › Сигналы и фокус: 0
+manager light 1440 /reports: 1
+manager light 1440 /reports › Сохранённые отчёты: 1
+manager light 1440 /reports › Конструктор отчёта: 0
+manager light 1440 /reports › Дашборды: 1
+manager light 1440 /tables: 0
+manager light 1440 /tables › Все таблицы: 0
+manager light 1440 /tables › Мои: 1
+manager light 1440 /tables › Общие: 0
+manager light 1440 /tables › Системные источники: 0
+manager light 1440 /team: 0
+manager light 1440 /team › Люди: 0
+manager light 1440 /team › Нагрузка и сроки: 0
+manager light 1440 /team › Процессы: 0
+manager light 1440 /team › База знаний: 0
+manager light 1440 /team › Чаты: 0
+manager light 1440 /autopilot: 0
+manager light 1440 /autopilot › Правила: 0
+manager light 1440 /autopilot › Очередь решений: 0
+manager light 1440 /autopilot › Журнал: 0
+manager light 1440 /autopilot › Правила задач: 0
+manager light 1920 /home: 0
+manager light 1920 /home › Ждут моего решения: 0
+manager light 1920 /home › Мои запросы: 0
+manager light 1920 /tasks: 0
+manager light 1920 /tasks › Список: 0
+manager light 1920 /tasks › Канбан: 0
+manager light 1920 /tasks › Календарь: 0
+manager light 1920 /products: 0
+manager light 1920 /products › Реестр товаров: 0
+manager light 1920 /products › Качество сопоставления: 1
+manager light 1920 /products › Импорт матрицы: 1
+manager light 1920 /supply: 0
+manager light 1920 /supply › Остатки: 0
+manager light 1920 /supply › Склад фулфилмента: 0
+manager light 1920 /supply › WB по складам: 0
+manager light 1920 /supply › Зависшие: 0
+manager light 1920 /supply › Оборачиваемость: 0
+manager light 1920 /supply › Ozon по регионам: 0
+manager light 1920 /factory: 0
+manager light 1920 /factory › Создать карточки: 0
+manager light 1920 /factory › Очередь карточек: 0
+manager light 1920 /editor: 1
+manager light 1920 /feedback: 0
+manager light 1920 /feedback › Лента: 0
+manager light 1920 /feedback › Аналитика: 0
+manager light 1920 /feedback › Шаблоны: 1
+manager light 1920 /sales: 0
+manager light 1920 /sales › Сводка: 0
+manager light 1920 /sales › Тренды: 0
+manager light 1920 /sales › ABC: 0
+manager light 1920 /sales › География: 0
+manager light 1920 /sales › Воронка: 0
+manager light 1920 /sales › Цены и акции: 0
+manager light 1920 /sales › Реклама: 0
+manager light 1920 /sales › Отчёт WB/Ozon: 0
+manager light 1920 /sales › Сигналы и фокус: 0
+manager light 1920 /reports: 1
+manager light 1920 /reports › Сохранённые отчёты: 1
+manager light 1920 /reports › Конструктор отчёта: 0
+manager light 1920 /reports › Дашборды: 1
+manager light 1920 /tables: 0
+manager light 1920 /tables › Все таблицы: 0
+manager light 1920 /tables › Мои: 1
+manager light 1920 /tables › Общие: 0
+manager light 1920 /tables › Системные источники: 0
+manager light 1920 /team: 0
+manager light 1920 /team › Люди: 0
+manager light 1920 /team › Нагрузка и сроки: 0
+manager light 1920 /team › Процессы: 0
+manager light 1920 /team › База знаний: 0
+manager light 1920 /team › Чаты: 0
+manager light 1920 /autopilot: 0
+manager light 1920 /autopilot › Правила: 0
+manager light 1920 /autopilot › Очередь решений: 0
+manager light 1920 /autopilot › Журнал: 0
+manager light 1920 /autopilot › Правила задач: 0
+manager light 390 /home: 0
+manager light 390 /home › Ждут моего решения: 0
+manager light 390 /home › Мои запросы: 0
+manager light 390 /tasks: 0
+manager light 390 /tasks › Список: 0
+manager light 390 /tasks › Канбан: 0
+manager light 390 /tasks › Календарь: 0
+manager light 390 /products: 0
+manager light 390 /products › Реестр товаров: 0
+manager light 390 /products › Качество сопоставления: 1
+manager light 390 /products › Импорт матрицы: 1
+manager light 390 /supply: 0
+manager light 390 /supply › Остатки: 0
+manager light 390 /supply › Склад фулфилмента: 0
+manager light 390 /supply › WB по складам: 0
+manager light 390 /supply › Зависшие: 0
+manager light 390 /supply › Оборачиваемость: 0
+manager light 390 /supply › Ozon по регионам: 0
+manager light 390 /factory: 0
+manager light 390 /factory › Создать карточки: 0
+manager light 390 /factory › Очередь карточек: 0
+manager light 390 /editor: 0
+manager light 390 /feedback: 0
+manager light 390 /feedback › Лента: 0
+manager light 390 /feedback › Аналитика: 0
+manager light 390 /feedback › Шаблоны: 1
+manager light 390 /sales: 0
+manager light 390 /sales › Сводка: 0
+manager light 390 /sales › Тренды: 0
+manager light 390 /sales › ABC: 0
+manager light 390 /sales › География: 0
+manager light 390 /sales › Воронка: 0
+manager light 390 /sales › Цены и акции: 0
+manager light 390 /sales › Реклама: 0
+manager light 390 /sales › Отчёт WB/Ozon: 0
+manager light 390 /sales › Сигналы и фокус: 0
+manager light 390 /reports: 1
+manager light 390 /reports › Сохранённые отчёты: 1
+manager light 390 /reports › Конструктор отчёта: 0
+manager light 390 /reports › Дашборды: 1
+manager light 390 /tables: 0
+manager light 390 /tables › Все таблицы: 0
+manager light 390 /tables › Мои: 1
+manager light 390 /tables › Общие: 0
+manager light 390 /tables › Системные источники: 0
+manager light 390 /team: 0
+manager light 390 /team › Люди: 0
+manager light 390 /team › Нагрузка и сроки: 0
+manager light 390 /team › Процессы: 0
+manager light 390 /team › База знаний: 0
+manager light 390 /team › Чаты: 0
+manager light 390 /autopilot: 0
+manager light 390 /autopilot › Правила: 0
+manager light 390 /autopilot › Очередь решений: 0
+manager light 390 /autopilot › Журнал: 0
+manager light 390 /autopilot › Правила задач: 0
+manager dark 1440 /home: 0
+manager dark 1440 /home › Ждут моего решения: 0
+manager dark 1440 /home › Мои запросы: 0
+manager dark 1440 /tasks: 0
+manager dark 1440 /tasks › Список: 0
+manager dark 1440 /tasks › Канбан: 0
+manager dark 1440 /tasks › Календарь: 0
+manager dark 1440 /products: 0
+manager dark 1440 /products › Реестр товаров: 0
+manager dark 1440 /products › Качество сопоставления: 1
+manager dark 1440 /products › Импорт матрицы: 1
+manager dark 1440 /supply: 0
+manager dark 1440 /supply › Остатки: 0
+manager dark 1440 /supply › Склад фулфилмента: 0
+manager dark 1440 /supply › WB по складам: 0
+manager dark 1440 /supply › Зависшие: 0
+manager dark 1440 /supply › Оборачиваемость: 0
+manager dark 1440 /supply › Ozon по регионам: 0
+manager dark 1440 /factory: 0
+manager dark 1440 /factory › Создать карточки: 0
+manager dark 1440 /factory › Очередь карточек: 0
+manager dark 1440 /editor: 1
+manager dark 1440 /feedback: 0
+manager dark 1440 /feedback › Лента: 0
+manager dark 1440 /feedback › Аналитика: 0
+manager dark 1440 /feedback › Шаблоны: 1
+manager dark 1440 /sales: 0
+manager dark 1440 /sales › Сводка: 0
+manager dark 1440 /sales › Тренды: 0
+manager dark 1440 /sales › ABC: 0
+manager dark 1440 /sales › География: 0
+manager dark 1440 /sales › Воронка: 0
+manager dark 1440 /sales › Цены и акции: 0
+manager dark 1440 /sales › Реклама: 0
+manager dark 1440 /sales › Отчёт WB/Ozon: 0
+manager dark 1440 /sales › Сигналы и фокус: 0
+manager dark 1440 /reports: 1
+manager dark 1440 /reports › Сохранённые отчёты: 1
+manager dark 1440 /reports › Конструктор отчёта: 0
+manager dark 1440 /reports › Дашборды: 1
+manager dark 1440 /tables: 0
+manager dark 1440 /tables › Все таблицы: 0
+manager dark 1440 /tables › Мои: 1
+manager dark 1440 /tables › Общие: 0
+manager dark 1440 /tables › Системные источники: 0
+manager dark 1440 /team: 0
+manager dark 1440 /team › Люди: 0
+manager dark 1440 /team › Нагрузка и сроки: 0
+manager dark 1440 /team › Процессы: 0
+manager dark 1440 /team › База знаний: 0
+manager dark 1440 /team › Чаты: 0
+manager dark 1440 /autopilot: 0
+manager dark 1440 /autopilot › Правила: 0
+manager dark 1440 /autopilot › Очередь решений: 0
+manager dark 1440 /autopilot › Журнал: 0
+manager dark 1440 /autopilot › Правила задач: 0
+manager dark 1920 /home: 0
+manager dark 1920 /home › Ждут моего решения: 0
+manager dark 1920 /home › Мои запросы: 0
+manager dark 1920 /tasks: 0
+manager dark 1920 /tasks › Список: 0
+manager dark 1920 /tasks › Канбан: 0
+manager dark 1920 /tasks › Календарь: 0
+manager dark 1920 /products: 0
+manager dark 1920 /products › Реестр товаров: 0
+manager dark 1920 /products › Качество сопоставления: 1
+manager dark 1920 /products › Импорт матрицы: 1
+manager dark 1920 /supply: 0
+manager dark 1920 /supply › Остатки: 0
+manager dark 1920 /supply › Склад фулфилмента: 0
+manager dark 1920 /supply › WB по складам: 0
+manager dark 1920 /supply › Зависшие: 0
+manager dark 1920 /supply › Оборачиваемость: 0
+manager dark 1920 /supply › Ozon по регионам: 0
+manager dark 1920 /factory: 0
+manager dark 1920 /factory › Создать карточки: 0
+manager dark 1920 /factory › Очередь карточек: 0
+manager dark 1920 /editor: 1
+manager dark 1920 /feedback: 0
+manager dark 1920 /feedback › Лента: 0
+manager dark 1920 /feedback › Аналитика: 0
+manager dark 1920 /feedback › Шаблоны: 1
+manager dark 1920 /sales: 0
+manager dark 1920 /sales › Сводка: 0
+manager dark 1920 /sales › Тренды: 0
+manager dark 1920 /sales › ABC: 0
+manager dark 1920 /sales › География: 0
+manager dark 1920 /sales › Воронка: 0
+manager dark 1920 /sales › Цены и акции: 0
+manager dark 1920 /sales › Реклама: 0
+manager dark 1920 /sales › Отчёт WB/Ozon: 0
+manager dark 1920 /sales › Сигналы и фокус: 0
+manager dark 1920 /reports: 1
+manager dark 1920 /reports › Сохранённые отчёты: 1
+manager dark 1920 /reports › Конструктор отчёта: 0
+manager dark 1920 /reports › Дашборды: 1
+manager dark 1920 /tables: 0
+manager dark 1920 /tables › Все таблицы: 0
+manager dark 1920 /tables › Мои: 1
+manager dark 1920 /tables › Общие: 0
+manager dark 1920 /tables › Системные источники: 0
+manager dark 1920 /team: 0
+manager dark 1920 /team › Люди: 0
+manager dark 1920 /team › Нагрузка и сроки: 0
+manager dark 1920 /team › Процессы: 0
+manager dark 1920 /team › База знаний: 0
+manager dark 1920 /team › Чаты: 0
+manager dark 1920 /autopilot: 0
+manager dark 1920 /autopilot › Правила: 0
+manager dark 1920 /autopilot › Очередь решений: 0
+manager dark 1920 /autopilot › Журнал: 0
+manager dark 1920 /autopilot › Правила задач: 0
+manager dark 390 /home: 0
+manager dark 390 /home › Ждут моего решения: 0
+manager dark 390 /home › Мои запросы: 0
+manager dark 390 /tasks: 0
+manager dark 390 /tasks › Список: 0
+manager dark 390 /tasks › Канбан: 0
+manager dark 390 /tasks › Календарь: 0
+manager dark 390 /products: 0
+manager dark 390 /products › Реестр товаров: 0
+manager dark 390 /products › Качество сопоставления: 1
+manager dark 390 /products › Импорт матрицы: 1
+manager dark 390 /supply: 0
+manager dark 390 /supply › Остатки: 0
+manager dark 390 /supply › Склад фулфилмента: 0
+manager dark 390 /supply › WB по складам: 0
+manager dark 390 /supply › Зависшие: 0
+manager dark 390 /supply › Оборачиваемость: 0
+manager dark 390 /supply › Ozon по регионам: 0
+manager dark 390 /factory: 0
+manager dark 390 /factory › Создать карточки: 0
+manager dark 390 /factory › Очередь карточек: 0
+manager dark 390 /editor: 0
+manager dark 390 /feedback: 0
+manager dark 390 /feedback › Лента: 0
+manager dark 390 /feedback › Аналитика: 0
+manager dark 390 /feedback › Шаблоны: 1
+manager dark 390 /sales: 0
+manager dark 390 /sales › Сводка: 0
+manager dark 390 /sales › Тренды: 0
+manager dark 390 /sales › ABC: 0
+manager dark 390 /sales › География: 0
+manager dark 390 /sales › Воронка: 0
+manager dark 390 /sales › Цены и акции: 0
+manager dark 390 /sales › Реклама: 0
+manager dark 390 /sales › Отчёт WB/Ozon: 0
+manager dark 390 /sales › Сигналы и фокус: 0
+manager dark 390 /reports: 1
+manager dark 390 /reports › Сохранённые отчёты: 1
+manager dark 390 /reports › Конструктор отчёта: 0
+manager dark 390 /reports › Дашборды: 1
+manager dark 390 /tables: 0
+manager dark 390 /tables › Все таблицы: 0
+manager dark 390 /tables › Мои: 1
+manager dark 390 /tables › Общие: 0
+manager dark 390 /tables › Системные источники: 0
+manager dark 390 /team: 0
+manager dark 390 /team › Люди: 0
+manager dark 390 /team › Нагрузка и сроки: 0
+manager dark 390 /team › Процессы: 0
+manager dark 390 /team › База знаний: 0
+manager dark 390 /team › Чаты: 0
+manager dark 390 /autopilot: 0
+manager dark 390 /autopilot › Правила: 0
+manager dark 390 /autopilot › Очередь решений: 0
+manager dark 390 /autopilot › Журнал: 0
+manager dark 390 /autopilot › Правила задач: 0
+defects: 20
+by type:
+  near-empty: 17
+  numeric-not-right: 3
+by screen:
+  /products › Качество сопоставления: 3
+  /products › Импорт матрицы: 3
+  /feedback › Шаблоны: 3
+  /reports: 3
+  /reports › Дашборды: 3
+  /tables › Мои: 3
+  /editor: 2

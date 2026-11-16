@@ -1,0 +1,1064 @@
+[
+  {
+    "type": "numeric-not-right",
+    "text": "1201010201 | 1201010201 | 1201010204",
+    "rect": {
+      "x": 440,
+      "y": 468,
+      "w": 105,
+      "h": 81
+    },
+    "detail": "86 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/products",
+    "tab": "Качество сопоставления",
+    "disposition": "text seller SKU code; detector treats it as a number"
+  },
+  {
+    "type": "near-empty",
+    "text": "Редактор\n\nКарточки и инфографика\n\nУпаковка\nТовар\nПоследние проекты\nНет данных\n\nВыберите товар. Фото можно загрузить в ре",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "17 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/editor",
+    "tab": "",
+    "disposition": "E4; explicitly outside V1"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отзывы и вопросы\n\nЕдиная лента обращений покупателей\n\nЛента\nАналитика\nШаблоны\nСоздать шаблон\nШаблонов пока нет\n\nШаблон в",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "20 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/feedback",
+    "tab": "Шаблоны",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nПока ничего нет\n\nСначала сохраните отчёт\n\nПродажи по т",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "24 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/reports",
+    "tab": "",
+    "disposition": "R3; explicitly outside V1; word-count heuristic"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nДашборды\nНазвание дашборда\nСоздать дашборд",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "13 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/reports",
+    "tab": "Дашборды",
+    "disposition": "R3; explicitly outside V1; word-count heuristic"
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nДоступных таблиц пока нет\n\nНет да",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "19 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables",
+    "tab": "Общие",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "numeric-not-right",
+    "text": "1201010201 | 1201010201 | 1201010204",
+    "rect": {
+      "x": 467,
+      "y": 468,
+      "w": 105,
+      "h": 40
+    },
+    "detail": "86 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/products",
+    "tab": "Качество сопоставления",
+    "disposition": "text seller SKU code; detector treats it as a number"
+  },
+  {
+    "type": "near-empty",
+    "text": "Редактор\n\nКарточки и инфографика\n\nУпаковка\nТовар\nПоследние проекты\nНет данных\n\nВыберите товар. Фото можно загрузить в ре",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "17 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/editor",
+    "tab": "",
+    "disposition": "E4; explicitly outside V1"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отзывы и вопросы\n\nЕдиная лента обращений покупателей\n\nЛента\nАналитика\nШаблоны\nСоздать шаблон\nШаблонов пока нет\n\nШаблон в",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "20 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/feedback",
+    "tab": "Шаблоны",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nПока ничего нет\n\nСначала сохраните отчёт\n\nПродажи по т",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "24 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/reports",
+    "tab": "",
+    "disposition": "R3; explicitly outside V1; word-count heuristic"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nДашборды\nНазвание дашборда\nСоздать дашборд",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "13 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/reports",
+    "tab": "Дашборды",
+    "disposition": "R3; explicitly outside V1; word-count heuristic"
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nДоступных таблиц пока нет\n\nНет да",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "19 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables",
+    "tab": "Общие",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "clipped-text",
+    "text": "Предварительно · Заполнено 2 из 3",
+    "rect": {
+      "x": 293,
+      "y": 639,
+      "w": 214,
+      "h": 24
+    },
+    "detail": "255x24 in 214x24",
+    "path": "div#finance-summary>div.kpi-grid>section.card.kpi>div.kpi-bottom>small.kpi-service",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/finance",
+    "tab": "",
+    "disposition": "fixed finance KPI tooltip; final recheck 0/2"
+  },
+  {
+    "type": "numeric-not-right",
+    "text": "1201010201 | 1201010201 | 1201010204",
+    "rect": {
+      "x": 185,
+      "y": 527,
+      "w": 105,
+      "h": 97
+    },
+    "detail": "86 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/products",
+    "tab": "Качество сопоставления",
+    "disposition": "text seller SKU code; detector treats it as a number"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отзывы и вопросы\n\nЕдиная лента обращений покупателей\n\nЛента\nАналитика\nШаблоны\nСоздать шаблон\nШаблонов пока нет\n\nШаблон в",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "20 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/feedback",
+    "tab": "Шаблоны",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nПока ничего нет\n\nСначала сохраните отчёт\n\nПродажи по т",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "24 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/reports",
+    "tab": "",
+    "disposition": "R3; explicitly outside V1; word-count heuristic"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nДашборды\nНазвание дашборда\nСоздать дашборд",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "13 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/reports",
+    "tab": "Дашборды",
+    "disposition": "R3; explicitly outside V1; word-count heuristic"
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nДоступных таблиц пока нет\n\nНет да",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "19 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/tables",
+    "tab": "Общие",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "numeric-not-right",
+    "text": "1201010201 | 1201010201 | 1201010204",
+    "rect": {
+      "x": 380,
+      "y": 516,
+      "w": 105,
+      "h": 40
+    },
+    "detail": "86 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/products",
+    "tab": "Качество сопоставления",
+    "disposition": "text seller SKU code; detector treats it as a number"
+  },
+  {
+    "type": "near-empty",
+    "text": "Товары\n\n92 товара · 15.10–13.11\n\nРеестр товаров\nКачество сопоставления\nИмпорт матрицы\nДефекты импорта\n\nнет данных: дефек",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "18 words",
+    "path": "main",
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/products",
+    "tab": "Импорт матрицы",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "near-empty",
+    "text": "Редактор\n\nКарточки и инфографика\n\nУпаковка\nТовар\nПоследние проекты\nНет данных\n\nВыберите товар. Фото можно загрузить в ре",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "17 words",
+    "path": "main",
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/editor",
+    "tab": "",
+    "disposition": "E4; explicitly outside V1"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отзывы и вопросы\n\nЕдиная лента обращений покупателей\n\nЛента\nАналитика\nШаблоны\nСоздать шаблон\nШаблонов пока нет\n\nШаблон в",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "20 words",
+    "path": "main",
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/feedback",
+    "tab": "Шаблоны",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nПока ничего нет\n\nСначала сохраните отчёт\n\nПродажи по т",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "24 words",
+    "path": "main",
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/reports",
+    "tab": "",
+    "disposition": "R3; explicitly outside V1; word-count heuristic"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nДашборды\nНазвание дашборда\nСоздать дашборд",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "13 words",
+    "path": "main",
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/reports",
+    "tab": "Дашборды",
+    "disposition": "R3; explicitly outside V1; word-count heuristic"
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nДоступных таблиц пока нет\n\nНет да",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "19 words",
+    "path": "main",
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables",
+    "tab": "Мои",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "numeric-not-right",
+    "text": "1201010201 | 1201010201 | 1201010204",
+    "rect": {
+      "x": 423,
+      "y": 516,
+      "w": 126,
+      "h": 40
+    },
+    "detail": "86 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/products",
+    "tab": "Качество сопоставления",
+    "disposition": "text seller SKU code; detector treats it as a number"
+  },
+  {
+    "type": "near-empty",
+    "text": "Товары\n\n92 товара · 15.10–13.11\n\nРеестр товаров\nКачество сопоставления\nИмпорт матрицы\nДефекты импорта\n\nнет данных: дефек",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "18 words",
+    "path": "main",
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/products",
+    "tab": "Импорт матрицы",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "near-empty",
+    "text": "Редактор\n\nКарточки и инфографика\n\nУпаковка\nТовар\nПоследние проекты\nНет данных\n\nВыберите товар. Фото можно загрузить в ре",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "17 words",
+    "path": "main",
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/editor",
+    "tab": "",
+    "disposition": "E4; explicitly outside V1"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отзывы и вопросы\n\nЕдиная лента обращений покупателей\n\nЛента\nАналитика\nШаблоны\nСоздать шаблон\nШаблонов пока нет\n\nШаблон в",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "20 words",
+    "path": "main",
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/feedback",
+    "tab": "Шаблоны",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nПока ничего нет\n\nСначала сохраните отчёт\n\nПродажи по т",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "24 words",
+    "path": "main",
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/reports",
+    "tab": "",
+    "disposition": "R3; explicitly outside V1; word-count heuristic"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nДашборды\nНазвание дашборда\nСоздать дашборд",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "13 words",
+    "path": "main",
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/reports",
+    "tab": "Дашборды",
+    "disposition": "R3; explicitly outside V1; word-count heuristic"
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nДоступных таблиц пока нет\n\nНет да",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "19 words",
+    "path": "main",
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables",
+    "tab": "Мои",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "numeric-not-right",
+    "text": "1201010201 | 1201010201 | 1201010204",
+    "rect": {
+      "x": 122,
+      "y": 527,
+      "w": 105,
+      "h": 48
+    },
+    "detail": "86 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/products",
+    "tab": "Качество сопоставления",
+    "disposition": "text seller SKU code; detector treats it as a number"
+  },
+  {
+    "type": "near-empty",
+    "text": "Товары\n\n92 товара · 15.10–13.11\n\nРеестр товаров\nКачество сопоставления\nИмпорт матрицы\nДефекты импорта\n\nнет данных: дефек",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "18 words",
+    "path": "main",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/products",
+    "tab": "Импорт матрицы",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отзывы и вопросы\n\nЕдиная лента обращений покупателей\n\nЛента\nАналитика\nШаблоны\nСоздать шаблон\nШаблонов пока нет\n\nШаблон в",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "20 words",
+    "path": "main",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/feedback",
+    "tab": "Шаблоны",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nПока ничего нет\n\nСначала сохраните отчёт\n\nПродажи по т",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "24 words",
+    "path": "main",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/reports",
+    "tab": "",
+    "disposition": "R3; explicitly outside V1; word-count heuristic"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nДашборды\nНазвание дашборда\nСоздать дашборд",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "13 words",
+    "path": "main",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/reports",
+    "tab": "Дашборды",
+    "disposition": "R3; explicitly outside V1; word-count heuristic"
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nДоступных таблиц пока нет\n\nНет да",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "19 words",
+    "path": "main",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/tables",
+    "tab": "Мои",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "numeric-not-right",
+    "text": "1201010201 | 1201010201 | 1201010204",
+    "rect": {
+      "x": 380,
+      "y": 516,
+      "w": 105,
+      "h": 40
+    },
+    "detail": "86 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "designer",
+    "theme": "light",
+    "width": 1440,
+    "route": "/products",
+    "tab": "Качество сопоставления",
+    "disposition": "text seller SKU code; detector treats it as a number"
+  },
+  {
+    "type": "near-empty",
+    "text": "Товары\n\n92 товара · 15.10–13.11\n\nРеестр товаров\nКачество сопоставления\nИмпорт матрицы\nДефекты импорта\n\nнет данных: дефек",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "18 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 1440,
+    "route": "/products",
+    "tab": "Импорт матрицы",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "near-empty",
+    "text": "Редактор\n\nКарточки и инфографика\n\nУпаковка\nТовар\nПоследние проекты\nНет данных\n\nВыберите товар. Фото можно загрузить в ре",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "17 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 1440,
+    "route": "/editor",
+    "tab": "",
+    "disposition": "E4; explicitly outside V1"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nПока ничего нет\n\nСначала сохраните отчёт\n\nПродажи по т",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "24 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 1440,
+    "route": "/reports",
+    "tab": "",
+    "disposition": "R3; explicitly outside V1; word-count heuristic"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nДашборды\nНазвание дашборда\nСоздать дашборд",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "13 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 1440,
+    "route": "/reports",
+    "tab": "Дашборды",
+    "disposition": "R3; explicitly outside V1; word-count heuristic"
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nДоступных таблиц пока нет\n\nНет да",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "19 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables",
+    "tab": "Мои",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nТовары\nОбновляется автоматически ",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "21 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables",
+    "tab": "Системные источники",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "numeric-not-right",
+    "text": "1201010201 | 1201010201 | 1201010204",
+    "rect": {
+      "x": 423,
+      "y": 516,
+      "w": 126,
+      "h": 40
+    },
+    "detail": "86 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "designer",
+    "theme": "light",
+    "width": 1920,
+    "route": "/products",
+    "tab": "Качество сопоставления",
+    "disposition": "text seller SKU code; detector treats it as a number"
+  },
+  {
+    "type": "near-empty",
+    "text": "Товары\n\n92 товара · 15.10–13.11\n\nРеестр товаров\nКачество сопоставления\nИмпорт матрицы\nДефекты импорта\n\nнет данных: дефек",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "18 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 1920,
+    "route": "/products",
+    "tab": "Импорт матрицы",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "near-empty",
+    "text": "Редактор\n\nКарточки и инфографика\n\nУпаковка\nТовар\nПоследние проекты\nНет данных\n\nВыберите товар. Фото можно загрузить в ре",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "17 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 1920,
+    "route": "/editor",
+    "tab": "",
+    "disposition": "E4; explicitly outside V1"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nПока ничего нет\n\nСначала сохраните отчёт\n\nПродажи по т",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "24 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 1920,
+    "route": "/reports",
+    "tab": "",
+    "disposition": "R3; explicitly outside V1; word-count heuristic"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nДашборды\nНазвание дашборда\nСоздать дашборд",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "13 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 1920,
+    "route": "/reports",
+    "tab": "Дашборды",
+    "disposition": "R3; explicitly outside V1; word-count heuristic"
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nДоступных таблиц пока нет\n\nНет да",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "19 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables",
+    "tab": "Мои",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nТовары\nОбновляется автоматически ",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "21 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables",
+    "tab": "Системные источники",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "near-empty",
+    "text": "Задачи\nСписок\nКанбан\nКалендарь\nШаблоны\nВыгрузить xlsx\nСоздать задачу\nФильтры (0)\nКанбан\nК выполнению\n0\nВ работе\n0\nОжидае",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "21 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/tasks",
+    "tab": "Канбан",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "numeric-not-right",
+    "text": "1201010201 | 1201010201 | 1201010204",
+    "rect": {
+      "x": 122,
+      "y": 527,
+      "w": 105,
+      "h": 48
+    },
+    "detail": "86 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/products",
+    "tab": "Качество сопоставления",
+    "disposition": "text seller SKU code; detector treats it as a number"
+  },
+  {
+    "type": "near-empty",
+    "text": "Товары\n\n92 товара · 15.10–13.11\n\nРеестр товаров\nКачество сопоставления\nИмпорт матрицы\nДефекты импорта\n\nнет данных: дефек",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "18 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/products",
+    "tab": "Импорт матрицы",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nПока ничего нет\n\nСначала сохраните отчёт\n\nПродажи по т",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "24 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/reports",
+    "tab": "",
+    "disposition": "R3; explicitly outside V1; word-count heuristic"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nДашборды\nНазвание дашборда\nСоздать дашборд",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "13 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/reports",
+    "tab": "Дашборды",
+    "disposition": "R3; explicitly outside V1; word-count heuristic"
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nДоступных таблиц пока нет\n\nНет да",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "19 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/tables",
+    "tab": "Мои",
+    "disposition": "short explained empty state; manual detector review needed"
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nТовары\nОбновляется автоматически ",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "21 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/tables",
+    "tab": "Системные источники",
+    "disposition": "short explained empty state; manual detector review needed"
+  }
+]

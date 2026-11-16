@@ -249,6 +249,15 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 16px;
 }
+.p17-observation > .toolbar > .button {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: var(--control);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
 .p17-focus-cards dl > div {
   display: flex;
   justify-content: space-between;

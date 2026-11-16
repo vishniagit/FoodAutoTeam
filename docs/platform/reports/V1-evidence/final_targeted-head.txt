@@ -1,0 +1,40 @@
+! head light 1440 attempt 1: login head: 429
+head light 1440 /home: 0
+head light 1440 /supply?tab=stock: 0
+head light 1440 /sales?tab=trends: 0
+head light 1440 /sales?tab=prices: 0
+head light 1440 /sales?tab=marketplaces: 0
+head light 1440 /settings?tab=integrations: 0
+head light 1920 /home: 0
+head light 1920 /supply?tab=stock: 0
+head light 1920 /sales?tab=trends: 0
+head light 1920 /sales?tab=prices: 0
+head light 1920 /sales?tab=marketplaces: 0
+head light 1920 /settings?tab=integrations: 0
+head light 390 /home: 0
+head light 390 /supply?tab=stock: 0
+head light 390 /sales?tab=trends: 0
+head light 390 /sales?tab=prices: 0
+head light 390 /sales?tab=marketplaces: 0
+head light 390 /settings?tab=integrations: 0
+head dark 1440 /home: 0
+head dark 1440 /supply?tab=stock: 0
+head dark 1440 /sales?tab=trends: 0
+head dark 1440 /sales?tab=prices: 0
+head dark 1440 /sales?tab=marketplaces: 0
+head dark 1440 /settings?tab=integrations: 0
+head dark 1920 /home: 0
+head dark 1920 /supply?tab=stock: 0
+head dark 1920 /sales?tab=trends: 0
+head dark 1920 /sales?tab=prices: 0
+head dark 1920 /sales?tab=marketplaces: 0
+head dark 1920 /settings?tab=integrations: 0
+head dark 390 /home: 0
+head dark 390 /supply?tab=stock: 0
+head dark 390 /sales?tab=trends: 0
+head dark 390 /sales?tab=prices: 0
+head dark 390 /sales?tab=marketplaces: 0
+head dark 390 /settings?tab=integrations: 0
+defects: 0
+by type:
+by screen:

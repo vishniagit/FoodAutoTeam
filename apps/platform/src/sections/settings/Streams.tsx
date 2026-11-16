@@ -110,7 +110,7 @@ export default function Streams({ me }: { me: Me }) {
                           text(stream.kind)}
                       </th>
                       <td>{stream.enabled ? t.enabled : t.disabled}</td>
-                      <td>{text(stream.interval_minutes)}</td>
+                      <td className="numeric">{text(stream.interval_minutes)}</td>
                       <td>
                         <DateValue value={stream.last_success_at} time />
                       </td>

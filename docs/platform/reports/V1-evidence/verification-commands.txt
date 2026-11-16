@@ -1,0 +1,44 @@
+V1 verification (workspace root /home/vishnia/Foodautoteam-wt/V1)
+
+Use an already restored private copy of slimteam_stand over a Unix socket
+inside /tmp/codex-V1-*. Do not load a production DATABASE_URL.
+Set TMPDIR to that private directory. All caches/builds/browser profiles use it.
+Dependencies used here: existing W4 node_modules, read-only.
+
+export PATH=$PWD/.tools/node/bin:$PWD/.tools/pnpm/node_modules/.bin:$PATH
+pnpm --config.verify-deps-before-run=false --dir apps/platform typecheck
+pnpm --config.verify-deps-before-run=false --dir apps/platform lint
+pnpm --config.verify-deps-before-run=false --dir apps/platform test --configLoader runner --testTimeout=15000
+P2_DIST_DIR=$TMPDIR/dist pnpm --config.verify-deps-before-run=false --dir apps/platform build --configLoader runner
+
+API terminal: set V1_DATABASE_URL to the private PostgreSQL Unix socket URL;
+set V1_HOST=127.0.0.1 (this run used 127.0.0.2 for final acceptance).
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python apps/platform/e2e/v1-stand.py
+
+Preview terminal: set P2_DIST_DIR=$TMPDIR/dist, P4_CACHE_DIR=$TMPDIR/vite-cache,
+P4_API_ORIGIN=http://$V1_HOST:13179, TMPDIR and V1_HOST as above.
+.tools/node/bin/node apps/platform/e2e/v1-vite.mjs
+
+Browser environment: use existing CH, LD_LIBRARY_PATH, FONTCONFIG_FILE from
+.tools/browser-libs and browser-extra-libs, as in tools/ui-check/sweep.sh.
+Set V1_BASE_ORIGIN=http://$V1_HOST:13178.
+pnpm --config.verify-deps-before-run=false --dir apps/platform exec playwright test --config playwright.v1.config.ts
+
+For ui-check: load stand passwords from accounts.env privately (never echo),
+set HEAD_LOGIN/HEAD_PASSWORD, MANAGER_LOGIN/MANAGER_PASSWORD,
+DESIGNER_LOGIN/DESIGNER_PASSWORD, BASE=$V1_BASE_ORIGIN and PW to local playwright-core.
+Set NODE_OPTIONS=--require <absolute workspace>/tools/ui-check/v1-guard.cjs.
+Set UI_CHECK_LOGIN=stand-head and UI_CHECK_PASSWORD from the same private file.
+bash tools/ui-check/run.sh errors
+
+ROLES=head,manager,designer WIDTHS=1440,1920,390 THEMES=light,dark OUT=$TMPDIR/sweep bash tools/ui-check/sweep.sh
+The recorded full matrix was split into three independent role processes.
+
+For future runs with the supplied launchers:
+touch "$TMPDIR/stop-preview" "$TMPDIR/stop-api"
+Then stop only the owned PostgreSQL cluster and remove the private TMPDIR.
+The early CLI launches of this run did not include file stop controls;
+remaining host-visible listeners are recorded in cleanup.json and V1.md.
+
+No pytest was needed. If adding backend tests, always use a private
+--basetemp=/tmp/codex-V1-<run>/pytest and -p no:cacheprovider.

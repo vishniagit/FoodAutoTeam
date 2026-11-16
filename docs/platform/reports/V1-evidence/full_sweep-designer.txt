@@ -1,0 +1,235 @@
+designer light 1440 /home: 0
+designer light 1440 /home › Ждут моего решения: 0
+designer light 1440 /home › Мои запросы: 0
+designer light 1440 /tasks: 0
+designer light 1440 /tasks › Список: 0
+designer light 1440 /tasks › Канбан: 0
+designer light 1440 /tasks › Календарь: 0
+designer light 1440 /products: 0
+designer light 1440 /products › Реестр товаров: 0
+designer light 1440 /products › Качество сопоставления: 1
+designer light 1440 /products › Импорт матрицы: 1
+designer light 1440 /supply: 0
+designer light 1440 /supply › Остатки: 0
+designer light 1440 /supply › Склад фулфилмента: 0
+designer light 1440 /supply › WB по складам: 0
+designer light 1440 /supply › Зависшие: 0
+designer light 1440 /supply › Оборачиваемость: 0
+designer light 1440 /supply › Ozon по регионам: 0
+designer light 1440 /factory: 0
+designer light 1440 /factory › Создать карточки: 0
+designer light 1440 /factory › Очередь карточек: 0
+designer light 1440 /editor: 1
+designer light 1440 /reports: 1
+designer light 1440 /reports › Сохранённые отчёты: 1
+designer light 1440 /reports › Конструктор отчёта: 0
+designer light 1440 /reports › Дашборды: 1
+designer light 1440 /tables: 0
+designer light 1440 /tables › Все таблицы: 0
+designer light 1440 /tables › Мои: 1
+designer light 1440 /tables › Общие: 0
+designer light 1440 /tables › Системные источники: 1
+designer light 1440 /team: 0
+designer light 1440 /team › Люди: 0
+designer light 1440 /team › Нагрузка и сроки: 0
+designer light 1440 /team › Процессы: 0
+designer light 1440 /team › База знаний: 0
+designer light 1440 /team › Чаты: 0
+designer light 1920 /home: 0
+designer light 1920 /home › Ждут моего решения: 0
+designer light 1920 /home › Мои запросы: 0
+designer light 1920 /tasks: 0
+designer light 1920 /tasks › Список: 0
+designer light 1920 /tasks › Канбан: 0
+designer light 1920 /tasks › Календарь: 0
+designer light 1920 /products: 0
+designer light 1920 /products › Реестр товаров: 0
+designer light 1920 /products › Качество сопоставления: 1
+designer light 1920 /products › Импорт матрицы: 1
+designer light 1920 /supply: 0
+designer light 1920 /supply › Остатки: 0
+designer light 1920 /supply › Склад фулфилмента: 0
+designer light 1920 /supply › WB по складам: 0
+designer light 1920 /supply › Зависшие: 0
+designer light 1920 /supply › Оборачиваемость: 0
+designer light 1920 /supply › Ozon по регионам: 0
+designer light 1920 /factory: 0
+designer light 1920 /factory › Создать карточки: 0
+designer light 1920 /factory › Очередь карточек: 0
+designer light 1920 /editor: 1
+designer light 1920 /reports: 1
+designer light 1920 /reports › Сохранённые отчёты: 1
+designer light 1920 /reports › Конструктор отчёта: 0
+designer light 1920 /reports › Дашборды: 1
+designer light 1920 /tables: 0
+designer light 1920 /tables › Все таблицы: 0
+designer light 1920 /tables › Мои: 1
+designer light 1920 /tables › Общие: 0
+designer light 1920 /tables › Системные источники: 1
+designer light 1920 /team: 0
+designer light 1920 /team › Люди: 0
+designer light 1920 /team › Нагрузка и сроки: 0
+designer light 1920 /team › Процессы: 0
+designer light 1920 /team › База знаний: 0
+designer light 1920 /team › Чаты: 0
+designer light 390 /home: 0
+designer light 390 /home › Ждут моего решения: 0
+designer light 390 /home › Мои запросы: 0
+designer light 390 /tasks: 0
+designer light 390 /tasks › Список: 0
+designer light 390 /tasks › Канбан: 1
+designer light 390 /tasks › Календарь: 0
+designer light 390 /products: 0
+designer light 390 /products › Реестр товаров: 0
+designer light 390 /products › Качество сопоставления: 1
+designer light 390 /products › Импорт матрицы: 1
+designer light 390 /supply: 0
+designer light 390 /supply › Остатки: 0
+designer light 390 /supply › Склад фулфилмента: 0
+designer light 390 /supply › WB по складам: 0
+designer light 390 /supply › Зависшие: 0
+designer light 390 /supply › Оборачиваемость: 0
+designer light 390 /supply › Ozon по регионам: 0
+designer light 390 /factory: 0
+designer light 390 /factory › Создать карточки: 0
+designer light 390 /factory › Очередь карточек: 0
+designer light 390 /editor: 0
+designer light 390 /reports: 1
+designer light 390 /reports › Сохранённые отчёты: 1
+designer light 390 /reports › Конструктор отчёта: 0
+designer light 390 /reports › Дашборды: 1
+designer light 390 /tables: 0
+designer light 390 /tables › Все таблицы: 0
+designer light 390 /tables › Мои: 1
+designer light 390 /tables › Общие: 0
+designer light 390 /tables › Системные источники: 1
+designer light 390 /team: 0
+designer light 390 /team › Люди: 0
+designer light 390 /team › Нагрузка и сроки: 0
+designer light 390 /team › Процессы: 0
+designer light 390 /team › База знаний: 0
+designer light 390 /team › Чаты: 0
+designer dark 1440 /home: 0
+designer dark 1440 /home › Ждут моего решения: 0
+designer dark 1440 /home › Мои запросы: 0
+designer dark 1440 /tasks: 0
+designer dark 1440 /tasks › Список: 0
+designer dark 1440 /tasks › Канбан: 0
+designer dark 1440 /tasks › Календарь: 0
+designer dark 1440 /products: 0
+designer dark 1440 /products › Реестр товаров: 0
+designer dark 1440 /products › Качество сопоставления: 1
+designer dark 1440 /products › Импорт матрицы: 1
+designer dark 1440 /supply: 0
+designer dark 1440 /supply › Остатки: 0
+designer dark 1440 /supply › Склад фулфилмента: 0
+designer dark 1440 /supply › WB по складам: 0
+designer dark 1440 /supply › Зависшие: 0
+designer dark 1440 /supply › Оборачиваемость: 0
+designer dark 1440 /supply › Ozon по регионам: 0
+designer dark 1440 /factory: 0
+designer dark 1440 /factory › Создать карточки: 0
+designer dark 1440 /factory › Очередь карточек: 0
+designer dark 1440 /editor: 1
+designer dark 1440 /reports: 1
+designer dark 1440 /reports › Сохранённые отчёты: 1
+designer dark 1440 /reports › Конструктор отчёта: 0
+designer dark 1440 /reports › Дашборды: 1
+designer dark 1440 /tables: 0
+designer dark 1440 /tables › Все таблицы: 0
+designer dark 1440 /tables › Мои: 1
+designer dark 1440 /tables › Общие: 0
+designer dark 1440 /tables › Системные источники: 1
+designer dark 1440 /team: 0
+designer dark 1440 /team › Люди: 0
+designer dark 1440 /team › Нагрузка и сроки: 0
+designer dark 1440 /team › Процессы: 0
+designer dark 1440 /team › База знаний: 0
+designer dark 1440 /team › Чаты: 0
+designer dark 1920 /home: 0
+designer dark 1920 /home › Ждут моего решения: 0
+designer dark 1920 /home › Мои запросы: 0
+designer dark 1920 /tasks: 0
+designer dark 1920 /tasks › Список: 0
+designer dark 1920 /tasks › Канбан: 0
+designer dark 1920 /tasks › Календарь: 0
+designer dark 1920 /products: 0
+designer dark 1920 /products › Реестр товаров: 0
+designer dark 1920 /products › Качество сопоставления: 1
+designer dark 1920 /products › Импорт матрицы: 1
+designer dark 1920 /supply: 0
+designer dark 1920 /supply › Остатки: 0
+designer dark 1920 /supply › Склад фулфилмента: 0
+designer dark 1920 /supply › WB по складам: 0
+designer dark 1920 /supply › Зависшие: 0
+designer dark 1920 /supply › Оборачиваемость: 0
+designer dark 1920 /supply › Ozon по регионам: 0
+designer dark 1920 /factory: 0
+designer dark 1920 /factory › Создать карточки: 0
+designer dark 1920 /factory › Очередь карточек: 0
+designer dark 1920 /editor: 1
+designer dark 1920 /reports: 1
+designer dark 1920 /reports › Сохранённые отчёты: 1
+designer dark 1920 /reports › Конструктор отчёта: 0
+designer dark 1920 /reports › Дашборды: 1
+designer dark 1920 /tables: 0
+designer dark 1920 /tables › Все таблицы: 0
+designer dark 1920 /tables › Мои: 1
+designer dark 1920 /tables › Общие: 0
+designer dark 1920 /tables › Системные источники: 1
+designer dark 1920 /team: 0
+designer dark 1920 /team › Люди: 0
+designer dark 1920 /team › Нагрузка и сроки: 0
+designer dark 1920 /team › Процессы: 0
+designer dark 1920 /team › База знаний: 0
+designer dark 1920 /team › Чаты: 0
+designer dark 390 /home: 0
+designer dark 390 /home › Ждут моего решения: 0
+designer dark 390 /home › Мои запросы: 0
+designer dark 390 /tasks: 0
+designer dark 390 /tasks › Список: 0
+designer dark 390 /tasks › Канбан: 1
+designer dark 390 /tasks › Календарь: 0
+designer dark 390 /products: 0
+designer dark 390 /products › Реестр товаров: 0
+designer dark 390 /products › Качество сопоставления: 1
+designer dark 390 /products › Импорт матрицы: 1
+designer dark 390 /supply: 0
+designer dark 390 /supply › Остатки: 0
+designer dark 390 /supply › Склад фулфилмента: 0
+designer dark 390 /supply › WB по складам: 0
+designer dark 390 /supply › Зависшие: 0
+designer dark 390 /supply › Оборачиваемость: 0
+designer dark 390 /supply › Ozon по регионам: 0
+designer dark 390 /factory: 0
+designer dark 390 /factory › Создать карточки: 0
+designer dark 390 /factory › Очередь карточек: 0
+designer dark 390 /editor: 0
+designer dark 390 /reports: 1
+designer dark 390 /reports › Сохранённые отчёты: 1
+designer dark 390 /reports › Конструктор отчёта: 0
+designer dark 390 /reports › Дашборды: 1
+designer dark 390 /tables: 0
+designer dark 390 /tables › Все таблицы: 0
+designer dark 390 /tables › Мои: 1
+designer dark 390 /tables › Общие: 0
+designer dark 390 /tables › Системные источники: 1
+designer dark 390 /team: 0
+designer dark 390 /team › Люди: 0
+designer dark 390 /team › Нагрузка и сроки: 0
+designer dark 390 /team › Процессы: 0
+designer dark 390 /team › База знаний: 0
+designer dark 390 /team › Чаты: 0
+defects: 21
+by type:
+  near-empty: 18
+  numeric-not-right: 3
+by screen:
+  /products › Качество сопоставления: 3
+  /products › Импорт матрицы: 3
+  /reports: 3
+  /reports › Дашборды: 3
+  /tables › Мои: 3
+  /tables › Системные источники: 3
+  /editor: 2
+  /tasks › Канбан: 1

@@ -1,0 +1,78 @@
+{
+  "full_sweep": {
+    "head": {
+      "states": 494,
+      "raw_findings": 18,
+      "by_type": {
+        "numeric-not-right": 3,
+        "near-empty": 14,
+        "clipped-text": 1
+      }
+    },
+    "manager": {
+      "states": 336,
+      "raw_findings": 20,
+      "by_type": {
+        "numeric-not-right": 3,
+        "near-empty": 17
+      }
+    },
+    "designer": {
+      "states": 222,
+      "raw_findings": 21,
+      "by_type": {
+        "numeric-not-right": 3,
+        "near-empty": 18
+      }
+    },
+    "total_states": 1052,
+    "total_raw_findings": 59,
+    "by_type": {
+      "numeric-not-right": 9,
+      "near-empty": 49,
+      "clipped-text": 1
+    },
+    "formal_zero_gate_passed": false
+  },
+  "final_targeted": {
+    "head": {
+      "states": 36,
+      "raw_findings": 0,
+      "by_type": {}
+    },
+    "manager": {
+      "states": 36,
+      "raw_findings": 0,
+      "by_type": {}
+    },
+    "designer": {
+      "states": 36,
+      "raw_findings": 9,
+      "by_type": {
+        "near-empty": 9
+      }
+    }
+  },
+  "checks": {
+    "vitest": {
+      "files": 79,
+      "passed": 368,
+      "test_timeout_ms": 15000
+    },
+    "playwright": {
+      "passed": 26
+    },
+    "axe": {
+      "checks": 24,
+      "violations": 0
+    },
+    "errors": {
+      "routes": 36,
+      "failures": 0
+    },
+    "finance_kpi_recheck": {
+      "states": 2,
+      "findings": 0
+    }
+  }
+}

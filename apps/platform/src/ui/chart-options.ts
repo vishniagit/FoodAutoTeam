@@ -40,6 +40,18 @@ export function tooltipRows(data: PreparedChart, index: number) {
   }
   return root;
 }
+const horizontalChart = (data: PreparedChart, view: ChartSettings["view"]) =>
+  !data.time && view !== "waterfall" && data.labels.length > 5;
+
+export function chartMinHeight(
+  data: PreparedChart,
+  view: ChartSettings["view"],
+) {
+  // Reserve space for the grid and value axis, then at least 24px per row.
+  return horizontalChart(data, view)
+    ? data.labels.length * 24 + 160
+    : undefined;
+}
 export function chartOptions(
   data: PreparedChart,
   settings: ChartSettings,
@@ -52,9 +64,12 @@ export function chartOptions(
   const line = ["line", "area"].includes(settings.view),
     stacked = ["stacked", "percent"].includes(settings.view),
     waterfall = settings.view === "waterfall";
-  const horizontal = !data.time && !waterfall && data.labels.length > 5;
+  const horizontal = horizontalChart(data, settings.view);
   const compact = width < 480,
     fontSize = parseFloat(color("--density-caption")) || 12;
+  const currentSeries = data.series.filter((s) => !s.id.endsWith(":previous"));
+  const endLabels =
+    line && !compact && currentSeries.length > 1 && currentSeries.length <= 4;
   const offsets: (number | null)[] = [];
   let running: number | null = 0;
   data.series[0]?.values.forEach((v, i, values) => {
@@ -154,16 +169,16 @@ export function chartOptions(
           ? { color: seriesColor, opacity: 0.1 }
           : undefined,
       endLabel:
-        line &&
-        !compact &&
-        !previous &&
-        data.series.filter((s) => !s.id.endsWith(":previous")).length <= 4
+        endLabels && !previous
           ? {
               show: true,
               formatter: () => `${marker(s.id)} ${s.label}`,
               color: seriesColor,
               opacity,
               fontSize,
+              lineHeight: fontSize + 4,
+              minMargin: 8,
+              offset: [0, -8],
             }
           : undefined,
       labelLayout: { hideOverlap: true, moveOverlap: "shiftY" },
@@ -172,9 +187,11 @@ export function chartOptions(
         !line && !stacked
           ? {
               show: true,
-              position: horizontal ? "right" : "top",
-              color: color("--text"),
+              position: horizontal ? "insideRight" : "top",
+              color: color(horizontal ? "--surface" : "--text"),
               fontSize,
+              lineHeight: fontSize + 4,
+              minMargin: 8,
               formatter: ({ dataIndex }: { dataIndex: number }) => {
                 return dataIndex === maximumIndex
                   ? number(s.values[dataIndex])
@@ -294,12 +311,7 @@ export function chartOptions(
       top: 36,
       bottom: compact ? 64 : 48,
       left: compact ? 44 : 64,
-      right:
-        line &&
-        !compact &&
-        data.series.filter((s) => !s.id.endsWith(":previous")).length <= 4
-          ? 136
-          : 24,
+      right: endLabels ? 136 : 24,
       containLabel: true,
     },
     tooltip: {
@@ -326,10 +338,20 @@ export function chartOptions(
       data: data.labels,
       axisLine: { lineStyle: { color: color("--border") } },
       axisTick: { show: false },
+      tooltip: {
+        show: true,
+        formatter: ({ value }: { value: string }) => {
+          const name = document.createElement("div");
+          name.textContent = value;
+          return name;
+        },
+      },
       axisLabel: {
         color: color("--muted"),
         fontSize,
         hideOverlap: true,
+        interval: "auto",
+        margin: 16,
         width: compact ? 72 : 120,
         overflow: "truncate",
         formatter: (v: string) =>
@@ -351,6 +373,8 @@ export function chartOptions(
       axisLabel: {
         color: color("--muted"),
         fontSize,
+        margin: 12,
+        hideOverlap: true,
         formatter: (v: number) =>
           new Intl.NumberFormat("ru-RU", {
             notation: Math.abs(v) >= 10000 ? "compact" : "standard",
@@ -387,6 +411,7 @@ export function chartOptions(
       ...category,
       inverse: true,
       axisLabel: {
+        ...(category.axisLabel as Record<string, unknown>),
         color: color("--muted"),
         fontSize,
         width: compact ? 88 : 160,

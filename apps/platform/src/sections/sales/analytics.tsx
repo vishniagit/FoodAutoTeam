@@ -219,6 +219,7 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
                 { accessorKey: "abc", header: t.revenueClass },
                 {
                   accessorKey: "count",
+                  meta: { numeric: true },
                   header: t.count,
                   cell: ({ row }) => <Value value={row.original.count} />,
                 },

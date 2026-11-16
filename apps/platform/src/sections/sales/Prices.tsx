@@ -187,6 +187,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                       },
                       {
                         id: "before",
+                        meta: { numeric: true },
                         header: t.before,
                         cell: ({ row }) => (
                           <Value value={row.original.before} currency />
@@ -194,6 +195,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                       },
                       {
                         id: "after",
+                        meta: { numeric: true },
                         header: t.observedAfter,
                         cell: ({ row }) => (
                           <Value value={row.original.after} currency />
@@ -201,6 +203,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                       },
                       {
                         id: "units_change",
+                        meta: { numeric: true },
                         header: t.deltaUnits,
                         cell: ({ row }) => (
                           <Value value={row.original.units_change} percent />
@@ -208,6 +211,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                       },
                       {
                         id: "revenue_change",
+                        meta: { numeric: true },
                         header: t.deltaRevenue,
                         cell: ({ row }) => (
                           <Value value={row.original.revenue_change} percent />

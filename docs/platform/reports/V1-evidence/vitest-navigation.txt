@@ -1,0 +1,13 @@
+$ vitest run --configLoader runner src/experience/Navigation.test.tsx src/experience/section-routing.test.ts src/sections/finance/Pnl.test.tsx
+
+ RUN  v5.0.3 /home/vishnia/Foodautoteam-wt/V1/apps/platform
+
+
+ Test Files  3 passed (3)
+      Tests  75 passed (75)
+   Start at  03:44:58
+   Duration  4.81s (environment 39%, import 32%, tests 15%, transform 13%)
+
+    Isolate  3 workers spawned · ~678ms startup each (spawn + environment, per file)
+             at least ~1.36s faster with isolate: false — reuses workers across files instead of one per file
+

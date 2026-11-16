@@ -551,6 +551,7 @@ export function Kpi({
   values,
   trendLabels,
   hint,
+  hintTitle,
   unit,
   aggregation,
   seriesId,
@@ -567,6 +568,7 @@ export function Kpi({
   values?: (number | null)[];
   trendLabels?: string[];
   hint?: ReactNode;
+  hintTitle?: string;
   unit?: string;
 }) {
   return (
@@ -592,7 +594,7 @@ export function Kpi({
         </div>}
         <small
           className="kpi-service"
-          title={typeof hint === "string" ? hint : undefined}
+          title={hintTitle ?? (typeof hint === "string" ? hint : undefined)}
         >
           {hint ?? (change != null ? c.previous : null)}
         </small>
