@@ -195,10 +195,11 @@ function Picker(props: Props) {
       <Popover.Trigger
         className="select period-trigger"
         aria-label={`${label}: ${values.map(periodLabel).join(", ")}`}
+        title={`${label}: ${values.map(periodLabel).join(", ")}`}
         disabled={disabled}
       >
         <CalendarDays size={16} aria-hidden="true" />
-        <span>{values.map(periodLabel).join(" · ")}</span>
+        <span className="select-value">{values.map(periodLabel).join(" · ")}</span>
       </Popover.Trigger>
       <Popover.Portal container={props.portalContainer}>
         <Popover.Content

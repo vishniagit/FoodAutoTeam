@@ -109,10 +109,9 @@
   transform: rotate(-90deg);
 }
 .p31-task.p24-task {
-  height: var(--task-row-height);
-  min-height: var(--task-row-height);
+  min-height: 48px;
   gap: var(--s2);
-  padding: 0 var(--s2);
+  padding: var(--s2);
   border-bottom: 1px solid var(--border);
   position: relative;
 }
@@ -129,7 +128,7 @@
   align-items: center;
 }
 .p31-task .checkbox {
-  min-height: 0;
+  min-height: 32px;
 }
 .p31-status {
   display: grid;
@@ -154,8 +153,12 @@
   color: var(--text);
   font: inherit;
   text-align: left;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.4;
   overflow: hidden;
   background: transparent;
   cursor: pointer;
@@ -191,8 +194,10 @@
   max-width: 112px;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
   line-height: 20px;
 }
 .p31-due {
@@ -319,7 +324,7 @@
   border-radius: var(--r2);
 }
 .p31-board-card {
-  padding: var(--s1);
+  padding: var(--s2);
   border-bottom: 1px solid var(--border);
 }
 .p31-board-card .p31-task {
@@ -337,7 +342,7 @@
   height: auto;
   min-height: var(--task-row-height);
   flex-wrap: wrap;
-  padding: var(--s1);
+  padding: var(--s2);
   gap: var(--s1);
 }
 .p31-calendar-task .p31-chips {
@@ -377,7 +382,7 @@
   }
   .p31-task.p24-task {
     gap: var(--s1);
-    padding: 0 var(--s1);
+    padding: var(--s2);
   }
   .p31-task-title {
     font-size: var(--density-caption);

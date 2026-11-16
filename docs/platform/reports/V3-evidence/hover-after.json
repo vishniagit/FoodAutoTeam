@@ -1,0 +1,36 @@
+[
+  {
+    "theme": "light",
+    "width": 1440,
+    "resting": {
+      "x": 264,
+      "y": 196,
+      "width": 1152,
+      "height": 217.390625
+    },
+    "hovered": {
+      "x": 264,
+      "y": 196,
+      "width": 1152,
+      "height": 217.390625
+    },
+    "transform": "none"
+  },
+  {
+    "theme": "dark",
+    "width": 1440,
+    "resting": {
+      "x": 264,
+      "y": 196,
+      "width": 1152,
+      "height": 217.390625
+    },
+    "hovered": {
+      "x": 264,
+      "y": 196,
+      "width": 1152,
+      "height": 217.390625
+    },
+    "transform": "none"
+  }
+]

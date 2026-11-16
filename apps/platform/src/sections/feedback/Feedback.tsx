@@ -257,6 +257,7 @@ export default function Feedback({
             <Toolbar>
               <Checkbox
                 label={f.selectAll}
+                showLabel
                 checked={
                   rows.some((r) => !r.answered) &&
                   rows
@@ -620,7 +621,7 @@ function ReplyEditor({
       <small className="muted">
         {date(item.created_at)} · {item.rating ?? f.unknown} ★
       </small>
-      <p className={expanded ? "p11-full-text" : "p11-inspector-excerpt"}>
+      <p className={expanded ? "p11-full-text" : "p11-inspector-excerpt"} title={item.text || f.noText}>
         {item.text || f.noText}
       </p>
       {item.text.length > 180 && (

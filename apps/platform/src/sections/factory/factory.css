@@ -33,6 +33,13 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.p10-factory .market-preview > h3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.4;
+}
 .p10-factory .market-preview dl > div {
   display: flex;
   gap: 8px;
@@ -226,6 +233,14 @@
 }
 .factory-new-products button:hover {
   border-color: var(--accent);
+}
+.factory-new-products button > strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  max-width: 100%;
+  overflow: hidden;
+  line-height: 1.4;
 }
 .factory-new-products button:focus-visible {
   outline: 2px solid var(--accent);

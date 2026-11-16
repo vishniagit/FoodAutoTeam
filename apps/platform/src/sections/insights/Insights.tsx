@@ -139,7 +139,7 @@ function ChangeCard({
           </span>
         )}
         <span className="insight-name">
-          <strong>{item.name}</strong>
+          <strong title={item.name}>{item.name}</strong>
           <small>{item.code}</small>
         </span>
         <span className="insight-amount">
@@ -157,7 +157,7 @@ function ChangeCard({
 function Metrics({ items, title }: { items: Item[]; title: string }) {
   return (
     <Card title={title}>
-      <div className="insight-table-wrap">
+      <div className="insight-table-wrap" tabIndex={0} role="region" aria-label={title}>
         <table className="insight-table">
           <thead>
             <tr>
@@ -697,7 +697,7 @@ export function InsightsHome({
                     go(`/insights?sku=${encodeURIComponent(item.id)}`)
                   }
                 >
-                  <span>{item.name}</span>
+                  <span title={item.name}>{item.name}</span>
                   <strong>{amount(item.delta, query.data?.unit, true)}</strong>
                   {!item.complete && <small>{t.partial}</small>}
                 </button>

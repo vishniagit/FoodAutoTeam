@@ -385,6 +385,7 @@ function ArticleForm({
           <Checkbox
             key={role}
             label={label}
+            showLabel
             checked={roles.includes(role)}
             onChange={(checked) => setRoles(toggleValue(roles, role, checked))}
           />

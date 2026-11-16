@@ -1,0 +1,170 @@
+{
+  "states": 1434,
+  "matrix": [
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "states": 105
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1920,
+      "states": 105
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "states": 105
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 1440,
+      "states": 105
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 1920,
+      "states": 105
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 390,
+      "states": 105
+    },
+    {
+      "role": "manager",
+      "theme": "light",
+      "width": 1440,
+      "states": 76
+    },
+    {
+      "role": "manager",
+      "theme": "light",
+      "width": 1920,
+      "states": 76
+    },
+    {
+      "role": "manager",
+      "theme": "light",
+      "width": 390,
+      "states": 76
+    },
+    {
+      "role": "manager",
+      "theme": "dark",
+      "width": 1440,
+      "states": 76
+    },
+    {
+      "role": "manager",
+      "theme": "dark",
+      "width": 1920,
+      "states": 76
+    },
+    {
+      "role": "manager",
+      "theme": "dark",
+      "width": 390,
+      "states": 76
+    },
+    {
+      "role": "designer",
+      "theme": "light",
+      "width": 1440,
+      "states": 58
+    },
+    {
+      "role": "designer",
+      "theme": "light",
+      "width": 1920,
+      "states": 58
+    },
+    {
+      "role": "designer",
+      "theme": "light",
+      "width": 390,
+      "states": 58
+    },
+    {
+      "role": "designer",
+      "theme": "dark",
+      "width": 1440,
+      "states": 58
+    },
+    {
+      "role": "designer",
+      "theme": "dark",
+      "width": 1920,
+      "states": 58
+    },
+    {
+      "role": "designer",
+      "theme": "dark",
+      "width": 390,
+      "states": 58
+    }
+  ],
+  "runs": [
+    {
+      "run": "final",
+      "states": 1416,
+      "unique_states": 1416,
+      "findings": {
+        "dense-text": 162,
+        "console-error": 48,
+        "chart-label-overlap": 8,
+        "hover-clipped": 1,
+        "text-overlap": 22,
+        "near-empty": 7,
+        "focus-clipped": 6
+      }
+    },
+    {
+      "run": "content",
+      "states": 1434,
+      "unique_states": 1434,
+      "findings": {
+        "dense-text": 162,
+        "console-error": 48
+      }
+    },
+    {
+      "run": "help",
+      "states": 36,
+      "unique_states": 36,
+      "findings": {}
+    },
+    {
+      "run": "recheck-head",
+      "states": 34,
+      "unique_states": 34,
+      "findings": {
+        "dense-text": 14
+      }
+    },
+    {
+      "run": "recheck-manager",
+      "states": 12,
+      "unique_states": 12,
+      "findings": {}
+    }
+  ],
+  "findings": {
+    "chart-label-overlap": 8,
+    "console-error": 48,
+    "dense-text": 162
+  },
+  "exceptions": {
+    "V2": 170,
+    "owner-403": 48
+  },
+  "unexpected": [],
+  "resolved_findings": 36,
+  "axe_violations": 0
+}

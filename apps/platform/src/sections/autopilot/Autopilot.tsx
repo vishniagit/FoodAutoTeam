@@ -13,6 +13,9 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "../../api/client";
+import { DataTable } from "../../ui/data";
+import { usePhoneLayout } from "../../ui/usePhoneLayout";
+import type { ColumnDef } from "@tanstack/react-table";
 import {
   ContextMenu,
   ContextMenuButton,
@@ -449,6 +452,7 @@ function RuleScope({
         <legend>{t.scope}</legend>
         <Checkbox
           label={t.allProducts}
+          showLabel
           checked={!scope}
           onChange={() => setScope("")}
         />
@@ -463,6 +467,7 @@ function RuleScope({
             <Checkbox
               key={item.id}
               label={`${item.code} · ${item.name}`}
+              showLabel
               checked={identifiers(scope).includes(item.id)}
               onChange={(checked) => setScope(toggle(scope, item.id, checked))}
             />
@@ -490,6 +495,7 @@ function RuleScope({
         <legend>{t.accounts}</legend>
         <Checkbox
           label={t.allAccounts}
+          showLabel
           checked={!accounts}
           onChange={() => setAccounts("")}
         />
@@ -499,6 +505,7 @@ function RuleScope({
             <Checkbox
               key={item.id}
               label={`${t.providers[item.provider]} · ${item.label}`}
+              showLabel
               checked={identifiers(accounts).includes(item.id)}
               onChange={(checked) =>
                 setAccounts(toggle(accounts, item.id, checked))
@@ -764,6 +771,7 @@ function DecisionList({
   canDecide: boolean;
   journal: boolean;
 }) {
+  const phone = usePhoneLayout();
   const client = useQueryClient(),
     [selected, setSelected] = useState<string[]>([]),
     [inspect, setInspect] = useState<string | null>(null);
@@ -790,6 +798,27 @@ function DecisionList({
         : false,
   });
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  type Decision = (typeof items)[number];
+  const selectionControl = (item: Decision) => !journal && canDecide && item.status === "draft" ? (
+    <Checkbox
+      label={`${t.select}: ${decisionName(item.preview, item.subject)}`}
+      checked={selected.includes(item.id)}
+      onChange={(checked) => setSelected(old => checked ? [...old, item.id] : old.filter(id => id !== item.id))}
+    />
+  ) : null;
+  const rowActions = (item: Decision) => objectActions({
+    open: () => setInspect(item.id), preview: () => setInspect(item.id),
+    code: item.id, href: `/#action=${encodeURIComponent(item.id)}`,
+  });
+  const statusBadge = (item: Decision) => <Badge tone={item.status === "dry_run_ok" || item.status === "done" ? "success" : "neutral"}>{t.statuses[item.status]}</Badge>;
+  const phoneColumns: ColumnDef<Decision>[] = [
+    {id: "subject", header: t.subject, cell: ({row}) => decisionName(row.original.preview, row.original.subject)},
+    {id: "provider", header: t.provider, cell: ({row}) => t.providers[row.original.provider]},
+    {id: "kind", header: t.kind, cell: ({row}) => t.kinds[row.original.kind as Kind]},
+    {id: "rule", header: t.ruleFilter, cell: ({row}) => rules.find(rule => rule.id === origin(row.original))?.name ?? t.manual},
+    {id: "status", header: t.status, cell: ({row}) => statusBadge(row.original)},
+  ];
+  if (!journal && canDecide) phoneColumns.unshift({id: "select", header: t.select, cell: ({row}) => selectionControl(row.original)});
   const chosen = selectedActions(items, selected);
   const decide = useMutation({
     mutationFn: async (action: "confirm" | "cancel") => {
@@ -835,6 +864,7 @@ function DecisionList({
           <div className="autopilot-actions">
             <Checkbox
               label={t.selectAll}
+              showLabel
               checked={
                 items.filter(canConfirm).length > 0 &&
                 items
@@ -879,7 +909,8 @@ function DecisionList({
       {decide.error && <p role="alert">{t.partial}</p>}
       {query.data &&
         (items.length ? (
-          <Table
+          phone ? <DataTable data={items} columns={phoneColumns} caption={journal ? t.journal : t.queue}
+            onOpen={item => setInspect(item.id)} actions={rowActions} /> : <Table
             label={journal ? t.journal : t.queue}
             headings={[
               t.select,
@@ -895,31 +926,16 @@ function DecisionList({
               <ContextMenu
                 key={item.id}
                 label={decisionName(item.preview, item.subject)}
-                actions={objectActions({
-                  open: () => setInspect(item.id),
-                  preview: () => setInspect(item.id),
-                  code: item.id,
-                  href: `/#action=${encodeURIComponent(item.id)}`,
-                })}
+                actions={rowActions(item)}
               >
                 <tr data-interaction-row>
-                  <td>
-                    {!journal && canDecide && item.status === "draft" && (
-                      <Checkbox
-                        label={`${t.select}: ${decisionName(item.preview, item.subject)}`}
-                        checked={selected.includes(item.id)}
-                        onChange={(checked) =>
-                          setSelected((old) =>
-                            checked
-                              ? [...old, item.id]
-                              : old.filter((id) => id !== item.id),
-                          )
-                        }
-                      />
-                    )}
+                  <td className="selection-cell">
+                    {selectionControl(item)}
                   </td>
                   <th scope="row">
-                    {decisionName(item.preview, item.subject)}
+                    <span className="autopilot-subject" title={decisionName(item.preview, item.subject)}>
+                      {decisionName(item.preview, item.subject)}
+                    </span>
                   </th>
                   <td>{t.providers[item.provider]}</td>
                   <td>{t.kinds[item.kind as Kind]}</td>
@@ -927,15 +943,7 @@ function DecisionList({
                     {rules.find((r) => r.id === origin(item))?.name ?? t.manual}
                   </td>
                   <td>
-                    <Badge
-                      tone={
-                        item.status === "dry_run_ok" || item.status === "done"
-                          ? "success"
-                          : "neutral"
-                      }
-                    >
-                      {t.statuses[item.status]}
-                    </Badge>
+                    {statusBadge(item)}
                   </td>
                   <td>
                     <Button size="compact" onClick={() => setInspect(item.id)}>

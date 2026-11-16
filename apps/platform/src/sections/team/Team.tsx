@@ -336,6 +336,7 @@ function TaskList({
           <div>
             <Button
               variant="ghost"
+              title={task.title}
               onClick={() =>
                 select({ kind: "task", id: task.id, title: task.title })
               }

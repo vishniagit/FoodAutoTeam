@@ -89,7 +89,7 @@ export default function Imports({
         {history.data?.items.length === 0 && <NoData />}
         {history.data?.items.map((r) => (
           <p key={text(r.id)}>
-            <Button onClick={() => inspect.mutate(text(r.id))}>
+            <Button className="p6-import-name" onClick={() => inspect.mutate(text(r.id))}>
               {text(r.name)} · {r.applied ? f.applied : f.notApplied}
             </Button>
           </p>

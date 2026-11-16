@@ -335,6 +335,7 @@ export default function Forms({
             {field("decidedBy", t.decidedBy)}
             <Checkbox
               label={t.confirmed}
+              showLabel
               checked={confirmed}
               onChange={setConfirmed}
             />

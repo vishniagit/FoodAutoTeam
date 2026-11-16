@@ -552,7 +552,7 @@ export function CatalogImport({ me }: { me: Me }) {
             )}
           </div>
         ))}
-        {defects.data?.items.length === 0 && <p>{c.noDefects}</p>}
+        {defects.data?.items.length === 0 && <p role="status">{c.noDefects}</p>}
         {defects.data?.next_cursor && (
           <Button onClick={() => setCursor(defects.data!.next_cursor!)}>
             {c.next}

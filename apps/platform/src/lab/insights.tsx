@@ -264,7 +264,7 @@ export function ProductTiles({ products }: { products: Product[] }) {
           <div className="tile-info">
             <span className="small muted">{p.code}</span>
             <button className="text-link" onClick={() => openProduct(p)}>
-              <strong>{p.name}</strong>
+              <strong title={p.name}>{p.name}</strong>
             </button>
             <div className="row-between">
               <Amount value={p.revenue} />

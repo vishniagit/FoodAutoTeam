@@ -121,7 +121,7 @@ export default function SystemDiagnostics({ me }: { me: Me }) {
               {rows(outbox.dead_letters).map((v) => (
                 <tr key={text(v.id)}>
                   <th scope="row">{text(v.event_type)}</th>
-                  <td>{text(v.total_attempts)}</td>
+                  <td className="numeric">{text(v.total_attempts)}</td>
                   <td>{text(v.error_code)}</td>
                   <td>
                     {me.permissions.includes("automation.write") && (
@@ -174,8 +174,8 @@ export default function SystemDiagnostics({ me }: { me: Me }) {
                     {v.method} {v.route_template}
                   </th>
                   <td>{v.status_class}</td>
-                  <td>{v.count}</td>
-                  <td>
+                  <td className="numeric">{v.count}</td>
+                  <td className="numeric">
                     <Value value={v.latency_mean_ms} />
                   </td>
                 </tr>

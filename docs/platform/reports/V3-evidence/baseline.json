@@ -1,0 +1,22 @@
+{
+  "head": "2195f21d5710f61e42fdb80218399ed3da0d4f66",
+  "files": [
+    {
+      "path": "apps/platform/src/styles.css",
+      "sha256": "df45665659126f223cb4118bf097d9f5eea8f8bcc8c129d0c9da70142dcfc82d"
+    },
+    {
+      "path": "apps/platform/src/experience/experience.css",
+      "sha256": "c98558fbecdce1ee63246c1a73efe324ee33e323c364cec523576308585339ef"
+    },
+    {
+      "path": "apps/platform/src/ui/primitives.tsx",
+      "sha256": "dde85becc06d1a61e6637f74b5ca86a94a84935c291c53de2e1113020f099e8c"
+    },
+    {
+      "path": "apps/platform/src/sections/products/ProductTable.tsx",
+      "sha256": "bee42f3f20304daf07b3c0834d5a751239aa200e25f6ccee0c529085e3827165"
+    }
+  ],
+  "source": "unaltered git archive; only standalone Vite lifecycle helper added"
+}

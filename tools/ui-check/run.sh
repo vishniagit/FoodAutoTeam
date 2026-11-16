@@ -14,5 +14,6 @@ case "$1" in button-text-self-test) exec .tools/node/bin/node --test tools/ui-ch
 case "$1" in overlap-self-test) exec .tools/node/bin/node --test tools/ui-check/overlap.test.cjs;; esac
 case "$1" in overflow-self-test) exec .tools/node/bin/node --test tools/ui-check/overflow.test.cjs;; esac
 case "$1" in tabs-self-test) exec .tools/node/bin/node --test tools/ui-check/tabs.test.cjs;; esac
+case "$1" in interaction-self-test) exec .tools/node/bin/node --test tools/ui-check/interactions.test.cjs;; esac
 case "$1" in shots|computed) MODE=$1 exec .tools/node/bin/node tools/ui-check/shots.cjs;; esac
 exec .tools/node/bin/node "tools/ui-check/${1:?overflow or axe}.cjs"

@@ -31,7 +31,7 @@ export function Matching({
           {query.data.reason && <p>{query.data.reason}</p>}
           <Card title={`${p.missing} · ${query.data.missing.length}`}>
             <div className="table-scroll" tabIndex={0}>
-              <table>
+              <table className="p4-match-table">
                 <thead>
                   <tr>
                     <th>{p.code}</th>
@@ -46,9 +46,11 @@ export function Matching({
                       <td>
                         <Button
                           variant="ghost"
+                          className="p4-match-name"
+                          title={r.name}
                           onClick={() => open(productRef(r))}
                         >
-                          {r.name}
+                          <span>{r.name}</span>
                         </Button>
                       </td>
                       <td>{r.providers.map(providerName).join(", ")}</td>
@@ -76,7 +78,7 @@ export function Matching({
                       <td>{providerName(r.provider)}</td>
                       <td>{r.external_id}</td>
                       <td>{r.article || p.noData}</td>
-                      <td>{r.name || p.noData}</td>
+                      <td><span className="p4-match-title" title={r.name || p.noData}>{r.name || p.noData}</span></td>
                     </tr>
                   ))}
                 </tbody>
@@ -87,7 +89,7 @@ export function Matching({
           <Card title={`${p.aliases} · ${query.data.aliases.length}`}>
             <p className="muted">{p.aliasHint}</p>
             <div className="table-scroll" tabIndex={0}>
-              <table>
+              <table className="p4-match-table">
                 <thead>
                   <tr>
                     <th>{p.code}</th>
@@ -105,9 +107,11 @@ export function Matching({
                       <td>
                         <Button
                           variant="ghost"
+                          className="p4-match-name"
+                          title={r.name}
                           onClick={() => open(productRef(r))}
                         >
-                          {r.name}
+                          <span>{r.name}</span>
                         </Button>
                       </td>
                     </tr>
