@@ -3,7 +3,7 @@ import json
 from datetime import date, datetime
 from decimal import Decimal
 from ..report_models import SavedReport, Dashboard
-from ..report_schemas import Query
+from ..report_schemas import Query, Widget
 from . import platform_core as core, platform_sales_ui as sales, platform_sales_reports as source, reports_v3
 from . import xlsx_export as xl
 from .xlsx_export import MONEY, workbook
@@ -245,12 +245,15 @@ def report_export(db, user, query=None, identity=None, dashboard=False):
     if identity:
         obj = reports_v3.document(db, user, Dashboard if dashboard else SavedReport, identity)
         if dashboard:
+            from .reports_v3_dashboards import dashboard_period, effective_period
             for i, widget in enumerate(obj.widgets, 1):
                 report = reports_v3.document(db, user, SavedReport, widget['report_id'])
                 effective = Query.model_validate(report.query)
+                chosen = effective_period(Widget.model_validate(widget), None, dashboard_period(obj), effective.period)
+                effective = Query.model_validate({**effective.model_dump(mode='json'), 'period': chosen.model_dump(mode='json')})
                 periods += [str(effective.period.since), str(effective.period.until)]
                 filters.append(effective.model_dump(mode='json'))
-                conditions += report_sheet(book, db, user, effective, str(i)+' '+report.name)
+                conditions += report_sheet(book, db, user, effective, str(i)+' '+(widget.get('title') or report.name))
         else:
             query = Query.model_validate(obj.query)
             conditions += report_sheet(book, db, user, query, obj.name)

@@ -1,10 +1,12 @@
+import Select from "./ReportSelect";
 import { useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
-import { Button, Input, Select } from "../../ui/primitives";
+import { Button, Input } from "../../ui/primitives";
 import { response, State } from "../tables/shared";
 import { r } from "./copy";
 import { label, reportKey, type Catalog, type Query } from "./model";
+import { validPeriod } from "./period-model";
 type Preset = { name: string; source: string; filters: Query["filters"] };
 export default function Filters({
   query,
@@ -71,7 +73,7 @@ export default function Filters({
           },
         }),
       ),
-    enabled: !!dimension,
+    enabled: !!dimension && validPeriod(query.period),
     staleTime: 30_000,
   });
   const resolved = useQueries({
@@ -98,60 +100,13 @@ export default function Filters({
             }),
           ),
         staleTime: 30_000,
+        enabled: validPeriod(query.period),
       })),
   });
   const [names, setNames] = useState<Record<string, string>>({});
   return (
-    <details>
-      <summary>{r.filter}</summary>
-      <div className="stack">
-        <Select
-          label={r.filterDimension}
-          value={dimension ?? "none"}
-          options={dimensions.map((d) => ({ value: d.key, label: d.name }))}
-          onChange={(v) => {
-            setSelected(v);
-            setValue("");
-          }}
-        />
-        <State query={choices} />
-        <Select
-          label={r.filterValues}
-          value={value || "none"}
-          options={[
-            { value: "none", label: r.filterValues },
-            ...(choices.data?.items ?? []).map((v) => ({
-              value: JSON.stringify(v.value),
-              label: v.label,
-            })),
-          ]}
-          onChange={setValue}
-        />
-        {choices.data?.truncated && (
-          <p className="small muted">{r.truncated}</p>
-        )}
-        <Button
-          disabled={!value || value === "none" || !dimension}
-          onClick={() => {
-            const item = choices.data?.items.find(
-              (v) => JSON.stringify(v.value) === value,
-            );
-            if (!item || !dimension) return;
-            const values = query.filters?.[dimension] ?? [];
-            change({
-              filters: {
-                ...query.filters,
-                [dimension]: [
-                  ...values.filter((v) => JSON.stringify(v) !== value),
-                  item.value,
-                ],
-              },
-            });
-            setNames((v) => ({ ...v, [dimension + ":" + value]: item.label }));
-          }}
-        >
-          {r.addFilter}
-        </Button>
+    <>
+      <div className="row r3-filter-chips">
         {Object.entries(query.filters ?? {}).flatMap(([key, values]) =>
           values.map((value, i) => (
             <Button
@@ -178,60 +133,116 @@ export default function Filters({
             </Button>
           )),
         )}
-        <Button onClick={() => change({ filters: {} })}>{r.reset}</Button>
-        <Input
-          label={r.preset}
-          maxLength={100}
-          value={presetName}
-          onChange={(e) => setPresetName(e.target.value)}
-        />
-        <Button
-          disabled={
-            !presetName.trim() || !Object.keys(query.filters ?? {}).length
-          }
-          onClick={() => {
-            save(
-              [
-                ...presets.filter((p) => p.name !== presetName),
-                {
-                  name: presetName,
-                  source: query.source ?? "system",
-                  filters: query.filters,
-                },
-              ].slice(-20),
-            );
-            setPresetName("");
-          }}
-        >
-          {r.savePreset}
-        </Button>
-        <Select
-          label={r.preset}
-          value={preset || "none"}
-          options={[
-            { value: "none", label: r.noPreset },
-            ...presets
-              .filter((p) => p.source === (query.source ?? "system"))
-              .map((p) => ({ value: p.name, label: p.name })),
-          ]}
-          onChange={(name) => {
-            setPreset(name);
-            const found = presets.find(
-              (p) => p.name === name && p.source === (query.source ?? "system"),
-            );
-            if (found) change({ filters: found.filters });
-          }}
-        />
-        <Button
-          disabled={!preset || preset === "none"}
-          onClick={() => {
-            save(presets.filter((p) => p.name !== preset));
-            setPreset("");
-          }}
-        >
-          {r.removePreset}
-        </Button>
       </div>
-    </details>
+      <details>
+        <summary>{r.filter}</summary>
+        <div className="stack">
+          <Select
+            label={r.filterDimension}
+            value={dimension ?? "none"}
+            options={dimensions.map((d) => ({ value: d.key, label: d.name }))}
+            onChange={(v) => {
+              setSelected(v);
+              setValue("");
+            }}
+          />
+          <State query={choices} />
+          <Select
+            label={r.filterValues}
+            value={value || "none"}
+            options={[
+              { value: "none", label: r.filterValues },
+              ...(choices.data?.items ?? []).map((v) => ({
+                value: JSON.stringify(v.value),
+                label: v.label,
+              })),
+            ]}
+            onChange={setValue}
+          />
+          {choices.data?.truncated && (
+            <p className="small muted">{r.truncated}</p>
+          )}
+          <Button
+            disabled={!value || value === "none" || !dimension}
+            onClick={() => {
+              const item = choices.data?.items.find(
+                (v) => JSON.stringify(v.value) === value,
+              );
+              if (!item || !dimension) return;
+              const values = query.filters?.[dimension] ?? [];
+              change({
+                filters: {
+                  ...query.filters,
+                  [dimension]: [
+                    ...values.filter((v) => JSON.stringify(v) !== value),
+                    item.value,
+                  ],
+                },
+              });
+              setNames((v) => ({
+                ...v,
+                [dimension + ":" + value]: item.label,
+              }));
+            }}
+          >
+            {r.addFilter}
+          </Button>
+          <Button onClick={() => change({ filters: {} })}>{r.reset}</Button>
+          <Input
+            label={r.preset}
+            maxLength={100}
+            value={presetName}
+            onChange={(e) => setPresetName(e.target.value)}
+          />
+          <Button
+            disabled={
+              !presetName.trim() || !Object.keys(query.filters ?? {}).length
+            }
+            onClick={() => {
+              save(
+                [
+                  ...presets.filter((p) => p.name !== presetName),
+                  {
+                    name: presetName,
+                    source: query.source ?? "system",
+                    filters: query.filters,
+                  },
+                ].slice(-20),
+              );
+              setPresetName("");
+            }}
+          >
+            {r.savePreset}
+          </Button>
+          <Select
+            label={r.preset}
+            value={preset || "none"}
+            options={[
+              { value: "none", label: r.noPreset },
+              ...presets
+                .filter((p) => p.source === (query.source ?? "system"))
+                .map((p) => ({ value: p.name, label: p.name })),
+            ]}
+            onChange={(name) => {
+              setPreset(name);
+              const found = presets.find(
+                (p) =>
+                  p.name === name && p.source === (query.source ?? "system"),
+              );
+              if (found) change({ filters: found.filters });
+            }}
+          />
+          <Button
+            disabled={!preset || preset === "none"}
+            onClick={() => {
+              save(presets.filter((p) => p.name !== preset));
+              setPreset("");
+            }}
+          >
+            {r.removePreset}
+          </Button>
+        </div>
+      </details>
+    </>
   );
 }

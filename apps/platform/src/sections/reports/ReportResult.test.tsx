@@ -121,3 +121,19 @@ it("refuses a cumulative waterfall for a temporal multidimensional result", () =
   expect(screen.getByText(/одна разбивка без даты/)).toBeTruthy();
   expect(chart).not.toHaveBeenCalled();
 });
+it("limits dashboard tables and leaves full comparison in the report", () => {
+  render(
+    <ReportResult data={data} catalog={catalog} kind="table" previewRows={1} />,
+  );
+  expect(screen.getAllByRole("row")).toHaveLength(3); // Header, first row, server total.
+  expect(
+    screen.queryByRole("columnheader", { name: /Предыдущий период/ }),
+  ).toBeNull();
+  expect(screen.getByText(/Все строки и сравнение/)).toBeTruthy();
+});
+it("renders a KPI widget without a second table", () => {
+  render(
+    <ReportResult data={data} catalog={catalog} kind="kpi" previewRows={5} />,
+  );
+  expect(screen.queryByRole("table")).toBeNull();
+});

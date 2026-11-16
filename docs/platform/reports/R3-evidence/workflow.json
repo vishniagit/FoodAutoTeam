@@ -1,0 +1,68 @@
+{
+  "dashboard": "c630d6d9-7ca8-4fc5-b9c1-adeb6561bcfd",
+  "saved": {
+    "id": "c630d6d9-7ca8-4fc5-b9c1-adeb6561bcfd",
+    "name": "Продажи: неделя",
+    "owner": "local:c9188544-6b03-4254-82c3-5d141aa192bb",
+    "acl": {
+      "read": [],
+      "write": []
+    },
+    "version": 3,
+    "query": null,
+    "kind": null,
+    "widgets": [
+      {
+        "report_id": "fdbab78a-3d75-4b52-9666-ed4ef939e108",
+        "title": "Выручка по дням",
+        "kind": "line",
+        "period": null,
+        "x": 0,
+        "y": 0,
+        "width": 8,
+        "height": 5
+      },
+      {
+        "report_id": "e6899dc3-38f8-4dff-9249-115afd212317",
+        "title": "Собственный период",
+        "kind": "kpi",
+        "period": {
+          "since": "2026-11-09",
+          "until": "2026-11-15",
+          "relative": "last_7_days"
+        },
+        "x": 0,
+        "y": 5,
+        "width": 6,
+        "height": 2
+      },
+      {
+        "report_id": "3736a19f-515d-4e84-a16a-9ea6d3462982",
+        "title": "Выручка по площадкам",
+        "kind": "bar",
+        "period": null,
+        "x": 6,
+        "y": 5,
+        "width": 4,
+        "height": 5
+      },
+      {
+        "report_id": "36580bfd-b73b-4c91-b6f8-0f310a1293ca",
+        "title": "Товары недели",
+        "kind": "table",
+        "period": null,
+        "x": 0,
+        "y": 10,
+        "width": 12,
+        "height": 6
+      }
+    ],
+    "period": {
+      "since": "2026-10-17",
+      "until": "2026-11-15",
+      "relative": "last_30_days"
+    }
+  },
+  "oneInitialDataRequest": true,
+  "conflictPreservedDraft": true
+}

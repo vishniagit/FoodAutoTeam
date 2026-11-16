@@ -1,0 +1,26 @@
+{
+  "managed_ports_listening": {
+    "13170": false,
+    "13171": true,
+    "13173": false,
+    "15473": false
+  },
+  "removed_temporary_directories": [
+    {
+      "path": "/tmp/codex-R3-pytest",
+      "exists": false
+    },
+    {
+      "path": "/tmp/codex-R3-work",
+      "exists": false
+    }
+  ],
+  "browsers": "Playwright runners and performance script completed and closed contexts",
+  "remaining_process": {
+    "port": 13171,
+    "pid": null,
+    "reason": "The initial test API outlived its exec session; host PID is not visible in the sandbox. Stop it from the host."
+  },
+  "original_stand_and_production": "not changed",
+  "commits": false
+}

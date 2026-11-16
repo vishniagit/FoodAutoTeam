@@ -1,4 +1,5 @@
-import { period, type Query } from "./model";
+import { type Query } from "./model";
+import { rulePeriod } from "./period-model";
 export const starterReports = [
   {
     id: "products",
@@ -27,7 +28,7 @@ export function starterQuery(id: string | null): Query | null {
         source: "system",
         metrics: [starter.metric],
         dimensions: [starter.dimension],
-        period: period("30d"),
+        period: rulePeriod("last_30_days"),
         compare: null,
         limit: 1000,
         filters: {},

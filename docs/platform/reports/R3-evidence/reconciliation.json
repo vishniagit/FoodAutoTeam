@@ -1,0 +1,118 @@
+{
+  "rows": [
+    {
+      "tenant": "demo",
+      "month": "2026-10",
+      "provider": "wb",
+      "metric": "revenue",
+      "money_v2": "4585541.29",
+      "fact_sku_day": "4585541.29",
+      "difference": "0.00",
+      "basis": "money_v2.finance",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-10",
+      "provider": "wb",
+      "metric": "units",
+      "money_v2": "3795.00",
+      "fact_sku_day": "3795.00",
+      "difference": "0.00",
+      "basis": "money_v2.sales: sold_marketplace_units_before_returns",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-10",
+      "provider": "wb",
+      "metric": "commission",
+      "money_v2": "1367416.32",
+      "fact_sku_day": "1367416.32",
+      "difference": "0.00",
+      "basis": "money_v2.finance",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-10",
+      "provider": "ozon",
+      "metric": "revenue",
+      "money_v2": "4562870.71",
+      "fact_sku_day": "4562870.71",
+      "difference": "0.00",
+      "basis": "money_v2.finance",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-10",
+      "provider": "ozon",
+      "metric": "units",
+      "money_v2": "3465.00",
+      "fact_sku_day": "3465.00",
+      "difference": "0.00",
+      "basis": "money_v2.sales: sold_marketplace_units_before_returns",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-10",
+      "provider": "ozon",
+      "metric": "commission",
+      "money_v2": "1788842.18",
+      "fact_sku_day": "1788842.18",
+      "difference": "0.00",
+      "basis": "money_v2.finance",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-10",
+      "provider": "ym",
+      "metric": "revenue",
+      "money_v2": "357443.01",
+      "fact_sku_day": "357443.01",
+      "difference": "0.00",
+      "basis": "money_v2.finance",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-10",
+      "provider": "ym",
+      "metric": "units",
+      "money_v2": "293.00",
+      "fact_sku_day": "293.00",
+      "difference": "0.00",
+      "basis": "money_v2.sales: sold_marketplace_units_before_returns",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-10",
+      "provider": "ym",
+      "metric": "commission",
+      "money_v2": "12581.40",
+      "fact_sku_day": "12581.40",
+      "difference": "0.00",
+      "basis": "money_v2.finance",
+      "matched": true
+    }
+  ],
+  "all_matched": true,
+  "report_totals": {
+    "dimensions": {},
+    "metrics": {
+      "revenue": {
+        "value": "9505855.010000",
+        "known_value": "9505855.010000",
+        "complete": true,
+        "reason": null
+      }
+    },
+    "previous": null,
+    "delta": null
+  },
+  "schema_readonly_check": true
+}

@@ -51,26 +51,27 @@ def effective_period(widget, requested, dashboard, own):
 
 
 def dashboard_data(db, user, identity, requested=None):
-    obj = reports.document(db, user, Dashboard, identity)
+    obj = reports.document(db, user, Dashboard, identity, check_widgets=False)
     widgets = [Widget.model_validate(w) for w in obj.widgets][:MAX_DASHBOARD_QUERIES]
     period = requested or dashboard_period(obj)
     if period is not None and period.relative == 'dashboard': period = None
     items, meta = [], []
     for index, widget in enumerate(widgets):
-        report = reports.document(db, user, SavedReport, widget.report_id)
-        query = Query.model_validate(report.query)
-        chosen = effective_period(widget, requested, dashboard_period(obj), query.period)
+        report, chosen = None, None
         try:
+            report = reports.document(db, user, SavedReport, widget.report_id)
+            query = Query.model_validate(report.query)
+            chosen = effective_period(widget, requested, dashboard_period(obj), query.period)
             query = Query.model_validate({**query.model_dump(mode='json'), 'period': chosen.model_dump(mode='json')})
-        except (ValidationError, ValueError) as exc:
+        except (HTTPException, ValidationError, ValueError) as exc:
             meta.append((index, widget, report, chosen, _error(exc))); continue
         items.append((str(index), query)); meta.append((index, widget, report, chosen, None))
     results, errors = _run_many(db, user, items)
     out = []
     for index, widget, report, chosen, error in meta:
         key = str(index)
-        out.append({'index': index, 'report_id': widget.report_id, 'name': widget.title or report.name,
-                    'kind': widget.kind or report.kind or 'table', 'period': chosen.model_dump(mode='json') if chosen else None,
+        out.append({'index': index, 'report_id': widget.report_id, 'name': widget.title or (report.name if report else None),
+                    'kind': widget.kind or (report.kind if report else None) or 'table', 'period': chosen.model_dump(mode='json') if chosen else None,
                     'result': results.get(key), 'error': error or errors.get(key)})
     return {'id': obj.id, 'version': obj.version, 'period': period.model_dump(mode='json') if period else None, 'widgets': out}
 

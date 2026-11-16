@@ -67,7 +67,6 @@
 }
 .p89-widget {
   min-width: 0;
-  overflow: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 16px;
@@ -120,7 +119,6 @@
   .p89-widget {
     grid-column: 1 / -1 !important;
     grid-row: auto !important;
-    max-height: 640px;
   }
 }
 
@@ -146,4 +144,195 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font: inherit;
+}
+
+.p89-reports .r3-builder {
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  gap: var(--s4);
+}
+.r3-step {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: var(--s4);
+  min-width: 0;
+}
+.r3-step > summary,
+.r3-metrics > summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.r3-step > summary > span,
+.r3-metrics > summary > span {
+  display: block;
+  margin-top: var(--s1);
+}
+.r3-step[open] > summary,
+.r3-metrics[open] > summary {
+  margin-bottom: var(--s4);
+}
+.r3-step .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.r3-step fieldset,
+.r3-period {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.r3-period legend,
+.r3-dimensions legend,
+.r3-metric-group legend {
+  margin-bottom: var(--s2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.r3-period > .select,
+.r3-step .select {
+  width: 100%;
+  min-width: 0;
+}
+.r3-metric-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.r3-option {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  min-width: 0;
+}
+.r3-dimension-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+}
+.r3-dimension-order {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.r3-dimension-order li,
+.r3-preview-icons {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
+.r3-dates,
+.r3-examples {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+}
+.r3-dates input {
+  min-width: 0;
+  width: 100%;
+}
+.r3-result-heading {
+  display: grid;
+  gap: var(--s2);
+}
+.r3-result-heading p,
+.r3-period p {
+  margin: 0;
+}
+.r3-actions {
+  flex-wrap: wrap;
+}
+.r3-author {
+  overflow-wrap: anywhere;
+}
+.r3-report-result .chart-views {
+  display: none;
+}
+.r3-report-result .kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: var(--s4);
+}
+.r3-dashboard .p23-block-toolbar:empty {
+  display: none;
+}
+.r3-dashboard .p23-block-toolbar {
+  flex-wrap: wrap;
+}
+.r3-dashboard > .r3-period {
+  max-width: 340px;
+}
+.r3-dashboard .p23-layout-grid {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-flow: row;
+}
+.r3-dashboard .p23-block-content {
+  overflow: visible;
+}
+.r3-dashboard .p89-widget {
+  height: 100%;
+}
+.r3-dashboard h3 {
+  font-size: var(--text-base);
+  overflow-wrap: anywhere;
+}
+.r3-dashboard .table-scroll {
+  overflow: visible;
+}
+.r3-dashboard table {
+  width: 100%;
+  table-layout: fixed;
+}
+.r3-dashboard th,
+.r3-dashboard td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  font-size: var(--text-xs);
+  padding: var(--s2);
+}
+.r3-dashboard .numeric {
+  white-space: normal;
+}
+.r3-widget-settings {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: var(--s4);
+}
+.r3-select-content {
+  max-height: var(--radix-select-content-available-height);
+  overflow: hidden;
+}
+.r3-select-content [data-radix-select-viewport] {
+  max-height: calc(var(--radix-select-content-available-height) - var(--s4));
+}
+@media (max-width: 1100px) {
+  .p89-reports .r3-builder {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .r3-builder > aside {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@media (max-width: 760px) {
+  .r3-builder > aside {
+    display: flex;
+  }
+  .r3-dashboard .p23-layout-grid > .p23-block {
+    grid-column: 1 / -1 !important;
+  }
+  .r3-examples {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .r3-dashboard .p23-block-toolbar {
+    flex-wrap: wrap;
+  }
+  .r3-dashboard .p23-width-control {
+    display: inline-flex;
+  }
 }
