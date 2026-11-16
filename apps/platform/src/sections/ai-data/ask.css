@@ -1,0 +1,16 @@
+.a9-ask {
+  min-width: 0;
+}
+.a9-ask form .field {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.a9-ask strong,
+.a9-ask p,
+.a9-ask li {
+  overflow-wrap: anywhere;
+}
+.a9-ask details .button {
+  white-space: normal;
+  text-align: left;
+}

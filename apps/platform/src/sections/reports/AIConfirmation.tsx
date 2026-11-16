@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { Button } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
@@ -10,6 +11,7 @@ export default function AIConfirmation({
   confirm,
   busy,
   error,
+  help,
 }: {
   estimate: components["schemas"]["AIEstimate"];
   title: string;
@@ -17,6 +19,7 @@ export default function AIConfirmation({
   confirm: () => void;
   busy: boolean;
   error?: string | null;
+  help?: ReactNode;
 }) {
   return (
     <Dialog
@@ -39,6 +42,7 @@ export default function AIConfirmation({
       </dl>
       {estimate.reason && <p role="alert">{estimate.reason}</p>}
       {error && <p role="alert">{error}</p>}
+      {help}
       <Button
         variant="primary"
         disabled={busy || !estimate.ready || !estimate.rows}

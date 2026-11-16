@@ -32,6 +32,10 @@ class TableEdit(TableCreate):
     version: int = Field(ge=1, strict=True)
 
 
+class SourceCopy(Input):
+    name: str = Field(min_length=1, max_length=200)
+
+
 class Version(Input):
     version: int = Field(ge=1, strict=True)
 

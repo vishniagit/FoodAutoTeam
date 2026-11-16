@@ -1,3 +1,4 @@
+import AskData from "../ai-data/AskData";
 import { ff } from "../supply/fulfillment-copy";
 import { designIssue } from "../factory/queue-view";
 import { system } from "../../i18n/system";
@@ -160,6 +161,7 @@ export default function Day({
         <Button onClick={() => go("/tasks?scope=mine")}>{t.myTasks}</Button>
         {day.decisions.length > 0 && <Button onClick={() => document.querySelector('[data-block="decisions"]')?.scrollIntoView({behavior: "smooth"})}>{t.decisions} · {day.decisions.length}</Button>}
       </div>}/>
+    {me.permissions.includes("reports.read") && <AskData key={me.id} me={me} go={go} compact />}
     <ScreenLayout page="home" className="stack dashboard-gap p3-day">
       <QueryState
         pending={query.isPending}

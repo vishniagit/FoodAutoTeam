@@ -1,0 +1,10 @@
+../../../../../../tmp/codex-A9-build/assets/primitives-Dl68tldH.js                 544.75 kB │ gzip: 186.44 kB
+
+✓ built in 962ms
+
+PWA v2.0.0
+mode      generateSW
+precache  237 entries (5415.54 KiB)
+files generated
+  ../../../../../../tmp/codex-A9-build/sw.js
+  ../../../../../../tmp/codex-A9-build/workbox-9c191d2f.js

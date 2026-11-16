@@ -1,3 +1,5 @@
+import AskData from "../ai-data/AskData";
+import { answerDraft, readAnswer, viewerKey } from "../ai-data/model";
 import { starterReports, starterQuery } from "./starters";
 import { useState, type ComponentProps } from "react";
 import { Info } from "lucide-react";
@@ -85,15 +87,16 @@ function Editor({
   document?: Document;
   open: (doc: { id: string; name: string }) => void;
 }) {
+  const [aiDraft] = useState(() => document ? null : readAnswer(viewerKey(me)));
   const [transfer] = useState(() =>
     document ? null : readChartTransfer(`${me.tenant_id}:${me.id}`),
   );
   const [draft, setDraft] = useState<Query>(
-      document?.query ?? transfer?.query ?? starterQuery(new URLSearchParams(location.search).get("template")) ?? defaultQuery,
+      document?.query ?? aiDraft?.query ?? transfer?.query ?? starterQuery(new URLSearchParams(location.search).get("template")) ?? defaultQuery,
     ),
-    [name, setName] = useState(document?.name ?? transfer?.label ?? starterReports.find(item=>item.id === new URLSearchParams(location.search).get("template"))?.label ?? r.new),
+    [name, setName] = useState(document?.name ?? aiDraft?.name ?? transfer?.label ?? starterReports.find(item=>item.id === new URLSearchParams(location.search).get("template"))?.label ?? r.new),
     [kind, setKind] = useState<Kind>(
-      (document?.kind as Kind) ??
+      (document?.kind as Kind) ?? aiDraft?.kind ??
         (transfer
           ? (
               {
@@ -200,6 +203,10 @@ function Editor({
   }
   return (
     <>
+      <AskData me={me} apply={answer => {
+        const value = answerDraft(answer);
+        if (value) { setDraft(value.query); setName(value.name); setKind(value.kind); setRange(`${value.query.period.since}:${value.query.period.until}`); }
+      }} />
       <div className="report-layout">
         <Card title={r.settings}>
           <div className="stack">

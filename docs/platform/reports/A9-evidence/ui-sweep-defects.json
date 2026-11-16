@@ -1,0 +1,640 @@
+[
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nПока ничего нет\n\nСначала сохраните отчёт\n\nПродажи по т",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "24 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/reports",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/reports",
+    "tab": ""
+  },
+  {
+    "type": "chart-label-overlap",
+    "text": "3 100,31 ⟂ 3 100,31",
+    "rect": {
+      "x": 982,
+      "y": 839,
+      "w": 56,
+      "h": 15
+    },
+    "detail": "",
+    "path": "div.stack>figure.chart-figure.chart-panel>div.chart>div>svg",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/reports",
+    "tab": "Конструктор отчёта",
+    "screenshot": "defect-reports-chart.png"
+  },
+  {
+    "type": "numeric-not-right",
+    "text": "3 100,31 ₽ | 3 100,31 ₽ | 3 100,31 ₽",
+    "rect": {
+      "x": 1027,
+      "y": 1185,
+      "w": 182,
+      "h": 40
+    },
+    "detail": "4 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/reports",
+    "tab": "Конструктор отчёта"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nДашборды\nНазвание дашборда\nСоздать дашборд",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "13 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/reports",
+    "tab": "Дашборды"
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nДоступных таблиц пока нет\n\nНет да",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "19 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables",
+    "tab": "Общие"
+  },
+  {
+    "type": "clipped-text",
+    "text": "15.10–13.11",
+    "rect": {
+      "x": 480,
+      "y": 629,
+      "w": 137,
+      "h": 20
+    },
+    "detail": "141x20 in 137x20",
+    "path": "div#home-summary>div.kpi-grid>section.card.kpi>div.kpi-bottom>small.kpi-service",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/home",
+    "tab": "",
+    "screenshot": "defect-home-kpi.png"
+  },
+  {
+    "type": "clipped-text",
+    "text": "Предварительно · Известная часть · 2026-10",
+    "rect": {
+      "x": 1258,
+      "y": 589,
+      "w": 137,
+      "h": 20
+    },
+    "detail": "439x20 in 137x20",
+    "path": "div#home-summary>div.kpi-grid>section.card.kpi>div.kpi-bottom>small.kpi-service",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "chart-label-overlap",
+    "text": "0 ⟂ 15.09",
+    "rect": {
+      "x": 368,
+      "y": 2038,
+      "w": 8,
+      "h": 15
+    },
+    "detail": "",
+    "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/home",
+    "tab": "",
+    "screenshot": "defect-home-chart.png"
+  },
+  {
+    "type": "chart-label-clipped",
+    "text": "◆ Выручка за 60 дней",
+    "rect": {
+      "x": 677,
+      "y": 1936,
+      "w": 150,
+      "h": 15
+    },
+    "detail": "label outside chart",
+    "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "chart-label-overlap",
+    "text": "0 ⟂ 15.10",
+    "rect": {
+      "x": 368,
+      "y": 2592,
+      "w": 8,
+      "h": 15
+    },
+    "detail": "",
+    "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "chart-label-overlap",
+    "text": "● Wildberries ⟂ ■ Ozon",
+    "rect": {
+      "x": 674,
+      "y": 2478,
+      "w": 89,
+      "h": 15
+    },
+    "detail": "",
+    "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "chart-label-overlap",
+    "text": "● Wildberries ⟂ ▲ Яндекс Маркет",
+    "rect": {
+      "x": 674,
+      "y": 2478,
+      "w": 89,
+      "h": 15
+    },
+    "detail": "",
+    "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "chart-label-overlap",
+    "text": "■ Ozon ⟂ ▲ Яндекс Маркет",
+    "rect": {
+      "x": 674,
+      "y": 2478,
+      "w": 49,
+      "h": 15
+    },
+    "detail": "",
+    "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nПока ничего нет\n\nСначала сохраните отчёт\n\nПродажи по т",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "24 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/reports",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/reports",
+    "tab": ""
+  },
+  {
+    "type": "chart-label-overlap",
+    "text": "3 100,31 ⟂ 3 100,31",
+    "rect": {
+      "x": 1222,
+      "y": 839,
+      "w": 56,
+      "h": 15
+    },
+    "detail": "",
+    "path": "div.stack>figure.chart-figure.chart-panel>div.chart>div>svg",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/reports",
+    "tab": "Конструктор отчёта"
+  },
+  {
+    "type": "numeric-not-right",
+    "text": "3 100,31 ₽ | 3 100,31 ₽ | 3 100,31 ₽",
+    "rect": {
+      "x": 1289,
+      "y": 1185,
+      "w": 294,
+      "h": 40
+    },
+    "detail": "4 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/reports",
+    "tab": "Конструктор отчёта"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nДашборды\nНазвание дашборда\nСоздать дашборд",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "13 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/reports",
+    "tab": "Дашборды"
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nДоступных таблиц пока нет\n\nНет да",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "19 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables",
+    "tab": "Общие"
+  },
+  {
+    "type": "clipped-text",
+    "text": "Предварительно · Известная часть · 2026-10",
+    "rect": {
+      "x": 1653,
+      "y": 593,
+      "w": 214,
+      "h": 20
+    },
+    "detail": "439x20 in 214x20",
+    "path": "div#home-summary>div.kpi-grid>section.card.kpi>div.kpi-bottom>small.kpi-service",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "chart-label-overlap",
+    "text": "0 ⟂ 15.09",
+    "rect": {
+      "x": 376,
+      "y": 2040,
+      "w": 8,
+      "h": 15
+    },
+    "detail": "",
+    "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "chart-label-clipped",
+    "text": "◆ Выручка за 60 дней",
+    "rect": {
+      "x": 915,
+      "y": 1938,
+      "w": 150,
+      "h": 15
+    },
+    "detail": "label outside chart",
+    "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "chart-label-overlap",
+    "text": "● Wildberries ⟂ ■ Ozon",
+    "rect": {
+      "x": 910,
+      "y": 2479,
+      "w": 89,
+      "h": 15
+    },
+    "detail": "",
+    "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "chart-label-overlap",
+    "text": "● Wildberries ⟂ ▲ Яндекс Маркет",
+    "rect": {
+      "x": 910,
+      "y": 2479,
+      "w": 89,
+      "h": 15
+    },
+    "detail": "",
+    "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "chart-label-overlap",
+    "text": "■ Ozon ⟂ ▲ Яндекс Маркет",
+    "rect": {
+      "x": 910,
+      "y": 2479,
+      "w": 49,
+      "h": 15
+    },
+    "detail": "",
+    "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nПока ничего нет\n\nСначала сохраните отчёт\n\nПродажи по т",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "24 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/reports",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/reports",
+    "tab": ""
+  },
+  {
+    "type": "chart-label-overlap",
+    "text": "3 100,31 ⟂ 3 100,31",
+    "rect": {
+      "x": 175,
+      "y": 2007,
+      "w": 56,
+      "h": 15
+    },
+    "detail": "",
+    "path": "div.stack>figure.chart-figure.chart-panel>div.chart>div>svg",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/reports",
+    "tab": "Конструктор отчёта"
+  },
+  {
+    "type": "numeric-not-right",
+    "text": "3 100,31 ₽ | 3 100,31 ₽ | 3 100,31 ₽",
+    "rect": {
+      "x": 298,
+      "y": 2469,
+      "w": 106,
+      "h": 48
+    },
+    "detail": "4 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/reports",
+    "tab": "Конструктор отчёта"
+  },
+  {
+    "type": "near-empty",
+    "text": "Отчёты\nСохранённые отчёты\nКонструктор отчёта\nДашборды\nНовый отчёт\nДашборды\nНазвание дашборда\nСоздать дашборд",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "13 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/reports",
+    "tab": "Дашборды"
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nДоступных таблиц пока нет\n\nНет да",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "19 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/tables",
+    "tab": "Общие"
+  },
+  {
+    "type": "chart-label-overlap",
+    "text": "0 ⟂ 15.09",
+    "rect": {
+      "x": 88,
+      "y": 2661,
+      "w": 8,
+      "h": 15
+    },
+    "detail": "",
+    "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "chart-label-overlap",
+    "text": "0 ⟂ 15.10",
+    "rect": {
+      "x": 88,
+      "y": 3430,
+      "w": 8,
+      "h": 15
+    },
+    "detail": "",
+    "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/reports",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/reports",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/reports",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/home",
+    "tab": ""
+  }
+]

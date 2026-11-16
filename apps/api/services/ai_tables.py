@@ -30,10 +30,15 @@ def allowed(user, write=False):
     whole_workspace(user)
 
 
-def can_access(table, user, write=False):
+def can_access(table, user, write=False, db=None):
     if table.tenant_id != user['tenant_id']: return False
     if write and table.source_kind == 'system': return False
     roles = set(user['roles'])
+    if table.binding and table.binding.get('target') == 'source_snapshot':
+        if not set(table.binding['permissions']) <= permissions(user): return False
+        if table.binding.get('payroll'):
+            from .cash_ledger import can_payroll
+            if db is None or not can_payroll(db, user): return False
     if table.binding and table.binding.get('target') == 'product_costs':
         if not roles & {'finance', 'head', 'admin'}:
             return False
@@ -53,7 +58,7 @@ def table(db, user, identity, write=False, lock=False):
         query = select(Table).where(Table.id == identity, Table.tenant_id == user['tenant_id'], Table.deleted_at.is_(None))
         obj = db.scalar(query.with_for_update() if lock else query)
     if obj is None: raise HTTPException(404, 'Таблица не найдена')
-    if not can_access(obj, user, write): raise HTTPException(403, 'Таблица доступна только разрешённым ролям')
+    if not can_access(obj, user, write, db): raise HTTPException(403, 'Таблица доступна только разрешённым ролям')
     return obj
 
 
@@ -126,6 +131,8 @@ def validate_config(db, user, obj, body):
         if config.get('result_type', 'text') not in ('text', 'number', 'select', 'json'): raise HTTPException(422, 'Неизвестный тип результата ИИ')
         if config.get('result_type') == 'select' and (not isinstance(config.get('choices'), list) or not config['choices'] or len(config['choices']) > 200 or any(not isinstance(v, str) for v in config['choices'])):
             raise HTTPException(422, 'Укажите варианты ИИ-ответа')
+        if not isinstance(config.get('example', ''), str) or len(config.get('example', '')) > 2000:
+            raise HTTPException(422, 'Примеры — текст до 2000 символов')
         if type(config.get('auto_accept', False)) is not bool: raise HTTPException(422, 'Автопринятие должно быть логическим значением')
     if body.type == 'link':
         if config.get('target') not in ('product', 'sku', 'supplier', 'employee', 'row'): raise HTTPException(422, 'Укажите вид связанного объекта')

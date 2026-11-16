@@ -1,0 +1,15 @@
+
+Running 6 tests using 1 worker
+
+(node:19) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/a9.spec.ts:58:3 › head: question → answer → constructor and Ctrl+K (4.7s)
+  ✓  2 e2e/a9.spec.ts:58:3 › marketplace_manager: question → answer → constructor and Ctrl+K (4.7s)
+/home/vishnia/Foodautoteam-wt/A9/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+  ✓  3 e2e/a9.spec.ts:104:1 › expenses: AI proposals → separate 85% preview → accept (8.7s)
+  ✓  4 e2e/a9.spec.ts:129:1 › table: template column → estimate → fill, copy source and ready table templates (14.9s)
+  ✓  5 e2e/a9.spec.ts:225:1 › disabled route is understandable and admin sees AI settings (1.4s)
+  ✓  6 e2e/a9.spec.ts:245:1 › designer: private source copy omits financial field; reports stay permission gated (1.4s)
+
+  6 passed (36.8s)

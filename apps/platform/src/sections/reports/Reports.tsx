@@ -1,6 +1,6 @@
 import { starterReports } from "./starters";
 import { Toolbar } from "../../ui/primitives";
-import { useScreenState } from "../../experience/Navigation";
+import { useScreenState, useScreenParams } from "../../experience/Navigation";
 import { lazy, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -37,6 +37,7 @@ export default function Reports({
   select: (item: SearchItem) => void;
   go: (path: string) => void;
 }) {
+  const params = useScreenParams();
   const [tab, setTab] = useScreenState(
     "tab",
     (params) =>
@@ -92,7 +93,7 @@ export default function Reports({
             <ChartTransfer owner={`${me.tenant_id}:${me.id}`} />
           )}
           {id || tab === "builder" ? (
-            <Builder key={id ?? "new"} me={me} id={id} open={open} />
+            <Builder key={id ?? `new:${params.get("answer") ?? params.get("ask") ?? ""}`} me={me} id={id} open={open} />
           ) : tab === "dashboards" ? (
             <Dashboards me={me} reports={reports.data?.items ?? []} />
           ) : (

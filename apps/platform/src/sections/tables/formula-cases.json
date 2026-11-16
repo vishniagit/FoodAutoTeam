@@ -1,0 +1,382 @@
+[
+  {
+    "function": "CONCAT",
+    "expression": "CONCAT(\"Привет\", \" мир\")",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "Привет мир",
+    "error": false
+  },
+  {
+    "function": "CONCAT",
+    "expression": "CONCAT(\"№\",12,NULL,TRUE)",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "№12TRUE",
+    "error": false
+  },
+  {
+    "function": "CONCAT",
+    "expression": "CONCAT({a},\"/\",{b})",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "А/Б",
+    "error": false
+  },
+  {
+    "function": "LEFT",
+    "expression": "LEFT(\"Привет\",3)",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "При",
+    "error": false
+  },
+  {
+    "function": "LEFT",
+    "expression": "LEFT(\"Текст\",0)",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "",
+    "error": false
+  },
+  {
+    "function": "LEFT",
+    "expression": "LEFT(\"Я\")",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "Я",
+    "error": false
+  },
+  {
+    "function": "LEFT",
+    "expression": "LEFT(\"abc\",-1)",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": null,
+    "error": true
+  },
+  {
+    "function": "RIGHT",
+    "expression": "RIGHT(\"Привет\",3)",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "вет",
+    "error": false
+  },
+  {
+    "function": "RIGHT",
+    "expression": "RIGHT(\"Текст\",0)",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "",
+    "error": false
+  },
+  {
+    "function": "RIGHT",
+    "expression": "RIGHT(\"Я\")",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "Я",
+    "error": false
+  },
+  {
+    "function": "RIGHT",
+    "expression": "RIGHT(\"abc\",1.5)",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": null,
+    "error": true
+  },
+  {
+    "function": "LOWER",
+    "expression": "LOWER(\"ПРИВЕТ\")",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "привет",
+    "error": false
+  },
+  {
+    "function": "LOWER",
+    "expression": "LOWER(\"AbC 123\")",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "abc 123",
+    "error": false
+  },
+  {
+    "function": "LOWER",
+    "expression": "LOWER(NULL)",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "",
+    "error": false
+  },
+  {
+    "function": "UPPER",
+    "expression": "UPPER(\"привет\")",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "ПРИВЕТ",
+    "error": false
+  },
+  {
+    "function": "UPPER",
+    "expression": "UPPER(\"AbC 123\")",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "ABC 123",
+    "error": false
+  },
+  {
+    "function": "UPPER",
+    "expression": "UPPER(NULL)",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "",
+    "error": false
+  },
+  {
+    "function": "TRIM",
+    "expression": "TRIM(\"  а   б  \")",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "а б",
+    "error": false
+  },
+  {
+    "function": "TRIM",
+    "expression": "TRIM(\"без пробелов\")",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "без пробелов",
+    "error": false
+  },
+  {
+    "function": "TRIM",
+    "expression": "TRIM(NULL)",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "",
+    "error": false
+  },
+  {
+    "function": "DATE",
+    "expression": "DATE(2024,2,29)",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "2024-02-29",
+    "error": false
+  },
+  {
+    "function": "DATE",
+    "expression": "DATE(2026,12,31)",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "2026-12-31",
+    "error": false
+  },
+  {
+    "function": "DATE",
+    "expression": "DATE(2026,2,29)",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": null,
+    "error": true
+  },
+  {
+    "function": "DATE",
+    "expression": "DATE(2026,13,1)",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": null,
+    "error": true
+  },
+  {
+    "function": "MONTH",
+    "expression": "MONTH(\"2026-11-16\")",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": 11,
+    "error": false
+  },
+  {
+    "function": "MONTH",
+    "expression": "MONTH(DATE(2024,2,29))",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": 2,
+    "error": false
+  },
+  {
+    "function": "MONTH",
+    "expression": "MONTH(\"2026-02-30\")",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": null,
+    "error": true
+  },
+  {
+    "function": "YEAR",
+    "expression": "YEAR(\"2026-11-16\")",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": 2026,
+    "error": false
+  },
+  {
+    "function": "YEAR",
+    "expression": "YEAR(DATE(2000,1,1))",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": 2000,
+    "error": false
+  },
+  {
+    "function": "YEAR",
+    "expression": "YEAR(NULL)",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": null,
+    "error": true
+  },
+  {
+    "function": "DAYS",
+    "expression": "DAYS(\"2024-03-01\",\"2024-02-28\")",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": 2,
+    "error": false
+  },
+  {
+    "function": "DAYS",
+    "expression": "DAYS(\"2026-11-16\",\"2026-11-16\")",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": 0,
+    "error": false
+  },
+  {
+    "function": "DAYS",
+    "expression": "DAYS(\"2026-11-15\",\"2026-11-16\")",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": -1,
+    "error": false
+  },
+  {
+    "function": "DAYS",
+    "expression": "DAYS(\"bad\",\"2026-11-16\")",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": null,
+    "error": true
+  },
+  {
+    "function": "IFS",
+    "expression": "IFS(FALSE,1,TRUE,2)",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "2",
+    "error": false
+  },
+  {
+    "function": "IFS",
+    "expression": "IFS(TRUE,\"да\",TRUE,1/0)",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": "да",
+    "error": false
+  },
+  {
+    "function": "IFS",
+    "expression": "IFS(FALSE,1)",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": null,
+    "error": false
+  },
+  {
+    "function": "IFS",
+    "expression": "IFS(TRUE)",
+    "cells": {
+      "a": "А",
+      "b": "Б"
+    },
+    "expected": null,
+    "error": true
+  }
+]

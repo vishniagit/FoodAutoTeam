@@ -340,3 +340,17 @@ body:has(.p26-fullscreen) {
   overflow: auto;
   min-height: 0;
 }
+
+/* Keep AI proposals reachable without taking the grid out of its viewport. */
+.p26-screen > .a9-ai-results {
+  flex: 0 1 auto;
+  min-height: 96px;
+  max-height: 35dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .p26-screen:has(.a9-ai-tools) {
+    overflow-y: auto;
+  }
+}

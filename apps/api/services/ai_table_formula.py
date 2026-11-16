@@ -1,6 +1,7 @@
 """Small expression grammar; no Python evaluation, attributes or executable names."""
 import json
 import re
+from datetime import date
 from decimal import Decimal, DecimalException, ROUND_HALF_UP, localcontext
 
 TOKEN = re.compile(r'\s*(?:(\d+(?:\.\d+)?)|\{([a-zA-Z][a-zA-Z0-9_]*)\}|("(?:[^"\\]|\\.)*")|([A-Za-z]+)|(<=|>=|!=|<>|==|[+*/%(),<>=-]))')
@@ -51,7 +52,8 @@ class Parser:
         elif kind == 'ref': left = ('ref', value)
         elif kind == 'name' and value in ('TRUE', 'FALSE', 'NULL'):
             left = ('value', {'TRUE': True, 'FALSE': False, 'NULL': None}[value])
-        elif kind == 'name' and value in ('IF', 'AND', 'OR', 'ROUND', 'SUM', 'AVG'):
+        elif kind == 'name' and value in ('IF', 'IFS', 'AND', 'OR', 'ROUND', 'SUM', 'AVG', 'CONCAT', 'LEFT', 'RIGHT',
+                                         'LOWER', 'UPPER', 'TRIM', 'DATE', 'MONTH', 'YEAR', 'DAYS'):
             self.take('('); args = []
             if not self.peek(')'):
                 while True:
@@ -104,10 +106,37 @@ def execute(node, resolve):
     if value == 'IF':
         if len(args) != 3: raise FormulaError('IF требует три аргумента')
         return execute(args[1] if execute(args[0], resolve) else args[2], resolve)
+    if value == 'IFS':
+        if not args or len(args) % 2: raise FormulaError('IFS требует пары условие, значение')
+        for condition, result in zip(args[::2], args[1::2]):
+            if execute(condition, resolve): return execute(result, resolve)
+        return None
     if value in ('AND', 'OR'):
         if not args: raise FormulaError('Нет аргументов')
         return (all if value == 'AND' else any)(bool(execute(a, resolve)) for a in args)
     values = [execute(a, resolve) for a in args]
+    if value == 'CONCAT':
+        result = ''.join(text(v) for v in values)
+        if len(result) > 10000: raise FormulaError('Текст слишком длинный')
+        return result
+    if value in ('LEFT', 'RIGHT'):
+        if len(values) not in (1, 2): raise FormulaError('Нужен текст и длина')
+        count = integer(values[1], 0, 10000) if len(values) == 2 else 1
+        return text(values[0])[:count] if value == 'LEFT' else text(values[0])[-count:] if count else ''
+    if value in ('LOWER', 'UPPER', 'TRIM'):
+        if len(values) != 1: raise FormulaError('Нужен один текст')
+        source = text(values[0])
+        return source.lower() if value == 'LOWER' else source.upper() if value == 'UPPER' else ' '.join(source.split())
+    if value == 'DATE':
+        if len(values) != 3: raise FormulaError('DATE требует год, месяц и день')
+        return date(integer(values[0], 1, 9999), integer(values[1], 1, 12), integer(values[2], 1, 31)).isoformat()
+    if value in ('MONTH', 'YEAR'):
+        if len(values) != 1: raise FormulaError('Нужна дата YYYY-MM-DD')
+        source = iso_date(values[0])
+        return source.month if value == 'MONTH' else source.year
+    if value == 'DAYS':
+        if len(values) != 2: raise FormulaError('DAYS требует конечную и начальную дату')
+        return (iso_date(values[0]) - iso_date(values[1])).days
     if value == 'ROUND':
         if len(values) not in (1, 2): raise FormulaError('ROUND требует один или два аргумента')
         places = numeric(values[1]) if len(values) == 2 else Decimal(0)
@@ -116,6 +145,24 @@ def execute(node, resolve):
     flat = [numeric(v) for item in values for v in (item if isinstance(item, list) else [item])]
     if not flat: return None
     return sum(flat) / len(flat) if value == 'AVG' else sum(flat)
+
+
+def text(value):
+    if value is None: return ''
+    if isinstance(value, str): return value
+    if isinstance(value, bool): return 'TRUE' if value else 'FALSE'
+    return format(value, 'f') if isinstance(value, Decimal) else str(value)
+
+
+def integer(value, minimum, maximum):
+    number = numeric(value)
+    if number != number.to_integral_value() or not minimum <= number <= maximum: raise FormulaError('Целое вне диапазона')
+    return int(number)
+
+
+def iso_date(value):
+    if not isinstance(value, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', value): raise FormulaError('Нужна дата YYYY-MM-DD')
+    return date.fromisoformat(value)
 
 
 def evaluate(expression, resolve):
