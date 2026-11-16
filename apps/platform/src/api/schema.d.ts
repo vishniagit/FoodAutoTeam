@@ -2090,6 +2090,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/finance/sources/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Source Update */
+        patch: operations["source_update_v3_finance_sources__identity__patch"];
+        trace?: never;
+    };
     "/v3/finance/sources/{identity}/sync": {
         parameters: {
             query?: never;
@@ -13012,6 +13029,30 @@ export interface components {
         apps__api__domains__cash_ledger__Apply: {
             /** Version */
             version: number;
+        };
+        /** Patch */
+        apps__api__domains__finance_sources__Patch: {
+            /** Version */
+            version: number;
+            /** Name */
+            name?: string | null;
+            /** Url */
+            url?: string | null;
+            /** Selected Sheets */
+            selected_sheets?: string[] | null;
+            /** Profile */
+            profile?: "team_finance_v1" | null;
+            /** Private */
+            private?: true | null;
+            /** Legacy Import Id */
+            legacy_import_id?: string | null;
+            /** Account Mapping */
+            account_mapping?: {
+                [key: string]: string;
+            } | null;
+            schedule?: components["schemas"]["apps__api__domains__finance_sources__Schedule"] | null;
+            /** Enabled */
+            enabled?: boolean | null;
         };
         /** Sync */
         Sync: {
@@ -24461,6 +24502,43 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["apps__api__domains__cash_ledger__Apply"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["JsonValue"];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    source_update_v3_finance_sources__identity__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__finance_sources__Patch"];
             };
         };
         responses: {

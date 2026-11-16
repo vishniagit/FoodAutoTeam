@@ -1930,6 +1930,13 @@
     ],
     "handler": "apps.api.domains.expense_requests.edit"
   },
+  "PATCH /v3/finance/sources/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_input.source_update"
+  },
   "PATCH /v3/new-products/competition/watches/{identity}": {
     "actor": true,
     "permissions": [
