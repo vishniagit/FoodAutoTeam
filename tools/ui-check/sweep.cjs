@@ -160,11 +160,33 @@ async function crop(page, rect, name) {
   try { await page.screenshot({path: path.join(OUT, file), clip, fullPage: true}); return file; } catch { return null; }
 }
 
+const launch = () => chromium.launch({executablePath: process.env.CH, args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage']});
+let browser = null;
+
 async function sweepRole(role) {
-  const login = process.env[role.toUpperCase() + '_LOGIN'], password = process.env[role.toUpperCase() + '_PASSWORD'];
-  const browser = await chromium.launch({executablePath: process.env.CH, args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage']});
   for (const theme of THEMES) {
     for (const width of WIDTHS) {
+      for (let attempt = 1; ; attempt++) {
+        try {
+          if (!browser || !browser.isConnected()) browser = await launch();
+          await sweepCombo(role, theme, width);
+          break;
+        } catch (e) {
+          process.stdout.write(`! ${role} ${theme} ${width} attempt ${attempt}: ${String(e.message || e).split('\n')[0]}\n`);
+          try { await browser?.close(); } catch {}
+          browser = null;
+          if (attempt >= 3) { defects.push({type: 'sweep-error', text: String(e.message || e).slice(0, 200), role, theme, width, route: '', tab: ''}); break; }
+        }
+      }
+      writeResults();
+    }
+  }
+}
+
+async function sweepCombo(role, theme, width) {
+  const login = process.env[role.toUpperCase() + '_LOGIN'], password = process.env[role.toUpperCase() + '_PASSWORD'];
+  {
+    {
       const page = await browser.newPage({viewport: {width, height: 900}, locale: 'ru-RU', timezoneId: 'Europe/Moscow', colorScheme: theme === 'dark' ? 'dark' : 'light', reducedMotion: 'reduce'});
       const errors = [];
       page.on('pageerror', e => errors.push(String(e.message).slice(0, 200)));
@@ -184,7 +206,8 @@ async function sweepRole(role) {
         if (!routes.length) routes = ['/'];
       }
       for (const route of routes) {
-        await page.goto(BASE + route); await settle(page);
+        try { await page.goto(BASE + route, {timeout: 45000}); } catch (e) { if (!browser.isConnected() || page.isClosed()) throw e; defects.push({type: 'navigation-error', text: String(e.message).split('\n')[0].slice(0, 160), role, theme, width, route, tab: ''}); continue; }
+        await settle(page);
         const tabs = await page.evaluate(() => [...document.querySelectorAll('main [role="tab"]')].map((t, i) => ({i, name: t.textContent.trim().slice(0, 40)})).filter(t => t.name));
         const states = [{i: -1, name: ''}, ...tabs.slice(0, MAX_TABS)];
         for (const tab of states) {
@@ -213,12 +236,16 @@ async function sweepRole(role) {
       await page.close();
     }
   }
-  await browser.close();
+}
+
+function writeResults() {
+  fs.writeFileSync(path.join(OUT, 'defects.json'), JSON.stringify(defects, null, 1));
 }
 
 (async () => {
   for (const role of ROLES) await sweepRole(role);
-  fs.writeFileSync(path.join(OUT, 'defects.json'), JSON.stringify(defects, null, 1));
+  if (browser) await browser.close().catch(() => {});
+  writeResults();
   const byType = {}, byRoute = {};
   for (const d of defects) { byType[d.type] = (byType[d.type] || 0) + 1; const k = d.route + (d.tab ? ' › ' + d.tab : ''); byRoute[k] = (byRoute[k] || 0) + 1; }
   const summary = [`defects: ${defects.length}`, 'by type:', ...Object.entries(byType).sort((a, b) => b[1] - a[1]).map(([k, v]) => `  ${k}: ${v}`),
