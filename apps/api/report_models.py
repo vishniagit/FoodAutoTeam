@@ -54,6 +54,7 @@ class Dashboard(Entity, Base):
     owner: Mapped[str] = mapped_column(String(200))
     acl: Mapped[dict] = mapped_column(J, default=dict)
     widgets: Mapped[list] = mapped_column(J, default=list)
+    settings: Mapped[dict | None] = mapped_column(J, nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

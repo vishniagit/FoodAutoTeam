@@ -37487,6 +37487,48 @@
         }
       }
     },
+    "/v3/reports/query-batch": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-reports"
+        ],
+        "summary": "Query Batch",
+        "operationId": "query_batch_v3_reports_query_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/reports/chart-guidance": {
       "post": {
         "tags": [
@@ -38238,6 +38280,124 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ScheduleResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/dashboards/starters": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-reports"
+        ],
+        "summary": "Dashboard Starters",
+        "operationId": "dashboard_starters_v3_dashboards_starters_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Starters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/dashboards/starters/{key}": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-reports"
+        ],
+        "summary": "Create Dashboard Starter",
+        "operationId": "create_dashboard_starter_v3_dashboards_starters__key__post",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apps__api__report_schemas__Document"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/dashboards/{identity}/data": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-reports"
+        ],
+        "summary": "Dashboard Data",
+        "operationId": "dashboard_data_v3_dashboards__identity__data_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DashboardDataRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardData"
                 }
               }
             }
@@ -77438,6 +77598,46 @@
         ],
         "title": "BatchEntry"
       },
+      "BatchError": {
+        "properties": {
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "detail"
+        ],
+        "title": "BatchError"
+      },
+      "BatchItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "title": "Key"
+          },
+          "query": {
+            "$ref": "#/components/schemas/Query"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "query"
+        ],
+        "title": "BatchItem"
+      },
       "BatchMapping": {
         "properties": {
           "items": {
@@ -77455,6 +77655,50 @@
           "items"
         ],
         "title": "BatchMapping"
+      },
+      "BatchRequest": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BatchItem"
+            },
+            "type": "array",
+            "maxItems": 24,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "BatchRequest"
+      },
+      "BatchResult": {
+        "properties": {
+          "results": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/QueryResult"
+            },
+            "type": "object",
+            "title": "Results"
+          },
+          "errors": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BatchError"
+            },
+            "type": "object",
+            "title": "Errors"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "results",
+          "errors"
+        ],
+        "title": "BatchResult"
       },
       "BatchUnlink": {
         "properties": {
@@ -82749,6 +82993,16 @@
           },
           "acl": {
             "$ref": "#/components/schemas/apps__api__report_schemas__ACL"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -82757,6 +83011,61 @@
           "name"
         ],
         "title": "DashboardCreate"
+      },
+      "DashboardData": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "widgets": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardWidgetData"
+            },
+            "type": "array",
+            "title": "Widgets"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "period",
+          "widgets"
+        ],
+        "title": "DashboardData"
+      },
+      "DashboardDataRequest": {
+        "properties": {
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DashboardDataRequest"
       },
       "DashboardUpdate": {
         "properties": {
@@ -82777,6 +83086,16 @@
           "acl": {
             "$ref": "#/components/schemas/apps__api__report_schemas__ACL"
           },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "version": {
             "type": "integer",
             "minimum": 1.0,
@@ -82790,6 +83109,75 @@
           "version"
         ],
         "title": "DashboardUpdate"
+      },
+      "DashboardWidgetData": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "report_id": {
+            "type": "string",
+            "title": "Report Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueryResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BatchError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "index",
+          "report_id",
+          "name",
+          "kind",
+          "period",
+          "result",
+          "error"
+        ],
+        "title": "DashboardWidgetData"
       },
       "DayOverride": {
         "properties": {
@@ -99162,6 +99550,30 @@
             "type": "string",
             "format": "date",
             "title": "Until"
+          },
+          "relative": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "yesterday",
+                  "last_7_days",
+                  "last_30_days",
+                  "last_90_days",
+                  "current_month",
+                  "previous_month",
+                  "current_quarter",
+                  "previous_quarter",
+                  "year_to_date",
+                  "previous_year",
+                  "dashboard"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative"
           }
         },
         "additionalProperties": false,
@@ -103767,6 +104179,52 @@
         ],
         "title": "StageInput"
       },
+      "Starter": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "widgets": {
+            "type": "integer",
+            "title": "Widgets"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "description",
+          "widgets"
+        ],
+        "title": "Starter"
+      },
+      "Starters": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Starter"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "Starters"
+      },
       "Stock-Input": {
         "properties": {
           "stock": {
@@ -108047,6 +108505,47 @@
             "maxLength": 64,
             "minLength": 1,
             "title": "Report Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "table",
+                  "pivot",
+                  "line",
+                  "bar",
+                  "kpi",
+                  "waterfall"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "x": {
             "type": "integer",
@@ -115441,6 +115940,16 @@
               }
             ],
             "title": "Widgets"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,

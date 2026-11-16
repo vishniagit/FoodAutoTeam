@@ -353,7 +353,9 @@ def document(db,user,model,identity,write=False):
 
 def present(obj):
     fields='id name owner acl version '+('query kind' if isinstance(obj,SavedReport) else 'widgets')
-    return {k:getattr(obj,k) for k in fields.split()}
+    result={k:getattr(obj,k) for k in fields.split()}
+    if not isinstance(obj,SavedReport): result['period']=(getattr(obj,'settings',None) or {}).get('period')
+    return result
 
 
 def listing(db,user,model):
@@ -371,6 +373,10 @@ def listing(db,user,model):
 def save(db,user,model,body,identity=None):
     authorize(user,True)
     values=body.model_dump(mode='json',exclude={'version'})
+    settings=None
+    if model is not SavedReport:
+        period=values.pop('period',None)
+        settings={'period':period} if period else {}
     if model is SavedReport: validate(db,user,body.query)
     else:
         for widget in body.widgets: document(db,user,SavedReport,widget.report_id)
@@ -378,8 +384,10 @@ def save(db,user,model,body,identity=None):
         obj=document(db,user,model,identity,True)
         if obj.version!=body.version: raise HTTPException(409,'Документ изменился')
         for k,v in values.items(): setattr(obj,k,v)
+        if settings is not None: obj.settings={**(obj.settings or {}),**settings} if settings else {k:v for k,v in (obj.settings or {}).items() if k!='period'}
         obj.version+=1; obj.updated_at=now()
     else:
+        if settings is not None: values['settings']=settings
         obj=model(tenant_id=user['tenant_id'],owner=user['id'],**values); db.add(obj); db.flush()
     log(db,user,'reports.document_saved',{'id':obj.id,'type':model.__tablename__,'version':obj.version})
     db.flush(); return present(obj)

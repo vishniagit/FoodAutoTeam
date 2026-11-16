@@ -7,6 +7,7 @@ from ... import report_schemas as s
 from ...services import reports_v3 as reports, report_schedules, ai_jobs
 from ...services.audit import log
 from ...services import reports_v3_features as features
+from ...services import reports_v3_dashboards as dashboards
 from .export_schemas import Workbook
 
 router=APIRouter(tags=['platform-reports'])
@@ -38,6 +39,11 @@ def catalog(source: str='system',user=Depends(actor),db=Depends(db_session)):
 @router.post('/reports/query',response_model=s.QueryResult)
 def query(body:s.Query,user=Depends(actor),db=Depends(db_session)):
     return reports.execute(db,user,body)
+
+
+@router.post('/reports/query-batch',response_model=s.BatchResult)
+def query_batch(body:s.BatchRequest,user=Depends(actor),db=Depends(db_session)):
+    return dashboards.batch(db,user,body)
 
 
 @router.post('/reports/chart-guidance', response_model=s.ChartGuidance)
@@ -139,6 +145,21 @@ def schedule(identity:str,user=Depends(actor),db=Depends(db_session)):
 @router.put('/reports/{identity}/schedule',response_model=s.ScheduleResult)
 def save_schedule(identity:str,body:s.Schedule,user=Depends(actor),db=Depends(db_session)):
     result=report_schedules.save(db,user,identity,body); db.commit(); return result
+
+
+@router.get('/dashboards/starters',response_model=s.Starters)
+def dashboard_starters(user=Depends(actor),db=Depends(db_session)):
+    return dashboards.starters(db,user)
+
+
+@router.post('/dashboards/starters/{key}',response_model=s.Document,status_code=201)
+def create_dashboard_starter(key:str,user=Depends(actor),db=Depends(db_session)):
+    result=dashboards.create_starter(db,user,key); db.commit(); return result
+
+
+@router.post('/dashboards/{identity}/data',response_model=s.DashboardData)
+def dashboard_data(identity:str,body:s.DashboardDataRequest,user=Depends(actor),db=Depends(db_session)):
+    return dashboards.dashboard_data(db,user,identity,body.period)
 
 
 @router.get('/dashboards',response_model=s.Documents)

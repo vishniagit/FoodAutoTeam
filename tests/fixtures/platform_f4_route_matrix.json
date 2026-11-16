@@ -138,6 +138,11 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.reports.list_dashboards"
   },
+  "GET /v3/dashboards/starters": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.dashboard_starters"
+  },
   "GET /v3/dashboards/{identity}": {
     "actor": true,
     "permissions": [],
@@ -2157,6 +2162,16 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.reports.create_dashboard"
   },
+  "POST /v3/dashboards/starters/{key}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.create_dashboard_starter"
+  },
+  "POST /v3/dashboards/{identity}/data": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.dashboard_data"
+  },
   "POST /v3/dashboards/{identity}/export": {
     "actor": true,
     "permissions": [],
@@ -2949,6 +2964,11 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.reports.query"
+  },
+  "POST /v3/reports/query-batch": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.query_batch"
   },
   "POST /v3/reports/{identity}/export": {
     "actor": true,
