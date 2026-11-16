@@ -62,7 +62,13 @@
 .live-shell .table-scroll :is(td, th) {
   vertical-align: middle;
 }
-/* Buttons in cells never break mid-word. */
+/* Buttons in cells wrap between words, never inside a word. */
 .live-shell .table-scroll td .button {
-  white-space: nowrap;
+  height: auto;
+  min-height: var(--control-compact, 32px);
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  text-align: center;
 }
