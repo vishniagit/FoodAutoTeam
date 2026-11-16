@@ -1,0 +1,511 @@
+{
+  "states": 72,
+  "combinations": 18,
+  "defects": 0,
+  "checks": [
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "tab": "initial",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "tab": "Список",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "tab": "Канбан",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "tab": "Календарь",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1920,
+      "tab": "initial",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1920,
+      "tab": "Список",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1920,
+      "tab": "Канбан",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1920,
+      "tab": "Календарь",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "tab": "initial",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "tab": "Список",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "tab": "Канбан",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "tab": "Календарь",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 1440,
+      "tab": "initial",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 1440,
+      "tab": "Список",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 1440,
+      "tab": "Канбан",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 1440,
+      "tab": "Календарь",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 1920,
+      "tab": "initial",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 1920,
+      "tab": "Список",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 1920,
+      "tab": "Канбан",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 1920,
+      "tab": "Календарь",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 390,
+      "tab": "initial",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 390,
+      "tab": "Список",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 390,
+      "tab": "Канбан",
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 390,
+      "tab": "Календарь",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "light",
+      "width": 1440,
+      "tab": "initial",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "light",
+      "width": 1440,
+      "tab": "Список",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "light",
+      "width": 1440,
+      "tab": "Канбан",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "light",
+      "width": 1440,
+      "tab": "Календарь",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "light",
+      "width": 1920,
+      "tab": "initial",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "light",
+      "width": 1920,
+      "tab": "Список",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "light",
+      "width": 1920,
+      "tab": "Канбан",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "light",
+      "width": 1920,
+      "tab": "Календарь",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "light",
+      "width": 390,
+      "tab": "initial",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "light",
+      "width": 390,
+      "tab": "Список",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "light",
+      "width": 390,
+      "tab": "Канбан",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "light",
+      "width": 390,
+      "tab": "Календарь",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "dark",
+      "width": 1440,
+      "tab": "initial",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "dark",
+      "width": 1440,
+      "tab": "Список",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "dark",
+      "width": 1440,
+      "tab": "Канбан",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "dark",
+      "width": 1440,
+      "tab": "Календарь",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "dark",
+      "width": 1920,
+      "tab": "initial",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "dark",
+      "width": 1920,
+      "tab": "Список",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "dark",
+      "width": 1920,
+      "tab": "Канбан",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "dark",
+      "width": 1920,
+      "tab": "Календарь",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "dark",
+      "width": 390,
+      "tab": "initial",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "dark",
+      "width": 390,
+      "tab": "Список",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "dark",
+      "width": 390,
+      "tab": "Канбан",
+      "defects": 0
+    },
+    {
+      "role": "manager",
+      "theme": "dark",
+      "width": 390,
+      "tab": "Календарь",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "light",
+      "width": 1440,
+      "tab": "initial",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "light",
+      "width": 1440,
+      "tab": "Список",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "light",
+      "width": 1440,
+      "tab": "Канбан",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "light",
+      "width": 1440,
+      "tab": "Календарь",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "light",
+      "width": 1920,
+      "tab": "initial",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "light",
+      "width": 1920,
+      "tab": "Список",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "light",
+      "width": 1920,
+      "tab": "Канбан",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "light",
+      "width": 1920,
+      "tab": "Календарь",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "light",
+      "width": 390,
+      "tab": "initial",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "light",
+      "width": 390,
+      "tab": "Список",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "light",
+      "width": 390,
+      "tab": "Канбан",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "light",
+      "width": 390,
+      "tab": "Календарь",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "dark",
+      "width": 1440,
+      "tab": "initial",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "dark",
+      "width": 1440,
+      "tab": "Список",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "dark",
+      "width": 1440,
+      "tab": "Канбан",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "dark",
+      "width": 1440,
+      "tab": "Календарь",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "dark",
+      "width": 1920,
+      "tab": "initial",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "dark",
+      "width": 1920,
+      "tab": "Список",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "dark",
+      "width": 1920,
+      "tab": "Канбан",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "dark",
+      "width": 1920,
+      "tab": "Календарь",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "dark",
+      "width": 390,
+      "tab": "initial",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "dark",
+      "width": 390,
+      "tab": "Список",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "dark",
+      "width": 390,
+      "tab": "Канбан",
+      "defects": 0
+    },
+    {
+      "role": "designer",
+      "theme": "dark",
+      "width": 390,
+      "tab": "Календарь",
+      "defects": 0
+    }
+  ]
+}

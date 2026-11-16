@@ -83,7 +83,7 @@ class TaskItem(BaseModel):
     priority: str
     role: str
     source: str
-    due_at: datetime
+    due_at: datetime | None
     created_at: datetime
     assignee_id: str | None
     assignee_name: str | None
@@ -95,6 +95,9 @@ class TaskItem(BaseModel):
     source_name: str
     role_name: str
     allowed_transitions: list[TaskStatus] = Field(default_factory=list)
+    labels: list[str] = Field(default_factory=list)
+    comment_count: int = 0
+    can_complete: bool = False
 
 
 class TaskDetail(TaskItem):
@@ -134,6 +137,14 @@ class TaskOption(BaseModel):
 class TaskFilters(BaseModel):
     assignees: list[TaskOption]
     sources: list[TaskOption]
+    people: list['TaskPerson'] = Field(default_factory=list)
+
+
+class TaskPerson(BaseModel):
+    id: str
+    name: str
+    roles: list[str]
+    is_self: bool
 
 
 class TaskTransition(Input):
@@ -145,9 +156,11 @@ class TaskCreate(Input):
     title: str = Field(min_length=3, max_length=200)
     role: str = Field(min_length=1, max_length=40)
     priority: Literal['normal', 'high'] = 'normal'
-    due_on: date
+    due_on: date | None = None
     assignee_id: str | None = Field(None, max_length=100)
     sku_id: str | None = Field(None, max_length=100)
+    labels: list[str] = Field(default_factory=list, max_length=20)
+    description: str | None = Field(None, max_length=10000)
 
 
 class TaskPatch(Input):
@@ -156,12 +169,20 @@ class TaskPatch(Input):
     assignee_id: str | None = Field(None, max_length=100)
     due_on: date | None = None
     checklist: list[ChecklistItem] | None = Field(None, max_length=100)
+    title: str | None = Field(None, min_length=3, max_length=200)
+    description: str | None = Field(None, max_length=10000)
+    priority: Literal['normal', 'high'] | None = None
+    labels: list[str] | None = Field(None, max_length=20)
+    sku_id: str | None = Field(None, max_length=100)
+    complete: bool | None = None
 
     @model_validator(mode='after')
     def changes(self):
         if not self.model_fields_set - {'version'}:
             raise ValueError('Укажите изменяемые поля')
-        if any(getattr(self, k) is None for k in self.model_fields_set & {'status', 'due_on', 'checklist'}):
+        if 'complete' in self.model_fields_set and (self.complete is not True or self.model_fields_set != {'version', 'complete'}):
+            raise ValueError('Завершение — отдельное действие')
+        if any(getattr(self, k) is None for k in self.model_fields_set & {'status', 'checklist', 'title', 'description', 'priority', 'labels'}):
             raise ValueError('Поле не может быть null')
         keys = [i.key for i in self.checklist or [] if i.key]
         if len(keys) != len(set(keys)):

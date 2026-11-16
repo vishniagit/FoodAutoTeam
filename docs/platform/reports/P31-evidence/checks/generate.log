@@ -1,0 +1,8 @@
+$ node ../../tools/api-types/generate-platform.mjs
+/home/vishnia/Foodautoteam-wt/P31/packages/shared-types/openapi.json
+/tmp/codex-P31-work/codex-P2-openapi-CC6G8N/openapi.json
+✨ openapi-typescript 7.13.0
+🚀 /tmp/codex-P31-work/codex-P2-openapi-CC6G8N/openapi.json → /home/vishnia/Foodautoteam-wt/P31/apps/platform/src/api/schema.d.ts [754.3ms]
+$ openapi-typescript ../../packages/shared-types/openapi.json -o ../../apps/web/lib/api.generated.d.ts
+✨ openapi-typescript 7.13.0
+🚀 ../../packages/shared-types/openapi.json → ../../apps/web/lib/api.generated.d.ts [1.4s]

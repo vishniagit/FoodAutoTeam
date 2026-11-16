@@ -37,7 +37,7 @@ def check_overdue(db, tenant_id, instant):
     tasks=db.scalars(select(Task).where(Task.tenant_id==tenant_id).with_for_update()).all()
     for task in tasks:
         closed = task.status in ('done','cancelled')
-        overdue=not closed and utc(task.due_at)<instant
+        overdue=not closed and task.due_at is not None and utc(task.due_at)<instant
         halfway = halfway_reached(task, instant)
         # Resolve obsolete roles and closed tasks without resurrecting old notices.
         previous = db.scalars(select(Notification).where(Notification.tenant_id==tenant_id,

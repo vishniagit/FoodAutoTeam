@@ -1,0 +1,128 @@
+[
+  {
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "height": 34,
+    "visible": 19
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "width": 1920,
+    "height": 34,
+    "visible": 19
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "height": 34,
+    "visible": 15
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "height": 30,
+    "visible": 22
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "width": 1920,
+    "height": 30,
+    "visible": 22
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "width": 390,
+    "height": 30,
+    "visible": 18
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "height": 42,
+    "visible": 14
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "width": 1920,
+    "height": 42,
+    "visible": 14
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "width": 390,
+    "height": 42,
+    "visible": 11
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "height": 34,
+    "visible": 19
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1920,
+    "height": 34,
+    "visible": 19
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "height": 34,
+    "visible": 15
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "height": 30,
+    "visible": 22
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "width": 1920,
+    "height": 30,
+    "visible": 22
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "width": 390,
+    "height": 30,
+    "visible": 18
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "height": 42,
+    "visible": 14
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1920,
+    "height": 42,
+    "visible": 14
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "width": 390,
+    "height": 42,
+    "visible": 11
+  }
+]

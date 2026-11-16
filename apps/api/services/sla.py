@@ -33,12 +33,13 @@ def calculate_work_elapsed(config, start_at, instant, horizon_days=366):
 
 
 def halfway_reached(task, instant):
+    if task.due_at is None: return False
     instant, due = utc(instant), utc(task.due_at)
     if task.status in ('done', 'cancelled') or instant >= due:
         return False
     snapshot = task.sla_snapshot or {}
     try:
-        if snapshot:
+        if {k: v for k, v in snapshot.items() if k != 'platform'}:
             if snapshot.get('basis') != 'business_minutes':
                 return False
             minutes = snapshot['work_minutes']

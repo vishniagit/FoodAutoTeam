@@ -37,7 +37,7 @@ def listing(db, user):
         by_role = {}
         for t in mine: by_role[t.role] = by_role.get(t.role, 0)+1
         item = {'id': e.id, 'version': e.version, 'name': e.name, 'roles': e.roles, 'role_names': [ROLES.get(r, r) for r in e.roles], 'active': e.active,
-                'linked': bool(e.subject), 'is_self': e.subject == user['id'], 'open': len(mine), 'overdue': sum(utc(t.due_at) < at for t in mine),
+                'linked': bool(e.subject), 'is_self': e.subject == user['id'], 'open': len(mine), 'overdue': sum(bool(t.due_at and utc(t.due_at) < at) for t in mine),
                 'done_30': closed.count(e.id), 'open_by_role': by_role}
         if writer: item['subject'] = e.subject
         items.append(item)

@@ -1,0 +1,53 @@
+
+Running 2 tests using 1 worker
+
+(node:64) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 e2e/p31.spec.ts:221:1 › head: collapse memory, drag with undo, bulk assignment, calendar and tools (21.6s)
+(node:196) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 e2e/p31.spec.ts:407:1 › sheet accessibility, cached navigation and prototype comparison (6.6s)
+
+
+  1) e2e/p31.spec.ts:221:1 › head: collapse memory, drag with undo, bulk assignment, calendar and tools 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "2026-11-16"
+    Received: "2026-11-17"
+
+    Call Log:
+    - Timeout 15000ms exceeded while waiting on the predicate
+
+      299 |       todayMoscow(new Date((await read(context, "p31-head-02")).due_at)),
+      300 |     )
+    > 301 |     .toBe(todayMoscow());
+          |      ^
+      302 |   await page.getByRole("tab", { name: p3.kanban, exact: true }).click();
+      303 |   await expect(page.locator(".p31-board")).toBeVisible();
+      304 |   await page.getByRole("tab", { name: p3.calendar, exact: true }).click();
+        at /home/vishnia/Foodautoteam-wt/P31/apps/platform/e2e/p31.spec.ts:301:6
+
+    Error Context: ../../../../../../tmp/codex-P31-work/browser/p31-head-collapse-memory-d-841cb-signment-calendar-and-tools/error-context.md
+
+  2) e2e/p31.spec.ts:407:1 › sheet accessibility, cached navigation and prototype comparison ───────
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 200
+    Received:   213.39999985694885
+
+      469 |       JSON.stringify(navigation, null, 2),
+      470 |     );
+    > 471 |     expect(ms).toBeLessThan(200);
+          |                ^
+      472 |   }
+      473 |   writeFileSync(
+      474 |     evidence + "/performance.json",
+        at /home/vishnia/Foodautoteam-wt/P31/apps/platform/e2e/p31.spec.ts:471:16
+
+    Error Context: ../../../../../../tmp/codex-P31-work/browser/p31-sheet-accessibility-ca-9f88a-on-and-prototype-comparison/error-context.md
+
+  2 failed
+    e2e/p31.spec.ts:221:1 › head: collapse memory, drag with undo, bulk assignment, calendar and tools 
+    e2e/p31.spec.ts:407:1 › sheet accessibility, cached navigation and prototype comparison ────────

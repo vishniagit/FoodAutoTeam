@@ -107,7 +107,7 @@ def tick(engine, instant=None):
                     # Zero means the launch day; one means the next working day.
                     minutes = (s.due_days+1) * (config['end_minute'] - config['start_minute'])
                     task.due_at = calculate_deadline(config, started, minutes)['due_at']
-                    task.sla_snapshot = {'basis':'business_minutes','work_minutes':minutes,'calendar':config,'started_at':started.isoformat(),'due_at':task.due_at.isoformat()}
+                    task.sla_snapshot = {**{k:v for k,v in (task.sla_snapshot or {}).items() if k == 'platform'}, 'basis':'business_minutes','work_minutes':minutes,'calendar':config,'started_at':started.isoformat(),'due_at':task.due_at.isoformat()}
                 task.created_at = instant or now()
                 db.add(task)
                 record_created(db, task, mode='rule', source_kind='schedule.recurring')

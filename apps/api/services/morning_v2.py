@@ -43,9 +43,9 @@ def tasks(db, user, role, at):
     rows = list(db.scalars(query_visible_tasks(user).where(Task.status.in_(ACTIVE)).order_by(Task.due_at, Task.id)))
     if role not in ('head', 'admin'):
         rows = [t for t in rows if t.role == role]
-    overdue = [t for t in rows if utc(t.due_at) < at]
+    overdue = [t for t in rows if t.due_at and utc(t.due_at) < at]
     end_of_day = at.astimezone(ZONE).replace(hour=23, minute=59, second=59)
-    today = [t for t in rows if at <= utc(t.due_at) <= end_of_day]
+    today = [t for t in rows if t.due_at and at <= utc(t.due_at) <= end_of_day]
     show = (overdue or today)[:SHOWN_TASKS]
     return {'open': len(rows), 'overdue': len(overdue), 'today': len(today),
             'items': [{'id': t.id, 'title': short(t.title, TITLE), 'overdue': utc(t.due_at) < at, 'href': f'/tasks/{t.id}'} for t in show]}

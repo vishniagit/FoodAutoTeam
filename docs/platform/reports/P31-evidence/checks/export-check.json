@@ -1,0 +1,12 @@
+{
+  "valid_xlsx": true,
+  "sheets": [
+    "Задачи",
+    "Условия выгрузки"
+  ],
+  "data_rows": 1,
+  "undated_task_found": true,
+  "missing_deadline": "нет данных",
+  "created_cell_type": "d",
+  "conditions_rows": 17
+}

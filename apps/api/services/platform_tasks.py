@@ -42,8 +42,10 @@ def check_transition(db, user, task, target):
 
 
 def present(user, item):
+    transitions = allowed_transitions(user, item)
     return {**item, 'can_update': item['can_update'] and 'tasks.write' in permissions(user),
-            'allowed_transitions': allowed_transitions(user, item)}
+            'allowed_transitions': transitions,
+            'can_complete': 'done' in transitions or (item['status'] == 'open' and 'in_progress' in transitions)}
 
 
 def get(db, user, identity, lock=False):
@@ -54,9 +56,18 @@ def get(db, user, identity, lock=False):
 
 
 def listing(db, user, *, scope='team', role='', source='', status='active', q='', due_from=None, due_until=None,
-            assignee_id='', overdue=False, sort='due', cursor=None, limit=50):
+            assignee_id='', overdue=False, sort='due', cursor=None, limit=50, preset='all'):
     core.authorize(user, 'tasks.read')
     query = query_visible_tasks(user)
+    today = now().astimezone(tasks_v2.ZONE).date()
+    tomorrow = datetime.combine(today + timedelta(days=1), time.min, tasks_v2.ZONE).astimezone(timezone.utc)
+    if preset == 'inbox':
+        own = select(Employee.id).where(Employee.tenant_id == user['tenant_id'], Employee.subject == user['id'], Employee.active.is_(True))
+        query = query.where(Task.assignee_id.in_(own), Task.status.in_(tasks_v2.ACTIVE), or_(Task.due_at.is_(None), Task.status == 'open'))
+    elif preset == 'today': query = query.where(Task.status.in_(tasks_v2.ACTIVE), Task.due_at < tomorrow)
+    elif preset == 'upcoming': query = query.where(Task.status.in_(tasks_v2.ACTIVE), Task.due_at >= tomorrow,
+        Task.due_at < datetime.combine(today + timedelta(days=15), time.min, tasks_v2.ZONE).astimezone(timezone.utc))
+    elif preset == 'undated': query = query.where(Task.due_at.is_(None))
     if scope == 'mine':
         own = select(Employee.id).where(Employee.tenant_id == user['tenant_id'], Employee.subject == user['id'], Employee.active.is_(True))
         query = query.where(Task.assignee_id.in_(own))
@@ -66,25 +77,33 @@ def listing(db, user, *, scope='team', role='', source='', status='active', q=''
     if overdue: query = query.where(Task.status.in_(tasks_v2.ACTIVE), Task.due_at < now())
     if status == 'active': query = query.where(Task.status.in_(tasks_v2.ACTIVE))
     elif status != 'all': query = query.where(Task.status == status)
-    if due_from: query = query.where(Task.due_at >= datetime.combine(due_from, time.min, tasks_v2.ZONE))
-    if due_until: query = query.where(Task.due_at < datetime.combine(due_until+timedelta(days=1), time.min, tasks_v2.ZONE))
+    if due_from: query = query.where(Task.due_at >= datetime.combine(due_from, time.min, tasks_v2.ZONE).astimezone(timezone.utc))
+    if due_until: query = query.where(Task.due_at < datetime.combine(due_until+timedelta(days=1), time.min, tasks_v2.ZONE).astimezone(timezone.utc))
     if due_from and due_until and due_from > due_until: raise HTTPException(422, 'Неверный диапазон сроков')
     from .search import contains_text
     if q: query = query.where(contains_text(db, (Task.title,), q))
     total = db.scalar(select(func.count()).select_from(query.subquery()))
     descending = sort == 'newest'
-    field = Task.created_at if descending else Task.priority if sort == 'priority' else Task.due_at
-    scope_key = core.cursor_scope(user, 'tasks', [scope, role, source, status, q, due_from, due_until, sort, assignee_id, overdue])
+    last_due = datetime(9999, 12, 31, tzinfo=timezone.utc)
+    due_field = func.coalesce(Task.due_at, last_due)
+    field = Task.created_at if descending else Task.priority if sort == 'priority' else due_field
+    scope_key = core.cursor_scope(user, 'tasks', [scope, role, source, status, q, due_from, due_until, sort, assignee_id, overdue, preset])
     key = core.decode_cursor(cursor, scope_key)
     if key is not None:
         try:
-            if len(key) != 2 or not all(isinstance(v, str) for v in key): raise ValueError()
+            if len(key) != (3 if sort == 'priority' else 2) or not all(isinstance(v, str) for v in key): raise ValueError()
             value = key[0] if sort == 'priority' else datetime.fromisoformat(key[0])
-            if sort != 'priority' and value.tzinfo is None: raise ValueError()
+            if sort == 'priority':
+                cursor_due = datetime.fromisoformat(key[1])
+                if cursor_due.tzinfo is None: raise ValueError()
+            elif value.tzinfo is None: raise ValueError()
         except ValueError: raise HTTPException(422, 'Неверный курсор задач') from None
-        query = query.where(or_(field < value if descending else field > value, and_(field == value, Task.id > key[1])))
+        if sort == 'priority':
+            query = query.where(or_(field > value, and_(field == value, due_field > cursor_due),
+                and_(field == value, due_field == cursor_due, Task.id > key[2])))
+        else: query = query.where(or_(field < value if descending else field > value, and_(field == value, Task.id > key[1])))
     # Lexical priority high -> normal is the business order.
-    query = query.order_by(field.desc() if descending else field.asc(), Task.id)
+    query = query.order_by(field.desc() if descending else field.asc(), *([due_field.asc()] if sort == 'priority' else []), Task.id)
     rows = list(db.scalars(query.limit(limit+1)))
     more, rows = len(rows) > limit, rows[:limit]
     skus, refs, staff = tasks_v2.lookups(db, user['tenant_id'], rows)
@@ -94,10 +113,18 @@ def listing(db, user, *, scope='team', role='', source='', status='active', q=''
     waiting_ids.update(db.scalars(select(Audit.detail['id'].as_string()).where(Audit.tenant_id==user['tenant_id'],
         Audit.action=='task.status_changed',Audit.detail['id'].as_string().in_([t.id for t in rows]),
         Audit.detail['to'].as_string()=='waiting').distinct()))
+    comment_task = Audit.detail['id'].as_string()
+    counts = dict(db.execute(select(comment_task, func.count()).where(
+        Audit.tenant_id == user['tenant_id'], Audit.action == 'task.comment_added',
+        comment_task.in_([t.id for t in rows])).group_by(comment_task)).all())
     items = [present(user, {**tasks_v2.item(db, user, t, utc(now()), skus, refs, staff),
+                           'labels': (t.sla_snapshot or {}).get('platform', {}).get('labels', []),
+                           'comment_count': counts.get(t.id, 0),
                            'approval_required': t.status=='waiting' or t.id in waiting_ids}) for t in rows]
     def row_key(t):
+        if sort == 'priority': return [t.priority, utc(t.due_at).isoformat() if t.due_at else last_due.isoformat(), t.id]
         v = getattr(t, 'created_at' if descending else 'priority' if sort == 'priority' else 'due_at')
+        if v is None: v = datetime(9999, 12, 31, tzinfo=timezone.utc)
         return [v if isinstance(v, str) else utc(v).isoformat(), t.id]
     return {'items': items, 'total': total, 'next_cursor': core.encode_cursor(scope_key, row_key(rows[-1])) if more else None}
 
@@ -114,17 +141,20 @@ def detail(db, user, task):
     names = dict(db.execute(select(Employee.subject, Employee.name).where(Employee.tenant_id == user['tenant_id'])).all())
     data['comments'] = [{'id': c.id, 'at': c.created_at, 'author': names.get(c.actor, c.actor), 'text': c.detail['text']} for c in comments]
     for event in db.scalars(select(Audit).where(Audit.tenant_id == user['tenant_id'],
-            Audit.action.in_(('task.checklist_changed', 'task.comment_added')),
+            Audit.action.in_(('task.checklist_changed', 'task.comment_added', 'task.fields_changed')),
             Audit.detail['id'].as_string() == task.id).order_by(Audit.created_at, Audit.id)):
-        data['history'].append({'at': event.created_at, 'text': 'Изменён чек-лист' if event.action == 'task.checklist_changed' else 'Добавлен комментарий',
+        data['history'].append({'at': event.created_at, 'text': {'task.checklist_changed':'Изменён чек-лист','task.comment_added':'Добавлен комментарий','task.fields_changed':'Изменены поля задачи'}[event.action],
                                 'actor': names.get(event.actor, event.actor), 'lines': []})
     data['history'].sort(key=lambda event: utc(event['at']).isoformat() if not isinstance(event['at'], str) else event['at'])
     context = data.get('context') or {}
     lines = [f"{f['label']}: {f['value']}" for f in context.get('facts', [])]
     lines.extend(v for v in (context.get('quote'), context.get('title')) if v)
     lines.extend(context.get('lines', []))
-    data['description'] = '\n'.join(lines) or None
-    data['description_reason'] = None if lines else 'нет данных: у задачи нет описания в источнике'
+    metadata = (task.sla_snapshot or {}).get('platform', {})
+    data['labels'] = metadata.get('labels', [])
+    data['comment_count'] = len(data['comments'])
+    data['description'] = metadata.get('description') or '\n'.join(lines) or None
+    data['description_reason'] = None if data['description'] else 'нет данных: у задачи нет описания в источнике'
     return present(user, {**data, 'approval_required': approval_required(db, task)})
 
 
@@ -136,6 +166,10 @@ def filter_options(db, user):
     from .workload_v2 import source_name
     sources = db.scalars(visible.with_only_columns(Task.source).order_by(Task.source).distinct())
     return {'assignees': [{'value': e.id, 'label': e.name} for e in staff],
+            'people': [{'id': e.id, 'name': e.name, 'roles': e.roles, 'is_self': e.subject == user['id']}
+                       for e in db.scalars(select(Employee).where(Employee.tenant_id == user['tenant_id'],
+                           Employee.active.is_(True), Employee.subject.is_not(None)).order_by(Employee.name, Employee.id))
+                       if set(user['roles']) & {'head', 'admin'} or set(e.roles) & set(user['roles'])],
             'sources': [{'value': s, 'label': 'Поставлена вручную' if s == 'manual' else source_name(s)} for s in sources]}
 
 
@@ -156,7 +190,8 @@ def create(db, user, body):
     if body.sku_id and not db.scalar(select(SKU.id).where(SKU.tenant_id == user['tenant_id'], SKU.id == body.sku_id)):
         raise HTTPException(404, 'Товар не найден')
     task = Task(tenant_id=user['tenant_id'], title=body.title, role=body.role, source='manual', status='open',
-                priority=body.priority, assignee_id=body.assignee_id, object_ref=body.sku_id, due_at=due(body.due_on))
+                priority=body.priority, assignee_id=body.assignee_id, object_ref=body.sku_id, due_at=due(body.due_on) if body.due_on else None,
+                sla_snapshot={'platform': {'labels': clean_labels(body.labels), 'description': body.description}})
     db.add(task)
     task_transitions.record_created(db, task, mode='manual', source_kind='task.manual_creation', actor=user['id'])
     log(db, user, 'task.created', {'id': task.id, 'title': task.title, 'role': task.role, 'assignee_id': task.assignee_id})
@@ -186,9 +221,50 @@ def patch(db, user, identity, body):
     # permission to mutate somebody else's task in the same request.
     if fields - {'version', 'assignee_id'} and not can_work(db, task, user):
         raise HTTPException(403, 'Задача назначена другому сотруднику')
+    if body.complete:
+        # Quick completion composes the established writers in the route's one
+        # transaction. It does not alter the ordinary transition graph.
+        if task.status not in ('open', 'in_progress', 'waiting'):
+            raise HTTPException(422, 'Задача уже закрыта')
+        for target in (('in_progress', 'done') if task.status == 'open' else ('done',)):
+            check_transition(db, user, task, target)
+            before = task.status
+            task_transitions.change_status(db, task, task.version, target, mode='manual',
+                source_kind='task.manual_transition', actor=user['id'])
+            log(db, user, 'task.status_changed', {'id': task.id, 'from': before, 'to': target})
+        return detail(db, user, task)
     # Each reused writer consumes the current version within one transaction.
     if 'checklist' in fields: tasks_v2.set_checklist(db, user, task, body.checklist, task.version)
-    if 'due_on' in fields: tasks_v2.reschedule(db, user, task, body.due_on, task.version)
+    if 'due_on' in fields:
+        if body.due_on is None:
+            if task.source != 'manual' or task.status in tasks_v2.CLOSED:
+                raise HTTPException(422, 'Срок можно убрать только у активной ручной задачи')
+            before = task.due_at.isoformat() if task.due_at else None
+            claim(db, task, task.version)
+            task.due_at = None
+            log(db, user, 'task.due_changed', {'id': task.id, 'before': before, 'after': None})
+        else: tasks_v2.reschedule(db, user, task, body.due_on, task.version)
+    editable = fields & {'title', 'description', 'priority', 'labels', 'sku_id'}
+    if editable:
+        if task.status in tasks_v2.CLOSED: raise HTTPException(422, 'Закрытая задача не редактируется')
+        if 'sku_id' in editable and task.source != 'manual':
+            raise HTTPException(422, 'Связь автоматической задачи определяет источник')
+        if body.sku_id and not db.scalar(select(SKU.id).where(SKU.tenant_id == user['tenant_id'], SKU.id == body.sku_id)):
+            raise HTTPException(404, 'Товар не найден')
+        before = {'title': task.title, 'priority': task.priority, 'object_ref': task.object_ref,
+                  'platform': (task.sla_snapshot or {}).get('platform', {})}
+        claim(db, task, task.version)
+        if 'title' in editable:
+            if len(body.title.strip()) < 3: raise HTTPException(422, 'Заголовок от трёх символов')
+            task.title = body.title.strip()
+        if 'priority' in editable: task.priority = body.priority
+        if 'sku_id' in editable: task.object_ref = body.sku_id
+        metadata = dict((task.sla_snapshot or {}).get('platform', {}))
+        if 'description' in editable: metadata['description'] = body.description
+        if 'labels' in editable: metadata['labels'] = clean_labels(body.labels)
+        task.sla_snapshot = {**(task.sla_snapshot or {}), 'platform': metadata}
+        log(db, user, 'task.fields_changed', {'id': task.id, 'before': before,
+            'after': {'title': task.title, 'priority': task.priority, 'object_ref': task.object_ref, 'platform': metadata}})
     if 'status' in fields:
         if body.status not in TRANSITIONS[task.status]: raise HTTPException(422, 'Недопустимый переход')
         check_transition(db, user, task, body.status)
@@ -217,3 +293,10 @@ def comment(db, user, identity, body):
                   detail={'id': task.id, 'text': body.text, 'version': task.version})
     db.add(event); db.flush()
     return {'id': event.id, 'at': event.created_at, 'author': event.actor, 'text': body.text, 'version': task.version}
+
+
+def clean_labels(labels):
+    result = list(dict.fromkeys(label.strip().removeprefix('#') for label in labels))
+    if any(not label or len(label) > 60 for label in result):
+        raise HTTPException(422, 'Метка: от 1 до 60 символов')
+    return result

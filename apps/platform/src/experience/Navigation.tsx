@@ -211,7 +211,10 @@ export function useScreenState<T>(
   const context = useExperience();
   const address = useScreenAddress();
   const params = useScreenParams();
-  const key = `slimteam:p23:${context?.me.tenant_id ?? "lab"}:${context?.me.id ?? "lab"}:${address}:${name}`;
+  const storage = new URL(address, "https://platform.invalid");
+  if (storage.pathname === "/tasks") storage.searchParams.delete("task");
+  const storageAddress = storage.pathname + storage.search + storage.hash;
+  const key = `slimteam:p23:${context?.me.tenant_id ?? "lab"}:${context?.me.id ?? "lab"}:${storageAddress}:${name}`;
   const [value, set] = useState<T>(() => {
     try {
       const saved = sessionStorage.getItem(key);

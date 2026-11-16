@@ -1,0 +1,69 @@
+
+Running 7 tests using 1 worker
+
+(node:35) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/p31.spec.ts:73:3 › head: quick entry, atomic completion, sheet, keyboard and permissions (21.9s)
+  ✓  2 e2e/p31.spec.ts:73:3 › manager: quick entry, atomic completion, sheet, keyboard and permissions (4.6s)
+  ✓  3 e2e/p31.spec.ts:73:3 › designer: quick entry, atomic completion, sheet, keyboard and permissions (3.8s)
+  ✘  4 e2e/p31.spec.ts:221:1 › head: collapse memory, drag with undo, bulk assignment, calendar and tools (1.5m)
+(node:288) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  5 e2e/p31.spec.ts:291:1 › head: no deadline and server presets stay consistent (2.3s)
+  ✓  6 e2e/p31.spec.ts:329:1 › visual, axe, density and cached navigation (1.9m)
+  ✘  7 e2e/p31.spec.ts:385:1 › sheet accessibility, cached navigation and prototype comparison (5.1s)
+
+
+  1) e2e/p31.spec.ts:221:1 › head: collapse memory, drag with undo, bulk assignment, calendar and tools 
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.dragTo: Test timeout of 90000ms exceeded.
+    Call log:
+      - waiting for locator('[data-task-id="p31-head-02"]')
+        - locator resolved to <div tabindex="-1" draggable="true" data-closed="false" data-focused="false" data-selected="false" class="p24-task p31-task" data-task-id="p31-head-02" data-interaction-row="true">…</div>
+      - attempting move and down action
+        - waiting for element to be visible and stable
+        - element is visible and stable
+        - scrolling into view if needed
+        - done scrolling
+        - performing move and down action
+        - move and down action done
+        - waiting for scheduled navigations to finish
+        - navigations have finished
+      - waiting for locator('[data-group="2026-11-16"] .p31-group-heading')
+
+
+      270 |     .fill("head · 02");
+      271 |   const source = page.locator('[data-task-id="p31-head-02"]');
+    > 272 |   await source.dragTo(
+          |                ^
+      273 |     page.locator(`[data-group="${todayMoscow()}"] .p31-group-heading`),
+      274 |   );
+      275 |   await expect
+        at /home/vishnia/Foodautoteam-wt/P31/apps/platform/e2e/p31.spec.ts:272:16
+
+    Error Context: ../../../../../../tmp/codex-P31-work/browser/p31-head-collapse-memory-d-841cb-signment-calendar-and-tools/error-context.md
+
+  2) e2e/p31.spec.ts:385:1 › sheet accessibility, cached navigation and prototype comparison ───────
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 200
+    Received:   229.90000009536743
+
+      443 |       const selector =
+      444 |         target === "help"
+    > 445 |           ? ".p23-route:not([hidden]) .p23-help"
+          |                ^
+      446 |           : ".p23-route:not([hidden]) .p31-tasks";
+      447 |       while (!document.querySelector(selector)) {
+      448 |         if (performance.now() - started > 2000)
+        at /home/vishnia/Foodautoteam-wt/P31/apps/platform/e2e/p31.spec.ts:445:16
+
+    Error Context: ../../../../../../tmp/codex-P31-work/browser/p31-sheet-accessibility-ca-9f88a-on-and-prototype-comparison/error-context.md
+
+  2 failed
+    e2e/p31.spec.ts:221:1 › head: collapse memory, drag with undo, bulk assignment, calendar and tools 
+    e2e/p31.spec.ts:385:1 › sheet accessibility, cached navigation and prototype comparison ────────
+  5 passed (4.0m)

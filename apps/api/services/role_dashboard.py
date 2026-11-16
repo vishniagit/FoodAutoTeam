@@ -84,7 +84,7 @@ def report(db, user):
     actions = db.scalars(query_visible_tasks(user).where(Task.status.in_(ACTIVE)).order_by(Task.due_at, Task.id).limit(8)).all()
     return {'as_of': at.isoformat(), 'period_start': start.date().isoformat(), 'period_end': at.date().isoformat(), 'cards': cards,
             'actions': [{'id': t.id, 'title': t.title, 'role': t.role, 'status': t.status,
-                         'due_at': utc(t.due_at).isoformat(), 'overdue': utc(t.due_at) < at} for t in actions],
+                         'due_at': utc(t.due_at).isoformat() if t.due_at else None, 'overdue': bool(t.due_at and utc(t.due_at) < at)} for t in actions],
             'actions_total': active_count, 'actions_limit': 8,
             'scope': 'visible_tasks_and_permission_scoped_tenant_sources',
             'limitations': {'storage': 'local_persisted_database', 'external_realtime': False,

@@ -1,0 +1,14 @@
+
+Running 7 tests using 1 worker
+
+(node:35) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/p31.spec.ts:73:3 › head: quick entry, atomic completion, sheet, keyboard and permissions (12.4s)
+  ✓  2 e2e/p31.spec.ts:73:3 › manager: quick entry, atomic completion, sheet, keyboard and permissions (3.2s)
+  ✓  3 e2e/p31.spec.ts:73:3 › designer: quick entry, atomic completion, sheet, keyboard and permissions (3.6s)
+  ✓  4 e2e/p31.spec.ts:221:1 › head: collapse memory, drag with undo, bulk assignment, calendar and tools (6.7s)
+  ✓  5 e2e/p31.spec.ts:313:1 › head: no deadline and server presets stay consistent (2.5s)
+  ✓  6 e2e/p31.spec.ts:351:1 › visual, axe, density and cached navigation (1.7m)
+  ✓  7 e2e/p31.spec.ts:407:1 › sheet accessibility, cached navigation and prototype comparison (6.3s)
+
+  7 passed (2.3m)

@@ -1,6 +1,7 @@
 import { TaskStatusConfirm } from "./TaskRow";
 import { f3 } from "../autopilot/f3-copy";
 import { readable } from "../../i18n/readable";
+import { TaskFields } from "./TaskFields";
 import Attachments from "../../ui/Attachments";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,10 +10,10 @@ import { api } from "../../api/client";
 import { ApiError, result, type SearchItem } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
 import { p3 as t } from "../../i18n/p3";
-import { Badge, Button, Input, Select } from "../../ui/primitives";
+import { Button, Input, Select } from "../../ui/primitives";
 import { date } from "../../lib/format";
 import { detailKey, readTask, tasksKey, useTaskMutation } from "./queries";
-import { moscowDate, type TaskStatus } from "./model";
+import { type TaskStatus } from "./model";
 import "./tasks.css";
 import { ReorderList, useObjectFileDrop } from "../../ui/DragDrop";
 import { useTaskInteractions } from "./interactions";
@@ -64,27 +65,8 @@ export default function TaskDetails({
       />
       {task && (
         <>
-          <h2>{task.title}</h2>
-          <div className="inline">
-            <Badge>{t.statuses[task.status]}</Badge>
-            <Badge tone={task.priority === "high" ? "warning" : "neutral"}>
-              {task.priority === "high" ? t.high : t.normal}
-            </Badge>
-          </div>
-          <dl className="live-facts">
-            <div>
-              <dt>{t.assignee}</dt>
-              <dd>{task.assignee_name || t.unassigned}</dd>
-            </div>
-            <div>
-              <dt>{t.due}</dt>
-              <dd>{date(moscowDate(task.due_at))}</dd>
-            </div>
-            <div>
-              <dt>{t.type}</dt>
-              <dd>{readable(task.source_name)}</dd>
-            </div>
-          </dl>
+          <TaskFields task={task} />
+          <p className="muted small">{readable(task.source_name)}</p>
           {!!task.allowed_transitions?.length && !busy && (
             <Select
               label={t.move}
@@ -132,12 +114,6 @@ export default function TaskDetails({
               </Button>
             )}
           {!task.can_update && <p className="muted">{t.readonly}</p>}
-          <section>
-            <h3>{t.description}</h3>
-            <p className="p3-description">
-              {task.description || task.description_reason}
-            </p>
-          </section>
           <section>
             <h3>{t.checklist}</h3>
             {task.can_update &&

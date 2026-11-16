@@ -145,7 +145,7 @@ def catalog_import(body: CatalogImport, user=Depends(require('catalog.write')), 
 def assistant_tasks(user=Depends(require('tasks.read')), db=Depends(db_session)):
     from ..main import visible_tasks
     records = visible_tasks(db, user)
-    return {'source': '/tasks', 'generated_by': 'deterministic_tool', 'open': sum(t.status not in ('done', 'cancelled') for t in records), 'overdue': sum(t.status not in ('done', 'cancelled') and t.due_at.replace(tzinfo=now().tzinfo) < now() for t in records), 'message': 'Сводка по задачам, доступным вашей роли. Финансовые данные в этот инструмент не входят.'}
+    return {'source': '/tasks', 'generated_by': 'deterministic_tool', 'open': sum(t.status not in ('done', 'cancelled') for t in records), 'overdue': sum(t.status not in ('done', 'cancelled') and t.due_at is not None and t.due_at.replace(tzinfo=now().tzinfo) < now() for t in records), 'message': 'Сводка по задачам, доступным вашей роли. Финансовые данные в этот инструмент не входят.'}
 
 
 @router.get('/platform/status')

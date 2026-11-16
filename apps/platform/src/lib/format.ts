@@ -11,7 +11,8 @@ const minus = (value: string) => value.replace(/-/g, "−");
 export function money(value: number | null | undefined) {
   return value == null || !Number.isFinite(value) ? msg("net_dannyh") : minus(currency.format(value));
 }
-export function date(value: string) {
+export function date(value: string | null) {
+  if (!value) return msg("net_dannyh");
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime())
     ? msg("net_dannyh")

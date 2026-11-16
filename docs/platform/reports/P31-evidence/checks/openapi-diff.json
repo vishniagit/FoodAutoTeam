@@ -1,0 +1,13 @@
+{
+  "added_operations": [],
+  "removed_operations": [],
+  "changed_components": [
+    "InteractionTaskPatch",
+    "TaskCreate",
+    "TaskDetail",
+    "TaskFilters",
+    "TaskItem",
+    "TaskPatch",
+    "TaskPerson"
+  ]
+}
