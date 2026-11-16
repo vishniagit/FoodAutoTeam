@@ -20,6 +20,8 @@ import {
   type SortingState,
 } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
+
+const VIRTUAL_MIN_ROWS = 200;
 import { ArrowUpDown } from "lucide-react";
 import { EmptyState, Badge, Button } from "./primitives";
 import {
@@ -93,7 +95,9 @@ export function DataTable<T>({
   emptyState?: ReactNode;
 }) {
   const phone = usePhoneLayout();
-  virtual = virtual && !phone;
+  // Up to a few hundred rows render in full and scroll with the page;
+  // only long lists get a virtual window (which then fills the viewport).
+  virtual = virtual && !phone && data.length > VIRTUAL_MIN_ROWS;
   const preferences = useTablePreferences(tableId);
   const [localSorting, setSorting] = useState<SortingState>([]);
   const [search, setSearch] = useState("");

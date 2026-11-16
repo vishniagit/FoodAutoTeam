@@ -39,3 +39,21 @@
   .data-table-toolbar { padding-inline: 0; }
   .table-view-columns li { gap: var(--s1); }
 }
+
+/* Numbers stay on one line in every table. */
+.live-shell td.numeric,
+.live-shell td.numeric > :not(input) {
+  white-space: nowrap;
+}
+/* Long virtual lists use the viewport height instead of a small inner window. */
+.live-shell .table-scroll.virtual-table,
+.live-shell .p4-products .virtual-table,
+.live-shell .p12-supply .virtual-table {
+  height: auto;
+  max-height: calc(100dvh - 160px);
+  min-height: 320px;
+  contain: content;
+}
+.p4-no-sales {
+  white-space: nowrap;
+}

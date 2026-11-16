@@ -733,9 +733,10 @@ export function Sparkline({
               : undefined
           }
           aria-label={
-            unit.includes(c.weekKey)
+            label ??
+            (unit.includes(c.weekKey) || grain === "week"
               ? c.trendWeeks
-              : fmt("sparkline_days", values.length)
+              : fmt("sparkline_days", values.length))
           }
         >
           {graphic}

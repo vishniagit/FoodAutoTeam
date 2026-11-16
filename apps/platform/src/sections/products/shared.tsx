@@ -11,6 +11,17 @@ import { Sparkline, Skeleton } from "../../ui/primitives";
 const Chart = lazy(() => import("../../ui/Chart"));
 const nf = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
 
+/** No own sales rows; the only uncertainty is marketplace sums not allocated to any SKU. */
+export const unallocatedOnly = (reason?: string | null) =>
+  !!reason && reason.includes(p.unallocatedMarker);
+/** A quiet, non-interactive dash for cells that only repeat the row's "no sales" state. */
+function Quiet({ reason }: { reason?: string | null }) {
+  return (
+    <span className="muted" title={reason ?? undefined}>
+      —
+    </span>
+  );
+}
 function Missing({ reason }: { reason?: string | null }) {
   const text = reason ?? `${p.noData}: ${p.partialMeasure}`;
   return (
@@ -41,7 +52,16 @@ export function Value({
     snapshotAt && value?.value == null && value?.known_value != null
       ? Number(value.known_value)
       : number(value);
+  if (n === null && currency && unallocatedOnly(value?.reason))
+    return (
+      <span className="muted p4-no-sales" title={`${p.noOwnSales}. ${value?.reason}`}>
+        {p.noOwnSalesShort}
+      </span>
+    );
   if (n === null) return <Missing reason={value?.reason} />;
+  // "≥ 0" says nothing: an incomplete snapshot with nothing counted is unknown.
+  if (snapshotAt && !value?.complete && n === 0)
+    return <Missing reason={value?.reason ?? p.partialMeasure} />;
   return (
     <span
       title={
@@ -97,12 +117,15 @@ export function Photo({
 export function Trend({ product }: { product: Product }) {
   const values = product.sparkline.map((s) => number(s.metrics.revenue));
   const known = values.filter((v): v is number => v !== null);
+  const reason = product.sparkline[0]?.metrics.revenue.reason;
   if (!known.length)
-    return (
-      <Missing
-        reason={product.sparkline[0]?.metrics.revenue.reason ?? p.noSales}
-      />
+    return unallocatedOnly(reason) ? (
+      <Quiet reason={p.noOwnSales} />
+    ) : (
+      <Missing reason={reason ?? p.noSales} />
     );
+  // One sold week is a dot, not a trend.
+  if (known.length < 2) return <Quiet reason={p.singleWeek} />;
   return (
     <Sparkline
       id={`product.sparkline.${product.id}`}
@@ -122,7 +145,15 @@ export function Channels({ product }: { product: Product }) {
         `${providerName(c.provider)}: ${number(c.share) === null ? c.share.reason : `${nf.format(number(c.share)!)}%`}`,
     )
     .join("; ");
-  const known = product.channels.filter((c) => number(c.share) !== null);
+  const known = product.channels
+    .filter((c) => number(c.share) !== null)
+    .sort((a, b) => number(b.share)! - number(a.share)!);
+  const quiet =
+    !known.length &&
+    product.channels.every(
+      (c) => number(c.share) === null && (unallocatedOnly(c.share.reason) || !c.share.reason),
+    ) &&
+    unallocatedOnly(product.revenue?.reason);
   return known.length ? (
     <ChartPopover.Root>
       <ChartPopover.Trigger asChild>
@@ -164,6 +195,8 @@ export function Channels({ product }: { product: Product }) {
         </ChartPopover.Content>
       </ChartPopover.Portal>
     </ChartPopover.Root>
+  ) : quiet ? (
+    <Quiet reason={p.noOwnSales} />
   ) : (
     <Missing reason={details || p.noContent} />
   );

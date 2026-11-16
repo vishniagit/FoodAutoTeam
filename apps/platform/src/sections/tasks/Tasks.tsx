@@ -682,6 +682,7 @@ export default function Tasks({
         ) : (
           <div
             className={filters.view === "kanban" ? "p31-board" : "p31-list"}
+            role="group"
             aria-label={t.tasks}
           >
             {rules.map((group) => (

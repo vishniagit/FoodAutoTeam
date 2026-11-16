@@ -69,8 +69,16 @@ def sources(db):
     return exp.id,rec.id,fact.id
 
 
+def current_task_columns(engine):
+    """The service writes its task through the current ORM; add task columns created after this pinned head."""
+    with engine.begin() as conn:
+        if 'approval_state' not in {c['name'] for c in inspect(conn).get_columns('tasks')}:
+            conn.execute(text("ALTER TABLE tasks ADD COLUMN approval_state VARCHAR(20) NOT NULL DEFAULT 'none'"))
+
+
 def test_actual52_sql_guards_and_populated_downgrade(migrated):
     engine,config=migrated
+    current_task_columns(engine)
     with Session(engine) as db:
         exp_id,rec_id,event_id=sources(db)
         fact=db.get(Event,event_id)

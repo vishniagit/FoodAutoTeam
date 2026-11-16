@@ -697,3 +697,29 @@ main:has(.p23-route:not([hidden]) .p31-tasks) > .p23-help-trigger {
     grid-column-start: auto !important;
   }
 }
+
+/* Chips use the room the card gives them (two lines) instead of truncating early. */
+.p31-board-card .t1-source,
+.t1-calendar-chip {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.p3-calendar-day {
+  min-width: 0;
+}
+@media (max-width: 700px) {
+  .p31-task .t1-source {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+}
+@media (max-width: 600px) {
+  .p3-calendar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -506,7 +506,7 @@
   container-type: inline-size;
 }
 .live-shell .kpi > strong {
-  font-size: clamp(16px, 12cqi, var(--density-kpi));
+  font-size: clamp(13px, 10.5cqi, var(--density-kpi));
 }
 /* Legacy field grids span the shared section, keeping exactly two columns. */
 form > .form-section {
