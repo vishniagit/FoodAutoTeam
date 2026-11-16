@@ -325,7 +325,7 @@
   gap: 4px;
 }
 .live-shell .p4-detail > div > .tabs .tab {
-  flex: 1 0 auto;
+  flex: 0 0 auto;
   text-align: center;
 }
 .inspector:has(.p4-detail) {
