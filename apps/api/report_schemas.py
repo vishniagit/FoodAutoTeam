@@ -14,6 +14,9 @@ RelativePeriod = Literal['yesterday','last_7_days','last_30_days','last_90_days'
                          'current_quarter','previous_quarter','year_to_date','previous_year','dashboard']
 
 
+RELATIVE_RULES = RelativePeriod.__args__
+
+
 def moscow_today():
     from zoneinfo import ZoneInfo
     return datetime.now(ZoneInfo('Europe/Moscow')).date()
@@ -389,3 +392,19 @@ class Starter(Strict):
 
 class Starters(Strict):
     items: list[Starter]
+
+
+class AskRequest(Strict):
+    question: str = Field(min_length=3,max_length=500)
+    request_key: UUID
+
+
+class AskResult(Strict):
+    job: SummaryResult
+    question: str
+    query: Query | None = None
+    kind: str | None = None
+    title: str | None = None
+    explanation: str | None = None
+    assumptions: list[str] = Field(default_factory=list)
+    problem: str | None = None

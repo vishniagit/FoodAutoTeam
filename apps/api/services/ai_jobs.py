@@ -204,6 +204,7 @@ from .platform_feedback import ReplyDraft, source as feedback_source, prompt as 
 from . import factory_ai
 from . import idea_research
 from .card_images import ImageResult, source as image_source, prompt as image_prompt
+from . import report_ask
 
 TASKS = {
     'content_draft': TaskSpec('content_draft', 'Черновик карточки товара', 'content.write', 'sku', 'internal',
@@ -228,6 +229,8 @@ TASKS = {
                                'question_answer.v1', ReplyDraft, feedback_source, feedback_prompt, check_reply, personal=True),
     'card_images': TaskSpec('card_images', 'Фон и сцена карточки', 'content.write', 'design_revision', 'internal',
                             'card_images.v1', ImageResult, image_source, image_prompt, personal=True),
+    'nl_report_query': TaskSpec('nl_report_query', 'Вопрос к данным → отчёт', 'reports.read', 'report_question', 'internal',
+                                'nl_report_query.v1', report_ask.Proposal, report_ask.source, report_ask.prompt, report_ask.check, personal=True),
     'idea_research': TaskSpec('idea_research', 'Вывод по идее', 'ideas.read', 'idea', 'internal',
                               'idea_research.v1', idea_research.ResearchSummary, idea_research.source, idea_research.prompt, personal=True),
 }
@@ -306,6 +309,8 @@ def visible(db, user, job_id):
     if job.task_code == 'report_summary':
         from .report_summary import source
         source(db, user, job.subject_id)  # fresh report/source/finance/payroll ACL
+    if job.task_code == 'nl_report_query':
+        report_ask.own_question(db, user, job.subject_id)
     if job.task_code in ('review_reply', 'question_answer'):
         feedback_source(db, user, job.subject_id)
     if job.task_code == 'card_images':

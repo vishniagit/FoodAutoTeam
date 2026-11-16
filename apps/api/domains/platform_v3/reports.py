@@ -8,6 +8,7 @@ from ...services import reports_v3 as reports, report_schedules, ai_jobs
 from ...services.audit import log
 from ...services import reports_v3_features as features
 from ...services import reports_v3_dashboards as dashboards
+from ...services import report_ask
 from .export_schemas import Workbook
 
 router=APIRouter(tags=['platform-reports'])
@@ -44,6 +45,19 @@ def query(body:s.Query,user=Depends(actor),db=Depends(db_session)):
 @router.post('/reports/query-batch',response_model=s.BatchResult)
 def query_batch(body:s.BatchRequest,user=Depends(actor),db=Depends(db_session)):
     return dashboards.batch(db,user,body)
+
+
+@router.post('/reports/ask',response_model=s.AskResult,status_code=202)
+def ask(body:s.AskRequest,user=Depends(actor),db=Depends(db_session)):
+    job,_=report_ask.ask(db,user,body.question,body.request_key)
+    result=report_ask.present(db,user,job); db.commit(); return result
+
+
+@router.get('/reports/ask/{job_id}',response_model=s.AskResult)
+def ask_status(job_id:str,user=Depends(actor),db=Depends(db_session)):
+    job=ai_jobs.visible(db,user,job_id)
+    if job.task_code!='nl_report_query': raise HTTPException(404,'Вопрос не найден')
+    return report_ask.present(db,user,job)
 
 
 @router.post('/reports/chart-guidance', response_model=s.ChartGuidance)

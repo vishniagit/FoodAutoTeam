@@ -78,3 +78,12 @@ class ReportDelivery(Entity, Base):
     status: Mapped[str] = mapped_column(String(20), default='claimed')
     error: Mapped[str | None] = mapped_column(String(64), nullable=True)
     __table_args__ = (UniqueConstraint('tenant_id', 'report_id', 'occurrence', 'target', name='uq_report_delivery_slot'),)
+
+
+class ReportQuestion(Entity, Base):
+    """A user's natural-language report question (nl_report_query subject). Private to its owner."""
+    __tablename__ = 'report_questions_v3'
+    __table_args__ = (UniqueConstraint('tenant_id', 'request_key', name='uq_report_question_key'),)
+    owner: Mapped[str] = mapped_column(String(200))
+    text: Mapped[str] = mapped_column(String(500))
+    request_key: Mapped[str] = mapped_column(String(64))

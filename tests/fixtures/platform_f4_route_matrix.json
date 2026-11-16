@@ -966,6 +966,11 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.reports.list_reports"
   },
+  "GET /v3/reports/ask/{job_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.ask_status"
+  },
   "GET /v3/reports/catalog": {
     "actor": true,
     "permissions": [],
@@ -2949,6 +2954,11 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.reports.create_report"
+  },
+  "POST /v3/reports/ask": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.ask"
   },
   "POST /v3/reports/chart-guidance": {
     "actor": true,

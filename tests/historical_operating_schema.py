@@ -34,7 +34,7 @@ POST_V60_TABLES = {
     'platform_user_prefs', 'platform_login_attempts', 'mp_actions', 'mp_action_lanes', 'mp_categories',
     'mp_attributes', 'mp_attribute_values', 'ai_tables', 'ai_table_columns', 'ai_table_rows', 'ai_table_views',
     'ai_cell_runs', 'ai_table_cell_history', 'fact_sku_day', 'saved_reports_v3', 'dashboards_v3',
-    'report_schedules_v3', 'report_deliveries_v3',
+    'report_schedules_v3', 'report_deliveries_v3', 'report_questions_v3',
 }
 
 FIRST_POST_V60 = 'd5b0a2f83c71'
@@ -69,7 +69,7 @@ PLATFORM_TABLES = {'platform_user_prefs', 'platform_login_attempts', 'mp_actions
                    'ai_cell_runs', 'ai_table_cell_history', 'fact_sku_day', 'saved_reports_v3', 'dashboards_v3',
                    'report_schedules_v3', 'report_deliveries_v3', 'platform_read_snapshots',
                    'published_media', 'workspace_task_templates', 'inventory_expected_movements',
-                   'fulfillment_decisions', 'platform_read_cache', 'platform_data_versions'}
+                   'fulfillment_decisions', 'platform_read_cache', 'platform_data_versions', 'report_questions_v3'}
 
 
 # Platform columns added to shared tables after the historical heads these tests pin.
