@@ -1,0 +1,110 @@
+[
+  {
+    "theme": "light",
+    "density": "comfort",
+    "subtab": "Журнал",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "subtab": "Разбор",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "subtab": "Регулярные",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "subtab": "Журнал",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "subtab": "Разбор",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "subtab": "Регулярные",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "subtab": "Журнал",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "subtab": "Разбор",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "subtab": "Регулярные",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "subtab": "Журнал",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "subtab": "Разбор",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "subtab": "Регулярные",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "subtab": "Журнал",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "subtab": "Разбор",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "subtab": "Регулярные",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "subtab": "Журнал",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "subtab": "Разбор",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "subtab": "Регулярные",
+    "violations": []
+  }
+]

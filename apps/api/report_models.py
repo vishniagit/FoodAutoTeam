@@ -54,6 +54,7 @@ class Dashboard(Entity, Base):
     owner: Mapped[str] = mapped_column(String(200))
     acl: Mapped[dict] = mapped_column(J, default=dict)
     widgets: Mapped[list] = mapped_column(J, default=list)
+    settings: Mapped[dict | None] = mapped_column(J, nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
@@ -77,3 +78,12 @@ class ReportDelivery(Entity, Base):
     status: Mapped[str] = mapped_column(String(20), default='claimed')
     error: Mapped[str | None] = mapped_column(String(64), nullable=True)
     __table_args__ = (UniqueConstraint('tenant_id', 'report_id', 'occurrence', 'target', name='uq_report_delivery_slot'),)
+
+
+class ReportQuestion(Entity, Base):
+    """A user's natural-language report question (nl_report_query subject). Private to its owner."""
+    __tablename__ = 'report_questions_v3'
+    __table_args__ = (UniqueConstraint('tenant_id', 'request_key', name='uq_report_question_key'),)
+    owner: Mapped[str] = mapped_column(String(200))
+    text: Mapped[str] = mapped_column(String(500))
+    request_key: Mapped[str] = mapped_column(String(64))

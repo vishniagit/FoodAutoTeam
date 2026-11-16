@@ -23,7 +23,7 @@ export function ExportButton({
       label={t.export}
       run={async () => {
         const result = await api.POST("/v3/finance/export", {
-          body: { q: "", entry_kind: "", provider: "all", direction: "out", ...body },
+          body: { pnl_code: "", q: "", entry_kind: "", provider: "all", direction: "out", ...body },
           parseAs: "blob",
         });
         const file: unknown = result.data;

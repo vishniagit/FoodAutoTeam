@@ -64,7 +64,7 @@ def resolve_category(db, source, operation, applies_to):
         'article_label': operation_label(result)}
     label = result['source']['article_label']
     rule = cash.resolve_rule(db, source.tenant_id, label, result.get('direction', 'out'), source_id=source.id,
-        applies_to=applies_to, counterparty=result.get('counterparty', ''))
+        applies_to=applies_to, counterparty=result.get('counterparty', ''), description=result.get('note', ''), account=result.get('account', ''))
     if rule:
         result.update(category_code=rule.category_code, kind=rule.kind)
         result['source'].update(rule_id=rule.id, rule_version=rule.version)
@@ -118,7 +118,8 @@ def build_preview(db, source, parsed):
     from .expense_requests import allocated_payment_amounts
     allocated = allocated_payment_amounts(db,source.tenant_id,[entry.id for entry in entries])
     prepared = []
-    for raw in parsed.get('operations', []):
+    from .expense_source_review import corrected_operations
+    for raw in corrected_operations(source, parsed.get('operations', [])):
         operation = canonical(raw)
         if operation.get('planned') and not operation.get('paid_on') and operation.get('period'):
             prepared.append(('plan', operation)); continue
@@ -151,6 +152,7 @@ def build_preview(db, source, parsed):
             occurrence = seen[base_key]; seen[base_key] += 1
             uid = operation.get('source', {}).get('operation_id') or operation.get('source', {}).get('uid')
             identity = digest({'source': source.id, 'type': 'operation', 'uid': str(uid)}) if uid else digest({'source': source.id, 'type': 'operation', 'key': base_key, 'occurrence': occurrence})
+            identity = operation.get('source', {}).get('review_identity') or identity
         value = financial(operation)
         binding = bindings.get(identity)
         target = (by_operation if target_type == 'operation' else by_plan).get(binding.target_id) if binding else None
@@ -231,7 +233,9 @@ def build_preview(db, source, parsed):
             'before': before, 'after': {**value, 'category': operation.get('category'), 'source': operation['source']},
             'issues': issues, 'can_apply': can_apply, 'selected_default': action == 'new' and can_apply and not issues and not initial_review_pending and not balance_at_row})
     identities = {row['id'] for row in rows}
+    skipped = {item.get('identity') for item in source.configuration.get('row_corrections', {}).values() if item.get('skip')}
     for identity, binding in bindings.items():
+        if identity in skipped: continue
         if identity in identities or binding.removed or binding.target_id in used_targets: continue
         rows.append({'id': digest({'missing': identity}), 'target_type': binding.target_type, 'action': 'conflict',
             'reason': 'missing_from_source', 'target_id': binding.target_id, 'target_version': binding.target_version,

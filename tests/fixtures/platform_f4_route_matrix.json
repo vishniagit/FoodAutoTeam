@@ -23,6 +23,13 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.files_research.file_delete"
   },
+  "DELETE /v3/finance/recurring/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.recurring_delete"
+  },
   "DELETE /v3/reports/{identity}": {
     "actor": true,
     "permissions": [],
@@ -138,6 +145,11 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.reports.list_dashboards"
   },
+  "GET /v3/dashboards/starters": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.dashboard_starters"
+  },
   "GET /v3/dashboards/{identity}": {
     "actor": true,
     "permissions": [],
@@ -186,6 +198,48 @@
       "finance.read"
     ],
     "handler": "apps.api.domains.platform_v3.finance.expenses"
+  },
+  "GET /v3/expenses/ai-classify/{job_id}": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.ai_classify_status"
+  },
+  "GET /v3/expenses/quick-defaults": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.quick_defaults"
+  },
+  "GET /v3/expenses/source-review": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.source_errors"
+  },
+  "GET /v3/expenses/suggestions": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.suggestions"
+  },
+  "GET /v3/expenses/summary": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.summary"
+  },
+  "GET /v3/expenses/{identity}/destinations": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.destinations"
   },
   "GET /v3/expenses/{identity}/history": {
     "actor": true,
@@ -582,6 +636,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.finance.payouts"
   },
+  "GET /v3/finance/recurring": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.recurring_list"
+  },
   "GET /v3/finance/rules": {
     "actor": true,
     "permissions": [
@@ -960,6 +1021,11 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.reports.list_reports"
+  },
+  "GET /v3/reports/ask/{job_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.ask_status"
   },
   "GET /v3/reports/catalog": {
     "actor": true,
@@ -2157,6 +2223,16 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.reports.create_dashboard"
   },
+  "POST /v3/dashboards/starters/{key}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.create_dashboard_starter"
+  },
+  "POST /v3/dashboards/{identity}/data": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.dashboard_data"
+  },
   "POST /v3/dashboards/{identity}/export": {
     "actor": true,
     "permissions": [],
@@ -2221,12 +2297,54 @@
     ],
     "handler": "apps.api.domains.platform_v3.finance_input.create"
   },
+  "POST /v3/expenses/ai-classify": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.ai_classify"
+  },
   "POST /v3/expenses/bulk-category": {
     "actor": true,
     "permissions": [
       "finance.write"
     ],
     "handler": "apps.api.domains.platform_v3.finance_input.bulk_category"
+  },
+  "POST /v3/expenses/rules": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.rule_create"
+  },
+  "POST /v3/expenses/rules/preview": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.rule_preview"
+  },
+  "POST /v3/expenses/suggest": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.draft_suggestion"
+  },
+  "POST /v3/expenses/suggestions/accept": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.suggestions_accept"
+  },
+  "POST /v3/expenses/suggestions/preview": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.suggestions_preview"
   },
   "POST /v3/factory/products/{sku}/category": {
     "actor": true,
@@ -2542,6 +2660,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.finance_input.import_apply"
   },
+  "POST /v3/finance/recurring": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.recurring_create"
+  },
   "POST /v3/finance/rules/preview": {
     "actor": true,
     "permissions": [
@@ -2555,6 +2680,13 @@
       "finance.write"
     ],
     "handler": "apps.api.domains.platform_v3.finance_input.source_apply"
+  },
+  "POST /v3/finance/source-runs/{identity}/resolve": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.resolve_source"
   },
   "POST /v3/finance/sources": {
     "actor": true,
@@ -2935,6 +3067,11 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.reports.create_report"
   },
+  "POST /v3/reports/ask": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.ask"
+  },
   "POST /v3/reports/chart-guidance": {
     "actor": true,
     "permissions": [],
@@ -2949,6 +3086,11 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.reports.query"
+  },
+  "POST /v3/reports/query-batch": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.query_batch"
   },
   "POST /v3/reports/{identity}/export": {
     "actor": true,
@@ -3600,6 +3742,13 @@
       "finance.write"
     ],
     "handler": "apps.api.domains.platform_v3.finance_input.plan"
+  },
+  "PUT /v3/finance/recurring/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.recurring_update"
   },
   "PUT /v3/finance/rules": {
     "actor": true,

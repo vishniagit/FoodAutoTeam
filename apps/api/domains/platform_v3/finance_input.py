@@ -200,6 +200,7 @@ class FinanceExport(Input):
     kind: Literal['pnl', 'structure', 'unit', 'expenses', 'calendar']
     months: str = Field(min_length=7, max_length=95)
     category: str | None = Field(default=None, max_length=60)
+    pnl_code: str = Field(default='', max_length=60)
     review: bool | None = None
     q: str = Field(default='', max_length=200)
     entry_kind: str = Field(default='', max_length=30)
@@ -239,7 +240,7 @@ def export(body: FinanceExport, user=Depends(require('finance.read')), db=Depend
         for month in months:
             offset = 0
             while True:
-                result = platform_finance.expenses(db, user, month, body.category, body.review, offset, 100, body.q, body.entry_kind, body.direction)
+                result = platform_finance.expenses(db, user, month, body.category, body.review, offset, 100, body.q, body.entry_kind, body.direction, body.pnl_code)
                 rows += [[date.fromisoformat(r['paid_on']), date.fromisoformat(r['period']), r['counterparty'], r['category'], Decimal(r['amount']) * (1 if r.get('direction') == 'in' else -1), r['note'], r['planned'], 'Приход' if r.get('direction') == 'in' else 'Расход', xl.human(r.get('kind'))] for r in result['items']]
                 xl.check_rows(len(rows))
                 if not result['has_more']:

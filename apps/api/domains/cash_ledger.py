@@ -352,35 +352,10 @@ class Recurring(Input):
 
 @router.post('/recurring', status_code=201)
 def recurring(body: Recurring, user=Depends(require('finance.write')), db=Depends(db_session)):
-    existing = db.get(CashRecurring, str(body.id))
-    values = body.model_dump(exclude={'id'})
-    if existing:
-        if existing.tenant_id != user['tenant_id']: raise HTTPException(404)
-        if existing.kind == 'salary': service.payroll_required(db, user)
-        if any(getattr(existing, key) != value for key, value in values.items()): raise HTTPException(409, 'Ключ повторения уже использован')
-        return {'id': existing.id, 'version': existing.version, 'created': 0, 'unchanged': True}
-    service.seed(db, user['tenant_id'])
-    template = service.validate(db, user, {'account': body.account, 'category_code': body.category_code,
-        'kind': body.kind, 'direction': 'out', 'period': body.starts_on, 'links': {}})
-    values['kind'] = template['kind']
-    row = CashRecurring(id=str(body.id), tenant_id=user['tenant_id'], **values); db.add(row); db.flush()
-    month = body.starts_on.replace(day=1); created = 0; entries = []
-    while month <= body.ends_on:
-        day = month.replace(day=min(body.day_of_month, calendar.monthrange(month.year, month.month)[1]))
-        if body.starts_on <= day <= body.ends_on:
-            from ..services.pnl_period_lock import assert_month_open
-            assert_month_open(db, user['tenant_id'], month)
-            entry = Entry(tenant_id=user['tenant_id'], day=day, period=month, amount=body.amount, account=body.account,
-                category=template['category'], category_code=body.category_code, kind=template['kind'], note=body.note,
-                planned=True, created_by=user['id'], source_key=reader.digest({'recurring': row.id, 'day': str(day)}), source={'recurring_id': row.id})
-            db.add(entry); entries.append(entry)
-            created += 1
-        month = (month.replace(day=28)+timedelta(days=4)).replace(day=1)
-    db.flush()
-    from ..services.cash_audit import save_revision
-    for entry in entries: save_revision(db, user, entry)
-    log(db, user, 'cash.recurring_created', {'id': row.id, 'planned': created}); commit(db)
-    return {'id': row.id, 'version': row.version, 'created': created}
+    from ..services import cash_recurring
+    result = cash_recurring.create(db, user, body)
+    commit(db)
+    return result
 
 
 class Paste(Input):

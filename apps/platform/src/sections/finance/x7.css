@@ -1,0 +1,70 @@
+.x7-quick {
+  padding: var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r3);
+  background: var(--surface);
+}
+.x7-fields {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--s3);
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.x7-entry {
+  display: grid;
+  gap: var(--s3);
+}
+.x7-wrap {
+  flex-wrap: wrap;
+}
+.x7-receipt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  font-size: var(--text-sm);
+  min-width: 0;
+  border: 1px dashed var(--border);
+  padding: var(--s2);
+  border-radius: var(--r1);
+  cursor: pointer;
+}
+.x7-receipt:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.x7-receipt input {
+  max-width: 100%;
+}
+.x7-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--s3);
+}
+.x7-suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  white-space: normal;
+  min-width: 160px;
+}
+@media (min-width: 701px) and (max-width: 1150px) {
+  .x7-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .x7-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .x7-quick .row-between {
+    flex-wrap: wrap;
+    gap: var(--s2);
+  }
+}
+
+.x7-panel[hidden] {
+  display: none;
+}

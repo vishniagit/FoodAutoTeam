@@ -44,8 +44,10 @@ def merge_engine(request, tmp_path):
 def test_w4_unfiltered_metadata_and_roundtrip(merge_engine):
     config = Config("alembic.ini")
     scripts = ScriptDirectory.from_config(config)
-    assert scripts.get_heads() == ["f5a6b7c8d9e0"]
-    assert set(scripts.get_revision("head").down_revision) == {
+    heads = scripts.get_heads()
+    assert len(heads) == 1
+    assert "f5a6b7c8d9e0" in {rev.revision for rev in scripts.iterate_revisions(heads[0], "base")}
+    assert set(scripts.get_revision("f5a6b7c8d9e0").down_revision) == {
         "f1b1526a1121", "f3d5e7a9b1c2", "f4a1b2c3d4e5",
     }
     with merge_engine.connect() as connection:

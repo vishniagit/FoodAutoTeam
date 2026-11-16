@@ -14,6 +14,9 @@ it("uses journal category identities and does not invent a category from a P&L a
     "/finance?tab=costs&month=2026-10",
   );
   expect(
+    sourceDestination("/finance/expenses", "2026-10", "company_opex"),
+  ).toBe("/finance?tab=expenses&month=2026-10&pnl=company_opex");
+  expect(
     sourceDestination("https://other.example/finance", "2026-10"),
   ).toBeNull();
 });

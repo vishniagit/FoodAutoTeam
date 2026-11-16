@@ -1,0 +1,25 @@
+{
+  "source_application_at": "2026-11-15 23:40:42.608432+00:00",
+  "source_application_result": {
+    "id": "b9aa3432-b00c-4475-88cc-92fcdb458958",
+    "source_id": "697390ee-da84-4dc3-939f-3b580fb6cfca",
+    "created": 53,
+    "changed": 22,
+    "unchanged": 922,
+    "enabled": true,
+    "version": 2,
+    "_activate": true
+  },
+  "diagnostic": "Only the isolated X7 copy: source application virtually undone inside a rolled-back transaction",
+  "restored_entries": 22,
+  "excluded_new_entries": 53,
+  "october_before_source": {
+    "net_revenue": "9505855.01",
+    "gross_profit": "6714457.06",
+    "contribution": "2151136.53",
+    "ebitda": "1192943.25",
+    "operating_profit": "1192943.25",
+    "before_tax": "1143283.67",
+    "net_profit": "1143283.67"
+  }
+}

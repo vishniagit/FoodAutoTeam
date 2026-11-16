@@ -67,7 +67,11 @@ def parent(db, user, kind, identity, write=False):
     if kind == 'cash_operation':
         from .cash_ledger import owned
         if 'finance.' + ('write' if write else 'read') not in permissions(user): raise HTTPException(403)
-        return owned(db, user, identity)
+        row = owned(db, user, identity)
+        if write:
+            from .pnl_period_lock import assert_entry_open
+            assert_entry_open(db, user['tenant_id'], row)
+        return row
     if kind == 'pnl_month':
         from ..pnl_models import PnlMonth
         if 'finance.' + ('write' if write else 'read') not in permissions(user): raise HTTPException(403)
