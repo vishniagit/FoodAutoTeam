@@ -1,0 +1,297 @@
+{
+  "config": {
+    "argv": [
+      "/home/vishnia/Foodautoteam/.tools/node/bin/node",
+      "/home/vishnia/Foodautoteam-wt/A9/apps/platform/node_modules/@playwright/test/cli.js",
+      "test",
+      "--config",
+      "playwright.a9.config.ts",
+      "--grep-invert",
+      "visual widths"
+    ],
+    "configFile": "/home/vishnia/Foodautoteam-wt/A9/apps/platform/playwright.a9.config.ts",
+    "rootDir": "/home/vishnia/Foodautoteam-wt/A9/apps/platform/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/tmp/codex-A9-browser-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/home/vishnia/Foodautoteam-wt/A9/apps/platform/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "a9.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "/tmp/codex-A9-work/browser-results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "a9.spec.ts",
+      "file": "a9.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "head: question → answer → constructor and Ctrl+K",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4722,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-16T04:19:16.659Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9916772805eb1c75e183-7d3e544286a2d7c7c8a5",
+          "file": "a9.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "marketplace_manager: question → answer → constructor and Ctrl+K",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4661,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-16T04:19:21.544Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9916772805eb1c75e183-efa09750daba6ea6ef4c",
+          "file": "a9.spec.ts",
+          "line": 58,
+          "column": 3
+        },
+        {
+          "title": "expenses: AI proposals → separate 85% preview → accept",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8700,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "L2hvbWUvdmlzaG5pYS9Gb29kYXV0b3RlYW0td3QvQTkvLnZlbnYvbGliL3B5dGhvbjMuMTQvc2l0ZS1wYWNrYWdlcy9mYXN0YXBpL3Rlc3RjbGllbnQucHk6MTogU3RhcmxldHRlRGVwcmVjYXRpb25XYXJuaW5nOiBVc2luZyBgaHR0cHhgIHdpdGggYHN0YXJsZXR0ZS50ZXN0Y2xpZW50YCBpcyBkZXByZWNhdGVkOyBpbnN0YWxsIGBodHRweDJgIGluc3RlYWQuCiAgZnJvbSBzdGFybGV0dGUudGVzdGNsaWVudCBpbXBvcnQgVGVzdENsaWVudCBhcyBUZXN0Q2xpZW50ICAjIG5vcWEK"
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-11-16T04:19:26.226Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9916772805eb1c75e183-1fa89de3e209a10fc5ee",
+          "file": "a9.spec.ts",
+          "line": 104,
+          "column": 1
+        },
+        {
+          "title": "table: template column → estimate → fill, copy source and ready table templates",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 14946,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-16T04:19:34.936Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9916772805eb1c75e183-8bf4e975cb9ce6c19c38",
+          "file": "a9.spec.ts",
+          "line": 129,
+          "column": 1
+        },
+        {
+          "title": "disabled route is understandable and admin sees AI settings",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1439,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-16T04:19:49.897Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9916772805eb1c75e183-a7fa7a0bd42d734dcdac",
+          "file": "a9.spec.ts",
+          "line": 225,
+          "column": 1
+        },
+        {
+          "title": "designer: private source copy omits financial field; reports stay permission gated",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1352,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-16T04:19:51.360Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9916772805eb1c75e183-88a0ba2159e215eb7de8",
+          "file": "a9.spec.ts",
+          "line": 245,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-16T04:19:16.027Z",
+    "duration": 36823.390999999996,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

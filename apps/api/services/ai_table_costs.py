@@ -14,6 +14,8 @@ def access(user):
 
 def bind(db, user, obj, body):
     access(user); tables.version(obj, body.version)
+    if (obj.binding or {}).get('target') == 'source_snapshot':
+        raise HTTPException(422, 'Снимок источника сохраняет исходные ограничения доступа')
     if set(body.columns) != {'sku', 'purchase', 'delivery', 'packaging', 'confirmed'}: raise HTTPException(422, 'Сопоставьте все пять колонок себестоимости')
     cols = {c.key: c for c in tables.columns(db, obj)}
     for role, key in body.columns.items():

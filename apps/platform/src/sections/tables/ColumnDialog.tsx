@@ -1,3 +1,5 @@
+import ColumnTemplates from "./ColumnTemplates";
+import { a9 } from "../../i18n/a9";
 import { useState } from "react";
 import { api } from "../../api/client";
 import { Button, Input, Select, Switch } from "../../ui/primitives";
@@ -124,7 +126,7 @@ export default function ColumnDialog({
         {type === "formula" && (
           <Input
             label={t.expression}
-            hint={t.expressionHint}
+            hint={a9.formulaHint}
             value={String(config.expression ?? "")}
             onChange={(e) => update("expression", e.target.value)}
             required
@@ -133,6 +135,7 @@ export default function ColumnDialog({
         )}
         {type === "ai" && (
           <>
+            <ColumnTemplates config={config} columns={table.columns.filter(c => c.key !== key)} change={setConfig} />
             <label className="field">
               <span>{t.prompt}</span>
               <textarea

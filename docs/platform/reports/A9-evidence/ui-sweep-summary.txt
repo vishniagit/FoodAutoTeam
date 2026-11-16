@@ -1,0 +1,14 @@
+defects: 43
+by type:
+  chart-label-overlap: 14
+  console-error: 12
+  near-empty: 9
+  numeric-not-right: 3
+  clipped-text: 3
+  chart-label-clipped: 2
+by screen:
+  /home: 22
+  /reports: 9
+  /reports › Конструктор отчёта: 6
+  /reports › Дашборды: 3
+  /tables › Общие: 3

@@ -35903,6 +35903,59 @@
         }
       }
     },
+    "/v3/tables/{identity}/copy": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "tables"
+        ],
+        "summary": "Copy Source",
+        "operationId": "copy_source_v3_tables__identity__copy_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceCopy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/tables/{identity}/columns": {
       "post": {
         "tags": [
@@ -107798,6 +107851,22 @@
           "import_id"
         ],
         "title": "Source"
+      },
+      "SourceCopy": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "SourceCopy"
       },
       "SourceHistory": {
         "properties": {

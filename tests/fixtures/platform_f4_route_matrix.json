@@ -3633,6 +3633,11 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.tables.add_column"
   },
+  "POST /v3/tables/{identity}/copy": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.copy_source"
+  },
   "POST /v3/tables/{identity}/rows": {
     "actor": true,
     "permissions": [],

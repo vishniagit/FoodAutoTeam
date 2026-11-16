@@ -1,0 +1,39 @@
+Traceback (most recent call last):
+  File "/tmp/codex-A9-work/check-stand.py", line 20, in <module>
+    command.check(config)
+    ~~~~~~~~~~~~~^^^^^^^^
+  File "/home/vishnia/Foodautoteam-wt/A9/.venv/lib/python3.14/site-packages/alembic/command.py", line 360, in check
+    script_directory.run_env()
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/vishnia/Foodautoteam-wt/A9/.venv/lib/python3.14/site-packages/alembic/script/base.py", line 550, in run_env
+    util.load_python_file(self.dir, "env.py")
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/home/vishnia/Foodautoteam-wt/A9/.venv/lib/python3.14/site-packages/alembic/util/pyfiles.py", line 114, in load_python_file
+    module = load_module_py(module_id, path)
+  File "/home/vishnia/Foodautoteam-wt/A9/.venv/lib/python3.14/site-packages/alembic/util/pyfiles.py", line 132, in load_module_py
+    spec.loader.exec_module(module)  # type: ignore
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 759, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/vishnia/Foodautoteam-wt/A9/apps/api/migrations/env.py", line 52, in <module>
+    run(config.attributes['connection'])
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vishnia/Foodautoteam-wt/A9/apps/api/migrations/env.py", line 45, in run
+    context.run_migrations()
+    ~~~~~~~~~~~~~~~~~~~~~~^^
+  File "<string>", line 8, in run_migrations
+  File "/home/vishnia/Foodautoteam-wt/A9/.venv/lib/python3.14/site-packages/alembic/runtime/environment.py", line 970, in run_migrations
+    self.get_context().run_migrations(**kw)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/home/vishnia/Foodautoteam-wt/A9/.venv/lib/python3.14/site-packages/alembic/runtime/migration.py", line 604, in run_migrations
+    for step in self._migrations_fn(heads, self):
+                ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/home/vishnia/Foodautoteam-wt/A9/.venv/lib/python3.14/site-packages/alembic/command.py", line 349, in retrieve_migrations
+    revision_context.run_autogenerate(rev, context)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/home/vishnia/Foodautoteam-wt/A9/.venv/lib/python3.14/site-packages/alembic/autogenerate/api.py", line 580, in run_autogenerate
+    self._run_environment(rev, migration_context, True)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vishnia/Foodautoteam-wt/A9/.venv/lib/python3.14/site-packages/alembic/autogenerate/api.py", line 601, in _run_environment
+    raise util.CommandError("Target database is not up to date.")
+alembic.util.exc.CommandError: Target database is not up to date.

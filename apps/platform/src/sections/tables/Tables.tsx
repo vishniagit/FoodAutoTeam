@@ -1,3 +1,6 @@
+import { a9 } from "../../i18n/a9";
+import { tableTemplates } from "./templates";
+import { aiResponse } from "../ai-data/job";
 import { system } from "../../i18n/system";
 import { Toolbar } from "../../ui/primitives";
 import { lazy, Suspense, useState } from "react";
@@ -41,6 +44,7 @@ export default function Tables({
     [creating, setCreating] = useState(false),
     [importing, setImporting] = useState(false),
     [name, setName] = useState("");
+  const [template, setTemplate] = useState("blank");
   const action = useAction(tableKey);
   const open = (table: Table) =>
     select({ id: table.id, kind: "table", title: table.name });
@@ -82,6 +86,7 @@ export default function Tables({
         )}
       </Toolbar>
       <State query={query} />
+      {action.error && <p role="alert">{action.error}</p>}
       {rows?.length === 0 && <EmptyState title={t.noTables} reason={t.empty} />}
       <div className="p89-table-list">
         {rows?.map((table) => (
@@ -97,7 +102,8 @@ export default function Tables({
                   ? t.own
                   : t.shared}
             </Badge>
-            {table.binding && <Badge tone="info">{t.binding}</Badge>}
+            {table.binding?.target === "product_costs" && <Badge tone="info">{t.binding}</Badge>}
+            {table.source_kind === "system" && ["system:products", "system:sales", "system:expenses"].includes(table.id) && me.permissions.includes("tables.write") && <Button disabled={action.busy} title={a9.copyHint} onClick={() => void action.run(() => aiResponse(api.POST("/v3/tables/{identity}/copy", { params: { path: { identity: table.id } }, body: { name: `${table.name} · ${a9.snapshot}` } })), open)}>{a9.copy}</Button>}
           </Card>
         ))}
       </div>
@@ -112,16 +118,19 @@ export default function Tables({
           onSubmit={(e) => {
             e.preventDefault();
             void action.run(
-              () =>
-                response(
-                  api.POST("/v3/tables", {
-                    body: {
-                      name,
-                      description: "",
-                      acl: { read: [], write: [] },
-                    },
-                  }),
-                ),
+              async () => {
+                const table = await response(api.POST("/v3/tables", { body: { name, description: "", acl: { read: [], write: [] } } }));
+                try {
+                  for (const [position, column] of (tableTemplates.find(v => v.id === template)?.columns ?? []).entries())
+                    await response(api.POST("/v3/tables/{identity}/columns", { params: { path: { identity: table.id } }, body: { ...column, position } }));
+                  return table;
+                } catch (error) {
+                  // Remove an incomplete template using the same versioned API.
+                  const current = await response(api.GET("/v3/tables/{identity}", { params: { path: { identity: table.id } } }));
+                  await response(api.DELETE("/v3/tables/{identity}", { params: { path: { identity: table.id } }, body: { version: current.version } }));
+                  throw error;
+                }
+              },
               (table) => {
                 setCreating(false);
                 open(table);
@@ -129,6 +138,7 @@ export default function Tables({
             );
           }}
         >
+          <Select label={a9.tableTemplate} value={template} onChange={value => { setTemplate(value); const choice = tableTemplates.find(v => v.id === value); if (choice) setName(choice.title); }} options={[{ value: "blank", label: a9.blank }, ...tableTemplates.map(v => ({ value: v.id, label: v.title }))]} />
           <Input
             label={t.name}
             value={name}
@@ -136,6 +146,7 @@ export default function Tables({
             required
             maxLength={200}
           />
+          {action.error && <p role="alert">{action.error}</p>}
           <Button variant="primary" disabled={action.busy}>
             {t.create}
           </Button>

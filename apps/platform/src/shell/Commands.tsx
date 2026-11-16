@@ -1,3 +1,5 @@
+import { commandQuestion } from "../sections/ai-data/model";
+import { a9 } from "../i18n/a9";
 import { safeAccents } from "../ui/safe-accents";
 import { helpCommands } from "../help/Help";
 import { useEffect, useState } from "react";
@@ -39,10 +41,11 @@ export function Commands({
   }, [text]);
   const search = useQuery({
     queryKey: ["platform", "search", term],
-    enabled: open && !!term,
+    enabled: open && !!term && !commandQuestion(term),
     queryFn: () =>
       result(api.GET("/v3/search", { params: { query: { q: term } } })),
   });
+  const question = commandQuestion(text);
   const commands = [
     ...helpCommands(sections, me.permissions, go),
     ...sections.map((id) => ({
@@ -106,6 +109,7 @@ export function Commands({
             {search.isFetching && <p role="status">{s.searching}</p>}
             {search.isError && <p role="alert">{s.networkError}</p>}
             {!search.isFetching &&
+              !question &&
               !commands.length &&
               !search.data?.items.length && <p>{s.noResults}</p>}
             {(
@@ -145,6 +149,7 @@ export function Commands({
               </Command.Group>
             ))}
             <Command.Group heading={s.commands}>
+              {me.permissions.includes("reports.read") && question && <Command.Item value="ask-data" onSelect={() => { go(`/reports?tab=builder&ask=${encodeURIComponent(question)}`); close(); }}>{a9.ask}: {question}</Command.Item>}
               {commands.map((item) => (
                 <Command.Item
                   key={item.id}

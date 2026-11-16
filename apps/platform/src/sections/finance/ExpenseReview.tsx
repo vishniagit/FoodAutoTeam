@@ -1,3 +1,5 @@
+import { a9 } from "../../i18n/a9";
+import ExpenseAI from "./ExpenseAI";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -113,10 +115,12 @@ export default function ExpenseReview({
     });
   }
   const sure = confident(visible);
+  const aiSure = visible.filter(r => r.suggestion?.source === "ai" && r.suggestion.confidence >= 0.85);
   return (
     <>
       <State query={query} />
       <Card title={t.tabs.review}>
+        {canWrite && <ExpenseAI key={month} month={month} me={me} ready={() => void query.refetch()} />}
         <Input
           label={t.reviewSearch}
           value={search}
@@ -134,6 +138,7 @@ export default function ExpenseReview({
             >
               {t.acceptAll} · {sure.length}
             </Button>
+            <Button disabled={!aiSure.length || preview.isPending} onClick={() => prepare(aiSure, 0.85)}>{a9.acceptAI} ({aiSure.length})</Button>
             <Select
               label={f.category}
               value={category}
@@ -196,6 +201,7 @@ export default function ExpenseReview({
                 <td>
                   {item.suggestion ? (
                     <span className="x7-suggestion">
+                      {item.suggestion.source === "ai" && <Badge tone="info">{a9.ai} · {item.suggestion.confidence >= 0.85 ? a9.high : item.suggestion.confidence >= 0.7 ? a9.medium : a9.low}</Badge>}
                       <Badge
                         tone={
                           item.suggestion.confidence >= 0.9

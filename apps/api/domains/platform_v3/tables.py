@@ -27,7 +27,7 @@ def commit(db):
 def listing(user=Depends(actor), db=Depends(db_session)):
     service.allowed(user)
     rows = db.scalars(select(AITable).where(AITable.tenant_id == user['tenant_id'], AITable.deleted_at.is_(None)).order_by(AITable.name, AITable.id))
-    items = [service.table_out(t) for t in rows if service.can_access(t, user)]
+    items = [service.table_out(t) for t in rows if service.can_access(t, user, db=db)]
     items.extend(service.table_out(system_table(user, 'system:' + key)) for key, (_, right, _) in SOURCES.items() if right in permissions(user))
     return {'items': items}
 
@@ -58,6 +58,13 @@ def import_apply(body: s.ImportApply, user=Depends(actor), db=Depends(db_session
 @router.get('/{identity}', response_model=s.TableDetail)
 def get_table(identity: str, user=Depends(actor), db=Depends(db_session)):
     return service.detail(db, service.table(db, user, identity))
+
+
+@router.post('/{identity}/copy', status_code=201, response_model=s.TableDetail)
+def copy_source(identity: str, body: s.SourceCopy, user=Depends(actor), db=Depends(db_session)):
+    from ...services.ai_table_snapshot import copy_source
+    obj = copy_source(db, user, identity, body.name)
+    result = service.detail(db, obj); commit(db); return result
 
 
 @router.patch('/{identity}', response_model=s.TableDetail)
@@ -101,7 +108,7 @@ def edit_column(identity: str, column_id: str, body: s.ColumnEdit, user=Depends(
     current = {k:v for k,v in service.column_out(col).items() if k not in ('id','version')}
     body = s.ColumnCreate.model_validate({**current, **updates})
     if body.key != col.key: raise HTTPException(422, 'Ключ колонки неизменяемый; создайте новую колонку')
-    if obj.binding and col.key in obj.binding['columns'].values() and body.type != col.type: raise HTTPException(422, 'Сначала измените привязку себестоимости')
+    if obj.binding and col.key in obj.binding.get('columns', {}).values() and body.type != col.type: raise HTTPException(422, 'Сначала измените привязку себестоимости')
     service.validate_config(db, user, obj, body)
     rows = list(db.scalars(select(AITableRow).where(AITableRow.table_id == obj.id, AITableRow.tenant_id == obj.tenant_id, AITableRow.deleted_at.is_(None))))
     if body.type != col.type and rows: raise HTTPException(422, 'Тип заполненной таблицы меняется через новую колонку')
@@ -117,7 +124,7 @@ def edit_column(identity: str, column_id: str, body: s.ColumnEdit, user=Depends(
 @router.delete('/{identity}/columns/{column_id}', response_model=s.Ok)
 def delete_column(identity: str, column_id: str, body: s.Version, user=Depends(actor), db=Depends(db_session)):
     obj = service.table(db, user, identity, True, True); col = service.owned(db, AITableColumn, obj, column_id); service.version(col, body.version)
-    if obj.binding and col.key in obj.binding['columns'].values(): raise HTTPException(422, 'Колонка используется в привязке себестоимости')
+    if obj.binding and col.key in obj.binding.get('columns', {}).values(): raise HTTPException(422, 'Колонка используется в привязке себестоимости')
     col.deleted_at = now(); col.version += 1; db.flush()
     service.recalculate(db, user, obj); service.changed(db, user, obj, kind='column_deleted'); commit(db); return {'ok': True}
 

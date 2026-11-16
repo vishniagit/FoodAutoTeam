@@ -1,0 +1,506 @@
+[
+  {
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "route": "/reports?tab=builder",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "route": "/tables",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "route": "/finance?tab=expenses&months=2026-11&expenseTab=review",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "route": "/home",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "width": 1920,
+    "route": "/reports?tab=builder",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "width": 1920,
+    "route": "/tables",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "width": 1920,
+    "route": "/finance?tab=expenses&months=2026-11&expenseTab=review",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "width": 1920,
+    "route": "/home",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "route": "/reports?tab=builder",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "route": "/tables",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "route": "/finance?tab=expenses&months=2026-11&expenseTab=review",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "route": "/home",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "route": "/reports?tab=builder",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "route": "/tables",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "route": "/finance?tab=expenses&months=2026-11&expenseTab=review",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "route": "/home",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "width": 1920,
+    "route": "/reports?tab=builder",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "width": 1920,
+    "route": "/tables",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "width": 1920,
+    "route": "/finance?tab=expenses&months=2026-11&expenseTab=review",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "width": 1920,
+    "route": "/home",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "width": 390,
+    "route": "/reports?tab=builder",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "width": 390,
+    "route": "/tables",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "width": 390,
+    "route": "/finance?tab=expenses&months=2026-11&expenseTab=review",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "width": 390,
+    "route": "/home",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "route": "/reports?tab=builder",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "route": "/tables",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "route": "/finance?tab=expenses&months=2026-11&expenseTab=review",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "route": "/home",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "width": 1920,
+    "route": "/reports?tab=builder",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "width": 1920,
+    "route": "/tables",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "width": 1920,
+    "route": "/finance?tab=expenses&months=2026-11&expenseTab=review",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "width": 1920,
+    "route": "/home",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "width": 390,
+    "route": "/reports?tab=builder",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "width": 390,
+    "route": "/tables",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "width": 390,
+    "route": "/finance?tab=expenses&months=2026-11&expenseTab=review",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "width": 390,
+    "route": "/home",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "route": "/reports?tab=builder",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "route": "/tables",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "route": "/finance?tab=expenses&months=2026-11&expenseTab=review",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "route": "/home",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1920,
+    "route": "/reports?tab=builder",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1920,
+    "route": "/tables",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1920,
+    "route": "/finance?tab=expenses&months=2026-11&expenseTab=review",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1920,
+    "route": "/home",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "route": "/reports?tab=builder",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "route": "/tables",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "route": "/finance?tab=expenses&months=2026-11&expenseTab=review",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "route": "/home",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "route": "/reports?tab=builder",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "route": "/tables",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "route": "/finance?tab=expenses&months=2026-11&expenseTab=review",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "route": "/home",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "width": 1920,
+    "route": "/reports?tab=builder",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "width": 1920,
+    "route": "/tables",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "width": 1920,
+    "route": "/finance?tab=expenses&months=2026-11&expenseTab=review",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "width": 1920,
+    "route": "/home",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "width": 390,
+    "route": "/reports?tab=builder",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "width": 390,
+    "route": "/tables",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "width": 390,
+    "route": "/finance?tab=expenses&months=2026-11&expenseTab=review",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "width": 390,
+    "route": "/home",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "route": "/reports?tab=builder",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "route": "/tables",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "route": "/finance?tab=expenses&months=2026-11&expenseTab=review",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "route": "/home",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1920,
+    "route": "/reports?tab=builder",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1920,
+    "route": "/tables",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1920,
+    "route": "/finance?tab=expenses&months=2026-11&expenseTab=review",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1920,
+    "route": "/home",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "width": 390,
+    "route": "/reports?tab=builder",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "width": 390,
+    "route": "/tables",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "width": 390,
+    "route": "/finance?tab=expenses&months=2026-11&expenseTab=review",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "width": 390,
+    "route": "/home",
+    "violations": []
+  }
+]

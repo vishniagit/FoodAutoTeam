@@ -1,3 +1,5 @@
+import { a9 } from "../../i18n/a9";
+import { AIError, AIState, aiResponse } from "../ai-data/job";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   useInfiniteQuery,
@@ -142,6 +144,9 @@ function Content({
   const [column, setColumn] = useState<Column | null | undefined>(undefined),
     [selected, setSelected] = useState<string[]>([]),
     [aiColumn, setAiColumn] = useState("");
+  const [aiSelection, setAiSelection] = useState<
+    components["schemas"]["AIRun"] | null
+  >(null);
   const [aiEstimate, setAiEstimate] = useState<
     components["schemas"]["AIEstimate"] | null
   >(null);
@@ -418,6 +423,9 @@ function Content({
         <span className="grow" />
         {!writable && <Badge>{t.readonly}</Badge>}
         {writable && (
+          <Button onClick={() => setColumn(null)}>{t.addColumn}</Button>
+        )}
+        {writable && (
           <Button
             variant="primary"
             disabled={action.busy}
@@ -496,6 +504,86 @@ function Content({
         />
       </div>
       {!workspace.narrow && layoutTools}
+      {writable && aiColumns.length > 0 && (
+        <div className="stack a9-ai-tools" role="group" aria-label={t.ai}>
+          <div className="p89-controls">
+            <Select
+              label={t.column}
+              value={aiKey}
+              onChange={setAiColumn}
+              options={aiColumns.map((c) => ({
+                value: c.key,
+                label: c.title,
+              }))}
+            />
+            <Select
+              label={a9.fill}
+              value={aiSelection?.row_ids ? "selected" : "empty"}
+              onChange={(v) =>
+                setAiSelection(
+                  v === "selected"
+                    ? { column: aiKey, row_ids: selected, all_empty: false }
+                    : null,
+                )
+              }
+              options={[
+                { value: "empty", label: a9.empty },
+                { value: "selected", label: a9.selected },
+              ]}
+            />
+            <Button
+              disabled={
+                action.busy || (!!aiSelection?.row_ids && !selected.length)
+              }
+              onClick={() => {
+                const body = aiSelection?.row_ids
+                  ? { column: aiKey, row_ids: [...selected], all_empty: false }
+                  : { column: aiKey, all_empty: true };
+                setAiSelection(body);
+                void action.run(
+                  () =>
+                    aiResponse(
+                      api.POST("/v3/tables/{identity}/ai-estimate", {
+                        params: { path: { identity: id } },
+                        body,
+                      }),
+                    ),
+                  setAiEstimate,
+                );
+              }}
+            >
+              {a9.fill}
+            </Button>
+          </div>
+
+          {!!runItems.length && (
+            <JobProgress
+              label={t.ai}
+              value={Math.round((finished / runItems.length) * 100)}
+              state={
+                finished === runItems.length
+                  ? runItems.some((r) => r.status === "failed")
+                    ? "error"
+                    : "done"
+                  : runItems.some((r) => r.status === "running")
+                    ? "running"
+                    : "queued"
+              }
+            />
+          )}
+          <AIState
+            me={me}
+            error={
+              action.error
+                ? new AIError(
+                    action.error.includes("выключена") ? 409 : 400,
+                    action.error,
+                  )
+                : runs.error
+            }
+          />
+        </div>
+      )}
       {mobileTools && (
         <Dialog
           open
@@ -826,17 +914,35 @@ function Content({
       {aiEstimate && (
         <AIConfirmation
           estimate={aiEstimate}
-          title={t.runEmpty}
+          help={
+            <>
+              <AIState
+                me={me}
+                error={
+                  action.error
+                    ? new AIError(
+                        action.error.includes("выключена") ? 409 : 400,
+                        action.error,
+                      )
+                    : null
+                }
+              />
+              {aiEstimate.reason?.includes("выключена") &&
+                me.roles.includes("admin") && (
+                  <a href="/settings?tab=ai">{a9.settings}</a>
+                )}
+            </>
+          }
+          title={a9.fill}
           close={() => setAiEstimate(null)}
           busy={action.busy}
-          error={action.error}
           confirm={() =>
             void action.run(
               () =>
-                response(
+                aiResponse(
                   api.POST("/v3/tables/{identity}/ai-run", {
                     params: { path: { identity: id } },
-                    body: { column: aiKey, all_empty: true },
+                    body: aiSelection ?? { column: aiKey, all_empty: true },
                   }),
                 ),
               () => setAiEstimate(null),
@@ -844,6 +950,95 @@ function Content({
           }
         />
       )}
+      {aiColumns.length > 0 &&
+        (suggestions.length > 0 ||
+          runItems.some((r) => r.status === "failed") ||
+          runs.hasNextPage) && (
+          <div
+            className="a9-ai-results"
+            tabIndex={0}
+            role="region"
+            aria-label={t.ai}
+          >
+            <Card title={t.ai}>
+              <p className="small muted">
+                {runItems.filter((r) => r.status === "queued").length}{" "}
+                {t.queued} ·{" "}
+                {runItems.filter((r) => r.status === "failed").length}{" "}
+                {t.failedRun}
+              </p>
+              {writable && suggestions.length > 0 && (
+                <Button
+                  disabled={action.busy}
+                  onClick={() =>
+                    decide(
+                      suggestions.map((r) => r.id),
+                      "accepted",
+                    )
+                  }
+                >
+                  {t.acceptAll}
+                </Button>
+              )}
+              <div className="stack">
+                {runItems
+                  .filter((r) => r.status === "done" || r.status === "failed")
+                  .map((run) => (
+                    <div className="p89-suggestion" key={run.id}>
+                      <strong>
+                        {
+                          table.columns.find((c) => c.id === run.column_id)
+                            ?.title
+                        }{" "}
+                        ·{" "}
+                        {run.row_name ??
+                          rows
+                            .find((r) => r.id === run.row_id)
+                            ?.cells[
+                              table.columns.find((c) => c.type === "text")
+                                ?.key ?? ""
+                            ]?.toString() ??
+                          t.noValue}
+                      </strong>
+                      <p>
+                        {run.error ??
+                          display(
+                            table.columns.find((c) => c.id === run.column_id) ??
+                              {},
+                            run.output?.value,
+                          )}
+                      </p>
+                      {writable && run.status === "done" && (
+                        <>
+                          <Button
+                            disabled={action.busy}
+                            onClick={() => decide([run.id], "accepted")}
+                          >
+                            {t.accept}
+                          </Button>
+                          <Button
+                            disabled={action.busy}
+                            onClick={() => decide([run.id], "rejected")}
+                          >
+                            {t.reject}
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  ))}
+              </div>
+              {runs.hasNextPage && (
+                <Button
+                  disabled={runs.isFetchingNextPage}
+                  onClick={() => void runs.fetchNextPage()}
+                >
+                  {t.more}
+                </Button>
+              )}
+            </Card>
+          </div>
+        )}
+
       <details
         className="p26-extra"
         onToggle={(e) => setExtra(e.currentTarget.open)}
@@ -884,151 +1079,7 @@ function Content({
                 </div>
               </details>
             )}
-            {aiColumns.length > 0 && (
-              <Card title={t.ai}>
-                <div className="p89-controls">
-                  <Select
-                    label={t.column}
-                    value={aiKey}
-                    onChange={setAiColumn}
-                    options={aiColumns.map((c) => ({
-                      value: c.key,
-                      label: c.title,
-                    }))}
-                  />
-                  {writable && (
-                    <>
-                      <Button
-                        disabled={action.busy}
-                        onClick={() =>
-                          void action.run(
-                            () =>
-                              response(
-                                api.POST("/v3/tables/{identity}/ai-estimate", {
-                                  params: { path: { identity: id } },
-                                  body: { column: aiKey, all_empty: true },
-                                }),
-                              ),
-                            setAiEstimate,
-                          )
-                        }
-                      >
-                        {t.runEmpty}
-                      </Button>
-                      <Button
-                        disabled={action.busy || !selected.length}
-                        onClick={() =>
-                          void action.run(() =>
-                            response(
-                              api.POST("/v3/tables/{identity}/ai-run", {
-                                params: { path: { identity: id } },
-                                body: {
-                                  column: aiKey,
-                                  row_ids: selected,
-                                  all_empty: false,
-                                },
-                              }),
-                            ),
-                          )
-                        }
-                      >
-                        {t.runSelected}
-                      </Button>
-                    </>
-                  )}
-                </div>
-                <State query={runs} />
-                {!!runItems.length && (
-                  <JobProgress
-                    label={t.ai}
-                    value={Math.round((finished / runItems.length) * 100)}
-                    state={
-                      finished === runItems.length
-                        ? "done"
-                        : runItems.some((r) => r.status === "running")
-                          ? "running"
-                          : "queued"
-                    }
-                  />
-                )}
-                <p className="small muted">
-                  {runItems.filter((r) => r.status === "queued").length}{" "}
-                  {t.queued} ·{" "}
-                  {runItems.filter((r) => r.status === "failed").length}{" "}
-                  {t.failedRun}
-                </p>
-                {writable && suggestions.length > 0 && (
-                  <Button
-                    disabled={action.busy}
-                    onClick={() =>
-                      decide(
-                        suggestions.map((r) => r.id),
-                        "accepted",
-                      )
-                    }
-                  >
-                    {t.acceptAll}
-                  </Button>
-                )}
-                <div className="stack">
-                  {runItems
-                    .filter((r) => r.status === "done" || r.status === "failed")
-                    .map((run) => (
-                      <div className="p89-suggestion" key={run.id}>
-                        <strong>
-                          {
-                            table.columns.find((c) => c.id === run.column_id)
-                              ?.title
-                          }{" "}
-                          ·{" "}
-                          {run.row_name ??
-                            rows
-                              .find((r) => r.id === run.row_id)
-                              ?.cells[
-                                table.columns.find((c) => c.type === "text")
-                                  ?.key ?? ""
-                              ]?.toString() ??
-                            t.noValue}
-                        </strong>
-                        <p>
-                          {run.error ??
-                            display(
-                              table.columns.find(
-                                (c) => c.id === run.column_id,
-                              ) ?? {},
-                              run.output?.value,
-                            )}
-                        </p>
-                        {writable && run.status === "done" && (
-                          <>
-                            <Button
-                              disabled={action.busy}
-                              onClick={() => decide([run.id], "accepted")}
-                            >
-                              {t.accept}
-                            </Button>
-                            <Button
-                              disabled={action.busy}
-                              onClick={() => decide([run.id], "rejected")}
-                            >
-                              {t.reject}
-                            </Button>
-                          </>
-                        )}
-                      </div>
-                    ))}
-                </div>
-                {runs.hasNextPage && (
-                  <Button
-                    disabled={runs.isFetchingNextPage}
-                    onClick={() => void runs.fetchNextPage()}
-                  >
-                    {t.more}
-                  </Button>
-                )}
-              </Card>
-            )}
-            {table.binding && (
+            {table.binding?.target === "product_costs" && (
               <Card title={t.binding}>
                 <p>{t.bindingHint}</p>
                 <Button asChild>

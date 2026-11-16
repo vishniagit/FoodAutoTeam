@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+(node:18) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/a9.spec.ts:129:1 › table: template column → estimate → fill, copy source and ready table templates (15.1s)
+
+  1 passed (16.0s)

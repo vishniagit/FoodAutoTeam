@@ -506,6 +506,23 @@ export interface paths {
         patch: operations["edit_table_v3_tables__identity__patch"];
         trace?: never;
     };
+    "/v3/tables/{identity}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy Source */
+        post: operations["copy_source_v3_tables__identity__copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/tables/{identity}/columns": {
         parameters: {
             query?: never;
@@ -10531,6 +10548,11 @@ export interface components {
              * @default true
              */
             ok: boolean;
+        };
+        /** SourceCopy */
+        SourceCopy: {
+            /** Name */
+            name: string;
         };
         /** ColumnsOut */
         ColumnsOut: {
@@ -22338,6 +22360,41 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_source_v3_tables__identity__copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceCopy"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
