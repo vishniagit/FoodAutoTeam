@@ -124,15 +124,19 @@ export function availableViews(
   );
   return [
     ...(waterfall ? ["waterfall" as const] : []),
-    ...(time && data.labels.length > 2 && !waterfall
+    ...(time && data.labels.length > 1 && !waterfall
       ? ["line" as const, "area" as const]
       : []),
     "bar",
-    ...(data.series.length > 1 &&
+    ...((data.series.length > 1 ||
+      (!time && data.labels.length > 1 && data.labels.length <= 5)) &&
     positive &&
     !waterfall &&
     data.aggregation !== "none"
-      ? ["stacked" as const, "percent" as const]
+      ? [
+          ...(data.series.length > 1 ? ["stacked" as const] : []),
+          "percent" as const,
+        ]
       : []),
     "table",
   ];
@@ -196,6 +200,8 @@ export function prepareChart(
                 : dates[i]!) >= range[0])) &&
         (!data.categoryIds || !settings.hidden.includes(data.categoryIds[i])),
     );
+  // Snapshot sources may arrive newest first; "last" means latest by date.
+  if (time) selected.sort((a, b) => dates[a]!.localeCompare(dates[b]!));
   const keys = new Map<string, number[]>();
   for (const i of selected) {
     const key = time ? bucket(dates[i]!, settings.grain) : String(i);
@@ -215,7 +221,14 @@ export function prepareChart(
     while (day <= end) {
       if (
         !present.has(day) &&
-        ![...present].some((d) => d && bucket(d, grain) === bucket(day, grain))
+        ![...present].some(
+          (d) => d && bucket(d, grain) === bucket(day, grain),
+        ) &&
+        !(
+          data.aggregation === "last" &&
+          settings.grain !== grain &&
+          keys.has(bucket(day, settings.grain))
+        )
       ) {
         const key = bucket(day, settings.grain);
         keys.set(key, [...(keys.get(key) ?? []), -1]);
@@ -339,7 +352,8 @@ export function prepareChart(
     !waterfall &&
     (settings.breakdown === "top" ||
       settings.breakdown === "products" ||
-      data.ranked) &&
+      data.ranked ||
+      (settings.view !== "table" && labels.length > 12 && method === "sum")) &&
     labels.length > 0
   ) {
     const ranked = labels
@@ -408,15 +422,32 @@ export function prepareChart(
     !share &&
     !waterfall
   ) {
-    series = series.flatMap((s) => [
-      s,
-      {
-        ...s,
-        id: s.id + ":previous",
-        label: s.label + " · " + (data.previousLabel ?? t.previous),
-        values: s.previousValues,
-      },
-    ]);
+    // One comparison curve keeps three marketplaces readable. Filtering to one
+    // marketplace automatically compares that selected series instead.
+    const compared =
+      series.length === 1
+        ? series[0]
+        : {
+            id: "total",
+            label: t.comparisonTotal,
+            values: [],
+            previousValues: labels.map((_, i) =>
+              aggregate(
+                series.map((s) => s.previousValues[i]),
+                method,
+              ),
+            ),
+          };
+    if (compared)
+      series = [
+        ...series,
+        {
+          ...compared,
+          id: compared.id + ":previous",
+          label: compared.label + " · " + (data.previousLabel ?? t.previous),
+          values: compared.previousValues,
+        },
+      ];
   }
   const detail = unitDetail(data.unit);
   const details = series.map((s) => ({
@@ -450,14 +481,27 @@ export function prepareChart(
       : aggregate(valuesForTotal, method === "last" ? "sum" : method);
   return {
     labels,
-    series,
+    series:
+      waterfall && detail.unit === "₽"
+        ? series.map((s) => ({
+            ...s,
+            values: s.values.map((v) =>
+              v === null ? null : (v * detail.scale) / 1e6,
+            ),
+          }))
+        : series,
     details,
     coverage,
     previousPeriod: data.previousPeriod,
     pointIds,
     periods,
     categoryIds,
-    unit: share || settings.mode === "change" ? "%" : data.unit,
+    unit:
+      share || settings.mode === "change"
+        ? "%"
+        : waterfall && detail.unit === "₽"
+          ? t.million
+          : data.unit,
     detailUnit: share || settings.mode === "change" ? "%" : detail.unit,
     total,
     knownTotal:

@@ -4,11 +4,11 @@ import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { charts as c } from "../src/i18n/charts";
 import { r } from "../src/sections/reports/copy";
 import { t } from "../src/sections/tables/copy";
-const origin = "http://127.0.0.1:13158";
-const evidence = new URL(
-  "../../../docs/platform/reports/F6b-evidence/",
-  import.meta.url,
-).pathname;
+const origin = process.env.F6B_BASE_ORIGIN || "http://127.0.0.1:13158";
+const evidence =
+  process.env.F6B_EVIDENCE ||
+  new URL("../../../docs/platform/reports/F6b-evidence/", import.meta.url)
+    .pathname;
 mkdirSync(evidence, { recursive: true });
 const accounts =
   process.env.F6B_FIXTURES === "true"
@@ -114,7 +114,7 @@ for (const role of ["head", "manager", "designer"])
       { headers: { Origin: origin, "X-F6b-Role": role }, data: body },
     );
     expect(result.status()).toBe(role === "head" ? 200 : 403);
-    await page.goto("/sales");
+    await page.goto("/sales?compare=none");
     if (role === "designer")
       await expect(page.locator('[data-chart-id="sales.daily"]')).toHaveCount(
         0,
@@ -122,9 +122,15 @@ for (const role of ["head", "manager", "designer"])
     else {
       const chart = page.locator('[data-chart-id="sales.daily"]');
       await expect(chart.getByRole("group", { name: c.view })).toBeVisible();
-      await expect(
-        chart.locator(".chart-previous-legend").first(),
-      ).toBeVisible();
+      await expect(chart.locator(".chart-previous-legend")).toHaveCount(0);
+      await page
+        .getByRole("combobox", { name: "Сравнение", exact: true })
+        .first()
+        .click();
+      await page
+        .getByRole("option", { name: "Прошлый период", exact: true })
+        .click();
+      await expect(chart.locator(".chart-previous-legend")).toHaveCount(1);
       await chart
         .getByRole("button", { name: c.views.percent, exact: true })
         .click();

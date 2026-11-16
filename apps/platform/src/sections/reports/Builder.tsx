@@ -31,6 +31,9 @@ import AddToDashboard from "./AddToDashboard";
 import { ExportButton, PrintArea, PrintButton } from "./ExportPrint";
 import { readChartTransfer } from "../../ui/ChartTransfer";
 import { starterReports, starterQuery } from "./starters";
+import { chartData } from "./model";
+import { recommendedChartView } from "../../ui/chart-layout";
+import { charts as chartCopy } from "../../i18n/charts";
 
 export default function Builder({
   me,
@@ -70,7 +73,9 @@ function Editor({
   open: (doc: { id: string; name: string }) => void;
   go: (path: string) => void;
 }) {
-  const [aiDraft] = useState(() => (document ? null : readAnswer(viewerKey(me))));
+  const [aiDraft] = useState(() =>
+    document ? null : readAnswer(viewerKey(me)),
+  );
   const [transfer] = useState(() =>
     document ? null : readChartTransfer(`${me.tenant_id}:${me.id}`),
   );
@@ -93,7 +98,7 @@ function Editor({
       starterReports.find((item) => item.id === template)?.label ??
       r.new,
   );
-  const [kind, setKind] = useState<Kind>(
+  const [kind, setKind] = useState<Kind | "auto">(
     (document?.kind as Kind) ??
       aiDraft?.kind ??
       (transfer
@@ -108,7 +113,7 @@ function Editor({
               table: "table",
             } as const
           )[transfer.settings.view]
-        : "table"),
+        : "auto"),
   );
   const [access, setAccess] = useState(
     document?.acl.read?.length ? "team" : "private",
@@ -164,6 +169,30 @@ function Editor({
     staleTime: 30_000,
   });
   const action = useAction(reportKey);
+  const autoMetric = effective.metrics[0];
+  const autoData = query.data ? chartData(query.data, autoMetric) : undefined;
+  const autoView = autoData
+    ? recommendedChartView({
+        labels: autoData.labels,
+        dates: autoData.dates,
+        series: autoData.series ?? [
+          { id: "total", label: autoMetric, values: autoData.values },
+        ],
+        unit:
+          catalog.data?.metrics.find((m) => m.key === autoMetric)?.unit ?? "",
+        aggregation: catalog.data?.metrics
+          .find((m) => m.key === autoMetric)
+          ?.formula.startsWith("SUM(")
+          ? "sum"
+          : "none",
+      })
+    : "table";
+  const selectedKind: Kind =
+    kind === "auto"
+      ? autoView === "percent"
+        ? "bar"
+        : (autoView as Kind)
+      : kind;
   const writable = document
     ? canEdit(document, me)
     : me.permissions.includes("reports.write");
@@ -172,12 +201,12 @@ function Editor({
   const dirty =
     !!document &&
     (name !== document.name ||
-      kind !== document.kind ||
+      selectedKind !== document.kind ||
       JSON.stringify(effective) !== JSON.stringify(document.query) ||
       access !== (document.acl.read?.length ? "team" : "private"));
   const change = (patch: Partial<Query>) =>
     setDraft((old) => ({ ...old, ...patch }));
-  const summaries = stepSummary(effective, catalog.data, kind);
+  const summaries = stepSummary(effective, catalog.data, selectedKind);
   const dimensions = effective.dimensions ?? [];
   function moveDimension(key: string, target: number) {
     const next = dimensions.filter((value) => value !== key);
@@ -188,7 +217,7 @@ function Editor({
     const body = {
       name,
       query: effective,
-      kind,
+      kind: selectedKind,
       acl: owner
         ? access === "team"
           ? {
@@ -245,7 +274,10 @@ function Editor({
         apply={(answer) => {
           const value = answerDraft(answer);
           if (value) {
-            setDraft({ ...value.query, period: resolvePeriod(value.query.period) });
+            setDraft({
+              ...value.query,
+              period: resolvePeriod(value.query.period),
+            });
             setName(value.name);
             setKind(value.kind);
           }
@@ -451,11 +483,14 @@ function Editor({
                     <Tabs
                       value={kind ?? "table"}
                       onChange={(value) => {
-                        setKind(value as Kind);
+                        setKind(value as Kind | "auto");
                         if (value === "pivot")
                           change({ dimensions: dimensions.slice(0, 2) });
                       }}
-                      items={Object.entries(r.kinds).map(([value, label]) => ({
+                      items={[
+                        ["auto", chartCopy.auto],
+                        ...Object.entries(r.kinds),
+                      ].map(([value, label]) => ({
                         value,
                         label,
                       }))}

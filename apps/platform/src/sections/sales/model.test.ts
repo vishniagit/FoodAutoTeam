@@ -53,7 +53,7 @@ describe("P5 live projections", () => {
     expect(filters()).toEqual({
       period: "30d",
       provider: "all",
-      compare: "previous_period",
+      compare: "none",
     });
   });
   it("keeps native WB before and never invents promotion participation", () => {

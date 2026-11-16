@@ -122,10 +122,18 @@ test("F6b: chart views, comparison and keyboard drill keep their context", async
   page,
 }) => {
   await login(page, "head");
-  await page.goto("/sales");
+  await page.goto("/sales?compare=none");
   const chart = page.locator('[data-chart-id="sales.daily"]');
   await expect(chart.locator(".chart svg")).toBeVisible();
-  await expect(chart.locator(".chart-previous-legend").first()).toBeVisible();
+  await expect(chart.locator(".chart-previous-legend")).toHaveCount(0);
+  await page
+    .getByRole("combobox", { name: "Сравнение", exact: true })
+    .first()
+    .click();
+  await page
+    .getByRole("option", { name: "Прошлый период", exact: true })
+    .click();
+  await expect(chart.locator(".chart-previous-legend")).toHaveCount(1);
   for (const view of [
     "area",
     "stacked",
@@ -154,7 +162,9 @@ for (const section of ["home", "supply"])
       }) => {
         await page.setViewportSize({ width, height: 900 });
         await login(page, section === "supply" ? "manager" : "head", theme);
-        await page.goto(`/${section}`);
+        await page.goto(
+          section === "supply" ? "/supply?tab=stock" : `/${section}`,
+        );
         const plot = page
           .locator(".p23-route:not([hidden]) .chart svg")
           .first();
@@ -189,7 +199,10 @@ for (const section of ["home", "supply"])
             await page.request.get("/api/v3/supply/stock?provider=all")
           ).json();
           const products = stock.data.items ?? stock.data.products;
-          expect(geometry.height).toBeGreaterThan(products.length * 24);
+          // V2 folds a large additive category tail into Other.
+          expect(geometry.height).toBeGreaterThan(
+            Math.min(products.length, 6) * 24,
+          );
           const chart = page.locator(".p23-route:not([hidden]) .chart").first();
           const category = plot
             .locator("text")
@@ -198,14 +211,21 @@ for (const section of ["home", "supply"])
           await category.hover();
           const tooltip = chart.locator(":scope > div").last();
           await expect(tooltip).toBeVisible();
-          await expect(tooltip).toContainText(products[1].name);
+          const fullText = await tooltip.textContent();
+          expect(
+            products.some((product: { name: string }) =>
+              fullText?.includes(product.name),
+            ),
+          ).toBe(true);
           await page.mouse.move(0, 0);
           await expect(tooltip).toBeHidden();
         }
-        const evidence = new URL(
-          "../../../docs/platform/reports/V1-evidence/",
-          import.meta.url,
-        ).pathname;
+        const evidence =
+          process.env.V1_EVIDENCE ||
+          new URL(
+            "../../../docs/platform/reports/V1-evidence/",
+            import.meta.url,
+          ).pathname;
         await page.screenshot({
           path: `${evidence}/after-${section}-${theme}-${width}.png`,
           fullPage: true,

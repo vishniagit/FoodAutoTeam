@@ -1,11 +1,12 @@
 import { useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import * as Modal from "@radix-ui/react-dialog";
 import { init, use as register, type EChartsType } from "echarts/core";
-import { LineChart, BarChart } from "echarts/charts";
+import { LineChart, BarChart, PieChart } from "echarts/charts";
 import {
   GridComponent,
   TooltipComponent,
   MarkLineComponent,
+  MarkPointComponent,
 } from "echarts/components";
 import { SVGRenderer } from "echarts/renderers";
 import { LabelLayout } from "echarts/features";
@@ -40,6 +41,11 @@ import {
   type ChartSeries,
 } from "./chart-model";
 import { chartMinHeight, chartOptions } from "./chart-options";
+import {
+  defaultChartGrain,
+  legendMode,
+  recommendedChartView,
+} from "./chart-layout";
 import { downloadCSV, downloadPNG, downloadXLSX } from "./chart-download";
 import { useChartSettings } from "./use-chart-settings";
 import { chartPoint, type ChartPoint } from "./chart-point";
@@ -51,6 +57,8 @@ register([
   GridComponent,
   TooltipComponent,
   MarkLineComponent,
+  MarkPointComponent,
+  PieChart,
   SVGRenderer,
   LabelLayout,
 ]);
@@ -58,7 +66,7 @@ export type { ChartSeries } from "./chart-model";
 export type ChartProps = {
   values: (number | null)[];
   label: string;
-  type?: "line" | "bar" | "waterfall";
+  type?: "line" | "bar" | "waterfall" | "auto";
   period?: [string, string];
   previousPeriod?: [string, string];
   comparison?: "none" | "previous_period" | "previous_year";
@@ -180,11 +188,14 @@ export default function Chart(props: ChartProps) {
   const initial = useMemo(
     () => ({
       ...defaults,
-      view: type,
-      grain: props.grain ?? "day",
+      view:
+        type === "auto"
+          ? recommendedChartView(props.metrics?.[0]?.data ?? base)
+          : type,
+      grain: defaultChartGrain(props.metrics?.[0]?.data ?? base),
       ...props.initialSettings,
     }),
-    [type, props.grain, props.initialSettings],
+    [type, props.metrics, base, props.initialSettings],
   );
   const preferences = useChartSettings(chartId, initial, props.snapshot),
     settings = preferences.settings;
@@ -270,11 +281,12 @@ export default function Chart(props: ChartProps) {
   const titleId = useId(),
     descriptionId = useId();
   const [active, setActive] = useState(0),
+    [width, setWidth] = useState(0),
     [open, setOpen] = useState(false),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const titlePeriod = data.range ?? dataset.period;
-  const title = `${metric?.label ?? label} · ${titlePeriod ? `${titlePeriod.map((v) => v.split("-").reverse().join(".")).join(" — ")} · ` : ""}${data.unit}`;
+  const title = `${metric?.label ?? label}${titlePeriod ? ` · ${titlePeriod.map((v) => v.split("-").reverse().join(".")).join(" — ")}` : ""}${data.unit ? ` · ${data.unit}` : ""}`;
   const basis = props.basis ?? t.defaultBasis,
     empty = !data.series.some((s) => s.values.some((v) => v !== null));
   const selected = Math.min(active, Math.max(0, data.labels.length - 1));
@@ -304,21 +316,38 @@ export default function Chart(props: ChartProps) {
       const event = raw as {
         componentType?: string;
         seriesIndex?: number;
+        seriesId?: string;
         dataIndex?: number;
       };
       if (
-        event.componentType !== "series" ||
+        !["series", "markPoint"].includes(event.componentType ?? "") ||
         event.dataIndex === undefined ||
         event.seriesIndex === undefined
       )
         return;
       // The first waterfall series is an invisible positioning helper.
-      const index = event.seriesIndex - (view === "waterfall" ? 1 : 0);
-      const point = chartPoint(data, event.dataIndex, index);
+      // Dashed partial-bucket overlays ("<id>:partial") map back to their series.
+      const own = event.seriesId?.replace(/:partial$/, "");
+      const found = own ? data.series.findIndex((s) => s.id === own) : -1;
+      const index =
+        found >= 0
+          ? found
+          : event.seriesIndex - (view === "waterfall" ? 1 : 0);
+      const point = chartPoint(
+        data,
+        event.componentType === "markPoint"
+          ? (data.series[index]?.values.reduce<number>(
+              (last, value, at) => (value === null ? last : at),
+              -1,
+            ) ?? -1)
+          : event.dataIndex,
+        index,
+      );
       if (point)
         onPointClick.current?.({ ...point, breakdown: effective.breakdown });
     });
     const resize = new ResizeObserver(() => {
+      setWidth(chart.getDom().clientWidth);
       chart.resize();
       update();
     });
@@ -374,41 +403,72 @@ export default function Chart(props: ChartProps) {
     () => chartShares(dataset, effective, type === "waterfall"),
     [dataset, effective, type],
   );
-  const legend = (
-    <div className="chart-legend" role="group" aria-label={t.summary}>
-      {identities.map((s) => {
-        return (
-          <button
-            type="button"
-            key={s.id}
-            aria-pressed={!settings.hidden.includes(s.id)}
-            onClick={() => toggle(s.id)}
-          >
-            <span aria-hidden="true" className={`mp-marker mp-${s.id}`}>
-              {marker(s.id)}
-            </span>
-            <span>{s.label}</span>
-            {shares[s.id] !== undefined && identities.length > 1 && (
-              <small>{number(shares[s.id])} %</small>
-            )}
-          </button>
-        );
-      })}
-      {data.series
-        .filter((s) => s.id.endsWith(":previous"))
-        .map((s) => (
-          <span key={s.id} className="chart-previous-legend">
-            <span
-              aria-hidden="true"
-              className={`mp-marker mp-${s.id.replace(/:previous$/, "")}`}
+  const legendDisplay = legendMode(dataset.series.length, type === "waterfall");
+  const viewName = (value: ChartSettings["view"]) =>
+    value === "percent" && !data.time && dataset.series.length === 1
+      ? t.donut
+      : t.views[value];
+  const legend =
+    legendDisplay === "inline" ? (
+      <div className="chart-legend" role="group" aria-label={t.summary}>
+        {identities.map((s) => {
+          return (
+            <button
+              type="button"
+              key={s.id}
+              aria-pressed={!settings.hidden.includes(s.id)}
+              onClick={() => toggle(s.id)}
             >
-              ┄
+              <span aria-hidden="true" className={`mp-marker mp-${s.id}`}>
+                {marker(s.id)}
+              </span>
+              <span>{s.label}</span>
+              {shares[s.id] !== undefined && identities.length > 1 && (
+                <small>{number(shares[s.id])} %</small>
+              )}
+            </button>
+          );
+        })}
+        {data.series
+          .filter((s) => s.id.endsWith(":previous"))
+          .map((s) => (
+            <span key={s.id} className="chart-previous-legend">
+              <span
+                aria-hidden="true"
+                className={`mp-marker mp-${s.id.replace(/:previous$/, "")}`}
+              >
+                ┄
+              </span>
+              {t.previous}
             </span>
-            {s.label}
+          ))}
+      </div>
+    ) : null;
+  const total =
+    data.method === "none" ||
+    effective.mode !== "absolute" ||
+    view === "percent" ? null : (
+      <div className="chart-total">
+        <span>
+          {data.total === null && data.knownTotal !== null
+            ? t.known
+            : data.method === "last"
+              ? t.last
+              : data.method === "average"
+                ? t.average
+                : t.total}
+        </span>
+        <strong>
+          {number(data.knownTotal)}
+          {data.knownTotal !== null ? `\u00a0${data.detailUnit}` : ""}
+        </strong>
+        {data.total === null && data.knownTotal === null && (
+          <span className="muted">
+            {data.incomplete ? t.incomplete : t.noTotal}
           </span>
-        ))}
-    </div>
-  );
+        )}
+      </div>
+    );
   return (
     <figure
       ref={figure}
@@ -422,7 +482,14 @@ export default function Chart(props: ChartProps) {
           <h2 id={titleId}>{title}</h2>
           <p
             id={descriptionId}
-            className={data.incomplete ? "small muted" : "sr-only"}
+            className={
+              data.incomplete ? "small muted chart-incomplete" : "sr-only"
+            }
+            title={
+              data.incomplete
+                ? (dataset.reason ?? props.reason ?? t.incomplete)
+                : undefined
+            }
           >
             {data.incomplete
               ? (dataset.reason ?? props.reason ?? t.incomplete)
@@ -430,6 +497,7 @@ export default function Chart(props: ChartProps) {
           </p>
         </div>
         <div className="chart-toolbar">
+          {total}
           <div className="chart-views" role="group" aria-label={t.view}>
             {views.map((v) => {
               const Icon = {
@@ -442,11 +510,11 @@ export default function Chart(props: ChartProps) {
                 table: Table2,
               }[v];
               return (
-                <Tooltip key={v} text={t.views[v]}>
+                <Tooltip key={v} text={viewName(v)}>
                   <Button
                     size="icon"
                     variant="ghost"
-                    aria-label={t.views[v]}
+                    aria-label={viewName(v)}
                     aria-pressed={view === v}
                     onClick={() =>
                       preferences.update({
@@ -466,6 +534,28 @@ export default function Chart(props: ChartProps) {
               );
             })}
           </div>
+          {legendDisplay === "menu" && (
+            <Button variant="ghost" onClick={() => setOpen(true)}>
+              {t.seriesCount} · {identities.length}
+            </Button>
+          )}
+          {data.time &&
+            dataset.aggregation !== "none" &&
+            sourceGrain === "day" && (
+              <div className="chart-grain" role="group" aria-label={t.grain}>
+                {(["day", "week"] as const).map((grain) => (
+                  <Button
+                    key={grain}
+                    size="compact"
+                    variant="ghost"
+                    aria-pressed={effective.grain === grain}
+                    onClick={() => preferences.update({ grain })}
+                  >
+                    {t.grains[grain]}
+                  </Button>
+                ))}
+              </div>
+            )}
           <Modal.Root open={open} onOpenChange={setOpen}>
             <Modal.Portal
               container={
@@ -696,6 +786,20 @@ export default function Chart(props: ChartProps) {
               <MoreHorizontal size={18} />
             </summary>
             <div>
+              <Field
+                label={t.view}
+                value={view}
+                options={views.map((value) => ({
+                  value,
+                  label: viewName(value),
+                }))}
+                onChange={(value) =>
+                  preferences.update({
+                    view: value as ChartSettings["view"],
+                    mode: value === "percent" ? "share" : "absolute",
+                  })
+                }
+              />
               <Button
                 variant="ghost"
                 onClick={() => setOpen(true)}
@@ -736,10 +840,16 @@ export default function Chart(props: ChartProps) {
                 variant="ghost"
                 disabled={busy}
                 onClick={() =>
-                  void action(() => downloadXLSX(data, effective, title, basis, {
-                    breakdown: breakdownChoices?.find(b => b.id === effective.breakdown)?.label,
-                    series: Object.fromEntries(dataset.series.map(s => [s.id, s.label])),
-                  }))
+                  void action(() =>
+                    downloadXLSX(data, effective, title, basis, {
+                      breakdown: breakdownChoices?.find(
+                        (b) => b.id === effective.breakdown,
+                      )?.label,
+                      series: Object.fromEntries(
+                        dataset.series.map((s) => [s.id, s.label]),
+                      ),
+                    }),
+                  )
                 }
               >
                 {t.xlsx}
@@ -822,26 +932,7 @@ export default function Chart(props: ChartProps) {
           </details>
         </div>
       </div>
-      <div className="chart-total">
-        <span>
-          {data.total === null && data.knownTotal !== null
-            ? t.known
-            : data.method === "last"
-              ? t.last
-              : data.method === "average"
-                ? t.average
-                : t.total}
-        </span>
-        <strong>
-          {number(data.knownTotal)}
-          {data.knownTotal !== null ? `\u00a0${data.detailUnit}` : ""}
-        </strong>
-        {data.total === null && data.knownTotal === null && (
-          <span className="small muted">
-            {data.incomplete ? t.incomplete : t.noTotal}
-          </span>
-        )}
-      </div>
+      {legend}
       {data.outside && <p className="chart-notice">{t.outOfRange}</p>}
       {data.missingPrevious && <p className="chart-notice">{t.noPrevious}</p>}
       {view !== "table" &&
@@ -856,7 +947,10 @@ export default function Chart(props: ChartProps) {
           <div
             ref={plot}
             className="chart"
-            style={{ minHeight: chartMinHeight(data, view) }}
+            style={{
+              height: chartMinHeight(data, view, width),
+              minHeight: chartMinHeight(data, view, width),
+            }}
             role="img"
             tabIndex={0}
             aria-label={`${label}. ${t.helpText}`}
@@ -922,7 +1016,6 @@ export default function Chart(props: ChartProps) {
           </table>
         </div>
       )}
-      {legend}
       {props.guidance && /₽|руб/.test(data.unit) && (
         <div className="chart-guidance small muted">
           {props.guidance.plans.some((p) => p.plan !== null) && (
@@ -958,7 +1051,11 @@ export default function Chart(props: ChartProps) {
         </div>
       )}
       <figcaption>
-        <output className="chart-readout" aria-live="polite">
+        <output
+          className="chart-readout sr-only"
+          aria-live="polite"
+          aria-atomic="true"
+        >
           {data.labels[selected]}
           {data.labels.length ? " · " : ""}
           {readout}
