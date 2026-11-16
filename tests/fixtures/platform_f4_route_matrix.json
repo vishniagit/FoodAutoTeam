@@ -2740,6 +2740,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.finance_input.import_apply"
   },
+  "POST /v3/finance/linked-sources/{identity}/sync": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.unit_sync.sync"
+  },
   "POST /v3/finance/recurring": {
     "actor": true,
     "permissions": [
@@ -2747,9 +2754,6 @@
     ],
     "handler": "apps.api.domains.platform_v3.expenses.recurring_create"
   },
-||||||| 40f116a5
-  "POST /v3/finance/linked-sources/{identity}/sync": {
-    "handler": "apps.api.domains.platform_v3.unit_sync.sync"
   "POST /v3/finance/rules/preview": {
     "actor": true,
     "permissions": [
