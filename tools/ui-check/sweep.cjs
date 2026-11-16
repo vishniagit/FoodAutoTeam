@@ -302,7 +302,8 @@ async function sweepCombo(role, theme, width) {
           if (CHECKS.has('hover')) found.push(...await hoverDefects(page, {limit:HOVER_LIMIT, onDefect}));
           if (CHECKS.has('focus')) found.push(...await focusDefects(page, {limit:FOCUS_LIMIT, onDefect}));
           if (process.env.AXE && CHECKS.has('axe')) {
-            await page.addScriptTag({content:fs.readFileSync(process.env.AXE, 'utf8')});
+            // evaluate (CDP), not addScriptTag: the stand CSP forbids inline scripts.
+            if (!await page.evaluate(() => !!window.axe)) await page.evaluate(fs.readFileSync(process.env.AXE, 'utf8'));
             const violations = await page.evaluate(async () => (await axe.run(document, {runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v => ({type:'axe', text:v.id, detail:JSON.stringify(v.nodes.map(n => n.target)), path:v.nodes[0]?.target.join(' '), rect:{x:0,y:0,w:10,h:10}})));
             found.push(...violations);
           }
