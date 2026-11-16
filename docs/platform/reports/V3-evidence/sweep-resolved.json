@@ -1,0 +1,614 @@
+[
+  {
+    "type": "hover-clipped",
+    "detail": "{\"moved\":true,\"neighbor\":true,\"disappeared\":false,\"cut\":{}}",
+    "text": "Ассорти мармелада без сахара 3 вида 4 ведерка Slim Team\tЯндекс Маркет · 1205010201\t2 600,00 ₽\t2 522,",
+    "rect": {
+      "x": 264,
+      "y": 530.125,
+      "w": 1152,
+      "h": 114.96875
+    },
+    "path": "div.p17-grid.p17-competition-grid>div.table-scroll.virtual-table>table>tbody>tr.clickable",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/sales?tab=prices",
+    "tab": "Конкуренты"
+  },
+  {
+    "type": "text-overlap",
+    "text": "Подтвердить себестоимость, расходы и све ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 2279,
+      "w": 143,
+      "h": 139
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "Проверить финансовые операции OZON · осн ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 2472,
+      "w": 123,
+      "h": 178
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "Заказать товары: 31 поз. заканчиваются ( ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 2705,
+      "w": 139,
+      "h": 100
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "Исправить карточки: WB не принял докумен ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 3418,
+      "w": 109,
+      "h": 120
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "Исправить карточки: Габариты не прошли п ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 3592,
+      "w": 105,
+      "h": 120
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "Разобрать запас на складах WB: 1 карт.,  ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 3766,
+      "w": 105,
+      "h": 394
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "Проверить доступ Ozon: часть источников  ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 4215,
+      "w": 151,
+      "h": 159
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "Проверить финансовые операции WB · основ ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 4428,
+      "w": 123,
+      "h": 178
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "Сопоставить товар YM: Говяжий бульон кос ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 4871,
+      "w": 121,
+      "h": 159
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "Нет в наличии на OZON: Зефир без сахара  ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 5084,
+      "w": 159,
+      "h": 178
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "Нет в наличии на OZON: Хлебцы новое ассо ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 5317,
+      "w": 113,
+      "h": 218
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "Нет в наличии на OZON: Набор Лимонадов В ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 5996,
+      "w": 111,
+      "h": 257
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "1С: проверьте отправку полного снимка и  ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 6713,
+      "w": 104,
+      "h": 159
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "P&L 2026-08: проверьте 14 условий готовн ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 6927,
+      "w": 109,
+      "h": 100
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "P&L 2026-09: проверьте 14 условий готовн ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 7081,
+      "w": 109,
+      "h": 100
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "P&L 2026-10: проверьте 14 условий готовн ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 7236,
+      "w": 109,
+      "h": 100
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "P&L 2026-11: проверьте 18 условий готовн ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 7390,
+      "w": 109,
+      "h": 100
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "Нет в наличии на OZON: Набор бульонов пи ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 7951,
+      "w": 129,
+      "h": 198
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "Падает оценка: ПП Соленая карамель 2 бан ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 12402,
+      "w": 113,
+      "h": 257
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "Падает оценка: Кофе растворимый молотый  ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 15287,
+      "w": 126,
+      "h": 257
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "Падает оценка: ПП батончики Апельсиновое ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 15598,
+      "w": 131,
+      "h": 237
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "Падает оценка: ПП Вареная Сгущенка без с ⟂ Без исполнителя",
+    "rect": {
+      "x": 16,
+      "y": 15890,
+      "w": 157,
+      "h": 276
+    },
+    "detail": "",
+    "path": "div.p23-static>section.stack>div.p13b-task>div>button.ghost.size-default | div.p23-static>section.stack>div.p13b-task>button>span",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": ""
+  },
+  {
+    "type": "near-empty",
+    "text": "Товары\n\n92 товара · 15.10–13.11\n\nРеестр товаров\nКачество сопоставления\nИмпорт матрицы\nДефекты импорта\n\nнет данных: дефек",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "18 words",
+    "path": "main",
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/products?tab=import",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":110}",
+    "text": "Ассорти полезного мармелада без сахара 2 упаковки\tWB\tЦена\tПродажи и другие разделы\tОтменено\tЖурнал",
+    "rect": {
+      "x": 265,
+      "y": 393.5,
+      "w": 1260,
+      "h": 88.5
+    },
+    "path": "section.card>div.table-scroll.p12-table>table>tbody>tr",
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/autopilot?tab=journal",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":159.3125}",
+    "text": "Ассорти ЗОЖ печенья 4 вкуса овсяное и кокосовое",
+    "rect": {
+      "x": 125.3125,
+      "y": 2367.375,
+      "w": 406,
+      "h": 44
+    },
+    "path": "table>tbody>tr>td>button.button.ghost",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/products?tab=matching",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":210.3125}",
+    "text": "Ассорти печенья Десерт Кокосанка с малиной 2 упаковки",
+    "rect": {
+      "x": 125.3125,
+      "y": 2428.375,
+      "w": 457,
+      "h": 44
+    },
+    "path": "table>tbody>tr>td>button.button.ghost",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/products?tab=matching",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":59.21875}",
+    "text": "Ассорти ЗОЖ печенья 4 вкуса",
+    "rect": {
+      "x": 217.21875,
+      "y": 2306.375,
+      "w": 214,
+      "h": 57.1875
+    },
+    "path": "table>tbody>tr>td>button.button.ghost",
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/products?tab=matching",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":59.21875}",
+    "text": "Ассорти ЗОЖ печенья 4 вкуса овсяное и кокосовое",
+    "rect": {
+      "x": 217.21875,
+      "y": 2380.5625,
+      "w": 214,
+      "h": 57.1875
+    },
+    "path": "table>tbody>tr>td>button.button.ghost",
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/products?tab=matching",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":59.21875}",
+    "text": "Ассорти печенья Десерт Кокосанка с малиной 2 упаковки",
+    "rect": {
+      "x": 217.21875,
+      "y": 2454.75,
+      "w": 214,
+      "h": 57.1875
+    },
+    "path": "table>tbody>tr>td>button.button.ghost",
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/products?tab=matching",
+    "tab": ""
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nТовары\nОбновляется автоматически ",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "24 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables?tab=system",
+    "tab": ""
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nТовары\nОбновляется автоматически ",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "24 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 1920,
+    "route": "/tables?tab=system",
+    "tab": ""
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nТовары\nОбновляется автоматически ",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "24 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/tables?tab=system",
+    "tab": ""
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nТовары\nОбновляется автоматически ",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "24 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tables?tab=system",
+    "tab": ""
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nТовары\nОбновляется автоматически ",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "24 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/tables?tab=system",
+    "tab": ""
+  },
+  {
+    "type": "near-empty",
+    "text": "ИИ-таблицы\nВсе таблицы\nМои\nОбщие\nСистемные источники\nИмпорт xlsx / csv\nСоздать таблицу\nТовары\nОбновляется автоматически ",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "24 words",
+    "path": "main",
+    "role": "designer",
+    "theme": "dark",
+    "width": 390,
+    "route": "/tables?tab=system",
+    "tab": ""
+  }
+]

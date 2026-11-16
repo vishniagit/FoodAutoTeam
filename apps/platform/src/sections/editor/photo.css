@@ -58,8 +58,11 @@
 }
 .photo-thumbnail strong {
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.4;
 }
 .photo-thumbnail img {
   width: 100%;
@@ -103,8 +106,11 @@
 .photo-document {
   flex: 1;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.4;
   min-width: 0;
 }
 .photo-canvas-viewport {

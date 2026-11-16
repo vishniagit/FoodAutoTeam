@@ -81,6 +81,7 @@ export default function Competition({ filters }: { filters: Filters }) {
               },
               {
                 id: "benchmark",
+                meta: { numeric: true },
                 header: t.benchmarkShort,
                 cell: ({ row }) => money(row.original.benchmark.price),
               },

@@ -234,6 +234,7 @@ function Form({
       {body.every !== "workday" && (
         <Checkbox
           label={f3.moveToWorkday}
+          showLabel
           checked={body.move_to_workday ?? false}
           onChange={(v) => setBody({ ...body, move_to_workday: v })}
         />

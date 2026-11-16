@@ -157,7 +157,7 @@ export function Select({
         aria-label={label}
         title={options.find((o) => o.value === value)?.label}
       >
-        <Dropdown.Value />
+        <Dropdown.Value className="select-value" />
         <Dropdown.Icon>
           <ChevronDown size={14} />
         </Dropdown.Icon>
@@ -191,12 +191,14 @@ export function Checkbox({
   label,
   checked,
   onChange,
+  showLabel = false,
 }: {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  showLabel?: boolean;
 }) {
-  return (
+  const control = (
     <Check.Root
       className="checkbox"
       aria-label={label}
@@ -208,6 +210,7 @@ export function Checkbox({
       </Check.Indicator>
     </Check.Root>
   );
+  return showLabel ? <label className="checkbox-label">{control}<span>{label}</span></label> : control;
 }
 export function Switch({
   label,
@@ -396,7 +399,7 @@ export function Card({
     <section className={`card ${className}`}>
       {title && (
         <div className="card-heading">
-          <h2>{title}</h2>
+          <h2 title={typeof title === "string" ? title : undefined}>{title}</h2>
           {aside}
         </div>
       )}

@@ -1,4 +1,5 @@
 import { safeAccents, displayAccent } from "../ui/safe-accents";
+import { useFocusVisibility } from "../ui/useFocusVisibility";
 import { ScreenCache } from "../experience/ScreenCache";
 import { ExperienceProvider } from "../experience/context";
 import { Breadcrumbs, ScrollMemory } from "../experience/Navigation";
@@ -119,6 +120,7 @@ type InstallEvent = Event & {
 };
 
 export default function LiveApp() {
+  useFocusVisibility();
   const client = useQueryClient();
   const router = useRouter();
   const pathname = useRouterState({
@@ -604,7 +606,7 @@ function Workspace({
                 >
                   <button onClick={() => go(tabPath(tab))} title={tab.title}>
                     <Layers size={13} />
-                    {tab.title}
+                    <span>{tab.title}</span>
                   </button>
                   <IconButton
                     label={`${s.closeTab}: ${tab.title}`}

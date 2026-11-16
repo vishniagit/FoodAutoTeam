@@ -378,6 +378,7 @@ function Review({
         <>
           <Checkbox
             label={t.activate}
+            showLabel
             checked={activate}
             onChange={setActivate}
           />

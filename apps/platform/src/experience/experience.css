@@ -177,7 +177,7 @@
 }
 .p23-highlight {
   outline: 3px solid var(--accent);
-  outline-offset: 4px;
+  outline-offset: -3px;
   border-radius: var(--r2);
 }
 .p23-field-help {
@@ -188,21 +188,25 @@
 .live-shell .card {
   animation: p23-enter 160ms ease-out;
   transition:
-    transform 120ms ease,
-    box-shadow 120ms ease;
+    background-color 120ms ease,
+    border-color 120ms ease;
 }
 @media (hover: hover) {
-  .live-shell .card:hover {
-    transform: translateY(-1px);
+  .live-shell .card:is(a, button, [role="button"], [data-clickable]):hover {
+    background-color: var(--surface-hover);
+    border-color: var(--border-strong);
   }
 }
 .live-shell .button:active {
-  transform: translateY(1px);
+  background-color: var(--surface-hover);
+}
+.live-shell .button.primary:active {
+  background-color: var(--accent-10);
 }
 .live-shell tbody tr {
   transition: background-color 120ms ease;
 }
-.live-shell tbody tr:hover {
+.live-shell tbody tr:is(.clickable, [data-clickable]):hover {
   background: var(--surface-hover);
 }
 .live-shell .kpi .delta {

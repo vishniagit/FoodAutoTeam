@@ -1,6 +1,6 @@
 import { useMotionDisabled } from "../experience/Motion";
 import { msg } from "../i18n/ru";
-import { useRef, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import {
   flexRender,
   getCoreRowModel,
@@ -22,6 +22,7 @@ import {
 import { p24 } from "../i18n/p24";
 import { isNumericColumn } from "./table-meta";
 import { usePhoneLayout } from "./usePhoneLayout";
+import { tableRowKeys } from "./table-row-keys";
 
 export function DataTable<T>({
   data,
@@ -42,15 +43,10 @@ export function DataTable<T>({
   const phone = usePhoneLayout();
   virtual = virtual && !phone;
   const [sorting, setSorting] = useState<SortingState>([]);
+  const rowKeys = tableRowKeys(data);
   const table = useReactTable({
     data,
-    getRowId: (row, index) =>
-      row &&
-      typeof row === "object" &&
-      "id" in row &&
-      (typeof row.id === "string" || typeof row.id === "number")
-        ? String(row.id)
-        : String(index),
+    getRowId: (_row, index) => rowKeys[index],
     columns,
     defaultColumn: {
       sortDescFirst: false,
@@ -74,10 +70,15 @@ export function DataTable<T>({
   });
   const ref = useRef<HTMLDivElement>(null);
   const rows = table.getRowModel().rows;
+  const itemKey = useCallback((index: number) => rows[index].id, [rows]);
+  const geometry = virtual && typeof document !== "undefined" ? getComputedStyle(document.documentElement) : undefined;
+  const estimate = Math.max(48, parseFloat(geometry?.getPropertyValue("--row") ?? "") || 0,
+    (parseFloat(geometry?.getPropertyValue("--control") ?? "") || 32) + 16);
   const window = useVirtualizer({
     count: virtual ? rows.length : 0,
     getScrollElement: () => ref.current,
-    estimateSize: () => 48,
+    estimateSize: () => estimate,
+    getItemKey: itemKey,
     overscan: 8,
   });
   if (!data.length)
@@ -95,7 +96,7 @@ export function DataTable<T>({
   const visible = window.getVirtualItems();
   if (phone) return <div className="data-cards" role="list" aria-label={caption}>
     {rows.map(row => {
-      const card = <div className="data-card" role="listitem" data-interaction-row tabIndex={onOpen ? 0 : undefined}
+      const card = <div className="data-card" role="listitem" data-interaction-row data-clickable={onOpen ? true : undefined} tabIndex={onOpen ? 0 : undefined}
         onClick={event => {if (!(event.target instanceof Element) || !event.target.closest("button,a,input,select,textarea,[role=checkbox],[role=combobox]")) onOpen?.(row.original);}}
         onKeyDown={event=>{if(event.key === "Enter" && event.target === event.currentTarget) {event.preventDefault();onOpen?.(row.original);}}}>
         <dl>{row.getVisibleCells().map(cell => {
@@ -125,7 +126,7 @@ export function DataTable<T>({
                 <th
                   key={h.id}
                   scope="col"
-                  className={isNumericColumn(h.column.columnDef, h.column.id, rows.find(row => row.getValue(h.column.id) != null)?.getValue(h.column.id)) ? "numeric" : undefined}
+                  className={h.column.id === "select" ? "selection-cell" : isNumericColumn(h.column.columnDef, h.column.id, rows.find(row => row.getValue(h.column.id) != null)?.getValue(h.column.id)) ? "numeric" : undefined}
                 >
                   {h.column.getCanSort() ? (
                     <button
@@ -160,9 +161,11 @@ export function DataTable<T>({
           )}
           <AnimatePresence initial={false}>
             {" "}
-            {items.map(({ row }) => {
+            {items.map(({ row, index }) => {
               const content = (
                 <motion.tr
+                  ref={virtual ? window.measureElement : undefined}
+                  data-index={virtual ? index : undefined}
                   layout={
                     rows.length <= 200 && !virtual && !disabled
                       ? "position"
@@ -206,7 +209,7 @@ export function DataTable<T>({
                     <td
                       key={c.id}
                       className={
-                        isNumericColumn(c.column.columnDef, c.column.id, c.getValue()) ? "numeric" : undefined
+                        c.column.id === "select" ? "selection-cell" : isNumericColumn(c.column.columnDef, c.column.id, c.getValue()) ? "numeric" : undefined
                       }
                     >
                       {flexRender(c.column.columnDef.cell, c.getContext())}

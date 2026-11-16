@@ -164,6 +164,7 @@ function Form({
       />
       <Checkbox
         label={t.plannedPayment}
+        showLabel
         checked={planned}
         onChange={setPlanned}
       />

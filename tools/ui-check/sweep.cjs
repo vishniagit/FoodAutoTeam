@@ -11,10 +11,16 @@
 //   ROUTES          optional comma list; default = discovered from the navigation
 //   OUT             output dir (default artifacts/ui-sweep/<timestamp>)
 //   MAX_TABS        max tabs per route (default 20)
+//   HOVER_LIMIT     max hover candidates per state (default 24)
+//   FOCUS_LIMIT     max real Tab presses per state (default 40)
+//   REDUCED_MOTION  reduce or no-preference (default no-preference)
+//   CHECKS          legacy,content,hover,focus,axe (all enabled by default)
+//   AXE             local axe.min.js to enable WCAG checks in every state
 // Output: OUT/defects.json, OUT/summary.txt, OUT/crops/*.png, OUT/pages/*.png
 const {chromium} = require(process.env.PW);
 const fs = require('fs');
 const path = require('path');
+const {interactionGeometry, hoverDefects, focusDefects} = require('./interactions.cjs');
 
 const BASE = process.env.BASE || 'http://127.0.0.1:13110';
 const ROLES = (process.env.ROLES || 'head').split(',').filter(Boolean);
@@ -22,8 +28,11 @@ const WIDTHS = (process.env.WIDTHS || '1440,1920,390').split(',').map(Number);
 const THEMES = (process.env.THEMES || 'light,dark').split(',');
 const OUT = process.env.OUT || path.join('artifacts', 'ui-sweep', new Date().toISOString().replace(/[:.]/g, '-'));
 const MAX_TABS = Number(process.env.MAX_TABS || 20);
-fs.mkdirSync(path.join(OUT, 'crops'), {recursive: true});
-fs.mkdirSync(path.join(OUT, 'pages'), {recursive: true});
+const HOVER_LIMIT = Number(process.env.HOVER_LIMIT || 24);
+const FOCUS_LIMIT = Number(process.env.FOCUS_LIMIT || 40);
+const CHECKS = new Set((process.env.CHECKS || 'legacy,content,hover,focus,axe').split(','));
+const coverage = [];
+const sessions = new Map();
 
 const slug = s => s.replace(/^\//, '').replace(/[^\wа-яё-]+/gi, '_').slice(0, 60) || 'home';
 const defects = [];
@@ -31,11 +40,12 @@ const seenKeys = new Map();
 let cropN = 0;
 
 async function settle(page) {
-  await page.waitForLoadState('networkidle', {timeout: 15000}).catch(() => {});
-  await page.waitForTimeout(900);
+  // SSE reconnects make networkidle unreliable; wait on the actual UI instead.
+  await page.locator('main').waitFor({state:'visible',timeout:15000});
+  await page.waitForTimeout(200);
   // Wait until skeletons disappear (max 8s).
   for (let i = 0; i < 16; i++) {
-    const busy = await page.evaluate(() => document.querySelectorAll('[aria-busy="true"],.skeleton,.p-skeleton').length).catch(() => 0);
+    const busy = await page.evaluate(() => [...document.querySelectorAll('[aria-busy="true"],.skeleton,.p-skeleton')].some(e => e.checkVisibility({visibilityProperty:true}))).catch(() => false);
     if (!busy) break;
     await page.waitForTimeout(500);
   }
@@ -46,7 +56,7 @@ function detect() {
   const out = [];
   const vw = window.innerWidth;
   const visible = el => {
-    if (el.closest('[data-state="closed"],[hidden],[inert]')) return false;
+    if (el.closest('[hidden],[inert]')) return false;
     if (el.checkVisibility && !el.checkVisibility({opacityProperty: true, visibilityProperty: true})) return false;
     const r = el.getBoundingClientRect();
     return r.width > 1 && r.height > 1;
@@ -155,11 +165,14 @@ function detect() {
   // A short screen is fine when it explains itself and offers a way forward (an explained empty state).
   const explained = [...main.querySelectorAll('[role="status"],.empty,[class*="empty"],[data-empty]')].some(visible)
     && [...main.querySelectorAll('button,a[href]')].some(visible);
-  if (words < 8 || (words < 25 && !explained)) out.push({type: 'near-empty', text: (main.innerText || '').slice(0, 120), rect: rectOf(main), detail: `${words} words${explained ? ', explained' : ''}`, path: 'main'});
+  const populated = [...main.querySelectorAll('[role="listitem"],ul>li,ol>li,tbody>tr:not([aria-hidden])')]
+    .some(el => visible(el) && el.textContent.trim().length >= 3 && el.querySelector('button,a[href]'));
+  if (words < 8 || (words < 25 && !explained && !populated)) out.push({type: 'near-empty', text: (main.innerText || '').slice(0, 120), rect: rectOf(main), detail: `${words} words${explained ? ', explained' : ''}`, path: 'main'});
   return out;
 }
 
 async function crop(page, rect, name) {
+  if (await page.locator('input[type="password"]:visible').count()) return null;
   const pad = 70;
   const w = Math.min(Math.max(rect.w + 2 * pad, 420), 1600), h = Math.min(Math.max(rect.h + 2 * pad, 180), 900);
   const clip = {x: Math.max(0, rect.x + rect.w / 2 - w / 2), y: Math.max(0, rect.y + rect.h / 2 - h / 2), width: w, height: h};
@@ -169,6 +182,10 @@ async function crop(page, rect, name) {
 
 const launch = () => chromium.launch({executablePath: process.env.CH, args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage']});
 let browser = null;
+if (require.main === module) for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, async () => {
+  await browser?.close().catch(() => {});
+  process.exit(signal === 'SIGINT' ? 130 : 143);
+});
 
 async function sweepRole(role) {
   for (const theme of THEMES) {
@@ -194,50 +211,117 @@ async function sweepCombo(role, theme, width) {
   const login = process.env[role.toUpperCase() + '_LOGIN'], password = process.env[role.toUpperCase() + '_PASSWORD'];
   {
     {
-      const page = await browser.newPage({viewport: {width, height: 900}, locale: 'ru-RU', timezoneId: 'Europe/Moscow', colorScheme: theme === 'dark' ? 'dark' : 'light', reducedMotion: 'reduce'});
+      const page = await browser.newPage({viewport: {width, height: 900}, locale: 'ru-RU', timezoneId: 'Europe/Moscow', colorScheme: theme === 'dark' ? 'dark' : 'light', reducedMotion: process.env.REDUCED_MOTION || 'no-preference'});
       const errors = [];
+      let unauthorized = false;
       page.on('pageerror', e => errors.push(String(e.message).slice(0, 200)));
       page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
+      page.on('response', response => {
+        if (response.status() === 401 && new URL(response.url()).pathname === '/api/v3/me') unauthorized = true;
+        if (response.status() >= 400 && new URL(response.url()).pathname.startsWith('/api/'))
+          errors.push(`${response.request().method()} ${new URL(response.url()).pathname}: ${response.status()}`);
+      });
+      // The sweep only reads the stand. Keep external images/telemetry and saved
+      // preferences, collection queues and AI tasks out of a visual inspection.
+      await page.route('**/*', async r => {
+        const req = r.request(), url = new URL(req.url());
+        if (!['127.0.0.1', '127.0.0.2', 'localhost', new URL(BASE).hostname].includes(url.hostname) && !['data:', 'blob:'].includes(url.protocol)) {
+          // A transparent local image keeps the inspection offline without
+          // generating ERR_FAILED console noise for every marketplace photo.
+          if (req.resourceType() === 'image') return r.fulfill({contentType:'image/svg+xml', body:'<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'});
+          return r.abort();
+        }
+        if (url.pathname === '/api/v3/events') return r.fulfill({contentType:'text/event-stream', body:': visual sweep\n\n'});
+        if (['PATCH', 'PUT', 'DELETE'].includes(req.method()) || (req.method() === 'POST' && !['/api/auth/local/login', '/api/v3/reports/query', '/api/v3/reports/chart-guidance'].includes(url.pathname))) return r.fulfill({json:{}});
+        if (req.method() === 'POST') return r.continue({headers:{...req.headers(), origin:process.env.AUTH_ORIGIN || BASE}});
+        return r.continue();
+      });
       // Force the theme without touching saved preferences on the server.
       await page.route('**/api/v3/me', async r => {
-        const res = await r.fetch(); let body = await res.json().catch(() => null);
-        if (body && body.prefs) body = {...body, prefs: {...body.prefs, theme, onboarding: {...(body.prefs.onboarding || {}), dismissed: true}}};
+        if (r.request().method() !== 'GET') return r.fallback();
+        let res;
+        try { res = await r.fetch(); } catch { return r.fulfill({status:502, json:{detail:'Stand API unavailable'}}); }
+        let body = await res.json().catch(() => null);
+        if (body && body.prefs) body = {...body, prefs: {...body.prefs, theme, reduced_motion: process.env.REDUCED_MOTION === 'reduce', open_tabs: [], help_progress: Object.fromEntries(['shell','home','products','tasks','sales','reports','tables','supply','finance','team','factory','editor','settings','feedback','autopilot','new-products','insights'].map(s => [s+'-v1','skipped'])), onboarding: {...(body.prefs.onboarding || {}), dismissed: true}}};
         await r.fulfill({response: res, json: body});
       });
-      const resp = await page.request.post(BASE + '/api/auth/local/login', {headers: {origin: BASE}, data: {login, password}});
-      if (!resp.ok()) throw new Error(`login ${role}: ${resp.status()}`);
-      await page.goto(BASE + '/'); await settle(page);
+      async function signIn() {
+        const resp = await page.request.post(BASE + '/api/auth/local/login', {headers: {origin: process.env.AUTH_ORIGIN || BASE}, data: {login, password}});
+        if (!resp.ok()) throw new Error(`login ${role}: ${resp.status()}`);
+        sessions.set(role, await page.context().cookies());
+        unauthorized = false;
+      }
+      if (sessions.has(role)) await page.context().addCookies(sessions.get(role));
+      else await signIn();
+      async function authenticated() {
+        const response = await page.request.get(BASE + '/api/v3/me');
+        return response.status() !== 401;
+      }
+      async function restoreSession(route) {
+        if (await authenticated() && !unauthorized) return;
+        process.stdout.write(`! refreshing expired/revoked stand session: ${role}\n`);
+        await signIn();
+        await page.goto(BASE + route, {waitUntil:'domcontentloaded'});
+        await settle(page);
+        if (!await authenticated() || unauthorized) throw new Error(`stand session ${role} is not available after reauthentication`);
+        errors.length = 0;
+      }
+      await page.goto(BASE + '/', {waitUntil:'domcontentloaded'}); await settle(page);
+      await restoreSession('/');
       let routes = (process.env.ROUTES || '').split(',').filter(Boolean);
       if (!routes.length) {
-        routes = await page.evaluate(() => [...new Set([...document.querySelectorAll('nav a[href^="/"]')].map(a => a.getAttribute('href')).filter(h => !/[?#]/.test(h)))]);
+        routes = await page.evaluate(() => [...new Set([...document.querySelectorAll('nav a[href^="/"],.sidebar a[href^="/"]')].map(a => a.getAttribute('href')).filter(h => !/[?#]/.test(h)))]);
         if (!routes.length) routes = ['/'];
+        // Help is opened by a footer button rather than a navigation anchor.
+        if (!routes.includes('/help')) routes.push('/help');
+        // SectionTabs hides secondary groups behind menus on desktop. Enumerate
+        // their canonical addresses too, so role/width cannot reduce coverage.
+        const source = fs.readFileSync(path.join(__dirname, '../../apps/platform/src/experience/section-routing.ts'), 'utf8').split('} as const;')[0];
+        const sections = Object.fromEntries([...source.matchAll(/(?:\b([\w-]+)|"([\w-]+)"):\s*\[([\s\S]*?)\]/g)].map(m => ['/'+(m[1] || m[2]), [...m[3].matchAll(/"([\w-]+)"/g)].map(t => t[1])]));
+        routes = routes.flatMap(route => sections[route]?.length ? sections[route].map(tab => `${route}?tab=${tab}`) : [route]);
       }
       for (const route of routes) {
-        try { await page.goto(BASE + route, {timeout: 45000}); } catch (e) { if (!browser.isConnected() || page.isClosed()) throw e; defects.push({type: 'navigation-error', text: String(e.message).split('\n')[0].slice(0, 160), role, theme, width, route, tab: ''}); continue; }
+        try { await page.goto(BASE + route, {timeout: 45000, waitUntil:'domcontentloaded'}); } catch (e) { if (!browser.isConnected() || page.isClosed()) throw e; defects.push({type: 'navigation-error', text: String(e.message).split('\n')[0].slice(0, 160), role, theme, width, route, tab: ''}); continue; }
         await settle(page);
-        const tabs = await page.evaluate(() => [...document.querySelectorAll('main [role="tab"]')].map((t, i) => ({i, name: t.textContent.trim().slice(0, 40)})).filter(t => t.name));
+        await restoreSession(route);
+        const tabSelector = route.includes('?tab=') ? 'main .p6-tabs button,main [role="tabpanel"] [role="tab"]' : 'main [role="tab"],main .p6-tabs button';
+        const tabs = await page.locator(tabSelector).evaluateAll(els => els.map((t, i) => ({i, name: t.textContent.trim().slice(0, 40), visible:t.checkVisibility({visibilityProperty:true})})).filter(t => t.name && t.visible));
         const states = [{i: -1, name: ''}, ...tabs.slice(0, MAX_TABS)];
         for (const tab of states) {
+          const started = Date.now();
           if (tab.i >= 0) {
-            const t = page.locator('main [role="tab"]').nth(tab.i);
+            const t = page.locator(tabSelector).nth(tab.i);
             if (await t.getAttribute('aria-selected') === 'true' && tab.i !== 0) { /* already active */ }
             await t.click({timeout: 3000}).catch(() => {});
             await settle(page);
           }
-          await page.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 700) { scrollTo(0, y); await new Promise(r => setTimeout(r, 60)); } scrollTo(0, 0); });
-          const found = await page.evaluate(detect).catch(e => [{type: 'detector-error', text: String(e).slice(0, 120), rect: {x: 0, y: 0, w: 10, h: 10}, detail: '', path: ''}]);
+          await page.evaluate(async () => { const height = document.documentElement.scrollHeight; for (let y = 0; y < height; y += 900) { scrollTo(0, y); await new Promise(r => setTimeout(r, 16)); } scrollTo(0, 0); });
+          const found = CHECKS.has('legacy') ? await page.evaluate(detect).catch(e => [{type: 'detector-error', text: String(e).slice(0, 120), rect: {x: 0, y: 0, w: 10, h: 10}, detail: '', path: ''}]) : [];
+          if (CHECKS.has('content')) found.push(...await page.evaluate(interactionGeometry));
+          const onDefect = d => crop(page, d.rect, slug(`${route}-${d.type}`));
+          if (CHECKS.has('hover')) found.push(...await hoverDefects(page, {limit:HOVER_LIMIT, onDefect}));
+          if (CHECKS.has('focus')) found.push(...await focusDefects(page, {limit:FOCUS_LIMIT, onDefect}));
+          if (process.env.AXE && CHECKS.has('axe')) {
+            await page.addScriptTag({content:fs.readFileSync(process.env.AXE, 'utf8')});
+            const violations = await page.evaluate(async () => (await axe.run(document, {runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v => ({type:'axe', text:v.id, detail:JSON.stringify(v.nodes.map(n => n.target)), path:v.nodes[0]?.target.join(' '), rect:{x:0,y:0,w:10,h:10}})));
+            found.push(...violations);
+          }
+          // Never capture or count a sign-in form as a screen under inspection.
+          if (unauthorized || await page.locator('.auth-page input[type="password"]:visible').count()) throw new Error(`stand session ${role} expired during ${route}; retrying combo`);
+          coverage.push({role,theme,width,route,tab:tab.name,checks:[...CHECKS],defects:found.length});
           const where = `${role} ${theme} ${width} ${route}${tab.name ? ' › ' + tab.name : ''}`;
           const pageFile = path.join('pages', `${slug(role + '-' + theme + '-' + width + route + (tab.name ? '-' + tab.name : ''))}.png`);
-          if (found.length) await page.screenshot({path: path.join(OUT, pageFile), fullPage: true}).catch(() => {});
+          if (found.length && !await page.locator('input[type="password"]:visible').count()) await page.screenshot({path: path.join(OUT, pageFile)}).catch(() => {});
           for (const d of found.slice(0, 60)) {
-            const key = [role, width, route, d.type, d.text].join('|');
+            const key = [role, theme, width, route, tab.name, d.type, d.path, d.text].join('|');
             if (seenKeys.has(key)) { seenKeys.set(key, seenKeys.get(key) + 1); continue; }
             seenKeys.set(key, 1);
-            const file = await crop(page, d.rect, slug(`${route}-${d.type}`));
+            const file = d.crop || await crop(page, d.rect, slug(`${route}-${d.type}`));
             defects.push({...d, role, theme, width, route, tab: tab.name, crop: file, page: pageFile});
           }
           if (errors.length) { defects.push({type: 'console-error', text: errors.splice(0).join(' || ').slice(0, 300), role, theme, width, route, tab: tab.name}); }
-          process.stdout.write(`${where}: ${found.length}\n`);
+          process.stdout.write(`${where}: ${found.length} (${Date.now()-started}ms)\n`);
+          writeResults();
         }
       }
       await page.close();
@@ -247,9 +331,12 @@ async function sweepCombo(role, theme, width) {
 
 function writeResults() {
   fs.writeFileSync(path.join(OUT, 'defects.json'), JSON.stringify(defects, null, 1));
+  fs.writeFileSync(path.join(OUT, 'coverage.json'), JSON.stringify(coverage, null, 1));
 }
 
-(async () => {
+async function main() {
+  fs.mkdirSync(path.join(OUT, 'crops'), {recursive: true});
+  fs.mkdirSync(path.join(OUT, 'pages'), {recursive: true});
   for (const role of ROLES) await sweepRole(role);
   if (browser) await browser.close().catch(() => {});
   writeResults();
@@ -259,4 +346,6 @@ function writeResults() {
     'by screen:', ...Object.entries(byRoute).sort((a, b) => b[1] - a[1]).map(([k, v]) => `  ${k}: ${v}`)].join('\n');
   fs.writeFileSync(path.join(OUT, 'summary.txt'), summary);
   console.log(summary);
-})().catch(e => { console.error(e); process.exit(1); });
+}
+if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
+module.exports = {detect};

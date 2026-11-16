@@ -162,7 +162,7 @@ export default function Start({ me }: { me: Me }) {
                   accessorKey: "title",
                   header: e.name,
                   cell: ({ row: { original: p } }) => (
-                    <strong>{p.title}</strong>
+                    <strong title={p.title}>{p.title}</strong>
                   ),
                 },
                 { accessorKey: "sku_code", header: e.product },
@@ -201,7 +201,7 @@ export default function Start({ me }: { me: Me }) {
                     p.sku_name,
                   )}
                 </div>
-                <strong>{p.title}</strong>
+                <strong title={p.title}>{p.title}</strong>
                 <span className="muted">
                   {p.sku_code} · {p.sku_name}
                 </span>
@@ -296,7 +296,7 @@ export default function Start({ me }: { me: Me }) {
                 <div className="editor-product-photo">
                   {photo(p.photo_url, p.name)}
                 </div>
-                <strong>{p.name}</strong>
+                <strong title={p.name}>{p.name}</strong>
                 <span className="muted">{p.code}</span>
               </button>
             ))}
@@ -331,7 +331,7 @@ export default function Start({ me }: { me: Me }) {
                 onClick={() => go({ template: key, product_cursor: null })}
               >
                 <TemplatePreview name={key} title={e.templateNames[key]} />
-                <strong>{e.templateNames[key]}</strong>
+                <strong title={e.templateNames[key]}>{e.templateNames[key]}</strong>
                 <span>{t.descriptions[key][0]}</span>
                 <span className="small muted">{t.descriptions[key][1]}</span>
               </button>

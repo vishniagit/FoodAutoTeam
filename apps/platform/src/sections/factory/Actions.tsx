@@ -522,7 +522,7 @@ export default function Actions({
                 <div className="factory-queue-issues">
                   {(item.issues ?? []).slice(0, 2).map((issue, index) => (
                     <Tooltip key={index} text={issue.text}>
-                      <span>
+                      <span title={issue.text}>
                         <Badge
                           tone={
                             issue.severity === "error"

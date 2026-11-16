@@ -1,0 +1,20 @@
+{
+  "month": "2026-10",
+  "availability": [
+    {
+      "month": "2026-10",
+      "status": 200,
+      "rows": 0
+    },
+    {
+      "month": "2026-11",
+      "status": 200,
+      "rows": 0
+    },
+    {
+      "month": "2026-09",
+      "status": 200,
+      "rows": 0
+    }
+  ]
+}

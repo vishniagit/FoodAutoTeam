@@ -1,0 +1,106 @@
+typecheck-final.log
+$ tsc --noEmit
+
+lint-final.log
+$ eslint . --max-warnings 0 && node scripts/lint-tokens.mjs
+PASS: no hex outside tokens, no arbitrary Tailwind geometry, CSS spacing follows 4px grid
+
+vitest-final.log
+
+
+ Test Files  99 passed (99)
+      Tests  533 passed (533)
+   Start at  12:07:58
+   Duration  119.57s (environment 49%, import 30%, tests 18%, transform 2%, worker 1%)
+
+Environment  jsdom was created 99 times · 54.02s total, 49% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+
+build-final.log
+../../../../../../tmp/codex-V3-work/dist/assets/Chart-DagWZuyA.js                      260.88 kB │ gzip:  90.27 kB
+../../../../../../tmp/codex-V3-work/dist/assets/index-BDjcWKaI.js                      285.39 kB │ gzip:  90.35 kB
+../../../../../../tmp/codex-V3-work/dist/assets/canvas-color-C5Po9itm.js               296.45 kB │ gzip:  94.98 kB
+../../../../../../tmp/codex-V3-work/dist/assets/ReactKonva-BJ9O2VbC.js                 330.46 kB │ gzip: 100.87 kB
+../../../../../../tmp/codex-V3-work/dist/assets/primitives-kPEpTyoO.js                 545.80 kB │ gzip: 186.83 kB
+
+✓ built in 835ms
+
+PWA v2.0.0
+mode      generateSW
+precache  245 entries (5596.84 KiB)
+files generated
+  ../../../../../../tmp/codex-V3-work/dist/sw.js
+  ../../../../../../tmp/codex-V3-work/dist/workbox-9c191d2f.js
+
+detectors-final.log
+✔ interaction detectors reject broken geometry and accept accessible replacements (1010.336886ms)
+✔ hover checks paint beyond the nearest scroller and focus follows repeated controls (1291.768837ms)
+✔ a short populated collection is distinct from an unexplained empty screen (295.477217ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2961.587694
+
+focused-final.log
+
+Running 3 tests using 1 worker
+
+(node:54) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/v3.spec.ts:137:1 › the desktop manager journal keeps its focused row inside the scrollport (2.5s)
+  ✓  2 e2e/v3.spec.ts:153:1 › phone product matching reveals the focused name beside the sticky article (1.5s)
+  ✓  3 e2e/v3.spec.ts:169:1 › virtual competitor rows keep their height and identity after scrolling and hovering (2.4s)
+
+  3 passed (7.4s)
+
+browser-final.log
+
+Running 11 tests using 1 worker
+
+(node:101) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 e2e/v3.spec.ts:53:3 › head: stable hover and inner keyboard focus (4.4s)
+  ✓   2 e2e/v3.spec.ts:53:3 › manager: stable hover and inner keyboard focus (4.0s)
+  ✓   3 e2e/v3.spec.ts:53:3 › designer: stable hover and inner keyboard focus (3.6s)
+  ✓   4 e2e/v3.spec.ts:81:1 › checkbox selection has clearance in each density (2.6s)
+  ✓   5 e2e/v3.spec.ts:102:44 › refresh reviewed F6b screenshots after shared geometry changes (14.4s)
+  ✓   6 e2e/v3.spec.ts:122:1 › the phone action journal keeps a whole card and its keyboard menu visible (1.9s)
+  ✓   7 e2e/v3.spec.ts:137:1 › the desktop manager journal keeps its focused row inside the scrollport (2.1s)
+  ✓   8 e2e/v3.spec.ts:153:1 › phone product matching reveals the focused name beside the sticky article (1.9s)
+  ✓   9 e2e/v3.spec.ts:169:1 › virtual competitor rows keep their height and identity after scrolling and hovering (2.3s)
+  ✓  10 e2e/v3.spec.ts:195:1 › a cached section transition paints within 200 ms (3.8s)
+  ✓  11 e2e/v3.spec.ts:226:1 › V3 before/after evidence and axe in both themes and all densities (1.1m)
+
+  11 passed (1.8m)
+
+money-final.log
+
+Running 1 test using 1 worker
+
+(node:1200) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/f6b.spec.ts:179:5 › AI table money matches the grid and V3 refreshes the reviewed screenshots (3.2s)
+
+  1 passed (3.9s)
+
+before-final.log
+
+Running 1 test using 1 worker
+
+(node:21) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/v3.spec.ts:226:1 › V3 before/after evidence and axe in both themes and all densities (12.9s)
+
+  1 passed (13.7s)
+
+Owned server ports after checks
+13186: free
+13187: free
+
+Cleanup complete: /tmp/codex-V3-work, /tmp/codex-V3-before, /tmp/codex-V3-f6b removed.

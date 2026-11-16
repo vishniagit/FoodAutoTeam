@@ -20,7 +20,7 @@ import { isNumericColumn } from "../../ui/table-meta";
 import { usePhoneLayout } from "../../ui/usePhoneLayout";
 import { DataTable } from "../../ui/data";
 const widths: Record<string, number> = {
-  select: 40,
+  select: 56,
   name: 320,
   actions: 48,
   revenue: 140,
@@ -51,10 +51,10 @@ export function ProductTable({
   const phone = usePhoneLayout();
   const height = () =>
     document.documentElement.dataset.density === "spacious"
-      ? 64
+      ? 88
       : document.documentElement.dataset.density === "compact"
-        ? 44
-        : 52;
+        ? 76
+        : 80;
   const [rowHeight, setRowHeight] = useState(height);
   useEffect(() => {
     const observer = new MutationObserver(() => setRowHeight(height()));
@@ -102,7 +102,7 @@ export function ProductTable({
                 <th
                   key={h.id}
                   scope="col"
-                  className={isNumericColumn(h.column.columnDef, h.column.id) ? "numeric" : undefined}
+                  className={h.column.id === "select" ? "selection-cell" : isNumericColumn(h.column.columnDef, h.column.id) ? "numeric" : undefined}
                   aria-sort={
                     h.column.id === sorting.id
                       ? sorting.direction === "asc"
@@ -142,6 +142,7 @@ export function ProductTable({
                   aria-rowindex={v.index + 2}
                   tabIndex={0}
                   data-interaction-row
+                  data-clickable
                   data-selected={selected.includes(row.original.id)}
                   draggable
                   onDragStart={(e) => productDrag(e, row.original)}
@@ -156,7 +157,7 @@ export function ProductTable({
                       <td
                         key={c.id}
                         className={
-                          isNumericColumn(c.column.columnDef, c.column.id)
+                          c.column.id === "select" ? "selection-cell" : isNumericColumn(c.column.columnDef, c.column.id)
                             ? "numeric"
                             : undefined
                         }

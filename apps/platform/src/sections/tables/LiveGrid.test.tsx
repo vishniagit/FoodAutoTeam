@@ -42,14 +42,14 @@ const entries: GridEntry[] = [
   { group: { key: "g", value: "Группа", count: 2, columns: {} } },
   { row: rows[1] },
 ];
-function mount(writable = true) {
+function mount(writable = true, field = column) {
   const write = vi.fn(),
     inspect = vi.fn(),
     remove = vi.fn(),
     setSelection = vi.fn();
   render(
     <LiveGrid
-      columns={[column]}
+      columns={[field]}
       rows={rows}
       entries={entries}
       layout={layoutOf()}
@@ -141,5 +141,28 @@ it("does not offer a row menu on aggregate rows and never mutates a read-only ta
       ) => boolean
     )([0, 1], [["Правка"]]),
   );
+  expect(actions.write).not.toHaveBeenCalled();
+});
+
+it("keeps canvas checkbox clearance and toggles once at the edge of its 32px target", () => {
+  const actions = mount(true, {...column, key: "checked", type: "checkbox", width: 24});
+  const event = {button: 0, localEventX: 42, localEventY: 24, bounds: {x: 0, y: 0, width: 56, height: 48}, preventDefault: vi.fn()};
+  const rendered = grid().columns[0];
+  expect("width" in rendered ? rendered.width : 0).toBeGreaterThanOrEqual(56);
+  expect(grid().rowMarkerWidth).toBeGreaterThanOrEqual(56);
+  expect(grid().rowHeight).toBeGreaterThanOrEqual(48);
+  expect(grid().headerHeight).toBeGreaterThanOrEqual(48);
+  expect(grid().theme?.checkboxMaxSize).toBe(18);
+  act(() => grid().onCellClicked!([0, 1], event as never));
+  expect(event.preventDefault).toHaveBeenCalledOnce();
+  expect(actions.write).toHaveBeenCalledExactlyOnceWith([{row_id: "b", key: "checked", value: true}]);
+  expect(actions.inspect).not.toHaveBeenCalled();
+  act(() => grid().onCellClicked!([0, 1], {...event, localEventX: 45} as never));
+  expect(actions.write).toHaveBeenCalledOnce();
+});
+
+it("never toggles a read-only canvas checkbox", () => {
+  const actions = mount(false, {...column, key: "checked", type: "checkbox"});
+  act(() => grid().onCellClicked!([0, 1], {button: 0, localEventX: 80, localEventY: 24, bounds: {width: 160, height: 48}, preventDefault: vi.fn()} as never));
   expect(actions.write).not.toHaveBeenCalled();
 });

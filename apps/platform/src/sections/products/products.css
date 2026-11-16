@@ -95,7 +95,7 @@
   height: var(--row);
 }
 .p4-products .virtual-table td {
-  padding-block: var(--s1);
+  padding-block: var(--s2);
 }
 .p4-channels {
   display: flex;
@@ -240,7 +240,7 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   white-space: normal;
-  line-height: 1.25;
+  line-height: 1.4;
   overflow: hidden;
   text-overflow: clip;
 }
@@ -282,7 +282,8 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 2.5em;
+  min-height: 2.8em;
+  line-height: 1.4;
 }
 
 .p4-products .toolbar > .field {
@@ -321,4 +322,31 @@
 }
 .p4-matching .card > p {
   margin: var(--s3) var(--density-card);
+}
+.p4-match-name {
+  width: 100%;
+  max-width: min(20rem, calc(100vw - 11 * var(--s4)));
+  height: auto;
+  min-height: var(--control);
+  padding-block: var(--s2);
+  white-space: normal;
+  text-align: left;
+}
+.p4-match-table {
+  table-layout: fixed;
+  min-width: 640px;
+}
+.p4-match-table tr > :first-child {
+  width: 7rem;
+}
+.p4-match-name > span,
+.p4-match-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-width: 0;
+  max-width: 20rem;
+  white-space: normal;
+  line-height: 1.4;
 }

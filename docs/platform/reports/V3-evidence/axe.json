@@ -1,0 +1,212 @@
+[
+  {
+    "screen": "home",
+    "width": 1440,
+    "theme": "light",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "home",
+    "width": 1440,
+    "theme": "light",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "home",
+    "width": 1440,
+    "theme": "light",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "screen": "home",
+    "width": 1440,
+    "theme": "dark",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "home",
+    "width": 1440,
+    "theme": "dark",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "home",
+    "width": 1440,
+    "theme": "dark",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "screen": "products",
+    "width": 1440,
+    "theme": "light",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "products",
+    "width": 1440,
+    "theme": "light",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "products",
+    "width": 1440,
+    "theme": "light",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "screen": "products",
+    "width": 1440,
+    "theme": "dark",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "products",
+    "width": 1440,
+    "theme": "dark",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "products",
+    "width": 1440,
+    "theme": "dark",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "screen": "expenses-review",
+    "width": 1440,
+    "theme": "light",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "expenses-review",
+    "width": 1440,
+    "theme": "light",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "expenses-review",
+    "width": 1440,
+    "theme": "light",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "screen": "expenses-review",
+    "width": 1440,
+    "theme": "dark",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "expenses-review",
+    "width": 1440,
+    "theme": "dark",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "expenses-review",
+    "width": 1440,
+    "theme": "dark",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "screen": "tasks",
+    "width": 1440,
+    "theme": "light",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "tasks",
+    "width": 1440,
+    "theme": "light",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "tasks",
+    "width": 1440,
+    "theme": "light",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "screen": "tasks",
+    "width": 1440,
+    "theme": "dark",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "tasks",
+    "width": 1440,
+    "theme": "dark",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "tasks",
+    "width": 1440,
+    "theme": "dark",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "screen": "mobile",
+    "width": 390,
+    "theme": "light",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "mobile",
+    "width": 390,
+    "theme": "light",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "mobile",
+    "width": 390,
+    "theme": "light",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "screen": "mobile",
+    "width": 390,
+    "theme": "dark",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "mobile",
+    "width": 390,
+    "theme": "dark",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "mobile",
+    "width": 390,
+    "theme": "dark",
+    "density": "spacious",
+    "violations": []
+  }
+]

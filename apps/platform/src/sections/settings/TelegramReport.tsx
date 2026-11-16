@@ -360,6 +360,7 @@ function ReportForm({
           <Checkbox
             key={text(v.key)}
             label={text(v.label)}
+            showLabel
             checked={options.targets?.includes(text(v.key)) ?? false}
             onChange={(checked) =>
               change(
@@ -376,6 +377,7 @@ function ReportForm({
           <Checkbox
             key={key}
             label={label}
+            showLabel
             checked={options.providers?.includes(key as "wb") ?? false}
             onChange={(checked) =>
               change(
@@ -392,6 +394,7 @@ function ReportForm({
           <Checkbox
             key={key}
             label={label}
+            showLabel
             checked={options.sections?.includes(key as "total") ?? false}
             onChange={(checked) =>
               change(

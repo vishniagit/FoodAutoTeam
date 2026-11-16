@@ -14,11 +14,23 @@
   max-width: 28rem;
   white-space: normal;
 }
+.autopilot table th[scope="row"] {
+  max-width: 22rem;
+  white-space: normal;
+}
+.autopilot-subject {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.4;
+}
 .autopilot-actions {
   display: flex;
   align-items: center;
   gap: var(--s2);
   flex-wrap: wrap;
+  padding: var(--s2);
 }
 .autopilot-diff {
   display: grid;

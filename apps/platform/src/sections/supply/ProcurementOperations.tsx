@@ -207,7 +207,7 @@ export default function ProcurementOperations({
                     {items.map((r, i) => (
                       <tr key={text(r.id ?? r.sku_id, String(i))}>
                         <td>
-                          <strong>{text(r.sku_name ?? r.name)}</strong>
+                          <strong title={text(r.sku_name ?? r.name)}>{text(r.sku_name ?? r.name)}</strong>
                           <small>{text(r.sku_code ?? r.code, "")}</small>
                           {Boolean(r.lot) && <div>{text(r.lot)}</div>}
                         </td>

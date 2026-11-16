@@ -153,12 +153,17 @@ body:has([role="dialog"]) .notice-cards {
 .p13b-person-name {
   max-width: 260px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  display: block;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.4;
+  height: auto;
+  min-height: var(--control);
+  padding-block: var(--s2);
 }
 .p13b-team .table-scroll td:first-child .p13b-person-name {
-  white-space: nowrap;
+  white-space: normal;
 }
 .mobile-navigation nav {
   display: grid;
@@ -189,7 +194,6 @@ body:has([role="dialog"]) .notice-cards {
   .switch {
     position: relative;
   }
-  .checkbox::before,
   .switch::before {
     content: "";
     position: absolute;

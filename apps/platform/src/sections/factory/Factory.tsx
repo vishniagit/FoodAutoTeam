@@ -192,7 +192,7 @@ export default function Factory({ me }: { me: Me }) {
                       onClick={() => select(product.id)}
                     >
                       <Photo product={product} />
-                      <strong>{product.name}</strong>
+                      <strong title={product.name}>{product.name}</strong>
                       <span className="small muted">{product.code}</span>
                     </button>
                   ))}
@@ -1137,7 +1137,7 @@ function Wizard({
                 }}
                 large
               />
-              <h3>{forms[p].title}</h3>
+              <h3 title={forms[p].title}>{forms[p].title}</h3>
               <strong>
                 {forms[p].price ? (
                   money(Number(forms[p].price))
@@ -1145,7 +1145,7 @@ function Wizard({
                   <span title={f.priceMissing}>—</span>
                 )}
               </strong>
-              <p>{forms[p].description || "—"}</p>
+              <p title={forms[p].description}>{forms[p].description || "—"}</p>
               <dl>
                 {Object.entries(forms[p].attributes ?? {})
                   .filter(([key]) =>

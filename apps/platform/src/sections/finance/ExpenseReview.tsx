@@ -119,7 +119,7 @@ export default function ExpenseReview({
   return (
     <>
       <State query={query} />
-      <Card title={t.tabs.review}>
+      <Card title={t.tabs.review} className="p6-expense-review">
         {canWrite && <ExpenseAI key={month} month={month} me={me} ready={() => void query.refetch()} />}
         <Input
           label={t.reviewSearch}

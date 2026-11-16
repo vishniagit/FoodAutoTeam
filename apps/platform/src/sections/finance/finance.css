@@ -33,6 +33,9 @@
 .p6-finance .toolbar .field {
   max-width: 224px;
 }
+.p6-expense-review > .field {
+  margin: var(--s3) var(--density-card);
+}
 .p6-finance .kpi-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -80,6 +83,12 @@
   display: flex;
   gap: var(--s2);
   align-items: center;
+}
+.p6-import-name {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  padding-block: var(--s2);
 }
 .p6-error {
   color: var(--danger);

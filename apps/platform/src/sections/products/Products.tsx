@@ -618,6 +618,7 @@ export default function Products({
                   <Checkbox
                     key={id}
                     label={label}
+                    showLabel
                     checked={chosenColumns.includes(id as Column)}
                     onChange={(v) =>
                       update({

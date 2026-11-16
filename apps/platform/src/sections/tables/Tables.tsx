@@ -88,11 +88,11 @@ export default function Tables({
       <State query={query} />
       {action.error && <p role="alert">{action.error}</p>}
       {rows?.length === 0 && <EmptyState title={t.noTables} reason={t.empty} />}
-      <div className="p89-table-list">
+      <ul className="p89-table-list">
         {rows?.map((table) => (
-          <Card key={table.id}>
+          <li key={table.id}><Card>
             <button className="p89-open" onClick={() => open(table)}>
-              <strong>{table.name}</strong>
+              <strong title={table.name}>{table.name}</strong>
               <span className="muted small">{table.source_kind === "system" ? system.automaticSource : table.description}</span>
             </button>
             <Badge>
@@ -104,9 +104,9 @@ export default function Tables({
             </Badge>
             {table.binding?.target === "product_costs" && <Badge tone="info">{t.binding}</Badge>}
             {table.source_kind === "system" && ["system:products", "system:sales", "system:expenses"].includes(table.id) && me.permissions.includes("tables.write") && <Button disabled={action.busy} title={a9.copyHint} onClick={() => void action.run(() => aiResponse(api.POST("/v3/tables/{identity}/copy", { params: { path: { identity: table.id } }, body: { name: `${table.name} · ${a9.snapshot}` } })), open)}>{a9.copy}</Button>}
-          </Card>
+          </Card></li>
         ))}
-      </div>
+      </ul>
       <Dialog
         open={creating}
         onOpenChange={setCreating}

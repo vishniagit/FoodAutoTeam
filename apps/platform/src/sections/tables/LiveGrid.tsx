@@ -264,19 +264,20 @@ export default function LiveGrid({
     return () => observer.disconnect();
   }, []);
   const scale = layout.zoom / 100;
+  const markerWidth = Math.max(56, Math.round(56 * scale));
   const fit = useMemo(
     () =>
       layout.width_mode === "fit"
-        ? fitWidths(columns, (size.width - 44 * scale - 16) / scale)
+        ? fitWidths(columns, (size.width - markerWidth - 16) / scale)
         : {},
-    [columns, layout.width_mode, size.width, scale],
+    [columns, layout.width_mode, size.width, scale, markerWidth],
   );
   const gridColumns = useMemo(
     () =>
       columns.map((c) => ({
         id: c.key,
         title: c.title,
-        width: Math.round((fit[c.key] ?? c.width ?? 160) * scale),
+        width: Math.max(c.type === "checkbox" ? 56 : 0, Math.round((fit[c.key] ?? c.width ?? 160) * scale)),
       })),
     [columns, fit, scale],
   );
@@ -353,6 +354,9 @@ export default function LiveGrid({
       fontFamily: "Inter Variable, sans-serif",
       baseFontStyle: `${(parseFloat(styles.getPropertyValue("--density-text")) || 14) * scale}px`,
       headerFontStyle: `600 ${14 * scale}px`,
+      checkboxMaxSize: 18,
+      cellHorizontalPadding: 12,
+      cellVerticalPadding: 8,
     } satisfies Partial<Theme>;
   }, [themeRevision, scale]);
   const suggestions = useMemo(
@@ -510,15 +514,15 @@ export default function LiveGrid({
               }
               getCellContent={getCellContent}
               theme={theme}
-              rowHeight={rowHeight(
+              rowHeight={Math.max(48, rowHeight(
                 layout.row_density,
                 document.documentElement.dataset.density ?? "comfort",
                 layout.zoom,
-              )}
-              headerHeight={Math.round(40 * scale)}
+              ))}
+              headerHeight={Math.max(48, Math.round(40 * scale))}
               freezeColumns={Math.min(layout.freeze_columns, columns.length)}
               freezeTrailingRows={layout.summary !== "none" ? 1 : 0}
-              rowMarkerWidth={Math.round(44 * scale)}
+              rowMarkerWidth={markerWidth}
               rowMarkers="both"
               gridSelection={{
                 ...current,
@@ -587,11 +591,22 @@ export default function LiveGrid({
                 if (more && range.y + range.height >= entries.length - 20)
                   loadMore();
               }}
-              onCellClicked={([x, y]) => {
+              onCellClicked={([x, y], event) => {
                 const entry = entries[y];
                 setContextId(
                   entry && "row" in entry ? entry.row.id : null,
                 );
+                const column = columns[x];
+                // Glide draws an 18px boolean but only hits that same square.
+                // Keep the drawing and use a centred 32px target through the
+                // existing versioned write path, with no second native toggle.
+                if (entry && "row" in entry && column?.type === "checkbox" && writable && editable(column) && event.button === 0 &&
+                  Math.abs(event.localEventX - Math.floor(event.bounds.width / 2)) <= 16 &&
+                  Math.abs(event.localEventY - Math.floor(event.bounds.height / 2)) <= 16) {
+                  event.preventDefault();
+                  commit(() => [{row_id: entry.row.id, key: column.key, value: entry.row.cells[column.key] !== true}]);
+                  return;
+                }
                 if (entry && "group" in entry) toggleGroup(entry.group.key);
                 else if (entry && "row" in entry && columns[x])
                   inspect(entry.row, columns[x]);
@@ -600,7 +615,7 @@ export default function LiveGrid({
                 if (columns[index])
                   resize(
                     columns[index],
-                    Math.max(40, Math.min(2000, Math.round(width / scale))),
+                    Math.max(columns[index].type === "checkbox" ? Math.ceil(56 / scale) : 40, Math.min(2000, Math.round(width / scale))),
                   );
               }}
               onColumnMoved={(start, end) => {

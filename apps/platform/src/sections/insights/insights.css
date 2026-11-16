@@ -64,7 +64,11 @@
   overflow-wrap: anywhere;
 }
 .insight-name strong {
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.4;
   font-size: var(--text-sm);
 }
 .insight-name small,
@@ -197,6 +201,17 @@
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.4;
+}
+.insight-home {
+  padding: var(--s4);
+}
+.insight-columns > .card > .insight-product {
+  padding-inline: var(--s4);
 }
 .insight-home-row strong {
   font-variant-numeric: tabular-nums;

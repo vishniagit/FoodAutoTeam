@@ -53,6 +53,20 @@
   min-height: var(--control);
   white-space: normal;
   text-align: left;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.p13b-task > div:first-child > .button {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.4;
+}
+@media (max-width: 760px) {
+  .p13b-task > div:first-child {
+    flex-basis: 100%;
+  }
 }
 .p13b-knowledge,
 .p13b-chat-layout {

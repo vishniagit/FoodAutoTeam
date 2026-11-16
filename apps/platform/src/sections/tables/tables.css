@@ -37,6 +37,23 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: var(--space-4, 16px);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.p89-table-list > li {
+  min-width: 0;
+}
+.p89-table-list .card {
+  height: 100%;
+  padding: var(--s3);
+}
+.p89-open strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.4;
 }
 .p89-open {
   display: flex;
@@ -213,8 +230,8 @@
 }
 .p26-checkbox input {
   accent-color: var(--accent);
-  width: 20px;
-  height: 20px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
 }
 .p26-extra {
