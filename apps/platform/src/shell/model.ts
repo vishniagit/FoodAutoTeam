@@ -122,7 +122,7 @@ export function safeReturn(path: unknown) {
     const url=new URL(path,"https://platform.invalid");
     const valid:Record<string,(value:string)=>boolean>={
       task:value=>/^[A-Za-z0-9_:-]{1,100}$/.test(value),
-      view:value=>["inbox","today","upcoming","undated","all","team"].includes(value),
+      view:value=>["mine","inbox","today","upcoming","undated","all","team","approvals_mine","approvals_sent"].includes(value),
       scope:value=>["mine","team"].includes(value),
       overdue:value=>["true","false"].includes(value),
       assignee_id:value=>/^[A-Za-z0-9_:-]{1,100}$/.test(value),
