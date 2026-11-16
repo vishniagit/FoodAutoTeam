@@ -238,7 +238,7 @@ def item(row,user,context):
     if n.kind in TASK_KINDS:
         task=context['tasks'].get(n.object_ref)
         if task is None:return None
-        result.update(object_label=task.title,href='/tasks/'+target,action_label='Открыть задачу',due_at=utc(task.due_at),
+        result.update(object_label=task.title,href='/tasks/'+target,action_label='Открыть задачу',due_at=utc(task.due_at) if task.due_at else None,
             status_label={'open':'Открыта','in_progress':'В работе','waiting':'Ожидает','done':'Выполнена','cancelled':'Отменена'}.get(task.status,task.status))
         if n.kind!='task.discussion' and task.status in {'done','cancelled'}:result['unread']=False
         if n.kind=='task.assigned':
@@ -281,7 +281,7 @@ def item(row,user,context):
             task=context['tasks'].get(milestone.task_id)
             if task is None:return None
             result.update(object_label=task.title,description='Проверьте задачу по сроку документа.',
-                href='/tasks/'+quote(task.id,safe=''),action_label='Открыть задачу',priority='warning',due_at=utc(task.due_at))
+                href='/tasks/'+quote(task.id,safe=''),action_label='Открыть задачу',priority='warning',due_at=utc(task.due_at) if task.due_at else None)
     elif n.kind.startswith('digest.'):
         result.update(title='Ежедневная сводка команды' if n.kind=='digest.daily' else 'Еженедельная сводка команды',
             description='Внутренняя сводка роли с доступными вам разделами.',href='/tools/team-digests',action_label='Открыть сводки')

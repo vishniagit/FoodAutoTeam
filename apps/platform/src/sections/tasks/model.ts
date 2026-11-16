@@ -53,7 +53,8 @@ export function moveBoard(board: Board, id: string, status: TaskStatus): Board {
     })),
   };
 }
-export function moscowDate(value: string) {
+export function moscowDate(value: string | null) {
+  if (!value) return "";
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Moscow" }).format(
     new Date(value),
   );

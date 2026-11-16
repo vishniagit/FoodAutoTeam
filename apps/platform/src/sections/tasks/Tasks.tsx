@@ -1,22 +1,15 @@
-import { Toolbar } from "../../ui/primitives";
-import { readable } from "../../i18n/readable";
-import { FilterBar } from "../../ui/FilterBar";
-import { useScreenState } from "../../experience/Navigation";
-import { p23 } from "../../i18n/p23";
-import { ExportButton } from "../../ui/WorkbookExport";
-import AssignOverdue from "./AssignOverdue";
-import { toast } from "sonner";
-import TaskTools from "./TaskTools";
-import { tt as taskCopy } from "./tools-copy";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
 import {
-  useInfiniteQuery,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
-import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  X,
+} from "lucide-react";
 import { api } from "../../api/client";
-import { p3 as t } from "../../i18n/p3";
+import type { components } from "../../api/schema";
 import {
   result,
   type Me,
@@ -25,93 +18,397 @@ import {
 } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
 import {
-  Badge,
   Button,
-  Card,
   EmptyState,
-  FilterChip,
   IconButton,
-  Input,
   Select,
+  Toolbar,
 } from "../../ui/primitives";
-import { VirtualTaskList } from "../../ui/data";
-import { Tabs } from "../../ui/overlays";
-import { date } from "../../lib/format";
+import { Dialog, Tabs } from "../../ui/overlays";
+import { ExportButton } from "../../ui/WorkbookExport";
+import { useScreenState } from "../../experience/Navigation";
+import { useScreenActive, useScreenAddress } from "../../experience/address";
+import { useMotionDisabled } from "../../experience/Motion";
+import { p3 as t } from "../../i18n/p3";
+import { compactCopy as c } from "./copy";
+import { tt } from "./tools-copy";
 import {
   defaultFilters,
+  exportTaskQuery,
   monthDays,
-  moscowDate,
   shiftMonth,
   taskQuery,
-  exportTaskQuery,
-  taskRef,
-  type Board,
   type Filters,
   type Task,
-  type TaskStatus,
 } from "./model";
-import { TaskStatusConfirm } from "./TaskRow";
-import { readFilters, tasksKey, useTaskMutation } from "./queries";
-import { TaskRow } from "./TaskRow";
 import {
-  SelectAllTasks,
-  TaskBulkActions,
+  dueDay,
+  groupTasks,
+  nextTask,
+  taskKey,
+  type Grouping,
+  type TaskView,
+} from "./compact-model";
+import { addDays, todayMoscow } from "./quick-parser";
+import { tasksKey, readFilters } from "./queries";
+import {
+  useTaskInteractions,
   useTaskSelection,
+  TaskBulkActions,
+  SelectAllTasks,
 } from "./interactions";
-import { useListKeyboard } from "../../ui/useShortcuts";
-import { p24 } from "../../i18n/p24";
+import { TaskRow, TaskStatusConfirm } from "./TaskRow";
+import { QuickCreate } from "./QuickCreate";
+import { TaskChips } from "./TaskChips";
+import TaskDetails from "./TaskDetails";
+import AssignOverdue from "./AssignOverdue";
+import TaskTools from "./TaskTools";
 import "./tasks.css";
-type Navigation = {
-  select: (item: SearchItem) => void;
-  inspect: (item: SearchItem) => void;
-};
+import "./compact.css";
+type Patch = Omit<components["schemas"]["TaskPatch"], "version">;
 export default function Tasks({
   me,
   update,
   select,
-  inspect,
   create,
-}: Navigation & {
+}: {
   me: Me;
   update: (patch: Partial<Prefs>) => void;
+  select: (item: SearchItem) => void;
+  inspect: (item: SearchItem) => void;
   create: () => void;
 }) {
-  const [toolsView, setToolsView] = useState(false);
-  const [month, setMonth] = useState(() =>
-    moscowDate(new Date().toISOString()).slice(0, 7),
+  const active = useScreenActive(),
+    reduced = useMotionDisabled(),
+    address = useScreenAddress(),
+    router = useRouter({ warn: false });
+  const params = new URL(address, "https://platform.invalid").searchParams;
+  const preset = (
+    Object.keys(c.views).includes(params.get("view") || "")
+      ? params.get("view")
+      : "all"
+  ) as TaskView;
+  const panelId = params.get("task") || undefined;
+  const [tools, setTools] = useState(false),
+    [advanced, setAdvanced] = useState(false),
+    [help, setHelp] = useState(false);
+  const [month, setMonth] = useScreenState("month", todayMoscow().slice(0, 7));
+  const [filters, setFilters] = useScreenState<Filters>("filters", (p) => ({
+    ...defaultFilters,
+    ...me.prefs.tasks,
+    ...(p.get("scope")
+      ? {
+          scope: p.get("scope") as Filters["scope"],
+          status: "active" as const,
+          assignee_id: "",
+          source: "",
+          overdue: false,
+          view: "list" as const,
+        }
+      : {}),
+    ...(p.has("overdue")
+      ? {
+          overdue: p.get("overdue") === "true",
+          scope: "team" as const,
+          status: "active" as const,
+        }
+      : {}),
+    ...(p.get("assignee_id")
+      ? { assignee_id: p.get("assignee_id")!, scope: "team" as const }
+      : {}),
+  }));
+  const [grouping, setGrouping] = useScreenState<Grouping>(
+    "grouping",
+    params => params.get("view") === "team" ? "assignee" : "status",
   );
-  const [filters, setFilters] = useScreenState<Filters>("filters", (params) => { return { ...defaultFilters, ...me.prefs.tasks, ...(["mine", "team"].includes(params.get("scope") ?? "") ? {scope: params.get("scope") as Filters["scope"], status: "active" as const, assignee_id: "", source: "", overdue: false, view: "list" as const} : {}), ...(params.has("overdue") ? { overdue: params.get("overdue") === "true", status: "active" as const, scope: "team" as const, assignee_id: "", source: "", view: "list" as const } : {}), ...(params.get("assignee_id") ? { assignee_id: params.get("assignee_id")!, scope: "team" as const } : {}) }; });
-  const set = (patch: Partial<Filters>) =>
-    { const next = { ...filters, ...patch }; setFilters(next); update({ tasks: next }); };
-  const options = useQuery({
+  const [collapsed, setCollapsed] = useScreenState<string[]>("collapsed", []);
+  const [search, setSearch] = useScreenState("search", "");
+  const [focused, setFocused] = useScreenState<string | undefined>(
+    "focused",
+    undefined,
+  );
+  const [dragging, setDragging] = useState(false);
+  const [editField, setEditField] = useState<string>();
+  const [confirm, setConfirm] = useState<{
+      task: Task;
+      patch: Patch;
+      label: string;
+    }>(),
+    [busy, setBusy] = useState(false);
+  const root = useRef<HTMLDivElement>(null),
+    actions = useTaskInteractions();
+  const filterOptions = useQuery({
     queryKey: [...tasksKey, "filters"],
     queryFn: readFilters,
   });
-  const exportTasks = async () => {
+  const calendar = filters.view === "calendar";
+  const query = {
+    ...taskQuery(filters),
+    q: search,
+    preset,
+    sort: "priority" as const,
+    ...(calendar
+      ? { due_from: month + "-01", due_until: monthDays(month).at(-1) }
+      : {}),
+  };
+  const data = useInfiniteQuery({
+    queryKey: [...tasksKey, "compact", query],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam, signal }) =>
+      result(
+        api.GET("/v3/tasks", {
+          params: { query: { ...query, cursor: pageParam, limit: 200 } },
+          signal,
+        }),
+      ),
+    getNextPageParam: (last) => last.next_cursor || undefined,
+  });
+  const items = data.data?.pages.flatMap((p) => p.items) ?? [];
+  const effectiveGroup =
+    preset === "upcoming" && grouping === "status" ? "due" : grouping;
+  const groups = groupTasks(
+    items,
+    filters.view === "kanban" ? "status" : effectiveGroup,
+  );
+  const today = todayMoscow();
+  // Keep empty destinations reachable; no drop can invent a past deadline.
+  if (filters.view === "kanban" || effectiveGroup === "status")
+    for (const [key, label] of Object.entries(t.statuses))
+      if (!groups.some((g) => g.key === key))
+        groups.push({ key, label, items: [] });
+  if (effectiveGroup === "due" && !calendar && dragging)
+    for (const [key, label] of [
+      [today, c.today],
+      [addDays(today, 1), c.tomorrow],
+      ["undated", c.noDue],
+    ])
+      if (!groups.some((g) => g.key === key))
+        groups.push({ key, label, items: [] });
+  if (effectiveGroup === "assignee" && dragging) {
+    for (const person of [
+      { id: "none", name: c.unassigned },
+      ...(filterOptions.data?.people ?? []),
+    ])
+      if (!groups.some((g) => g.key === person.id))
+        groups.push({ key: person.id, label: person.name, items: [] });
+  }
+  const ordered = groups
+    .filter((g) => !collapsed.includes(`${effectiveGroup}:${g.key}`))
+    .flatMap((g) => g.items);
+  const selection = useTaskSelection(ordered, JSON.stringify(query));
+  function set(patch: Partial<Filters>) {
+    const next = { ...filters, ...patch };
+    setFilters(next);
+    update({ tasks: next });
+  }
+  function navigate(
+    patch: Record<string, string | undefined>,
+    replace = false,
+  ) {
+    const url = new URL(address, "https://platform.invalid");
+    for (const [key, value] of Object.entries(patch)) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    const next = url.pathname + url.search;
+    if (router) {
+      if (replace) router.history.replace(next);
+      else router.history.push(next);
+    } else {
+      history.replaceState(history.state, "", next);
+    }
+  }
+  function open(task: Task, field?: string) {
+    setFocused(task.id);
+    setEditField(field);
+    navigate({ task: task.id }, !!panelId);
+  }
+  function close() {
+    navigate({ task: undefined }, true);
+    setEditField(undefined);
+    requestAnimationFrame(() =>
+      root.current
+        ?.querySelector<HTMLElement>(`[data-task-id="${panelId}"]`)
+        ?.focus(),
+    );
+  }
+  function request(task: Task, patch: Patch, label = c.archive as string) {
+    if (patch.status && !task.allowed_transitions?.includes(patch.status))
+      return;
+    if (patch.status && ["done", "cancelled"].includes(patch.status)) {
+      setConfirm({ task, patch, label });
+      return;
+    }
+    void actions.save(task, patch).catch(() => {});
+  }
+  function drop(event: DragEvent, key: string, kind: Grouping) {
+    event.preventDefault();
+    const raw = event.dataTransfer.getData("application/x-slimteam-task");
+    let id: string | undefined;
+    try {
+      id = JSON.parse(raw).id;
+    } catch {
+      return;
+    }
+    const task = items.find((t) => t.id === id);
+    if (!task) return;
+    if (kind === "status")
+      request(
+        task,
+        { status: key as Task["status"] },
+        t.statuses[key as Task["status"]],
+      );
+    if (kind === "assignee" && actions.me?.permissions.includes("team.write"))
+      request(task, { assignee_id: key === "none" ? null : key });
+    if (kind === "due" && task.can_update && key !== "overdue")
+      request(task, { due_on: key === "undated" ? null : key });
+  }
+  useEffect(() => {
+    if (panelId && active)
+      root.current
+        ?.querySelector<HTMLElement>(".p31-sheet")
+        ?.focus({ preventScroll: true });
+  }, [panelId, active]);
+  useEffect(() => {
+    if (!panelId || !editField || !active) return;
+    const tryFocus = () => {
+      const element = root.current?.querySelector<HTMLElement>(
+        `.p31-sheet [data-field="${editField}"] button`,
+      );
+      if (element) {
+        element.click();
+        setEditField(undefined);
+        return true;
+      }
+      return false;
+    };
+    if (tryFocus()) return;
+    const observer = new MutationObserver(tryFocus);
+    if (root.current)
+      observer.observe(root.current, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [panelId, editField, active]);
+  useEffect(() => {
+    if (!active || tools) return;
+    function key(event: KeyboardEvent) {
+      if (
+        event.defaultPrevented ||
+        document.querySelector('.dialog[data-state="open"]')
+      )
+        return;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (event.key === "Tab" && panelId && innerWidth <= 700) {
+        const sheet = root.current?.querySelector<HTMLElement>(".p31-sheet");
+        const controls = [
+          ...(sheet?.querySelectorAll<HTMLElement>(
+            "button:not([disabled]),a[href],input:not([disabled]),textarea:not([disabled]),select:not([disabled])",
+          ) ?? []),
+        ].filter((node) => node.getClientRects().length > 0);
+        const first = controls[0],
+          last = controls.at(-1);
+        if (
+          first &&
+          ((!event.shiftKey && (target === last || target === sheet)) ||
+            (event.shiftKey && target === first))
+        ) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+          return;
+        }
+      }
+
+      const editing = !!target?.closest(
+        'input,textarea,select,[contenteditable="true"],[role="combobox"],[role="menu"],[cmdk-root],.popover',
+      );
+      const action = taskKey(event, editing);
+      if (!action) return;
+      if (
+        ["Enter", " "].includes(event.key) &&
+        target?.closest("button,a,[role=checkbox]")
+      )
+        return;
+      const current =
+        items.find((t) => t.id === (panelId || focused)) ?? ordered[0];
+      if (action === "new") {
+        event.preventDefault();
+        root.current
+          ?.querySelector<HTMLInputElement>("[data-task-quick]")
+          ?.focus();
+        return;
+      }
+      if (action === "help") {
+        event.preventDefault();
+        setHelp(true);
+        return;
+      }
+      if (action === "close") {
+        if (panelId) {
+          event.preventDefault();
+          close();
+        }
+        return;
+      }
+      if (!current) return;
+      event.preventDefault();
+      if (action === "next" || action === "previous") {
+        const id = nextTask(
+          ordered.map((t) => t.id),
+          panelId || focused,
+          action === "next" ? 1 : -1,
+        );
+        if (!id) return;
+        setFocused(id);
+        if (panelId) navigate({ task: id }, true);
+        else
+          root.current
+            ?.querySelector<HTMLElement>(`[data-task-id="${id}"]`)
+            ?.focus();
+      } else if (action === "open") open(current);
+      else if (action === "select")
+        selection.toggle(
+          current.id,
+          !selection.ids.includes(current.id),
+          event.shiftKey,
+        );
+      else if (action === "complete")
+        root.current
+          ?.querySelector<HTMLButtonElement>(
+            `[data-task-id="${current.id}"] [data-action="complete"]`,
+          )
+          ?.click();
+      else if (action === "archive")
+        request(current, { status: "cancelled" }, c.archive);
+      else open(current, action);
+    }
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  });
+  async function exportTasks() {
     const response = await api.POST("/v3/tasks/tools/export", {
-      params: { query: exportTaskQuery(filters, month) },
+      params: {
+        query: { ...exportTaskQuery(filters, month), preset, q: search },
+      },
       parseAs: "blob",
     });
-    if (!response.response.ok || !response.data) {
-      const error = response.error as { detail?: unknown } | undefined;
-      throw new Error(
-        typeof error?.detail === "string"
-          ? error.detail
-          : taskCopy.exportFailed,
-      );
-    }
+    if (!response.response.ok || !response.data)
+      throw new Error(tt.exportFailed);
     return { blob: response.data, response: response.response };
-  };
-
-  if (toolsView)
+  }
+  if (tools)
     return (
       <div className="stack p3-tasks">
-        <Button onClick={() => setToolsView(false)}>{t.list}</Button>
+        <Button onClick={() => setTools(false)}>{t.list}</Button>
         <TaskTools />
       </div>
     );
   return (
-    <div className="stack p3-tasks">
+    <div
+      className="p3-tasks p31-tasks"
+      ref={root}
+      onDragStartCapture={() => setDragging(true)}
+      onDragEndCapture={() => setDragging(false)}
+      data-reduced-motion={reduced}
+    >
       <Toolbar>
         <Tabs
           value={filters.view}
@@ -122,446 +419,390 @@ export default function Tasks({
             { value: "calendar", label: t.calendar },
           ]}
         />
-        <span className="grow" />
-        <AssignOverdue />
-        <Button onClick={() => setToolsView(true)}>{taskCopy.templates}</Button>
-        <ExportButton run={exportTasks} label={taskCopy.export} />
-        {me.permissions.includes("tasks.write") && (
-          <Button variant="primary" icon={<Plus size={16} />} onClick={create}>
-            {t.newTask}
-          </Button>
-        )}
-      </Toolbar>
-      <FilterBar>
-        <FilterChip
-          active={filters.scope === "mine"}
-          onClick={() => set({ scope: "mine" })}
-        >
-          {t.myTasks}
-        </FilterChip>
-        <FilterChip
-          active={filters.scope === "team"}
-          onClick={() => set({ scope: "team" })}
-        >
-          {t.teamTasks}
-        </FilterChip>
-        <FilterChip
-          active={filters.overdue}
-          onClick={() => set({ overdue: !filters.overdue })}
-        >
-          {t.overdue}
-        </FilterChip>
-        <Select
-          label={t.assignee}
-          value={filters.assignee_id || "any"}
-          onChange={(value) =>
-            set({ assignee_id: value === "any" ? "" : value })
-          }
-          options={[
-            { value: "any", label: t.allAssignees },
-            ...(options.data?.assignees || []),
-            ...(filters.assignee_id &&
-            !options.data?.assignees.some(
-              (o) => o.value === filters.assignee_id,
+        <nav className="p31-views" aria-label={t.tasks}>
+          {Object.entries(c.views)
+            .filter(
+              ([view]) =>
+                view !== "team" ||
+                me.roles.some((r) => ["head", "admin"].includes(r)),
             )
-              ? [{ value: filters.assignee_id, label: t.noData }]
-              : []),
-          ]}
-        />
-        <Select
-          label={t.type}
-          value={filters.source || "any"}
-          onChange={(value) => set({ source: value === "any" ? "" : value })}
-          options={[
-            { value: "any", label: t.allTypes },
-            ...(options.data?.sources || []).map(option => ({...option, label: readable(option.label)})),
-            ...(filters.source &&
-            !options.data?.sources.some((o) => o.value === filters.source)
-              ? [{ value: filters.source, label: t.noData }]
-              : []),
-          ]}
-        />
-        <Select
-          label={t.status}
-          value={filters.status}
-          onChange={(status) => set({ status: status as Filters["status"] })}
-          options={[
-            { value: "active", label: t.active },
-            { value: "all", label: t.all },
-            ...Object.entries(t.statuses).map(([value, label]) => ({
+            .map(([view, label]) => (
+              <button
+                key={view}
+                className="p31-view"
+                aria-current={preset === view ? "page" : undefined}
+                onClick={() => {
+                  set({ scope: view === "inbox" ? "mine" : "team" });
+                  navigate({ view, task: undefined });
+                }}
+              >
+                {label}
+              </button>
+            ))}
+        </nav>
+        <details className="p31-more">
+          <summary>{c.more}</summary>
+          <div>
+            <AssignOverdue />
+            <Button onClick={() => setTools(true)}>{tt.templates}</Button>
+            <ExportButton run={exportTasks} label={tt.export} />
+            {me.permissions.includes("tasks.write") && (
+              <Button onClick={create}>{t.newTask}</Button>
+            )}
+          </div>
+        </details>
+        <IconButton label={c.help} onClick={() => setHelp(true)}>
+          ?
+        </IconButton>
+      </Toolbar>
+      <div className="p31-viewbar">
+        {me.permissions.includes("tasks.write") && (
+          <QuickCreate me={me} people={filterOptions.data?.people ?? []} />
+        )}
+
+        <div className="p31-list-options">
+          <input
+            type="search"
+            className="input"
+            aria-label={c.search}
+            placeholder={c.search}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <Select
+            label={c.group}
+            value={grouping}
+            onChange={(value) => setGrouping(value as Grouping)}
+            options={Object.entries(c.groups).map(([value, label]) => ({
               value,
               label,
-            })),
-          ]}
-        />
-        <Button variant="ghost" onClick={() => set(defaultFilters)}>
-          {t.reset}
-        </Button>
-      </FilterBar>
-      <QueryState
-        pending={false}
-        error={options.error}
-        retry={() => void options.refetch()}
-      />
-      {filters.view === "kanban" ? (
-        <TaskBoard filters={filters} select={select} inspect={inspect} />
-      ) : (
-        <TaskList
-          filters={filters}
-          select={select}
-          inspect={inspect}
-          month={month}
-          setMonth={setMonth}
-        />
+            }))}
+          />
+          <Button
+            variant="ghost"
+            aria-expanded={advanced}
+            onClick={() => setAdvanced(!advanced)}
+          >
+            {c.filters}
+          </Button>
+        </div>
+      </div>
+      {advanced && (
+        <Toolbar>
+          <Select
+            label={t.assignee}
+            value={filters.assignee_id || "any"}
+            onChange={(value) =>
+              set({ assignee_id: value === "any" ? "" : value })
+            }
+            options={[
+              { value: "any", label: t.allAssignees },
+              ...(filterOptions.data?.assignees ?? []),
+            ]}
+          />
+          <Select
+            label={t.type}
+            value={filters.source || "any"}
+            onChange={(value) => set({ source: value === "any" ? "" : value })}
+            options={[
+              { value: "any", label: t.allTypes },
+              ...(filterOptions.data?.sources ?? []),
+            ]}
+          />
+          <Select
+            label={t.status}
+            value={filters.status}
+            onChange={(status) => set({ status: status as Filters["status"] })}
+            options={[
+              { value: "active", label: t.active },
+              { value: "all", label: t.all },
+              ...Object.entries(t.statuses).map(([value, label]) => ({
+                value,
+                label,
+              })),
+            ]}
+          />
+          <Button
+            onClick={() => set({ overdue: !filters.overdue })}
+            aria-pressed={filters.overdue}
+          >
+            {t.overdue}
+          </Button>
+          <Button onClick={() => set(defaultFilters)}>{t.reset}</Button>
+          <Button
+            disabled={!ordered.length}
+            onClick={() => selection.select(ordered)}
+          >
+            {c.selected}
+          </Button>
+          <SelectAllTasks
+            filters={filters}
+            q={search}
+            preset={preset}
+            period={
+              calendar
+                ? {
+                    due_from: month + "-01",
+                    due_until: monthDays(month).at(-1)!,
+                  }
+                : undefined
+            }
+            select={selection.select}
+            count={data.data?.pages[0].total ?? 0}
+          />
+        </Toolbar>
       )}
-    </div>
-  );
-}
-function TaskList({
-  filters,
-  select,
-  inspect,
-  month,
-  setMonth,
-}: Navigation & {
-  filters: Filters;
-  month: string;
-  setMonth: (value: string) => void;
-}) {
-  const calendar = filters.view === "calendar";
-  const [search, setSearch] = useState("");
-  const root = useRef<HTMLDivElement>(null);
-  const keyboard = useListKeyboard(root);
-  const query = { ...taskQuery(filters), q: search };
-  const data = useInfiniteQuery({
-    queryKey: [
-      ...tasksKey,
-      calendar ? "calendar" : "list",
-      query,
-      calendar ? month : "",
-    ],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam, signal }) =>
-      calendar
-        ? result(
-            api.GET("/v3/tasks/calendar", {
-              params: {
-                query: { ...query, month, cursor: pageParam, limit: 200 },
-              },
-              signal,
-            }),
-          )
-        : result(
-            api.GET("/v3/tasks", {
-              params: { query: { ...query, cursor: pageParam, limit: 200 } },
-              signal,
-            }),
-          ),
-    getNextPageParam: (last) => last.next_cursor || undefined,
-  });
-  const items = data.data?.pages.flatMap((p) => p.items) || [];
-  const selection = useTaskSelection(items, JSON.stringify(query));
-  return (
-    <div ref={root} tabIndex={-1} className="stack" data-p24-tasks>
-      <Card>
-        <h2 className="sr-only">{t.list}</h2>
-        {!calendar && (
-          <Toolbar>
-            <Input
-              label={p24.search}
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            {keyboard}
+      <QueryState
+        pending={data.isPending}
+        error={data.error || filterOptions.error}
+        retry={() => {
+          void data.refetch();
+          void filterOptions.refetch();
+        }}
+      />
+      {calendar && (
+        <Toolbar>
+          <IconButton
+            label={t.previous}
+            onClick={() => setMonth(shiftMonth(month, -1))}
+          >
+            <ChevronLeft size={16} />
+          </IconButton>
+          <strong>
+            {new Intl.DateTimeFormat("ru-RU", {
+              month: "long",
+              year: "numeric",
+              timeZone: "UTC",
+            }).format(new Date(month + "-01"))}
+          </strong>
+          <IconButton
+            label={t.next}
+            onClick={() => setMonth(shiftMonth(month, 1))}
+          >
+            <ChevronRight size={16} />
+          </IconButton>
+        </Toolbar>
+      )}
+      {data.data &&
+        (calendar ? (
+          <div className="p3-calendar">
+            {monthDays(month).map((day) => (
+              <section
+                className="p3-calendar-day"
+                key={day}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => drop(e, day, "due")}
+              >
+                <h3>
+                  <CalendarDays size={14} />
+                  {day.slice(8)}
+                </h3>
+                {items
+                  .filter((task) => dueDay(task) === day)
+                  .map((task) => (
+                    <div className="p31-calendar-task" key={task.id}>
+                      <TaskRow
+                        task={task}
+                        select={select}
+                        inspect={() => open(task)}
+                        focused={focused === task.id}
+                        onFocus={() => setFocused(task.id)}
+                      />
+                    </div>
+                  ))}
+              </section>
+            ))}
+          </div>
+        ) : (
+          <div
+            className={filters.view === "kanban" ? "p31-board" : "p31-list"}
+            aria-label={t.tasks}
+          >
+            {groups.map((group) => {
+              const kind =
+                  filters.view === "kanban" ? "status" : effectiveGroup,
+                collapseKey = `${kind}:${group.key}`,
+                folded = collapsed.includes(collapseKey);
+              return (
+                <section
+                  key={group.key}
+                  className="p31-group"
+                  data-group={group.key}
+                  aria-label={group.label}
+                  onDragOver={(e) => {
+                    if (["status", "assignee", "due"].includes(kind))
+                      e.preventDefault();
+                  }}
+                  onDrop={(e) => drop(e, group.key, kind)}
+                >
+                  {kind !== "none" && (
+                    <button
+                      className="p31-group-heading"
+                      aria-expanded={!folded}
+                      onClick={() =>
+                        setCollapsed(
+                          folded
+                            ? collapsed.filter((k) => k !== collapseKey)
+                            : [...collapsed, collapseKey],
+                        )
+                      }
+                    >
+                      <ChevronDown
+                        size={14}
+                        className={folded ? "p31-folded" : ""}
+                      />
+                      {group.label}
+                      <span className="muted">{group.items.length}</span>
+                    </button>
+                  )}
+                  {!folded &&
+                    group.items.map((task) =>
+                      filters.view === "kanban" ? (
+                        <div className="p31-board-card" key={task.id}>
+                          <TaskRow
+                            task={task}
+                            select={select}
+                            inspect={() => open(task)}
+                            checked={selection.ids.includes(task.id)}
+                            toggle={(v, shift) =>
+                              selection.toggle(task.id, v, shift)
+                            }
+                            focused={focused === task.id}
+                            onFocus={() => setFocused(task.id)}
+                          />
+                          <TaskChips task={task} />
+                        </div>
+                      ) : (
+                        <TaskRow
+                          key={task.id}
+                          task={task}
+                          select={select}
+                          inspect={() => open(task)}
+                          checked={selection.ids.includes(task.id)}
+                          toggle={(v, shift) =>
+                            selection.toggle(task.id, v, shift)
+                          }
+                          focused={focused === task.id}
+                          onFocus={() => setFocused(task.id)}
+                        />
+                      ),
+                    )}
+                </section>
+              );
+            })}
+          </div>
+        ))}
+      {data.data && !items.length && (
+        <EmptyState title={c.noMatch} reason={c.noMatchHint} />
+      )}
+      {data.data && (
+        <div className="row-between p31-pagination">
+          <span className="muted small">
+            {t.loaded}: {items.length} / {data.data.pages[0].total}
+          </span>
+          {data.hasNextPage && (
             <Button
-              disabled={!items.length}
-              onClick={() => selection.select(items)}
+              disabled={data.isFetchingNextPage}
+              onClick={() => void data.fetchNextPage()}
             >
-              {p24.loaded}
+              {t.loadMore}
             </Button>
-            <SelectAllTasks
-              filters={filters}
-              q={search}
-              count={data.data?.pages[0].total ?? 0}
-              select={selection.select}
-            />
-          </Toolbar>
-        )}
-        {calendar && (
-          <Toolbar>
+          )}
+        </div>
+      )}
+      <TaskBulkActions selected={selection.items} clear={selection.clear} />
+      {panelId && (
+        <div
+          className="p31-sheet"
+          role="dialog"
+          aria-modal="false"
+          aria-label={t.tasks}
+          tabIndex={-1}
+        >
+          <div className="p31-sheet-toolbar">
             <IconButton
-              label={t.previous}
-              onClick={() => setMonth(shiftMonth(month, -1))}
+              label={c.previous}
+              disabled={
+                !nextTask(
+                  ordered.map((t) => t.id),
+                  panelId,
+                  -1,
+                ) || ordered[0]?.id === panelId
+              }
+              onClick={() =>
+                navigate(
+                  {
+                    task: nextTask(
+                      ordered.map((t) => t.id),
+                      panelId,
+                      -1,
+                    ),
+                  },
+                  true,
+                )
+              }
             >
               <ChevronLeft size={16} />
             </IconButton>
-            <strong aria-label={t.month}>
-              {new Intl.DateTimeFormat("ru-RU", {
-                month: "long",
-                year: "numeric",
-                timeZone: "UTC",
-              }).format(new Date(`${month}-01`))}
-            </strong>
             <IconButton
-              label={t.next}
-              onClick={() => setMonth(shiftMonth(month, 1))}
+              label={c.next}
+              disabled={ordered.at(-1)?.id === panelId}
+              onClick={() =>
+                navigate(
+                  {
+                    task: nextTask(
+                      ordered.map((t) => t.id),
+                      panelId,
+                      1,
+                    ),
+                  },
+                  true,
+                )
+              }
             >
               <ChevronRight size={16} />
             </IconButton>
-            <span className="muted small">{t.monthHint}</span>
-          </Toolbar>
-        )}
-        <QueryState
-          pending={data.isPending}
-          error={data.error}
-          retry={() => void data.refetch()}
-        />
-        {data.data &&
-          (calendar ? (
-            <div className="p3-calendar">
-              {monthDays(month).map((day) => {
-                const rows = items.filter(
-                  (task) => moscowDate(task.due_at) === day,
-                );
-                return (
-                  <section
-                    key={day}
-                    className="p3-calendar-day"
-                    aria-label={date(day)}
-                  >
-                    <h3>
-                      <CalendarDays size={14} />
-                      <time dateTime={day}>{date(day)}</time>
-                    </h3>
-                    {rows.map((task) => (
-                      <button
-                        key={task.id}
-                        className="task-card"
-                        onClick={() => inspect(taskRef(task))}
-                      >
-                        {task.title}
-                        <small>
-                          {task.assignee_name || t.unassigned} ·{" "}
-                          {t.statuses[task.status]}
-                        </small>
-                      </button>
-                    ))}
-                    {!rows.length && (
-                      <span className="muted small">{t.noDue}</span>
-                    )}
-                  </section>
-                );
-              })}
-            </div>
-          ) : items.length ? (
-            <VirtualTaskList
-              items={items}
-              label={t.tasks}
-              renderItem={(task) => (
-                <TaskRow
-                  task={task}
-                  select={select}
-                  inspect={inspect}
-                  checked={selection.ids.includes(task.id)}
-                  toggle={(v, shift) => selection.toggle(task.id, v, shift)}
-                />
-              )}
-            />
-          ) : (
-            <EmptyState title={t.noTasks} reason={t.noTasksHint} />
-          ))}
-        {data.data && (
-          <div className="row-between p3-pagination">
-            <span className="muted small">
-              {t.loaded}: {items.length} / {data.data.pages[0].total}
-            </span>
-            {data.hasNextPage && (
-              <Button
-                disabled={data.isFetchingNextPage}
-                onClick={() => void data.fetchNextPage()}
-              >
-                {t.loadMore}
-              </Button>
-            )}
+            <span className="grow" />
+            <IconButton label={c.close} onClick={close}>
+              <X size={16} />
+            </IconButton>
           </div>
-        )}
-      </Card>
-      {!calendar && (
-        <TaskBulkActions selected={selection.items} clear={selection.clear} />
+          <TaskDetails key={panelId} id={panelId} select={select} />
+        </div>
       )}
-    </div>
-  );
-}
-function TaskBoard({
-  filters,
-  select,
-  inspect,
-}: Navigation & { filters: Filters }) {
-  const query = taskQuery(filters);
-  const key = [...tasksKey, "board", query];
-  const client = useQueryClient();
-  const data = useQuery({
-    queryKey: key,
-    queryFn: ({ signal }) =>
-      result(
-        api.GET("/v3/tasks/board", {
-          params: { query: { ...query, limit: 100 } },
-          signal,
-        }),
-      ),
-  });
-  const mutation = useTaskMutation();
-  const [dragged, setDragged] = useState<Task | null>(null);
-  const [confirmMove, setConfirmMove] = useState<{
-    task: Task;
-    status: TaskStatus;
-  }>();
-  const [loading, setLoading] = useState(false);
-  const [pageError, setPageError] = useState(false);
-  function move(task: Task, status: TaskStatus) {
-    if (mutation.isPending) return;
-    if (!task.allowed_transitions?.includes(status)) { toast.info(p23.unavailable); return; }
-    if (["done", "cancelled"].includes(status)) {
-      setConfirmMove({ task, status });
-      return;
-    }
-    mutation.mutate({ id: task.id, body: { version: task.version, status } });
-  }
-  async function load(status: TaskStatus, cursor: string) {
-    setLoading(true);
-    setPageError(false);
-    try {
-      const page = await result(
-        api.GET("/v3/tasks", {
-          params: { query: { ...query, status, cursor, limit: 100 } },
-        }),
-      );
-      client.setQueryData<Board>(key, (old) =>
-        old
-          ? {
-              columns: old.columns.map((c) =>
-                c.status === status
-                  ? {
-                      ...c,
-                      ...page,
-                      items: [
-                        ...c.items,
-                        ...page.items.filter(
-                          (item) => !c.items.some((t) => t.id === item.id),
-                        ),
-                      ],
-                    }
-                  : c,
-              ),
-            }
-          : old,
-      );
-    } catch {
-      setPageError(true);
-    } finally {
-      setLoading(false);
-    }
-  }
-  return (
-    <>
-      <QueryState
-        pending={data.isPending}
-        error={data.error || (pageError ? new Error() : null)}
-        retry={() => {
-          setPageError(false);
-          void data.refetch();
-        }}
-      />
       <TaskStatusConfirm
-        value={confirmMove?.status}
-        close={() => setConfirmMove(undefined)}
+        value={confirm?.patch.status || undefined}
+        close={() => {
+          if (!busy) setConfirm(undefined);
+        }}
         save={async () => {
-          if (!confirmMove) return;
-          await mutation.mutateAsync({
-            id: confirmMove.task.id,
-            body: {
-              version: confirmMove.task.version,
-              status: confirmMove.status,
-            },
-          });
-          setConfirmMove(undefined);
+          if (!confirm) return;
+          setBusy(true);
+          try {
+            await actions.save(confirm.task, confirm.patch);
+            setConfirm(undefined);
+          } finally {
+            setBusy(false);
+          }
         }}
       />
-      <h2 className="sr-only">{t.kanban}</h2>
-      <div className="kanban p3-board" aria-busy={mutation.isPending}>
-        {data.data?.columns.map((column) => (
-          <section
-            key={column.status}
-            className={`kanban-column ${dragged?.allowed_transitions?.includes(column.status) ? "p3-drop-allowed" : ""}`}
-            aria-label={t.statuses[column.status]}
-            data-status={column.status}
-            onDragOver={(event) => {
-              if (dragged) event.preventDefault();
-            }}
-            onDrop={(event) => {
-              event.preventDefault();
-              if (dragged) move(dragged, column.status);
-              setDragged(null);
-            }}
-          >
-            <div className="row-between">
-              <h3>{t.statuses[column.status]}</h3>
-              <Badge>{column.total}</Badge>
+      <Dialog
+        open={help}
+        onOpenChange={setHelp}
+        title={c.help}
+        description={c.quickHint}
+      >
+        <dl className="p24-shortcuts">
+          {c.shortcuts.map(([key, label]) => (
+            <div key={key}>
+              <dt>
+                <kbd>{key}</kbd>
+              </dt>
+              <dd>{label}</dd>
             </div>
-            {column.items.map((task) => (
-              <div
-                key={task.id}
-                className="kanban-item"
-                draggable={
-                  !mutation.isPending && !!task.allowed_transitions?.length
-                }
-                onDragStart={() => setDragged(task)}
-                onDragEnd={() => setDragged(null)}
-              >
-                <button
-                  className="task-card"
-                  onClick={() => inspect(taskRef(task))}
-                >
-                  <Badge
-                    tone={task.priority === "high" ? "warning" : "neutral"}
-                  >
-                    {readable(task.source_name)}
-                  </Badge>
-                  <h3>{task.title}</h3>
-                  <div className="row-between">
-                    <small>{task.assignee_name || t.unassigned}</small>
-                    <time dateTime={task.due_at}>{date(task.due_at)}</time>
-                  </div>
-                </button>
-                <div className="p3-card-actions">
-                  <Button variant="ghost" onClick={() => select(taskRef(task))}>
-                    {t.tasks}
-                  </Button>
-                  {!!task.allowed_transitions?.length && (
-                    <Select
-                      label={`${t.move}: ${task.title}`}
-                      value={task.status}
-                      options={[task.status, ...task.allowed_transitions].map(
-                        (value) => ({ value, label: t.statuses[value] }),
-                      )}
-                      onChange={(status) => move(task, status as TaskStatus)}
-                    />
-                  )}
-                </div>
-              </div>
-            ))}
-            {column.next_cursor && (
-              <Button
-                disabled={loading || mutation.isPending}
-                onClick={() => void load(column.status, column.next_cursor!)}
-              >
-                {t.loadMore}
-              </Button>
-            )}
-          </section>
-        ))}
-      </div>
-    </>
+          ))}
+        </dl>
+      </Dialog>
+    </div>
   );
 }

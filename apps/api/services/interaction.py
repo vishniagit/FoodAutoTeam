@@ -13,9 +13,12 @@ from .task_access import can_work, assignee
 
 
 def snapshot(db, user, task, fields):
-    before = {field: getattr(task, field) for field in fields if field in ('status', 'assignee_id', 'checklist')}
+    before = {field: getattr(task, field) for field in fields if field in ('status', 'assignee_id', 'checklist', 'title', 'priority')}
+    if 'complete' in fields: before['status'] = task.status
     if 'due_on' in fields:
-        before.update(due_at=utc(task.due_at).isoformat(), sla_snapshot=task.sla_snapshot or {})
+        before.update(due_at=utc(task.due_at).isoformat() if task.due_at else None, sla_snapshot=task.sla_snapshot or {})
+    if fields & {'description', 'labels'}: before['sla_snapshot'] = task.sla_snapshot or {}
+    if 'sku_id' in fields: before['object_ref'] = task.object_ref
     return before
 
 
@@ -83,7 +86,7 @@ def undo(db, user, receipt_id):
         if before:
             claim(db, task, task.version)
             for field, value in before.items():
-                setattr(task, field, datetime.fromisoformat(value) if field == 'due_at' else value)
+                setattr(task, field, datetime.fromisoformat(value) if field == 'due_at' and value else value)
             if 'assignee_id' in before:
                 from .personal_notifications import assigned
                 assigned(db, task)

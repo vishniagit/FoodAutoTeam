@@ -38894,6 +38894,24 @@
             }
           },
           {
+            "name": "preset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "inbox",
+                "today",
+                "upcoming",
+                "undated",
+                "all",
+                "team"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Preset"
+            }
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -39133,6 +39151,24 @@
             }
           },
           {
+            "name": "preset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "inbox",
+                "today",
+                "upcoming",
+                "undated",
+                "all",
+                "team"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Preset"
+            }
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -39361,6 +39397,24 @@
                 }
               ],
               "title": "Due Until"
+            }
+          },
+          {
+            "name": "preset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "inbox",
+                "today",
+                "upcoming",
+                "undated",
+                "all",
+                "team"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Preset"
             }
           },
           {
@@ -61755,6 +61809,24 @@
                 }
               ],
               "title": "Due Until"
+            }
+          },
+          {
+            "name": "preset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "inbox",
+                "today",
+                "upcoming",
+                "undated",
+                "all",
+                "team"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Preset"
             }
           },
           {
@@ -90922,6 +90994,84 @@
             ],
             "title": "Checklist"
           },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "normal",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          },
+          "labels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labels"
+          },
+          "sku_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Id"
+          },
+          "complete": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Complete"
+          },
           "id": {
             "type": "string",
             "maxLength": 100,
@@ -107702,8 +107852,15 @@
             "default": "normal"
           },
           "due_on": {
-            "type": "string",
-            "format": "date",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Due On"
           },
           "assignee_id": {
@@ -107729,14 +107886,33 @@
               }
             ],
             "title": "Sku Id"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Labels"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "title",
-          "role",
-          "due_on"
+          "role"
         ],
         "title": "TaskCreate"
       },
@@ -107774,8 +107950,15 @@
             "title": "Source"
           },
           "due_at": {
-            "type": "string",
-            "format": "date-time",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Due At"
           },
           "created_at": {
@@ -107866,6 +108049,23 @@
             },
             "type": "array",
             "title": "Allowed Transitions"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Labels"
+          },
+          "comment_count": {
+            "type": "integer",
+            "title": "Comment Count",
+            "default": 0
+          },
+          "can_complete": {
+            "type": "boolean",
+            "title": "Can Complete",
+            "default": false
           },
           "checklist": {
             "items": {
@@ -107970,6 +108170,13 @@
             },
             "type": "array",
             "title": "Sources"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/TaskPerson"
+            },
+            "type": "array",
+            "title": "People"
           }
         },
         "type": "object",
@@ -108013,8 +108220,15 @@
             "title": "Source"
           },
           "due_at": {
-            "type": "string",
-            "format": "date-time",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Due At"
           },
           "created_at": {
@@ -108105,6 +108319,23 @@
             },
             "type": "array",
             "title": "Allowed Transitions"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Labels"
+          },
+          "comment_count": {
+            "type": "integer",
+            "title": "Comment Count",
+            "default": 0
+          },
+          "can_complete": {
+            "type": "boolean",
+            "title": "Can Complete",
+            "default": false
           }
         },
         "type": "object",
@@ -108244,6 +108475,84 @@
               }
             ],
             "title": "Checklist"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "normal",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          },
+          "labels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labels"
+          },
+          "sku_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Id"
+          },
+          "complete": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Complete"
           }
         },
         "additionalProperties": false,
@@ -108252,6 +108561,37 @@
           "version"
         ],
         "title": "TaskPatch"
+      },
+      "TaskPerson": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roles"
+          },
+          "is_self": {
+            "type": "boolean",
+            "title": "Is Self"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "roles",
+          "is_self"
+        ],
+        "title": "TaskPerson"
       },
       "TaskPreferences": {
         "properties": {

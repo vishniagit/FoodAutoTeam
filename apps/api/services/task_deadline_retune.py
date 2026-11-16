@@ -24,7 +24,7 @@ def plan(db, tenant):
             Task.status.not_in(('done','cancelled'))).order_by(Task.id)):
         minutes = days[task.source] * (config['end_minute']-config['start_minute'])
         due, snapshot = deadline_for_task(db,tenant,task.created_at,minutes)
-        if utc(task.due_at)==due and (task.sla_snapshot or {}).get('basis')=='business_minutes': continue
+        if task.due_at and utc(task.due_at)==due and (task.sla_snapshot or {}).get('basis')=='business_minutes': continue
         rows.append({'id':task.id,'version':task.version,'status':task.status,'before_due_at':utc(task.due_at).isoformat(),
             'before_snapshot':task.sla_snapshot or {},'after_due_at':due.isoformat(),'after_snapshot':snapshot})
     value = {'migration':'F3-working-deadlines-v1','tenant_id':tenant,'calendar':config,'items':rows}
@@ -44,7 +44,7 @@ def apply(db, user, expected):
         task = db.get(Task,item['id'])
         claim(db,task,item['version'])
         task.due_at=datetime.fromisoformat(item['after_due_at'])
-        task.sla_snapshot={**item['after_snapshot'],**{key:value for key,value in item['before_snapshot'].items() if key in ('signal_group','grouped_into')}}
+        task.sla_snapshot={**item['after_snapshot'],**{key:value for key,value in item['before_snapshot'].items() if key in ('signal_group','grouped_into','platform')}}
         log(db,user,'task.deadline_retuned',{'id':task.id,'before':item['before_due_at'],'after':item['after_due_at'],'plan_sha256':current['sha256']})
     # Persist the reviewed preset for existing tenants without changing custom calendars.
     if current['calendar']['version']==0:

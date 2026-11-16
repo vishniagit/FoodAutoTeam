@@ -1,3 +1,5 @@
+import { toast } from "sonner";
+import { compactCopy as compact } from "./copy";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -75,28 +77,19 @@ export function useTaskInteractions() {
   async function save(task: Task, patch: Omit<Patch, "version">) {
     // Only this object's cached fields are changed/rolled back; concurrent rows remain intact.
     await client.cancelQueries({ queryKey: tasksKey });
-    function replace(value: unknown, replacement: Partial<Task>): unknown {
-      if (!value || typeof value !== "object") return value;
-      if (Array.isArray(value))
-        return value.map((v) => replace(v, replacement));
-      const obj = value as Record<string, unknown>;
-      if (obj.id === task.id && "status" in obj)
-        return { ...obj, ...replacement };
-      return Object.fromEntries(
-        Object.entries(obj).map(([key, v]) => [
-          key,
-          ["pages", "items", "columns"].includes(key)
-            ? replace(v, replacement)
-            : v,
-        ]),
-      );
-    }
     const optimistic: Partial<Task> = {
+      ...(patch.complete ? { status: "done" as const } : {}),
       ...(patch.status ? { status: patch.status } : {}),
+      ...(patch.title ? { title: patch.title } : {}),
+      ...(patch.priority ? { priority: patch.priority } : {}),
+      ...(patch.labels ? { labels: patch.labels } : {}),
+      ...("due_on" in patch
+        ? { due_at: patch.due_on ? patch.due_on + "T15:00:00Z" : null }
+        : {}),
       ...("assignee_id" in patch ? { assignee_id: patch.assignee_id } : {}),
     };
     client.setQueriesData({ queryKey: tasksKey }, (v: unknown) =>
-      replace(v, optimistic),
+      replaceTask(v, task.id, optimistic),
     );
     try {
       const receipt = await writeTask(task.id, {
@@ -104,14 +97,22 @@ export function useTaskInteractions() {
         ...patch,
       });
       offerUndo([receipt]);
+      client.setQueriesData({ queryKey: tasksKey }, (v: unknown) =>
+        replaceTask(v, task.id, receipt.item),
+      );
       return receipt;
     } catch (e) {
       client.setQueriesData({ queryKey: tasksKey }, (v: unknown) =>
-        replace(v, task),
+        replaceTask(v, task.id, task),
+      );
+      toast.error(
+        e instanceof ApiError && e.status === 409
+          ? compact.conflict
+          : compact.failed,
       );
       throw e;
     } finally {
-      await refresh();
+      void refresh();
     }
   }
   function assignees(task: Task) {
@@ -192,6 +193,9 @@ export function TaskBulkActions({
       task.allowed_transitions?.includes(s as Task["status"]),
     ),
   );
+  const allEditable = selected.every(
+    (r) => r.can_update && !["done", "cancelled"].includes(r.status),
+  );
   const candidates = (actions.people.data?.items ?? []).filter(
     (p) =>
       p.active && p.linked && selected.every((r) => p.roles.includes(r.role)),
@@ -219,7 +223,7 @@ export function TaskBulkActions({
             {t.status}
           </Button>
         )}
-        {selected.every((r) => r.can_update) && (
+        {allEditable && (
           <Button
             onClick={() => {
               setValue(moscowDate(new Date().toISOString()));
@@ -227,6 +231,38 @@ export function TaskBulkActions({
             }}
           >
             {t.due}
+          </Button>
+        )}
+        {allEditable && (
+          <>
+            <Button
+              onClick={() => {
+                setValue("normal");
+                setMode("priority");
+              }}
+            >
+              {compact.priority}
+            </Button>
+            <Button
+              onClick={() => {
+                setValue("");
+                setMode("labels");
+              }}
+            >
+              {compact.labels}
+            </Button>
+          </>
+        )}
+        {selected.every((r) =>
+          r.allowed_transitions?.includes("cancelled"),
+        ) && (
+          <Button
+            onClick={() => {
+              setValue("cancelled");
+              setMode("archive");
+            }}
+          >
+            {compact.archive}
           </Button>
         )}
       </BulkBar>
@@ -239,16 +275,28 @@ export function TaskBulkActions({
             setError(null);
           }
         }}
-        title={mode === "assign" ? t.assign : mode === "due" ? t.due : t.status}
+        title={
+          mode === "assign"
+            ? t.assign
+            : mode === "due"
+              ? t.due
+              : mode === "priority"
+                ? compact.priority
+                : mode === "labels"
+                  ? compact.labels
+                  : mode === "archive"
+                    ? compact.archive
+                    : t.status
+        }
         description={f3.undoHint}
       >
         <fieldset disabled={busy}>
-          {mode === "due" ? (
+          {mode === "due" || mode === "labels" ? (
             <label>
-              {t.due}
+              {mode === "due" ? t.due : compact.labels}
               <input
-                aria-label={t.due}
-                type="date"
+                aria-label={mode === "due" ? t.due : compact.labels}
+                type={mode === "due" ? "date" : "text"}
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 required
@@ -260,18 +308,25 @@ export function TaskBulkActions({
               value={value}
               onChange={setValue}
               options={
-                mode === "assign"
+                mode === "priority"
                   ? [
-                      { value: "none", label: t.unassigned },
-                      ...candidates.map((p) => ({
-                        value: p.id,
-                        label: p.name,
-                      })),
+                      { value: "normal", label: compact.normal },
+                      { value: "high", label: compact.high },
                     ]
-                  : statusOptions.map((v) => ({
-                      value: v,
-                      label: p3.statuses[v as Task["status"]],
-                    }))
+                  : mode === "archive"
+                    ? [{ value: "cancelled", label: compact.archive }]
+                    : mode === "assign"
+                      ? [
+                          { value: "none", label: t.unassigned },
+                          ...candidates.map((p) => ({
+                            value: p.id,
+                            label: p.name,
+                          })),
+                        ]
+                      : statusOptions.map((v) => ({
+                          value: v,
+                          label: p3.statuses[v as Task["status"]],
+                        }))
               }
             />
           )}
@@ -296,7 +351,21 @@ export function TaskBulkActions({
                       ? { assignee_id: value === "none" ? null : value }
                       : mode === "due"
                         ? { due_on: value }
-                        : { status: value as Task["status"] }),
+                        : mode === "priority"
+                          ? { priority: value as "normal" | "high" }
+                          : mode === "labels"
+                            ? {
+                                labels: [
+                                  ...new Set([
+                                    ...(task.labels ?? []),
+                                    ...value
+                                      .split(/[,#]/)
+                                      .map((v) => v.trim())
+                                      .filter(Boolean),
+                                  ]),
+                                ],
+                              }
+                            : { status: value as Task["status"] }),
                   })),
                 },
               }),
@@ -322,11 +391,15 @@ export function TaskBulkActions({
 export function SelectAllTasks({
   filters,
   q,
+  preset = "all",
+  period,
   select,
   count,
 }: {
   filters: Filters;
   q: string;
+  preset?: "inbox" | "today" | "upcoming" | "undated" | "all" | "team";
+  period?: { due_from: string; due_until: string };
   select: (items: Task[]) => void;
   count: number;
 }) {
@@ -346,7 +419,14 @@ export function SelectAllTasks({
               const page = await result(
                 api.GET("/v3/tasks", {
                   params: {
-                    query: { ...taskQuery(filters), q, cursor, limit: 200 },
+                    query: {
+                      ...taskQuery(filters),
+                      ...period,
+                      q,
+                      preset,
+                      cursor,
+                      limit: 200,
+                    },
                   },
                 }),
               );
@@ -366,5 +446,25 @@ export function SelectAllTasks({
       </Button>
       {error && <p role="alert">{error}</p>}
     </>
+  );
+}
+
+export function replaceTask(
+  value: unknown,
+  id: string,
+  replacement: Partial<Task>,
+): unknown {
+  if (!value || typeof value !== "object") return value;
+  if (Array.isArray(value))
+    return value.map((v) => replaceTask(v, id, replacement));
+  const obj = value as Record<string, unknown>;
+  if (obj.id === id && "status" in obj) return { ...obj, ...replacement };
+  return Object.fromEntries(
+    Object.entries(obj).map(([key, v]) => [
+      key,
+      ["pages", "items", "columns"].includes(key)
+        ? replaceTask(v, id, replacement)
+        : v,
+    ]),
   );
 }

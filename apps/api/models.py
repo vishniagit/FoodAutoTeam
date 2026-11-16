@@ -29,7 +29,7 @@ class Task(Entity, Base):
     type_code: Mapped[str | None] = mapped_column(String(80), nullable=True)
     sla_snapshot: Mapped[dict] = mapped_column(JSON, default=dict, server_default='{}')
     checklist: Mapped[list] = mapped_column(JSON, default=list, server_default='[]')
-    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
 
 class SKU(Entity, Base):

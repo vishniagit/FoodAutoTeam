@@ -11496,11 +11496,8 @@ export interface components {
             role: string;
             /** Source */
             source: string;
-            /**
-             * Due At
-             * Format: date-time
-             */
-            due_at: string;
+            /** Due At */
+            due_at: string | null;
             /**
              * Created At
              * Format: date-time
@@ -11525,6 +11522,18 @@ export interface components {
             role_name: string;
             /** Allowed Transitions */
             allowed_transitions?: ("open" | "in_progress" | "waiting" | "done" | "cancelled")[];
+            /** Labels */
+            labels?: string[];
+            /**
+             * Comment Count
+             * @default 0
+             */
+            comment_count: number;
+            /**
+             * Can Complete
+             * @default false
+             */
+            can_complete: boolean;
         };
         /** ProductRef */
         apps__api__domains__platform_v3__core_schemas__ProductRef: {
@@ -11620,15 +11629,16 @@ export interface components {
              * @enum {string}
              */
             priority: "normal" | "high";
-            /**
-             * Due On
-             * Format: date
-             */
-            due_on: string;
+            /** Due On */
+            due_on?: string | null;
             /** Assignee Id */
             assignee_id?: string | null;
             /** Sku Id */
             sku_id?: string | null;
+            /** Labels */
+            labels?: string[];
+            /** Description */
+            description?: string | null;
         };
         /** TaskDetail */
         TaskDetail: {
@@ -11647,11 +11657,8 @@ export interface components {
             role: string;
             /** Source */
             source: string;
-            /**
-             * Due At
-             * Format: date-time
-             */
-            due_at: string;
+            /** Due At */
+            due_at: string | null;
             /**
              * Created At
              * Format: date-time
@@ -11676,6 +11683,18 @@ export interface components {
             role_name: string;
             /** Allowed Transitions */
             allowed_transitions?: ("open" | "in_progress" | "waiting" | "done" | "cancelled")[];
+            /** Labels */
+            labels?: string[];
+            /**
+             * Comment Count
+             * @default 0
+             */
+            comment_count: number;
+            /**
+             * Can Complete
+             * @default false
+             */
+            can_complete: boolean;
             /** Checklist */
             checklist: components["schemas"]["ChecklistItem"][];
             /** History */
@@ -11759,6 +11778,8 @@ export interface components {
             assignees: components["schemas"]["TaskOption"][];
             /** Sources */
             sources: components["schemas"]["TaskOption"][];
+            /** People */
+            people?: components["schemas"]["TaskPerson"][];
         };
         /** TaskOption */
         TaskOption: {
@@ -11766,6 +11787,17 @@ export interface components {
             value: string;
             /** Label */
             label: string;
+        };
+        /** TaskPerson */
+        TaskPerson: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Roles */
+            roles: string[];
+            /** Is Self */
+            is_self: boolean;
         };
         /** TaskCalendar */
         TaskCalendar: {
@@ -11795,6 +11827,18 @@ export interface components {
             due_on?: string | null;
             /** Checklist */
             checklist?: components["schemas"]["ChecklistItem"][] | null;
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Priority */
+            priority?: ("normal" | "high") | null;
+            /** Labels */
+            labels?: string[] | null;
+            /** Sku Id */
+            sku_id?: string | null;
+            /** Complete */
+            complete?: boolean | null;
         };
         /** TaskTransition */
         TaskTransition: {
@@ -20638,6 +20682,18 @@ export interface components {
             due_on?: string | null;
             /** Checklist */
             checklist?: components["schemas"]["ChecklistItem"][] | null;
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Priority */
+            priority?: ("normal" | "high") | null;
+            /** Labels */
+            labels?: string[] | null;
+            /** Sku Id */
+            sku_id?: string | null;
+            /** Complete */
+            complete?: boolean | null;
             /** Id */
             id: string;
         };
@@ -23548,6 +23604,7 @@ export interface operations {
                 q?: string;
                 due_from?: string | null;
                 due_until?: string | null;
+                preset?: "inbox" | "today" | "upcoming" | "undated" | "all" | "team";
                 sort?: "due" | "priority" | "newest";
                 cursor?: string | null;
                 limit?: number;
@@ -23623,6 +23680,7 @@ export interface operations {
                 q?: string;
                 due_from?: string | null;
                 due_until?: string | null;
+                preset?: "inbox" | "today" | "upcoming" | "undated" | "all" | "team";
                 sort?: "due" | "priority" | "newest";
                 cursor?: string | null;
                 limit?: number;
@@ -23686,6 +23744,7 @@ export interface operations {
                 q?: string;
                 due_from?: string | null;
                 due_until?: string | null;
+                preset?: "inbox" | "today" | "upcoming" | "undated" | "all" | "team";
                 sort?: "due" | "priority" | "newest";
                 cursor?: string | null;
                 limit?: number;
@@ -38020,6 +38079,7 @@ export interface operations {
                 q?: string;
                 due_from?: string | null;
                 due_until?: string | null;
+                preset?: "inbox" | "today" | "upcoming" | "undated" | "all" | "team";
                 sort?: "due" | "priority" | "newest";
                 cursor?: string | null;
                 limit?: number;

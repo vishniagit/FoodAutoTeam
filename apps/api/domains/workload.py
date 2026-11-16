@@ -29,7 +29,7 @@ def metrics(tasks, start, as_of, norms=None):
         'open': sum(t.status == 'open' for t in active),
         'in_progress': sum(t.status == 'in_progress' for t in active),
         'waiting': sum(t.status == 'waiting' for t in active),
-        'overdue': sum(utc(t.due_at) < as_of for t in active),
+        'overdue': sum(bool(t.due_at and utc(t.due_at) < as_of) for t in active),
         'done_in_period': len(closed),
         'cancelled_in_period': len(cancelled),
         'observed_close_hours': round(sum(durations) / len(durations), 2) if durations else None,
@@ -56,7 +56,7 @@ def workload(response: Response, days: int = Query(default=30),
         # Broken or cross-tenant references never reveal IDs/names from another tenant.
         identity = task.assignee_id if task.assignee_id in employees else None
         person_groups.setdefault(identity, []).append(task)
-    overdue = sorted((t for t in tasks if t.status in ACTIVE and utc(t.due_at) < as_of), key=lambda t: (utc(t.due_at), t.id))
+    overdue = sorted((t for t in tasks if t.status in ACTIVE and t.due_at and utc(t.due_at) < as_of), key=lambda t: (utc(t.due_at), t.id))
     response.headers['Cache-Control'] = 'no-store'
     return {
         'as_of': as_of.isoformat(), 'period_start': start.isoformat(), 'days': days,

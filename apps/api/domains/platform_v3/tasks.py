@@ -14,9 +14,10 @@ def filters(scope: Literal['mine', 'team'] = 'team', role: str = Query('', max_l
             assignee_id: str = Query('', max_length=100), overdue: bool = False,
             status: Literal['active', 'all', 'open', 'in_progress', 'waiting', 'done', 'cancelled'] = 'active',
             q: str = Query('', max_length=120), due_from: date | None = None, due_until: date | None = None,
+            preset: Literal['inbox', 'today', 'upcoming', 'undated', 'all', 'team'] = 'all',
             sort: Literal['due', 'priority', 'newest'] = 'due', cursor: str | None = Query(None, max_length=2048),
             limit: int = Query(50, ge=1, le=200)):
-    return dict(scope=scope, role=role, source=source, assignee_id=assignee_id, overdue=overdue, status=status, q=q, due_from=due_from, due_until=due_until,
+    return dict(scope=scope, role=role, source=source, assignee_id=assignee_id, overdue=overdue, status=status, q=q, due_from=due_from, due_until=due_until, preset=preset,
                 sort=sort, cursor=cursor, limit=limit)
 
 

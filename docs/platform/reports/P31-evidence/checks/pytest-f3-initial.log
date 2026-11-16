@@ -1,0 +1,29 @@
+..............................F........                                  [100%]
+=================================== FAILURES ===================================
+____________ test_filter_options_auth_empty_and_current_visibility _____________
+
+client = <test_platform_api_core.client.<locals>.WorkerClient object at 0x70ac93de6900>
+populated = None
+engine = Engine(sqlite:////tmp/codex-P31-f3-pytest/test_filter_options_auth_empty0/pa1.db)
+
+    def test_filter_options_auth_empty_and_current_visibility(client, populated, engine):
+        options = client.get('/v3/tasks/filters').json()
+        assert options['assignees'] == [{'value': 'employee', 'label': 'Менеджер'}]
+        assert options['sources'] == [{'value': 'manual', 'label': 'Поставлена вручную'}]
+        client.app.dependency_overrides[actor] = lambda: user('designer')
+>       assert client.get('/v3/tasks/filters').json() == {'assignees': [], 'sources': []}
+E       AssertionError: assert {'assignees':... 'people': []} == {'assignees':...'sources': []}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Left contains 1 more item:
+E         {'people': []}
+E         Use -v to get more diff
+
+tests/test_platform_p3.py:17: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /home/vishnia/Foodautoteam-wt/P31/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 failed, 38 passed, 1 warning in 27.79s

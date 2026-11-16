@@ -1,0 +1,14 @@
+{
+  "private_schema_cleanup": {
+    "rolled_back": true,
+    "schema_absent": true,
+    "public_revision_unchanged": true
+  },
+  "api_shutdown_logged": true,
+  "api_session_exit_code": 143,
+  "ports_free": true,
+  "temporary_directories_removed": [
+    "/tmp/codex-P31-work"
+  ],
+  "remaining_P31_temporary_paths": []
+}

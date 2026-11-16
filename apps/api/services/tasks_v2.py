@@ -35,6 +35,7 @@ def bucket(task, at):
 
 
 def due_bucket(value, at):
+    if value is None: return None
     due = utc(value)
     if due < at: return 'overdue'
     local = at.astimezone(ZONE)
@@ -108,7 +109,7 @@ def lookups(db, tenant, tasks):
 def item(db, user, task, at, skus, refs, staff):
     sku_id = sku_of(task, skus, refs)
     href, label = link(task, sku_id)
-    due = utc(task.due_at)
+    due = utc(task.due_at) if task.due_at else None
     employee = staff.get(task.assignee_id)
     steps = [step for step in (task.checklist or []) if isinstance(step, dict) and 'key' in step and 'label' in step]
     progress = {'total': len(steps), 'done': sum(bool(step.get('done')) for step in steps),
@@ -116,9 +117,9 @@ def item(db, user, task, at, skus, refs, staff):
     return {'id': task.id, 'title': task.title, 'status': task.status, 'status_name': STATUS.get(task.status, task.status),
             'priority': task.priority, 'role': task.role, 'role_name': ROLES.get(task.role, task.role),
             'source': task.source, 'source_name': 'Поставлена вручную' if task.source == 'manual' else source_name(task.source),
-            'automatic': task.source not in ('manual', 'recurring', 'process'), 'due_at': due.isoformat(), 'created_at': utc(task.created_at).isoformat(),
+            'automatic': task.source not in ('manual', 'recurring', 'process'), 'due_at': due.isoformat() if due else None, 'created_at': utc(task.created_at).isoformat(),
             'bucket': bucket(task, at) if task.status in ACTIVE else None,
-            'overdue_days': (at-due).days if task.status in ACTIVE and due < at else 0,
+            'overdue_days': (at-due).days if task.status in ACTIVE and due is not None and due < at else 0,
             'product': {'id': sku_id, 'name': skus[sku_id].name, 'code': skus[sku_id].code} if sku_id in skus else None,
             'href': href, 'link_label': label, 'assignee_id': task.assignee_id, 'assignee_name': employee.name if employee else None,
             'version': task.version, 'can_update': can_work(db, task, user, employee=employee),
@@ -185,7 +186,8 @@ def queue(db, user, *, closed=False, scope='team', limit=LIMIT, q='', role='', s
     if closed: closing(db, user['tenant_id'], tasks, items)
     deadlines = [] if closed else list(db.scalars(query.with_only_columns(Task.due_at).order_by(None)))
     buckets = dict.fromkeys(BUCKETS, 0)
-    for due in deadlines: buckets[due_bucket(due, at)] += 1
+    for due in deadlines:
+        if due is not None: buckets[due_bucket(due, at)] += 1
     return {'items': items, 'closed': closed, 'more': more, 'closed_days': CLOSED_DAYS,
             'total': total, 'scope': scope,
             'buckets': buckets,
@@ -204,7 +206,7 @@ def detail(db, user, task):
     result['assignee_id'] = task.assignee_id
     result['assignees'] = assignees(user, task, staff)
     result['can_reschedule'] = task.status in ACTIVE and result['can_update'] and 'tasks.write' in permissions(user)
-    result['due_on'] = utc(task.due_at).astimezone(ZONE).date().isoformat()
+    result['due_on'] = utc(task.due_at).astimezone(ZONE).date().isoformat() if task.due_at else None
     result['checklist'] = [{'key': i['key'], 'label': i['label'], 'done': bool(i.get('done'))} for i in (task.checklist or []) if isinstance(i, dict) and 'key' in i and 'label' in i]
     result['checklist_fixed'] = typed(task)
     result['signal_group'] = (task.sla_snapshot or {}).get('signal_group')
@@ -230,7 +232,7 @@ def edits(db, user, task, staff):
     for a in db.scalars(select(Audit).where(Audit.tenant_id == user['tenant_id'], Audit.action.in_(EDITS), Audit.detail['id'].as_string() == task.id)):
         d, who = a.detail, people.get(a.actor)
         if a.action == 'task.due_changed':
-            text = 'Срок перенесён на '+f"{date.fromisoformat(d['after']):%d.%m.%Y}"
+            text = 'Без срока' if d['after'] is None else 'Срок перенесён на '+f"{date.fromisoformat(d['after']):%d.%m.%Y}"
         elif a.action == 'task.details_changed':
             text = 'Изменены название или приоритет'
         else:
@@ -284,10 +286,10 @@ def reschedule(db, user, task, due_on, version):
     if not can_work(db, task, user): raise HTTPException(403, 'Задача назначена другому исполнителю')
     today = utc(now()).astimezone(ZONE).date()
     if not today <= due_on <= today+timedelta(days=365): raise HTTPException(422, 'Выберите дату от сегодня до года вперёд')
-    before = utc(task.due_at).astimezone(ZONE).date()
+    before = utc(task.due_at).astimezone(ZONE).date() if task.due_at else None
     claim(db, task, version)
     task.due_at = datetime.combine(due_on, time(18), tzinfo=ZONE).astimezone(timezone.utc)
-    log(db, user, 'task.due_changed', {'id': task.id, 'before': before.isoformat(), 'after': due_on.isoformat()})
+    log(db, user, 'task.due_changed', {'id': task.id, 'before': before.isoformat() if before else None, 'after': due_on.isoformat()})
 
 
 def for_product(db, user, sku_id, days=90, shown=10):

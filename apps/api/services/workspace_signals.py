@@ -444,7 +444,7 @@ def retune(db,tenant):
     for task in db.scalars(select(Task).where(Task.tenant_id==tenant,Task.source.in_(days),Task.status.not_in(('done','cancelled')))):
         due,snapshot=deadline_for_task(db,tenant,task.created_at,days[task.source]*workday_minutes(db,tenant))
         if task.due_at is not None and utc(task.due_at)==utc(due):continue
-        task.due_at=due;task.sla_snapshot={**snapshot,**{k:v for k,v in (task.sla_snapshot or {}).items() if k in ('signal_group','grouped_into')}};task.version+=1;changed+=1
+        task.due_at=due;task.sla_snapshot={**snapshot,**{k:v for k,v in (task.sla_snapshot or {}).items() if k in ('signal_group','grouped_into','platform')}};task.version+=1;changed+=1
     log(db,{'id':'system:workspace-signals','tenant_id':tenant},'workspace.tasks_retuned',{'changed':changed})
     return changed
 

@@ -14,7 +14,7 @@ def test_filter_options_auth_empty_and_current_visibility(client, populated, eng
     assert options['assignees'] == [{'value': 'employee', 'label': 'Менеджер'}]
     assert options['sources'] == [{'value': 'manual', 'label': 'Поставлена вручную'}]
     client.app.dependency_overrides[actor] = lambda: user('designer')
-    assert client.get('/v3/tasks/filters').json() == {'assignees': [], 'sources': []}
+    assert client.get('/v3/tasks/filters').json() == {'assignees': [], 'sources': [], 'people': []}
     assert client.get('/v3/tasks?assignee_id=employee').json()['total'] == 0
     client.app.dependency_overrides.pop(actor)
     assert client.get('/v3/tasks/filters').status_code == 401

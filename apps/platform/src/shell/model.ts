@@ -118,6 +118,18 @@ export function safeReturn(path: unknown) {
     )
       return url.pathname + url.search;
   }
+  if (typeof path === "string" && path.startsWith("/tasks?")) {
+    const url=new URL(path,"https://platform.invalid");
+    const valid:Record<string,(value:string)=>boolean>={
+      task:value=>/^[A-Za-z0-9_:-]{1,100}$/.test(value),
+      view:value=>["inbox","today","upcoming","undated","all","team"].includes(value),
+      scope:value=>["mine","team"].includes(value),
+      overdue:value=>["true","false"].includes(value),
+      assignee_id:value=>/^[A-Za-z0-9_:-]{1,100}$/.test(value),
+    };
+    if(!url.hash && [...url.searchParams].every(([key,value])=>Object.hasOwn(valid,key) && valid[key](value) && url.searchParams.getAll(key).length===1))return url.pathname+url.search;
+    return "/home";
+  }
   return typeof path === "string" &&
     /^\/(?:home|tasks|products|sales|feedback|supply|finance|settings|new-products|team|autopilot|tables|reports|factory|editor|help)(?:\/[A-Za-z0-9_%:-]+)?$/.test(
       path,
