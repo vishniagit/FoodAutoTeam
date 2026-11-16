@@ -142,13 +142,20 @@ function detect() {
   // 5. Numeric cells not right-aligned (tables and grids).
   const num = /^[−\-+]?\s?\d[\d\s  ]*([,.]\d+)?\s?(₽|%|шт\.?|тыс\.?|млн)?$/;
   const cells = [...document.querySelectorAll('td,[role="gridcell"],[role="cell"]')].filter(visible).slice(0, 3000);
-  const leftNum = cells.filter(c => num.test(c.textContent.trim()) && c.textContent.trim().length > 1 && !['right', 'end'].includes(getComputedStyle(c).textAlign) && getComputedStyle(c).justifyContent !== 'flex-end');
+  // Codes (articles, SKU, 1C ids) are identifiers, not quantities: a bare digit run of 6+ without
+  // grouping, or a cell under an Артикул/Код/SKU/ID header, is left-aligned text by design.
+  const header = c => { const t = c.closest('table'); const i = c.cellIndex; const h = t && i >= 0 ? t.querySelectorAll('thead th')[i] : null; return h ? h.textContent : ''; };
+  const code = c => /^\d{6,}$/.test(c.textContent.trim()) || /артикул|код|sku|id\b|штрихкод|barcode/i.test(header(c));
+  const leftNum = cells.filter(c => num.test(c.textContent.trim()) && c.textContent.trim().length > 1 && !code(c) && !['right', 'end'].includes(getComputedStyle(c).textAlign) && getComputedStyle(c).justifyContent !== 'flex-end');
   if (leftNum.length >= 3) out.push({type: 'numeric-not-right', text: leftNum.slice(0, 3).map(c => c.textContent.trim()).join(' | '), rect: rectOf(leftNum[0]), detail: `${leftNum.length} cells`, path: cssPath(leftNum[0])});
 
   // 6. Near-empty main area (no data, no empty state explanation).
   const main = document.querySelector('main') || document.body;
   const words = (main.innerText || '').split(/\s+/).filter(Boolean).length;
-  if (words < 25) out.push({type: 'near-empty', text: (main.innerText || '').slice(0, 120), rect: rectOf(main), detail: `${words} words`, path: 'main'});
+  // A short screen is fine when it explains itself and offers a way forward (an explained empty state).
+  const explained = [...main.querySelectorAll('[role="status"],.empty,[class*="empty"],[data-empty]')].some(visible)
+    && [...main.querySelectorAll('button,a[href]')].some(visible);
+  if (words < 8 || (words < 25 && !explained)) out.push({type: 'near-empty', text: (main.innerText || '').slice(0, 120), rect: rectOf(main), detail: `${words} words${explained ? ', explained' : ''}`, path: 'main'});
   return out;
 }
 
