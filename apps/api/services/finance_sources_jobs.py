@@ -39,15 +39,16 @@ def schedule(engine, instant=None):
     return len(sources)
 
 
-def claim_job(engine, instant=None):
+def claim_job(engine, instant=None, *, source_id=None, tenant=None):
     instant = utc(instant or now())
     with Session(engine) as db:
         if engine.dialect.name == 'sqlite':
             from .pnl_validation import sqlite_write_transaction
             sqlite_write_transaction(db)
-        candidates = list(db.execute(select(Job.id, Job.source_id, Job.tenant_id).where(Job.state.in_(ACTIVE),
+        query = select(Job.id, Job.source_id, Job.tenant_id).where(Job.state.in_(ACTIVE),
             Job.next_attempt_at <= instant, or_(Job.lease_until.is_(None), Job.lease_until <= instant))
-            .order_by(Job.next_attempt_at, Job.created_at, Job.id).limit(20)))
+        if source_id is not None: query = query.where(Job.source_id == source_id, Job.tenant_id == tenant)
+        candidates = list(db.execute(query.order_by(Job.next_attempt_at, Job.created_at, Job.id).limit(20)))
         for identity, source_id, tenant in candidates:
             source = db.scalar(select(Source).where(Source.id == source_id, Source.tenant_id == tenant).with_for_update(skip_locked=True))
             if source is None: continue
@@ -65,7 +66,7 @@ def claim_job(engine, instant=None):
             job.state = 'running'; job.lease_token = token; job.lease_until = instant + timedelta(seconds=180); job.attempts += 1
             source.last_checked_at = instant
             result = {'id': job.id, 'tenant': tenant, 'source_id': source.id, 'version': source.version,
-                'document_id': source.document_id, 'configuration': canonical(source.configuration), 'token': token}
+                'document_id': source.document_id, 'provider': source.provider, 'configuration': canonical(source.configuration), 'token': token}
             db.commit()
             return result
         db.commit()
@@ -98,9 +99,15 @@ def process_one(engine, lease, *, fetch=download):
             if job is None or source.version != lease['version'] or utc(job.lease_until) <= utc(now()):
                 return {'state': 'fenced'}
             source_owner(db, source)
-        with TemporaryDirectory(prefix='foodautoteam-finance-source-') as directory:
+        unit = lease['configuration'].get('profile') == 'unit_economics_v1'
+        with TemporaryDirectory(prefix='codex-U1-' if unit else 'foodautoteam-finance-source-') as directory:
             target = Path(directory) / 'source.xlsx'
-            downloaded = fetch(lease['document_id'], target)
+            downloaded = (fetch(lease['document_id'], target, provider=lease['provider']) if unit and fetch is download
+                          else fetch(lease['document_id'], target))
+            if unit:
+                from .unit_workbook import read
+                parsed = read(target)
+                return process_unit(engine, lease, parsed, downloaded)
             from .calculation_import import read_linked_file
             from .cash_import import read_linked_statement
             book = read_linked_file(target, selected_sheets=lease['configuration']['selected_sheets'])
@@ -177,3 +184,40 @@ def tick(engine, instant=None):
     lease = claim_job(engine, instant)
     result = process_one(engine, lease) if lease else {'state': 'idle'}
     return {'scheduled': scheduled, 'processed': int(result['state'] == 'succeeded'), 'failed': int(result['state'] == 'failed')}
+
+
+def process_unit(engine, lease, parsed, downloaded):
+    from . import unit_sync as unit
+    from .audit import log
+    with Session(engine) as db:
+        cash.ledger_lock(db, lease['tenant'])
+        source = owned(db, lease['tenant'], lease['source_id'], lock=True)
+        job = db.scalar(select(Job).where(Job.id == lease['id'], Job.tenant_id == lease['tenant'], Job.lease_token == lease['token']).with_for_update())
+        if job is None or source.version != lease['version'] or utc(job.lease_until) <= utc(now()): return {'state': 'fenced'}
+        source_owner(db, source)
+        with worker_scope(source) as actor:
+            unit.propose(db, source, parsed, actor)
+            preview = unit.preview(db, source, parsed)
+            content = unit.content_hash(parsed)
+            previous = db.get(Run, source.latest_run_id) if source.latest_run_id else None
+            # Keep a run for every successful job, even when values are unchanged.
+            run = Run(tenant_id=source.tenant_id, source_id=source.id, job_id=job.id, source_version=source.version,
+                raw_hash=downloaded['raw_hash'], content_hash=content, preview_hash=preview['preview_hash'],
+                snapshot={'parsed': parsed, 'rows': preview['rows'], 'configuration': lease['configuration']}, summary=preview['summary'])
+            db.add(run); db.flush()
+            if previous is None or previous.content_hash != content: source.last_changed_at = now()
+            source.latest_run_id = run.id; source.last_success_at = now(); source.last_error_code = ''
+            job.run_id = run.id; job.state = 'succeeded'; job.error_code = ''; job.lease_token = None; job.lease_until = None
+            if source.enabled and source.initial_accepted_at:
+                selected = {r['id'] for r in preview['rows'] if r['selected_default']}
+                if selected:
+                    with worker_scope(source, applying=True) as actor:
+                        result = unit.apply_rows(db, actor, source, run, preview['rows'], selected)
+                    db.add(Application(tenant_id=source.tenant_id, source_id=source.id, run_id=run.id, source_version=source.version,
+                        preview_hash=run.preview_hash, request_key='auto:'+job.id, selected_rows=sorted(selected), result={**result, '_automatic': True}))
+            unit.update_review_task(db, source, preview)
+            resolve_task(db, source.tenant_id, 'finance_source_sync', source.id)
+            log(db, actor, 'finance.unit_workbook_captured', {'run_id': run.id, 'summary': preview['summary']})
+        identity = run.id
+        db.commit()
+    return {'state': 'succeeded', 'run_id': identity}

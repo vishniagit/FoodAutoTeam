@@ -26,6 +26,8 @@ import {
 import { supplyKey } from "./queries";
 import { ff as t } from "./fulfillment-copy";
 import "./fulfillment.css";
+import UnitArticles from "./UnitArticles";
+import { unitSync } from "../finance/unit-sync-copy";
 
 type Change =
   paths["/v3/supply/fulfillment/review"]["post"]["requestBody"]["content"]["application/json"]["items"][number];
@@ -62,8 +64,9 @@ export default function Fulfillment({ me }: { me: Me }) {
     queryKey: [...supplyKey, "fulfillment"],
     queryFn: ({ signal }) =>
       result(api.GET("/v3/supply/fulfillment", { signal })),
+    enabled: me.permissions.includes("procurement.read"),
   });
-  const [kind, setKind] = useState("article"),
+  const [kind, setKind] = useState(me.permissions.includes("procurement.read") ? "article" : "unit"),
     [status, setStatus] = useState(""),
     [confidence, setConfidence] = useState(""),
     [search, setSearch] = useState("");
@@ -115,8 +118,10 @@ export default function Fulfillment({ me }: { me: Me }) {
           items={[
             { value: "article", label: t.articles },
             { value: "kit", label: t.kits },
+            ...(me.permissions.includes("finance.read") ? [{ value: "unit", label: unitSync.articles }] : []),
           ]}
         />
+        {kind === "unit" ? <UnitArticles me={me}/> : <>
         <Toolbar>
           <Input
             label={t.search}
@@ -254,6 +259,7 @@ export default function Fulfillment({ me }: { me: Me }) {
             </article>
           ))}
         </div>
+        </>}
       </Card>
       <Dialog
         open={!!editing}

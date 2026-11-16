@@ -1,0 +1,14 @@
+{
+  "schema_removed": true,
+  "public_tables_mutated": false,
+  "closed_ports": [
+    13164,
+    13165
+  ],
+  "temporary_directories_removed": [
+    "/tmp/codex-U1-work",
+    "/tmp/codex-U1-pytest",
+    "/tmp/codex-U1-final",
+    "/tmp/codex-U1-matrix"
+  ]
+}

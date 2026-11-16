@@ -85,6 +85,8 @@ def configure(db, user, body, identity=None):
     version = values.pop('version', None)
     if identity:
         source = owned(db, user['tenant_id'], identity, lock=True)
+        if source.configuration.get('profile') == 'unit_economics_v1':
+            raise HTTPException(403, 'Служебный источник юнит-экономики настраивается только командой оператора')
         if version != source.version: raise HTTPException(409, 'Настройки источника изменились')
         if 'url' in values:
             try: document, url = google_document(values['url'])
@@ -153,6 +155,7 @@ def request_sync(db, user, identity, body):
     private_access(db, user, source); source_owner(db, source)
     if source.version != body.version: raise HTTPException(409, 'Настройки изменились; обновите источник')
     job = enqueue(db, source, 'manual:' + str(body.request_key))
+    log(db, user, 'finance.source_sync_requested', {'source_id': source.id, 'job_id': job.id})
     return {**job_view(job), 'source_id': source.id, 'source_version': job.source_version}
 
 
@@ -181,7 +184,10 @@ def list_runs(db, user, identity):
     source = owned(db, user['tenant_id'], identity)
     # Summaries contain counts/cutoffs only, never bank/payroll row data.
     return {'items': [run_view(db, run) for run in db.scalars(select(Run).where(Run.tenant_id == user['tenant_id'], Run.source_id == source.id)
-        .order_by(Run.created_at.desc(), Run.id).limit(30))], 'job': job_view(latest_job(db, source))}
+        .order_by(Run.created_at.desc(), Run.id).limit(30))], 'job': job_view(latest_job(db, source)),
+        'jobs': [{'id': job.id, 'created_at': job.created_at, 'state': job.state, 'error_code': job.error_code, 'run_id': job.run_id}
+                 for job in db.scalars(select(Job).where(Job.tenant_id == user['tenant_id'], Job.source_id == source.id)
+                     .order_by(Job.created_at.desc(), Job.id).limit(30))]}
 
 
 def owned_run(db, user, identity):
@@ -194,6 +200,12 @@ def owned_run(db, user, identity):
 
 def preview(db, user, identity):
     source, run = owned_run(db, user, identity)
+    if source.configuration.get('profile') == 'unit_economics_v1':
+        from . import unit_sync
+        current = unit_sync.preview(db, source, run.snapshot['parsed'])
+        return {**run_view(db, run), **current, 'can_apply': source.version == run.source_version and source.latest_run_id == run.id,
+            'stale': source.version != run.source_version or source.latest_run_id != run.id,
+            'reconciliation': unit_sync.reconcile(db, user, source, run.snapshot['parsed'])}
     return {**run_view(db, run), 'rows': run.snapshot['rows'], 'can_apply': source.version == run.source_version,
         'stale': source.version != run.source_version, 'factual_data_date': run.summary.get('factual_data_date'),
         'semantic_errors': run.snapshot['parsed'].get('semantic_errors', []),
@@ -213,6 +225,7 @@ def latest_valid_plan(db, user):
         source = db.get(Source, application.source_id)
         run = db.get(Run, application.run_id)
         if source is None or run is None or source.initial_accepted_at is None: continue
+        if source.configuration.get('profile') == 'unit_economics_v1': continue
         interpretation = ('selected_sheets', 'profile', 'account_mapping', 'legacy_import_id', 'private')
         if any(run.snapshot.get('configuration', {}).get(key) != source.configuration.get(key) for key in interpretation): continue
         # Human-accepted evidence remains selected until a later human review.
