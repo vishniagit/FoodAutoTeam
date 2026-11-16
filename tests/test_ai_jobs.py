@@ -54,7 +54,8 @@ def test_only_the_admin_turns_a_task_on_and_a_disabled_task_queues_nothing(clien
     assert request(client, sku_id()).status_code == 409
     enable(client)
     status = client.get('/v2/ai/status').json()
-    assert status['provider_ready'] and status['tasks'][0]['enabled'] and status['tasks'][0]['version'] == 1
+    draft = next(t for t in status['tasks'] if t['code'] == 'content_draft')
+    assert status['provider_ready'] and draft['enabled'] and draft['version'] == 1
     assert client.put('/v2/ai/tasks/content_draft', json={'enabled': False, 'version': 0}).status_code == 409
 
 

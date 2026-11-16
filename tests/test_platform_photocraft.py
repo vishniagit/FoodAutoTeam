@@ -56,7 +56,8 @@ def test_empty_create_metadata_bytes_pagination_and_audit(setup):
     with Session(engine) as db:
         assert db.scalar(select(func.count()).select_from(DesignAsset)) == 10
         assert db.scalar(select(func.count()).select_from(Audit).where(Audit.action == 'design.asset_created')) == 10
-        assert {a.detail['id'] for a in db.scalars(select(Audit))} == set(identities)
+        assert {a.detail['id'] for a in db.scalars(select(Audit).where(Audit.action == 'design.asset_created'))} == set(identities)
+        assert {a.detail['asset_id'] for a in db.scalars(select(Audit).where(Audit.action == 'photocraft.saved'))} == set(identities)
 
 
 @pytest.mark.parametrize('role,read,write', [('head',200,201),('designer',200,201),('product_manager',200,201),('marketplace_manager',403,403),('viewer',403,403)])
@@ -109,3 +110,22 @@ def test_platform_csp_and_immutable_only_hashed_vendor_files(tmp_path):
     assert c.get('/vendor/photocraft/missing.wasm').status_code == 404
     escaped = c.get('/vendor/photocraft/%2e%2e/%2e%2e/index.html')
     assert "frame-ancestors 'none'" in escaped.headers['content-security-policy']
+
+
+def test_photocraft_save_is_publishable_but_raw_upload_is_not(setup):
+    from apps.api.services import platform_editor
+    c, engine, user = setup
+    saved = upload(c).json()["id"]
+    with Session(engine) as db:
+        raw, _, _ = platform_editor.make_asset(db, user, "sku-one", "Исходник", "Наше фото", upload_png())
+        raw_id = raw.id
+        db.commit()
+        allowed = select(Audit.detail["asset_id"].as_string()).where(
+            Audit.tenant_id == "one", Audit.action.in_(platform_editor.PUBLISHABLE_ACTIONS))
+        publishable = set(db.scalars(allowed))
+    assert saved in publishable and raw_id not in publishable
+
+
+def upload_png():
+    output = io.BytesIO(); Image.new("RGB", (128, 128), "blue").save(output, "PNG")
+    return "data:image/png;base64," + base64.b64encode(output.getvalue()).decode()

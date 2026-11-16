@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel
 from ...security import db_session, require
 from .. import design as core, design_reads as reads
+from ...services.audit import log
 
 router = APIRouter(prefix='/design/assets', tags=['platform-design'])
 
@@ -54,4 +55,7 @@ def image(asset_id: reads.Identity, user=Depends(require('design.read')), db=Dep
 @router.post('', response_model=Asset, status_code=201)
 def create(body: core.AssetInput, response: Response, user=Depends(require('design.write')), db=Depends(db_session)):
     value = core.asset_create(body, user, db)
+    # Marks the PhotoCraft result as a publishable product photo, like an editor export.
+    log(db, user, 'photocraft.saved', {'asset_id': value['id'], 'sku_id': body.sku_id})
+    db.commit()
     return platform_urls(reads.asset(value['id'], response, user, db))

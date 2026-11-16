@@ -69,14 +69,17 @@ def make_asset(db, user, sku_id, name, rights, image, kind='source'):
     return row, len(data), encoding
 
 
+PUBLISHABLE_ACTIONS = ('editor.exported', 'photocraft.saved')
+
+
 def assets(db, user, sku_id, *, media=False):
     owned(db, SKU, sku_id, user['tenant_id'])
     query = select(DesignAsset, func.length(DesignAsset.data)).options(defer(DesignAsset.data)).where(
         DesignAsset.tenant_id == user['tenant_id'], DesignAsset.sku_id == sku_id)
     if media:
-        query = query.where((DesignAsset.kind == 'source') | DesignAsset.id.in_(
-            select(Audit.detail['asset_id'].as_string()).where(
-                Audit.tenant_id == user['tenant_id'], Audit.action == 'editor.exported')))
+        # Only editor exports and PhotoCraft saves are publishable; raw uploads stay out (P10b rule).
+        query = query.where(DesignAsset.id.in_(select(Audit.detail['asset_id'].as_string()).where(
+            Audit.tenant_id == user['tenant_id'], Audit.action.in_(PUBLISHABLE_ACTIONS))))
     rows = list(db.execute(query.order_by(DesignAsset.created_at.desc(), DesignAsset.id).limit(100)))
     metadata = {a.detail['asset_id']: a.detail for a in db.scalars(select(Audit).where(
         Audit.tenant_id == user['tenant_id'], Audit.action == 'editor.exported',
