@@ -1,26 +1,46 @@
+import { SectionCard as Card } from "./SectionCard";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { Me } from "../../shell/model";
 import { result } from "./request";
-import { Button, Card, Input, Select } from "../../ui/primitives";
-import { State, Failure, Value } from "../../ui/Operations";
+import {
+  Button,
+  Input,
+  Select,
+  Badge,
+  MarketplaceTag,
+  Sparkline,
+} from "../../ui/primitives";
+import { State, Failure, Value, numeric } from "../../ui/Operations";
+import { Inspector } from "../../ui/overlays";
+import Chart from "../../ui/Chart";
+import { n11 } from "../../i18n/n11";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { p22 as t } from "../../i18n/p22";
 import { rows, record, str, safeLink, dateValue, type Row } from "./model";
 import { key } from "./forms";
-export default function Competitors({ me }: { me: Me }) {
+export default function Competitors({
+  me,
+  watches,
+}: {
+  me: Me;
+  watches: Row[];
+}) {
   const client = useQueryClient(),
-    [adding, setAdding] = useState(false);
+    [adding, setAdding] = useState(false),
+    [selected, setSelected] = useState<Row | null>(null);
   const query = useQuery({
     queryKey: [...key, "competition"],
     queryFn: () => result(api.GET("/v3/new-products/competition")),
+    staleTime: 60000,
   });
   const refresh = async () => {
-    await client.invalidateQueries({ queryKey: [...key, "competition"] });
+    await client.invalidateQueries({ queryKey: key });
   };
+  const current = watches.find((w) => w.id === selected?.id) ?? selected;
   return (
-    <Card title={t.competitors}>
+    <Card title={n11.competitors}>
       <State query={query} />
       {me.permissions.includes("sales.write") && (
         <Button onClick={() => setAdding((v) => !v)}>{t.addWatch}</Button>
@@ -34,26 +54,91 @@ export default function Competitors({ me }: { me: Me }) {
           }}
         />
       )}
-      {!rows(query.data?.items).some((row) => rows(row.watches).length) && (
-        <p className="muted">{t.noCompetitors}</p>
-      )}
-      {rows(query.data?.items)
-        .filter((offer) => rows(offer.watches).length > 0)
-        .map((offer) => (
-          <div className="np-record" key={str(offer.offer_id)}>
-            <h3>
-              {str(offer.name)} · {str(offer.provider).toUpperCase()}
-            </h3>
-            {rows(offer.watches).map((w) => (
-              <Watch
-                key={str(w.id) + ":" + str(w.version)}
-                watch={w}
-                write={Boolean(query.data?.can_write)}
-                done={refresh}
+      {!watches.length && <p className="muted">{t.noCompetitors}</p>}
+      <div className="n11-cards">
+        {watches.map((w) => (
+          <article className="n11-competitor" key={str(w.id)}>
+            <div className="row-between np-wrap">
+              <MarketplaceTag market={w.provider as "wb" | "ozon" | "ym"} />
+              <Badge>{w.enabled ? n11.watching : n11.paused}</Badge>
+            </div>
+            <button className="np-name" onClick={() => setSelected(w)}>
+              {str(w.seller)}
+            </button>
+            <p className="muted">
+              {str(w.name)} · {str(w.region)}
+            </p>
+            <dl className="n11-metrics">
+              {[
+                [n11.price, record(w.latest).price, true],
+                [n11.sales, null, false],
+                [n11.rating, null, false],
+                [n11.reviews, null, false],
+                [n11.dynamics, w.price_change, true],
+              ].map(([label, value, currency]) => (
+                <div key={String(label)}>
+                  <dt>{String(label)}</dt>
+                  <dd>
+                    <Value
+                      value={value}
+                      currency={Boolean(currency)}
+                      reason={n11.absent}
+                    />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {rows(w.history).length > 1 ? (
+              <Sparkline
+                id={`research.competitor.${str(w.id)}`}
+                label={n11.priceHistory}
+                values={rows(w.history).map((r) => numeric(r.price))}
+                labels={rows(w.history).map((r) => str(r.observed_at))}
+                aggregation="last"
+                compact
               />
-            ))}
-          </div>
+            ) : (
+              <p className="muted">{n11.noHistory}</p>
+            )}
+          </article>
         ))}
+      </div>
+      <Inspector
+        open={!!current}
+        onOpenChange={(v) => {
+          if (!v) setSelected(null);
+        }}
+        title={str(current?.seller, n11.competitors)}
+      >
+        {current && (
+          <div className="stack">
+            <p>
+              {str(current.name)} · {str(current.region)}
+            </p>
+            <Watch
+              key={str(current.id) + ":" + str(current.version)}
+              watch={current}
+              write={Boolean(query.data?.can_write)}
+              done={refresh}
+            />
+            {rows(current.history).length > 1 && (
+              <Chart
+                id={`research.competitor.detail.${str(current.id)}`}
+                label={n11.priceHistory}
+                values={rows(current.history).map((r) => numeric(r.price))}
+                dates={rows(current.history).map((r) =>
+                  str(r.observed_at).slice(0, 10),
+                )}
+                labels={rows(current.history).map((r) =>
+                  str(r.observed_at).slice(0, 10),
+                )}
+                aggregation="last"
+                basis={n11.source}
+              />
+            )}
+          </div>
+        )}
+      </Inspector>
     </Card>
   );
 }

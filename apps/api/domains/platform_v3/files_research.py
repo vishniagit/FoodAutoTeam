@@ -6,7 +6,8 @@ existing Codex request runner, never the separate API-key image provider.
 """
 from typing import Any
 from types import SimpleNamespace
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response, Query
+from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from ...security import actor, db_session, require
@@ -42,7 +43,7 @@ expose(packaging.router, '/packaging', '/packaging/labels', {
     '': list[Record], '/{identity}': Record, '/{identity}/approve': Record, '/{identity}/svg': None})
 expose(packaging_ai.router, '/design/packaging-ai', '/packaging/ai', {p: (None if p.endswith('/package') else Record) for p in (
     '/brief', '/status', '/codex/requests', '/codex/requests/{request_id}',
-    '/codex/requests/{request_id}/run', '/history', '/projects/{project_id}/package')})
+    '/codex/requests/{request_id}/run', '/projects/{project_id}/package')})
 expose(packaging_preview.router, '/packaging-preview', '/packaging/preview', {'': Record, '/pdf': None})
 expose(design.router, '/design', '/packaging/design', {'/projects/{project_id}': Record, '/assets/{asset_id}/image': None})
 expose(group_chats.router, '/v2/chats', '/team/chats', {
@@ -53,6 +54,16 @@ expose(group_chats.router, '/v2/chats', '/team/chats', {
 @router.get('/packaging/source/{sku_id}', response_model=Record, dependencies=[Depends(whole_assortment)])
 def packaging_source(sku_id: str, user=Depends(require('design.read')), db=Depends(db_session)):
     return label_service.source(db, user['tenant_id'], sku_id)
+
+
+@router.get('/packaging/ai/history', response_model=Record, dependencies=[Depends(whole_assortment)])
+def packaging_history(response: Response, sku_id: str = Query(min_length=1, max_length=100),
+                      offset: int = Query(0, ge=0, le=10000), limit: int = Query(6, ge=1, le=25),
+                      kind: Literal['packaging', 'product_card'] = 'packaging',
+                      user=Depends(require('design.read')), db=Depends(db_session)):
+    from ...services.platform_packaging import enrich
+    value = packaging_ai.history(response, sku_id, offset, limit, kind, user, db)
+    return {**value, 'items': enrich(db, user['tenant_id'], value['items'])}
 
 
 class FileItem(BaseModel):

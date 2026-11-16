@@ -156,3 +156,43 @@
 [data-p22-research] {
   min-width: 0;
 }
+
+.n11-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--s4);
+  align-items: start;
+}
+.n11-competitor {
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: var(--s4);
+  display: grid;
+  gap: var(--s3);
+  min-width: 0;
+}
+.n11-metrics { display: grid; gap: var(--s2); margin: 0; }
+.n11-metrics > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
+.n11-metrics dt { color: var(--muted); }
+.n11-metrics dd, .n11-number { margin: 0; text-align: right; font-family: monospace; font-variant-numeric: tabular-nums; }
+.n11-metrics dd { overflow-wrap: anywhere; }
+.n11-radar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s4); padding-block: var(--s3); border-bottom: 1px solid var(--border); }
+.n11-radar > :first-child { flex: 1; min-width: min(100%, 160px); }
+.n11-radar p { margin: var(--s1) 0 0; }
+.n11-preview { border: 0; background: var(--bg); cursor: pointer; width: 100%; padding: var(--s3); border-radius: var(--r1); }
+.n11-preview img { display: block; width: 100%; height: 220px; object-fit: contain; }
+.n11-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--s4); }
+.n11-comparison figure { margin: 0; min-width: 0; }
+.n11-comparison img { width: 100%; height: 280px; object-fit: contain; background: var(--bg); }
+.n11-references { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.n11-references button { height: auto; white-space: normal; }
+.n11-references img { width: 48px; height: 60px; object-fit: contain; }
+[data-p22-research] > details > summary { cursor: pointer; padding-block: var(--s3); }
+[data-p22-packaging] [hidden] { display: none; }
+[data-p22-packaging] .page-header, [data-p22-research] .page-header { flex-wrap: wrap; gap: var(--s3); }
+
+.n11-card-body { padding: var(--s4); min-width: 0; }
+.n11-request { max-width: 100%; white-space: normal; overflow-wrap: anywhere; height: auto; text-align: left; }
+[data-p22-packaging] .select { min-width: 0; max-width: 100%; }
+[data-p22-packaging] .select > span:first-child { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+[data-p22-packaging] .select > span:last-child { flex-shrink: 0; }

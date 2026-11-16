@@ -1,0 +1,237 @@
+$ tsc --noEmit && vite build
+vite v8.3.2 building client environment for production...
+transforming...
+✓ 3835 modules transformed.
+
+(!) outDir /tmp/codex-N11-work/final-dist is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+../../../../../../tmp/codex-N11-work/final-dist/manifest.webmanifest                            0.50 kB
+../../../../../../tmp/codex-N11-work/final-dist/index.html                                      1.41 kB │ gzip:   0.68 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201019142-5yBgA6Yt.webp                20.99 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1206010203-Br6gCXUe.webp                21.89 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201010215-DoOdNTvj.webp                23.22 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1203011107-Db0PUpLr.webp                23.44 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1206010202-CqafMRfp.webp                24.15 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1204010211-HMJLXCBV.webp                24.23 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1206010208-BqV_sbJ1.webp                24.77 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1206010212-BH22EhVC.webp                24.88 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1206010207-ohVcRUPs.webp                25.89 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201008118-DE3q5t09.webp                25.91 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1203014106-CnRT0Mn7.webp                25.93 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1206010229-BZRPj0sd.webp                26.05 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1205011104-DmqhAwH6.webp                26.45 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1206010226-Vvui3ZG7.webp                26.85 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1206010222-Dq7elnlO.webp                26.98 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1205011105-tG3KuSsU.webp                27.26 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201020136-CSpiMbbK.webp                27.42 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1205011103-BnUySwFH.webp                27.43 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1205010212-8Z22NNpv.webp                27.55 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201010216-WPPHbHT7.webp                27.82 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1205010201-DG9mHTRH.webp                27.99 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201010217-GL5n9Y_g.webp                28.53 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1206010211-OQZeYTdW.webp                29.18 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1206010230-D0xdQa7e.webp                30.57 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201010210-Dc6Z4LA0.webp                31.67 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201010230-BZKvKqkz.webp                31.81 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1206010218-8epuALVG.webp                32.82 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1206010217-B2TO_dh3.webp                34.09 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201009122-BL-IU2V0.webp                34.58 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201010211-D1g7g6aM.webp                34.82 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1203005106-BZjG7-gM.webp                37.57 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1206010214-CQTgjkDR.webp                38.50 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1203005105-Dpr749lt.webp                38.94 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201010228-BdSUTh3F.webp                39.04 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201010214-B6MxH59d.webp                39.33 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1206010216-DAuQgmbQ.webp                39.38 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201010233-3J87J6nD.webp                39.44 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201021138-BraWakEV.webp                39.63 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201008117-DjOVWM0-.webp                39.68 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201008119-16Av8Hm7.webp                40.28 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201008120-B15e5X8t.webp                40.89 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201003132-C4kpfQfg.webp                41.16 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201008121-CnEK3IOi.webp                41.39 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1206010201-D071LbOp.webp                41.89 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1205011102-DWncW6AY.webp                43.78 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1205011101-DV3Pi6Vr.webp                44.38 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201010209-C9i-1_z_.webp                44.99 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/1201010218-DU3x-BPT.webp                46.13 kB
+../../../../../../tmp/codex-N11-work/final-dist/.vite/manifest.json                            67.70 kB │ gzip:   7.62 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/model-DUaWocQi.json                    149.13 kB │ gzip:  23.83 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/RevenueBasis-B5eyvk2H.css                0.10 kB │ gzip:   0.10 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Supply-BXw1ni3u.css                      0.40 kB │ gzip:   0.22 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/DecisionPreview-CR87wUE6.css             0.52 kB │ gzip:   0.29 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/WorkbookExport-DEJy2me1.css              0.70 kB │ gzip:   0.36 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Attachments-R7B0nvyF.css                 0.83 kB │ gzip:   0.38 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/p18-copy-B2DLlFaW.css                    0.84 kB │ gzip:   0.38 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/task-tools-DgfKPv8S.css                  1.14 kB │ gzip:   0.47 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Autopilot-DoJ_Niyq.css                   1.18 kB │ gzip:   0.47 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/ExportPrint-BArSrN9c.css                 1.46 kB │ gzip:   0.60 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Day-HDDXXlRr.css                         1.65 kB │ gzip:   0.63 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/tasks-BwXJSSOh.css                       1.81 kB │ gzip:   0.65 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Feedback-DNXhV20N.css                    1.85 kB │ gzip:   0.74 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Factory-CrNKHooB.css                     2.02 kB │ gzip:   0.75 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/usePhoneLayout-BJzwVoTV.css              2.08 kB │ gzip:   0.81 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Team-Cy4Qo3bb.css                        2.14 kB │ gzip:   0.71 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Reports-eDFCZsaA.css                     2.18 kB │ gzip:   0.78 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Finance-D9sTUVY1.css                     3.30 kB │ gzip:   1.01 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/supply-B6d2Sofz.css                      3.92 kB │ gzip:   1.19 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Sales-7De0dfvy.css                       4.22 kB │ gzip:   1.23 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Editor-Cg9ge_NZ.css                      4.29 kB │ gzip:   1.23 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Packaging-BtEBbvg2.css                   4.32 kB │ gzip:   1.21 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Chart-DUZE5_wx.css                       4.40 kB │ gzip:   1.34 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Navigation-CxMdp6t0.css                  4.80 kB │ gzip:   1.45 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Tables-BPu6HcYL.css                      4.98 kB │ gzip:   1.51 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/canvas-color-CW5sRTxu.css                8.07 kB │ gzip:   2.00 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/LiveApp-BLDh2mid.css                    14.60 kB │ gzip:   3.71 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/index-Bs3SAJea.css                     112.83 kB │ gzip:  23.96 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/safe-accents-bi3NO77b.js                 0.08 kB │ gzip:   0.09 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/plus-BTjFmRhD.js                         0.18 kB │ gzip:   0.17 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/arrow-right-DyL0z4vA.js                  0.19 kB │ gzip:   0.18 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/context-DXTuts5s.js                      0.22 kB │ gzip:   0.18 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/status-gPhzvFq_.js                       0.27 kB │ gzip:   0.18 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/ellipsis-ZwB3bTZ5.js                     0.28 kB │ gzip:   0.20 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/image-COmhZzyS.js                        0.30 kB │ gzip:   0.24 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/ContextTableRow-lxOKW7hD.js              0.31 kB │ gzip:   0.22 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/arrow-up-CWYuNTAH.js                     0.33 kB │ gzip:   0.23 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/UndoToast-BgtYPkZb.js                    0.34 kB │ gzip:   0.25 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/RevenueBasis-CZD11TIk.js                 0.35 kB │ gzip:   0.26 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/shield-check-HxfQ7bZa.js                 0.35 kB │ gzip:   0.27 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/OverflowActions-CLremAKx.js              0.39 kB │ gzip:   0.25 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/image-plus-UPplcj19.js                   0.39 kB │ gzip:   0.27 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/grip-vertical-5Lscl8wR.js                0.40 kB │ gzip:   0.22 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/queue-view-C0cSL8Nw.js                   0.42 kB │ gzip:   0.27 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/eye-off-j21ZO7Hi.js                      0.46 kB │ gzip:   0.29 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/p18-model-BiouRYnV.js                    0.48 kB │ gzip:   0.33 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/settings-B0llD5PE.js                     0.52 kB │ gzip:   0.28 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/calendar-days-BqlvYoyj.js                0.52 kB │ gzip:   0.29 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/sparkles-B1fxgeDs.js                     0.54 kB │ gzip:   0.32 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/DataSamples-BfNAC9cA.js                  0.59 kB │ gzip:   0.38 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/ExportPrint-DREe0aTA.js                  0.63 kB │ gzip:   0.37 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/list-tWslrPQz.js                         0.65 kB │ gzip:   0.30 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/readable-DMNDvHJz.js                     0.69 kB │ gzip:   0.47 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/LiveChart-BkDY3o04.js                    0.73 kB │ gzip:   0.46 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/preferences-CzizpQ4L.js                  0.86 kB │ gzip:   0.48 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/ProductThumb-zEAFlOZK.js                 0.89 kB │ gzip:   0.55 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/SectionTabs-C8tXf-yz.js                  0.90 kB │ gzip:   0.50 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/table-2-D5Y8nsPK.js                      0.92 kB │ gzip:   0.45 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/AIConfirmation-Fvrt6XA3.js               0.94 kB │ gzip:   0.45 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/SearchSelect-k7rrJfBC.js                 1.00 kB │ gzip:   0.55 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/TableCards-CbWutKrK.js                   1.05 kB │ gzip:   0.51 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/TableChart-Bm-pKKBO.js                   1.21 kB │ gzip:   0.69 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/TransitionBoard-3s9XyeqK.js              1.53 kB │ gzip:   0.81 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/FilterBar-DYTJhiI6.js                    1.67 kB │ gzip:   0.81 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/system-FeLbCARh.js                       1.90 kB │ gzip:   1.01 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/BulkBar-JnNul3zQ.js                      1.99 kB │ gzip:   1.01 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Personalization-CWSUavf9.js              2.07 kB │ gzip:   0.81 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/shared-Wk-9h09z.js                       2.08 kB │ gzip:   1.06 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/iteration3-9Nw8ccKk.js                   2.22 kB │ gzip:   1.14 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/wallet-DwtZo5zA.js                       2.23 kB │ gzip:   0.94 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/model-DRgqKsWU.js                        2.37 kB │ gzip:   1.12 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Tasks-C6IVT-Cu.js                        2.37 kB │ gzip:   1.17 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/ChartTransfer-DwdeTdW9.js                2.38 kB │ gzip:   1.18 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/useMutation-CBqLhe5G.js                  2.39 kB │ gzip:   0.99 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Closing-BfQ-G_6J.js                      2.45 kB │ gzip:   1.09 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/fulfillment-copy-duBQ_trK.js             2.81 kB │ gzip:   1.17 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Screens-CCVD78hR.js                      2.82 kB │ gzip:   1.06 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Tables-rWUMIuBd.js                       2.85 kB │ gzip:   1.29 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Sales-DIkHW4L3.js                        3.37 kB │ gzip:   1.30 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/usePhoneLayout-CCF_aJVe.js               3.39 kB │ gzip:   1.51 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/advanced-shared-D56NrDw9.js              3.51 kB │ gzip:   1.57 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/useQueries-DdU0SRN5.js                   3.51 kB │ gzip:   1.52 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/tasks-BJM6gz1x.js                        3.52 kB │ gzip:   1.57 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/data-grid-overlay-editor-DbeMk28Z.js     3.73 kB │ gzip:   1.83 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Products-4UhUtBU3.js                     3.85 kB │ gzip:   1.49 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/react-dom-C4DreHx6.js                    3.87 kB │ gzip:   1.40 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/ProductScreen-B5yrubBp.js                3.92 kB │ gzip:   1.56 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Reports-RVbsP26B.js                      4.34 kB │ gzip:   1.78 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Grid-CBFkXCjE.js                         4.38 kB │ gzip:   2.11 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/task-tools-DQo7B86u.js                   4.44 kB │ gzip:   1.99 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Calendar-mG7NJ3ey.js                     4.47 kB │ gzip:   1.69 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/BudgetPlan-CN7mhIS7.js                   4.64 kB │ gzip:   1.63 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/SourceDrill-wpA7jk5E.js                  4.65 kB │ gzip:   1.87 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/DragDrop-C_Hs3y6L.js                     4.68 kB │ gzip:   1.89 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Pnl-BoyDTPox.js                          4.70 kB │ gzip:   1.63 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/f3-copy-BqiCDPOy.js                      4.77 kB │ gzip:   2.09 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/DecisionPreview-CVyfXP0M.js              4.78 kB │ gzip:   2.01 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/ScreenLayout-DzkukPwA.js                 4.79 kB │ gzip:   1.86 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/ContextMenu-C5g4CCoF.js                  4.99 kB │ gzip:   2.18 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Editor-BtttzNGb.js                       5.02 kB │ gzip:   2.00 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Day-EarH0YF8.js                          5.23 kB │ gzip:   1.79 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Reports-OWctDqqs.js                      5.41 kB │ gzip:   2.41 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/PayoutReconciliation-CUQDhHi8.js         5.42 kB │ gzip:   2.07 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/workbox-window.prod.es5-Bd17z0YL.js      5.65 kB │ gzip:   2.20 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/insights-H_wAK0wJ.js                     5.74 kB │ gzip:   2.32 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/TaskDetails-CxkqbOhz.js                  5.92 kB │ gzip:   2.11 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Tables-BkhPUJ64.js                       6.08 kB │ gzip:   2.59 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Factory-CYg8noXi.js                      6.15 kB │ gzip:   1.98 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/p3-0JnEsIxh.js                           6.20 kB │ gzip:   2.59 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Navigation-BlJ2_a9f.js                   6.47 kB │ gzip:   2.96 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Commands-DqIRGYUi.js                     6.71 kB │ gzip:   2.55 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Dashboards-DD272kqj.js                   6.76 kB │ gzip:   2.62 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/SupplierPaymentsAdvanced-DjJ-3iag.js     7.01 kB │ gzip:   2.36 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/ReportResult-DWdF2jTs.js                 7.04 kB │ gzip:   2.65 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/MarketplaceFinance-Di3qvFpQ.js           7.27 kB │ gzip:   2.71 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/interactions-CKqud14I.js                 7.42 kB │ gzip:   3.02 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Readouts-CRG8hmwT.js                     7.42 kB │ gzip:   2.64 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/chart-model-BJN9CPwb.js                  8.12 kB │ gzip:   3.20 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/model-C93L_3Yk.js                        8.42 kB │ gzip:   3.44 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/copy-CgNKqLDS.js                         8.43 kB │ gzip:   3.01 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/supply-DQyKzEPz.js                       8.68 kB │ gzip:   3.53 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/iteration2-BbN7nR0m.js                   8.81 kB │ gzip:   3.13 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/p18-copy-CqjH5G4S.js                     9.02 kB │ gzip:   3.60 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/model-Co9TpZxf.js                        9.12 kB │ gzip:   3.78 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/shared-Dr3PNw_0.js                       9.13 kB │ gzip:   3.94 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/LotFinance-gkf8bgN_.js                   9.18 kB │ gzip:   2.94 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/LiveGrid-C-n_BnUY.js                     9.70 kB │ gzip:   4.16 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Costs-BJHXHC40.js                       10.85 kB │ gzip:   3.37 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/RequestWorkflow-cT9RCJaV.js             11.03 kB │ gzip:   3.34 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/use-chart-guidance-O2U27vXK.js          11.38 kB │ gzip:   4.82 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Attachments-C7NR8nOf.js                 11.43 kB │ gzip:   4.90 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Gallery-jlswXSjX.js                     11.64 kB │ gzip:   4.18 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/emotion-is-prop-valid.esm-6fckpeuk.js   13.13 kB │ gzip:   5.51 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/CalculationHub-BBMXeT5f.js              13.58 kB │ gzip:   4.01 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Operations-xxC-CFnV.js                  14.07 kB │ gzip:   5.69 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/App-DfZVuFXV.js                         14.18 kB │ gzip:   5.16 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/query-7VXHdwf-.js                       15.13 kB │ gzip:   5.25 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/number-overlay-editor-DYM84dXW.js       16.07 kB │ gzip:   6.09 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Tasks-qK_ROGkP.js                       18.31 kB │ gzip:   5.90 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Builder-DBABHY09.js                     18.90 kB │ gzip:   5.74 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Day-DtdQETe6.js                         19.36 kB │ gzip:   6.26 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/dist-CiFGg3OL.js                        22.66 kB │ gzip:   7.74 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Expenses-t2K928lB.js                    24.25 kB │ gzip:   6.63 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Feedback-BreW-yxH.js                    24.34 kB │ gzip:   7.67 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Autopilot-CFb8Ertt.js                   24.40 kB │ gzip:   6.89 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/esm-ZoEySqPH.js                         26.37 kB │ gzip:   7.76 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Factory-CDpuq5bZ.js                     28.82 kB │ gzip:   8.54 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Products-D97WxTXQ.js                    34.30 kB │ gzip:  10.03 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Packaging-BRoY9yoe.js                   35.54 kB │ gzip:  10.95 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/TableScreen-DHSPVARO.js                 37.35 kB │ gzip:  11.81 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Editor-nNXl-aKB.js                      39.20 kB │ gzip:  13.74 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Finance-DwXf5IWi.js                     39.83 kB │ gzip:  14.08 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/NewProducts-z_vciwOx.js                 41.35 kB │ gzip:  10.47 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Team-BvQK-J8K.js                        42.61 kB │ gzip:  12.04 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/WorkbookExport-Bz-BM6Sg.js              43.49 kB │ gzip:  16.49 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/overlays-BnyuM08o.js                    46.70 kB │ gzip:  14.92 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/data-VqT2R3_5.js                        57.33 kB │ gzip:  16.16 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Settings-CI_te71R.js                    57.83 kB │ gzip:  13.58 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Sales-Cxoognnc.js                       58.18 kB │ gzip:  16.55 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/react-C3WjrkuN.js                       63.89 kB │ gzip:  20.11 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Supply-C9qRSzUU.js                     123.34 kB │ gzip:  32.60 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/LiveApp-QL3vFXyS.js                    148.28 kB │ gzip:  44.33 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/Chart-BSihCu0m.js                      249.18 kB │ gzip:  85.99 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/canvas-color-DiUmzCVr.js               296.45 kB │ gzip:  94.98 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/ReactKonva-DKT88d-h.js                 330.46 kB │ gzip: 100.86 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/index-Bd8fi3wW.js                      339.74 kB │ gzip: 108.61 kB
+../../../../../../tmp/codex-N11-work/final-dist/assets/primitives-DMhIAZnU.js                 544.75 kB │ gzip: 186.44 kB
+
+✓ built in 982ms
+
+PWA v2.0.0
+mode      generateSW
+precache  228 entries (5393.28 KiB)
+files generated
+  ../../../../../../tmp/codex-N11-work/final-dist/sw.js
+  ../../../../../../tmp/codex-N11-work/final-dist/workbox-9c191d2f.js

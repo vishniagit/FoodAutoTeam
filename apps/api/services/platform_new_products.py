@@ -1,5 +1,5 @@
 """Local projections for product discovery and launch. Never fetch remote data."""
-from sqlalchemy import select, func, literal, union_all
+from sqlalchemy import select, func, literal, union_all, case, and_
 from fastapi import HTTPException
 from ..models import SKU, Audit
 from ..workspace_models import Idea, Supplier, Quote
@@ -107,6 +107,13 @@ def detail(db, user, kind, identity):
     elif kind == 'idea':
         row = owned(db, Idea, identity, user['tenant_id'])
         data = growth_reads.exact(db, user, 'ideas', identity)
+        from ..ai_job_models import AIJob
+        personal_job = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'],
+            AIJob.task_code == 'idea_research', AIJob.subject_id == identity + ':' + str(row.version),
+            AIJob.requested_by == user['id']).order_by(AIJob.created_at.desc(), AIJob.id).limit(1))
+        # Only the same actor/current idea version is linked. The jobs endpoint
+        # rechecks the full TaskSpec source before exposing the result.
+        data['research_job_id'] = personal_job.id if personal_job else None
         actions = ['submit'] if row.status == 'draft' and 'ideas.write' in perms else ['approve', 'reject'] if row.status == 'committee' and 'ideas.write' in perms and set(user['roles']) & {'head', 'admin'} else []
         history = []
         for event in db.scalars(select(Audit).where(Audit.tenant_id == user['tenant_id'], Audit.action == 'idea.decision', Audit.detail['id'].as_string() == identity).order_by(Audit.created_at.desc()).limit(100)):
@@ -152,18 +159,57 @@ def research(db, user, limit=50, offset=0):
     competitors = []
     if 'sales.read' in permissions(user):
         from ..competition_models import CompetitionWatch, CompetitionObservation
-        from .competition import watch_data
+        from ..marketplace_work_models import MarketplaceOffer
+        from .competition import watch_data, observation_data
         watches = db.scalars(select(CompetitionWatch).where(CompetitionWatch.tenant_id == user['tenant_id']).order_by(CompetitionWatch.created_at.desc(), CompetitionWatch.id).offset(offset).limit(limit+1)).all()
+        offers = {r.id: r for r in db.scalars(select(MarketplaceOffer).where(MarketplaceOffer.tenant_id == user['tenant_id'], MarketplaceOffer.id.in_([w.offer_id for w in watches[:limit]])))}
+        skus = {r.id: r for r in db.scalars(select(SKU).where(SKU.tenant_id == user['tenant_id'], SKU.id.in_([r.sku_id for r in offers.values() if r.sku_id])))}
+        ranked = select(CompetitionObservation.id, func.row_number().over(partition_by=CompetitionObservation.watch_id,
+            order_by=(CompetitionObservation.observed_at.desc(), CompetitionObservation.created_at.desc(), CompetitionObservation.id.desc())).label('rank')).where(
+                CompetitionObservation.tenant_id == user['tenant_id'], CompetitionObservation.watch_id.in_([w.id for w in watches[:limit]])).subquery()
+        histories = {}
+        for r in db.scalars(select(CompetitionObservation).join(ranked, ranked.c.id == CompetitionObservation.id).where(ranked.c.rank <= 30).order_by(ranked.c.rank)):
+            histories.setdefault(r.watch_id, []).append(r)
         for w in watches[:limit]:
-            latest = db.scalar(select(CompetitionObservation).where(CompetitionObservation.tenant_id == user['tenant_id'], CompetitionObservation.watch_id == w.id).order_by(CompetitionObservation.observed_at.desc(), CompetitionObservation.id).limit(1))
-            competitors.append(watch_data(w, latest))
+            history = histories.get(w.id, [])
+            latest = history[0] if history else None
+            offer = offers.get(w.offer_id)
+            sku = skus.get(offer.sku_id) if offer else None
+            competitors.append({**watch_data(w, latest), 'name': offer.name if offer else None,
+                'category': sku.category if sku else None,
+                'history': [observation_data(r) for r in reversed(history)],
+                'price_change': str(latest.price - history[1].price) if len(history) > 1 else None})
     else: watches = []
-    return {'candidates': [candidate_present(r) for r in candidates[:limit]],
+    assortments = []
+    if 'catalog.read' in permissions(user):
+        marketplace_prices = {}
+        if 'sales.read' in permissions(user):
+            from ..marketplace_work_models import MarketplaceFact, MarketplaceOffer
+            latest_prices = select(MarketplaceFact.account_id, MarketplaceFact.external_sku, MarketplaceFact.amount,
+                func.row_number().over(partition_by=(MarketplaceFact.account_id, MarketplaceFact.external_sku),
+                    order_by=(MarketplaceFact.updated_at.desc(), MarketplaceFact.id)).label('rank')).where(
+                        MarketplaceFact.tenant_id == user['tenant_id'], MarketplaceFact.kind == 'prices').subquery()
+            prices = select(SKU.category, func.min(latest_prices.c.amount), func.max(latest_prices.c.amount)).join(
+                MarketplaceOffer, and_(MarketplaceOffer.sku_id == SKU.id, MarketplaceOffer.tenant_id == user['tenant_id'])).join(
+                latest_prices, and_(latest_prices.c.account_id == MarketplaceOffer.account_id,
+                    latest_prices.c.external_sku == MarketplaceOffer.external_sku)).where(SKU.tenant_id == user['tenant_id'],
+                        SKU.status != 'archived', latest_prices.c.rank == 1, latest_prices.c.amount > 0).group_by(SKU.category)
+            marketplace_prices = {category: (low, high) for category, low, high in db.execute(prices)}
+        # Imported catalog zeros are unset prices, never a free product offer.
+        known_price = case((SKU.price > 0, SKU.price), else_=None)
+        for category, count, low, high in db.execute(select(SKU.category, func.count(), func.min(known_price), func.max(known_price)).where(
+                SKU.tenant_id == user['tenant_id'], SKU.status != 'archived').group_by(SKU.category).order_by(SKU.category).offset(offset).limit(limit+1)):
+            market_price = marketplace_prices.get(category)
+            if market_price: low, high = market_price
+            assortments.append({'category': category or 'Без категории', 'count': count,
+                'price_min': str(low) if low is not None else None, 'price_max': str(high) if high is not None else None,
+                'source': 'Свой ассортимент · сохранённые цены площадок' if market_price else 'Свой ассортимент · цены из каталога, не продажи площадок'})
+    return {'assortments': assortments[:limit], 'candidates': [candidate_present(r) for r in candidates[:limit]],
             'searches': [search_present(db, r, False) for r in searches[:limit]],
             'radar': [radar.assess(r, config['factors']) for r in ideas[:limit]], 'competitors': competitors,
             'source': 'Сохранённые исследования, ручной радар и наблюдения конкурентов. Новые внешние запросы не выполняются.',
-            'reason': None if ideas or candidates or searches or competitors else 'нет данных: исследования и наблюдения не сохранены',
-            'has_more': any(len(r) > limit for r in (ideas, candidates, searches, watches))}
+            'reason': None if ideas or candidates or searches or competitors or assortments else 'нет данных: исследования и наблюдения не сохранены',
+            'has_more': any(len(r) > limit for r in (ideas, candidates, searches, watches, assortments))}
 
 
 def pending(db, user):

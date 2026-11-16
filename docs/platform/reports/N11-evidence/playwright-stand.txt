@@ -1,0 +1,12 @@
+
+Running 4 tests using 1 worker
+
+(node:47) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/n11.spec.ts:121:1 › roles and read-only stand (17.5s)
+  -  2 e2e/n11.spec.ts:190:1 › research: real handlers, cards, filter, competitor inspector, restored private AI result
+  -  3 e2e/n11.spec.ts:224:1 › empty research and queue admission without execution
+  -  4 e2e/n11.spec.ts:277:1 › packaging: brief → queue, comparison, designer submission, head return and approval
+
+  3 skipped
+  1 passed (18.3s)
