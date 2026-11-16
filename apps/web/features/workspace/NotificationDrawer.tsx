@@ -1,4 +1,5 @@
 'use client';
+import {taskDeadline} from '../../lib/taskDeadline';
 import {useCallback,useEffect,useId,useRef,useState} from 'react';
 import Link from 'next/link';
 import {useInfiniteQuery,useIsMutating,useMutation,useQueryClient} from '@tanstack/react-query';
@@ -104,6 +105,7 @@ function DrawerContents({open,onOpenChange}:{open:boolean;onOpenChange:(value:bo
 }
 
 function NotificationCard({item,disabled,visible,navigate,mark}:{item:InboxItem;disabled:boolean;visible:boolean;navigate:()=>void;mark:()=>void}){
+ const taskLink=item.category==='tasks'&&(item.href?.startsWith('/tasks/')??false);
  const Icon=item.priority==='critical'?TriangleAlert:item.category==='approvals'?ShieldCheck:item.category==='tasks'?ListTodo:Activity;
  return <article className={styles.card} data-ui="notification-card" data-notification-id={item.id} data-priority={item.priority} data-unread={item.unread||undefined}>
   <span className={styles.icon}><Icon size={19} aria-hidden="true"/></span><div className={styles.cardBody}>
@@ -111,7 +113,7 @@ function NotificationCard({item,disabled,visible,navigate,mark}:{item:InboxItem;
    {item.description&&<p className={styles.description}>{item.description}</p>}
    {item.object_label&&!item.title.includes(item.object_label)&&<p className={styles.object}>{item.object_label}</p>}
    <div className={styles.meta}>{item.role_label&&<span>{item.role_label}</span>}<time dateTime={item.last_event_at} title={timestamp(item.last_event_at)}>{timestamp(item.last_event_at)}</time>{item.event_count>1&&<span className={styles.repeated}>{repeats(item.event_count)}</span>}</div>
-   {(item.status_label||item.due_at)&&<div className={styles.context}>{item.status_label&&<span className={styles.status}>{item.status_label}</span>}{item.due_at&&<span><Clock3 size={13} aria-hidden="true"/>Срок: <time dateTime={item.due_at}>{timestamp(item.due_at)}</time></span>}</div>}
+   {(item.status_label||item.due_at||taskLink)&&<div className={styles.context}>{item.status_label&&<span className={styles.status}>{item.status_label}</span>}{(item.due_at||taskLink)&&<span><Clock3 size={13} aria-hidden="true"/>Срок: <time dateTime={item.due_at??undefined}>{taskDeadline(item.due_at)}</time></span>}</div>}
    <div className={styles.cardActions}>
     {item.href&&(visible?<Link className={styles.open} href={item.href} onClick={navigate}>{item.action_label??'Открыть'}<ArrowUpRight size={14} aria-hidden="true"/></Link>:<span className={styles.hidden} aria-disabled="true">Модуль скрыт в настройках команды</span>)}
     {item.unread&&<button className={styles.read} type="button" disabled={disabled} aria-label={'Отметить прочитанным: '+item.title} title="Отметить прочитанным" onClick={mark}><Check size={17} aria-hidden="true"/></button>}

@@ -1,4 +1,5 @@
 'use client';
+import {taskDeadline,undatedLast} from '../../lib/taskDeadline';
 import Link from 'next/link';
 import {ListTodo,Clock3,Inbox,CheckCheck} from 'lucide-react';
 import {MetricTiles} from '../../ui/OverviewTiles';
@@ -7,7 +8,7 @@ import {usePathname} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {ResponsiveContainer,BarChart,Bar,XAxis,YAxis,Tooltip,CartesianGrid,Legend} from 'recharts';
 import {api} from '../../lib/api';
-import {number,timestamp} from '../../lib/format';
+import {number} from '../../lib/format';
 import {EntityHeader,Tabs,ErrorState,EmptyState,Skeleton} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
@@ -16,7 +17,7 @@ import {responseHelpContext,type HelpId} from '../../lib/contextHelp';
 import {DataTable} from '../../ui/DataTable';
 import type {ColumnDef} from '@tanstack/react-table';
 type Row={key:string;name:string;open:number;overdue:number;oldest_days:number|null;created:number;closed_by_people:number;closed_auto:number;median_hours:number|null};
-type Data={days:number;roles:Row[];sources:Row[];daily:{day:string;created:number;closed:number}[];overdue:{id:string;title:string;role:string;role_name:string;days:number;due_at:string}[];
+type Data={days:number;roles:Row[];sources:Row[];daily:{day:string;created:number;closed:number}[];overdue:{id:string;title:string;role:string;role_name:string;days:number;due_at:string|null}[];
  total:{open:number;overdue:number;created:number;closed_by_people:number;closed_auto:number}};
 const short=(value:string)=>new Date(value+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
 export function hours(value:number|null){if(value===null)return '—';if(value<1)return 'меньше часа';if(value<48)return number(Math.round(value))+' ч';return number(Math.round(value/24))+' дн.';}
@@ -52,6 +53,6 @@ export function Workload(){const user=useSession(),path=usePathname();
  <section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'team-workload.0275571b'}}>Поступило и закрыто по дням</HelpHeading><div className="fat-chart fat-chart-small"><ResponsiveContainer width="100%" height="100%"><BarChart data={d.daily.map(x=>({...x,day:short(x.day)}))} margin={{left:0,right:8,top:8,bottom:0}}><CartesianGrid vertical={false} stroke="var(--chart-grid)"/><XAxis dataKey="day" tickLine={false} axisLine={false} fontSize={11}/><YAxis tickLine={false} axisLine={false} fontSize={11} width={40} allowDecimals={false}/><Tooltip/><Legend/><Bar dataKey="created" name="Поступило" fill="var(--chart-1)" radius={[3,3,0,0]}/><Bar dataKey="closed" name="Закрыто" fill="var(--chart-2-soft)" radius={[3,3,0,0]}/></BarChart></ResponsiveContainer></div></section>
  <Breakdown title="По ролям" rows={d.roles} first="Роль" link/>
  <Breakdown title="Откуда задачи" rows={d.sources} first="Источник"/>
- {d.overdue.length>0&&<section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'team-workload.4ea40d6d'}}>Дольше всего просрочены</HelpHeading><ul className="fat-list">{d.overdue.map(o=><li key={o.id}><Link className="fat-link" href={'/tasks/'+o.id}>{o.title}</Link><small>{o.role_name} · срок был {timestamp(o.due_at)}{o.days?` · просрочено на ${o.days} дн.`:''}</small></li>)}</ul></section>}
+ {d.overdue.length>0&&<section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'team-workload.4ea40d6d'}}>Дольше всего просрочены</HelpHeading><ul className="fat-list">{[...d.overdue].sort(undatedLast).map(o=><li key={o.id}><Link className="fat-link" href={'/tasks/'+o.id}>{o.title}</Link><small>{o.role_name} · {o.due_at===null?'Без срока':'срок был '+taskDeadline(o.due_at)}{o.due_at!==null&&o.days?` · просрочено на ${o.days} дн.`:''}</small></li>)}</ul></section>}
  <p className="fat-muted fat-footnote">По журналу переходов задач за {d.days} дней. «Закрылись сами» — задачу закрыло правило, потому что причины больше нет; «Время до закрытия» — медиана от создания до закрытия. Срок задачи считается по рабочему календарю.</p>
  </div>;}

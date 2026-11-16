@@ -10,6 +10,21 @@ function mount(){return render(<QueryClientProvider client={new QueryClient({def
 beforeEach(()=>{vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date('2026-10-17T12:00:00Z'));vi.mocked(api).mockResolvedValue({items:[task],total:1,more:false})});
 afterEach(()=>{vi.useRealTimers();vi.resetAllMocks()});
 describe('task calendar',()=>{
+ it('keeps undated tasks in a separate searchable list across calendar periods',async()=>{
+  vi.mocked(api).mockResolvedValue({items:[{...task,id:'undated',title:'План без даты',due_at:null},task],total:2,more:false});
+  mount();const undated=await screen.findByRole('region',{name:'Задачи без срока'});
+  expect(within(undated).getByRole('link',{name:/План без даты/}).getAttribute('href')).toBe('/tasks/undated');
+  const agenda=screen.getByRole('complementary',{name:'Задачи выбранного дня'});
+  expect(within(agenda).queryByText('План без даты')).toBeNull();
+  expect(within(screen.getByRole('region',{name:'Задачи по датам'})).queryByText('План без даты')).toBeNull();
+  expect(undated.querySelector('time')).toBeNull();expect(undated.querySelector('[data-overdue="true"]')).toBeNull();
+  fireEvent.click(screen.getByRole('button',{name:'Неделя'}));fireEvent.click(screen.getByRole('button',{name:'Следующий период'}));
+  expect(screen.getByRole('region',{name:'Задачи без срока'})).toBeTruthy();
+  fireEvent.change(screen.getByRole('searchbox',{name:'Поиск в календаре'}),{target:{value:'нет совпадений'}});
+  expect(screen.queryByRole('region',{name:'Задачи без срока'})).toBeNull();
+  fireEvent.change(screen.getByRole('searchbox',{name:'Поиск в календаре'}),{target:{value:'План без даты'}});
+  expect(screen.getByRole('region',{name:'Задачи без срока'})).toBeTruthy();
+ });
  it('uses Moscow dates across UTC midnight and leap-year month boundaries',()=>{
   expect(taskInstant('2026-10-16T22:30:00').toISOString()).toBe('2026-10-16T22:30:00.000Z');expect(taskDate(task.due_at)).toBe('2026-10-17');expect(taskDate(task.due_at,'UTC')).toBe('2026-10-16');expect(taskDate('2026-10-16T20:59:00Z')).toBe('2026-10-16');
   expect(shiftMonth('2026-12-31',1)).toBe('2027-01-01');

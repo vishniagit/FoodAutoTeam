@@ -13,6 +13,15 @@ const renderTask=(item:TaskItem)=><article>{item.title}</article>;
 function deferred<T>(){let resolve!:(value:T)=>void;const promise=new Promise<T>(done=>{resolve=done;});return {promise,resolve};}
 beforeEach(()=>{mockedApi.mockReset();});
 describe('Серверные страницы задач',()=>{
+ it('показывает задачи без срока после задач со сроком, включая новые страницы и карточку',async()=>{
+  mockedApi.mockResolvedValueOnce(page([{...task('none'),due_at:null},task('first')],'next')).mockResolvedValueOnce(page([task('second')]));
+  render(<PagedTasksWorkspace user={head} revision={1} renderTask={renderTask}/>);
+  await screen.findByText('Без срока');
+  fireEvent.click(screen.getByRole('button',{name:'Загрузить ещё'}));await screen.findByText('Задача second');
+  expect(screen.getAllByRole('row').slice(1).map(row=>row.textContent)).toEqual([expect.stringContaining('Задача first'),expect.stringContaining('Задача second'),expect.stringContaining('Задача none')]);
+  fireEvent.click(screen.getByRole('button',{name:'Задача none'}));
+  expect(screen.getByRole('dialog').textContent).toContain('Без срока');
+ });
  it('добавляет следующую страницу без повторов и передаёт cursor безопасно',async()=>{
   mockedApi.mockResolvedValueOnce(page(Array.from({length:25},(_,id)=>task(String(id))),'a+/=')).mockResolvedValueOnce(page([task('24'),task('25')]));
   render(<PagedTasksWorkspace user={head} revision={1} renderTask={renderTask}/>);

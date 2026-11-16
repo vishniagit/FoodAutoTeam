@@ -12,6 +12,13 @@ const empty={items:[],has_more:false,next_before:null};
 beforeEach(()=>{vi.mocked(api).mockReset();vi.mocked(api).mockImplementation(async path=>path.startsWith('/tasks-page?')?{items:[task],has_more:false,next_cursor:null}:path==='/approvals'?[approval]:empty);});
 const view=()=>render(<TeamTaskMessenger user={user} revision={0} renderTask={item=><p>Карточка задачи: {item.title}</p>} notify={()=>{}} onChange={async()=>{}}/>);
 describe('team task messenger',()=>{
+ it('orders undated tasks after dated tasks and approvals and labels their deadline',async()=>{
+  vi.mocked(api).mockImplementation(async path=>path.startsWith('/tasks-page?')?{items:[{...task,id:'none',title:'План без даты',due_at:null},task],has_more:false,next_cursor:null}:path==='/approvals'?[{...approval,created_at:'2026-10-12T10:00:00Z'}]:empty);
+  view();await screen.findByRole('button',{name:'Задача: План без даты'});
+  const cards=screen.getAllByRole('button',{name:/^(Задача|Согласование):/});
+  expect(cards.map(card=>card.getAttribute('aria-label'))).toEqual(['Задача: Проверить поставку','Согласование: Утвердить договор','Задача: План без даты']);
+  expect(cards.at(-1)?.textContent).toContain('Без срока');
+ });
  it('joins task and approval cards with contextual discussion',async()=>{
   view();fireEvent.click(await screen.findByRole('button',{name:/Задача: Проверить поставку/}));
   expect(screen.getByText('Карточка задачи: Проверить поставку')).toBeTruthy();await waitFor(()=>expect(vi.mocked(api).mock.calls.some(([path])=>path==='/discussions/task/t1')).toBe(true));

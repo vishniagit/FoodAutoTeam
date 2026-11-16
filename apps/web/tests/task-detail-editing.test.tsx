@@ -15,6 +15,25 @@ const task={id:'t1',title:'Проверить остатки',priority:'normal',
 function mount(){const client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});return {...render(<QueryClientProvider client={client}><Tasks id="t1"/></QueryClientProvider>),client}}
 beforeEach(()=>{vi.mocked(api).mockReset().mockImplementation(async(_path,method)=>method&&method!=='GET'?{}:task);role.permissions=['tasks.read','tasks.write','team.write'];vi.spyOn(window,'confirm').mockReturnValue(false)});
 afterEach(()=>vi.useRealTimers());
+it('shows a missing deadline and allows assigning the first date without a null input',async()=>{
+ vi.mocked(api).mockResolvedValue({...task,due_at:null,due_on:null,bucket:null});
+ mount();await screen.findByRole('heading',{level:1,name:'Проверить остатки'});
+ expect(screen.getAllByText('Без срока').length).toBeGreaterThan(0);
+ fireEvent.click(screen.getByRole('button',{name:'Перенести срок'}));
+ const input=within(screen.getByRole('dialog')).getByLabelText('Новый срок');
+ expect(input).toHaveProperty('value',expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
+ fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Завтра'}));
+ fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Подтвердить перенос'}));
+ await waitFor(()=>expect(vi.mocked(api).mock.calls.find(([,method])=>method==='PUT')?.[2]).toMatchObject({version:7,due_on:expect.any(String)}));
+});
+it('keeps related tasks without deadlines last without calling them overdue',async()=>{
+ const related={id:'related',title:'Связанная задача',source_name:'Вручную',role_name:'Закупщик',bucket:'overdue',overdue_days:5,due_at:null,status_name:'Открыта'};
+ vi.mocked(api).mockResolvedValue({...task,product:{id:'product',code:'SKU',name:'Печенье'},related:[related,{...related,id:'dated',title:'Связанная задача со сроком',due_at:'2026-10-18T12:00:00Z'}]});
+ mount();await screen.findByRole('link',{name:'Связанная задача'});
+ const rows=screen.getAllByRole('listitem');
+ expect(rows.at(-1)?.textContent).toContain('Связанная задача');expect(rows.at(-1)?.textContent).toContain('Без срока');
+ expect(rows.at(-1)?.textContent).not.toContain('просрочена');expect(rows.at(-1)?.querySelector('.fat-negative')).toBeNull();
+});
 it('carries only known queue filters in direct task links',()=>{expect(taskQueueHref('scope=mine&q=Склад&layout=list&redirect=https://bad.test&create=1')).toBe('/tasks?scope=mine&layout=list&q=%D0%A1%D0%BA%D0%BB%D0%B0%D0%B4');expect(taskQueueHref(null)).toBe('/tasks')});
 it('preserves a title draft and its observed version across background updates and errors',async()=>{const {client}=mount();fireEvent.click(await screen.findByRole('button',{name:'Изменить название и приоритет'}));let d=screen.getByRole('dialog');fireEvent.change(within(d).getByLabelText('Название задачи'),{target:{value:'Мои изменения задачи'}});await act(async()=>{client.setQueryData(['task','t1'],{...task,version:99,title:'Другое название'})});expect(within(d).getByLabelText('Название задачи')).toHaveProperty('value','Мои изменения задачи');fireEvent.keyDown(d,{key:'Escape'});expect(window.confirm).toHaveBeenCalled();expect(screen.getByRole('dialog')).toBeTruthy();vi.mocked(api).mockImplementation(async(_path,method)=>{if(method==='PUT')throw Object.assign(new Error('Конфликт версии'),{status:409});throw new Error('Ошибка чтения')});fireEvent.click(within(d).getByRole('button',{name:'Сохранить задачу'}));await within(d).findByText('Конфликт версии');expect(vi.mocked(api).mock.calls.find(([,m])=>m==='PUT')?.[2]).toMatchObject({version:7,title:'Мои изменения задачи'});await act(async()=>{await client.refetchQueries({queryKey:['task','t1']})});d=screen.getByRole('dialog');expect(within(d).getByLabelText('Название задачи')).toHaveProperty('value','Мои изменения задачи')});
 it('selects tomorrow from the Moscow day and retains the original deadline version',async()=>{vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date('2026-10-18T22:30:00Z'));const {client}=mount();fireEvent.click(await screen.findByRole('button',{name:'Перенести срок'}));const d=screen.getByRole('dialog');fireEvent.click(within(d).getByRole('button',{name:'Завтра'}));expect(within(d).getByLabelText('Новый срок')).toHaveProperty('value','2026-10-20');fireEvent.click(within(d).getByRole('button',{name:'Через неделю'}));expect(within(d).getByLabelText('Новый срок')).toHaveProperty('value','2026-10-26');await act(async()=>{client.setQueryData(['task','t1'],{...task,version:99,due_on:'2026-10-21'})});fireEvent.click(within(d).getByRole('button',{name:'Подтвердить перенос'}));await waitFor(()=>expect(vi.mocked(api)).toHaveBeenCalledWith('/v2/tasks/t1/due','PUT',{due_on:'2026-10-26',version:7}))});

@@ -1,4 +1,5 @@
 'use client';
+import {taskDeadline} from '../../lib/taskDeadline';
 import {ProductGuide} from '../products/ProductGuide';
 import {useWorkspaceNavigation} from '../../ui/WorkspaceNavigationContext';
 import {useEffect,useRef,useState,type DragEvent} from 'react';
@@ -16,7 +17,7 @@ import {useSession} from '../workspace/AppShell';
 import {TaskDetail} from './TaskDetail';
 import {useChange} from './useTaskChange';
 import {useNotice} from '../../ui/Toast';
-import {type Bucket,type Item,type Queue,VIEWS,PAGE,STATUS,URGENCY,tone,due,taskSourceName,taskTitle} from './taskModel';
+import {type Bucket,type Item,type Queue,VIEWS,PAGE,STATUS,URGENCY,tone,due,compareTasks,taskSourceName,taskTitle} from './taskModel';
 import styles from './TaskQueue.module.css';
 export function TaskQueue(){const managedNavigation=useWorkspaceNavigation();const user=useSession(),router=useRouter(),params=useSearchParams();
  const board=useRef<HTMLDivElement>(null);
@@ -52,7 +53,7 @@ export function TaskQueue(){const managedNavigation=useWorkspaceNavigation();con
  const words=search.toLowerCase().split(/\s+/).filter(Boolean);
  const completedRows=(completed.data?.items??[]).filter(t=>t.status==='done'),doneTotal=completed.data?.total??completedRows.length;
  const boardDone=layout==='board'&&!closed?completedRows.filter(t=>(allDone||!!t.closed_at&&Date.parse(t.closed_at)>=closedAfter)&&!d.items.some(item=>item.id===t.id)):[];
- const shown=[...d.items,...boardDone].filter(t=>(closed||view==='open'||t.bucket===view)&&(!role||t.role===role)&&(!source||t.source===source)&&(!status||t.status===status)&&words.every(w=>(t.title+' '+(t.product?.name??'')+' '+(t.product?.code??'')+' '+(t.assignee_name??'')).toLowerCase().includes(w))).sort((a,b)=>sort==='priority'?Number(b.priority==='high')-Number(a.priority==='high')||Date.parse(a.due_at)-Date.parse(b.due_at):sort==='newest'?Date.parse(b.created_at)-Date.parse(a.created_at):Date.parse(a.due_at)-Date.parse(b.due_at));
+ const shown=[...d.items,...boardDone].filter(t=>(closed||view==='open'||t.due_at!==null&&t.bucket===view)&&(!role||t.role===role)&&(!source||t.source===source)&&(!status||t.status===status)&&words.every(w=>(t.title+' '+(t.product?.name??'')+' '+(t.product?.code??'')+' '+(t.assignee_name??'')).toLowerCase().includes(w))).sort((a,b)=>compareTasks(a,b,sort));
  const writable=user.permissions.includes('tasks.write');
  const statuses=closed?['done','cancelled']:['open','in_progress','waiting','done'];
  const totals=Object.fromEntries(statuses.map(key=>[key,shown.filter(task=>task.status===key).length]));
@@ -76,7 +77,7 @@ export function TaskQueue(){const managedNavigation=useWorkspaceNavigation();con
  const pickBox=(t:Item)=><input type="checkbox" className={styles.pick} disabled={bulkBusy} aria-label={'Выбрать: '+taskTitle(t.title)} checked={selected.includes(t.id)} onChange={e=>setSelected(s=>e.target.checked?[...s,t.id]:s.filter(x=>x!==t.id))}/>;
  const titleLink=(t:Item,className:string)=><Link href={'/tasks/'+t.id+'?queue='+encodeURIComponent(params.toString())} className={'fat-entity-link '+className} title={taskTitle(t.title)} draggable={false} onClick={event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey){event.preventDefault();setOpened(t.id);}}}>{t.priority==='high'&&<Flag className={styles.flag} size={12} aria-label="Высокий приоритет"/>}{taskTitle(t.title)}</Link>;
  const menu=(t:Item)=><ActionMenu className={styles.menu} variant="ghost" label={<Ellipsis size={16} aria-hidden="true"/>} ariaLabel={'Действия: '+taskTitle(t.title)} disabled={change.isPending||bulkBusy} items={[{key:'open',label:'Открыть',onSelect:()=>setOpened(t.id)},...destinations(t).map(key=>({key,label:STATUS[key],onSelect:()=>void move(t,key)}))]}/>;
- const dueAt=(t:Item)=>{const late=!closed&&t.bucket==='overdue';return <span className={styles.due} data-overdue={late} title={due(t)}><span className="fat-sr">Срок выполнения</span><time dateTime={t.closed_at??t.due_at}>{timestamp(t.closed_at??t.due_at)}</time>{late&&<span className="fat-sr"> · просрочено</span>}</span>;};
+ const dueAt=(t:Item)=>{const late=!closed&&t.due_at!==null&&t.bucket==='overdue';return <span className={styles.due} data-overdue={late} title={due(t)}><span className="fat-sr">Срок выполнения</span><time dateTime={t.closed_at??t.due_at??undefined}>{t.closed_at?timestamp(t.closed_at):taskDeadline(t.due_at)}</time>{late&&<span className="fat-sr"> · просрочено</span>}</span>;};
  const owner=(t:Item)=><span className={styles.owner} title={t.assignee_name??t.role_name}><span className="fat-sr">Ответственный</span><span className={styles.avatar} aria-hidden="true">{t.assignee_name?t.assignee_name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join(''):<UserRound size={12}/>}</span><span>{t.assignee_name??t.role_name}</span></span>;
  const progressLine=(t:Item)=>{const p=t.progress;return !!p?.total&&<div className={styles.progress}><span>{p.done} / {p.total} шагов</span><span className={styles.track} role="progressbar" aria-label={'Выполнение: '+taskTitle(t.title)} aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.done}><i style={{width:`${p.done/p.total*100}%`}}/></span>{p.next&&<span className={styles.next}>{p.next}</span>}</div>;};
  const product=(t:Item)=>t.product&&<Link className={styles.product} href={'/products/'+t.product.id} draggable={false} title={t.product.name}>{t.product.code} · {t.product.name}</Link>;
