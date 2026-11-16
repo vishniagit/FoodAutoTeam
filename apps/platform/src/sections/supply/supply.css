@@ -96,6 +96,12 @@
   flex-wrap: wrap;
   gap: var(--s2);
 }
+/* Narrow table cells: a long label wraps instead of running past the cell. */
+.p12-actions > .button {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+}
 @media (max-width: 720px) {
   .p12-supply .kpi-grid {
     grid-template-columns: 1fr;

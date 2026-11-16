@@ -195,7 +195,8 @@
 }
 .chart-panel :focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 2px;
+  /* Inside the control: the panel edge would clip an outer ring. */
+  outline-offset: -2px;
 }
 @media (max-width: 600px) {
   .chart-panel {
@@ -352,9 +353,9 @@
 .waterfall-note {
   margin: 0;
   padding: 0 var(--density-card) 8px !important;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* The caveat must stay readable on narrow screens: wrap, never truncate. */
+  white-space: normal;
+  line-height: 1.4;
 }
 @container (max-width: 600px) {
   .chart-toolbar .chart-views,
