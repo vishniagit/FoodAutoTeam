@@ -14,7 +14,7 @@ from apps.api.marketplace_work_models import MarketplaceOffer as Offer, Marketpl
 from apps.api.opex_models import CashPolicy
 from apps.api.shipment_models import ShipmentPlan
 from apps.api.supplier_sku_models import SKUProcurementParameter
-from apps.api.workspace_models import Supplier
+from apps.api.workspace_models import SalesDay, Supplier
 from apps.api.services import replenishment, onec_stock
 from apps.api.services.marketplace_reports import today
 
@@ -84,6 +84,10 @@ def test_different_accounts_on_same_marketplace_cannot_cover_each_others_deficit
                 since=day-timedelta(days=29),until=day,status='done',next_attempt_at=now()))
             fact=db.scalar(select(Fact).where(Fact.kind=='stocks',Fact.account_id==offer.account_id))
             fact.quantity=1000 if index==0 else 0
+            fact.day=day
+            for offset in range(1,30):
+                db.add(SalesDay(tenant_id='demo',sku_id=sku,channel='WB',account=offer.account_id,
+                                day=day-timedelta(days=offset),stock=10,units=1,revenue=0))
         db.commit()
     login(client)
     response=client.get('/v2/supply/recommendations');assert response.status_code==200,response.text

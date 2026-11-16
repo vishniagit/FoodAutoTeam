@@ -137,7 +137,7 @@ def test_journal_counts_runs_and_decisions_for_the_admin_only(client, codex):
     assert 'result' not in journal['recent'][1] and journal['recent'][0]['error']
 
 
-def test_runner_takes_codex_research_one_at_a_time(monkeypatch):
+def test_runner_takes_codex_research_one_at_a_time(client, monkeypatch):
     from apps.worker import ai_jobs as runner
     from apps.api.services import discovery
     seen = []

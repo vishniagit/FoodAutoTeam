@@ -1,0 +1,19 @@
+{
+  "removed_after_final_checks": [
+    "codex-W4-final-0",
+    "codex-W4-final-1",
+    "codex-W4-final-2",
+    "codex-W4-final-2-repeat",
+    "codex-W4-last-regression",
+    "codex-W4-work"
+  ],
+  "previous_cleanup": "cleanup-initial.json",
+  "remaining_tmp_prefix": [],
+  "temporary_ports_free": {
+    "13162": true,
+    "13163": true,
+    "13164": true
+  },
+  "owned_postgresql_cluster_removed": true,
+  "worktree_ruff_and_vite_temp_cache_absent": true
+}

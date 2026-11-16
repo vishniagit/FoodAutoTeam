@@ -1,5 +1,6 @@
 """P2 contracts on an isolated database; no marketplace or other network I/O."""
 from itertools import product
+from datetime import timedelta
 import json
 from pathlib import Path
 import socket
@@ -85,7 +86,8 @@ def test_myday_personal_tasks_and_role_acl(client, role):
     with Session(client.app.state.engine) as db:
         user = platform_snapshots.current_actor(db, invite['user']['subject'], 'demo')
     pk = platform_snapshots.enqueue(client.app.state.engine, user, 'myday', {'role': role})
-    assert platform_snapshots.refresh(client.app.state.engine, pk)
+    assert not platform_snapshots.refresh(client.app.state.engine, pk)
+    assert platform_snapshots.refresh(client.app.state.engine, pk, at=now()+timedelta(seconds=60))
     data = client.get('/api/v3/myday').json()
     assert data['role'] == role and data['tasks']['items'][0]['title'] == 'Личная задача'
     assert not data['refreshing']

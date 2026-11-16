@@ -50,7 +50,7 @@ def test_dictionary_observes_payroll_grant_on_every_read(client):
 def test_row_comparison_exact_partial_zero_and_missing(client, monkeypatch):
     def month(db, user, value):
         earlier = value == '2026-09'
-        return {'month': value, 'totals': [], 'rows': [
+        return {'month': value, 'status': 'draft', 'excluded': [], 'totals': [], 'rows': [
             {'code': 'cogs', 'amount': '100.01' if earlier else '101.03', 'complete': not earlier},
             {'code': 'interest', 'amount': '0.00' if earlier else '2.00', 'complete': True},
             {'code': 'tax', 'amount': None if earlier else '9.00', 'complete': False},

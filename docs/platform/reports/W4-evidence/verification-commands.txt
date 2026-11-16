@@ -1,0 +1,24 @@
+All tests use disposable SQLite and block outbound sockets except loopback/Unix.
+Python: .venv/bin/python; PYTHONDONTWRITEBYTECODE=1; pytest -p no:cacheprovider.
+Full suite: collect every module, split sorted modules by index modulo 3.
+Each part: -q -o tmp_path_retention_policy=failed --basetemp=/tmp/codex-W4-final-<part>.
+After the WeakKeyDictionary correction repeat all modules in part 2 with
+--basetemp=/tmp/codex-W4-final-2-repeat, plus the newly added engine-lifetime test.
+No modules are excluded; each of 12,225 current node IDs is covered once in the aggregate.
+Separate regression: test_platform_f4_perf.py, test_telegram_report_bot.py,
+  test_sales_analytics_periods.py; --basetemp=/tmp/codex-W4-last-regression (51 passed).
+Migrations: tests/test_w4_merge.py, tests/test_platform_f4_migration.py,
+  tests/test_f3_migration.py, tests/test_f1_migration.py,
+  tests/test_f1b_migration.py; own PostgreSQL over /tmp/codex-W4-postgres/socket,
+  own database codex_f4_w4; own --basetemp=/tmp/codex-W4-migrations.
+Schema assertions include one head, unfiltered compare_metadata=[],
+  alembic check, upgrade/downgrade/upgrade, preserved SKU.
+Frontend: pnpm --dir apps/platform typecheck; lint; test; build.
+Build/cache/temp outputs redirected to /tmp/codex-W4-work via P2_DIST_DIR,
+  P4_CACHE_DIR and TMPDIR. Browser uses the built preview, not production.
+Browser: pnpm --dir apps/platform exec playwright test --config playwright.w4.config.ts.
+W4_WORK_DIR=/tmp/codex-W4-work; fixture API e2e/w4-api.py with TMPDIR=<work>/api;
+  preview e2e/w4-vite.mjs; ports 13163 and 13162, respectively.
+Chromium from existing Playwright cache, libraries from existing .tools/browser-libs.
+No marketplace/Telegram/AI network calls, no shared/production database writes,
+  no env-file modifications, no systemd-unit restarts, no commits.

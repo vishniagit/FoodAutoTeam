@@ -1,0 +1,8 @@
+tests/test_telegram_report_bot.py::test_opt_in_poll_starts_at_tail_and_uses_durable_offsets_without_catching_up
+.venv/lib/python3.14/site-packages/sqlalchemy/engine/base.py:1943: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.14/site-packages/sqlalchemy/engine/default.py:1192: in do_execute
+
+
+FAILED tests/test_telegram_report_bot.py::test_opt_in_poll_starts_at_tail_and_uses_durable_offsets_without_catching_up
+1 failed, 1920 passed, 123 skipped, 1 warning in 987.87s (0:16:27)

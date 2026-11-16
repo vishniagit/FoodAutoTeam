@@ -1,0 +1,62 @@
+{
+  "apps/api/requirements.txt": {
+    "lines": 16,
+    "duplicate_requirements": [],
+    "branches": {
+      "F1": {
+        "missing": []
+      },
+      "F1b": {
+        "missing": []
+      },
+      "F2": {
+        "missing": []
+      },
+      "F3": {
+        "missing": []
+      },
+      "F4": {
+        "missing": []
+      },
+      "F5": {
+        "missing": []
+      },
+      "F6a": {
+        "missing": []
+      },
+      "F6b": {
+        "missing": []
+      }
+    }
+  },
+  "apps/api/requirements.lock": {
+    "lines": 40,
+    "duplicate_requirements": [],
+    "branches": {
+      "F1": {
+        "missing": []
+      },
+      "F1b": {
+        "missing": []
+      },
+      "F2": {
+        "missing": []
+      },
+      "F3": {
+        "missing": []
+      },
+      "F4": {
+        "missing": []
+      },
+      "F5": {
+        "missing": []
+      },
+      "F6a": {
+        "missing": []
+      },
+      "F6b": {
+        "missing": []
+      }
+    }
+  }
+}

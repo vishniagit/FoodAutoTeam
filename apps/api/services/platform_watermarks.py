@@ -5,6 +5,7 @@ Source marks cover importers that update data outside the audited UI commands.
 """
 from hashlib import sha256
 import json
+from weakref import WeakKeyDictionary
 from sqlalchemy import func, or_, select
 from ..models import Audit, SKU
 from ..marketplace_work_models import MarketplaceFact, MarketplaceJob, MarketplaceOffer
@@ -15,11 +16,14 @@ FINANCE = ('finance.', 'cash.', 'pnl.', 'cost', 'calculation', 'opex', 'expense'
            'reports.', 'table_changed', 'product.', 'sku.', 'offer.', 'marketplace.', 'lot_', 'order_payment')
 SALES = ('sales.', 'sales_', 'reports.', 'marketplace.', 'product.', 'sku.', 'offer.',
          'rule.', 'workspace.', 'stock', 'warehouse.', 'integration.', 'price', 'cost', 'calculation')
-PRODUCTS = SALES + ('catalog.', 'quality.', 'design.', 'content.', 'mp_action.', 'task', 'review', 'compliance.')
+PRODUCTS = SALES + ('catalog.', 'quality.', 'design.', 'content.', 'mp_action.', 'task', 'review', 'compliance.',
+                    'fulfillment.', 'inventory.')
+SUPPLY = PRODUCTS + ('purchase.', 'receipt.', 'supplier.', 'procurement.', 'shipment.', 'order_payment.')
 SOURCES = {
     'finance': (MarketplaceJob, FactSKUDay, SKU, MarketplaceOffer),
     'sales': (MarketplaceJob, MarketplaceFact, FactSKUDay, SKU, MarketplaceOffer),
     'products': (MarketplaceJob, MarketplaceFact, FactSKUDay, SKU, MarketplaceOffer),
+    'supply': (MarketplaceJob, MarketplaceFact, FactSKUDay, SKU, MarketplaceOffer),
     'all': (MarketplaceJob, FactSKUDay, SKU, MarketplaceOffer),
 }
 
@@ -42,7 +46,7 @@ def version(db, tenant, *, domain='all', prefixes=()):
         query = select(func.max(model.updated_at)).where(model.tenant_id == tenant)
         if model is MarketplaceJob:
             # A queued job or heartbeat has not changed source data yet.
-            query = query.where(model.status == 'done')
+            query = query.where(model.status.in_(('done', 'failed')))
         marks.append(db.scalar(query))
     return sha256(json.dumps(marks, default=str, separators=(',', ':')).encode()).hexdigest()
 
@@ -57,13 +61,13 @@ def request_version(db, tenant, *, domain='all', prefixes=()):
     return db.info[key]
 
 
-_VERSION_TABLE = {}
+_VERSION_TABLE = WeakKeyDictionary()
 
 
 def _has_versions(db):
     """The counter must never break an audited write on a schema/fixture without the table."""
     bind = db.get_bind()
-    key = id(getattr(bind, 'engine', bind))
+    key = getattr(bind, 'engine', bind)
     if key not in _VERSION_TABLE:
         from sqlalchemy import inspect
         # Inspect through the session's own connection: a fresh checkout would end its transaction on StaticPool.
@@ -78,7 +82,7 @@ def advance(db, tenant, action):
     if not _has_versions(db):
         return
     domains = ['all'] + [domain for domain, prefixes in (
-        ('finance', FINANCE), ('sales', SALES), ('products', PRODUCTS)) if action.startswith(prefixes)]
+        ('finance', FINANCE), ('sales', SALES), ('products', PRODUCTS), ('supply', SUPPLY)) if action.startswith(prefixes)]
     from sqlalchemy.dialects.postgresql import insert as pg_insert
     from sqlalchemy.dialects.sqlite import insert as sqlite_insert
     insert = pg_insert if db.get_bind().dialect.name == 'postgresql' else sqlite_insert

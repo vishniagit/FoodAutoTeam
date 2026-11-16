@@ -8,12 +8,15 @@ from .serialized_cache import SerializedCache
 
 TTL = 30
 SIZE = 64
+SUPPLY_SCREENS = {'replenishment', 'stock', 'wb-stock', 'stuck', 'turnover', 'ozon-regions', 'orders', 'lots'}
 _store = SerializedCache(size=SIZE)
 
 
 def cached(db, user, screen, compute, *args, audit_prefixes=()):
-    domain = 'products' if 'product' in screen else 'sales' if 'sales' in screen else 'finance'
-    prefixes = tuple(audit_prefixes) or (marks.PRODUCTS if domain == 'products' else marks.SALES if domain == 'sales' else marks.FINANCE)
+    if not shared.cacheable(db):
+        return compute()
+    domain = 'supply' if screen in SUPPLY_SCREENS else 'products' if 'product' in screen else 'sales' if 'sales' in screen else 'finance'
+    prefixes = tuple(audit_prefixes) or {'supply': marks.SUPPLY, 'products': marks.PRODUCTS, 'sales': marks.SALES, 'finance': marks.FINANCE}[domain]
     fingerprint = shared.key([user['tenant_id'], user['id'], sorted(user['roles']),
         sorted(permissions(user)), context_for_actor(user).policy_hash, can_payroll(db, user),
         str(today()), screen, args, prefixes, 'F4-v1'])
@@ -28,7 +31,7 @@ def cached(db, user, screen, compute, *args, audit_prefixes=()):
         return hit
     value = compute()
     # Do not serialize uncommitted mutations into a cross-process cache.
-    if not db.new and not db.dirty and not db.deleted:
+    if shared.cacheable(db):
         shared.write(db.get_bind(), user['tenant_id'], fingerprint, mark, value, TTL)
         _store.put(key, mark, value)
     return value

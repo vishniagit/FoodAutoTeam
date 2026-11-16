@@ -41,7 +41,9 @@ def test_order_goes_from_approval_to_receipt(client):
 def test_order_screen_rights(client):
     login(client)
     s,sku=setup(client)
-    oid=client.post('/purchase-orders',json={'supplier_id':s,'sku_id':sku,'quantity':10,'unit_cost':'5','expected_on':(date.today()-timedelta(days=1)).isoformat()}).json()['id']
+    from test_procurement_conditions import terms
+    terms(client,{'id':sku},s,moq=10,pack_units=5,lead_days=1)
+    oid=client.post('/purchase-orders',json={'supplier_id':s,'sku_id':sku,'quantity':10,'unit_cost':'5','expected_on':(date.today()+timedelta(days=2)).isoformat()}).json()['id']
     login(client,'logistician');d=screen(client);o=next(i for i in d['items'] if i['id']==oid)
     assert 'total' not in o and d['open_sum'] is None and not d['can']['approve'] and 'approve' not in o['actions']
     login(client);r=client.get('/v2/supply/orders',params={'supplier':s});assert r.json()['filter']['supplier']=='Поставщик заказов'

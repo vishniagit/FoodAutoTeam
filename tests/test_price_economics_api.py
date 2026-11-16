@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from apps.api.main import app
+from apps.api.security import actor
 from apps.api.models import SKU
 from apps.api.workspace_models import ProductPolicy
 from apps.api.price_economics_models import PriceEconomicsPolicy,PriceRecommendationEvidence
@@ -49,8 +50,18 @@ def change(client,evidence,key='economics-change-1'):
     return result.json()
 
 
+def independent_review(call):
+    previous = app.dependency_overrides.get(actor)
+    app.dependency_overrides[actor] = lambda: {'id': 'second-reviewer', 'tenant_id': 'demo', 'roles': ['head'], 'demo': False}
+    try:
+        return call()
+    finally:
+        if previous is None: app.dependency_overrides.pop(actor, None)
+        else: app.dependency_overrides[actor] = previous
+
+
 def approve(client,row):
-    return client.patch(f"/change-reviews/price_change/{row['id']}",json={'version':row['version'],'action':'approve','reason':'Manual economic review'})
+    return independent_review(lambda: client.patch(f"/change-reviews/price_change/{row['id']}",json={'version':row['version'],'action':'approve','reason':'Manual economic review'}))
 
 
 def test_fresh_exact_binding_stays_pending_and_never_applies(client):
@@ -142,7 +153,7 @@ def test_economics_binding_never_bypasses_unified_approval_route(client):
     template=next(item for item in client.get('/approval-templates').json() if item['roles']==['head'])
     review=client.post('/approvals',json={'title':'Review exact target economics','template_id':template['id'],'object_type':'price_change','object_id':row['id'],'object_version':row['version']})
     assert review.status_code==201,review.text
-    decision=client.post(f"/approvals/{review.json()['id']}/decision",json={'version':review.json()['version'],'decision':'approve'})
+    decision=independent_review(lambda: client.post(f"/approvals/{review.json()['id']}/decision",json={'version':review.json()['version'],'decision':'approve'}))
     assert decision.status_code==200,decision.text
     assert approve(client,row).status_code==200
 
@@ -190,7 +201,7 @@ def test_sqlite_serializes_source_writer_before_price_binding_and_gate(client,mo
         assert client.put('/approval-policies/price_change',json={'version':0,'enabled':True,'roles':['head']}).status_code==200
         template=next(item for item in client.get('/approval-templates').json() if item['roles']==['head'])
         review=client.post('/approvals',json={'title':'Atomic source review','template_id':template['id'],'object_type':'price_change','object_id':row['id'],'object_version':1}).json()
-        assert client.post(f"/approvals/{review['id']}/decision",json={'version':review['version'],'decision':'approve'}).status_code==200
+        assert independent_review(lambda: client.post(f"/approvals/{review['id']}/decision",json={'version':review['version'],'decision':'approve'})).status_code==200
     calls=[]
     def independent_writer():
         with sqlite3.connect(app.state.engine.url.database,timeout=0) as connection:

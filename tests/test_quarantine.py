@@ -6,9 +6,22 @@ from apps.api.main import app
 from apps.api.models import SKU, Task, now
 from apps.api.security import actor, ROLES, PERMISSIONS
 from apps.api.workspace_models import Receipt, InventoryIssue
+from apps.api.warehouse_stock_models import InventoryExpectedMovement, WarehouseStockSnapshot
 from test_api import client, login
 from test_workspace import supplier, sku
 from test_inventory import shipped, receive
+
+
+def account_receipt(client, identity):
+    """FEFO fixtures describe a receipt already reconciled with a full snapshot."""
+    with Session(app.state.engine) as db:
+        snapshot = WarehouseStockSnapshot(tenant_id='demo',as_of=now().date(),source='fixture',
+            payload_hash=identity,row_count=0,total=0,author='quarantine-fixture')
+        db.add(snapshot);db.flush()
+        movement = db.scalar(select(InventoryExpectedMovement).where(InventoryExpectedMovement.reference == identity))
+        movement.accounted_snapshot_id = snapshot.id
+        movement.accounted_by = 'quarantine-fixture'
+        db.commit()
 
 
 def setup_lot(client, days=30):
@@ -17,6 +30,7 @@ def setup_lot(client, days=30):
     order = shipped(client, supplier(client), product)
     receipt = receive(client, order, 10, days=days)
     assert receipt.status_code == 201, receipt.text
+    account_receipt(client, receipt.json()['id'])
     return product, receipt.json()['id']
 
 
@@ -57,6 +71,7 @@ def test_quarantine_skips_earlier_lot_and_issues_later_lot(client):
     product, early = setup_lot(client, 10)
     sid = client.get('/suppliers').json()[0]['id']
     later = receive(client, shipped(client, sid, product), 10, days=60).json()['id']
+    account_receipt(client, later)
     assert change(client, early).status_code == 200
     plan = client.get('/inventory/plan', params={'sku_id': product['id'], 'quantity': 10}).json()
     assert [a['receipt_id'] for a in plan['allocations']] == [later]

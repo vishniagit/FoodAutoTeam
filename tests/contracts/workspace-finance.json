@@ -491,6 +491,12 @@
           ],
           "title": "Amount"
         },
+        "approval_reason": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Approval Reason",
+          "type": "string"
+        },
         "bank_account": {
           "maxLength": 100,
           "minLength": 1,
@@ -498,6 +504,7 @@
           "type": "string"
         },
         "decision": {
+          "default": "mismatch",
           "pattern": "^(accept|mismatch)$",
           "title": "Decision",
           "type": "string"
@@ -531,7 +538,6 @@
         "received_on",
         "bank_account",
         "document",
-        "decision",
         "idempotency_key"
       ],
       "title": "Received",

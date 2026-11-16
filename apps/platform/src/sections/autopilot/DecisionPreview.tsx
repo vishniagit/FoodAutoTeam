@@ -1,16 +1,21 @@
 import { decisionDiff, decisionName } from "./decision-preview";
+import type { Attribute } from "../../ui/ActionFields";
 import { f3 as t } from "./f3-copy";
 import "./decision-preview.css";
 export default function DecisionPreview({
   preview,
   subject,
+  attributes,
 }: {
   preview: Record<string, unknown>;
   subject: string;
+  attributes?: Attribute[];
 }) {
   const rows = decisionDiff(
     preview.display_before ?? preview.before,
     preview.display_after ?? preview.after,
+    "",
+    attributes,
   );
   const product = preview.product as { photo_url?: string | null } | undefined;
   const photo = product?.photo_url;

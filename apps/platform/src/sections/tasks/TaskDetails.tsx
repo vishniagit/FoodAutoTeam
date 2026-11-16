@@ -1,10 +1,6 @@
-<<<<<<< HEAD
 import { TaskStatusConfirm } from "./TaskRow";
 import { f3 } from "../autopilot/f3-copy";
-||||||| d70083f
-=======
 import { readable } from "../../i18n/readable";
->>>>>>> platform/F6a
 import Attachments from "../../ui/Attachments";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

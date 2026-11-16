@@ -18,58 +18,12 @@ export function ExportButton({
 }: {
   body: Pick<ExportInput, "kind" | "months"> & Partial<ExportInput>;
 }) {
-<<<<<<< HEAD
-||||||| 241cff4
-  const [error, setError] = useState<unknown>(null);
-  const mutation = useMutation({
-    mutationFn: async () => {
-      const result = await api.POST("/v3/finance/export", {
-        body: { q: "", entry_kind: "", provider: "all", ...body },
-        parseAs: "blob",
-      });
-      const file: unknown = result.data;
-      if (!result.response.ok || !(file instanceof Blob))
-        throw new FinanceError(result.response.status, t.invalidFile);
-      const url = URL.createObjectURL(file);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `finance-${body.kind}.xlsx`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    },
-  });
-=======
-  const [error, setError] = useState<unknown>(null);
-  const mutation = useMutation({
-    mutationFn: async () => {
-      const result = await api.POST("/v3/finance/export", {
-        body: {
-          q: "",
-          entry_kind: "",
-          provider: "all",
-          direction: "out",
-          ...body,
-        },
-        parseAs: "blob",
-      });
-      const file: unknown = result.data;
-      if (!result.response.ok || !(file instanceof Blob))
-        throw new FinanceError(result.response.status, t.invalidFile);
-      const url = URL.createObjectURL(file);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `finance-${body.kind}.xlsx`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    },
-  });
->>>>>>> platform/F2
   return (
     <WorkbookButton
       label={t.export}
       run={async () => {
         const result = await api.POST("/v3/finance/export", {
-          body: { q: "", entry_kind: "", provider: "all", ...body },
+          body: { q: "", entry_kind: "", provider: "all", direction: "out", ...body },
           parseAs: "blob",
         });
         const file: unknown = result.data;

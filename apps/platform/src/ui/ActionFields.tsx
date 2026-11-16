@@ -1,7 +1,7 @@
 import { money, formatPct } from "../lib/format";
 import { readable } from "../i18n/readable";
 import { system } from "../i18n/system";
-type Attribute = { id: string; name: string; values: { id: string; value: string }[] };
+export type Attribute = { id: string; name: string; values: { id: string; value: string }[] };
 const record = (value: unknown): Record<string, unknown> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 export function actionFields(value: unknown, attributes: Attribute[] = []): [string, string][] {
   const root = record(value), card = record(root.card ?? root.offer ?? value);

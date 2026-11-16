@@ -82,7 +82,7 @@ def test_loopback_has_no_shared_failure_budget(client):
 
 
 @pytest.mark.parametrize('client', ['198.51.100.7', '2001:db8::7'], indirect=True)
-def test_external_ip_allows_thirty_failures_and_never_blocks_valid_unlocked_login(client):
+def test_external_ip_rejects_all_attempts_before_password_work_after_thirty_failures(client, monkeypatch):
     seed_accounts(client, 'valid-user')
     # Different logins ensure it is the shared IP budget that fills up.
     assert [post_login(client, 'unknown-' + str(index), WRONG_PASSWORD).status_code for index in range(30)] == [401] * 30
@@ -91,11 +91,13 @@ def test_external_ip_allows_thirty_failures_and_never_blocks_valid_unlocked_logi
     # Untrusted forwarded headers cannot turn the external peer into loopback.
     assert client.post('/auth/local/login', headers={'X-Forwarded-For': '127.0.0.1'},
                        json={'login': 'another-unknown', 'password': WRONG_PASSWORD}).status_code == 429
-    assert post_login(client, 'valid-user').status_code == 200
-    assert counts(client) == (32, 32, 1)
+    def forbidden(*args, **kwargs): pytest.fail('An exhausted IP must not run the password KDF')
+    monkeypatch.setattr(local_auth, 'login', forbidden)
+    assert post_login(client, 'valid-user').status_code == 429
+    assert counts(client) == (30, 30, 0)
 
 
-def test_exhausted_external_ip_still_charges_failures_to_the_target_login(client):
+def test_exhausted_external_ip_does_not_run_or_charge_password_checks(client):
     seed_accounts(client, 'valid-user')
     ip = '203.0.113.7'
     with Session(client.app.state.engine) as db:
@@ -108,7 +110,7 @@ def test_exhausted_external_ip_still_charges_failures_to_the_target_login(client
         with pytest.raises(HTTPException) as failure:
             platform_auth.login(db, 'valid-user', PASSWORD, ip)
         assert failure.value.status_code == 429
-    assert counts(client) == (35, 35, 0)
+    assert counts(client) == (30, 30, 0)
 
 
 def test_successes_do_not_spend_or_reset_existing_login_failures(client):

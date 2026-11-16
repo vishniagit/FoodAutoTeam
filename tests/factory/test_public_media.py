@@ -111,11 +111,11 @@ def test_draft_preview_is_private_publish_only_on_human_confirmation(configured,
     with Session(c.app.state.engine) as db:
         assert db.scalar(select(PublishedMedia)) is None
     c.app.state.user['roles'] = ['designer']
-    assert c.post('/v3/actions/'+action['id']+'/confirm', json={'version': 1}).status_code == 403
+    assert c.post('/v3/actions/'+action['id']+'/confirm', json={'version': 1, 'reason': 'Проверены собственные изменения карточки'}).status_code == 403
     c.app.state.user['roles'] = ['head']
     assert c.post('/v3/actions/'+action['id']+'/confirm', json={'version': 9}).status_code == 409
     assert public(c).get(path).status_code == 404
-    response = c.post('/v3/actions/'+action['id']+'/confirm', json={'version': 1})
+    response = c.post('/v3/actions/'+action['id']+'/confirm', json={'version': 1, 'reason': 'Проверены собственные изменения карточки'})
     assert response.status_code == 200, response.text
     confirmed = response.json()
     link = confirmed['preview']['media_links'][0]
@@ -252,7 +252,7 @@ def test_failed_batch_confirmation_rolls_back_publication(configured):
     batch = c.post('/v3/actions', json={'items': drafts}).json()
     rows = sorted(batch['items'], key=lambda row: row['id'])
     versions = {rows[0]['id']: 1, rows[1]['id']: 99}
-    response = c.post('/v3/actions/batches/'+batch['batch_id']+'/confirm', json={'versions': versions})
+    response = c.post('/v3/actions/batches/'+batch['batch_id']+'/confirm', json={'versions': versions, 'reason': 'Проверены собственные изменения карточек'})
     assert response.status_code == 409
     with Session(c.app.state.engine) as db:
         assert db.scalar(select(PublishedMedia)) is None
@@ -272,7 +272,7 @@ def test_card_media_confirmation_rebuilds_public_request(configured):
     action = c.post('/v3/actions', json=checked['media_draft']).json()['items'][0]
     with Session(c.app.state.engine) as db:
         assert db.scalar(select(PublishedMedia)) is None
-    response = c.post('/v3/actions/'+action['id']+'/confirm', json={'version': 1})
+    response = c.post('/v3/actions/'+action['id']+'/confirm', json={'version': 1, 'reason': 'Проверены собственные изменения карточки'})
     assert response.status_code == 200
     confirmed = response.json(); link = confirmed['payload']['media'][0]
     assert link.startswith('https://platform.slimteam.ru/media/')

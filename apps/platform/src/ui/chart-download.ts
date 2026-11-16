@@ -10,7 +10,6 @@ import {
   type ChartSettings,
   type PreparedChart,
 } from "./chart-model";
-<<<<<<< HEAD
 export const download = saveFile;
 export function chartFilename(
   label: string,
@@ -18,59 +17,13 @@ export function chartFilename(
   extension: string,
 ) {
   const part = (value: string) =>
-    value.replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 100);
+    value.split("").filter(ch => ch.charCodeAt(0) >= 32).join("").replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 100);
   return (
-    [t.fileSection, label, data.range?.join("_") ?? t.loaded]
+    [t.fileSection, label, data.range?.join("—") ?? t.loaded]
       .map(part)
       .join("-") +
     "." +
     extension
-||||||| d70083f
-export function download(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob),
-    link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-export function downloadCSV(data: PreparedChart) {
-  download(
-    new Blob([csv(data)], { type: "text/csv;charset=utf-8" }),
-    "График.csv",
-=======
-export function download(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob),
-    link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-export function chartFilename(
-  data: PreparedChart,
-  label: string,
-  extension: string,
-) {
-  const name =
-    label
-      .replace(/[<>:"/\\|?*]/g, " ")
-      .split("")
-      .filter((ch) => ch.charCodeAt(0) >= 32)
-      .join("")
-      .trim()
-      .slice(0, 100) || "График";
-  const range =
-    data.range && !name.includes(data.range[0].split("-").reverse().join("."))
-      ? " " + data.range.join("—")
-      : "";
-  return name + range + "." + extension;
-}
-export function downloadCSV(data: PreparedChart, label = "График") {
-  download(
-    new Blob([csv(data)], { type: "text/csv;charset=utf-8" }),
-    chartFilename(data, label, "csv"),
->>>>>>> platform/F6b
   );
 }
 export function downloadCSV(data: PreparedChart, label: string = t.export) {
@@ -141,29 +94,7 @@ export async function downloadXLSX(
       },
     }),
   );
-<<<<<<< HEAD
   downloadWorkbook(response);
-||||||| d70083f
-  download(
-    new Blob(
-      [Uint8Array.from(atob(response.content_base64), (c) => c.charCodeAt(0))],
-      {
-        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      },
-    ),
-    response.filename,
-  );
-=======
-  download(
-    new Blob(
-      [Uint8Array.from(atob(response.content_base64), (c) => c.charCodeAt(0))],
-      {
-        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      },
-    ),
-    chartFilename(data, label, "xlsx"),
-  );
->>>>>>> platform/F6b
 }
 export async function downloadPNG(
   figure: HTMLElement,
@@ -230,13 +161,7 @@ export async function downloadPNG(
         "image/png",
       ),
     );
-<<<<<<< HEAD
     download(blob, chartFilename(label, data, "png"));
-||||||| d70083f
-    download(blob, "График.png");
-=======
-    download(blob, chartFilename(data, label, "png"));
->>>>>>> platform/F6b
   } finally {
     URL.revokeObjectURL(url);
   }

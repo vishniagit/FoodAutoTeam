@@ -1,0 +1,42 @@
+{
+  "axe_checks": 60,
+  "axe_violations": 0,
+  "overflow": 0,
+  "button_text_overflow": 0,
+  "js_errors": 0,
+  "screenshots": 31,
+  "workbooks": {
+    "expenses": {
+      "sheets": [
+        "Журнал расходов",
+        "Условия выгрузки"
+      ],
+      "rows": 1,
+      "formulas": 0
+    },
+    "tasks": {
+      "sheets": [
+        "Задачи",
+        "Условия выгрузки"
+      ],
+      "rows": 4,
+      "formulas": 0
+    },
+    "chart": {
+      "sheets": [
+        "Данные графика",
+        "Условия выгрузки"
+      ],
+      "rows": 31,
+      "formulas": 0
+    }
+  },
+  "playwright": {
+    "startTime": "2026-11-16T00:27:09.060Z",
+    "duration": 101687.64,
+    "expected": 9,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

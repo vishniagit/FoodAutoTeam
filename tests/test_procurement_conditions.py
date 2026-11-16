@@ -72,13 +72,17 @@ def test_explicit_pair_controls_direct_and_batch_orders_not_supplier_defaults(cl
         assert saved.conditions_basis['fingerprint'] == c['fingerprint'] and saved.conditions_basis['sources'][0]['kind'] == 'supplier_sku'
 
 
-def test_unknown_terms_allow_draft_but_need_explicit_review_and_quantity_before_approval(client):
+def test_unknown_terms_block_new_orders_and_legacy_drafts_need_explicit_review(client):
     sku, supplier = setup(client)
     c = conditions(client, sku, supplier)
     assert c['state'] == 'incomplete' and c['moq'] is c['pack_size'] is c['lead_days'] is None
     created = order(client, sku, supplier, 1)
-    assert created.status_code == 201, created.text
-    identity = created.json()['id']
+    assert created.status_code == 422, created.text
+    # An already saved historical draft can still be corrected explicitly.
+    with Session(app.state.engine) as db:
+        legacy = PurchaseOrder(tenant_id='demo',sku_id=sku['id'],supplier_id=supplier,quantity=1,
+                               unit_cost=7,expected_on=today()+timedelta(days=5),status='draft')
+        db.add(legacy);db.commit();identity=legacy.id
     assert client.patch('/purchase-orders/'+identity, json={'action': 'approve', 'version': 1}).status_code == 422
     terms(client, sku, supplier)
     c = conditions(client, sku, supplier)
@@ -116,8 +120,7 @@ def test_current_parameter_source_does_not_override_conflicting_pair(client):
     c = conditions(client, sku, supplier)
     assert c['state'] == 'conflict' and c['conflicts'] == ['moq'] and c['moq'] is None
     assert not any(p['sku_id'] == sku['id'] for p in client.get('/v2/supply/orders').json()['primary'])
-    identity = order(client, sku, supplier, 108).json()['id']
-    assert client.patch('/purchase-orders/'+identity, json={'action': 'approve', 'version': 1}).status_code == 422
+    assert order(client, sku, supplier, 108).status_code == 422
 
 
 def test_stale_future_and_suspended_bindings_never_autofill_primary(client):

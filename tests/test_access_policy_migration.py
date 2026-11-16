@@ -1,5 +1,5 @@
 """Actual v60 head: disposable SQLite/native schemas only, no live migration."""
-from tests.historical_operating_schema import POST_V60_TABLES, post_v60_object
+from tests.historical_operating_schema import POST_V60_TABLES, post_v60_object, historical_table
 import os
 from datetime import datetime,timezone
 from uuid import uuid4
@@ -35,7 +35,7 @@ def migrated(request,tmp_path):
     try:
         with engine.begin() as connection:
             settings.attributes['connection']=connection;command.upgrade(settings,PARENT)
-            connection.execute(SKU.__table__.insert().values(id='parent-sku',tenant_id='tenant',code='PARENT',name='Preserved actual parent',category='Operational',brand='Registered brand',price=12.34,cost=5.67,stock=11,version=7))
+            connection.execute(historical_table(connection, SKU).insert().values(id='parent-sku',tenant_id='tenant',code='PARENT',name='Preserved actual parent',category='Operational',brand='Registered brand',price=12.34,cost=5.67,stock=11,version=7))
             command.upgrade(settings,HEAD)
         yield engine,settings
     finally:

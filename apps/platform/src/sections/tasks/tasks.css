@@ -75,6 +75,11 @@
 .p3-task-detail {
   min-width: 0;
 }
+.p3-assign-overdue {
+  white-space: normal;
+  height: auto;
+  max-width: 100%;
+}
 .p3-task-detail h2 {
   overflow-wrap: anywhere;
 }

@@ -1,0 +1,16 @@
+
+Running 9 tests using 1 worker
+
+(node:33) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/w4.spec.ts:53:45 › manager: restricted finance and fulfillment stay inaccessible (4.0s)
+  ✓  2 e2e/w4.spec.ts:53:45 › designer: restricted finance and fulfillment stay inaccessible (2.7s)
+  ✓  3 e2e/w4.spec.ts:63:1 › F2 + F5 + P23: finance period, grouped tabs, signed journal export and closed month (5.1s)
+  ✓  4 e2e/w4.spec.ts:87:1 › F1 + F1b + F4: fulfillment review, CAS and stock calculation (1.2s)
+  ✓  5 e2e/w4.spec.ts:105:1 › F3 + F5 + F6a: safe readable action, task confirmation and export (3.6s)
+  ✓  6 e2e/w4.spec.ts:153:1 › F6b + F5 + P23: chart menu, exported period and point navigation (2.5s)
+  ✓  7 e2e/w4.spec.ts:179:1 › P23: block layout persists and help opens after merged section headers (3.0s)
+  ✓  8 e2e/w4.spec.ts:195:1 › all sections: axe, one heading and ui-check in light/dark at 1440/390 (1.3m)
+  ✓  9 e2e/w4.spec.ts:223:1 › cached navigation and 1920 layout retain their budget after integration (2.4s)
+
+  9 passed (1.7m)

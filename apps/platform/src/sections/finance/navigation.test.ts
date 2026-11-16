@@ -1,6 +1,12 @@
 import { expect, it } from "vitest";
 import { restoreFinanceNavigation } from "./navigation";
 const tabs=["pnl","unit","close"];
+it("restores an explicit multi-month export period before remembered navigation",()=>{
+  const saved=JSON.stringify({tab:"unit",months:["2026-08"]});
+  expect(restoreFinanceNavigation(saved,new URLSearchParams("tab=pnl&months=2026-09,2026-10"),tabs)).toEqual({tab:"pnl",months:["2026-09","2026-10"]});
+  expect(restoreFinanceNavigation(saved,new URLSearchParams("month=2026-07&months=2026-09,2026-10"),tabs).months).toEqual(["2026-07"]);
+  expect(restoreFinanceNavigation(saved,new URLSearchParams("months=bad"),tabs).months).toEqual(["2026-08"]);
+});
 it("restores the finance tab and month on a plain sidebar return",()=>{
   const saved=JSON.stringify({tab:"unit",months:["2026-10"]});
   expect(restoreFinanceNavigation(saved,new URLSearchParams(),tabs)).toEqual({tab:"unit",months:["2026-10"]});

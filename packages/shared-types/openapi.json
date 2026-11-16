@@ -62991,6 +62991,261 @@
         }
       }
     },
+    "/v3/supply/warehouse/matching": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-onec"
+        ],
+        "summary": "Matching",
+        "operationId": "matching_v3_supply_warehouse_matching_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Matching V3 Supply Warehouse Matching Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-onec"
+        ],
+        "summary": "Save Matching",
+        "operationId": "save_matching_v3_supply_warehouse_matching_put",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Save Matching V3 Supply Warehouse Matching Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supply/warehouse/policy": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-onec"
+        ],
+        "summary": "Policy",
+        "operationId": "policy_v3_supply_warehouse_policy_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarehousePolicy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Policy V3 Supply Warehouse Policy Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supply/warehouse/rollback": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-onec"
+        ],
+        "summary": "Rollback Snapshot",
+        "operationId": "rollback_snapshot_v3_supply_warehouse_rollback_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RollbackInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Rollback Snapshot V3 Supply Warehouse Rollback Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supply/warehouse/movements": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-onec"
+        ],
+        "summary": "Movements",
+        "operationId": "movements_v3_supply_warehouse_movements_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Movements V3 Supply Warehouse Movements Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supply/warehouse/movements/{identity}/accounted": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-onec"
+        ],
+        "summary": "Account Movement",
+        "operationId": "account_movement_v3_supply_warehouse_movements__identity__accounted_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RollbackInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Account Movement V3 Supply Warehouse Movements  Identity  Accounted Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/settings/onec-stock": {
       "get": {
         "tags": [
@@ -90012,6 +90267,67 @@
         ],
         "title": "Match"
       },
+      "MatchInput": {
+        "properties": {
+          "matching_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Matching Hash"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MatchLine"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "matching_hash",
+          "items"
+        ],
+        "title": "MatchInput"
+      },
+      "MatchLine": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "sku_id": {
+            "type": "string",
+            "title": "Sku Id"
+          },
+          "factor": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
+              }
+            ],
+            "title": "Factor"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "sku_id",
+          "factor"
+        ],
+        "title": "MatchLine"
+      },
       "MatchTask": {
         "properties": {
           "code": {
@@ -99638,6 +99954,27 @@
         ],
         "title": "RevokedSessions"
       },
+      "RollbackInput": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "reason"
+        ],
+        "title": "RollbackInput"
+      },
       "RouteInput": {
         "properties": {
           "version": {
@@ -107548,6 +107885,30 @@
         ],
         "title": "WarehouseFile"
       },
+      "WarehousePolicy": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "excluded_warehouses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Excluded Warehouses"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "excluded_warehouses"
+        ],
+        "title": "WarehousePolicy"
+      },
       "Waterfall": {
         "properties": {
           "code": {
@@ -114303,6 +114664,11 @@
             "type": "boolean",
             "title": "Close Order",
             "default": true
+          },
+          "quarantined": {
+            "type": "boolean",
+            "title": "Quarantined",
+            "default": false
           }
         },
         "type": "object",

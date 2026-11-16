@@ -6,6 +6,7 @@ from apps.api.models import SKU, Task, Audit, now
 from apps.api.workspace_models import Receipt
 from apps.api.disposal_models import InventoryDisposal
 from apps.api.security import actor, ROLES, PERMISSIONS
+from apps.api.warehouse_stock_models import InventoryExpectedMovement
 from test_api import client, login
 from test_quarantine import setup_lot, change
 
@@ -45,7 +46,9 @@ def test_disposal_partial_atomic_once_and_history(client):
     assert action(client, row, 'execute', 2, execution_reference='ACT-001').status_code == 409
     assert action(client, row, 'reject', 3).status_code == 422
     with Session(app.state.engine) as db:
-        assert db.get(SKU, product['id']).stock == stock-4
+        assert db.get(SKU, product['id']).stock == stock
+        movement = db.scalar(select(InventoryExpectedMovement).where(InventoryExpectedMovement.reference == row['id']))
+        assert movement.quantity == -4 and movement.accounted_snapshot_id is None
         receipt = db.get(Receipt, lot)
         assert (receipt.remaining, receipt.version, receipt.quarantined) == (6, 3, True)
         assert len(list(db.scalars(select(InventoryDisposal)))) == 1
@@ -88,19 +91,20 @@ def test_changed_lot_blocks_execution_can_reject_and_recreate(client):
         assert db.get(Receipt, lot).remaining == 10
 
 
-def test_disposal_sku_failure_rolls_back_request_and_tasks(client):
+def test_disposal_records_expected_movement_without_overwriting_onec_stock(client):
     product, lot = quarantined(client)
     row = request(client, lot).json()
     assert action(client, row).status_code == 200
     with Session(app.state.engine) as db:
         db.get(SKU, product['id']).stock = 0
         db.commit()
-    assert action(client, row, 'execute', 2, execution_reference='ACT-LOW').status_code == 409
+    assert action(client, row, 'execute', 2, execution_reference='ACT-LOW').status_code == 200
     with Session(app.state.engine) as db:
-        assert db.get(Receipt, lot).remaining == 10
+        assert db.get(SKU, product['id']).stock == 0
+        assert db.get(Receipt, lot).remaining == 6
         current = db.get(InventoryDisposal, row['id'])
-        assert (current.status, current.version, len(current.history)) == ('approved', 2, 2)
-        assert db.scalar(select(Task).where(Task.source == 'inventory_disposal_execute')).status == 'open'
+        assert (current.status, current.version, len(current.history)) == ('executed', 3, 3)
+        assert db.scalar(select(Task).where(Task.source == 'inventory_disposal_execute')).status == 'done'
 
 
 def test_disposal_multiple_requests_stale_after_first_execution(client):

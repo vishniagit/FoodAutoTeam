@@ -25,6 +25,8 @@ def test_suppliers_screen_funnel_terms_and_quotes(client):
     row=next(i for i in screen(client)['items'] if i['id']==sid);assert (row['country'],row['lead_days'],row['moq'],row['pack_size'])==('Беларусь',21,50,10)
     audit=[a for a in client.get('/audit').json() if a['action']=='supplier.terms_changed'][0]['detail']
     assert audit['after']=={'country':'Беларусь','lead_days':21,'moq':50,'pack_size':10} and 'language' not in audit['before']
+    from test_procurement_conditions import terms
+    terms(client,product,sid,moq=50,pack_units=10,lead_days=21)
     o=client.post('/purchase-orders',json={'supplier_id':sid,'sku_id':product['id'],'quantity':60,'unit_cost':'200','expected_on':'2030-01-01'});assert o.status_code==201,o.text
     row=next(i for i in screen(client)['items'] if i['id']==sid);assert row['orders']=={'open':1,'sum':'12 000','all':1}
     login(client,'logistician');assert client.get('/v2/supply/suppliers').status_code==403

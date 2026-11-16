@@ -1,16 +1,11 @@
-<<<<<<< HEAD
-import { f1 } from "./f1-copy";
 import { dailyDemand } from "./model";
 import OnecMatching from "./OnecMatching";
 import Fulfillment from "./Fulfillment";
 import { ff } from "./fulfillment-copy";
 import PlanBreakdown from "./PlanBreakdown";
-||||||| d70083f
-=======
-import { system } from "../../i18n/system";
+import { f1 } from "./f1-copy";
 import { FilterBar as Toolbar } from "../../ui/FilterBar";
 import { SectionTabs } from "../../ui/SectionTabs";
->>>>>>> platform/F6a
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useScreenState, useScreenParams } from "../../experience/Navigation";
 import { p23 as motionCopy } from "../../i18n/p23";
@@ -90,7 +85,7 @@ export default function Supply({
       : [];
   const allTabs = [...new Set([...allowed, ...extra])];
   const groupOf = (value: string) => ["orders", "suppliers", "quotes", "shipments", "risks"].includes(value) ? "buying" : ["conditions", "parameters", "allocations", "quarantine", "issues", "disposals", "lots"].includes(value) ? "setup" : "daily";
-  const [tab, setTab] = useState<Tab | ProcurementTab>(() => {
+  const [tab, setTab] = useScreenState<Tab | ProcurementTab>("tab", () => {
     const requested = params.get("tab") as Tab | ProcurementTab;
     return allTabs.includes(requested) ? requested : (allowed[0] ?? "stock");
   });
@@ -102,20 +97,13 @@ export default function Supply({
       {!allowed.includes("replenishment") && (
         <p className="muted">{t.noSupply}</p>
       )}
-<<<<<<< HEAD
-      {tab !== "fulfillment" && <Toolbar>
-||||||| d70083f
-      <Toolbar>
-=======
       <div className="p12-tabs">
         <SectionTabs
-          groups={[
-            {label: system.supplyGroups[0], values: ["stock", "replenishment", "warehouse", "orders"]},
-            {label: system.supplyGroups[1], values: ["wb", "ozon", "regions", "conditions", "quotes", "operations"]},
-            {label: system.supplyGroups[2], values: allTabs.filter(value => !["stock", "replenishment", "warehouse", "orders", "wb", "ozon", "regions", "conditions", "quotes", "operations"].includes(value))},
-          ]}
-          filters={<Toolbar>
->>>>>>> platform/F6a
+          groups={Object.entries(f1.groups).map(([value, label]) => ({
+            label,
+            values: allTabs.filter(tab => groupOf(tab) === value),
+          }))}
+          filters={tab !== "fulfillment" && <Toolbar>
         <Input
           label={t.search}
           value={search}
@@ -140,25 +128,14 @@ export default function Supply({
             onChange={setDays}
           />
         )}
-<<<<<<< HEAD
       </Toolbar>}
-      <Select label={t.supply} value={groupOf(tab)} options={Object.entries(f1.groups).filter(([key]) => allTabs.some(value => groupOf(value) === key)).map(([value,label]) => ({value,label}))} onChange={group => { const next = allTabs.find(value => groupOf(value) === group); if (next) { setTab(next); setFocus(""); } }} />
-      <div className="p12-tabs">
-        <Tabs
-||||||| d70083f
-      </Toolbar>
-      <div className="p12-tabs">
-        <Tabs
-=======
-      </Toolbar>}
->>>>>>> platform/F6a
           label={t.supply}
           value={tab}
           onChange={(v) => {
             setTab(v as Tab | ProcurementTab);
             setFocus("");
           }}
-          items={allTabs.filter(value => groupOf(value) === groupOf(tab)).map((value) => ({
+          items={allTabs.map((value) => ({
             value,
             label:
               value in procurementTabs

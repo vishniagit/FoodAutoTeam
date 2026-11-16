@@ -166,8 +166,8 @@ def test_recommendation_uses_channels_with_known_stock(client):
         db.query(Fact).filter(Fact.kind=='stocks',Fact.account_id==a).delete();db.commit()
     login(client)
     item=next(i for i in client.get('/v2/supply/recommendations').json()['items'] if i['id']==sku)
-    # Ozon only: 30 sold, 5 in stock, 21 days of cover from rule S1.
-    assert item['reason']=='Сверьте актуального поставщика и параметры закупки' and item['stock']==5 and item['quantity'] is None
+    # A known Ozon balance cannot establish a safe order with missing WB stock.
+    assert item['reason']=='Обновите продажи и остатки всех площадок перед заказом' and item['stock']==5 and item['quantity'] is None
     assert item['estimate_quantity'] is None and not item['parameters_complete']
     assert item['lead_days'] is None and item['moq'] is None
     assert item['note']=='Без учёта WB: нет данных'

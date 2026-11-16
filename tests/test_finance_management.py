@@ -108,7 +108,17 @@ def make_approved(client,**changes):
     response=client.post('/v2/finance/expense-requests/'+row['id']+'/submit',json={'version':row['version'],'request_key':str(uuid4())})
     assert response.status_code==200,response.text
     row=response.json();approval=next(a for a in client.get('/approvals').json() if a['id']==row['approval_id'])
-    response=client.post('/approvals/'+approval['id']+'/decision',json={'version':approval['version'],'decision':'approve','comment':'Согласовано','role':'head'})
+    previous=app.dependency_overrides.get(actor)
+    if changes.get('is_payroll'):
+        with Session(app.state.engine) as db:
+            db.add(CashPayrollGrant(tenant_id='demo',subject_hash=hashlib.sha256(b'second-head').hexdigest(),source_ref='Fixture reviewer personal right'))
+            db.commit()
+    app.dependency_overrides[actor]=lambda:{'id':'second-head','tenant_id':'demo','roles':['head'],'demo':False}
+    try:
+        response=client.post('/approvals/'+approval['id']+'/decision',json={'version':approval['version'],'decision':'approve','comment':'Согласовано','role':'head'})
+    finally:
+        if previous is None:app.dependency_overrides.pop(actor,None)
+        else:app.dependency_overrides[actor]=previous
     assert response.status_code==200,response.text
     return client.get('/v2/finance/expense-requests/'+row['id']).json()
 

@@ -15,7 +15,7 @@ export default function AssignOverdue() {
   if (!actions.me?.permissions.includes("team.write")) return null;
   return (
     <>
-      <Button onClick={() => setOpen(true)}>{t.assignOverdue}</Button>
+      <Button className="p3-assign-overdue" onClick={() => setOpen(true)}>{t.assignOverdue}</Button>
       <Dialog
         open={open}
         onOpenChange={(v) => {

@@ -11,7 +11,7 @@ import { api } from "../../api/client";
 import ExpenseCreate from "./ExpenseCreate";
 import { inputCopy as t } from "./inputCopy";
 import { f } from "./copy";
-import { readFile } from "./InputShared";
+import { ExportButton, readFile } from "./InputShared";
 import type { components } from "../../api/schema";
 vi.mock("../../api/client", () => ({ api: { POST: vi.fn() } }));
 beforeEach(() =>
@@ -75,4 +75,17 @@ it("rejects an empty upload before reading it", async () => {
   await expect(readFile(new File([], "empty.xlsx"))).rejects.toThrow(
     t.invalidFile,
   );
+});
+
+it.each([undefined, "in" as const, "" as const])("exports the journal with its direction through the shared workbook button: %s", async (direction) => {
+  vi.stubGlobal("URL", { createObjectURL: () => "blob:export", revokeObjectURL: vi.fn() });
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  vi.mocked(api.POST).mockResolvedValue({ data: new Blob(["xlsx"]), response: new Response(null, {
+    headers: { "Content-Disposition": "attachment; filename=\"journal.xlsx\"" },
+  }) } as never);
+  render(<ExportButton body={{ kind: "expenses", months: "2026-10", ...(direction === undefined ? {} : { direction }) }} />);
+  fireEvent.click(screen.getByRole("button", {name: t.export}));
+  await waitFor(() => expect(api.POST).toHaveBeenCalledOnce());
+  expect(vi.mocked(api.POST).mock.calls[0][1]).toMatchObject({body: {direction: direction ?? "out", months: "2026-10"}});
+  expect(screen.queryByRole("alert")).toBeNull();
 });

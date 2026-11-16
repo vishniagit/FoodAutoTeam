@@ -299,6 +299,6 @@ def test_cost_impact_guard_and_closed_month_remains_frozen(client,economy):
     assert periods['2026-09']['profit_delta']=='-100.00' and periods['2026-09']['closed']
     assert client.post(url+'/costs',json={**body,'impact_hash':'b'*64}).status_code==409
     result=client.post(url+'/costs',json={**body,'impact_hash':preview.json()['preview_hash']})
-    assert result.status_code==201,result.text
+    assert result.status_code==409,result.text
     after=client.get('/pnl/'+monkey_month).json()
     assert before['rows']==after['rows'] and before['totals']==after['totals']

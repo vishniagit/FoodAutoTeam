@@ -1,0 +1,58 @@
+{
+  "files": [
+    {
+      "file": "apps/platform/src/i18n/charts.ts",
+      "conflict_starts": 1
+    },
+    {
+      "file": "apps/platform/src/sections/day/Actions.tsx",
+      "conflict_starts": 5
+    },
+    {
+      "file": "apps/platform/src/sections/day/Day.tsx",
+      "conflict_starts": 2
+    },
+    {
+      "file": "apps/platform/src/sections/finance/Expenses.tsx",
+      "conflict_starts": 1
+    },
+    {
+      "file": "apps/platform/src/sections/finance/Finance.tsx",
+      "conflict_starts": 8
+    },
+    {
+      "file": "apps/platform/src/sections/finance/InputShared.tsx",
+      "conflict_starts": 1
+    },
+    {
+      "file": "apps/platform/src/sections/finance/Pnl.tsx",
+      "conflict_starts": 3
+    },
+    {
+      "file": "apps/platform/src/sections/supply/Supply.tsx",
+      "conflict_starts": 3
+    },
+    {
+      "file": "apps/platform/src/sections/tasks/TaskDetails.tsx",
+      "conflict_starts": 1
+    },
+    {
+      "file": "apps/platform/src/sections/tasks/Tasks.tsx",
+      "conflict_starts": 4
+    },
+    {
+      "file": "apps/platform/src/ui/Chart.tsx",
+      "conflict_starts": 1
+    },
+    {
+      "file": "apps/platform/src/ui/chart-download.ts",
+      "conflict_starts": 3
+    },
+    {
+      "file": "apps/platform/src/ui/primitives.tsx",
+      "conflict_starts": 1
+    }
+  ],
+  "total_files": 13,
+  "conflict_starts": 34
+}

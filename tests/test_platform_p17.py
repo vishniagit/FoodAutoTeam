@@ -41,6 +41,10 @@ def stored_reports(tmp_path, monkeypatch):
     monkeypatch.delenv('MARKETPLACE_REPORTS_DATABASE_URL', raising=False)
     for key in ('WB_API_TOKEN', 'OZON_API_KEY', 'YANDEX_API_TOKEN'):
         monkeypatch.delenv(key, raising=False)
+    from apps.api.services.marketplace_report_store import connection, engine_for
+    engine_for.cache_clear()
+    with connection():
+        pass
 
 
 @pytest.fixture

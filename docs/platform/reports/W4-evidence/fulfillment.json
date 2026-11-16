@@ -1,0 +1,101 @@
+{
+  "kit": {
+    "id": "c187d48a-306a-414b-95e4-fd0c292eae23",
+    "kind": "kit",
+    "code": "A100",
+    "name": "Маракуйя 4 банки",
+    "status": "confirmed_claude",
+    "confidence": "high",
+    "explanation": "Точное совпадение",
+    "source": "Claude по поручению владельца; Synthetic F1b fixture",
+    "version": 1,
+    "decided_by": "Claude по поручению владельца",
+    "proposal": {
+      "sku_id": "917a7611-d9b6-4e51-bbfb-f18c63314c0f",
+      "factor": "1",
+      "components": [
+        {
+          "sku_id": "a31b7988-8571-4b51-a520-def0ea63513e",
+          "quantity": 4
+        }
+      ],
+      "new_code": null,
+      "new_name": null,
+      "new_is_component": true
+    },
+    "quantity": null,
+    "ready": 7,
+    "can_assemble": 2911,
+    "available": 2918
+  },
+  "history": {
+    "items": [
+      {
+        "id": "bc8a3273-f9fe-40d1-9829-e3504e56ae37",
+        "actor": "Claude по поручению владельца",
+        "actor_name": "Claude по поручению владельца",
+        "at": "2026-11-16T00:26:03.901247",
+        "decision_id": "cb9441d7-bd9e-43e4-b46c-7509b1908fa7",
+        "kind": "article",
+        "code": "MAYBE",
+        "source": "Claude по поручению владельца; Synthetic F1b fixture",
+        "before": null,
+        "after": {
+          "status": "pending",
+          "proposal": {
+            "sku_id": "cd1f3f16-3ca6-4d1e-9699-29d73a7a799e",
+            "factor": "1",
+            "components": [],
+            "new_code": null,
+            "new_name": null,
+            "new_is_component": true
+          },
+          "confidence": "medium",
+          "explanation": "Проверьте вкус",
+          "version": 1,
+          "decided_by": null
+        }
+      },
+      {
+        "id": "a53b6121-6fc1-4b90-b8fc-0ca45128014e",
+        "actor": "person",
+        "actor_name": "Руководитель W4",
+        "at": "2026-11-16T00:27:23.145136",
+        "decision_id": "cb9441d7-bd9e-43e4-b46c-7509b1908fa7",
+        "kind": "article",
+        "code": "MAYBE",
+        "source": "Claude по поручению владельца; Synthetic F1b fixture",
+        "before": {
+          "status": "pending",
+          "proposal": {
+            "sku_id": "cd1f3f16-3ca6-4d1e-9699-29d73a7a799e",
+            "factor": "1",
+            "components": [],
+            "new_code": null,
+            "new_name": null,
+            "new_is_component": true
+          },
+          "confidence": "medium",
+          "explanation": "Проверьте вкус",
+          "version": 1,
+          "decided_by": null
+        },
+        "after": {
+          "status": "confirmed_human",
+          "proposal": {
+            "sku_id": "cd1f3f16-3ca6-4d1e-9699-29d73a7a799e",
+            "factor": "1",
+            "components": [],
+            "new_code": null,
+            "new_name": null,
+            "new_is_component": true
+          },
+          "confidence": "medium",
+          "explanation": "Проверьте вкус",
+          "version": 2,
+          "decided_by": "person"
+        }
+      }
+    ]
+  }
+}

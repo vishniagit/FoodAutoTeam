@@ -39,7 +39,7 @@ def test_owned_export_metadata_and_dry_run_even_when_live_gate_allows(seeded, mo
     action = seeded.post('/v3/actions', json=checked['draft']).json()['items'][0]
     assert action['preview']['validation_errors'] == []
     assert EDITOR_PUBLICATION_NOTICE in action['preview']['validation_warnings']
-    response = seeded.post('/v3/actions/'+action['id']+'/confirm', json={'version': 1})
+    response = seeded.post('/v3/actions/'+action['id']+'/confirm', json={'version': 1, 'reason': 'Проверены собственные изменения карточки'})
     assert response.status_code == 409 and 'PUBLIC_MEDIA_BASE_URL' in response.text
     monkeypatch.setattr(mp_action_worker, 'enabled', lambda *_: True)
     def forbidden(*args, **kwargs):

@@ -51,6 +51,20 @@ it("uses the Moscow date across UTC midnight", () => {
   expect(moscowDate("2026-11-16T00:30:00+03:00")).toBe("2026-11-16");
 });
 
+it("combines the safe decision diff with category dictionary labels", () => {
+  const rows = decisionDiff(
+    { card: { attributes: [{ id: "color", value: "1" }, { id: "size", value: "S" }] }, price: "100" },
+    { card: { attributes: [{ id: "color", value: "2" }, { id: "size", value: "M" }] }, price: "110" },
+    "",
+    [{ id: "color", name: "Цвет", values: [{ id: "1", value: "Белый" }, { id: "2", value: "Зелёный" }] }],
+  );
+  expect(rows).toEqual([
+    { label: "Цвет", before: "Белый", after: "Зелёный" },
+    { label: "Характеристика", before: "S", after: "M" },
+    { label: "Цена", before: "100 ₽", after: "110 ₽" },
+  ]);
+});
+
 it("waits for explicit confirmation before a final task transition", async () => {
   const save = vi.fn().mockResolvedValue(undefined);
   render(<TaskStatusConfirm value="done" close={() => {}} save={save} />);

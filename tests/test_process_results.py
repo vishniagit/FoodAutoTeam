@@ -1,5 +1,6 @@
 """Manual process results are evidence, separate from task completion and external verification."""
 from datetime import date, timedelta
+from apps.api.services.marketplace_reports import today as business_today
 from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -17,7 +18,7 @@ def setup_run(client, *, required=True, assigned=True):
         'steps': [{'key': 's1', 'title': 'Получить УПД от склада', 'role': 'logistician', 'days': 0,
                    'result_required': required, 'result_label': 'УПД и коды партии'}]}).json()
     response = client.post('/v2/team/processes/'+process['id']+'/runs', json={
-        'version': process['version'], 'title': 'Партия учебного товара', 'start_on': date.today().isoformat()})
+        'version': process['version'], 'title': 'Партия учебного товара', 'start_on': business_today().isoformat()})
     assert response.status_code == 201, response.text
     run = response.json()
     if assigned:
@@ -37,7 +38,7 @@ def payload(client, process_id, **extra):
     run = view(client, process_id)
     return {'version': run['version'], 'task_version': run['steps'][0]['task_version'], 'idempotency_key': str(uuid4()),
             'outcome': 'confirmed', 'source_ref': 'УПД 42, партия учебного товара',
-            'note': 'Человек сверил документ и коды партии', 'observed_on': date.today().isoformat(), **extra}
+            'note': 'Человек сверил документ и коды партии', 'observed_on': business_today().isoformat(), **extra}
 
 
 def complete_task(client, task_id):
@@ -85,7 +86,7 @@ def test_result_needs_assignment_real_date_and_explicit_fields(client):
     assert client.post(path, json=payload(client, process_id)).status_code == 422
     process_id, run_id, _ = setup_run(client)
     path = '/v2/team/process-runs/'+run_id+'/steps/s1/results'
-    assert client.post(path, json=payload(client, process_id, observed_on=(date.today()+timedelta(days=1)).isoformat())).status_code == 422
+    assert client.post(path, json=payload(client, process_id, observed_on=(business_today()+timedelta(days=1)).isoformat())).status_code == 422
     assert client.post(path, json=payload(client, process_id, external_verified=True)).status_code == 422
     assert client.post(path, json=payload(client, process_id, source_ref='   ')).status_code == 422
 

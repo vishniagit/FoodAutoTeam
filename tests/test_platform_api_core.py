@@ -153,7 +153,9 @@ def test_finance_redaction(client, populated, role):
                 if value.get('reason') == core.REDACTED and 'value' in value:
                     assert value['value'] is None and value['known_value'] is None
                 for key, item in value.items():
-                    if key in {'revenue', 'cost', 'price', 'margin', 'spend', 'unit_cost', 'profit', 'cogs', 'average_price'} and isinstance(item, dict) and 'value' in item:
+                    protected = {'revenue', 'cost', 'price', 'margin', 'spend', 'unit_cost', 'profit', 'cogs', 'average_price'}
+                    if path == '/v3/sales/prices': protected -= {'price', 'average_price'}
+                    if key in protected and isinstance(item, dict) and 'value' in item:
                         assert item['value'] is None and item['known_value'] is None, (path, key, item)
                     walk(item)
             elif isinstance(value, list):

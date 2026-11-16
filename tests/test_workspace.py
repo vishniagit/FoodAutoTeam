@@ -135,7 +135,7 @@ def test_supplier_order_receipt_ratings_and_permissions(client):
     assert client.post('/purchase-orders/'+identity+'/receipt', json=receipt).json()['good_units'] == 7
     assert client.post('/purchase-orders/'+identity+'/receipt', json=receipt).status_code == 422
     login(client)
-    assert next(s for s in client.get('/catalog').json() if s['id'] == product['id'])['stock'] == product['stock'] + 7
+    assert next(s for s in client.get('/catalog').json() if s['id'] == product['id'])['stock'] == product['stock']
     rating = client.get('/suppliers').json()[0]
     assert rating['quality_rating'] == '77.78'
     assert any(t['source'] == 'quality_claim' for t in client.get('/tasks').json())

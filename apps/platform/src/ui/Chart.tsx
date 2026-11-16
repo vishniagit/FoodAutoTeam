@@ -663,262 +663,6 @@ export default function Chart(props: ChartProps) {
                         preferences.update({ zero: e.target.checked })
                       }
                     />
-<<<<<<< HEAD
-                  </>
-                )}
-                <label className="chart-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={settings.zero}
-                    onChange={(e) =>
-                      preferences.update({ zero: e.target.checked })
-                    }
-                  />
-                  {t.zero}
-                </label>
-                <fieldset className="chart-series">
-                  <legend>{t.platforms}</legend>
-                  {identities.map((s) => (
-                    <label className="chart-checkbox" key={s.id}>
-                      <input
-                        type="checkbox"
-                        checked={!settings.hidden.includes(s.id)}
-                        onChange={() => toggle(s.id)}
-                      />
-                      <span
-                        className={`mp-marker mp-${s.id}`}
-                        aria-hidden="true"
-                      >
-                        {marker(s.id)}
-                      </span>
-                      {s.label}
-                    </label>
-                  ))}
-                </fieldset>
-                <Button onClick={preferences.reset}>{t.reset}</Button>
-              </div>
-            </Modal.Content>
-          </Modal.Portal>
-        </Modal.Root>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t.fullscreen}
-          onClick={() =>
-            void action(async () => {
-              if (document.fullscreenElement) await document.exitFullscreen();
-              else await figure.current?.requestFullscreen();
-            })
-          }
-        >
-          <Maximize2 size={16} />
-        </Button>
-        <details className="chart-export">
-          <summary>{t.export}</summary>
-          <div>
-            <Button
-              variant="ghost"
-              disabled={busy || view === "table" || empty}
-              onClick={() =>
-                void action(() => downloadPNG(figure.current!, title, data))
-              }
-            >
-              {t.png}
-            </Button>
-            <Button
-              variant="ghost"
-              disabled={busy}
-              onClick={() => downloadCSV(data, title)}
-            >
-              {t.csv}
-            </Button>
-            <Button
-              variant="ghost"
-              disabled={busy}
-              onClick={() =>
-                void action(() =>
-                  downloadXLSX(data, effective, title, basis, {
-                    breakdown: breakdownChoices?.find(
-                      (b) => b.id === effective.breakdown,
-                    )?.label,
-                    series: Object.fromEntries(
-                      dataset.series.map((s) => [s.id, s.label]),
-                    ),
-                  }),
-                )
-              }
-            >
-              {t.xlsx}
-            </Button>
-          </div>
-        </details>
-        {!props.snapshot && preferences.canReport && (
-          <Button
-            variant="ghost"
-            onClick={() => {
-              const token = crypto.randomUUID();
-              sessionStorage.setItem(
-                "slimteam.chart-transfer." + token,
-                JSON.stringify({
-                  label,
-                  data: dataset,
-                  settings: effective,
-                  basis,
-                  source: props.reportSource,
-                  owner: preferences.owner,
-                  query: props.reportQuery
-                    ? {
-                        ...props.reportQuery,
-                        metrics: effective.metric
-                          ? [effective.metric]
-                          : props.reportQuery.metrics,
-                        period: data.range
-                          ? { since: data.range[0], until: data.range[1] }
-                          : props.reportQuery.period,
-                        dimensions:
-                          effective.breakdown === "categories"
-                            ? ["category", "provider"]
-                            : effective.breakdown === "products"
-                              ? ["sku"]
-                              : props.reportQuery.dimensions?.map((d) =>
-                                  ["day", "week", "month"].includes(d)
-                                    ? effective.grain
-                                    : d,
-                                ),
-                        compare:
-                          effective.compare === "previous" ||
-                          effective.mode === "change"
-                            ? "previous_period"
-                            : null,
-                        filters: {
-                          ...props.reportQuery.filters,
-                          ...(dataset.series.some((s) =>
-                            ["wb", "ozon", "ym"].includes(s.id),
-                          )
-||||||| d70083f
-                  </>
-                )}
-                <label className="chart-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={settings.zero}
-                    onChange={(e) =>
-                      preferences.update({ zero: e.target.checked })
-                    }
-                  />
-                  {t.zero}
-                </label>
-                <fieldset className="chart-series">
-                  <legend>{t.platforms}</legend>
-                  {identities.map((s) => (
-                    <label className="chart-checkbox" key={s.id}>
-                      <input
-                        type="checkbox"
-                        checked={!settings.hidden.includes(s.id)}
-                        onChange={() => toggle(s.id)}
-                      />
-                      <span
-                        className={`mp-marker mp-${s.id}`}
-                        aria-hidden="true"
-                      >
-                        {marker(s.id)}
-                      </span>
-                      {s.label}
-                    </label>
-                  ))}
-                </fieldset>
-                <Button onClick={preferences.reset}>{t.reset}</Button>
-              </div>
-            </Modal.Content>
-          </Modal.Portal>
-        </Modal.Root>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t.fullscreen}
-          onClick={() =>
-            void action(async () => {
-              if (document.fullscreenElement) await document.exitFullscreen();
-              else await figure.current?.requestFullscreen();
-            })
-          }
-        >
-          <Maximize2 size={16} />
-        </Button>
-        <details className="chart-export">
-          <summary>{t.export}</summary>
-          <div>
-            <Button
-              variant="ghost"
-              disabled={busy || view === "table" || empty}
-              onClick={() =>
-                void action(() => downloadPNG(figure.current!, title, data))
-              }
-            >
-              {t.png}
-            </Button>
-            <Button
-              variant="ghost"
-              disabled={busy}
-              onClick={() => downloadCSV(data)}
-            >
-              {t.csv}
-            </Button>
-            <Button
-              variant="ghost"
-              disabled={busy}
-              onClick={() =>
-                void action(() => downloadXLSX(data, effective, title, basis))
-              }
-            >
-              {t.xlsx}
-            </Button>
-          </div>
-        </details>
-        {!props.snapshot && preferences.canReport && (
-          <Button
-            variant="ghost"
-            onClick={() => {
-              const token = crypto.randomUUID();
-              sessionStorage.setItem(
-                "slimteam.chart-transfer." + token,
-                JSON.stringify({
-                  label,
-                  data: dataset,
-                  settings: effective,
-                  basis,
-                  source: props.reportSource,
-                  owner: preferences.owner,
-                  query: props.reportQuery
-                    ? {
-                        ...props.reportQuery,
-                        metrics: effective.metric
-                          ? [effective.metric]
-                          : props.reportQuery.metrics,
-                        period: data.range
-                          ? { since: data.range[0], until: data.range[1] }
-                          : props.reportQuery.period,
-                        dimensions:
-                          effective.breakdown === "categories"
-                            ? ["category", "provider"]
-                            : effective.breakdown === "products"
-                              ? ["sku"]
-                              : props.reportQuery.dimensions?.map((d) =>
-                                  ["day", "week", "month"].includes(d)
-                                    ? effective.grain
-                                    : d,
-                                ),
-                        compare:
-                          effective.compare === "previous" ||
-                          effective.mode === "change"
-                            ? "previous_period"
-                            : null,
-                        filters: {
-                          ...props.reportQuery.filters,
-                          ...(dataset.series.some((s) =>
-                            ["wb", "ozon", "ym"].includes(s.id),
-                          )
-=======
                     {t.zero}
                   </label>
                   <fieldset className="chart-series">
@@ -959,7 +703,6 @@ export default function Chart(props: ChartProps) {
               </Button>
               <Button
                 variant="ghost"
-                size="icon"
                 aria-label={t.fullscreen}
                 onClick={() =>
                   void action(async () => {
@@ -991,7 +734,10 @@ export default function Chart(props: ChartProps) {
                 variant="ghost"
                 disabled={busy}
                 onClick={() =>
-                  void action(() => downloadXLSX(data, effective, title, basis))
+                  void action(() => downloadXLSX(data, effective, title, basis, {
+                    breakdown: breakdownChoices?.find(b => b.id === effective.breakdown)?.label,
+                    series: Object.fromEntries(dataset.series.map(s => [s.id, s.label])),
+                  }))
                 }
               >
                 {t.xlsx}
@@ -1014,7 +760,6 @@ export default function Chart(props: ChartProps) {
                           source: props.reportSource,
                           owner: preferences.owner,
                           query: props.reportQuery
->>>>>>> platform/F6b
                             ? {
                                 ...props.reportQuery,
                                 metrics: effective.metric

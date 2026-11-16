@@ -15,6 +15,8 @@ def stamp(db, tenant):
 
 
 def cached(db, user, name, compute, *args):
+    if not shared.cacheable(db):
+        return compute()
     fingerprint = shared.key([name, user['tenant_id'], user['id'], sorted(permissions(user)),
                               context_for_actor(user).policy_hash, args, 'F4-v1'])
     mark = shared.key(stamp(db, user['tenant_id']))
@@ -27,7 +29,7 @@ def cached(db, user, name, compute, *args):
         _store.put(key, mark, hit)
         return hit
     value = compute()
-    if not db.new and not db.dirty and not db.deleted:
+    if shared.cacheable(db):
         shared.write(db.get_bind(), user['tenant_id'], fingerprint, mark, value, TTL)
         _store.put(key, mark, value)
     return value

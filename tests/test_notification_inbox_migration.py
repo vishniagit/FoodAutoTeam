@@ -6,6 +6,8 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, inspect, select, text
 from sqlalchemy.orm import Session
+from types import SimpleNamespace
+from tests.historical_operating_schema import historical_table
 from test_postgres import postgres as postgres
 
 from apps.api.database import migrate
@@ -13,6 +15,11 @@ from apps.api.models import Notification, NotificationRead
 
 PARENT='r4b8d0f3c5a2'
 REVISION='s5c9e1a4d6b3'
+
+
+def historical_notification(db, identity):
+    table = historical_table(db.connection(), Notification)
+    return SimpleNamespace(**db.execute(select(table).where(table.c.id == identity)).mappings().one())
 
 
 def step(engine,revision,direction='upgrade'):
@@ -32,9 +39,9 @@ def legacy_insert_after_upgrade(engine,identity):
             "VALUES (:identity,'one','task.discussion',:identity,'head','Legacy writer after migration',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)"),
             {'identity':identity})
     with Session(engine) as db:
-        row=db.get(Notification,identity)
+        row=historical_notification(db,identity)
         assert row.last_event_at is not None and row.read_at is None and row.read_by is None
-        original=db.get(Notification,'legacy-read')
+        original=historical_notification(db,'legacy-read')
         assert original.read_by=='reader' and original.event_count==5
         assert list(db.scalars(select(NotificationRead)))==[]
 
@@ -49,7 +56,7 @@ def check(engine):
             {'created':created,'modified':modified})
     step(engine,REVISION)
     with Session(engine) as db:
-        row=db.get(Notification,'legacy-read')
+        row=historical_notification(db,'legacy-read')
         assert row.last_event_at.replace(tzinfo=timezone.utc)==created
         assert row.read_at.replace(tzinfo=timezone.utc)==modified and row.read_by=='reader'
         assert list(db.scalars(select(NotificationRead)))==[]

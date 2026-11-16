@@ -1,0 +1,17 @@
+{
+  "removed_after_checks": [
+    "codex-W4-extra",
+    "codex-W4-target",
+    "codex-W4-retest",
+    "codex-W4-regression6",
+    "codex-W4-regression5",
+    "codex-W4-migrations",
+    "codex-W4-postgres",
+    "codex-W4-regression4",
+    "codex-W4-regression3",
+    "codex-W4-regression2",
+    "codex-W4-regression",
+    "codex-W4-pytest-0",
+    "codex-W4-pytest-1"
+  ]
+}

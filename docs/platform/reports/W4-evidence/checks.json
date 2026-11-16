@@ -1,0 +1,73 @@
+{
+  "pytest": {
+    "passed": 11853,
+    "skipped": 372,
+    "failed": 0,
+    "unique_node_ids": 12225,
+    "parts": [
+      {
+        "log": "pytest-final-0.txt",
+        "passed": 2113,
+        "skipped": 143,
+        "failed": 0
+      },
+      {
+        "log": "pytest-final-1.txt",
+        "passed": 7818,
+        "skipped": 106,
+        "failed": 0
+      },
+      {
+        "log": "pytest-final-2-repeat.txt",
+        "passed": 1922,
+        "skipped": 123,
+        "failed": 0
+      }
+    ],
+    "part_2_repeated_after_weak_engine_key_fix": true
+  },
+  "additional_regression": {
+    "passed": 51,
+    "failed": 0
+  },
+  "migrations": {
+    "passed": 10,
+    "skipped": 5,
+    "owned_postgresql_w4_and_f4_executed": true,
+    "head": "f5a6b7c8d9e0",
+    "unfiltered_metadata_diff": 0
+  },
+  "vitest": {
+    "files": 77,
+    "passed": 295,
+    "failed": 0
+  },
+  "frontend_exit": {
+    "typecheck": 0,
+    "lint": 0,
+    "build": 0
+  },
+  "playwright": {
+    "startTime": "2026-11-16T00:27:09.060Z",
+    "duration": 101687.64,
+    "expected": 9,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "ui": {
+    "axe_checks": 60,
+    "axe_violations": 0,
+    "overflow": 0,
+    "button_text_overflow": 0,
+    "js_errors": 0,
+    "screenshots": 31
+  },
+  "changed_web_files": [
+    "apps/web/lib/api.generated.d.ts"
+  ],
+  "changed_env_files": [],
+  "ruff": "passed with --no-cache",
+  "git_diff_check": "passed",
+  "cleanup": "cleanup.json"
+}

@@ -145,7 +145,7 @@ def test_optional_packaging_gate_requires_review_before_domain_approval(client):
         'object_type': 'packaging_label', 'object_id': label['id'], 'object_version': 1})
     assert result.status_code == 201, result.text
     approval = result.json()
-    assert client.post(f"/approvals/{approval['id']}/decision", json={'version': approval['version'], 'decision': 'approve'}).status_code == 200
+    assert client.post(f"/approvals/{approval['id']}/decision", json={'version': approval['version'], 'decision': 'approve', 'comment': 'Проверено собственное решение по этикетке'}).status_code == 200
     result = client.post(f"/packaging/{label['id']}/approve", json={'version': 1})
     assert result.status_code == 200, result.text
     stored = next(item for item in client.get('/approvals').json() if item['id'] == approval['id'])

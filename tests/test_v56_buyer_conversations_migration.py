@@ -11,6 +11,7 @@ from alembic.migration import MigrationContext
 from sqlalchemy import MetaData, create_engine, inspect, select, text
 from sqlalchemy.exc import DatabaseError
 from sqlalchemy.orm import Session
+from tests.historical_operating_schema import historical_table
 
 from apps.api.models import SKU, Rule, now
 from apps.api.buyer_conversation_models import BuyerThread, BuyerMessage, BuyerThreadEvent
@@ -106,16 +107,16 @@ def test_actual_v56_roundtrip_owned_metadata_indexes_and_no_extra_tables(databas
 def test_actual_v56_preserves_parent_sku_and_rule(database):
     migrate(database, PARENT)
     with Session(database) as db:
-        db.add(SKU(id='legacy-sku', tenant_id='migration', code='LEGACY', name='Registered',
+        db.execute(historical_table(db.connection(), SKU).insert().values(id='legacy-sku', tenant_id='migration', code='LEGACY', name='Registered',
                    category='Legacy', stock=9, price='25.13', cost='4.01', status='active', version=7))
         db.add(Rule(id='legacy-rule', tenant_id='migration', kind='stock_low', enabled=False,
                     threshold=777, schedule_minutes=0, config_version=3))
         db.commit()
     with database.connect() as conn:
-        before = [dict(conn.execute(select(model.__table__)).mappings().one()) for model in (SKU, Rule)]
+        before = [dict(conn.execute(select(historical_table(conn, model))).mappings().one()) for model in (SKU, Rule)]
     migrate(database, HEAD)
     with database.connect() as conn:
-        assert [dict(conn.execute(select(model.__table__)).mappings().one()) for model in (SKU, Rule)] == before
+        assert [dict(conn.execute(select(historical_table(conn, model))).mappings().one()) for model in (SKU, Rule)] == before
 
 
 @pytest.mark.parametrize('model', MODELS)

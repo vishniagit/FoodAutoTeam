@@ -8,6 +8,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine,inspect,text,event
 from sqlalchemy.orm import Session
+from tests.historical_operating_schema import historical_table
 from apps.api.models import SKU
 from apps.api.workspace_models import Review,ContentCard,Idea
 from apps.api.services import growth_reads as service
@@ -51,7 +52,7 @@ def test_actual_indexes_empty_roundtrip(migrated):
 def test_actual_reads_private_projection_decimal_and_populated_index_roundtrip(migrated):
     engine,config=migrated;at=datetime.now(timezone.utc);user={'id':'head','tenant_id':'one','roles':['head']}
     with Session(engine) as db:
-        db.add(SKU(id='sku',tenant_id='one',code='Code',name='Name',category='other',stock=1,price=100,cost=77))
+        db.execute(historical_table(db.connection(), SKU).insert().values(id='sku',tenant_id='one',code='Code',name='Name',category='other',stock=1,price=100,cost=77))
         for tenant in ('one','other'):
             for index in range(27):
                 common={'id':tenant+str(index),'tenant_id':tenant,'created_at':at,'updated_at':at,'version':1}

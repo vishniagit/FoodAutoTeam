@@ -12,6 +12,88 @@ from apps.api.services.serialized_cache import SerializedCache
 from test_platform_snapshots import engine, actor, warm, offline  # noqa: F401
 
 
+def test_schema_capability_cache_does_not_outlive_its_engine():
+    import gc
+    import weakref
+    from sqlalchemy import create_engine
+    from apps.api.platform_models import PlatformDataVersion
+    from apps.api.services import platform_watermarks as marks
+    gc.collect()
+    baseline = len(marks._VERSION_TABLE)
+    temporary = create_engine('sqlite://')
+    PlatformDataVersion.__table__.create(temporary)
+    with Session(temporary) as db:
+        assert marks._has_versions(db)
+    db.close()
+    del db
+    reference = weakref.ref(temporary)
+    temporary.dispose()
+    del temporary
+    gc.collect()
+    assert reference() is None
+    assert len(marks._VERSION_TABLE) <= baseline
+    # A later fixture without the optional table must be inspected independently.
+    replacement = create_engine('sqlite://')
+    try:
+        with Session(replacement) as db:
+            assert not marks._has_versions(db)
+    finally:
+        replacement.dispose()
+
+
+@pytest.mark.parametrize('service', [cache, report_cache])
+def test_flushed_business_write_cannot_publish_or_read_a_shared_cache(engine, service):
+    from apps.api.services.audit import log
+    user = actor(engine)
+    calls = []
+    def compute():
+        calls.append(1)
+        return {'version': len(calls)}
+    with Session(engine) as db:
+        assert service.cached(db, user, 'flush-test', compute) == {'version': 1}
+        log(db, user, 'pnl.saved', {})
+        db.flush()
+        assert not db.new and not db.dirty
+        # This read sees uncommitted changes and cannot open a second writer.
+        assert service.cached(db, user, 'flush-test', compute) == {'version': 2}
+        db.rollback()
+    service.clear()
+    with Session(engine) as db:
+        assert service.cached(db, user, 'flush-test', compute) == {'version': 1}
+
+
+def test_compute_that_flushes_its_own_evidence_is_never_published(engine):
+    user = actor(engine)
+    calls = []
+    def compute(db):
+        calls.append(1)
+        db.add(Audit(tenant_id='one', actor=user['id'], action='test.evidence', detail={}))
+        db.flush()
+        return {'version': len(calls)}
+    with Session(engine) as db:
+        assert cache.cached(db, user, 'flush-during-compute', lambda: compute(db)) == {'version': 1}
+        db.rollback()
+    cache.clear()
+    with Session(engine) as db:
+        assert cache.cached(db, user, 'flush-during-compute', lambda: compute(db)) == {'version': 2}
+
+
+@pytest.mark.parametrize('action', ['fulfillment.decision', 'inventory.onec_accounted', 'purchase.created', 'procurement.sku_conditions_changed'])
+def test_supply_cache_refreshes_after_f1_decisions_without_a_sku_stock_change(engine, action):
+    from apps.api.services.audit import log
+    user = actor(engine)
+    calls = []
+    def compute():
+        calls.append(1)
+        return {'available': len(calls)}
+    with Session(engine) as db:
+        assert cache.cached(db, user, 'replenishment', compute) == {'available': 1}
+        log(db, user, action, {})
+        db.commit()
+        cache.clear()
+        assert cache.cached(db, user, 'replenishment', compute) == {'available': 2}
+
+
 def test_cache_survives_own_audit_and_process_memory_loss(engine):
     user = actor(engine)
     calls = []

@@ -3,7 +3,7 @@ import pytest
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 from apps.api.main import app
-from apps.api.models import Audit, Notification
+from apps.api.models import Approval, Audit, Notification
 from apps.api.notification_models import NotificationPreference
 from apps.api.domains.notification_settings import quiet_at
 from apps.api.security import actor, ROLES
@@ -17,6 +17,10 @@ def prepare(client, monkeypatch, values=()):
     with Session(app.state.engine) as db:
         db.execute(delete(Notification))
         for i, extra in enumerate(values):
+            if extra.get('kind') == 'approval.result':
+                db.add(Approval(tenant_id='demo',id=f'o-{i}',title='Личный результат',requester='demo:buyer',
+                                requester_roles=['buyer'],template_id='fixture',route=['head'],
+                                mode='sequential',current_step=0,status='approved'))
             db.add(Notification(**{'tenant_id': 'demo', 'id': f'n-{i}', 'kind': 'event', 'object_ref': f'o-{i}',
                                    'role': 'buyer', 'title': f'Событие {i}', 'created_at': AT, **extra}))
         db.commit()
@@ -72,7 +76,7 @@ def test_digest_preferences_never_hide_critical_old_or_shared_reads(client, monk
     login(client, 'buyer')
     prepare(client, monkeypatch, [
         {}, {'kind': 'task.overdue'}, {'kind': 'approval.waiting', 'created_at': AT-timedelta(days=200)},
-        {'kind': 'approval.result'}, {'kind': 'task.escalation'}, {'kind': 'safety.new'},
+        {'kind': 'approval.result', 'subject': 'demo:buyer'}, {'kind': 'task.escalation'}, {'kind': 'safety.new'},
         {'read_at': AT}, {'resolved_at': AT}, {'role': 'finance', 'title': 'PRIVATE FINANCE'},
         {'tenant_id': 'other', 'title': 'PRIVATE TENANT'},
     ])

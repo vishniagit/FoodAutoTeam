@@ -19,11 +19,11 @@ from apps.api.services.expense_requests import digest
 MONTH='2026-10';ROOT='/pnl/'+MONTH
 
 
-def cash(client,amount='100.00',**changes):
+def cash(client,amount='100.00',expected=201,**changes):
     result=client.post('/v2/finance/cash-ledger',json={'id':str(uuid4()),'paid_on':'2026-11-02','period':MONTH+'-01',
         'account':'manual','kind':'opex','category_code':'services','amount':amount,'counterparty':'Synthetic supplier',
         'note':'Synthetic invoice',**changes})
-    assert result.status_code==201,result.text
+    assert result.status_code==expected,result.text
     return result.json()
 
 
@@ -149,7 +149,7 @@ def test_closed_month_does_not_read_live_ledger_leaves(client,monkeypatch):
     data=client.get(ROOT).json();response=client.put(ROOT,json=values(data));assert response.status_code==200,response.text
     frozen=response.json();response=client.post(ROOT+'/close',json={'version':frozen['version'],'source_hash':frozen['source_hash'],'reason':'Confirmed monthly close'})
     assert response.status_code==200,response.text
-    cash(client,'999.00')
+    cash(client,'999.00',expected=409)
     def forbidden(*_args,**_kwargs):raise AssertionError('Closed drilldown read live expense sources')
     monkeypatch.setattr('apps.api.services.pnl_breakdown.projection',forbidden)
     data=get(client)

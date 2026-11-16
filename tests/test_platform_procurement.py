@@ -134,7 +134,12 @@ def test_plan_order_approval_receipt_discrepancy_lot_stock_print_export_and_docu
     assert approval.status_code == 201, approval.text
     approval = approval.json()
     assert client.get(ROOT + '/orders/' + identity + '/approvals').json()['items'][0]['id'] == approval['id']
-    decision = client.post(ROOT + '/approvals/' + approval['id'] + '/decision', json={'version': approval['version'], 'decision': 'approve'})
+    previous = client.app.state.user
+    client.app.state.user = {**previous, 'id': 'second-head'}
+    try:
+        decision = client.post(ROOT + '/approvals/' + approval['id'] + '/decision', json={'version': approval['version'], 'decision': 'approve'})
+    finally:
+        client.app.state.user = previous
     assert decision.status_code == 200, decision.text
     approved = client.patch(ROOT + '/orders/' + identity, json={'version': order['version'], 'action': 'approve'})
     assert approved.status_code == 200, approved.text

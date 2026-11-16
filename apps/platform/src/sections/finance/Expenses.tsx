@@ -102,17 +102,9 @@ function Journal({
   me: Me;
   dictionary: Dictionary;
 }) {
-<<<<<<< HEAD
+  const [direction, setDirection] = useScreenState<"in" | "out" | "">("direction", "out");
   const [category, setCategory] = useScreenState("category", (params) => params.get("category") || "all");
   const [search, setSearch] = useScreenState("search", "");
-||||||| 241cff4
-  const [category, setCategory] = useState("all");
-  const [search, setSearch] = useState("");
-=======
-  const [direction, setDirection] = useState<"in" | "out" | "">("out");
-  const [category, setCategory] = useState("all");
-  const [search, setSearch] = useState("");
->>>>>>> platform/F2
   const [checked, setChecked] = useState<Expense[]>([]);
   const [bulkCategory, setBulkCategory] = useState("");
   const [bulkOpen, setBulkOpen] = useState(false);

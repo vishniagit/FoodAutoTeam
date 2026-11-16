@@ -1,5 +1,5 @@
 """Priority and deadline of rule tasks, steadier rules S3 and S13, and the rules report."""
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
@@ -21,7 +21,9 @@ def rule(db,code,config=None):
     r.mode='active';db.add(r);db.flush();return r
 
 
-def test_rule_task_takes_the_rules_priority_and_rises_with_the_case(client):
+def test_rule_task_takes_the_rules_priority_and_rises_with_the_case(client, monkeypatch):
+    # Friday 16:00 Moscow + one 9-hour working day ends Monday at 16:00.
+    monkeypatch.setattr('apps.api.services.operations.now', lambda: datetime(2026,11,13,13,tzinfo=timezone.utc))
     with Session(app.state.engine) as db:
         sku=db.scalar(select(SKU).where(SKU.tenant_id=='demo').limit(1))
         db.add(Review(tenant_id='demo',channel='WB',source_id='r-3',sku_id=sku.id,text='Суховато',rating=3,status='new',safety_flag=False))
@@ -29,7 +31,7 @@ def test_rule_task_takes_the_rules_priority_and_rises_with_the_case(client):
         ref=db.scalar(select(Review.id).where(Review.source_id=='r-3'))
         task=db.scalar(select(Task).where(Task.source=='v2.s6',Task.object_ref==ref))
         # A 3★ review is normal priority, due in one working day.
-        assert task.priority=='normal' and abs((utc(task.due_at)-utc(task.created_at))-timedelta(days=1))<timedelta(minutes=1)
+        assert task.priority=='normal' and utc(task.due_at)==datetime(2026,11,16,13,tzinfo=timezone.utc)
         db.execute(update(Review).where(Review.source_id=='r-3').values(safety_flag=True));db.flush()
         result=run(db,r);db.flush();db.refresh(task)
         assert result['raised']==1 and task.priority=='high' and task.title.startswith('Безопасность продукта!')
@@ -38,14 +40,15 @@ def test_rule_task_takes_the_rules_priority_and_rises_with_the_case(client):
 
 def test_retune_counts_deadlines_from_the_rules_working_days(client):
     with Session(app.state.engine) as db:
-        start=now()-timedelta(days=2)
+        start=datetime(2026,11,14,0,tzinfo=timezone.utc)
         card=Task(tenant_id='demo',source='v2.s9',object_ref='wb:1',title='Исправить карточку',role='product_manager',priority='high',due_at=start+timedelta(days=1),created_at=start)
         manual=Task(tenant_id='demo',source='manual',object_ref='x',title='Своя задача',role='buyer',priority='high',due_at=start+timedelta(days=1),created_at=start)
         db.add_all([card,manual]);db.flush()
         assert retune(db,'demo')>=1 and retune(db,'demo')==0
         db.refresh(card);db.refresh(manual)
         # Card errors have 5 working days; other tasks are left alone.
-        assert abs(utc(card.due_at)-(utc(start)+timedelta(days=5)))<timedelta(seconds=1) and utc(manual.due_at)<now()
+        assert utc(card.due_at)==datetime(2026,11,20,15,tzinfo=timezone.utc)
+        assert utc(manual.due_at)==start+timedelta(days=1)
         db.rollback()
 
 

@@ -3,13 +3,32 @@ from datetime import timedelta, timezone
 from hashlib import sha256
 import json
 from fastapi.encoders import jsonable_encoder
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, event
 from sqlalchemy.orm import Session, defer
 from ..models import now
 from ..platform_models import PlatformReadCache as Entry
 
 MAX_BYTES = 32*1024*1024  # Per tenant, across every screen and API process.
 MAX_ENTRIES = 128
+
+
+@event.listens_for(Session, "after_flush")
+def remember_flushed_changes(db, _context):
+    if db.new or db.dirty or db.deleted:
+        db.info['platform-business-write'] = db.get_transaction()
+
+
+@event.listens_for(Session, "do_orm_execute")
+def remember_bulk_changes(state):
+    if state.is_insert or state.is_update or state.is_delete:
+        state.session.connection()
+        state.session.info['platform-business-write'] = state.session.get_transaction()
+
+
+def cacheable(db):
+    transaction = db.get_transaction()
+    return not (db.new or db.dirty or db.deleted or
+                transaction is not None and db.info.get('platform-business-write') is transaction)
 
 
 def key(value):

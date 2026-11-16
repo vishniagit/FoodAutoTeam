@@ -68,23 +68,51 @@ PLATFORM_TABLES = {'platform_user_prefs', 'platform_login_attempts', 'mp_actions
                    'mp_attributes', 'mp_attribute_values', 'ai_tables', 'ai_table_columns', 'ai_table_rows', 'ai_table_views',
                    'ai_cell_runs', 'ai_table_cell_history', 'fact_sku_day', 'saved_reports_v3', 'dashboards_v3',
                    'report_schedules_v3', 'report_deliveries_v3', 'platform_read_snapshots',
-                   'published_media', 'workspace_task_templates'}
+                   'published_media', 'workspace_task_templates', 'inventory_expected_movements',
+                   'fulfillment_decisions', 'platform_read_cache', 'platform_data_versions'}
 
 
 # Platform columns added to shared tables after the historical heads these tests pin.
-PLATFORM_COLUMNS = {('workspace_signal_rules', 'assignee_id'), ('onec_stock_settings', 'notification_role')}
+PLATFORM_COLUMNS = {
+    ('workspace_signal_rules', 'assignee_id'), ('onec_stock_settings', 'notification_role'),
+    ('onec_stock_settings', 'excluded_warehouses'), ('product_links', 'unit_factor'),
+    ('skus', 'is_component'), ('notifications', 'subject'),
+    ('approval_policies', 'forbid_self_decision'), ('workspace_task_schedules', 'move_to_workday'),
+}
+PLATFORM_INDEXES = {
+    'ix_audit_business_version', 'ix_marketplace_jobs_tenant_updated',
+    'ix_marketplace_facts_tenant_updated', 'ix_fact_sku_day_tenant_updated',
+}
 
 
 def not_platform_object(obj, name, kind, reflected, compare_to):
     table = name if kind == 'table' else getattr(getattr(obj, 'table', None), 'name', None)
     if kind == 'column' and (table, name) in PLATFORM_COLUMNS: return False
+    if kind == 'index' and name in PLATFORM_INDEXES: return False
     return table not in PLATFORM_TABLES
 
 
 
 def post_v60_object(obj, name, kind):
     table = name if kind == 'table' else getattr(getattr(obj, 'table', None), 'name', None)
+    if kind == 'column' and (table, name) in PLATFORM_COLUMNS: return True
+    if kind == 'index' and name in PLATFORM_INDEXES: return True
     if kind == 'column' and table == 'notifications' and name == 'last_event_at': return True
     if kind == 'column' and table == 'purchase_orders' and name == 'conditions_basis': return True
     if kind == 'index' and name == 'ix_notifications_tenant_event_id': return True
     return table in POST_V60_TABLES
+
+
+def historical_table(connection, model):
+    """Use only columns present at a pinned revision, retaining Python defaults.
+
+    Current ORM inserts also include defaults for future columns. Reflection
+    keeps fixtures honest without adding those columns to a historical schema.
+    """
+    from sqlalchemy import MetaData, Table
+    table = Table(model.__tablename__, MetaData(), autoload_with=connection)
+    for column in table.columns:
+        original = model.__table__.columns.get(column.name)
+        if original is not None and original.default is not None:
+            column.default = original.default
+    return table

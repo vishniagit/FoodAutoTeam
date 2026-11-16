@@ -49,7 +49,8 @@ def test_f3_upgrade_downgrade_check_and_personal_backfill(migration_engine):
         command.upgrade(cfg,'head')
         assert conn.scalar(text("SELECT subject FROM notifications WHERE id='legacy-result'"))=='author'
         with pytest.raises(RuntimeError,match='personal notifications'):
-            command.downgrade(cfg,'f3c4d5e6a7b8')
+            with conn.begin_nested():
+                command.downgrade(cfg,'f3c4d5e6a7b8')
         command.check(cfg)
 
 

@@ -4,10 +4,11 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, inspect, text
 
 PARENT = 'f3c4d5e6a7b8'
-HEAD = 'f4a1b2c3d4e5'
+HEAD = ScriptDirectory.from_config(Config('alembic.ini')).get_current_head()
 INDEXES = {'marketplace_facts': 'ix_marketplace_facts_tenant_updated', 'audit': 'ix_audit_business_version', 'marketplace_sync_jobs': 'ix_marketplace_jobs_tenant_updated',
            'fact_sku_day': 'ix_fact_sku_day_tenant_updated'}
 

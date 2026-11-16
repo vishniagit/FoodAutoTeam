@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from apps.api.main import app
+from apps.api.security import actor
 from apps.api.models import Audit, SKU, now
 from apps.api.workspace_models import (
     ContentCard, DesignProject, Idea, PurchaseOrder, QualityDocument, Supplier,
@@ -77,8 +78,14 @@ def review(client, kind, identity, version=1):
                          'object_type': kind, 'object_id': identity, 'object_version': version})
     assert result.status_code == 201, result.text
     approval = result.json()
-    result = client.post(f"/approvals/{approval['id']}/decision",
-                         json={'version': approval['version'], 'decision': 'approve'})
+    previous = app.dependency_overrides.get(actor)
+    app.dependency_overrides[actor] = lambda: {'id': 'second-head', 'tenant_id': 'demo', 'roles': ['head'], 'demo': True}
+    try:
+        result = client.post(f"/approvals/{approval['id']}/decision",
+                             json={'version': approval['version'], 'decision': 'approve'})
+    finally:
+        if previous is None: app.dependency_overrides.pop(actor, None)
+        else: app.dependency_overrides[actor] = previous
     assert result.status_code == 200, result.text
     return approval['id']
 

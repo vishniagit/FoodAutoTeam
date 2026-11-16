@@ -1,11 +1,7 @@
-<<<<<<< HEAD
 import { ff } from "../supply/fulfillment-copy";
-||||||| d70083f
-=======
 import { designIssue } from "../factory/queue-view";
 import { system } from "../../i18n/system";
 import { MarketplaceTag } from "../../ui/primitives";
->>>>>>> platform/F6a
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { chartDestination } from "../../experience/chart-destination";
 import { DrillLink, useDrillDown } from "../../experience/Navigation";
@@ -566,73 +562,7 @@ export default function Day({
               </Card>
             </ScreenBlock>
           )}
-<<<<<<< HEAD
-          {allowed("tasks") && (
-            <ScreenBlock id="tasks" title={motionCopy.blockTitles.tasks}>
-              <Card
-                title={t.myTasks}
-                aside={
-                  <Button variant="ghost" onClick={() => go("/tasks")}>
-                    {t.tasks} · {day.tasks.total}
-                  </Button>
-                }
-              >
-                {day.tasks.items.map((task) => (
-                  <TaskRow key={task.id} task={task} select={select} />
-                ))}
-                {!day.tasks.items.length && (
-                  <p className="muted">{t.noTasksHint}</p>
-                )}
-              </Card>
-            </ScreenBlock>
-          )}
-          <ScreenBlock id="approvals" title={motionCopy.blockTitles.approvals}>
-            <Approvals />
-          </ScreenBlock>
-          {allowed("decisions") && (
-            <ScreenBlock
-              id="decisions"
-              title={motionCopy.blockTitles.decisions}
-            >
-              <Actions me={me} decisions={day.decisions} />
-            </ScreenBlock>
-          )}
           {allowed("attention") && (financial || !!day.fulfillment_pending) && (
-||||||| d70083f
-          {allowed("tasks") && (
-            <ScreenBlock id="tasks" title={motionCopy.blockTitles.tasks}>
-              <Card
-                title={t.myTasks}
-                aside={
-                  <Button variant="ghost" onClick={() => go("/tasks")}>
-                    {t.tasks} · {day.tasks.total}
-                  </Button>
-                }
-              >
-                {day.tasks.items.map((task) => (
-                  <TaskRow key={task.id} task={task} select={select} />
-                ))}
-                {!day.tasks.items.length && (
-                  <p className="muted">{t.noTasksHint}</p>
-                )}
-              </Card>
-            </ScreenBlock>
-          )}
-          <ScreenBlock id="approvals" title={motionCopy.blockTitles.approvals}>
-            <Approvals />
-          </ScreenBlock>
-          {allowed("decisions") && (
-            <ScreenBlock
-              id="decisions"
-              title={motionCopy.blockTitles.decisions}
-            >
-              <Actions me={me} decisions={day.decisions} />
-            </ScreenBlock>
-          )}
-          {allowed("attention") && financial && (
-=======
-          {allowed("attention") && financial && (
->>>>>>> platform/F6a
             <ScreenBlock
               id="attention"
               title={motionCopy.blockTitles.attention}

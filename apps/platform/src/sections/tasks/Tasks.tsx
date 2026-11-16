@@ -1,22 +1,11 @@
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-||||||| d70083f
-=======
 import { Toolbar } from "../../ui/primitives";
 import { readable } from "../../i18n/readable";
 import { FilterBar } from "../../ui/FilterBar";
->>>>>>> platform/F6a
 import { useScreenState } from "../../experience/Navigation";
 import { p23 } from "../../i18n/p23";
-||||||| 241cff4
-=======
 import { ExportButton } from "../../ui/WorkbookExport";
->>>>>>> platform/F5
-||||||| 241cff4
-=======
 import AssignOverdue from "./AssignOverdue";
->>>>>>> platform/F3
+import { toast } from "sonner";
 import TaskTools from "./TaskTools";
 import { tt as taskCopy } from "./tools-copy";
 import { useRef, useState } from "react";
@@ -431,20 +420,12 @@ function TaskBoard({
   const [loading, setLoading] = useState(false);
   const [pageError, setPageError] = useState(false);
   function move(task: Task, status: TaskStatus) {
-<<<<<<< HEAD
     if (mutation.isPending) return;
     if (!task.allowed_transitions?.includes(status)) { toast.info(p23.unavailable); return; }
-||||||| 241cff4
-    if (mutation.isPending || !task.allowed_transitions?.includes(status))
-      return;
-=======
-    if (mutation.isPending || !task.allowed_transitions?.includes(status))
-      return;
     if (["done", "cancelled"].includes(status)) {
       setConfirmMove({ task, status });
       return;
     }
->>>>>>> platform/F3
     mutation.mutate({ id: task.id, body: { version: task.version, status } });
   }
   async function load(status: TaskStatus, cursor: string) {

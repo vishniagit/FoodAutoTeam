@@ -187,7 +187,7 @@ def test_two_simultaneous_decisions_are_not_duplicated(client):
     t=client.post('/approval-templates',json={'name':'Одно решение','roles':['head']}).json()
     a=client.post('/approvals',json={'title':'Тест конкурентного решения','template_id':t['id']}).json()
     def decide(_):
-        return client.post('/approvals/'+a['id']+'/decision',json={'version':1,'decision':'approve'}).status_code
+        return client.post('/approvals/'+a['id']+'/decision',json={'version':1,'decision':'approve','comment':'Reviewed own synthetic decision'}).status_code
     with ThreadPoolExecutor(max_workers=2) as pool:
         codes=list(pool.map(decide,range(2)))
     assert sorted(codes)==[200,409]

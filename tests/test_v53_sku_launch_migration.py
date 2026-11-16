@@ -1,4 +1,4 @@
-from tests.historical_operating_schema import post_v60_object
+from tests.historical_operating_schema import post_v60_object, historical_table
 from importlib import import_module
 import os
 from uuid import uuid4
@@ -72,13 +72,13 @@ def test_actual_v53_empty_roundtrip_metadata_and_indexes(database):
 def test_actual_v53_upgrade_preserves_existing_sku_and_rule(database):
     migrate(database,PARENT)
     with Session(database) as db:
-        db.add(SKU(id='legacy-sku',tenant_id='migration',code='LEGACY',name='Legacy registered name',category='Legacy',stock=9,price='25.13',cost='4.01',status='active',version=7))
+        db.execute(historical_table(db.connection(), SKU).insert().values(id='legacy-sku',tenant_id='migration',code='LEGACY',name='Legacy registered name',category='Legacy',stock=9,price='25.13',cost='4.01',status='active',version=7))
         db.add(Rule(id='legacy-rule',tenant_id='migration',kind='stock_low',enabled=False,threshold=777,schedule_minutes=0));db.commit()
     with database.connect() as conn:
-        sku=dict(conn.execute(select(SKU.__table__)).mappings().one());rule=dict(conn.execute(select(Rule.__table__)).mappings().one())
+        sku=dict(conn.execute(select(historical_table(conn, SKU))).mappings().one());rule=dict(conn.execute(select(Rule.__table__)).mappings().one())
     migrate(database,HEAD)
     with database.connect() as conn:
-        assert dict(conn.execute(select(SKU.__table__)).mappings().one())==sku
+        assert dict(conn.execute(select(historical_table(conn, SKU))).mappings().one())==sku
         assert dict(conn.execute(select(Rule.__table__)).mappings().one())==rule
         assert conn.scalar(text('SELECT COUNT(*) FROM sku_launch_requests'))==0
 

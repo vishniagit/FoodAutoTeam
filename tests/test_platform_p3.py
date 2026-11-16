@@ -33,7 +33,8 @@ def test_transition_rights_empty_version_and_audit(client, populated, engine):
         assert db.scalar(select(Audit).where(Audit.action == 'task.status_changed')).detail['to'] == 'in_progress'
     client.app.dependency_overrides[actor] = lambda: user('marketplace_manager')
     assert client.post('/v3/tasks/task/transition', json={'version': 2, 'status': 'waiting'}).status_code == 200
-    assert client.get('/v3/tasks/task').json()['allowed_transitions'] == ['in_progress', 'cancelled']
+    assert client.get('/v3/tasks/task').json()['allowed_transitions'] == []
+    assert client.post('/v3/tasks/task/transition', json={'version': 3, 'status': 'in_progress'}).status_code == 403
     assert client.post('/v3/tasks/task/transition', json={'version': 3, 'status': 'done'}).status_code == 403
     client.app.dependency_overrides[actor] = lambda: user('marketplace_manager', identity='someone')
     assert client.get('/v3/tasks/task').json()['allowed_transitions'] == []

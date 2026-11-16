@@ -10,11 +10,20 @@ from copy import deepcopy
 import json
 from datetime import date, timedelta
 from decimal import Decimal
-from sqlalchemy import select, func
+from sqlalchemy import select, func, event
+from sqlalchemy.orm import Session
 from ..models import SKU
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceJob as Job
 from .marketplace_work import coverage
 from .offer_units import confirmed_factor
+
+
+@event.listens_for(Session, "after_flush")
+def invalidate_activity_evidence(db, _context):
+    if any(isinstance(row, (Fact, Job)) for row in (*db.new, *db.dirty, *db.deleted)):
+        for key in list(db.info):
+            if isinstance(key, tuple) and key and key[0] == "active-since":
+                del db.info[key]
 
 ZERO = Decimal(0)
 GROUPS = {

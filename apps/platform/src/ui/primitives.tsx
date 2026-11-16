@@ -449,12 +449,8 @@ export function Sparkline({
   const graphic = (
     <svg
       className={`sparkline ${compact ? "sparkline-compact" : ""}`}
-<<<<<<< HEAD
       style={{color: seriesId === "negative" ? "var(--danger)" : seriesId === "positive" ? "var(--success)" : seriesId && ["wb","ozon","ym"].includes(seriesId) ? `var(--mp-${seriesId})` : "var(--accent)"}}
-||||||| d70083f
-=======
       data-market={seriesId && ["wb", "ozon", "ym"].includes(seriesId) ? seriesId : undefined}
->>>>>>> platform/F6a
       viewBox="-8 -4 136 44"
       aria-hidden="true"
     >

@@ -1,5 +1,5 @@
 """Actual59 frozen additive DDL in synthetic databases only."""
-from tests.historical_operating_schema import post_v60_object
+from tests.historical_operating_schema import post_v60_object, historical_table
 from importlib import import_module
 import os
 from uuid import uuid4
@@ -114,15 +114,15 @@ def test_actual59_each_populated_table_prevents_any_downgrade_ddl(database, mode
 def test_actual59_parent_values_preserved(database):
     migrate(database, PARENT)
     with database.begin() as conn:
-        conn.execute(SKU.__table__.insert().values(id='legacy', tenant_id='synthetic', code='LEGACY', name='Synthetic original',
+        conn.execute(historical_table(conn, SKU).insert().values(id='legacy', tenant_id='synthetic', code='LEGACY', name='Synthetic original',
             category='Synthetic', stock=5, price='10.13', cost='4.01', status='draft', version=7))
         conn.execute(Rule.__table__.insert().values(id='legacy-rule', tenant_id='synthetic', kind='stock_low', enabled=False,
             threshold=777, schedule_minutes=0, config_version=3))
     with database.connect() as conn:
-        old = [dict(conn.execute(select(model.__table__)).mappings().one()) for model in (SKU, Rule)]
+        old = [dict(conn.execute(select(historical_table(conn, model))).mappings().one()) for model in (SKU, Rule)]
     migrate(database, HEAD)
     with database.connect() as conn:
-        assert [dict(conn.execute(select(model.__table__)).mappings().one()) for model in (SKU, Rule)] == old
+        assert [dict(conn.execute(select(historical_table(conn, model))).mappings().one()) for model in (SKU, Rule)] == old
 
 
 def test_actual59_sql_guards_and_technical_update(database):

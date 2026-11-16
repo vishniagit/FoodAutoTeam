@@ -1,4 +1,5 @@
 import { f3 as t, decisionLabels } from "./f3-copy";
+import { actionFields, type Attribute } from "../../ui/ActionFields";
 const labels: Record<string, string> = decisionLabels;
 const hidden =
   /^(id|nmID|chrtID|subjectID|vendorCode|offerId|offer_id|external_sku|product_id|type_id|description_category_id|marketCategoryId)$/;
@@ -62,12 +63,28 @@ export function decisionDiff(
   before: unknown,
   after: unknown,
   prefix = "",
+  attributes: Attribute[] = [],
 ): { label: string; before: string; after: string }[] {
   const a = object(before),
     b = object(after);
   return [...new Set([...Object.keys(a), ...Object.keys(b)])].flatMap((key) => {
     if (hidden.test(key) || JSON.stringify(a[key]) === JSON.stringify(b[key]))
       return [];
+    if (["characteristics", "attributes", "parameterValues"].includes(key)) {
+      const fields = (value: unknown) => new Map((Array.isArray(value) ? value : []).map((entry, index) => {
+        const item = object(entry);
+        return [String(item.id ?? item.parameterId ?? item.name ?? index), actionFields({[key]: [entry]}, attributes)[0]] as const;
+      }));
+      const before = fields(a[key]), after = fields(b[key]);
+      return [...new Set([...before.keys(), ...after.keys()])].flatMap(id => {
+        const previous = before.get(id), next = after.get(id);
+        return previous?.[1] === next?.[1] ? [] : [{
+          label: prefix + (next?.[0] ?? previous?.[0] ?? t.parameter),
+          before: previous?.[1] ?? t.missing,
+          after: next?.[1] ?? t.missing,
+        }];
+      });
+    }
     if (
       (a[key] && typeof a[key] === "object" && !Array.isArray(a[key])) ||
       (b[key] && typeof b[key] === "object" && !Array.isArray(b[key]))
@@ -78,6 +95,7 @@ export function decisionDiff(
         key === "card" || key === "dimensions"
           ? prefix
           : `${prefix}${labels[key] ?? t.parameter} · `,
+        attributes,
       );
     return [
       {
