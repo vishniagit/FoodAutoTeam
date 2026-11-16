@@ -1,10 +1,7 @@
-import Select from "./ReportSelect";
-import { useState } from "react";
 import AskData from "../ai-data/AskData";
 import { answerDraft, readAnswer, viewerKey } from "../ai-data/model";
-import { starterReports, starterQuery } from "./starters";
-import { useState, type ComponentProps } from "react";
-import { Info } from "lucide-react";
+import Select from "./ReportSelect";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUp, ArrowDown, GripVertical } from "lucide-react";
 import { api } from "../../api/client";
@@ -73,13 +70,14 @@ function Editor({
   open: (doc: { id: string; name: string }) => void;
   go: (path: string) => void;
 }) {
-  const [aiDraft] = useState(() => document ? null : readAnswer(viewerKey(me)));
+  const [aiDraft] = useState(() => (document ? null : readAnswer(viewerKey(me))));
   const [transfer] = useState(() =>
     document ? null : readChartTransfer(`${me.tenant_id}:${me.id}`),
   );
   const template = new URLSearchParams(location.search).get("template");
   const [draft, setDraft] = useState<Query>(() => {
     const initial = document?.query ??
+      aiDraft?.query ??
       transfer?.query ??
       starterQuery(template) ?? {
         ...defaultQuery,
@@ -90,12 +88,14 @@ function Editor({
   });
   const [name, setName] = useState(
     document?.name ??
+      aiDraft?.name ??
       transfer?.label ??
       starterReports.find((item) => item.id === template)?.label ??
       r.new,
   );
   const [kind, setKind] = useState<Kind>(
     (document?.kind as Kind) ??
+      aiDraft?.kind ??
       (transfer
         ? (
             {
@@ -118,30 +118,6 @@ function Editor({
   const [add, setAdd] = useState(false);
   const [scheduleSignal, setScheduleSignal] = useState(0);
   const [dimensionDrag, setDimensionDrag] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Query>(
-      document?.query ?? aiDraft?.query ?? transfer?.query ?? starterQuery(new URLSearchParams(location.search).get("template")) ?? defaultQuery,
-    ),
-    [name, setName] = useState(document?.name ?? aiDraft?.name ?? transfer?.label ?? starterReports.find(item=>item.id === new URLSearchParams(location.search).get("template"))?.label ?? r.new),
-    [kind, setKind] = useState<Kind>(
-      (document?.kind as Kind) ?? aiDraft?.kind ??
-        (transfer
-          ? (
-              {
-                line: "line",
-                area: "line",
-                bar: "bar",
-                stacked: "bar",
-                percent: "bar",
-                waterfall: "waterfall",
-                table: "table",
-              } as const
-            )[transfer.settings.view]
-          : "bar"),
-    ),
-    [access, setAccess] = useState(
-      document?.acl.read?.length ? "team" : "private",
-    ),
-    [range, setRange] = useState(`${draft.period.since}:${draft.period.until}`);
   const tables = useQuery({
     queryKey: [...tableKey, "list"],
     queryFn: () => response(api.GET("/v3/tables")),
@@ -264,6 +240,17 @@ function Editor({
 
   return (
     <>
+      <AskData
+        me={me}
+        apply={(answer) => {
+          const value = answerDraft(answer);
+          if (value) {
+            setDraft({ ...value.query, period: resolvePeriod(value.query.period) });
+            setName(value.name);
+            setKind(value.kind);
+          }
+        }}
+      />
       <div className="report-layout r3-builder">
         <aside className="stack" aria-label={r.settings}>
           {u.steps.map((title, index) => (
@@ -416,88 +403,6 @@ function Editor({
                           label={r.dateColumn}
                           value={draft.date_column ?? "none"}
                           onChange={(value) =>
-      <AskData me={me} apply={answer => {
-        const value = answerDraft(answer);
-        if (value) { setDraft(value.query); setName(value.name); setKind(value.kind); setRange(`${value.query.period.since}:${value.query.period.until}`); }
-      }} />
-      <div className="report-layout">
-        <Card title={r.settings}>
-          <div className="stack">
-            <Input
-              label={r.name}
-              maxLength={200}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-            <Select
-              label={r.source}
-              value={draft.source ?? "system"}
-              onChange={(source) =>
-                change({
-                  source,
-                  metrics: [],
-                  dimensions: [],
-                  filters: {},
-                  date_column: null,
-                  compare: null,
-                  sort: [],
-                })
-              }
-              options={[
-                { value: "system", label: r.system },
-                ...(tables.data?.items ?? [])
-                  .filter((t) => t.source_kind === "user")
-                  .map((t) => ({ value: `ai_table:${t.id}`, label: t.name })),
-              ]}
-            />
-            <State query={catalog} />
-            {catalog.data && (
-              <>
-                <Select
-                  label={r.metric}
-                  hint={[
-                    catalog.data.metrics
-                      .find((m) => m.key === effective.metrics[0])
-                      ?.description.replace(
-                        /[,;]?\s*money_v2(?:\.[a-z_]+)?\.?/g,
-                        ".",
-                      ),
-                    ...(query.data?.notes.filter((note) =>
-                      note.startsWith(r.financialNote),
-                    ) ?? []),
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                  value={effective.metrics[0] ?? "none"}
-                  onChange={(key) =>
-                    change({
-                      metrics: [
-                        key,
-                        ...effective.metrics.slice(1).filter((k) => k !== key),
-                      ],
-                    })
-                  }
-                  options={catalog.data.metrics.map((m) => ({
-                    value: m.key,
-                    label: m.name,
-                  }))}
-                />
-                <details>
-                  <summary>
-                    {r.moreMetrics} · {effective.metrics.length}
-                  </summary>
-                  <fieldset className="p89-options">
-                    <legend>{r.metrics}</legend>
-                    {catalog.data.metrics.map((m) => (
-                      <label
-                        key={m.key}
-                        className="p89-option"
-                        title={`${m.description} · ${m.formula}`}
-                      >
-                        <Checkbox
-                          label={m.name}
-                          checked={effective.metrics.includes(m.key)}
-                          onChange={(checked) =>
                             change({
                               date_column: value === "none" ? null : value,
                               compare: value === "none" ? null : draft.compare,

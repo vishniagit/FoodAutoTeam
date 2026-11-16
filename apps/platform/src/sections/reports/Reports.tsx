@@ -93,8 +93,7 @@ export default function Reports({
             <ChartTransfer owner={`${me.tenant_id}:${me.id}`} />
           )}
           {id || tab === "builder" ? (
-            <Builder key={id ?? "new"} me={me} id={id} open={open} go={go} />
-            <Builder key={id ?? `new:${params.get("answer") ?? params.get("ask") ?? ""}`} me={me} id={id} open={open} />
+            <Builder key={id ?? `new:${params.get("answer") ?? params.get("ask") ?? ""}`} me={me} id={id} open={open} go={go} />
           ) : tab === "dashboards" ? (
             <Dashboards me={me} reports={reports.data?.items ?? []} go={go} />
           ) : (
