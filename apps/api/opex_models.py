@@ -91,6 +91,8 @@ class CashRecurring(Entity, Base):
     ends_on: Mapped[date] = mapped_column(Date)
     note: Mapped[str] = mapped_column(String(500), default='')
     version: Mapped[int] = mapped_column(Integer, default=1)
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text('true'))
+    counterparty: Mapped[str] = mapped_column(String(300), default='', server_default='')
 
 
 class CashPayrollGrant(Entity, Base):

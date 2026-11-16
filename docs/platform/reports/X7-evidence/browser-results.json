@@ -1,0 +1,346 @@
+{
+  "config": {
+    "argv": [
+      "/home/vishnia/Foodautoteam/.tools/node/bin/node",
+      "/home/vishnia/Foodautoteam-wt/X7/apps/platform/node_modules/@playwright/test/cli.js",
+      "test",
+      "--config",
+      "playwright.x7.config.ts"
+    ],
+    "configFile": "/home/vishnia/Foodautoteam-wt/X7/apps/platform/playwright.x7.config.ts",
+    "rootDir": "/home/vishnia/Foodautoteam-wt/X7/apps/platform/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/tmp/codex-X7-work/browser",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/home/vishnia/Foodautoteam-wt/X7/apps/platform/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "expenses-x7.spec.ts"
+        ],
+        "timeout": 240000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "/tmp/codex-X7-work/browser.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "expenses-x7.spec.ts",
+      "file": "expenses-x7.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "head: keyboard entry, recurring, rule, five suggestions and P&L",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 33436,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-16T03:09:05.773Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "223cbb5b051142371095-7b2139326b7fe7ee0731",
+          "file": "expenses-x7.spec.ts",
+          "line": 76,
+          "column": 3
+        },
+        {
+          "title": "finance: keyboard entry, recurring, rule, five suggestions and P&L",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 27052,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-16T03:09:39.362Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "223cbb5b051142371095-07ae3c2d07df4c62d494",
+          "file": "expenses-x7.spec.ts",
+          "line": 76,
+          "column": 3
+        },
+        {
+          "title": "manager has no finance navigation or expense access",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2008,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-16T03:10:06.425Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "223cbb5b051142371095-5816c88ef2fcb2db670a",
+          "file": "expenses-x7.spec.ts",
+          "line": 204,
+          "column": 1
+        },
+        {
+          "title": "Ctrl+K creates repeated expenses and attaches a receipt through P22",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8291,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-16T03:10:08.443Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "223cbb5b051142371095-acfeb473ab20348b3ee1",
+          "file": "expenses-x7.spec.ts",
+          "line": 223,
+          "column": 1
+        },
+        {
+          "title": "expenses accessibility, themes, widths and cached transition",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 109822,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "axe light comfort Журнал: 0\n"
+                    },
+                    {
+                      "text": "axe light comfort Разбор: 0\n"
+                    },
+                    {
+                      "text": "axe light comfort Регулярные: 0\n"
+                    },
+                    {
+                      "text": "axe light compact Журнал: 0\n"
+                    },
+                    {
+                      "text": "axe light compact Разбор: 0\n"
+                    },
+                    {
+                      "text": "axe light compact Регулярные: 0\n"
+                    },
+                    {
+                      "text": "axe light spacious Журнал: 0\n"
+                    },
+                    {
+                      "text": "axe light spacious Разбор: 0\n"
+                    },
+                    {
+                      "text": "axe light spacious Регулярные: 0\n"
+                    },
+                    {
+                      "text": "axe dark comfort Журнал: 0\n"
+                    },
+                    {
+                      "text": "axe dark comfort Разбор: 0\n"
+                    },
+                    {
+                      "text": "axe dark comfort Регулярные: 0\n"
+                    },
+                    {
+                      "text": "axe dark compact Журнал: 0\n"
+                    },
+                    {
+                      "text": "axe dark compact Разбор: 0\n"
+                    },
+                    {
+                      "text": "axe dark compact Регулярные: 0\n"
+                    },
+                    {
+                      "text": "axe dark spacious Журнал: 0\n"
+                    },
+                    {
+                      "text": "axe dark spacious Разбор: 0\n"
+                    },
+                    {
+                      "text": "axe dark spacious Регулярные: 0\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-16T03:10:16.747Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "223cbb5b051142371095-7c655e143a5b1e050f24",
+          "file": "expenses-x7.spec.ts",
+          "line": 266,
+          "column": 1
+        },
+        {
+          "title": "review and recurring screenshots, cached transitions and P1 comparison",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 53159,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-16T03:12:06.588Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "223cbb5b051142371095-0e993b4612e71cdf778f",
+          "file": "expenses-x7.spec.ts",
+          "line": 323,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-16T03:09:05.136Z",
+    "duration": 234946.778,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

@@ -158,9 +158,9 @@ def label_rule_key(label, direction, source_id=None, applies_to='all'):
     return label_key(label,direction,source_id,applies_to)
 
 
-def resolve_rule(db, tenant, label, direction, source_id=None, applies_to='actual', counterparty=''):
+def resolve_rule(db, tenant, label, direction, source_id=None, applies_to='actual', counterparty='', description='', account=''):
     from .cash_rules import resolve
-    return resolve(db,tenant,label,direction,source_id,applies_to,counterparty)
+    return resolve(db,tenant,label,direction,source_id,applies_to,counterparty,description,account)
 
 
 def save_label_rule(db, user, label, direction, category_code, kind, **options):
@@ -327,7 +327,7 @@ def apply_import(db, user, row, version):
         from .cash_rules import operation_label
         label=operation_label(values);scope=values['source'].get('linked_source_id')
         purpose='plan' if values.get('planned') and not values.get('paid_on') else 'actual'
-        rule=resolve_rule(db,user['tenant_id'],label,values.get('direction','out'),scope,purpose,values.get('counterparty',''))
+        rule=resolve_rule(db,user['tenant_id'],label,values.get('direction','out'),scope,purpose,values.get('counterparty',''),values.get('note',''),values.get('account',''))
         if rule:
             from .cash_categories import spec, allows_direction
             category=spec(db,user['tenant_id'],rule.category_code)

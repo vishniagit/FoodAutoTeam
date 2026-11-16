@@ -1,3 +1,5 @@
+import { x7 } from "../sections/finance/x7-copy";
+import QuickExpense from "../sections/finance/QuickExpense";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -13,10 +15,13 @@ export type QuickKind = "product" | "idea" | "expense";
 export const quickTitles = {
   product: t.quickProduct,
   idea: t.quickIdea,
-  expense: t.quickExpense,
+  expense: x7.newExpense,
 };
 
-export default function QuickCreate({
+export default function QuickCreate(props: {kind: QuickKind; done: () => void; select: (item: SearchItem) => void; go: (path: string) => void}) {
+  return props.kind === "expense" ? <QuickExpense/> : <ExistingQuickCreate {...props}/>;
+}
+function ExistingQuickCreate({
   kind,
   done,
   select,

@@ -30,6 +30,10 @@ def decode(rule):
             result.update(direction=parts[0], label=key[len(PREFIX)+len(parts[0])+1:], match_type='label')
         elif len(parts) == 4:
             result.update(source_id=None if parts[0]=='*' else parts[0], applies_to=parts[1], direction=parts[2], label=parts[3], match_type='label')
+    elif key.startswith('expense:'):
+        _, condition, value = key.split(':', 2)
+        labels = {'counterparty': 'Контрагент', 'description': 'Описание содержит', 'account': 'Счёт'}
+        result.update(direction='out', label=f'{labels.get(condition, condition)}: {value}', match_type=condition)
     return result
 
 
@@ -46,11 +50,15 @@ def precedence_keys(label,direction,source_id=None,applies_to='actual'):
     return keys
 
 
-def resolve(db, tenant, label, direction, source_id=None, applies_to='actual', counterparty=''):
+def resolve(db, tenant, label, direction, source_id=None, applies_to='actual', counterparty='', description='', account=''):
     keys=precedence_keys(label,direction,source_id,applies_to)
     if counterparty: keys.append(normalize(counterparty))
     rules = {row.match_text: row for row in db.scalars(select(CashRule).where(CashRule.tenant_id==tenant, CashRule.match_text.in_([k for k in keys if k])))}
-    return next((rules[key] for key in keys if key in rules), None)
+    rule = next((rules[key] for key in keys if key in rules), None)
+    if rule: return rule
+    if direction != 'out': return None
+    from .expense_suggestions import matching_rule
+    return matching_rule(db, tenant, counterparty=counterparty, description=description, account=account)
 
 
 def validate_target(db, user, label, direction, category_code, kind, source_id=None, applies_to='all'):
