@@ -622,6 +622,20 @@ export default function Tasks({
           </IconButton>
         </Toolbar>
       )}
+      {data.data && !items.length && !["all", "team"].includes(preset) && (
+        <p className="t1-empty-view" role="status">
+          {t1.emptyView(c.views[preset as keyof typeof c.views] ?? preset)}{" "}
+          <Button
+            size="compact"
+            onClick={() => {
+              set({ ...defaultFilters, view: filters.view, scope: "team" });
+              navigate({ view: "all", task: undefined });
+            }}
+          >
+            {t1.showAll}
+          </Button>
+        </p>
+      )}
       {data.data &&
         (calendar ? (
           <div className="p3-calendar">

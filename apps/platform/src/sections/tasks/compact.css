@@ -723,3 +723,12 @@ main:has(.p23-route:not([hidden]) .p31-tasks) > .p23-help-trigger {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.t1-empty-view {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin: var(--s2) 0;
+  color: var(--muted);
+}

@@ -1,5 +1,7 @@
 export const t1 = {
   savedView: "Представление",
+  emptyView: (name: string) => `В представлении «${name}» задач нет.`,
+  showAll: "Показать все задачи",
   layout: "Вид",
   board: "Доска",
   settings: "Настройки задач",
