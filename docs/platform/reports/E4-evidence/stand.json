@@ -1,0 +1,62 @@
+[
+  {
+    "role": "head",
+    "projects": 8,
+    "products_without_projects": 12,
+    "queue_total": 102,
+    "queue_page": 100,
+    "stage_counts": {
+      "photos": 23,
+      "content": 0,
+      "validation": 54,
+      "confirmation": 1,
+      "status": 24
+    },
+    "provider_counts": {
+      "wb": 58,
+      "ozon": 37,
+      "ym": 7
+    },
+    "read_only": true
+  },
+  {
+    "role": "manager",
+    "projects": 8,
+    "products_without_projects": 12,
+    "queue_total": 102,
+    "queue_page": 100,
+    "stage_counts": {
+      "photos": 23,
+      "content": 0,
+      "validation": 54,
+      "confirmation": 1,
+      "status": 24
+    },
+    "provider_counts": {
+      "wb": 58,
+      "ozon": 37,
+      "ym": 7
+    },
+    "read_only": true
+  },
+  {
+    "role": "designer",
+    "projects": 8,
+    "products_without_projects": 12,
+    "queue_total": 102,
+    "queue_page": 100,
+    "stage_counts": {
+      "photos": 23,
+      "content": 0,
+      "validation": 54,
+      "confirmation": 1,
+      "status": 24
+    },
+    "provider_counts": {
+      "wb": 58,
+      "ozon": 37,
+      "ym": 7
+    },
+    "read_only": true
+  }
+]

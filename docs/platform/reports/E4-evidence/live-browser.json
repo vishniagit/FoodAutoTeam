@@ -1,0 +1,241 @@
+[
+  {
+    "role": "head",
+    "route": "editor",
+    "width": 1440,
+    "theme": "light",
+    "visual_defects": []
+  },
+  {
+    "role": "head",
+    "route": "editor",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "head",
+    "route": "editor",
+    "width": 1920,
+    "theme": "light",
+    "visual_defects": []
+  },
+  {
+    "role": "head",
+    "route": "editor",
+    "width": 1920,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "head",
+    "route": "editor",
+    "width": 390,
+    "theme": "light",
+    "visual_defects": []
+  },
+  {
+    "role": "head",
+    "route": "editor",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "head",
+    "route": "factory",
+    "width": 1440,
+    "theme": "light",
+    "visual_defects": []
+  },
+  {
+    "role": "head",
+    "route": "factory",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "head",
+    "route": "factory",
+    "width": 1920,
+    "theme": "light",
+    "visual_defects": []
+  },
+  {
+    "role": "head",
+    "route": "factory",
+    "width": 1920,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "head",
+    "route": "factory",
+    "width": 390,
+    "theme": "light",
+    "visual_defects": []
+  },
+  {
+    "role": "head",
+    "route": "factory",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "head",
+    "route": "editor",
+    "width": 1440,
+    "theme": "dark",
+    "visual_defects": []
+  },
+  {
+    "role": "head",
+    "route": "editor",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "head",
+    "route": "editor",
+    "width": 1920,
+    "theme": "dark",
+    "visual_defects": []
+  },
+  {
+    "role": "head",
+    "route": "editor",
+    "width": 1920,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "head",
+    "route": "editor",
+    "width": 390,
+    "theme": "dark",
+    "visual_defects": []
+  },
+  {
+    "role": "head",
+    "route": "editor",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "head",
+    "route": "factory",
+    "width": 1440,
+    "theme": "dark",
+    "visual_defects": []
+  },
+  {
+    "role": "head",
+    "route": "factory",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "head",
+    "route": "factory",
+    "width": 1920,
+    "theme": "dark",
+    "visual_defects": []
+  },
+  {
+    "role": "head",
+    "route": "factory",
+    "width": 1920,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "head",
+    "route": "factory",
+    "width": 390,
+    "theme": "dark",
+    "visual_defects": []
+  },
+  {
+    "role": "head",
+    "route": "factory",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "role": "head",
+    "continue_project": true,
+    "queue_filter": true
+  },
+  {
+    "role": "manager",
+    "route": "editor",
+    "width": 1440,
+    "theme": "light",
+    "visual_defects": []
+  },
+  {
+    "role": "manager",
+    "route": "editor",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "route": "factory",
+    "width": 1440,
+    "theme": "light",
+    "visual_defects": []
+  },
+  {
+    "role": "manager",
+    "route": "factory",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "continue_project": true,
+    "queue_filter": true
+  },
+  {
+    "role": "designer",
+    "route": "editor",
+    "width": 1440,
+    "theme": "light",
+    "visual_defects": []
+  },
+  {
+    "role": "designer",
+    "route": "editor",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "route": "factory",
+    "width": 1440,
+    "theme": "light",
+    "visual_defects": []
+  },
+  {
+    "role": "designer",
+    "route": "factory",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "continue_project": true,
+    "queue_filter": true
+  }
+]

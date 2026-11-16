@@ -224,6 +224,7 @@ def audit(db, user):
                       'legacy_ref': external if provider == 'wb' else provider+':'+external,
                       'task_ref': (sku.id+':' if sku else '')+provider+':'+account_id+':'+external,
                       'legacy_task_ref': (sku.id+':' if sku else '')+provider+':'+external,
+                      'updated_at': updated.isoformat() if updated else None,
                       'sku_id': sku.id if sku else None, 'name': name or (sku.name if sku else external), 'photos': photos, 'description': length,
                       'units_week': units.get((account_id, external), 0) or 0, 'issues': problems,
                       'errors': sum(1 for p in problems if p['level'] == 'error'), 'warnings': sum(1 for p in problems if p['level'] == 'warning'), **card})

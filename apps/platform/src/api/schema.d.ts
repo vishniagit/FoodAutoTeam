@@ -6690,6 +6690,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/editor/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Projects */
+        get: operations["projects_v3_editor_projects_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_v3_editor_projects_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/editor/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Products */
+        get: operations["products_v3_editor_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/editor/workspace/{sku_id}": {
         parameters: {
             query?: never;
@@ -6786,23 +6821,6 @@ export interface paths {
         put?: never;
         /** Revoke */
         post: operations["revoke_v3_editor_publications__publication_id__revoke_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v3/editor/projects": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create */
-        post: operations["create_v3_editor_projects_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15194,6 +15212,23 @@ export interface components {
             items: components["schemas"]["QueueItem"][];
             /** Reason */
             reason: string | null;
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+            /** Stage Counts */
+            stage_counts?: {
+                [key: string]: number;
+            };
+            /** Provider Counts */
+            provider_counts?: {
+                [key: string]: number;
+            };
+            /** Assignees */
+            assignees?: components["schemas"]["QueueAssignee"][];
         };
         /** QueueItem */
         QueueItem: {
@@ -15201,6 +15236,10 @@ export interface components {
             id: string;
             /** Sku Id */
             sku_id: string | null;
+            /** Sku Code */
+            sku_code?: string | null;
+            /** Photo Url */
+            photo_url?: string | null;
             /** Title */
             title: string;
             /** Provider */
@@ -15218,6 +15257,43 @@ export interface components {
             task_id?: string | null;
             /** Version */
             version?: number | null;
+            /** Issues */
+            issues?: components["schemas"]["QueueIssue"][];
+            /** Rating */
+            rating?: number | null;
+            /** Assignee Id */
+            assignee_id?: string | null;
+            /** Assignee Name */
+            assignee_name?: string | null;
+            /** Due At */
+            due_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Next Step
+             * @default content
+             * @enum {string}
+             */
+            next_step: "content" | "photos" | "validation" | "confirmation" | "status";
+        };
+        /** QueueIssue */
+        QueueIssue: {
+            /** Code */
+            code: string;
+            /** Text */
+            text: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "error" | "warning" | "info";
+        };
+        /** QueueAssignee */
+        QueueAssignee: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** FactoryProduct */
         FactoryProduct: {
@@ -17255,95 +17331,44 @@ export interface components {
              */
             created_at: string;
         };
-        /** EditorWorkspace */
-        EditorWorkspace: {
-            /** Projects */
-            projects: components["schemas"]["ProjectSummary"][];
-            /** Assets */
-            assets: components["schemas"]["AssetView"][];
-            /** Can Write */
-            can_write: boolean;
-            /** Can Generate */
-            can_generate: boolean;
-            /** Runner Ready */
-            runner_ready: boolean;
+        /** ProjectPage */
+        ProjectPage: {
+            /** Items */
+            items: components["schemas"]["RecentProject"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Reason */
+            reason: string | null;
         };
-        /** ProjectSummary */
-        ProjectSummary: {
+        /** RecentProject */
+        RecentProject: {
             /** Id */
             id: string;
-            /** Title */
-            title: string;
-            /** Version */
-            version: number;
-            /** Preview Url */
-            preview_url: string;
-        };
-        /** AssetView */
-        AssetView: {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /** Kind */
-            kind: string;
-            /** Width */
-            width: number;
-            /** Height */
-            height: number;
-            /** Bytes */
-            bytes: number;
-            /** Image Url */
-            image_url: string;
-            /** Created At */
-            created_at?: string | null;
-            /** Format */
-            format?: ("wb" | "ozon_square" | "ozon_portrait" | "ym") | null;
-            /** Encoding */
-            encoding?: ("png" | "jpeg") | null;
-            publication?: components["schemas"]["PublicationView"] | null;
-            /**
-             * Publication Enabled
-             * @default false
-             */
-            publication_enabled: boolean;
-        };
-        /** PublicationView */
-        PublicationView: {
-            /** Id */
-            id: string;
-            /** Url */
-            url: string | null;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "published" | "revoked";
-            /** Sha256 */
-            sha256: string;
-            /** Published At */
-            published_at: string;
-            /** Revoked At */
-            revoked_at: string | null;
-        };
-        /** AssetUpload */
-        AssetUpload: {
             /** Sku Id */
             sku_id: string;
-            /** Name */
-            name: string;
-            /** Rights */
-            rights: string;
-            /** Image */
-            image: string;
-        };
-        /** PublicationConsent */
-        PublicationConsent: {
+            /** Sku Code */
+            sku_code: string;
+            /** Sku Name */
+            sku_name: string;
+            /** Photo Url */
+            photo_url: string | null;
+            /** Title */
+            title: string;
+            /** Template */
+            template: string;
+            /** Updated At */
+            updated_at: string;
+            /** Updated By Name */
+            updated_by_name: string | null;
+            /** Revision */
+            revision: number;
+            /** Preview Asset Id */
+            preview_asset_id: string | null;
             /**
-             * Confirmed
-             * @constant
+             * Publication Status
+             * @enum {string}
              */
-            confirmed: true;
+            publication_status: "draft" | "exported" | "published" | "revoked";
         };
         /** SaveProject */
         SaveProject: {
@@ -17499,6 +17524,116 @@ export interface components {
             text: string;
             /** Created At */
             created_at: string;
+        };
+        /** EditorProducts */
+        EditorProducts: {
+            /** Items */
+            items: components["schemas"]["EditorProduct"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Reason */
+            reason: string | null;
+        };
+        /** EditorProduct */
+        EditorProduct: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Photo Url */
+            photo_url: string | null;
+        };
+        /** EditorWorkspace */
+        EditorWorkspace: {
+            /** Projects */
+            projects: components["schemas"]["ProjectSummary"][];
+            /** Assets */
+            assets: components["schemas"]["AssetView"][];
+            /** Can Write */
+            can_write: boolean;
+            /** Can Generate */
+            can_generate: boolean;
+            /** Runner Ready */
+            runner_ready: boolean;
+        };
+        /** ProjectSummary */
+        ProjectSummary: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+            /** Preview Url */
+            preview_url: string;
+        };
+        /** AssetView */
+        AssetView: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** Bytes */
+            bytes: number;
+            /** Image Url */
+            image_url: string;
+            /** Created At */
+            created_at?: string | null;
+            /** Format */
+            format?: ("wb" | "ozon_square" | "ozon_portrait" | "ym") | null;
+            /** Encoding */
+            encoding?: ("png" | "jpeg") | null;
+            publication?: components["schemas"]["PublicationView"] | null;
+            /**
+             * Publication Enabled
+             * @default false
+             */
+            publication_enabled: boolean;
+        };
+        /** PublicationView */
+        PublicationView: {
+            /** Id */
+            id: string;
+            /** Url */
+            url: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "published" | "revoked";
+            /** Sha256 */
+            sha256: string;
+            /** Published At */
+            published_at: string;
+            /** Revoked At */
+            revoked_at: string | null;
+        };
+        /** AssetUpload */
+        AssetUpload: {
+            /** Sku Id */
+            sku_id: string;
+            /** Name */
+            name: string;
+            /** Rights */
+            rights: string;
+            /** Image */
+            image: string;
+        };
+        /** PublicationConsent */
+        PublicationConsent: {
+            /**
+             * Confirmed
+             * @constant
+             */
+            confirmed: true;
         };
         /** Restore */
         Restore: {
@@ -30852,7 +30987,16 @@ export interface operations {
     };
     queue_v3_factory_queue_get: {
         parameters: {
-            query?: never;
+            query?: {
+                stage?: ("content" | "photos" | "validation" | "confirmation" | "status") | null;
+                provider?: ("wb" | "ozon" | "ym") | null;
+                source?: ("attention" | "design") | null;
+                assignee?: string | null;
+                has_issues?: boolean | null;
+                q?: string;
+                limit?: number;
+                cursor?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -30866,6 +31010,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FactoryQueue"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -34242,6 +34395,107 @@ export interface operations {
             };
         };
     };
+    projects_v3_editor_projects_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                sku_id?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_v3_editor_projects_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveProject"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    products_v3_editor_products_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                without_projects?: boolean;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorProducts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     workspace_v3_editor_workspace__sku_id__get: {
         parameters: {
             query?: never;
@@ -34427,39 +34681,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicationView"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_v3_editor_projects_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SaveProject"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectView"];
                 };
             };
             /** @description Validation Error */

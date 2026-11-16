@@ -165,3 +165,37 @@ class ImageJob(Strict):
     progress: Literal['queued', 'generating', 'done', 'failed']
     asset_id: str | None
     error: str | None
+
+
+class RecentProject(Strict):
+    id: str
+    sku_id: str
+    sku_code: str
+    sku_name: str
+    photo_url: str | None
+    title: str
+    template: str
+    updated_at: str
+    updated_by_name: str | None
+    revision: int
+    preview_asset_id: str | None
+    publication_status: Literal['draft', 'exported', 'published', 'revoked']
+
+
+class ProjectPage(Strict):
+    items: list[RecentProject]
+    next_cursor: str | None
+    reason: str | None
+
+
+class EditorProduct(Strict):
+    id: str
+    code: str
+    name: str
+    photo_url: str | None
+
+
+class EditorProducts(Strict):
+    items: list[EditorProduct]
+    next_cursor: str | None
+    reason: str | None

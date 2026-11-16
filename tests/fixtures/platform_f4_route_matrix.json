@@ -160,6 +160,16 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.editor.media"
   },
+  "GET /v3/editor/products": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.editor.products"
+  },
+  "GET /v3/editor/projects": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.editor.projects"
+  },
   "GET /v3/editor/projects/{project_id}": {
     "actor": true,
     "permissions": [],

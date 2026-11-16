@@ -1,0 +1,53 @@
+pytest-final.log
+5963 passed, 1 skipped, 1 warning in 49.60s
+
+pytest-regression.log
+143 passed, 1 skipped, 1 warning in 69.41s (0:01:09)
+
+pytest-sql.log
+..E4 SQL: 1 card=14, 100 cards=14
+4 passed, 1 warning in 2.01s
+
+vitest.log
+ Test Files  78 passed (78)
+      Tests  298 passed (298)
+
+vitest-final.log
+ Test Files  8 passed (8)
+      Tests  23 passed (23)
+
+typecheck-final.log
+$ tsc --noEmit
+
+playwright-accepted.log
+  8 passed (1.6m)
+
+stand-final.log
+E4 real stand: three role contracts valid; PostgreSQL read-only enforced
+
+alembic-final.log
+No new upgrade operations detected.
+
+Visual sweep: ROUTES=/editor,/factory MAX_TABS=20; 1440/1920/390 x light/dark
+defects: 0
+by type:
+by screen:
+
+lint-final.log
+$ eslint . --max-warnings 0 && node scripts/lint-tokens.mjs
+PASS: no hex outside tokens, no arbitrary Tailwind geometry, CSS spacing follows 4px grid
+
+build-final.log
+$ tsc --noEmit && vite build
+✓ built in 1.99s
+mode      generateSW
+precache  227 entries (5386.59 KiB)
+
+live-mjs.log
+exit 0; all three roles, axe and shared visual detector passed
+
+Cleanup
+Own API and Vite stopped. ss: ports 13172 and 13173 free.
+Created dependency symlinks removed; initial .tools and .venv kept.
+Reproducible Python caches removed: 5 directories.
+Own /tmp/codex-E4-* directories removed; screenshots and results retained in the report.

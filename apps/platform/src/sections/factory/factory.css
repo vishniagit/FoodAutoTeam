@@ -130,3 +130,152 @@
     flex-wrap: wrap;
   }
 }
+.factory-queue {
+  min-width: 0;
+}
+.factory-queue-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.factory-queue-counts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.factory-queue-search {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+}
+.factory-queue-title {
+  display: grid;
+  gap: 4px;
+  min-width: 160px;
+  max-width: 240px;
+  overflow-wrap: anywhere;
+}
+.factory-queue-assignee {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.factory-queue-issues {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 260px;
+}
+.factory-queue-issues .badge {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+.factory-queue .product-thumb {
+  width: 40px;
+  height: 40px;
+}
+.factory-queue .toolbar {
+  flex-wrap: wrap;
+}
+@media (max-width: 700px) {
+  .factory-queue-search .field {
+    min-width: 0;
+  }
+  .factory-queue-search {
+    align-items: stretch;
+  }
+  .factory-queue .filter-bar-actions {
+    width: 100%;
+  }
+  .factory-queue-title {
+    max-width: none;
+  }
+}
+.factory-queue-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.factory-new-products {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.factory-new-products button {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: 16px;
+  color: var(--text);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.factory-new-products button:hover {
+  border-color: var(--accent);
+}
+.factory-new-products button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  .factory-new-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.p10-factory .factory-queue :is(th, td) {
+  white-space: normal;
+  padding-inline: 8px;
+}
+.factory-queue-title {
+  white-space: normal;
+  grid-template-columns: minmax(0, 1fr);
+}
+.factory-queue-title strong {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.factory-queue-assignee {
+  white-space: normal;
+  min-width: 100px;
+}
+.factory-queue time {
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .p10-factory .factory-queue .filter-bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .factory-queue .filter-bar > .button {
+    justify-self: start;
+  }
+  .factory-queue .filter-bar-search {
+    grid-column: 1/-1;
+    grid-row: 2;
+    margin: 0;
+    min-width: 0;
+    width: 100%;
+  }
+  .factory-queue .filter-bar-actions {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    width: auto;
+  }
+  .factory-queue-search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}
