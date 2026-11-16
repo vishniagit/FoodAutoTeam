@@ -1,7 +1,13 @@
 import { SearchSelect } from "../../ui/SearchSelect";
-import { system } from "../../i18n/system";
-import { readRecentProjects, rememberProjects } from "./recent";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import Start from "./Start";
+import { rememberProjects } from "./recent";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -69,6 +75,7 @@ export default function Editor({ me, action }: { me: Me; action?: ReactNode }) {
   );
   const products = useQuery({
     queryKey: ["platform", "editor", "products", search],
+    enabled: !!sku,
     queryFn: () =>
       result(
         api.GET("/v3/products", {
@@ -90,8 +97,8 @@ export default function Editor({ me, action }: { me: Me; action?: ReactNode }) {
   const [name, setName] = useState("");
   return (
     <section className="p10b-editor">
-      <PageHeader title={e.title} subtitle={e.subtitle} action={action}/>
-      <ProductDrop accept={setSku} />
+      <PageHeader title={e.title} subtitle={e.subtitle} action={action} />
+      {sku && <ProductDrop accept={setSku} />}
       <p className="mobile-editor-hint">{mobileCopy.editorHint}</p>
       {back && (
         <Button asChild variant="primary">
@@ -101,21 +108,40 @@ export default function Editor({ me, action }: { me: Me; action?: ReactNode }) {
           </a>
         </Button>
       )}
-      <div className="toolbar p10b-products">
-        <SearchSelect label={e.product} value={sku} search={search} onSearch={setSearch}
-          onChange={id=>{setSku(id);setName(products.data?.items.find(p=>p.id===id)?.name ?? "");}}
-          options={[...(products.data?.items ?? []), ...(detail.data && !products.data?.items.some(p=>p.id===sku) ? [detail.data] : [])].map(p=>({value:p.id,label:`${p.code} · ${p.name}`}))}/>
-      </div>
-      {!sku && <section className="recent-projects" aria-label={system.recentProjects}><h2>{system.recentProjects}</h2>
-        {readRecentProjects(`${me.tenant_id}:${me.id}`).map(project=><Button key={project.id} asChild><a href={`/editor?${new URLSearchParams({sku:project.sku,project:project.id})}`}>{project.title}</a></Button>)}
-      </section>}
-      {products.isError ? (
+      {sku && (
+        <div className="toolbar p10b-products">
+          <SearchSelect
+            label={e.product}
+            value={sku}
+            search={search}
+            onSearch={setSearch}
+            onChange={(id) => {
+              setSku(id);
+              setName(
+                products.data?.items.find((p) => p.id === id)?.name ?? "",
+              );
+            }}
+            options={[
+              ...(products.data?.items ?? []),
+              ...(detail.data && !products.data?.items.some((p) => p.id === sku)
+                ? [detail.data]
+                : []),
+            ].map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` }))}
+          />
+        </div>
+      )}
+      {!sku ? (
+        <Start me={me} />
+      ) : products.isError ? (
         <EmptyState title={e.empty} reason={e.error} />
       ) : sku && detail.data ? (
         <Workspace
           key={sku}
           sku={sku}
           name={selected?.name ?? detail.data.name ?? name}
+          requestedTemplate={new URLSearchParams(location.search).get(
+            "template",
+          )}
           source={detail.data.photo_url}
           me={me}
         />
@@ -137,17 +163,26 @@ function Workspace({
   name,
   source,
   me,
+  requestedTemplate,
 }: {
   sku: string;
   name: string;
   source: string | null;
   me: Me;
+  requestedTemplate: string | null;
 }) {
   const client = useQueryClient(),
     canvas = useRef<CanvasHandle>(null),
     root = useRef<HTMLDivElement>(null),
     fileInput = useRef<HTMLInputElement>(null);
-  const [state, setState] = useState(() => history(template("benefits", name))),
+  const templateKey = Object.keys(e.templateNames).includes(
+    requestedTemplate ?? "",
+  )
+    ? (requestedTemplate as Document["template"])
+    : "benefits";
+  const [state, setState] = useState(() =>
+      history(template(templateKey, name)),
+    ),
     [selected, setSelected] = useState("");
   const [seeded, setSeeded] = useState(false),
     [sourceFailed, setSourceFailed] = useState(false);
@@ -194,31 +229,58 @@ function Workspace({
   const doc = state.present,
     active = doc.layers.find((l) => l.id === selected),
     readonly = !me.permissions.includes("design.write");
-  const accept = useCallback((next: Project) => {
-    setProject(next);
-    setState(history(next.document));
-    setTitle(next.title);
-    setBrief(next.brief);
-    setSelected("");
-    setBaseline(
-      JSON.stringify({
-        doc: next.document,
-        title: next.title,
-        brief: next.brief,
-      }),
-    );
-    setRevision(next.versions[0]?.id ?? "");
-    void client.invalidateQueries({ queryKey: ["platform", "editor", sku] });
-  }, [client, sku]);
+  const accept = useCallback(
+    (next: Project) => {
+      setProject(next);
+      setState(history(next.document));
+      setTitle(next.title);
+      setBrief(next.brief);
+      setSelected("");
+      setBaseline(
+        JSON.stringify({
+          doc: next.document,
+          title: next.title,
+          brief: next.brief,
+        }),
+      );
+      setRevision(next.versions[0]?.id ?? "");
+      void client.invalidateQueries({ queryKey: ["platform", "editor", sku] });
+    },
+    [client, sku],
+  );
   useEffect(() => {
-    if (workspace.data?.projects.length) rememberProjects(`${me.tenant_id}:${me.id}`, sku, workspace.data.projects);
+    if (workspace.data?.projects.length)
+      rememberProjects(
+        `${me.tenant_id}:${me.id}`,
+        sku,
+        workspace.data.projects,
+      );
   }, [me.id, me.tenant_id, sku, workspace.data?.projects]);
-  const [requestedProject, setRequestedProject] = useState(() => new URLSearchParams(location.search).get("project"));
+  const [requestedProject, setRequestedProject] = useState(() =>
+    new URLSearchParams(location.search).get("project"),
+  );
   useEffect(() => {
     if (!requestedProject || !workspace.data) return;
     const id = requestedProject;
     const controller = new AbortController();
-    void result(api.GET("/v3/editor/projects/{project_id}", {params:{path:{project_id:id}}, signal: controller.signal})).then(project => { if (!controller.signal.aborted) { accept(project); setRequestedProject(null); } }).catch(() => {if (!controller.signal.aborted) {setRequestedProject(null);toast.error(e.error);}});
+    void result(
+      api.GET("/v3/editor/projects/{project_id}", {
+        params: { path: { project_id: id } },
+        signal: controller.signal,
+      }),
+    )
+      .then((project) => {
+        if (!controller.signal.aborted) {
+          accept(project);
+          setRequestedProject(null);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setRequestedProject(null);
+          toast.error(e.error);
+        }
+      });
     return () => controller.abort();
   }, [requestedProject, workspace.data, accept]);
   const initialPhoto =
@@ -226,10 +288,18 @@ function Workspace({
     workspace.data?.assets.find((a) => a.format);
   if (workspace.data && !seeded) {
     setSeeded(true);
-    setState(history(withPhoto(template("benefits", name), initialPhoto)));
+    setState(history(withPhoto(template(templateKey, name), initialPhoto)));
   }
   useEffect(() => {
-    if (!seeded || initialPhoto || !source || readonly) return;
+    if (
+      !seeded ||
+      initialPhoto ||
+      !source ||
+      readonly ||
+      project ||
+      requestedProject
+    )
+      return;
     let disposed = false;
     const image = new Image();
     image.crossOrigin = "anonymous";
@@ -280,7 +350,17 @@ function Workspace({
     return () => {
       disposed = true;
     };
-  }, [seeded, initialPhoto, source, readonly, sku, name, client]);
+  }, [
+    seeded,
+    initialPhoto,
+    source,
+    readonly,
+    sku,
+    name,
+    client,
+    project,
+    requestedProject,
+  ]);
   const signature = JSON.stringify({ doc, title, brief }),
     dirty = signature !== baseline;
   const change = useCallback(
@@ -570,7 +650,7 @@ function Workspace({
                     setProject(null);
                     setState(
                       history(
-                        withPhoto(template("benefits", name), initialPhoto),
+                        withPhoto(template(templateKey, name), initialPhoto),
                       ),
                     );
                     setTitle(name);

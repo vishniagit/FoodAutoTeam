@@ -127,18 +127,46 @@ class FactoryJob(BaseModel):
     error: str | None = None
 
 
+Stage = Literal['content', 'photos', 'validation', 'confirmation', 'status']
+
+
+class QueueIssue(BaseModel):
+    code: str
+    text: str
+    severity: Literal['error', 'warning', 'info']
+
+
 class QueueItem(BaseModel):
     id: str
     sku_id: str | None
+    sku_code: str | None = None
+    photo_url: str | None = None
     title: str
     provider: str | None
-    stage: Literal['content', 'photos', 'validation', 'confirmation', 'status']
+    stage: Stage
     status: str
     action_id: str | None = None
     task_id: str | None = None
     version: int | None = None
+    issues: list[QueueIssue] = Field(default_factory=list)
+    rating: float | None = None
+    assignee_id: str | None = None
+    assignee_name: str | None = None
+    due_at: str | None = None
+    updated_at: str | None = None
+    next_step: Literal['content', 'photos', 'validation', 'confirmation', 'status'] = 'content'
+
+
+class QueueAssignee(BaseModel):
+    id: str
+    name: str
 
 
 class FactoryQueue(BaseModel):
     items: list[QueueItem]
     reason: str | None
+    next_cursor: str | None = None
+    total: int = 0
+    stage_counts: dict[str, int] = Field(default_factory=dict)
+    provider_counts: dict[str, int] = Field(default_factory=dict)
+    assignees: list[QueueAssignee] = Field(default_factory=list)

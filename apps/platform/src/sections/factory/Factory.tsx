@@ -30,7 +30,8 @@ import { Tabs } from "../../ui/overlays";
 import { Photo } from "../products/shared";
 import { money } from "../../lib/format";
 import { date } from "../../lib/format";
-import Actions from "./Actions";
+import Actions, { ActionDetail } from "./Actions";
+import { useExperience } from "../../experience/context";
 import { f } from "./copy";
 import { photoCopy } from '../editor/photo-copy';
 import { photoHref } from '../editor/photo-image';
@@ -57,10 +58,17 @@ import { SearchSelect } from "../../ui/SearchSelect";
 import { readable } from "../../i18n/readable";
 
 export default function Factory({ me }: { me: Me }) {
-  const [tab, setTab] = useState(() =>
-    new URLSearchParams(location.search).get("tab") === "queue"
+  const [tab, setTab] = useState(() => {
+    const params = new URLSearchParams(location.search);
+    return params.get("tab") === "queue"
       ? "queue"
-      : "wizard",
+      : params.get("tab") === "wizard" || params.has("sku")
+        ? "wizard"
+        : "queue";
+  });
+  const experience = useExperience();
+  const [action, setAction] = useState(
+    new URLSearchParams(location.search).get("action"),
   );
   const [q, setQ] = useState("");
   const [sku, setSku] = useState(
@@ -72,6 +80,7 @@ export default function Factory({ me }: { me: Me }) {
     ) && me.permissions.includes("mp_actions.write");
   const products = useQuery({
     queryKey: ["platform", "factory", "products", q],
+    enabled: tab === "wizard",
     queryFn: ({ signal }) =>
       result(
         api.GET("/v3/factory/products", {
@@ -90,52 +99,77 @@ export default function Factory({ me }: { me: Me }) {
       ),
     staleTime: 60_000,
   });
-  const [requestedStep, setRequestedStep] = useState(() => Number(new URLSearchParams(location.search).get("step") || 1) - 1);
+  const [requestedStep, setRequestedStep] = useState(
+    () => Number(new URLSearchParams(location.search).get("step") || 1) - 1,
+  );
   function select(value: string, step = 0) {
-    setSku(value);
-    setTab("wizard");
-    setRequestedStep(step);
+    if (experience) {
+      const params = new URLSearchParams({
+        tab: "wizard",
+        step: String(step + 1),
+      });
+      if (value) params.set("sku", value);
+      experience.go(`/factory?${params}`);
+    } else {
+      setSku(value);
+      setTab("wizard");
+      setRequestedStep(step);
+    }
   }
   return (
     <div className="stack dashboard-gap p10-factory">
-      <PageHeader title={f.title} subtitle={f.subtitle}/>
-      <ProductDrop accept={select} />
+      {tab !== "queue" && <PageHeader title={f.title} subtitle={f.subtitle} />}
+      {tab !== "queue" && <ProductDrop accept={select} />}
       <Tabs
         value={tab}
-        onChange={setTab}
+        onChange={(value) => {
+          if (experience) experience.go(`/factory?tab=${value}`);
+          else setTab(value);
+        }}
         label={f.view}
         items={[
           { value: "wizard", label: f.wizard },
           { value: "queue", label: f.queue },
         ]}
       />
+      {action && (
+        <ActionDetail
+          id={action}
+          canConfirm={canConfirm}
+          close={() => setAction(null)}
+          open={setAction}
+        />
+      )}
       {tab === "queue" ? (
         <Actions canConfirm={canConfirm} select={select} />
       ) : (
         <>
           <div className="p10-product-picker">
-              <SearchSelect search={q} onSearch={setQ}
-                label={f.product}
-                value={sku || "none"}
-                onChange={(v) => {
-                  if (v !== "none") select(v);
-                }}
-                options={[
-                                    ...(products.data?.items ?? []).map((p) => ({
-                    value: p.id,
-                    label: `${p.code} · ${p.name}`,
-                  })),
-                  ...(!q && detail.data &&
-                  !products.data?.items.some((p) => p.id === sku)
-                    ? [
-                        {
-                          value: sku,
-                          label: `${detail.data.code} · ${detail.data.name}`,
-                        },
-                      ]
-                    : []),
-                ]}
-              />
+            <SearchSelect
+              search={q}
+              onSearch={setQ}
+              label={f.product}
+              value={sku || "none"}
+              onChange={(v) => {
+                if (v !== "none") select(v);
+              }}
+              options={[
+                ...(products.data?.items ?? []).map((p) => ({
+                  value: p.id,
+                  label: `${p.code} · ${p.name}`,
+                })),
+                ...(!q &&
+                detail.data &&
+                !products.data?.items.some((p) => p.id === sku)
+                  ? [
+                      {
+                        value: sku,
+                        label: `${detail.data.code} · ${detail.data.name}`,
+                      },
+                    ]
+                  : []),
+              ]}
+            />
           </div>
           <QueryState
             pending={products.isPending || (!!sku && detail.isPending)}
@@ -145,12 +179,31 @@ export default function Factory({ me }: { me: Me }) {
               if (sku) void detail.refetch();
             }}
           />
-          {!sku && (
-            <EmptyState
-              title={f.chooseProduct}
-              reason={products.data?.reason ?? f.subtitle}
-            />
-          )}
+          {!sku &&
+            products.data &&
+            (products.data.items.length ? (
+              <section aria-label={f.chooseProduct}>
+                <h2>{f.chooseProduct}</h2>
+                <div className="factory-new-products">
+                  {products.data.items.slice(0, 12).map((product) => (
+                    <button
+                      type="button"
+                      key={product.id}
+                      onClick={() => select(product.id)}
+                    >
+                      <Photo product={product} />
+                      <strong>{product.name}</strong>
+                      <span className="small muted">{product.code}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ) : (
+              <EmptyState
+                title={f.chooseProduct}
+                reason={products.data.reason ?? f.subtitle}
+              />
+            ))}
           {detail.data && (
             <details>
               <summary>{f.sourceFacts}</summary>
@@ -210,8 +263,15 @@ function Wizard({
   const currentFormState = JSON.stringify({ forms, selected });
   const currentFormRef = useRef(currentFormState);
   currentFormRef.current = currentFormState;
-  const [provider, setProvider] = useState<Provider>(saved.selected[0] ?? "wb");
-  const [step, setStep] = useState(() => Math.max(0, Math.min(3, initialStep)));
+  const [provider, setProvider] = useState<Provider>(() => {
+    const requested = new URLSearchParams(location.search).get(
+      "provider",
+    ) as Provider;
+    return providers.includes(requested)
+      ? requested
+      : (saved.selected[0] ?? "wb");
+  });
+  const [step, setStep] = useState(() => Math.max(0, Math.min(4, initialStep)));
   const [categorySearch, setCategorySearch] = useState("");
   const [checked, setChecked] = useState(false);
   const [validations, setValidations] = useState<

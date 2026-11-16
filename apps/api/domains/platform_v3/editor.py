@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Response, Query
 from ...security import actor, db_session, require
 from ...workspace_models import DesignAsset
 from ...services import platform_editor as service
@@ -13,6 +13,20 @@ router = APIRouter(prefix='/editor', tags=['platform-editor'])
 def reader(user=Depends(actor)):
     service.reader(user)
     return user
+
+
+@router.get('/projects', response_model=s.ProjectPage)
+def projects(q: str = Query('', max_length=120), sku_id: str | None = Query(None, max_length=100),
+             limit: int = Query(8, ge=1, le=100), cursor: str | None = Query(None, max_length=2048),
+             user=Depends(reader), db=Depends(db_session)):
+    return service.projects(db, user, q=q, sku_id=sku_id, limit=limit, cursor=cursor)
+
+
+@router.get('/products', response_model=s.EditorProducts)
+def products(q: str = Query('', max_length=120), without_projects: bool = False,
+             limit: int = Query(12, ge=1, le=100), cursor: str | None = Query(None, max_length=2048),
+             user=Depends(reader), db=Depends(db_session)):
+    return service.products_page(db, user, q=q, without_projects=without_projects, limit=limit, cursor=cursor)
 
 
 @router.get('/workspace/{sku_id}', response_model=s.EditorWorkspace)

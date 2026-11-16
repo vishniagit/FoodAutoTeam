@@ -218,3 +218,81 @@ def export(db, user, identity, body):
         'asset_id': image.id, 'format': body.format, 'encoding': encoding, 'quality': body.quality, 'bytes': size})
     db.commit()
     return asset_view(image, size, {'format': body.format, 'encoding': encoding})
+
+
+def projects(db, user, *, q='', sku_id=None, limit=8, cursor=None):
+    from sqlalchemy import and_, or_
+    from ..workspace_v2_models import WorkspaceProductDetail as Detail
+    from ..published_media_models import PublishedMedia
+    from . import editor_queue_paging as paging
+    from .pagination import utc
+    reader(user)
+    digest, mark, as_of = paging.scope(user, 'editor.projects', {'q': q, 'sku_id': sku_id}, cursor)
+    tenant = user['tenant_id']
+    query = (select(DesignProject, SKU.code, SKU.name, Detail.photo_url)
+        .join(SKU, and_(SKU.id == DesignProject.sku_id, SKU.tenant_id == tenant))
+        .outerjoin(Detail, and_(Detail.sku_id == SKU.id, Detail.tenant_id == tenant))
+        .where(DesignProject.tenant_id == tenant,
+               DesignProject.settings['editor']['schema_version'].as_integer() == 1,
+               DesignProject.updated_at <= as_of))
+    if sku_id: query = query.where(DesignProject.sku_id == sku_id)
+    if q:
+        pattern = '%' + q.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
+        query = query.where(or_(DesignProject.title.ilike(pattern, escape='\\'),
+            SKU.code.ilike(pattern, escape='\\'), SKU.name.ilike(pattern, escape='\\')))
+    if mark:
+        query = query.where(or_(DesignProject.updated_at < mark.created_at,
+            and_(DesignProject.updated_at == mark.created_at, DesignProject.id < mark.identity)))
+    rows = list(db.execute(query.order_by(DesignProject.updated_at.desc(), DesignProject.id.desc()).limit(limit + 1)))
+    selected = rows[:limit]
+    project_map = {r.id: r for r, *_ in selected}
+    events = list(db.scalars(select(Audit).where(Audit.tenant_id == tenant,
+        Audit.action.in_(('editor.saved', 'editor.restored', 'editor.exported')),
+        Audit.detail['project_id'].as_string().in_(list(project_map))).order_by(Audit.created_at.desc(), Audit.id.desc()))) if selected else []
+    latest = {}; exports = {}
+    for event in events:
+        identity = event.detail['project_id']
+        if event.action == 'editor.exported':
+            if event.detail.get('version') == project_map[identity].version:
+                exports.setdefault(identity, event.detail['asset_id'])
+        else:
+            latest.setdefault(identity, event.actor)
+    names = dict(db.execute(select(Employee.subject, Employee.name).where(
+        Employee.tenant_id == tenant, Employee.subject.in_(list(latest.values())))).all()) if latest else {}
+    publications = dict(db.execute(select(PublishedMedia.asset_id, PublishedMedia.revoked_at).where(
+        PublishedMedia.tenant_id == tenant, PublishedMedia.asset_id.in_(list(exports.values())))).all()) if exports else {}
+    items = []
+    for row, code, name, photo in selected:
+        asset = exports.get(row.id)
+        status = ('revoked' if publications[asset] else 'published') if asset in publications else 'exported' if asset else 'draft'
+        items.append(dict(id=row.id, sku_id=row.sku_id, sku_code=code, sku_name=name, photo_url=photo,
+            title=row.title, template=row.settings['editor']['template'], updated_at=utc(row.updated_at).isoformat(),
+            updated_by_name=names.get(latest.get(row.id)), revision=row.version, preview_asset_id=asset,
+            publication_status=status))
+    last = selected[-1][0] if selected else None
+    return dict(items=items, reason=None if items else 'нет данных: проекты редактора не найдены',
+        next_cursor=paging.bookmark(digest, as_of, last.updated_at, last.id) if len(rows) > limit else None)
+
+
+def products_page(db, user, *, q='', without_projects=False, limit=12, cursor=None):
+    from sqlalchemy import and_, or_
+    from ..workspace_v2_models import WorkspaceProductDetail as Detail
+    from . import platform_products, editor_queue_paging as paging
+    reader(user)
+    digest, mark, as_of = paging.scope(user, 'editor.products', {'q': q, 'without_projects': without_projects}, cursor)
+    tenant = user['tenant_id']
+    skus = platform_products.catalog(db, user, '')
+    ids = [s.id for s in skus if not q or q.casefold() in (s.code + ' ' + s.name).casefold()]
+    query = select(SKU, Detail.photo_url).outerjoin(Detail, and_(Detail.tenant_id == tenant, Detail.sku_id == SKU.id)).where(
+        SKU.tenant_id == tenant, SKU.id.in_(ids), SKU.created_at <= as_of)
+    if without_projects:
+        query = query.where(~select(DesignProject.id).where(DesignProject.tenant_id == tenant,
+            DesignProject.sku_id == SKU.id, DesignProject.settings['editor']['schema_version'].as_integer() == 1).exists())
+    if mark:
+        query = query.where(or_(SKU.created_at < mark.created_at, and_(SKU.created_at == mark.created_at, SKU.id < mark.identity)))
+    rows = list(db.execute(query.order_by(SKU.created_at.desc(), SKU.id.desc()).limit(limit + 1)))
+    selected = rows[:limit]
+    last = selected[-1][0] if selected else None
+    return dict(items=[dict(id=r.id, code=r.code, name=r.name, photo_url=photo) for r, photo in selected],
+        next_cursor=paging.bookmark(digest, as_of, last.created_at, last.id) if len(rows) > limit else None,
+        reason=None if rows else 'нет данных: товары по выбранным условиям не найдены')

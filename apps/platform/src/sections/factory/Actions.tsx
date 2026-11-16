@@ -1,16 +1,35 @@
-import { attentionQueue } from "./queue-view";
+import {
+  readFilters,
+  filterAddress,
+  itemAddress,
+  stages,
+  type Filters,
+  type QueueItem,
+  type Stage,
+} from "./queue-state";
+import { queueCopy as t } from "./queue-copy";
+import { useScreenParams } from "../../experience/Navigation";
+import { useExperience } from "../../experience/context";
+import { date } from "../../lib/format";
 import { statusTone } from "../../ui/status";
 import { DataTable } from "../../ui/data";
 import { FilterBar } from "../../ui/FilterBar";
 import { Photo } from "../products/shared";
-import { MarketplaceTag, Input, Select } from "../../ui/primitives";
-import { system } from "../../i18n/system";
+import {
+  MarketplaceTag,
+  Input,
+  Select,
+  Checkbox,
+  Avatar,
+  Tooltip,
+  PageHeader,
+} from "../../ui/primitives";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result } from "./request";
 import { QueryState } from "../../shell/Screens";
-import { Badge, Button, Card, EmptyState } from "../../ui/primitives";
+import { Badge, Button, EmptyState } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
 import { f } from "./copy";
 import {
@@ -251,56 +270,338 @@ export function ActionDetail({
 
 export default function Actions({
   canConfirm,
-  select,
   created = [],
 }: {
   canConfirm: boolean;
   select: (sku: string, step?: number) => void;
   created?: Action[];
 }) {
-  const [id, setId] = useState<string | null>(() =>
-    new URLSearchParams(location.search).get("action"),
-  );
-  const query = useQuery({
-    queryKey: ["platform", "factory", "queue"],
-    queryFn: () => result(api.GET("/v3/factory/queue")),
-    refetchInterval: 5000,
-  });
-  const params = new URLSearchParams(location.search);
+  const [id, setId] = useState<string | null>(null);
+  const params = useScreenParams();
+  const experience = useExperience();
+  const filters = readFilters(params);
+  const [search, setSearch] = useState(filters.q);
   const fromAttention = params.get("source") === "attention";
   const designOnly = params.get("design") === "true";
-  const day = useQuery({queryKey:["platform","factory","attention-queue"],enabled:fromAttention,
-    queryFn:()=>result(api.GET("/v3/myday")),staleTime:30000});
-  const queueItems = fromAttention ? attentionQueue(day.data?.content_queue ?? [], query.data?.items ?? [], designOnly) : query.data?.items ?? [];
-  const [stage, setStage] = useState("all"), [provider, setProvider] = useState("all"), [search, setSearch] = useState("");
-  const products = useQuery({queryKey: ["platform", "factory", "queue-products"], queryFn: () => result(api.GET("/v3/factory/products", {params: {query: {limit: 100}}}))});
-  const tasks = useQuery({queryKey: ["platform", "tasks", "factory-assignees"], queryFn: () => result(api.GET("/v3/tasks", {params: {query: {limit: 200}}}))});
-  const items = queueItems.filter(item => (stage === "all" || item.stage === stage) && (provider === "all" || item.provider === provider) && item.title.toLocaleLowerCase("ru").includes(search.toLocaleLowerCase("ru")));
-  const open = (item: (typeof items)[number]) => {
-    if (item.sku_id && ["content", "photos", "validation"].includes(item.stage)) select(item.sku_id, item.stage === "photos" ? 2 : item.stage === "validation" ? 3 : 1);
-    else if (item.action_id) setId(item.action_id);
-    else if (item.sku_id) select(item.sku_id);
-    else location.assign(item.task_id ? `/tasks/${encodeURIComponent(item.task_id)}` : "/products?tab=matching");
+  const go = (href: string) => {
+    if (experience) experience.go(href);
+    else location.assign(href);
   };
+  const change = (patch: Partial<Filters>) => go(filterAddress(params, patch));
+  const query = useQuery({
+    queryKey: [
+      "platform",
+      "factory",
+      "queue",
+      filters,
+      fromAttention,
+      designOnly,
+    ],
+    queryFn: ({ signal }) =>
+      result(
+        api.GET("/v3/factory/queue", {
+          params: {
+            query: {
+              q: filters.q,
+              stage: (filters.stage as Stage) || undefined,
+              provider: (filters.provider as "wb" | "ozon" | "ym") || undefined,
+              assignee: filters.assignee || undefined,
+              has_issues: filters.has_issues || undefined,
+              cursor: filters.cursor,
+              limit: 25,
+              source: fromAttention
+                ? designOnly
+                  ? "design"
+                  : "attention"
+                : undefined,
+            },
+          },
+          signal,
+        }),
+      ),
+    refetchInterval: 15_000,
+  });
+  const items = query.data?.items ?? [];
+  const open = (item: QueueItem) => go(itemAddress(item));
+  const missing = (reason: string) => (
+    <span className="muted" title={reason}>
+      —
+    </span>
+  );
+  const dates = (value: string | null | undefined) =>
+    value ? <time dateTime={value}>{date(value)}</time> : missing(t.noDate);
+  const reset = () =>
+    go(
+      filterAddress(params, {
+        stage: "",
+        provider: "",
+        assignee: "",
+        has_issues: false,
+        q: "",
+        cursor: undefined,
+      }),
+    );
   return (
-    <Card title={f.queue} aside={<span>{queueItems.length}</span>}>
-      <FilterBar count={Number(stage !== "all") + Number(provider !== "all")} search={<Input label={f.search} value={search} onChange={e => setSearch(e.target.value)}/>}><Select label={f.stage} value={stage} onChange={setStage} options={[{value: "all", label: f.allStages}, ...Object.entries(f.stages).map(([value,label])=>({value,label}))]}/><Select label={f.market} value={provider} onChange={setProvider} options={[{value: "all",label: f.allMarkets}, ...f.markets]}/></FilterBar>
-      <QueryState
-        pending={query.isPending || (fromAttention && day.isPending)}
-        error={query.error || day.error}
-        retry={() => { void query.refetch(); if (fromAttention) void day.refetch(); }}
+    <div className="factory-queue stack">
+      <PageHeader
+        title={f.queue}
+        subtitle={stages
+          .map(
+            (stage) =>
+              `${t.stages[stage]} ${query.data?.stage_counts?.[stage] ?? "—"}`,
+          )
+          .join(" · ")}
+        action={
+          <Button variant="primary" onClick={() => go("/factory?tab=wizard")}>
+            {f.wizard}
+          </Button>
+        }
       />
-      {query.data && !queueItems.length && (
-        <EmptyState title={f.empty} reason={query.data.reason ?? f.noData} />
+      <div className="factory-queue-counts" aria-label={f.queueMarket}>
+        {f.markets.map((m) => (
+          <span key={m.value}>
+            <MarketplaceTag market={m.value} />
+            <span>{query.data?.provider_counts?.[m.value] ?? "—"}</span>
+          </span>
+        ))}
+      </div>
+      <FilterBar
+        count={
+          Number(!!filters.stage) +
+          Number(!!filters.provider) +
+          Number(!!filters.assignee) +
+          Number(filters.has_issues)
+        }
+        search={
+          <form
+            className="factory-queue-search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              change({ q: search });
+            }}
+          >
+            <Input
+              label={f.search}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+            <Button type="submit">{t.find}</Button>
+          </form>
+        }
+        actions={
+          <label className="factory-queue-check">
+            <Checkbox
+              label={t.onlyIssues}
+              checked={filters.has_issues}
+              onChange={(value) => change({ has_issues: value })}
+            />
+            <span>{t.onlyIssues}</span>
+          </label>
+        }
+      >
+        <Select
+          label={f.stage}
+          value={filters.stage || "all"}
+          onChange={(value) => change({ stage: value === "all" ? "" : value })}
+          options={[
+            { value: "all", label: f.allStages },
+            ...stages.map((value) => ({ value, label: t.stages[value] })),
+          ]}
+        />
+        <Select
+          label={f.queueMarket}
+          value={filters.provider || "all"}
+          onChange={(value) =>
+            change({ provider: value === "all" ? "" : value })
+          }
+          options={[{ value: "all", label: f.allMarkets }, ...f.markets]}
+        />
+        <Select
+          label={f.assignee}
+          value={filters.assignee || "all"}
+          onChange={(value) =>
+            change({ assignee: value === "all" ? "" : value })
+          }
+          options={[
+            { value: "all", label: t.allAssignees },
+            { value: "unassigned", label: f.unassigned },
+            ...(query.data?.assignees ?? []).map((a) => ({
+              value: a.id,
+              label: a.name,
+            })),
+          ]}
+        />
+      </FilterBar>
+      <QueryState
+        pending={query.isPending}
+        error={query.error}
+        retry={() => void query.refetch()}
+      />
+      {query.data && !items.length && (
+        <EmptyState
+          title={t.empty}
+          reason={query.data.reason ?? t.reason}
+          action={<Button onClick={reset}>{t.reset}</Button>}
+        />
       )}
-      {query.data && <DataTable caption={f.queue} data={items} onOpen={open} columns={[
-        {id: "product", header: f.product, cell: ({row: {original: item}}) => <div className="factory-queue-product"><Photo product={{name: item.title, photo_url: products.data?.items.find(p=>p.id===item.sku_id)?.photo_url ?? null}}/><strong title={item.title}>{item.title}</strong></div>},
-        {accessorKey: "provider", header: f.queueMarket, cell: ({row}) => row.original.provider ? <MarketplaceTag market={row.original.provider}/> : "—"},
-        {accessorKey: "stage", header: f.stage, cell: ({row}) => f.stages[row.original.stage]},
-        {accessorKey: "status", header: f.status, cell: ({row}) => <Badge tone={statusTone(row.original.status)}>{statusName(row.original.status)}</Badge>},
-        {id: "assignee", header: f.assignee, cell: ({row}) => {const task=tasks.data?.items.find(task=>task.id===row.original.task_id);return task ? task.assignee_name || (task.assignee_id ? f.noData : f.unassigned) : row.original.task_id ? f.noData : f.unassigned;}},
-        {id: "open", header: system.actions, cell: ({row}) => <Button onClick={() => open(row.original)}>{!row.original.sku_id && !row.original.action_id ? row.original.task_id ? f.task : f.matchProduct : row.original.action_id && !["photos", "content", "validation"].includes(row.original.stage) ? f.open : system.openFactory}</Button>},
-      ]}/>}
+      {items.length > 0 && (
+        <DataTable
+          caption={f.queue}
+          data={items}
+          onOpen={open}
+          actions={(item) => [
+            { id: "open", label: f.open, run: () => open(item) },
+            ...(item.task_id
+              ? [
+                  {
+                    id: "task",
+                    label: f.task,
+                    run: () =>
+                      go(`/tasks/${encodeURIComponent(item.task_id!)}`),
+                  },
+                ]
+              : []),
+            ...(item.action_id && item.stage === "confirmation" && canConfirm
+              ? [
+                  {
+                    id: "confirm",
+                    label: f.confirm,
+                    run: () => setId(item.action_id!),
+                  },
+                ]
+              : []),
+          ]}
+          columns={[
+            {
+              id: "photo",
+              header: t.photo,
+              cell: ({ row: { original: item } }) => (
+                <Photo
+                  product={{
+                    name: item.title,
+                    photo_url: item.photo_url ?? null,
+                  }}
+                />
+              ),
+            },
+            {
+              id: "product",
+              header: f.product,
+              cell: ({ row: { original: item } }) => (
+                <div className="factory-queue-title">
+                  <strong>{item.title}</strong>
+                  <span className="small muted">
+                    {item.sku_code ?? missing(t.noCode)}
+                  </span>
+                </div>
+              ),
+            },
+            {
+              accessorKey: "provider",
+              header: f.queueMarket,
+              cell: ({ row }) =>
+                row.original.provider ? (
+                  <MarketplaceTag market={row.original.provider} />
+                ) : (
+                  missing(f.noData)
+                ),
+            },
+            {
+              accessorKey: "stage",
+              header: f.stage,
+              cell: ({ row }) => (
+                <Badge tone={statusTone(row.original.status)}>
+                  {t.stages[row.original.stage]}
+                </Badge>
+              ),
+            },
+            {
+              id: "issues",
+              header: t.issues,
+              cell: ({ row: { original: item } }) => (
+                <div className="factory-queue-issues">
+                  {(item.issues ?? []).slice(0, 2).map((issue, index) => (
+                    <Tooltip key={index} text={issue.text}>
+                      <span>
+                        <Badge
+                          tone={
+                            issue.severity === "error"
+                              ? "danger"
+                              : issue.severity === "warning"
+                                ? "warning"
+                                : "neutral"
+                          }
+                        >
+                          {issue.text}
+                        </Badge>
+                      </span>
+                    </Tooltip>
+                  ))}
+                  {(item.issues?.length ?? 0) > 2 && (
+                    <Tooltip
+                      text={item
+                        .issues!.slice(2)
+                        .map((issue) => issue.text)
+                        .join("; ")}
+                    >
+                      <span tabIndex={0}>
+                        <Badge>+{item.issues!.length - 2}</Badge>
+                      </span>
+                    </Tooltip>
+                  )}
+                  {!item.issues?.length && missing(t.noIssues)}
+                </div>
+              ),
+            },
+            {
+              id: "assignee",
+              header: f.assignee,
+              cell: ({ row: { original: item } }) =>
+                item.assignee_name ? (
+                  <span className="factory-queue-assignee">
+                    <Avatar name={item.assignee_name} />
+                    <span>{item.assignee_name}</span>
+                  </span>
+                ) : item.assignee_id ? (
+                  missing(t.noAssignee)
+                ) : (
+                  <span className="muted">{f.unassigned}</span>
+                ),
+            },
+            {
+              accessorKey: "due_at",
+              header: t.due,
+              cell: ({ row }) => dates(row.original.due_at),
+            },
+            {
+              accessorKey: "updated_at",
+              header: t.updated,
+              cell: ({ row }) => dates(row.original.updated_at),
+            },
+          ]}
+        />
+      )}
+      {query.data && (
+        <div className="toolbar">
+          <span className="small muted">
+            {t.total}: {query.data.total}
+          </span>
+          <Button
+            disabled={!filters.cursor}
+            onClick={() => change({ cursor: undefined })}
+          >
+            {t.first}
+          </Button>
+          <Button
+            disabled={!query.data.next_cursor}
+            onClick={() =>
+              change({ cursor: query.data!.next_cursor ?? undefined })
+            }
+          >
+            {t.next}
+          </Button>
+        </div>
+      )}
       {created.map((a) => (
         <Button key={a.id} onClick={() => setId(a.id)}>
           {marketName(a.provider)} · {f.open}
@@ -314,6 +615,6 @@ export default function Actions({
           open={setId}
         />
       )}
-    </Card>
+    </div>
   );
 }

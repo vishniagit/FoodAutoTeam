@@ -363,28 +363,104 @@ def media_followup(db, row, after):
     log(db, user, 'factory.media_queued', {'action_id': row.id, 'media_action_id': row.response['media_action_id']})
 
 
-def queue(db, user):
-    access(user)
-    cards = products.content_queue(db, user)
-    items = [{'id': c['task_ref'], 'sku_id': c['sku_id'], 'title': c['name'], 'provider': c['provider'],
-        'stage': 'photos' if not c['photos'] else 'content' if not c['description'] else 'validation', 'status': 'waiting'} for c in cards]
+def queue(db, user, *, stage=None, provider=None, assignee=None, has_issues=None, q='', limit=50, cursor=None, source=None):
+    """Compose snapshots and visible tasks in batches. No per-card SQL or connector calls.
+
+    Counters describe the complete filtered selection, before the keyset window.
+    The source audit includes issues on unmatched offers, which remain actionable.
+    """
+    from datetime import datetime, timezone
+    from collections import Counter
+    from ..workspace_models import Employee
     from .task_visibility import query_visible_tasks
-    tasks = list(db.scalars(query_visible_tasks(user).where(Task.tenant_id == user['tenant_id'], Task.source == content_v2.TASK_SOURCE,
-        Task.status.not_in(('done', 'cancelled'))).order_by(Task.id)))
-    for item in items:
-        item['task_id'] = next((t.id for t in tasks if t.object_ref == item['id']), None)
-    linked_tasks = {i.get('task_id') for i in items}
-    for task in tasks:
-        if task.id not in linked_tasks:
-            items.append({'id': 'task:'+task.id, 'sku_id': None, 'title': task.title, 'provider': None,
-                          'stage': 'content', 'status': task.status, 'task_id': task.id})
+    from . import editor_queue_paging as paging
+    from .pagination import utc
+    access(user)
+    digest, mark, as_of = paging.scope(user, 'factory.queue', dict(stage=stage, provider=provider,
+        assignee=assignee, has_issues=has_issues, q=q, source=source), cursor)
+    tenant = user['tenant_id']
+    cards = products.content_queue(db, user)
+    tasks = list(db.scalars(query_visible_tasks(user).where(Task.source == content_v2.TASK_SOURCE,
+        Task.status.not_in(('done', 'cancelled'))).order_by(Task.updated_at.desc(), Task.id.desc())))
+    by_ref = {t.object_ref: t for t in reversed(tasks)}
+    employees = {e.id: e.name for e in db.scalars(select(Employee).where(Employee.tenant_id == tenant))}
+    skus = {s.id: s for s in products.catalog(db, user, '')}
+    details = {d.sku_id: d for d in db.scalars(select(WorkspaceProductDetail).where(WorkspaceProductDetail.tenant_id == tenant))}
+    items = []; linked = set()
+    epoch = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+    def enrich(item, task=None, updated=None):
+        sku = skus.get(item['sku_id'])
+        detail = details.get(item['sku_id'])
+        item['sku_code'] = sku.code if sku else item.get('sku_code')
+        item['photo_url'] = item.get('photo_url') or (detail.photo_url if detail else None)
+        item.setdefault('next_step', item['stage'])
+        item.update(task_id=task.id if task else None, assignee_id=task.assignee_id if task else None,
+            assignee_name=employees.get(task.assignee_id) if task else None,
+            due_at=utc(task.due_at).isoformat() if task and task.due_at else None,
+            updated_at=utc(max((utc(t) for t in (updated, task.updated_at if task else None,
+                detail.updated_at if detail else None, sku.updated_at if sku else None) if t), default=epoch)).isoformat())
+        items.append(item)
+        if task: linked.add(task.id)
+
+    legacy_counts = Counter(c.get('legacy_task_ref') for c in cards)
+    for c in cards:
+        if source == 'design' and not any(any(code in issue['code'] for code in ('photo', 'image', 'infographic')) for issue in c.get('issues', [])):
+            continue
+        task = by_ref.get(c['task_ref']) or (by_ref.get(c.get('legacy_task_ref')) if legacy_counts[c.get('legacy_task_ref')] == 1 else None)
+        issues = [dict(code=i['code'], text=i['title'] + (': ' + i['detail'] if i.get('detail') else ''),
+                       severity=i.get('level', 'warning')) for i in c.get('issues', [])]
+        if not c['photos'] and not any(i['code'] == 'no_photos' for i in issues):
+            issues.append(dict(code='no_photos', text='Нет фото товара', severity='error'))
+        if not c['description'] and not any(i['code'] == 'no_description' for i in issues):
+            issues.append(dict(code='no_description', text='Нет описания', severity='error'))
+        rating = (c.get('rating') or {}).get('value')
+        enrich(dict(id=c['task_ref'], sku_id=c['sku_id'], sku_code=c.get('code'), photo_url=c.get('photo_url'),
+            title=c['name'], provider=c['provider'], stage='photos' if any(any(code in i['code'] for code in ('photo', 'image', 'infographic')) for i in issues) else 'content' if not c['description'] else 'validation',
+            status='waiting', issues=issues, rating=rating), task, datetime.fromisoformat(c['updated_at']) if c.get('updated_at') else None)
+    # Read all local pending actions: paging happens after source merge; a hard
+    # pre-limit here would silently hide old drafts from search and pagination.
     actions = db.scalars(select(MPAction).where(mp_actions.visible(user), MPAction.kind.in_(('card_create', 'card_update', 'card_media')),
-        MPAction.status.not_in(('done', 'cancelled'))).order_by(MPAction.updated_at.desc()).limit(200))
-    names = {s.id: s.name for s in products.catalog(db, user, '')}
-    kinds = {'card_create': 'Создание карточки', 'card_update': 'Обновление карточки', 'card_media': 'Фото карточки'}
-    for a in actions:
-        identity = a.payload.get('factory', a.payload.get('factory_followup', {})).get('sku_id')
-        items.append({'id': a.id, 'sku_id': identity, 'title': kinds[a.kind]+': '+names.get(identity or a.subject, 'Товар не сопоставлен'),
-            'provider': a.provider, 'stage': 'validation' if a.preview.get('validation_errors') else 'confirmation' if a.status == 'draft' else 'status',
-            'status': a.status, 'action_id': a.id, 'version': a.version})
-    return {'items': items, 'reason': None if items else 'нет данных: в очереди нет карточек и черновиков'}
+        MPAction.status.not_in(('done', 'cancelled'))).order_by(MPAction.updated_at.desc(), MPAction.id.desc()))
+    for action in actions:
+        meta = action.payload.get('factory', action.payload.get('factory_followup', {})) or {}
+        identity = meta.get('sku_id') or action.payload.get('sku_id') or (action.subject if action.subject in skus else None)
+        sku = skus.get(identity)
+        issues = [dict(code='validation', text=str(error), severity='error') for error in action.preview.get('validation_errors', [])]
+        if action.error: issues.append(dict(code='p7_error', text=action.error, severity='error'))
+        form = meta.get('form', {})
+        if form and not form.get('photos'): issues.append(dict(code='no_photos', text='Нет фото товара', severity='error'))
+        if form and not form.get('description'): issues.append(dict(code='no_description', text='Нет описания', severity='error'))
+        task = by_ref.get('mp_action:' + action.id) or by_ref.get(action.id)
+        enrich(dict(id=action.id, sku_id=identity if sku else None, title=sku.name if sku else 'Товар не сопоставлен',
+            provider=action.provider, stage='validation' if action.preview.get('validation_errors') else 'confirmation' if action.status == 'draft' else 'status',
+            status=action.status, action_id=action.id, version=action.version, issues=issues,
+            next_step='photos' if action.preview.get('validation_errors') and any(i['code'] == 'no_photos' for i in issues) else
+                'content' if action.preview.get('validation_errors') and any(i['code'] == 'no_description' for i in issues) else
+                'validation' if action.preview.get('validation_errors') else 'confirmation' if action.status == 'draft' else 'status'), task, action.updated_at)
+    for task in tasks:
+        if task.id not in linked:
+            enrich(dict(id='task:'+task.id, sku_id=None, title=task.title, provider=None,
+                        stage='content', status=task.status, issues=[]), task)
+    if source:
+        refs = {c['task_ref'] for c in cards}
+        items = [i for i in items if i['id'] in refs]
+    available_assignees = {i['assignee_id']: i['assignee_name'] for i in items if i['assignee_id']}
+    items = [i for i in items if (not stage or i['stage'] == stage) and (not provider or i['provider'] == provider)
+        and (assignee is None or (not i['assignee_id'] if assignee == 'unassigned' else i['assignee_id'] == assignee))
+        and (has_issues is None or bool(i['issues']) == has_issues)
+        and (not q or q.casefold() in (i['title'] + ' ' + (i.get('sku_code') or '')).casefold())]
+    items.sort(key=lambda i: (i['updated_at'], i['id']), reverse=True)
+    stages = {s: 0 for s in ('photos', 'content', 'validation', 'confirmation', 'status')}
+    stages.update(Counter(i['stage'] for i in items))
+    providers = {p: 0 for p in ('wb', 'ozon', 'ym')}
+    providers.update(Counter(i['provider'] for i in items if i['provider']))
+    total = len(items)
+    window = [i for i in items if datetime.fromisoformat(i['updated_at']) <= as_of and (not mark or
+        (datetime.fromisoformat(i['updated_at']), i['id']) < (mark.created_at, mark.identity))]
+    selected = window[:limit]
+    last = selected[-1] if selected else None
+    return dict(items=selected, reason=None if selected else 'нет данных: по выбранным условиям карточек нет', total=total,
+        stage_counts=stages, provider_counts=providers,
+        assignees=[dict(id=key, name=name or 'Нет данных об имени') for key, name in sorted(available_assignees.items())],
+        next_cursor=paging.bookmark(digest, as_of, datetime.fromisoformat(last['updated_at']), last['id']) if len(window) > limit else None)
