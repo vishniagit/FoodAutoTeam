@@ -1,7 +1,8 @@
+import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { starterReports } from "./starters";
 import { Toolbar } from "../../ui/primitives";
 import { useScreenState, useScreenParams } from "../../experience/Navigation";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { Me, SearchItem } from "../../shell/model";

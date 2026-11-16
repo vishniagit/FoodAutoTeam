@@ -1,0 +1,77 @@
+[
+  {
+    "module": "test_platform_stability_x1",
+    "exit": 0,
+    "summary": "12 passed, 1 warning in 13.47s"
+  },
+  {
+    "module": "test_platform_snapshots",
+    "exit": 0,
+    "summary": "19 passed in 15.46s"
+  },
+  {
+    "module": "test_platform_api_core",
+    "exit": 0,
+    "summary": "71 passed, 1 warning in 38.42s"
+  },
+  {
+    "module": "test_platform_products_p4",
+    "exit": 0,
+    "summary": "11 passed, 1 warning in 13.75s"
+  },
+  {
+    "module": "test_platform_finance_advanced",
+    "exit": 0,
+    "summary": "50 passed, 1 warning in 49.49s"
+  },
+  {
+    "module": "test_platform_finance_f2",
+    "exit": 0,
+    "summary": "50 passed, 1 warning in 32.91s"
+  },
+  {
+    "module": "test_platform_finance_input",
+    "exit": 0,
+    "summary": "40 passed, 1 warning in 26.88s"
+  },
+  {
+    "module": "test_insights_v3",
+    "exit": 0,
+    "summary": "22 passed, 1 warning in 12.29s"
+  },
+  {
+    "module": "test_platform_v3",
+    "exit": 0,
+    "summary": "14 passed, 1 warning in 30.69s"
+  },
+  {
+    "module": "factory/test_queue_e4",
+    "exit": 0,
+    "summary": "4 passed, 1 warning in 2.10s"
+  },
+  {
+    "module": "factory/test_factory",
+    "exit": 0,
+    "summary": "65 passed, 1 warning in 30.33s"
+  },
+  {
+    "module": "test_openapi_snapshot",
+    "exit": 0,
+    "summary": "3 passed in 10.83s"
+  },
+  {
+    "module": "test_money_v2",
+    "exit": 0,
+    "summary": "13 passed, 1 warning in 25.19s"
+  },
+  {
+    "module": "test_report_cache",
+    "exit": 0,
+    "summary": "3 passed, 1 warning in 11.75s"
+  },
+  {
+    "module": "test_pnl",
+    "exit": 0,
+    "summary": "36 passed, 1 warning in 67.13s (0:01:07)"
+  }
+]

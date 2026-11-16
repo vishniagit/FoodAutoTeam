@@ -1,6 +1,7 @@
+import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { a9 } from "../../i18n/a9";
 import { AIError, AIState, aiResponse } from "../ai-data/job";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   useInfiniteQuery,
   useQuery,
@@ -182,8 +183,7 @@ function Content({
     staleTime: 30_000,
     // The shell invalidates this query on table_changed. Polling every loaded
     // cursor page would repeatedly transfer all 10k rows while the user edits.
-    retry: (count, error) =>
-      !(error instanceof Failure && error.status === 409) && count < 1,
+    retry: false,
   });
   useEffect(() => {
     if (rowsQuery.error instanceof Failure && rowsQuery.error.status === 409)

@@ -1,5 +1,5 @@
 import { displayAccent } from "../ui/safe-accents";
-import { useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "../api/client";
@@ -60,7 +60,7 @@ export function usePrefs(me: Me) {
     },
     () => queue.pending > 0,
   );
-  function update(patch: Partial<Prefs>) {
+  const update = useCallback((patch: Partial<Prefs>) => {
     const current = client.getQueryData<Me>(sessionKey) || me;
     const prefs = { ...current.prefs, ...patch };
     client.setQueryData(sessionKey, { ...current, prefs });
@@ -85,7 +85,7 @@ export function usePrefs(me: Me) {
         queue.listeners.forEach((listener) => listener());
       }
     });
-  }
+  }, [client, me, queue]);
   useAppearance(me.prefs);
   return { update, saving };
 }

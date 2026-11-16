@@ -1,0 +1,20 @@
+{
+  "typecheck": "pass",
+  "lint": "pass",
+  "build": "pass",
+  "vitest": {
+    "passed": 581,
+    "files": 106
+  },
+  "pytest_modules_passed": 15,
+  "pytest_initial_tests_passed": 413,
+  "pytest_final_regression_passed": 35,
+  "playwright_passed": 5,
+  "axe_violations": 0,
+  "alembic_check": "pass, stand PostgreSQL, transaction_read_only=on",
+  "ports": {
+    "13188": "listener remains; PID not visible; owner follow-up",
+    "13189": "free"
+  },
+  "commits": false
+}

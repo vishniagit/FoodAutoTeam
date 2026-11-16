@@ -1,3 +1,4 @@
+from ...services.platform_read_session import read_session
 """P10a: read-only sources, validation and explicit AI requests. Sending is P7."""
 from typing import Literal
 from fastapi import APIRouter, Depends, Query
@@ -29,7 +30,7 @@ def category(category_id: str, provider: Provider, user=Depends(actor), db=Depen
 def queue(stage: Stage | None = None, provider: Provider | None = None, source: Literal['attention', 'design'] | None = None,
           assignee: str | None = Query(None, max_length=100), has_issues: bool | None = None,
           q: str = Query('', max_length=120), limit: int = Query(50, ge=1, le=100),
-          cursor: str | None = Query(None, max_length=2048), user=Depends(actor), db=Depends(db_session)):
+          cursor: str | None = Query(None, max_length=2048), user=Depends(actor), db=Depends(read_session)):
     return service.queue(db, user, stage=stage, provider=provider, assignee=assignee,
                          has_issues=has_issues, q=q, limit=limit, cursor=cursor, source=source)
 

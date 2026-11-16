@@ -1,5 +1,5 @@
 import type { components } from "../../api/schema";
-import { ApiError } from "../../shell/model";
+
 export type Item = components["schemas"]["InsightItem"];
 export type View = components["schemas"]["Insights"];
 export type Filters = {
@@ -23,8 +23,8 @@ export function queryParams(filters: Filters) {
     ...(filters.category ? { category: filters.category } : {}),
   };
 }
-export const retry = (count: number, error: Error) =>
-  error instanceof ApiError && error.status === 503 && count < 30;
+// All transient retries are bounded by the shared API transport.
+export const retry = () => false;
 export function amount(
   value: string | null | undefined,
   unit = "",

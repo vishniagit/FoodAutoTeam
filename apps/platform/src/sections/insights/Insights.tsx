@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from "react";
+import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
+import { Suspense, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownRight, ArrowUpRight, Lightbulb } from "lucide-react";
 import { api } from "../../api/client";

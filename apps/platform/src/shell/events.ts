@@ -18,13 +18,16 @@ export function useLiveEvents(subject: string, pathname = location.pathname) {
   useEffect(() => {
     let source: EventSource | undefined,
       timer: ReturnType<typeof setTimeout> | undefined,
+      snapshotTimer: ReturnType<typeof setTimeout> | undefined,
       tableTimer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false,
-      attempt = 0;
+      attempt = 0,
+      connectedOnce = false;
     const seen = new Set<string>();
     let foreignTables = new Set<string>();
+    const snapshotQueries = new Set<string>();
     function connect() {
-      if (stopped) return;
+      if (stopped || document.hidden) return;
       if (!navigator.onLine) {
         setConnection("offline");
         return;
@@ -34,7 +37,10 @@ export function useLiveEvents(subject: string, pathname = location.pathname) {
       source.addEventListener("ready", () => {
         attempt = 0;
         setConnection("connected");
-        void client.invalidateQueries({ queryKey: ["platform"] });
+        if (connectedOnce) void client.refetchQueries({ type: "active", stale: true,
+          predicate: query => Date.now() - Math.max(query.state.dataUpdatedAt, query.state.errorUpdatedAt) >= 60_000,
+        }, { cancelRefetch: false });
+        connectedOnce = true;
       });
       source.addEventListener("auth_required", () => {
         source?.close();
@@ -56,6 +62,23 @@ export function useLiveEvents(subject: string, pathname = location.pathname) {
           if (seen.size > 500) seen.delete(seen.values().next().value!);
           if (kind === "notification")
             window.dispatchEvent(new CustomEvent("platform:notification", { detail: payload }));
+          if (kind === "snapshot_updated") {
+            const affected: Record<string, string[]> = {
+              myday: ["myday"], insights: ["insights"],
+              pnl_month: ["finance"], expense_structure: ["finance"], product_economics: ["products", "finance"],
+              sales_focus: ["sales"], sales_signals: ["sales"], sales_prices: ["sales"],
+            };
+            for (const key of affected[String(payload.kind)] ?? []) snapshotQueries.add(key);
+            clearTimeout(snapshotTimer);
+            snapshotTimer = setTimeout(() => {
+              for (const query of snapshotQueries)
+                void client.invalidateQueries({ queryKey: ["platform", query],
+                  predicate: entry => entry.queryKey[2] !== "catalog",
+                }, { cancelRefetch: false });
+              snapshotQueries.clear();
+            }, 100);
+            return;
+          }
           if (kind === "table_changed") {
             // Imports and bulk edits emit several audit records in one SSE poll.
             // Coalesce them before refetching every cursor page of a large grid.
@@ -73,7 +96,7 @@ export function useLiveEvents(subject: string, pathname = location.pathname) {
             return;
           }
           for (const query of eventKeys[kind])
-            void client.invalidateQueries({ queryKey: ["platform", query] });
+            void client.invalidateQueries({ queryKey: ["platform", query] }, { cancelRefetch: false });
           const notice = actionNotice(kind, payload);
           const text = notice
             ? s[notice]
@@ -108,6 +131,8 @@ export function useLiveEvents(subject: string, pathname = location.pathname) {
       source?.close();
       setConnection("offline");
     };
+    const visibility = () => document.hidden ? offline() : online();
+    document.addEventListener("visibilitychange", visibility);
     window.addEventListener("online", online);
     window.addEventListener("offline", offline);
     connect();
@@ -115,7 +140,9 @@ export function useLiveEvents(subject: string, pathname = location.pathname) {
       stopped = true;
       clearTimeout(timer);
       clearTimeout(tableTimer);
+      clearTimeout(snapshotTimer);
       source?.close();
+      document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("online", online);
       window.removeEventListener("offline", offline);
     };

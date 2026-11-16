@@ -1,3 +1,4 @@
+from ...services.platform_read_session import read_session
 """H13 insights: queued snapshots, personal AI explanations, no external I/O."""
 from datetime import date
 from typing import Literal
@@ -16,12 +17,12 @@ def options(since: date | None = None, until: date | None = None, relative: str 
 
 
 @router.get('/insights', response_model=s.Insights)
-def overview(opts=Depends(options), user=Depends(require('reports.read')), db=Depends(db_session)):
+def overview(opts=Depends(options), user=Depends(require('reports.read')), db=Depends(read_session)):
     return service.read(db, user, **opts)
 
 
 @router.get('/insights/sku/{sku_id}', response_model=s.Insights)
-def sku(sku_id: str, opts=Depends(options), user=Depends(require('reports.read')), db=Depends(db_session)):
+def sku(sku_id: str, opts=Depends(options), user=Depends(require('reports.read')), db=Depends(read_session)):
     return service.read(db, user, **opts, sku_id=sku_id)
 
 

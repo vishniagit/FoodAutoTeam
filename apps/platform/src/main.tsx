@@ -1,5 +1,8 @@
+import { lazyWithRetry as lazy } from "./ui/lazyWithRetry";
+import { ErrorBoundary } from "./ui/ErrorBoundary";
+import { queryDefaults } from "./api/resilience";
 import { msg } from "./i18n/ru";
-import { StrictMode, lazy, Suspense } from "react";
+import { StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
   createRootRoute,
@@ -146,7 +149,7 @@ declare module "@tanstack/react-router" {
 }
 const client = new QueryClient({
   defaultOptions: {
-    queries: { staleTime: 60_000, retry: false, refetchOnWindowFocus: false },
+    queries: queryDefaults,
   },
 });
 if (import.meta.env.PROD) {
@@ -162,7 +165,7 @@ if (import.meta.env.PROD) {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
+      <ErrorBoundary><RouterProvider router={router} /></ErrorBoundary>
     </QueryClientProvider>
   </StrictMode>,
 );

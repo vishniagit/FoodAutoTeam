@@ -1,0 +1,14 @@
+$ vitest run src/api/resilience.test.ts src/api/polling.test.tsx src/ui/lazyWithRetry.test.tsx src/sections/products/CatalogImport.requests.test.tsx src/shell/events.test.tsx src/sections/insights/model.test.ts
+
+ RUN  v5.0.3 /home/vishnia/Foodautoteam-wt/X1/apps/platform
+
+
+ Test Files  6 passed (6)
+      Tests  42 passed (42)
+   Start at  16:09:07
+   Duration  9.39s (environment 52%, import 24%, transform 18%, tests 5%, worker 1%)
+
+Environment  jsdom was created 6 times · 4.45s total, 52% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

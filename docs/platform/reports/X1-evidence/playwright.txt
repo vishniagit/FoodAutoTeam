@@ -1,0 +1,27 @@
+
+Running 5 tests using 1 worker
+
+(node:29) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+X1 section: products
+X1 section: sales
+X1 section: finance
+X1 section: tasks
+X1 section: tables
+X1 section: reports
+X1 section: factory
+X1 section: editor
+X1 section: feedback
+X1 section: supply
+X1 section: new-products
+X1 section: team
+X1 section: settings
+X1 section: autopilot
+X1 section: insights
+  ✓  1 e2e/stability-x1.spec.ts:39:1 › each lazy section survives its first JS 502 (30.7s)
+  ✓  2 e2e/stability-x1.spec.ts:73:1 › persistent JS 502 preserves menu and offers recovery (12.8s)
+  ✓  3 e2e/stability-x1.spec.ts:100:53 › head: live shell and cached navigation (3.9s)
+  ✓  4 e2e/stability-x1.spec.ts:100:53 › manager: live shell and cached navigation (3.7s)
+  ✓  5 e2e/stability-x1.spec.ts:100:53 › designer: live shell and cached navigation (3.7s)
+
+  5 passed (56.0s)

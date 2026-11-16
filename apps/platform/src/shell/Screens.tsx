@@ -1,7 +1,8 @@
+import { SlowRequest } from "./SlowRequest";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { shell as s } from "../i18n/shell";
-import { Button, EmptyState, Skeleton } from "../ui/primitives";
+import { Button, EmptyState } from "../ui/primitives";
 import { date, money } from "../lib/format";
 import { ApiError, result, type SearchItem } from "./model";
 import ProductScreen from "../sections/products/ProductScreen";
@@ -15,12 +16,7 @@ export function QueryState({
   error: unknown;
   retry: () => void;
 }) {
-  if (pending)
-    return (
-      <div role="status" aria-label={s.loading}>
-        <Skeleton rows={5} />
-      </div>
-    );
+  if (pending) return <SlowRequest retry={retry}/>;
   if (error)
     return (
       <EmptyState

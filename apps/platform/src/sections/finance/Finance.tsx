@@ -1,3 +1,4 @@
+import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { OverflowActions } from "../../ui/OverflowActions";
 import { FilterBar as Toolbar } from "../../ui/FilterBar";
 import { SectionTabs } from "../../ui/SectionTabs";
@@ -5,7 +6,7 @@ import { p23 } from "../../i18n/p23";
 import { useScreenState } from "../../experience/Navigation";
 import { useScreenActive } from "../../experience/address";
 import { restoreFinanceNavigation } from "./navigation";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Skeleton, EmptyState } from "../../ui/primitives";
 import PeriodPicker from "../../ui/PeriodPicker";

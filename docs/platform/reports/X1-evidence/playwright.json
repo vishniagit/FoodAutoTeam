@@ -1,0 +1,303 @@
+{
+  "config": {
+    "argv": [
+      "/home/vishnia/Foodautoteam/.tools/node/bin/node",
+      "/home/vishnia/Foodautoteam-wt/X1/apps/platform/node_modules/@playwright/test/cli.js",
+      "test",
+      "--config",
+      "playwright.x1.config.ts"
+    ],
+    "configFile": "/home/vishnia/Foodautoteam-wt/X1/apps/platform/playwright.x1.config.ts",
+    "rootDir": "/home/vishnia/Foodautoteam-wt/X1/apps/platform/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/tmp/codex-X1-playwright",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/home/vishnia/Foodautoteam-wt/X1/apps/platform/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "stability-x1.spec.ts"
+        ],
+        "timeout": 90000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "../../docs/platform/reports/X1-evidence/playwright.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "stability-x1.spec.ts",
+      "file": "stability-x1.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "each lazy section survives its first JS 502",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 30711,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "X1 section: products\n"
+                    },
+                    {
+                      "text": "X1 section: sales\n"
+                    },
+                    {
+                      "text": "X1 section: finance\n"
+                    },
+                    {
+                      "text": "X1 section: tasks\n"
+                    },
+                    {
+                      "text": "X1 section: tables\n"
+                    },
+                    {
+                      "text": "X1 section: reports\n"
+                    },
+                    {
+                      "text": "X1 section: factory\n"
+                    },
+                    {
+                      "text": "X1 section: editor\n"
+                    },
+                    {
+                      "text": "X1 section: feedback\n"
+                    },
+                    {
+                      "text": "X1 section: supply\n"
+                    },
+                    {
+                      "text": "X1 section: new-products\n"
+                    },
+                    {
+                      "text": "X1 section: team\n"
+                    },
+                    {
+                      "text": "X1 section: settings\n"
+                    },
+                    {
+                      "text": "X1 section: autopilot\n"
+                    },
+                    {
+                      "text": "X1 section: insights\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-16T16:25:23.650Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4e19077dc52ccaf4c0ef-e04e2b0e29fb52240b1f",
+          "file": "stability-x1.spec.ts",
+          "line": 39,
+          "column": 1
+        },
+        {
+          "title": "persistent JS 502 preserves menu and offers recovery",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12816,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-16T16:25:54.731Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4e19077dc52ccaf4c0ef-e8d6b86d1388c3bf75a4",
+          "file": "stability-x1.spec.ts",
+          "line": 73,
+          "column": 1
+        },
+        {
+          "title": "head: live shell and cached navigation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3891,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-16T16:26:07.559Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4e19077dc52ccaf4c0ef-db7aa3598eddbe84d879",
+          "file": "stability-x1.spec.ts",
+          "line": 100,
+          "column": 53
+        },
+        {
+          "title": "manager: live shell and cached navigation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3661,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-16T16:26:11.467Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4e19077dc52ccaf4c0ef-fe3cf52a656d4a095952",
+          "file": "stability-x1.spec.ts",
+          "line": 100,
+          "column": 53
+        },
+        {
+          "title": "designer: live shell and cached navigation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3719,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-16T16:26:15.163Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4e19077dc52ccaf4c0ef-fe036492df268f6a89a9",
+          "file": "stability-x1.spec.ts",
+          "line": 100,
+          "column": 53
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-16T16:25:23.074Z",
+    "duration": 55957.636999999995,
+    "expected": 5,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

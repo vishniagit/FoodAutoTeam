@@ -1,5 +1,6 @@
+import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { DrillLink, useDrillDown } from "../../experience/Navigation";
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import {

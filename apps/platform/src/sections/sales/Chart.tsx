@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react";
+import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
+import { Suspense } from "react";
 import type { ComponentProps } from "react";
 import { useChartGuidance } from "../../ui/use-chart-guidance";
 import type ChartType from "../../ui/Chart";

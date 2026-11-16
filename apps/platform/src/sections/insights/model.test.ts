@@ -7,7 +7,6 @@ import {
   retry,
   type Item,
 } from "./model";
-import { ApiError } from "../../shell/model";
 describe("insights presentation", () => {
   it("preserves explicit boundaries and a relative window", () => {
     expect(queryParams(defaults)).toMatchObject({
@@ -46,9 +45,7 @@ describe("insights presentation", () => {
     expect(widths.map((f) => f.width)).toEqual([25, 0, 75]);
     expect(widths[1].value).toBeNull();
   });
-  it("only retries a cold snapshot, bounded to one minute", () => {
-    expect(retry(0, new ApiError(503))).toBe(true);
-    expect(retry(30, new ApiError(503))).toBe(false);
-    expect(retry(0, new ApiError(403))).toBe(false);
+  it("leaves retries to the shared transport", () => {
+    expect(retry()).toBe(false);
   });
 });
