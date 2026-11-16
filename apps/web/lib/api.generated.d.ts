@@ -19927,6 +19927,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_v3_insights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/insights/sku/{sku_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sku */
+        get: operations["sku_v3_insights_sku__sku_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/insights/explain/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estimate */
+        get: operations["estimate_v3_insights_explain_estimate_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/insights/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Explanation */
+        post: operations["create_explanation_v3_insights_explain_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/insights/explain/history/{sku_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Explanations */
+        get: operations["explanations_v3_insights_explain_history__sku_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/insights/explain/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Explanation */
+        get: operations["explanation_v3_insights_explain__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v2/settings/modules": {
         parameters: {
             query?: never;
@@ -28038,6 +28140,82 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** ExplainEstimate */
+        ExplainEstimate: {
+            /** Rows */
+            rows: number;
+            /** Batches */
+            batches: number;
+            /** Estimated Cost */
+            estimated_cost: string;
+            /** Budget Remaining */
+            budget_remaining: string;
+            /** Ready */
+            ready: boolean;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** ExplainHistory */
+        ExplainHistory: {
+            /** Items */
+            items: components["schemas"]["SummaryResult"][];
+        };
+        /** ExplainRequest */
+        ExplainRequest: {
+            /** Sku Id */
+            sku_id: string;
+            /** Since */
+            since: string;
+            /** Until */
+            until: string;
+            /**
+             * Compare
+             * @default previous_period
+             * @enum {string}
+             */
+            compare: "previous_period" | "previous_year";
+            /**
+             * Provider
+             * @default all
+             * @enum {string}
+             */
+            provider: "all" | "wb" | "ozon" | "ym";
+            /** Category */
+            category?: string | null;
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key: string;
+        };
+        /** ExplainResult */
+        ExplainResult: {
+            /** Id */
+            id: string;
+            /** Task Code */
+            task_code: string;
+            /** Subject Id */
+            subject_id: string;
+            /** Status */
+            status: string;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /** Error */
+            error: string | null;
+            /** Decision */
+            decision: string | null;
+            /** Rating */
+            rating: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+        };
         /** Export */
         Export: {
             /** Filename */
@@ -29218,6 +29396,148 @@ export interface components {
         InboxSummary: {
             /** Unread Count */
             unread_count: number;
+        };
+        /** InsightAction */
+        InsightAction: {
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+            /** Href */
+            href: string;
+        };
+        /** InsightFactor */
+        InsightFactor: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "price" | "availability" | "demand";
+            /** Label */
+            label: string;
+            /** Value */
+            value: string | null;
+            /** Formula */
+            formula: string;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** InsightItem */
+        InsightItem: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Code
+             * @default
+             */
+            code: string;
+            /** Photo Url */
+            photo_url?: string | null;
+            /** Metrics */
+            metrics: {
+                [key: string]: components["schemas"]["InsightMetric"];
+            };
+            /** Delta */
+            delta: string | null;
+            /** Delta Pct */
+            delta_pct: string | null;
+            /** Factors */
+            factors: components["schemas"]["InsightFactor"][];
+            /** Main Factor */
+            main_factor: string | null;
+            /** Strongest Signal */
+            strongest_signal: string | null;
+            /** Signals */
+            signals: components["schemas"]["InsightSignal"][];
+            /** Complete */
+            complete: boolean;
+            /** Notes */
+            notes: string[];
+            /** Actions */
+            actions: components["schemas"]["InsightAction"][];
+        };
+        /** InsightMetric */
+        InsightMetric: {
+            /** Current */
+            current: string | null;
+            /** Previous */
+            previous: string | null;
+            /** Delta */
+            delta: string | null;
+            /** Delta Pct */
+            delta_pct: string | null;
+            /** Unit */
+            unit: string;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** InsightPoint */
+        InsightPoint: {
+            /** Day */
+            day: string;
+            /** Units */
+            units: string | null;
+            /** Revenue */
+            revenue?: string | null;
+            /** Price */
+            price?: string | null;
+            /** Stock */
+            stock: string | null;
+        };
+        /** InsightSignal */
+        InsightSignal: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Values */
+            values?: {
+                [key: string]: string | null;
+            };
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Strength
+             * @default 0
+             */
+            strength: string;
+        };
+        /** Insights */
+        Insights: {
+            period: components["schemas"]["ReportPeriod"];
+            previous_period: components["schemas"]["ReportPeriod"];
+            /** Monetary */
+            monetary: boolean;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "₽" | "шт";
+            totals: components["schemas"]["InsightItem"];
+            /** By Provider */
+            by_provider: components["schemas"]["InsightItem"][];
+            /** By Category */
+            by_category: components["schemas"]["InsightItem"][];
+            /** Top Growth */
+            top_growth: components["schemas"]["InsightItem"][];
+            /** Top Decline */
+            top_decline: components["schemas"]["InsightItem"][];
+            /** Notes */
+            notes: string[];
+            sku?: components["schemas"]["InsightItem"] | null;
+            /** Daily */
+            daily?: components["schemas"]["InsightPoint"][];
+            /** Previous Daily */
+            previous_daily?: components["schemas"]["InsightPoint"][];
+            /** Computed At */
+            computed_at?: string | null;
+            /**
+             * Refreshing
+             * @default false
+             */
+            refreshing: boolean;
         };
         /** Inspect */
         Inspect: {
@@ -80907,6 +81227,202 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_v3_insights_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                until?: string | null;
+                relative?: string;
+                compare?: "previous_period" | "previous_year";
+                provider?: "all" | "wb" | "ozon" | "ym";
+                category?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Insights"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sku_v3_insights_sku__sku_id__get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                until?: string | null;
+                relative?: string;
+                compare?: "previous_period" | "previous_year";
+                provider?: "all" | "wb" | "ozon" | "ym";
+                category?: string | null;
+            };
+            header?: never;
+            path: {
+                sku_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Insights"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    estimate_v3_insights_explain_estimate_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplainEstimate"];
+                };
+            };
+        };
+    };
+    create_explanation_v3_insights_explain_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExplainRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplainResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explanations_v3_insights_explain_history__sku_id__get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                until?: string | null;
+                relative?: string;
+                compare?: "previous_period" | "previous_year";
+                provider?: "all" | "wb" | "ozon" | "ym";
+                category?: string | null;
+            };
+            header?: never;
+            path: {
+                sku_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplainHistory"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explanation_v3_insights_explain__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplainResult"];
                 };
             };
             /** @description Validation Error */
