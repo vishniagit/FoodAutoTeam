@@ -16,7 +16,25 @@ SERVICE_ID = 'system:finance-source-sync'
 _scope = ContextVar('finance_source_private_scope', default=None)
 
 
+SERVICE_GRANT_REF = 'owner decision 15.11.2026: Claude-connected service sync'
+
+
+def service_grant(db, tenant):
+    return db.scalar(select(CashPayrollGrant.id).where(CashPayrollGrant.tenant_id == tenant,
+        CashPayrollGrant.subject_hash == sha256(SERVICE_ID.encode()).hexdigest()))
+
+
+def service_owned(source):
+    # Only the offline command scripts/finance_source_connect.py writes this flag;
+    # configure() copies a fixed key list and refuses system identities.
+    return source.owner_subject == SERVICE_ID and source.configuration.get('service_owned') is True
+
+
 def source_owner(db, source):
+    if service_owned(source):
+        if not service_grant(db, source.tenant_id):
+            raise HTTPException(403, 'Служебной синхронизации отозван финансовый допуск')
+        return {'id': SERVICE_ID, 'tenant_id': source.tenant_id, 'roles': ['finance'], 'demo': False}
     if source.owner_subject.startswith(('demo:', 'system:')):
         raise HTTPException(403, 'Для автоматизации нужен активный личный владелец источника')
     user = enabled_actor(db, {'id': source.owner_subject, 'tenant_id': source.tenant_id,

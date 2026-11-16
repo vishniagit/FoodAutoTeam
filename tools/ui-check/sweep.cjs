@@ -1,0 +1,228 @@
+// Full visual sweep of the platform: every section and tab × roles × widths × themes.
+// Detectors: clipped text, overlapping text, chart (SVG) label collisions, numeric cells not
+// right-aligned, horizontal page overflow, near-empty main area, console errors.
+//
+// Env:
+//   BASE            platform origin (default http://127.0.0.1:13110)
+//   ROLES           comma list of role keys; for each KEY env KEY_LOGIN and KEY_PASSWORD
+//                   (e.g. ROLES=head  HEAD_LOGIN=stand-head HEAD_PASSWORD=...)
+//   WIDTHS          default 1440,1920,390
+//   THEMES          default light,dark (forced by rewriting /api/v3/me prefs in the browser only)
+//   ROUTES          optional comma list; default = discovered from the navigation
+//   OUT             output dir (default artifacts/ui-sweep/<timestamp>)
+//   MAX_TABS        max tabs per route (default 20)
+// Output: OUT/defects.json, OUT/summary.txt, OUT/crops/*.png, OUT/pages/*.png
+const {chromium} = require(process.env.PW);
+const fs = require('fs');
+const path = require('path');
+
+const BASE = process.env.BASE || 'http://127.0.0.1:13110';
+const ROLES = (process.env.ROLES || 'head').split(',').filter(Boolean);
+const WIDTHS = (process.env.WIDTHS || '1440,1920,390').split(',').map(Number);
+const THEMES = (process.env.THEMES || 'light,dark').split(',');
+const OUT = process.env.OUT || path.join('artifacts', 'ui-sweep', new Date().toISOString().replace(/[:.]/g, '-'));
+const MAX_TABS = Number(process.env.MAX_TABS || 20);
+fs.mkdirSync(path.join(OUT, 'crops'), {recursive: true});
+fs.mkdirSync(path.join(OUT, 'pages'), {recursive: true});
+
+const slug = s => s.replace(/^\//, '').replace(/[^\wа-яё-]+/gi, '_').slice(0, 60) || 'home';
+const defects = [];
+const seenKeys = new Map();
+let cropN = 0;
+
+async function settle(page) {
+  await page.waitForLoadState('networkidle', {timeout: 15000}).catch(() => {});
+  await page.waitForTimeout(900);
+  // Wait until skeletons disappear (max 8s).
+  for (let i = 0; i < 16; i++) {
+    const busy = await page.evaluate(() => document.querySelectorAll('[aria-busy="true"],.skeleton,.p-skeleton').length).catch(() => 0);
+    if (!busy) break;
+    await page.waitForTimeout(500);
+  }
+}
+
+// Runs inside the page: returns a list of {type, text, rect, detail, path}.
+function detect() {
+  const out = [];
+  const vw = window.innerWidth;
+  const visible = el => {
+    if (el.closest('[data-state="closed"],[hidden],[inert]')) return false;
+    if (el.checkVisibility && !el.checkVisibility({opacityProperty: true, visibilityProperty: true})) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 1 && r.height > 1;
+  };
+  // Visible box of an element after clipping by overflow-hidden ancestors (line clamp, scrollers, cards).
+  const clipBox = el => {
+    let box = {left: -1e9, top: -1e9, right: 1e9, bottom: 1e9};
+    for (let e = el; e && e !== document.body; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible' || cs.webkitLineClamp !== 'none') {
+        const a = e.getBoundingClientRect();
+        box = {left: Math.max(box.left, a.left), top: Math.max(box.top, a.top), right: Math.min(box.right, a.right), bottom: Math.min(box.bottom, a.bottom)};
+      }
+    }
+    return box;
+  };
+  const cssPath = el => {
+    const parts = [];
+    for (let e = el; e && e.nodeType === 1 && parts.length < 5; e = e.parentElement) {
+      let p = e.tagName.toLowerCase();
+      if (e.id) { p += '#' + e.id; parts.unshift(p); break; }
+      const cls = [...e.classList].filter(c => !/^\w{6,}$/.test(c) || c.includes('-')).slice(0, 2);
+      if (cls.length) p += '.' + cls.join('.');
+      parts.unshift(p);
+    }
+    return parts.join('>');
+  };
+  const rectOf = el => { const r = el.getBoundingClientRect(); return {x: Math.round(r.x + scrollX), y: Math.round(r.y + scrollY), w: Math.round(r.width), h: Math.round(r.height)}; };
+  const ownText = el => [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
+  const skip = el => el.closest('[data-qa-ignore],input,textarea,select,option,[contenteditable],svg,canvas,.sr-only,[aria-hidden="true"],[role="tooltip"],.toast,[data-sonner-toast]');
+
+  // 1. Horizontal page overflow.
+  const sw = document.documentElement.scrollWidth;
+  if (sw > vw + 1) out.push({type: 'page-overflow', text: '', rect: {x: 0, y: 0, w: sw, h: 1}, detail: `scrollWidth ${sw} > ${vw}`, path: 'html'});
+
+  // 2. Clipped text: element whose own text is cut (overflow hidden/ellipsis) with no tooltip.
+  const textEls = [...document.querySelectorAll('body *')].filter(el => !skip(el) && ownText(el).length >= 2 && visible(el));
+  for (const el of textEls) {
+    const cs = getComputedStyle(el);
+    const clipsX = el.scrollWidth > el.clientWidth + 1 && (cs.overflowX !== 'visible' || cs.textOverflow === 'ellipsis');
+    const clipsY = el.scrollHeight > el.clientHeight + 2 && (cs.overflowY === 'hidden' || cs.overflowY === 'clip');
+    if ((clipsX || clipsY) && !el.title && !el.closest('[title]') && !el.getAttribute('aria-label') && el.clientWidth > 0) {
+      out.push({type: 'clipped-text', text: ownText(el).slice(0, 80), rect: rectOf(el), detail: `${el.scrollWidth}x${el.scrollHeight} in ${el.clientWidth}x${el.clientHeight}`, path: cssPath(el)});
+    }
+    // Text wider than its button/tab/chip (squeezed controls).
+    if ((/^(BUTTON|A)$/.test(el.tagName) || el.getAttribute('role') === 'tab') && cs.textOverflow !== 'ellipsis') {
+      if (el.scrollWidth > el.clientWidth + 2) out.push({type: 'squeezed-control', text: ownText(el).slice(0, 60), rect: rectOf(el), detail: `${el.scrollWidth} > ${el.clientWidth}`, path: cssPath(el)});
+    }
+  }
+
+  // 3. Overlapping text boxes (not ancestor/descendant, not inside the same inline run).
+  const boxes = textEls.filter(el => !el.closest('[role="dialog"],[data-radix-popper-content-wrapper]') && getComputedStyle(el).position !== 'fixed')
+    .map(el => {
+      const range = document.createRange(); range.selectNodeContents(el);
+      const c = clipBox(el);
+      const rects = [...range.getClientRects()].map(r => ({left: Math.max(r.left, c.left), top: Math.max(r.top, c.top), right: Math.min(r.right, c.right), bottom: Math.min(r.bottom, c.bottom)}))
+        .map(r => ({...r, width: r.right - r.left, height: r.bottom - r.top})).filter(r => r.width > 2 && r.height > 2);
+      return {el, rects};
+    }).filter(b => b.rects.length);
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i], b = boxes[j];
+      if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      let hit = null;
+      for (const r1 of a.rects) for (const r2 of b.rects) {
+        const ix = Math.min(r1.right, r2.right) - Math.max(r1.left, r2.left);
+        const iy = Math.min(r1.bottom, r2.bottom) - Math.max(r1.top, r2.top);
+        if (ix > 3 && iy > 3 && ix * iy > 0.2 * Math.min(r1.width * r1.height, r2.width * r2.height)) { hit = {r1, r2}; break; }
+      }
+      if (hit) out.push({type: 'text-overlap', text: `${ownText(a.el).slice(0, 40)} ⟂ ${ownText(b.el).slice(0, 40)}`, rect: rectOf(a.el), detail: '', path: cssPath(a.el) + ' | ' + cssPath(b.el)});
+      if (out.length > 400) break;
+    }
+  }
+
+  // 4. Chart label collisions (ECharts SVG renderer: <text> nodes inside each chart svg).
+  for (const svg of document.querySelectorAll('svg')) {
+    if (!visible(svg) || svg.getBoundingClientRect().width < 120) continue;
+    const texts = [...svg.querySelectorAll('text')].filter(t => t.textContent.trim() && t.getAttribute('opacity') !== '0' && t.getBBox().width > 0)
+      .map(t => ({t, r: t.getBoundingClientRect()})).filter(x => x.r.width > 1);
+    const svgRect = svg.getBoundingClientRect();
+    for (let i = 0; i < texts.length; i++) {
+      const a = texts[i].r;
+      if (a.left < svgRect.left - 2 || a.right > svgRect.right + 2) out.push({type: 'chart-label-clipped', text: texts[i].t.textContent.trim().slice(0, 40), rect: rectOf(texts[i].t), detail: 'label outside chart', path: cssPath(svg)});
+      for (let j = i + 1; j < texts.length; j++) {
+        const b = texts[j].r;
+        const ix = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const iy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (ix > 2 && iy > 2) out.push({type: 'chart-label-overlap', text: `${texts[i].t.textContent.trim().slice(0, 30)} ⟂ ${texts[j].t.textContent.trim().slice(0, 30)}`, rect: rectOf(texts[i].t), detail: '', path: cssPath(svg)});
+      }
+    }
+  }
+
+  // 5. Numeric cells not right-aligned (tables and grids).
+  const num = /^[−\-+]?\s?\d[\d\s  ]*([,.]\d+)?\s?(₽|%|шт\.?|тыс\.?|млн)?$/;
+  const cells = [...document.querySelectorAll('td,[role="gridcell"],[role="cell"]')].filter(visible).slice(0, 3000);
+  const leftNum = cells.filter(c => num.test(c.textContent.trim()) && c.textContent.trim().length > 1 && !['right', 'end'].includes(getComputedStyle(c).textAlign) && getComputedStyle(c).justifyContent !== 'flex-end');
+  if (leftNum.length >= 3) out.push({type: 'numeric-not-right', text: leftNum.slice(0, 3).map(c => c.textContent.trim()).join(' | '), rect: rectOf(leftNum[0]), detail: `${leftNum.length} cells`, path: cssPath(leftNum[0])});
+
+  // 6. Near-empty main area (no data, no empty state explanation).
+  const main = document.querySelector('main') || document.body;
+  const words = (main.innerText || '').split(/\s+/).filter(Boolean).length;
+  if (words < 25) out.push({type: 'near-empty', text: (main.innerText || '').slice(0, 120), rect: rectOf(main), detail: `${words} words`, path: 'main'});
+  return out;
+}
+
+async function crop(page, rect, name) {
+  const pad = 70;
+  const w = Math.min(Math.max(rect.w + 2 * pad, 420), 1600), h = Math.min(Math.max(rect.h + 2 * pad, 180), 900);
+  const clip = {x: Math.max(0, rect.x + rect.w / 2 - w / 2), y: Math.max(0, rect.y + rect.h / 2 - h / 2), width: w, height: h};
+  const file = path.join('crops', `${String(++cropN).padStart(4, '0')}-${name}.png`);
+  try { await page.screenshot({path: path.join(OUT, file), clip, fullPage: true}); return file; } catch { return null; }
+}
+
+async function sweepRole(role) {
+  const login = process.env[role.toUpperCase() + '_LOGIN'], password = process.env[role.toUpperCase() + '_PASSWORD'];
+  const browser = await chromium.launch({executablePath: process.env.CH, args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage']});
+  for (const theme of THEMES) {
+    for (const width of WIDTHS) {
+      const page = await browser.newPage({viewport: {width, height: 900}, locale: 'ru-RU', timezoneId: 'Europe/Moscow', colorScheme: theme === 'dark' ? 'dark' : 'light', reducedMotion: 'reduce'});
+      const errors = [];
+      page.on('pageerror', e => errors.push(String(e.message).slice(0, 200)));
+      page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
+      // Force the theme without touching saved preferences on the server.
+      await page.route('**/api/v3/me', async r => {
+        const res = await r.fetch(); let body = await res.json().catch(() => null);
+        if (body && body.prefs) body = {...body, prefs: {...body.prefs, theme, onboarding: {...(body.prefs.onboarding || {}), dismissed: true}}};
+        await r.fulfill({response: res, json: body});
+      });
+      const resp = await page.request.post(BASE + '/api/auth/local/login', {headers: {origin: BASE}, data: {login, password}});
+      if (!resp.ok()) throw new Error(`login ${role}: ${resp.status()}`);
+      await page.goto(BASE + '/'); await settle(page);
+      let routes = (process.env.ROUTES || '').split(',').filter(Boolean);
+      if (!routes.length) {
+        routes = await page.evaluate(() => [...new Set([...document.querySelectorAll('nav a[href^="/"]')].map(a => a.getAttribute('href')).filter(h => !/[?#]/.test(h)))]);
+        if (!routes.length) routes = ['/'];
+      }
+      for (const route of routes) {
+        await page.goto(BASE + route); await settle(page);
+        const tabs = await page.evaluate(() => [...document.querySelectorAll('main [role="tab"]')].map((t, i) => ({i, name: t.textContent.trim().slice(0, 40)})).filter(t => t.name));
+        const states = [{i: -1, name: ''}, ...tabs.slice(0, MAX_TABS)];
+        for (const tab of states) {
+          if (tab.i >= 0) {
+            const t = page.locator('main [role="tab"]').nth(tab.i);
+            if (await t.getAttribute('aria-selected') === 'true' && tab.i !== 0) { /* already active */ }
+            await t.click({timeout: 3000}).catch(() => {});
+            await settle(page);
+          }
+          await page.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 700) { scrollTo(0, y); await new Promise(r => setTimeout(r, 60)); } scrollTo(0, 0); });
+          const found = await page.evaluate(detect).catch(e => [{type: 'detector-error', text: String(e).slice(0, 120), rect: {x: 0, y: 0, w: 10, h: 10}, detail: '', path: ''}]);
+          const where = `${role} ${theme} ${width} ${route}${tab.name ? ' › ' + tab.name : ''}`;
+          const pageFile = path.join('pages', `${slug(role + '-' + theme + '-' + width + route + (tab.name ? '-' + tab.name : ''))}.png`);
+          if (found.length) await page.screenshot({path: path.join(OUT, pageFile), fullPage: true}).catch(() => {});
+          for (const d of found.slice(0, 60)) {
+            const key = [role, width, route, d.type, d.text].join('|');
+            if (seenKeys.has(key)) { seenKeys.set(key, seenKeys.get(key) + 1); continue; }
+            seenKeys.set(key, 1);
+            const file = await crop(page, d.rect, slug(`${route}-${d.type}`));
+            defects.push({...d, role, theme, width, route, tab: tab.name, crop: file, page: pageFile});
+          }
+          if (errors.length) { defects.push({type: 'console-error', text: errors.splice(0).join(' || ').slice(0, 300), role, theme, width, route, tab: tab.name}); }
+          process.stdout.write(`${where}: ${found.length}\n`);
+        }
+      }
+      await page.close();
+    }
+  }
+  await browser.close();
+}
+
+(async () => {
+  for (const role of ROLES) await sweepRole(role);
+  fs.writeFileSync(path.join(OUT, 'defects.json'), JSON.stringify(defects, null, 1));
+  const byType = {}, byRoute = {};
+  for (const d of defects) { byType[d.type] = (byType[d.type] || 0) + 1; const k = d.route + (d.tab ? ' › ' + d.tab : ''); byRoute[k] = (byRoute[k] || 0) + 1; }
+  const summary = [`defects: ${defects.length}`, 'by type:', ...Object.entries(byType).sort((a, b) => b[1] - a[1]).map(([k, v]) => `  ${k}: ${v}`),
+    'by screen:', ...Object.entries(byRoute).sort((a, b) => b[1] - a[1]).map(([k, v]) => `  ${k}: ${v}`)].join('\n');
+  fs.writeFileSync(path.join(OUT, 'summary.txt'), summary);
+  console.log(summary);
+})().catch(e => { console.error(e); process.exit(1); });
