@@ -1,4 +1,5 @@
 'use client';
+import {taskDeadline,undatedLast} from '../../lib/taskDeadline';
 import {useState} from 'react';
 import Link from 'next/link';
 import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
@@ -29,7 +30,7 @@ export function TaskDetail({id}:{id:string}){const user=useSession();
   <p><Badge tone={tone(task)}>{task.status_name}</Badge>{task.bucket==='overdue'&&<> <Badge tone="error">{due(task)}</Badge></>}</p>
   <dl className="fat-detail">
    <div><dt>Роль<ContextHelp help={{id:'tasks-task-detail.ab51a3ac'}}/></dt><dd>{task.role_name}{task.assignee_name?' · '+task.assignee_name:''}</dd></div>
-   <div><dt>Срок<ContextHelp help={{id:'tasks-task-detail.71e1ea68'}}/></dt><dd>{timestamp(task.due_at)}</dd></div>
+   <div><dt>Срок<ContextHelp help={{id:'tasks-task-detail.71e1ea68'}}/></dt><dd>{taskDeadline(task.due_at)}</dd></div>
    <div><dt>Откуда<ContextHelp help={{id:'tasks-task-detail.b17b142c'}}/></dt><dd>{taskSourceName(task.source_name)}</dd></div>
    <div><dt>Создана<ContextHelp help={{id:'tasks-task-detail.2ca3cb47'}}/></dt><dd>{timestamp(task.created_at)}</dd></div>
    {task.product&&<div><dt>Товар<ContextHelp help={{id:'tasks-task-detail.638867d5'}}/></dt><dd><Link className="fat-link" href={'/products/'+task.product.id}>{task.product.name}</Link></dd></div>}
@@ -43,7 +44,7 @@ export function TaskDetail({id}:{id:string}){const user=useSession();
   {task.signal_group&&<SignalGroup key={task.id} group={task.signal_group}/>}
   {task.context&&<TaskContext context={task.context}/>}
   {task.chat_origin&&<ChatTaskOrigin origin={task.chat_origin}/>}
-  {task.related.length>0&&task.product&&<div className={styles.related}><HelpHeading as="h3" help={{id:'tasks-task-detail.1206b02c'}}>Ещё по товару «{task.product.name}»</HelpHeading><ul>{task.related.map(r=><li key={r.id}><Link className="fat-link" href={'/tasks/'+r.id}>{taskTitle(r.title)}</Link><small>{taskSourceName(r.source_name)} · {r.role_name} · {r.bucket==='overdue'?<span className="fat-negative">{r.overdue_days?`просрочена на ${r.overdue_days} дн.`:'просрочена сегодня'}</span>:'срок '+timestamp(r.due_at)}</small></li>)}</ul></div>}
+  {task.related.length>0&&task.product&&<div className={styles.related}><HelpHeading as="h3" help={{id:'tasks-task-detail.1206b02c'}}>Ещё по товару «{task.product.name}»</HelpHeading><ul>{[...task.related].sort(undatedLast).map(r=><li key={r.id}><Link className="fat-link" href={'/tasks/'+r.id}>{taskTitle(r.title)}</Link><small>{taskSourceName(r.source_name)} · {r.role_name} · {r.due_at!==null&&r.bucket==='overdue'?<span className="fat-negative">{r.overdue_days?`просрочена на ${r.overdue_days} дн.`:'просрочена сегодня'}</span>:r.due_at===null?'Без срока':'срок '+taskDeadline(r.due_at)}</small></li>)}</ul></div>}
   {change.error&&<ErrorState error={change.error}/>}
   <div className={'fat-row '+styles.detailActions}>{task.href&&<Link className="fat-button fat-button-primary" href={task.href}>Открыть: {task.link_label}</Link>}
    {task.can_update&&user.permissions.includes('tasks.write')&&(transitions[task.status]??[]).map(status=><Button key={status} variant="secondary" disabled={change.isPending} onClick={()=>change.mutate({task,status})}>{ACTION[status]}</Button>)}</div>

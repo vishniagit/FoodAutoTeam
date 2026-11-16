@@ -8,13 +8,13 @@ import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {roleNames} from '../../lib/types';
-import {timestamp} from '../../lib/format';
+import {taskDeadline} from '../../lib/taskDeadline';
 import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import styles from './Recurring.module.css';
 type Every='day'|'week'|'month';
 type Schedule={id:string;title:string;role:string;role_name:string;priority:'normal'|'high';every:Every;weekday:number|null;monthday:number|null;due_days:number;active:boolean;
- next_on:string|null;described:string;version:number;steps:string[];product:{id:string;name:string}|null;open_task:{id:string;status:string;due_at:string}|null};
+ next_on:string|null;described:string;version:number;steps:string[];product:{id:string;name:string}|null;open_task:{id:string;status:string;due_at:string|null}|null};
 type Body={title:string;role:string;priority:'normal'|'high';every:Every;weekday:number|null;monthday:number|null;due_days:number;sku_id:string|null;active:boolean;steps:string[]};
 const WEEKDAYS=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
 const day=(iso:string)=>new Date(iso+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'short'});
@@ -36,7 +36,7 @@ export function Recurring(){const user=useSession(),client=useQueryClient();cons
   {shown.length?<ul className={styles.list}>{shown.map(s=><li key={s.id} className={styles.item} data-active={s.active}>
    <div className={styles.body}><strong>{s.priority==='high'&&<span className={styles.high} title="Высокий приоритет" aria-label="Высокий приоритет">!</span>}{s.title}</strong>
     <small className={styles.meta}><span>{s.described}</span><span>{s.role_name}</span><span>{s.due_days===0?'сделать в тот же день':s.due_days===1?'срок — следующий день':`срок — ${s.due_days} дн.`}</span>{s.steps.length>0&&<span title={s.steps.join('\n')}>шагов: {s.steps.length}</span>}{s.product&&<Link className="fat-link" href={'/products/'+s.product.id}>{s.product.name}</Link>}</small>
-    <small className={styles.meta}>{s.active?(s.next_on?<span>Следующая: {day(s.next_on)}<ContextHelp help={{id:'tasks.recurrence'}}/></span>:<Badge tone="warning">Следующий запуск ещё не рассчитан</Badge>):<Badge>Остановлена</Badge>}{s.open_task&&<Link className="fat-link" href={'/tasks/'+s.open_task.id}>Открытая задача, срок {timestamp(s.open_task.due_at)}</Link>}</small></div>
+    <small className={styles.meta}>{s.active?(s.next_on?<span>Следующая: {day(s.next_on)}<ContextHelp help={{id:'tasks.recurrence'}}/></span>:<Badge tone="warning">Следующий запуск ещё не рассчитан</Badge>):<Badge>Остановлена</Badge>}{s.open_task&&<Link className="fat-link" href={'/tasks/'+s.open_task.id}>Открытая задача, {s.open_task.due_at===null?'Без срока':'срок '+taskDeadline(s.open_task.due_at)}</Link>}</small></div>
    {writable&&<div className={styles.actions}><Button variant="secondary" onClick={()=>setEditing(s)}>Изменить</Button><Button variant="secondary" disabled={toggle.isPending} onClick={()=>toggle.mutate(s)}>{s.active?'Остановить':'Возобновить'}</Button></div>}
   </li>)}</ul>
   :<EmptyState title={items.length?'Повторения не найдены':'Повторяющихся задач пока нет'} action={items.length?<Button variant="secondary" onClick={()=>{setSearch('');setView('all')}}>Сбросить фильтры</Button>:writable?<Button onClick={()=>setEditing('new')}>Настроить повторение</Button>:undefined} description={items.length?'Измените поиск или снимите фильтр состояния.':'Например: каждый понедельник сверить остатки, 1-го числа проверить сроки сертификатов.'}/>}

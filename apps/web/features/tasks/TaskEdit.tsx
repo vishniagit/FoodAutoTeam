@@ -8,7 +8,7 @@ import {GuardedDialog,GuardedForm} from '../../ui/FormGuard';
 import {Button,ErrorState,Select,DateInput} from '../../ui';
 import styles from './Tasks.module.css';
 type Person={id:string;name:string;is_self:boolean};
-export type Editable={id:string;version:number;due_on:string;can_reschedule:boolean;assignee_id:string|null;assignees:Person[]};
+export type Editable={id:string;version:number;due_on:string|null;can_reschedule:boolean;assignee_id:string|null;assignees:Person[]};
 /** Deadlines use Moscow dates; an open editor retains the observed task version. */
 export function TaskEdit({task,manager,roleName,writable}:{task:Editable;manager:boolean;roleName:string;writable:boolean}){
  const client=useQueryClient(),lock=useRef(false);const [edit,setEdit]=useState<Editable|null>(null);
@@ -26,7 +26,7 @@ export function TaskEdit({task,manager,roleName,writable}:{task:Editable;manager
  </div>;
 }
 function Deadline({task,available,done}:{task:Editable;available:boolean;done:()=>void}){
- const today=taskDate(new Date()),[due,setDue]=useState(task.due_on<today?today:task.due_on);
+ const today=taskDate(new Date()),[due,setDue]=useState(task.due_on===null||task.due_on<today?today:task.due_on);
  const move=useMutation({mutationFn:()=>api('/v2/tasks/'+task.id+'/due','PUT',{due_on:due,version:task.version}),onSuccess:done});
  const valid=due>=today&&due<=shiftDate(today,365)&&due!==task.due_on;
  return <GuardedForm draft={{due}} busy={move.isPending} error={move.error} reviewHref={'/tasks/'+task.id} className={styles.edit} onSubmit={e=>{e.preventDefault();if(valid&&available)return move.mutateAsync()}}>

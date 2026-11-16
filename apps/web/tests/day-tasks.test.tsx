@@ -1,6 +1,22 @@
 import {expect,it} from 'vitest';
 import {fireEvent,render,screen} from '@testing-library/react';
 import {DayTasks,NearestTasks} from '../features/workspace/DayTasks';
+it('shows undated tasks last without overdue marks and excludes them from the urgent filter',()=>{
+ const items=[{id:'none',title:'План без даты',due_at:null,status:'open',source:'manual'},{id:'late',title:'Срочная проверка',due_at:'2000-01-01T00:00:00Z',status:'open',source:'manual'}];
+ render(<DayTasks title="Мои задачи" storageKey="test:day:null" items={items}/>);
+ expect(screen.getAllByRole('listitem').map(row=>row.textContent)).toEqual([expect.stringContaining('Срочная проверка'),expect.stringContaining('План без даты')]);
+ const row=screen.getByText('План без даты').closest('li')!;
+ expect(row.textContent).toContain('Без срока');expect(row.getAttribute('data-overdue')).toBe('false');
+ fireEvent.click(screen.getByRole('button',{name:'До конца дня · 1'}));expect(screen.queryByText('План без даты')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Все · 2'}));expect(screen.getByText('План без даты')).toBeTruthy();
+});
+it('selects five dated tasks before an undated task in the nearest list',()=>{
+ const items=[{id:'none',title:'План без даты',due_at:null,status:'open',source:'manual'},...Array.from({length:5},(_,i)=>({id:String(i),title:'Задача '+i,due_at:'2099-01-01T12:00:00Z',status:'open',source:'manual'}))];
+ const view=render(<NearestTasks items={items} pending={false} error={null} retry={()=>{}} canCreate/>);
+ expect(screen.queryByText('План без даты')).toBeNull();
+ view.rerender(<NearestTasks items={items.slice(0,2)} pending={false} error={null} retry={()=>{}} canCreate/>);
+ expect(screen.getByText('Без срока').getAttribute('datetime')).toBeNull();
+});
 it('shows the missing-team action instead of an empty personal queue',()=>{
  render(<NearestTasks items={[]} pending={false} error={null} retry={()=>undefined} canCreate teamMissing unassigned={60}/>);
  expect(screen.getByText('Задачи не назначены: добавьте команду. Без исполнителя: 60.')).toBeTruthy();

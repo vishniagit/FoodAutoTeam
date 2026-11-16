@@ -41,6 +41,13 @@ function mount(initialOpen=false){
 const writes=()=>vi.mocked(api).mock.calls.filter(([path,method])=>path==='/notifications/inbox/read'&&method==='POST');
 const feeds=()=>vi.mocked(api).mock.calls.filter(([path])=>path.startsWith('/notifications/inbox?'));
 const summaries=()=>vi.mocked(api).mock.calls.filter(([path])=>path==='/notifications/inbox/summary');
+it('labels missing task deadlines without inventing deadlines for other events',async()=>{
+ records=[item('none',{due_at:null}),item('event',{category:'events',title:'Обновление команды',due_at:null,status_label:null})];
+ mount(true);const label=await screen.findByText('Без срока');
+ expect(label.getAttribute('datetime')).toBeNull();
+ expect(screen.getAllByText('Без срока')).toHaveLength(1);
+ expect(screen.getByText('Обновление команды')).toBeTruthy();
+});
 beforeEach(()=>{
  session.user={id:'person-a',tenant_id:'tenant-a',roles:['head'],permissions:['notifications.read'],role_names:{head:'Руководитель'},demo:false};session.hidden=[];
  records=[item('one')];serverTotal=undefined;focusManager.setFocused(true);

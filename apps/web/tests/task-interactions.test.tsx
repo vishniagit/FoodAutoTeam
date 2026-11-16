@@ -14,6 +14,18 @@ const queue={items:[first,second],closed:false,more:false,closed_days:30,buckets
 function mount(){const client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});const tree=()=> <QueryClientProvider client={client}><Tasks/></QueryClientProvider>;const result=render(tree());return {...result,refresh:()=>result.rerender(tree())};}
 beforeEach(()=>{nav.query='view=open&layout=list';nav.push.mockReset().mockImplementation((url:string)=>{nav.query=url.split('?')[1]??'';});session.permissions=['tasks.read','tasks.write'];vi.mocked(api).mockReset().mockImplementation(async(path)=>{if(String(path).split('?')[0]==='/v2/tasks')return queue;if(String(path).startsWith('/discussions/'))return {items:[]};if(path==='/v2/tasks/t1')return {...first,assignees:[],history:[],related:[],object_ref:null,checklist:[],checklist_fixed:false,context:{facts:[{label:'Остаток',value:'3 шт.'}],quote:null,title:null,lines:[]}};return {};});});
 const openTask=(title:string)=>{const menu=screen.getByRole('button',{name:'Действия: '+title});fireEvent.click(menu);fireEvent.click(within(menu.closest('details')!).getByRole('menuitem',{name:'Открыть'}));};
+it('places undated tasks last in the queue without overdue styling',async()=>{
+ const undated={...first,id:'none',title:'План без даты',due_at:null,priority:'high'};
+ vi.mocked(api).mockResolvedValue({...queue,items:[undated,first,second]});
+ const view=mount();const region=await screen.findByRole('region',{name:'Очередь задач'});
+ const rows=()=>within(region).getAllByRole('listitem');
+ expect(rows().at(-1)?.textContent).toContain('План без даты');
+ expect(rows().at(-1)?.textContent).toContain('Без срока');
+ expect(rows().at(-1)?.querySelector('[data-overdue="true"]')).toBeNull();
+ expect(within(rows().at(-1)!).getByText('Без срока').getAttribute('datetime')).toBeNull();
+ fireEvent.change(screen.getByLabelText('Порядок'),{target:{value:'priority'}});view.refresh();
+ expect(rows().at(-1)?.textContent).toContain('План без даты');
+});
 it('loads details only when a task is opened and preserves selection between cards and list',async()=>{
  mount();const region=await screen.findByRole('region',{name:'Очередь задач'});
  expect(vi.mocked(api)).not.toHaveBeenCalledWith('/v2/tasks/t1');
