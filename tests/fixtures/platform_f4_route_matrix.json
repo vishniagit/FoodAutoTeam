@@ -660,6 +660,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.finance_input.import_detail"
   },
+  "GET /v3/finance/linked-sources/{identity}/runs": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.unit_sync.runs"
+  },
   "GET /v3/finance/payouts": {
     "actor": true,
     "permissions": [
@@ -680,6 +687,13 @@
       "finance.read"
     ],
     "handler": "apps.api.domains.platform_v3.finance.rules"
+  },
+  "GET /v3/finance/source-runs/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.unit_sync.preview"
   },
   "GET /v3/finance/source-runs/{identity}/preview": {
     "actor": true,
@@ -715,6 +729,20 @@
       "finance.read"
     ],
     "handler": "apps.api.domains.platform_v3.finance.unit"
+  },
+  "GET /v3/finance/unit-links": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.unit_sync.links"
+  },
+  "GET /v3/finance/unit-links/{identity}/history": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.unit_sync.history"
   },
   "GET /v3/health": {
     "actor": true,
@@ -1385,6 +1413,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.admin_knowledge.marketplace_streams"
   },
+  "GET /v3/settings/synchronizations": {
+    "actor": true,
+    "permissions": [
+      "integrations.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.unit_sync.synchronizations"
+  },
   "GET /v3/settings/telegram": {
     "actor": true,
     "permissions": [
@@ -2033,6 +2068,13 @@
       "finance.write"
     ],
     "handler": "apps.api.domains.platform_v3.finance_input.source_update"
+  },
+  "PATCH /v3/finance/unit-links/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.unit_sync.review"
   },
   "PATCH /v3/new-products/competition/watches/{identity}": {
     "actor": true,
@@ -2705,6 +2747,9 @@
     ],
     "handler": "apps.api.domains.platform_v3.expenses.recurring_create"
   },
+||||||| 40f116a5
+  "POST /v3/finance/linked-sources/{identity}/sync": {
+    "handler": "apps.api.domains.platform_v3.unit_sync.sync"
   "POST /v3/finance/rules/preview": {
     "actor": true,
     "permissions": [

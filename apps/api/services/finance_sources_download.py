@@ -3,7 +3,8 @@ import hashlib
 import re
 import time
 from pathlib import Path
-from urllib.parse import urljoin, urlsplit
+from html.parser import HTMLParser
+from urllib.parse import urljoin, urlsplit, urlencode
 import httpx
 
 MAX_BYTES = 64 * 1024 * 1024
@@ -31,27 +32,50 @@ def google_document(value):
     return match[1], 'https://docs.google.com/spreadsheets/d/' + match[1] + '/edit'
 
 
-def allowed_download(url):
+def allowed_download(url, *, drive=False):
     try:
         p = urlsplit(url)
         host = p.hostname or ''
         return p.scheme == 'https' and not p.username and not p.password and p.port in (None, 443) and (
-            host == 'docs.google.com' or bool(re.fullmatch(r'[a-z0-9-]+\.googleusercontent\.com', host))) and not any(
+            host == 'docs.google.com' or bool(re.fullmatch(r'[a-z0-9-]+\.googleusercontent\.com', host)) or
+            drive and host in ('drive.google.com', 'drive.usercontent.google.com')) and not any(
                 c.isspace() or ord(c) < 32 for c in url) and '\\' not in url
     except ValueError:
         return False
 
 
-def download(document_id, target, *, transport=None):
+class DriveConfirmation(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.action = None
+        self.values = {}
+        self.inside = False
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == 'form':
+            self.inside = attrs.get('id') == 'download-form' and attrs.get('method', 'get').lower() == 'get'
+            if self.inside: self.action = attrs.get('action')
+        if self.inside and tag == 'input' and attrs.get('type') == 'hidden' and attrs.get('name') in ('id', 'export', 'confirm', 'uuid'):
+            self.values[attrs['name']] = attrs.get('value', '')
+
+    def handle_endtag(self, tag):
+        if tag == 'form': self.inside = False
+
+
+def download(document_id, target, *, transport=None, provider='google_sheets'):
     if not re.fullmatch(r'[A-Za-z0-9_-]{10,120}', document_id):
         raise SourceDownloadError('invalid_google_url')
-    url = 'https://docs.google.com/spreadsheets/d/' + document_id + '/export?format=xlsx'
+    drive = provider == 'google_drive_xlsx'
+    url = ('https://drive.google.com/uc?export=download&id=' + document_id if drive else
+           'https://docs.google.com/spreadsheets/d/' + document_id + '/export?format=xlsx')
     deadline = time.monotonic() + MAX_SECONDS
     try:
         with httpx.Client(timeout=httpx.Timeout(30, connect=10), follow_redirects=False, trust_env=False, transport=transport) as client:
-            for _ in range(4):
+            confirmed = False
+            for _ in range(6):
                 if time.monotonic() >= deadline: raise SourceDownloadError('source_timeout')
-                if not allowed_download(url):
+                if not allowed_download(url, drive=drive):
                     raise SourceDownloadError('unsafe_redirect')
                 with client.stream('GET', url, headers={'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}) as response:
                     if response.status_code in (301, 302, 303, 307, 308):
@@ -59,7 +83,7 @@ def download(document_id, target, *, transport=None):
                         url = urljoin(url, location)
                         if urlsplit(url).hostname in ('accounts.google.com', 'consent.google.com'):
                             raise SourceDownloadError('source_access_required')
-                        if not location or not allowed_download(url):
+                        if not location or not allowed_download(url, drive=drive):
                             raise SourceDownloadError('unsafe_redirect')
                         continue
                     if response.status_code in (401, 403, 404):
@@ -72,6 +96,19 @@ def download(document_id, target, *, transport=None):
                         raise SourceDownloadError('source_http_error')
                     content_type = response.headers.get('content-type', '').split(';')[0].lower()
                     if content_type in ('text/html', 'application/xhtml+xml'):
+                        if drive and not confirmed:
+                            html = bytearray()
+                            for block in response.iter_bytes(65536):
+                                if time.monotonic() >= deadline: raise SourceDownloadError('source_timeout')
+                                html.extend(block)
+                                if len(html) > 1024*1024: raise SourceDownloadError('source_access_required')
+                            form = DriveConfirmation(); form.feed(html.decode('utf-8', errors='replace'))
+                            action = urljoin(url, form.action or '')
+                            if (form.action and form.values.get('id') == document_id and form.values.get('confirm') and
+                                allowed_download(action, drive=True) and urlsplit(action).hostname in ('drive.google.com', 'drive.usercontent.google.com')):
+                                url = action.split('?')[0] + '?' + urlencode(form.values)
+                                confirmed = True
+                                continue
                         raise SourceDownloadError('source_access_required')
                     length = response.headers.get('content-length')
                     if length and length.isdigit() and int(length) > MAX_BYTES:

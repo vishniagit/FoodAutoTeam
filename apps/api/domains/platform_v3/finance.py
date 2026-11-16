@@ -117,6 +117,8 @@ def unit(month: str, user=Depends(require('finance.read')), db=Depends(db_sessio
     # The full historical ledger is evidence for server-side calculations;
     # the grid needs the totals, source identifiers and CAS hash only.
     sources = jsonable_encoder(sources)
+    from ...services.unit_sync_view import enrich
+    sources = enrich(db, user, month, sources)
     for item in sources['items']:
         source = item.get('source', {})
         if isinstance(source.get('finance'), dict):

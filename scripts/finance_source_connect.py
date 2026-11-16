@@ -14,6 +14,7 @@ Offline operator command; there is no HTTP path to service-owned sources.
 import argparse
 import json
 import os
+import re
 from collections import Counter
 from hashlib import sha256
 from uuid import uuid4
@@ -31,13 +32,22 @@ SERVICE_USER = lambda tenant: {'id': SERVICE_ID, 'tenant_id': tenant, 'roles': [
 
 def connect(db, args):
     tenant = args.tenant
-    document, url = google_document(args.url)
-    existing = db.scalar(select(Source).where(Source.tenant_id == tenant, Source.document_id == document, Source.provider == 'google_sheets'))
+    profile = getattr(args, 'profile', 'team_finance_v1')
+    unit = profile == 'unit_economics_v1'
+    provider = 'google_drive_xlsx' if unit else 'google_sheets'
+    if unit:
+        if not re.fullmatch(r'[A-Za-z0-9_-]{10,120}', args.drive_id or ''): raise ValueError('Нужен --drive-id')
+        document = args.drive_id
+        url = 'https://drive.google.com/uc?export=download&id='+document
+    else: document, url = google_document(args.url)
+    existing = db.scalar(select(Source).where(Source.tenant_id == tenant, Source.document_id == document, Source.provider == provider))
     if existing:
         print(json.dumps({'exists': existing.id, 'owner': existing.owner_subject, 'version': existing.version}, ensure_ascii=False))
         return existing
-    configuration = {'selected_sheets': args.sheets, 'schedule': {'hour': args.hour, 'minute': args.minute, 'timezone': 'Europe/Moscow'},
-        'profile': 'team_finance_v1', 'account_mapping': {}, 'private': True, 'legacy_import_id': args.legacy_import, 'service_owned': True}
+    from apps.api.services.unit_workbook import SHEETS
+    configuration = {'selected_sheets': SHEETS if unit else args.sheets,
+        'schedule': {'hour': args.hour, 'minute': args.minute if args.minute is not None else (40 if unit else 30), 'timezone': 'Europe/Moscow'},
+        'profile': profile, 'account_mapping': {}, 'private': True, 'legacy_import_id': args.legacy_import, 'service_owned': True}
     plan = {'document': document, 'url': url, 'name': args.name, 'owner': SERVICE_ID, 'configuration': configuration,
             'grant': bool(db.scalar(select(CashPayrollGrant.id).where(CashPayrollGrant.tenant_id == tenant,
                 CashPayrollGrant.subject_hash == sha256(SERVICE_ID.encode()).hexdigest())))}
@@ -48,7 +58,7 @@ def connect(db, args):
     if not plan['grant']:
         db.add(CashPayrollGrant(tenant_id=tenant, subject_hash=sha256(SERVICE_ID.encode()).hexdigest(), source_ref=SERVICE_GRANT_REF))
         log(db, user, 'finance.payroll_grant_provisioned', {'subject': SERVICE_ID, 'reason': SERVICE_GRANT_REF, 'by': 'Claude'})
-    source = Source(tenant_id=tenant, document_id=document, url=url, name=args.name, owner_subject=SERVICE_ID,
+    source = Source(tenant_id=tenant, provider=provider, document_id=document, url=url, name=args.name or ('ЮНИТ ОБЩИЙ' if unit else 'ТОНЯ ПП'), owner_subject=SERVICE_ID,
         owner_roles=['finance'], configuration=configuration, enabled=False)
     db.add(source); db.flush()
     source_owner(db, source)
@@ -65,20 +75,25 @@ def connect(db, args):
 def sync(engine, args):
     if not args.apply:
         print('dry run: would process queued jobs for', args.source); return
-    for _ in range(20):
-        done = jobs.tick(engine)
-        print('tick', done)
-        with Session(engine) as db:
-            source = db.get(Source, args.source)
-            if source.latest_run_id or source.last_error_code:
-                print(json.dumps({'latest_run_id': source.latest_run_id, 'error': source.last_error_code}, ensure_ascii=False)); return
+    with Session(engine) as db:
+        source = finance_sources.owned(db, args.tenant, args.source, lock=True)
+        source_owner(db, source)
+        finance_sources.enqueue(db, source)
+        db.commit()
+    lease = jobs.claim_job(engine, source_id=args.source, tenant=args.tenant)
+    print(json.dumps(jobs.process_one(engine, lease) if lease else {'state': 'busy'}, ensure_ascii=False))
 
 
 def accept(db, args):
-    source = db.get(Source, args.source)
+    source = finance_sources.owned(db, args.tenant, args.source, lock=True)
+    source_owner(db, source)
+    if not source.latest_run_id: raise ValueError('Сначала выполните синхронизацию')
     run = db.get(Run, source.latest_run_id)
     with worker_scope(source) as user:
-        preview = review.build_preview(db, source, run.snapshot['parsed'])
+        if source.configuration.get('profile') == 'unit_economics_v1':
+            from apps.api.services import unit_sync
+            preview = unit_sync.preview(db, source, run.snapshot['parsed'])
+        else: preview = review.build_preview(db, source, run.snapshot['parsed'])
     rows = preview['rows']
     stats = Counter((r['action'], r.get('reason')) for r in rows)
     clean = [r['id'] for r in rows if r.get('selected_default') or (args.include_changed and r['action'] == 'changed' and r.get('can_apply'))]
@@ -102,8 +117,9 @@ def accept(db, args):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest='cmd', required=True)
-    c = sub.add_parser('connect'); c.add_argument('--tenant', required=True); c.add_argument('--url', required=True); c.add_argument('--name', required=True)
-    c.add_argument('--sheets', nargs='+', default=['затраты факт']); c.add_argument('--hour', type=int, default=3); c.add_argument('--minute', type=int, default=30)
+    c = sub.add_parser('connect'); c.add_argument('--tenant', required=True); c.add_argument('--url'); c.add_argument('--name')
+    c.add_argument('--profile', choices=['team_finance_v1', 'unit_economics_v1'], default='team_finance_v1'); c.add_argument('--drive-id')
+    c.add_argument('--sheets', nargs='+', default=['затраты факт']); c.add_argument('--hour', type=int, choices=range(24), default=3); c.add_argument('--minute', type=int, choices=range(60))
     c.add_argument('--legacy-import'); c.add_argument('--apply', action='store_true')
     s = sub.add_parser('sync'); s.add_argument('--tenant', required=True); s.add_argument('--source', required=True); s.add_argument('--apply', action='store_true')
     a = sub.add_parser('accept'); a.add_argument('--tenant', required=True); a.add_argument('--source', required=True); a.add_argument('--activate', action='store_true')

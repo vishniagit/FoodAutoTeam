@@ -9,6 +9,7 @@ export type SettingsTab =
   | "profile"
   | "users"
   | "integrations"
+  | "synchronizations"
   | "onec"
   | "notifications"
   | "audit"
@@ -26,7 +27,7 @@ export function availableTabs(
     me.permissions.includes("team.write")
       ? ["users"]
       : []),
-    ...(me.permissions.includes("integrations.read") ? ["integrations", "onec"] : []),
+    ...(me.permissions.includes("integrations.read") ? ["integrations", "synchronizations", "onec"] : []),
     ...(me.permissions.includes("notifications.read")
       ? ["notifications", "ai"]
       : []),

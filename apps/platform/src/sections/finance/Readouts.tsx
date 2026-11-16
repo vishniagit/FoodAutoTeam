@@ -13,6 +13,7 @@ import {
 } from "../../ui/primitives";
 import { date } from "../../lib/format";
 import { f2 } from "./f2Copy";
+import { unitSync } from "./unit-sync-copy";
 import { f } from "./copy";
 import { charts as chartCopy } from "../../i18n/charts";
 import { list, monthLabel, number, record, response, text } from "./model";
@@ -149,6 +150,10 @@ export function Unit({ month }: { month: string }) {
         .includes(search.toLocaleLowerCase("ru")),
   );
   const unlinked = record(query.data?.sources.unlinked);
+  const comparisons = rows.filter(
+    (r) =>
+      record(r.file_plan).source_ref || record(r.fulfillment).per_unit != null,
+  );
   const unlinkedScope =
     provider === "all"
       ? unlinked
@@ -188,6 +193,79 @@ export function Unit({ month }: { month: string }) {
         />
       </Toolbar>
       <State query={query} />
+      {query.data && (
+        <Card title={unitSync.planTitle}>
+          {comparisons.length ? (
+            <Table
+              caption={unitSync.planTitle}
+              headings={[
+                f.code,
+                f.provider,
+                unitSync.plan,
+                unitSync.actual,
+                unitSync.delta,
+                unitSync.ff,
+              ]}
+            >
+              {comparisons.map((r, index) => (
+                <tr key={text(r.offer_id, String(index))}>
+                  <th scope="row">{text(r.code)}</th>
+                  <td>
+                    {f.providers[r.provider as keyof typeof f.providers] ||
+                      text(r.provider)}
+                  </td>
+                  <td className="numeric">
+                    <Value
+                      value={record(r.file_plan).profit}
+                      reason={text(
+                        record(r.file_plan).reason,
+                        unitSync.missing,
+                      )}
+                    />
+                  </td>
+                  <td className="numeric">
+                    <Value
+                      value={r.actual_profit_per_unit}
+                      reason={unitSync.missing}
+                    />
+                  </td>
+                  <td className="numeric">
+                    <Value
+                      value={r.actual_minus_plan}
+                      reason={unitSync.missing}
+                    />
+                  </td>
+                  <td className="numeric">
+                    <Value
+                      value={record(r.fulfillment).per_unit}
+                      reason={text(
+                        record(r.fulfillment).reason,
+                        unitSync.missing,
+                      )}
+                    />
+                    {!!record(r.fulfillment).basis && (
+                      <small
+                        title={
+                          record(r.fulfillment).basis === "ff_norms"
+                            ? unitSync.ffFile
+                            : unitSync.ffSystem
+                        }
+                      >
+                        {" "}
+                        {record(r.fulfillment).basis === "ff_norms"
+                          ? unitSync.fileBasis
+                          : unitSync.systemBasis}
+                      </small>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          ) : (
+            <NoData reason={unitSync.missing} />
+          )}
+        </Card>
+      )}
       {query.data && (
         <Card title={`${f.tabs.unit} · ${monthLabel(month)}`}>
           <Suspense fallback={<Skeleton rows={5} />}>

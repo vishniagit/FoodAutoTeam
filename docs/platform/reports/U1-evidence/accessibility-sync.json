@@ -1,0 +1,38 @@
+[
+  {
+    "kind": "sync",
+    "theme": "light",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "kind": "sync",
+    "theme": "light",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "kind": "sync",
+    "theme": "light",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "kind": "sync",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "kind": "sync",
+    "theme": "dark",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "kind": "sync",
+    "theme": "dark",
+    "density": "spacious",
+    "violations": []
+  }
+]

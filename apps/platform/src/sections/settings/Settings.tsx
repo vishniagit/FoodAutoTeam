@@ -1,4 +1,5 @@
 import BusinessCalendar from "./BusinessCalendar";
+import Synchronizations from "./Synchronizations";
 import OnecStock from "./OnecStock";
 import { useState, type ReactNode } from "react";
 import {
@@ -90,6 +91,8 @@ export default function Settings({
                     <Users me={me} />
                   ) : value === "integrations" ? (
                     <Integrations me={me} />
+                  ) : value === "synchronizations" ? (
+                    <Synchronizations me={me} />
                   ) : value === "onec" ? (
                     <OnecStock me={me} />
                   ) : value === "notifications" ? (

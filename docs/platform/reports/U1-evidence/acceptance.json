@@ -1,0 +1,719 @@
+{
+  "copied": {
+    "skus": 122,
+    "product_links": 25,
+    "product_cost_versions": 122,
+    "marketplace_accounts": 3,
+    "marketplace_offers": 241,
+    "marketplace_sync_streams": 36,
+    "marketplace_sync_jobs": 6581,
+    "marketplace_facts": 74058,
+    "pnl_months": 1,
+    "cash_accounts": 4,
+    "warehouse_stock_snapshots": 2,
+    "warehouse_stock_rows": 146,
+    "fulfillment_decisions": 68,
+    "finance_linked_sources": 1
+  },
+  "summary": {
+    "new": 189,
+    "changed": 0,
+    "unchanged": 67,
+    "removed": 0,
+    "invalid": 189,
+    "automatic_articles": 19,
+    "pending_articles": 97
+  },
+  "created": {
+    "costs": 17,
+    "ff": 14,
+    "scenarios": 36
+  },
+  "unchanged_second_capture": true,
+  "reconciliation": [
+    {
+      "article": "Без артикула",
+      "sku_id": null,
+      "month": "2026-10",
+      "file": {
+        "commission": "47924.940000",
+        "acquiring": "0.000000",
+        "logistics": "0.000000"
+      },
+      "system": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "difference": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "reason": "Нет подтверждённой связи или полного отчёта WB",
+      "read_only": true
+    },
+    {
+      "article": "батончики кранч",
+      "sku_id": "208b85dc-d271-4d33-825a-dc24a42ea49b",
+      "month": "2026-10",
+      "file": {
+        "commission": "25797.930000",
+        "acquiring": "3117.758608",
+        "logistics": "15593.848330"
+      },
+      "system": {
+        "commission": "17453.18",
+        "acquiring": "1684.65",
+        "logistics": "4165.35"
+      },
+      "difference": {
+        "commission": "8344.750000",
+        "acquiring": "1433.108608",
+        "logistics": "11428.498330"
+      },
+      "reason": null,
+      "read_only": true
+    },
+    {
+      "article": "ассорти",
+      "sku_id": "b6b3cd33-888a-432d-aaec-eca9e4a194fc",
+      "month": "2026-10",
+      "file": {
+        "commission": "18571.870000",
+        "acquiring": "2055.483254",
+        "logistics": "19470.085120"
+      },
+      "system": {
+        "commission": "15295.63",
+        "acquiring": "1405.20",
+        "logistics": "6831.78"
+      },
+      "difference": {
+        "commission": "3276.240000",
+        "acquiring": "650.283254",
+        "logistics": "12638.305120"
+      },
+      "reason": null,
+      "read_only": true
+    },
+    {
+      "article": "ассортишоко",
+      "sku_id": "75979f1b-9ff1-47db-903a-2d123a01feed",
+      "month": "2026-10",
+      "file": {
+        "commission": "17646.450000",
+        "acquiring": "2013.601826",
+        "logistics": "26856.160790"
+      },
+      "system": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "difference": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "reason": "Нет подтверждённой связи или полного отчёта WB",
+      "read_only": true
+    },
+    {
+      "article": "батончики апельсин",
+      "sku_id": "a08e7456-bc43-41b4-aa58-9425df9e1338",
+      "month": "2026-10",
+      "file": {
+        "commission": "34479.920000",
+        "acquiring": "4166.999060",
+        "logistics": "24838.380040"
+      },
+      "system": {
+        "commission": "44610.93",
+        "acquiring": "4241.79",
+        "logistics": "10110.59"
+      },
+      "difference": {
+        "commission": "-10131.010000",
+        "acquiring": "-74.790940",
+        "logistics": "14727.790040"
+      },
+      "reason": null,
+      "read_only": true
+    },
+    {
+      "article": "батончики кокос",
+      "sku_id": "a0fa85bb-9273-4871-9dac-db69f5a65033",
+      "month": "2026-10",
+      "file": {
+        "commission": "27162.770000",
+        "acquiring": "3274.242011",
+        "logistics": "17762.033210"
+      },
+      "system": {
+        "commission": "15985.13",
+        "acquiring": "1526.76",
+        "logistics": "4029.21"
+      },
+      "difference": {
+        "commission": "11177.640000",
+        "acquiring": "1747.482011",
+        "logistics": "13732.823210"
+      },
+      "reason": null,
+      "read_only": true
+    },
+    {
+      "article": "батончики коф.минд",
+      "sku_id": "d2a5fb7e-2e84-4654-8c2e-c949a74f9e75",
+      "month": "2026-10",
+      "file": {
+        "commission": "29443.810000",
+        "acquiring": "3518.621061",
+        "logistics": "17854.633600"
+      },
+      "system": {
+        "commission": "30262.23",
+        "acquiring": "2970.37",
+        "logistics": "6586.35"
+      },
+      "difference": {
+        "commission": "-818.420000",
+        "acquiring": "548.251061",
+        "logistics": "11268.283600"
+      },
+      "reason": null,
+      "read_only": true
+    },
+    {
+      "article": "вафли орех.",
+      "sku_id": "8f1a687b-4ecc-4399-a5c2-400e0cde2841",
+      "month": "2026-10",
+      "file": {
+        "commission": "53296.760000",
+        "acquiring": "6442.129182",
+        "logistics": "32420.136070"
+      },
+      "system": {
+        "commission": "13285.66",
+        "acquiring": "1351.22",
+        "logistics": "2828.69"
+      },
+      "difference": {
+        "commission": "40011.100000",
+        "acquiring": "5090.909182",
+        "logistics": "29591.446070"
+      },
+      "reason": null,
+      "read_only": true
+    },
+    {
+      "article": "жеват мармелад",
+      "sku_id": null,
+      "month": "2026-10",
+      "file": {
+        "commission": "122297.040000",
+        "acquiring": "14241.299630",
+        "logistics": "119865.428900"
+      },
+      "system": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "difference": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "reason": "Нет подтверждённой связи или полного отчёта WB",
+      "read_only": true
+    },
+    {
+      "article": "капучино",
+      "sku_id": "c8b1f089-83ae-4bc5-bcff-c45584295b28",
+      "month": "2026-10",
+      "file": {
+        "commission": "10101.120000",
+        "acquiring": "1138.768921",
+        "logistics": "6745.354405"
+      },
+      "system": {
+        "commission": "0",
+        "acquiring": "0",
+        "logistics": "0"
+      },
+      "difference": {
+        "commission": "10101.120000",
+        "acquiring": "1138.768921",
+        "logistics": "6745.354405"
+      },
+      "reason": null,
+      "read_only": true
+    },
+    {
+      "article": "каша",
+      "sku_id": null,
+      "month": "2026-10",
+      "file": {
+        "commission": "6013.520000",
+        "acquiring": "0.000000",
+        "logistics": "37427.604970"
+      },
+      "system": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "difference": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "reason": "Нет подтверждённой связи или полного отчёта WB",
+      "read_only": true
+    },
+    {
+      "article": "кедр. белок",
+      "sku_id": "d8b91bf0-adbf-4a19-91ed-583234209c1e",
+      "month": "2026-10",
+      "file": {
+        "commission": "8802.410000",
+        "acquiring": "959.398333",
+        "logistics": "5275.021110"
+      },
+      "system": {
+        "commission": "126500.79",
+        "acquiring": "12529.78",
+        "logistics": "32554.43"
+      },
+      "difference": {
+        "commission": "-117698.380000",
+        "acquiring": "-11570.381667",
+        "logistics": "-27279.408890"
+      },
+      "reason": null,
+      "read_only": true
+    },
+    {
+      "article": "кедр. белок250",
+      "sku_id": null,
+      "month": "2026-10",
+      "file": {
+        "commission": "8949.400000",
+        "acquiring": "811.955414",
+        "logistics": "5840.337353"
+      },
+      "system": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "difference": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "reason": "Нет подтверждённой связи или полного отчёта WB",
+      "read_only": true
+    },
+    {
+      "article": "кедр.молоко",
+      "sku_id": "b3c1f51f-b78c-4757-a57d-e0f84d73a240",
+      "month": "2026-10",
+      "file": {
+        "commission": "4697.820000",
+        "acquiring": "546.045251",
+        "logistics": "3151.946399"
+      },
+      "system": {
+        "commission": "33922.26",
+        "acquiring": "3247.50",
+        "logistics": "9564.28"
+      },
+      "difference": {
+        "commission": "-29224.440000",
+        "acquiring": "-2701.454749",
+        "logistics": "-6412.333601"
+      },
+      "reason": null,
+      "read_only": true
+    },
+    {
+      "article": "кедр.молоко250",
+      "sku_id": "b3c1f51f-b78c-4757-a57d-e0f84d73a240",
+      "month": "2026-10",
+      "file": {
+        "commission": "6335.690000",
+        "acquiring": "645.878028",
+        "logistics": "4542.382108"
+      },
+      "system": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "difference": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "reason": "Нет подтверждённой связи или полного отчёта WB",
+      "read_only": true
+    },
+    {
+      "article": "кедровый набор",
+      "sku_id": "bd743cf0-7007-4c02-a7e1-a9f2685e94c5",
+      "month": "2026-10",
+      "file": {
+        "commission": "154.220000",
+        "acquiring": "13.265527",
+        "logistics": "111.797581"
+      },
+      "system": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "difference": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "reason": "Нет подтверждённой связи или полного отчёта WB",
+      "read_only": true
+    },
+    {
+      "article": "кокос",
+      "sku_id": "782e0fb6-04bc-4e79-8411-a75026977780",
+      "month": "2026-10",
+      "file": {
+        "commission": "3962.590000",
+        "acquiring": "466.738064",
+        "logistics": "5034.599577"
+      },
+      "system": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "difference": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "reason": "Нет подтверждённой связи или полного отчёта WB",
+      "read_only": true
+    },
+    {
+      "article": "конфеты",
+      "sku_id": "90ec670c-f628-4340-8a5f-6c3609ae510d",
+      "month": "2026-10",
+      "file": {
+        "commission": "30207.450000",
+        "acquiring": "2290.987869",
+        "logistics": "18810.415740"
+      },
+      "system": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "difference": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "reason": "Нет подтверждённой связи или полного отчёта WB",
+      "read_only": true
+    },
+    {
+      "article": "кофе2",
+      "sku_id": "d49aefbc-b278-4f79-99f0-6b9f28727efa",
+      "month": "2026-10",
+      "file": {
+        "commission": "35050.830000",
+        "acquiring": "4220.301017",
+        "logistics": "28143.267450"
+      },
+      "system": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "difference": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "reason": "Нет подтверждённой связи или полного отчёта WB",
+      "read_only": true
+    },
+    {
+      "article": "крекер2",
+      "sku_id": "6982bbbf-eefc-4d01-b708-a6b278d94a50",
+      "month": "2026-10",
+      "file": {
+        "commission": "45883.310000",
+        "acquiring": "5237.992024",
+        "logistics": "75182.337100"
+      },
+      "system": {
+        "commission": "1983.75",
+        "acquiring": "257.61",
+        "logistics": "1350.16"
+      },
+      "difference": {
+        "commission": "43899.560000",
+        "acquiring": "4980.382024",
+        "logistics": "73832.177100"
+      },
+      "reason": null,
+      "read_only": true
+    },
+    {
+      "article": "лимонад манго",
+      "sku_id": null,
+      "month": "2026-10",
+      "file": {
+        "commission": "32429.190000",
+        "acquiring": "3932.333918",
+        "logistics": "34333.268600"
+      },
+      "system": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "difference": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "reason": "Нет подтверждённой связи или полного отчёта WB",
+      "read_only": true
+    },
+    {
+      "article": "неопознанный товар",
+      "sku_id": null,
+      "month": "2026-10",
+      "file": {
+        "commission": "89.930000",
+        "acquiring": "0.000000",
+        "logistics": "2038.721458"
+      },
+      "system": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "difference": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "reason": "Нет подтверждённой связи или полного отчёта WB",
+      "read_only": true
+    },
+    {
+      "article": "овес",
+      "sku_id": "e43c5060-41ff-4dce-80d2-7a3759100ecc",
+      "month": "2026-10",
+      "file": {
+        "commission": "1480.900000",
+        "acquiring": "182.608558",
+        "logistics": "2478.227369"
+      },
+      "system": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "difference": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "reason": "Нет подтверждённой связи или полного отчёта WB",
+      "read_only": true
+    },
+    {
+      "article": "овес2",
+      "sku_id": null,
+      "month": "2026-10",
+      "file": {
+        "commission": "14.630000",
+        "acquiring": "0.000000",
+        "logistics": "0.000000"
+      },
+      "system": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "difference": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "reason": "Нет подтверждённой связи или полного отчёта WB",
+      "read_only": true
+    },
+    {
+      "article": "орешки2",
+      "sku_id": "12263780-ec23-4914-a387-496e0536ca33",
+      "month": "2026-10",
+      "file": {
+        "commission": "23869.880000",
+        "acquiring": "2877.438551",
+        "logistics": "19776.059390"
+      },
+      "system": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "difference": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "reason": "Нет подтверждённой связи или полного отчёта WB",
+      "read_only": true
+    },
+    {
+      "article": "паста",
+      "sku_id": "ddd10fd2-3d76-4ca9-9dbe-84650a6b3b76",
+      "month": "2026-10",
+      "file": {
+        "commission": "303.210000",
+        "acquiring": "14.529350",
+        "logistics": "93.919562"
+      },
+      "system": {
+        "commission": "18642.11",
+        "acquiring": "1828.45",
+        "logistics": "6537.05"
+      },
+      "difference": {
+        "commission": "-18338.900000",
+        "acquiring": "-1813.920650",
+        "logistics": "-6443.130438"
+      },
+      "reason": null,
+      "read_only": true
+    },
+    {
+      "article": "пломбир",
+      "sku_id": null,
+      "month": "2026-10",
+      "file": {
+        "commission": "79.870000",
+        "acquiring": "0.000000",
+        "logistics": "0.000000"
+      },
+      "system": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "difference": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "reason": "Нет подтверждённой связи или полного отчёта WB",
+      "read_only": true
+    },
+    {
+      "article": "снек2",
+      "sku_id": "ed7a2aa5-7547-4b51-a27a-3d2b6df09e41",
+      "month": "2026-10",
+      "file": {
+        "commission": "80.440000",
+        "acquiring": "0.000000",
+        "logistics": "0.000000"
+      },
+      "system": {
+        "commission": "4853.02",
+        "acquiring": "552.81",
+        "logistics": "2844.93"
+      },
+      "difference": {
+        "commission": "-4772.580000",
+        "acquiring": "-552.810000",
+        "logistics": "-2844.930000"
+      },
+      "reason": null,
+      "read_only": true
+    },
+    {
+      "article": "супер12",
+      "sku_id": "2b919929-26c0-4362-9dbe-dc184b881c8f",
+      "month": "2026-10",
+      "file": {
+        "commission": "39358.590000",
+        "acquiring": "4170.366179",
+        "logistics": "21114.447740"
+      },
+      "system": {
+        "commission": "32724.21",
+        "acquiring": "2898.62",
+        "logistics": "6645.45"
+      },
+      "difference": {
+        "commission": "6634.380000",
+        "acquiring": "1271.746179",
+        "logistics": "14468.997740"
+      },
+      "reason": null,
+      "read_only": true
+    },
+    {
+      "article": "фисташка",
+      "sku_id": null,
+      "month": "2026-10",
+      "file": {
+        "commission": "55.660000",
+        "acquiring": "0.000000",
+        "logistics": "0.000000"
+      },
+      "system": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "difference": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "reason": "Нет подтверждённой связи или полного отчёта WB",
+      "read_only": true
+    },
+    {
+      "article": "эспрессо",
+      "sku_id": null,
+      "month": "2026-10",
+      "file": {
+        "commission": "5887.370000",
+        "acquiring": "677.372123",
+        "logistics": "4982.911992"
+      },
+      "system": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "difference": {
+        "commission": null,
+        "acquiring": null,
+        "logistics": null
+      },
+      "reason": "Нет подтверждённой связи или полного отчёта WB",
+      "read_only": true
+    }
+  ],
+  "migration_roundtrip": true,
+  "alembic_check": "No new upgrade operations detected"
+}

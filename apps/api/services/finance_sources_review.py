@@ -344,8 +344,11 @@ def apply_rows(db, user, source, rows, selected, *, automatic=False):
 
 def apply(db, user, identity, body):
     from .finance_sources import owned_run, owned, private_access, source_owner, next_run
-    from ..models import now
     source, run = owned_run(db, user, identity)
+    if source.configuration.get('profile') == 'unit_economics_v1':
+        from . import unit_sync
+        return unit_sync.apply(db, user, identity, body)
+    from ..models import now
     previous = db.scalar(select(Application).where(Application.tenant_id == user['tenant_id'], Application.request_key == str(body.request_key)))
     if previous:
         if previous.run_id != run.id or previous.preview_hash != body.preview_hash or sorted(previous.selected_rows) != sorted(body.selected_rows) or previous.result.get('_activate') != body.activate:

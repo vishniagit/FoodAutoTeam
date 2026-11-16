@@ -27,7 +27,7 @@ export const permissions: Record<Tab, string> = {
 };
 export function availableTabs(me: Pick<Me, "permissions">): Tab[] {
   return (Object.keys(permissions) as Tab[]).filter((tab) =>
-    me.permissions.includes(permissions[tab]),
+    me.permissions.includes(permissions[tab]) || (tab === "fulfillment" && me.permissions.includes("finance.read")),
   );
 }
 export function filterRows(data: Row[], query: string) {
