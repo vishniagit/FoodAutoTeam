@@ -1,3 +1,4 @@
+import { TableRows } from "../../ui/TableRows";
 import { useScreenParams } from "../../experience/Navigation";
 import { procurementStatus, procurementText } from "../../i18n/procurement";
 import { p20 } from "../../i18n/p20";
@@ -95,11 +96,12 @@ export function ProcurementSuppliers({
             )}
             <Button onClick={() => void query.refetch()}>{p20.copy036}</Button>
           </Toolbar>
-          {items.length ? (
-            <Card title={p20.copy122}>
+          {<Card title={p20.copy122}>
               <div className="p20-table">
-                <table>
-                  <thead>
+                <TableRows emptyState={<EmptyState
+              title={p20.copy125}
+              reason={search ? p20.copy126 : p20.copy127}
+            />} tableId="supply.procurement.suppliers" caption={p20.copy122} headings={<>
                     <tr>
                       {[
                         p20.copy014,
@@ -115,8 +117,7 @@ export function ProcurementSuppliers({
                         </th>
                       ))}
                     </tr>
-                  </thead>
-                  <tbody>
+                  </>}>
                     {items.map((r) => (
                       <ContextTableRow
                         key={text(r.id)}
@@ -168,16 +169,9 @@ export function ProcurementSuppliers({
                         </td>
                       </ContextTableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableRows>
               </div>
-            </Card>
-          ) : (
-            <EmptyState
-              title={p20.copy125}
-              reason={search ? p20.copy126 : p20.copy127}
-            />
-          )}
+            </Card>}
         </>
       )}
       <Dialog

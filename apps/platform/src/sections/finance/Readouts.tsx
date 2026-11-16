@@ -73,6 +73,8 @@ export function Structure({ months }: { months: string[] }) {
                   />
                 </Suspense>
                 <Table
+                  tableId="finance.readouts.1"
+                  columnIds={["article", ...months, "share", "source"]}
                   caption={f.tabs.structure}
                   headings={[
                     f.article,
@@ -197,6 +199,7 @@ export function Unit({ month }: { month: string }) {
         <Card title={unitSync.planTitle}>
           {comparisons.length ? (
             <Table
+              tableId="finance.readouts.2"
               caption={unitSync.planTitle}
               headings={[
                 f.code,
@@ -293,6 +296,7 @@ export function Unit({ month }: { month: string }) {
           </Suspense>
           {rows.length ? (
             <Table
+              tableId="finance.readouts.3"
               caption={f.tabs.unit}
               headings={[
                 f.code,
@@ -420,6 +424,7 @@ export function Payouts() {
           <Card title={f.tabs.payouts}>
             {rows?.length ? (
               <Table
+                tableId="finance.readouts.4"
                 caption={f.tabs.payouts}
                 headings={[
                   f.provider,

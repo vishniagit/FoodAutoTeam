@@ -1105,7 +1105,7 @@ function Content({
       >
         <State query={historyQuery} />
         <div className="p89-history">
-          <Data
+          <Data tableId="tables.table-screen.1"
             caption={t.history}
             headings={[t.when, t.actor, t.column, t.before, t.after]}
           >

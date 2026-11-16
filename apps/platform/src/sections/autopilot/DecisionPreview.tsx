@@ -1,3 +1,4 @@
+import { TableRows } from "../../ui/TableRows";
 import { decisionDiff, decisionName } from "./decision-preview";
 import type { Attribute } from "../../ui/ActionFields";
 import { f3 as t } from "./f3-copy";
@@ -34,16 +35,13 @@ export default function DecisionPreview({
         )}
         <strong>{decisionName(preview, subject)}</strong>
       </div>
-      {rows.length ? (
-        <table>
-          <thead>
+      {<TableRows emptyState={<p>{t.noChanges}</p>} tableId="autopilot.decision-preview" caption={t.confirm} headings={<>
             <tr>
               <th>{t.field}</th>
               <th>{t.before}</th>
               <th>{t.after}</th>
             </tr>
-          </thead>
-          <tbody>
+          </>}>
             {rows.map((row, i) => (
               <tr key={i}>
                 <th scope="row">{row.label}</th>
@@ -51,11 +49,7 @@ export default function DecisionPreview({
                 <td>{row.after}</td>
               </tr>
             ))}
-          </tbody>
-        </table>
-      ) : (
-        <p>{t.noChanges}</p>
-      )}
+          </TableRows>}
       {Array.isArray(warnings) &&
         warnings.map((warning, i) => (
           <p role="status" key={i}>

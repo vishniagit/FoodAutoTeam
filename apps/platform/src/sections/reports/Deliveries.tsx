@@ -94,7 +94,7 @@ export default function Deliveries({
       <details>
         <summary>{r.deliveryLog}</summary>
         <State query={history} />
-        <Data caption={r.deliveryLog} headings={[r.time, r.targets, r.result]}>
+        <Data tableId="reports.deliveries.1" caption={r.deliveryLog} headings={[r.time, r.targets, r.result]}>
           {history.data?.items.map((item) => (
             <tr key={item.id}>
               <td>

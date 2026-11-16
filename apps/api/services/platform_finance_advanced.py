@@ -177,8 +177,10 @@ def workbook(db, user, body):
         complete, reason = data['ready'], '; '.join(data['quality']) or 'Нет полного финансового отчёта'
     book = xl.workbook()
     money_keys = {'amount', 'revenue', 'payout'}
+    from .platform_table_export import columns as displayed
+    selected = displayed(db, user, f'finance.marketplace.{body.kind}.rows', [key for key, _ in columns], dict(columns))
     values = ({**row, 'day': date.fromisoformat(str(row['day'])[:10]) if row.get('day') else None} for row in rows)
-    xl.sheet(book, 'Финансы', values, [key for key, _ in columns], dict(columns),
+    xl.sheet(book, 'Финансы', values, selected, dict(columns),
              kinds={key: 'money' for key in money_keys})
     xl.sheet(book, 'Итоги', totals, ['label', 'amount'], {'label': 'Статья', 'amount': 'Сумма, ₽'}, kinds={'amount': 'money'})
     return xl.finish(db, user, book, xl.filename('финансы', xl.WORDS[body.kind], f'{since}_{until}'), [

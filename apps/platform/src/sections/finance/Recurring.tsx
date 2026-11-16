@@ -45,7 +45,7 @@ export default function RecurringPayments({
         {canWrite && <RecurringCreate dictionary={dictionary} />}
         <State query={query} />
         {query.data?.items.length ? (
-          <Table
+          <Table tableId="finance.recurring.1"
             caption={t.tabs.recurring}
             headings={[
               f.counterparty,

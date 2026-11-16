@@ -200,6 +200,7 @@ function SupplyView({
   const [selected, setSelected] = useState<string[]>([]),
     [sort, setSort] = useState("urgency"),
     [dialog, setDialog] = useState(false);
+  const [quantities, setQuantities] = useState<Record<string, string>>({});
   const data = query.data?.data ?? {},
     sourceRows = rows(data.sources);
   const allRows = rows(data.items ?? data.products);
@@ -246,6 +247,7 @@ function SupplyView({
     });
     const product: ColumnDef<Row> = {
       id: "name",
+      size: 192,
       accessorFn: (r) => text(r.name ?? r.sku_name),
       header: t.name,
       cell: ({ row: { original: r } }) => (
@@ -277,6 +279,8 @@ function SupplyView({
           ? [
               {
                 id: "select",
+                size: 48,
+                meta: {label: t.choose},
                 enableSorting: false,
                 header: () => (
                   <Checkbox
@@ -317,6 +321,8 @@ function SupplyView({
             ]
           : []),
         product,
+        {...col("available", t.tableStock), size:72},
+        {id:"incoming",header:t.incoming,size:72,meta:{numeric:true},accessorFn:r=>numeric(record(r.pipeline).incoming),cell:({row:{original:r}})=><Value value={record(r.pipeline).incoming} reason={r.reason}/>},
         ...["wb", "ozon", "ym"].map((p) => ({
           id: p,
           header: `${t[p as "wb" | "ozon" | "ym"]} ⓘ`,
@@ -367,7 +373,9 @@ function SupplyView({
         },
         {
           id: "daily",
-          header: t.daily,
+          size: 80,
+          meta: {numeric:true},
+          header: t.tableDaily,
           accessorFn: (r) => dailyDemand(r),
           cell: ({ row: { original: r } }) => (
             <Value
@@ -378,9 +386,14 @@ function SupplyView({
             />
           ),
         },
-        col("days_stock", t.days),
-        col("quantity", t.quantity),
-        col("supplier_name", t.supplier, "text"),
+        {...col("days_stock", t.tableDays),size:80},
+        { id:"quantity", header:t.tableQuantity, size:88, meta:{numeric:true}, accessorFn:r=>numeric(quantities[text(r.id)] ?? r.quantity),
+          cell:({row:{original:r}})=>canTask ? <input type="number" min="0" step="1" aria-label={`${t.quantity}: ${text(r.name)}`} disabled={r.stock_fresh === false} value={quantities[text(r.id)] ?? (r.quantity == null ? "" : String(r.quantity))} onChange={event=>setQuantities(old=>({...old,[text(r.id)]:event.target.value}))}/> : <Value value={r.quantity} reason={r.reason}/>,
+        },
+        {id:"amount",header:t.amount,size:96,meta:{numeric:true},accessorFn:r=>quantities[text(r.id)] !== undefined && numeric(quantities[text(r.id)]) !== numeric(r.quantity) ? null : numeric(record(r.funding).amount),cell:({getValue})=><Value value={getValue()} currency reason={t.checkCalculation}/>},
+        {...col("supplier_name", t.supplier, "text"),size:112},
+        {id:"actions",header:t.tableAction,size:88,enableSorting:false,meta:{actions:true},cell:({row:{original:r}})=>canTask ? <Button size="compact" disabled={r.stock_fresh === false} onClick={()=>{setSelected([text(r.id)]);setDialog(true);}}>{t.orderAction}</Button> : <Missing reason={r.reason}/>},
+        {id:"pack",header:t.pack,meta:{numeric:true},accessorFn:r=>numeric(record(record(r.pipeline).rounding).pack_size)},
         {
           id: "reason",
           header: t.status,
@@ -510,7 +523,7 @@ function SupplyView({
       col("state", t.status, "status"),
       col("quarantine_reason", t.reason, "text"),
     ];
-  }, [tab, canTask, visible, selected, select, data.kinds]);
+  }, [tab, canTask, visible, selected, select, data.kinds, quantities]);
   return (
     <ScreenLayout
       page={`supply-${tab}`}
@@ -659,7 +672,7 @@ function SupplyView({
           <ScreenBlock id="registry" title={t.tabs[tab]}>
             <Card title={t.tabs[tab]}>
               {visible.length ? (
-                <DataTable
+                <DataTable tableId={`supply.${tab}`} defaultWrap={2} defaultVisible={tab === "replenishment" ? ["select","name","available","incoming","daily","days_stock","quantity","amount","supplier_name","actions"] : undefined}
                   caption={t.tabs[tab]}
                   data={visible}
                   columns={columns}
@@ -693,10 +706,11 @@ function SupplyView({
       >
         {dialog && (
           <OrderComposer
-            selected={allRows.filter((r) => selected.includes(text(r.id)))}
+            selected={allRows.filter((r) => selected.includes(text(r.id))).map(r=>({...r, quantity: quantities[text(r.id)] ?? r.quantity}))}
             done={() => {
               setDialog(false);
               setSelected([]);
+              setQuantities({});
             }}
           />
         )}
@@ -790,7 +804,7 @@ function Warehouse({
         <State query={query} />
         {query.data &&
           (products.length ? (
-            <DataTable
+            <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="supply.warehouse"
               caption={t.warehouse}
               data={products}
               columns={columns}

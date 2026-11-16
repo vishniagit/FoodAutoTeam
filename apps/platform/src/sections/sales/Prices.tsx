@@ -83,7 +83,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                   basis={data.snapshot_reason ?? undefined}
                 />
                 {data.items.length ? (
-                  <DataTable
+                  <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="sales.prices.1"
                     data={data.items}
                     caption={t.prices}
                     columns={[
@@ -170,7 +170,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
               </Card>
               <Card title={t.priceEffect}>
                 {data.effects.length ? (
-                  <DataTable
+                  <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="sales.prices.2"
                     caption={t.priceEffect}
                     data={data.effects}
                     columns={[

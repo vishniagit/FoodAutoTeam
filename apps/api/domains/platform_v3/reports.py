@@ -1,6 +1,7 @@
 """Authenticated P9 report builder, documents, dashboards and automations."""
 from datetime import date
-from fastapi import APIRouter, Depends
+from typing import Literal
+from fastapi import APIRouter, Depends, Query as QueryParam
 from ...security import actor, db_session
 from ...report_models import SavedReport, Dashboard
 from ... import report_schemas as s
@@ -15,21 +16,23 @@ router=APIRouter(tags=['platform-reports'])
 
 
 @router.post('/reports/export', response_model=Workbook)
-def export_query(body:s.Query,user=Depends(actor),db=Depends(db_session)):
+def export_query(body:s.Query,view:Literal['table','pivot']|None=None,
+                 table_id:str|None=QueryParam(None,max_length=160,pattern=r'^[A-Za-z0-9_.:-]+$'),
+                 user=Depends(actor),db=Depends(db_session)):
     from ...services.platform_exports import report_export
-    return report_export(db,user,query=body).json()
+    return report_export(db,user,query=body,view=view,table_id=table_id).json()
 
 
 @router.post('/reports/{identity}/export', response_model=Workbook)
-def export_report(identity:str,user=Depends(actor),db=Depends(db_session)):
+def export_report(identity:str,view:Literal['table','pivot']|None=None,user=Depends(actor),db=Depends(db_session)):
     from ...services.platform_exports import report_export
-    return report_export(db,user,identity=identity).json()
+    return report_export(db,user,identity=identity,view=view).json()
 
 
 @router.post('/dashboards/{identity}/export', response_model=Workbook)
-def export_dashboard(identity:str,user=Depends(actor),db=Depends(db_session)):
+def export_dashboard(identity:str,view:Literal['visible']|None=None,user=Depends(actor),db=Depends(db_session)):
     from ...services.platform_exports import report_export
-    return report_export(db,user,identity=identity,dashboard=True).json()
+    return report_export(db,user,identity=identity,dashboard=True,view=view).json()
 
 
 @router.get('/reports/catalog',response_model=s.Catalog)

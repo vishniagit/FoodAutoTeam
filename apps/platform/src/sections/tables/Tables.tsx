@@ -229,7 +229,7 @@ function Import({
               {preview.preview.errors?.length ?? 0} · {t.rounding}:{" "}
               {preview.preview.rounding?.length ?? 0}
             </p>
-            <Data
+            <Data tableId="tables.tables.1"
               caption={t.preview}
               headings={preview.preview.columns.map((c) => c.title)}
             >

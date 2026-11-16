@@ -1,6 +1,16 @@
-import { useMotionDisabled } from "../experience/Motion";
 import { msg } from "../i18n/ru";
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type HTMLAttributes,
+  type ReactNode,
+  type ReactElement,
+  type Ref,
+} from "react";
 import {
   flexRender,
   getCoreRowModel,
@@ -11,7 +21,6 @@ import {
 } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowUpDown } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
 import { EmptyState, Badge, Button } from "./primitives";
 import {
   ContextMenu,
@@ -23,39 +32,172 @@ import { p24 } from "../i18n/p24";
 import { isNumericColumn } from "./table-meta";
 import { usePhoneLayout } from "./usePhoneLayout";
 import { tableRowKeys } from "./table-row-keys";
+import { TableView } from "./TableView";
+import {
+  clampWidth,
+  resolveTableSettings,
+  tableCsv,
+  type TableSettings,
+} from "./table-settings";
+import { useTablePreferences } from "./table-preferences";
+import { tableCopy as t } from "./table-copy";
+import "./table-settings.css";
 
+export type DataRowProps = HTMLAttributes<HTMLTableRowElement> & {
+  ref?: Ref<HTMLTableRowElement>;
+};
+const cellClasses = (source: string | undefined, kind: string | undefined) =>
+  [...new Set([...(source?.split(/\s+/) ?? []), ...(kind ? [kind] : [])])]
+    .filter(Boolean)
+    .join(" ") || undefined;
 export function DataTable<T>({
   data,
   columns,
   caption,
+  tableId = `preview.${caption.replace(/[^\p{L}\p{N}]/gu, "_")}`,
+  defaultVisible,
+  defaultWrap = 2,
   onOpen,
   virtual = false,
   actions,
+  rowProps,
+  renderRow,
+  openOnDoubleClick = false,
+  manualSorting = false,
+  sorting: controlledSorting,
+  toolbar,
+  exportable = false,
+  cellProps,
+  emptyState,
 }: {
   data: T[];
   columns: ColumnDef<T>[];
   caption: string;
+  tableId?: string;
+  defaultVisible?: string[] | ((ids: string[]) => string[]);
+  defaultWrap?: 1 | 2;
   onOpen?: (row: T) => void;
   virtual?: boolean;
   actions?: (row: T) => ContextAction[];
+  rowProps?: (row: T) => HTMLAttributes<HTMLTableRowElement>;
+  renderRow?: (row: T, props: DataRowProps, cells: ReactNode) => ReactElement;
+  openOnDoubleClick?: boolean;
+  manualSorting?: boolean;
+  sorting?: SortingState;
+  toolbar?: ReactNode;
+  exportable?: boolean;
+  cellProps?: (
+    row: T,
+    columnId: string,
+  ) => HTMLAttributes<HTMLTableCellElement>;
+  emptyState?: ReactNode;
 }) {
-  const disabled = useMotionDisabled();
   const phone = usePhoneLayout();
   virtual = virtual && !phone;
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const rowKeys = tableRowKeys(data);
+  const preferences = useTablePreferences(tableId);
+  const [localSorting, setSorting] = useState<SortingState>([]);
+  const [search, setSearch] = useState("");
+  const sorting = controlledSorting ?? localSorting;
+  const definitions = useMemo<ColumnDef<T>[]>(() => {
+    const result: ColumnDef<T>[] = columns.map((column, index) => {
+      const id =
+        column.id ??
+        ("accessorKey" in column
+          ? String(column.accessorKey)
+          : typeof column.header === "string"
+            ? column.header
+            : `column-${index}`);
+      return {
+        ...column,
+        id,
+        size: id === "select" ? 48 : (column.size ?? 120),
+        minSize: 48,
+        maxSize: 1200,
+        ...(!("accessorKey" in column) &&
+        !("accessorFn" in column) &&
+        typeof column.header === "string" &&
+        !["select", "actions"].includes(id)
+          ? {
+              accessorFn: (row: T) =>
+                typeof row === "object" && row !== null
+                  ? (row as Record<string, unknown>)[id]
+                  : undefined,
+            }
+          : {}),
+      };
+    });
+    if ((actions || onOpen) && !result.some((c) => c.id === "actions"))
+      result.push({
+        id: "actions",
+        header: p24.actions,
+        enableSorting: false,
+        size: 64,
+        cell: ({ row }) =>
+          actions && actions(row.original).length === 0 ? null : (
+            <ContextMenuButton />
+          ),
+      });
+    return result;
+  }, [columns, actions, onOpen]);
+  const descriptors = definitions.map((c) => ({
+    id: c.id!,
+    label:
+      c.meta?.label ??
+      (typeof c.header === "string"
+        ? c.header
+        : c.id === "actions"
+          ? p24.actions
+          : c.id === "select"
+            ? t.select
+            : c.id!),
+    required: c.enableHiding === false || c.id === "select",
+  }));
+  const initialVisible = [
+    ...((typeof defaultVisible === "function"
+      ? defaultVisible(definitions.map((c) => c.id!))
+      : defaultVisible) ??
+      definitions
+        .filter((_, i) => definitions.length <= 8 || i < 7)
+        .map((c) => c.id!)),
+    ...(definitions.some((c) => c.id === "actions") ? ["actions"] : []),
+  ];
+  const settings = resolveTableSettings(
+    descriptors,
+    preferences.stored,
+    initialVisible,
+  );
+  if (!preferences.stored) settings.wrap = defaultWrap;
+  const density = settings.density ?? preferences.globalDensity;
+  const pinnedAction = settings.pinned.actions
+    ? definitions.find(
+        (column) => column.id === "actions" || column.meta?.actions,
+      )?.id
+    : undefined;
+  const pinnedSelection =
+    settings.pinned.first && definitions.some((column) => column.id === "select")
+      ? "select"
+      : undefined;
+  const displayOrder = settings.order.filter(
+    (id) => id !== pinnedAction && id !== pinnedSelection,
+  );
+  if (pinnedSelection) displayOrder.unshift(pinnedSelection);
+  if (pinnedAction) displayOrder.push(pinnedAction);
+  const rowKeys = useMemo(() => tableRowKeys(data), [data]);
   const table = useReactTable({
     data,
+    columns: definitions,
     getRowId: (_row, index) => rowKeys[index],
-    columns,
     defaultColumn: {
+      size: 120,
+      minSize: 48,
+      maxSize: 1200,
       sortDescFirst: false,
       cell: (info) => {
         const value = info.getValue();
         return typeof value === "number" ? (
-          new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(
-            value,
-          ).replace(/-/g, "−")
+          new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 })
+            .format(value)
+            .replace(/-/g, "−")
         ) : value == null ? (
           <span className="muted">{msg("net_dannyh")}</span>
         ) : (
@@ -63,17 +205,50 @@ export function DataTable<T>({
         );
       },
     },
-    state: { sorting },
+    state: {
+      sorting,
+      columnVisibility: settings.visible,
+      columnOrder: displayOrder,
+      columnSizing: settings.widths,
+    },
     onSortingChange: setSorting,
+    manualSorting,
+    columnResizeMode: "onEnd",
+    onColumnSizingChange: (updater) => {
+      const widths =
+        typeof updater === "function" ? updater(settings.widths) : updater;
+      preferences.save({
+        ...settings,
+        widths: Object.fromEntries(
+          Object.entries(widths).map(([id, width]) => [id, clampWidth(width)]),
+        ),
+      });
+    },
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
   });
   const ref = useRef<HTMLDivElement>(null);
-  const rows = table.getRowModel().rows;
+  const visibleColumns = table.getVisibleLeafColumns();
+  const modelRows = table.getRowModel().rows;
+  const visibleColumnKey = JSON.stringify(
+    visibleColumns.map((column) => column.id),
+  );
+  const rows = useMemo(() => {
+    const ids = JSON.parse(visibleColumnKey) as string[];
+    return modelRows.filter(
+      (row) =>
+        !search ||
+        ids.some((id) =>
+          String(row.getValue(id) ?? "")
+            .toLocaleLowerCase("ru")
+            .includes(search.toLocaleLowerCase("ru")),
+        ),
+    );
+  }, [modelRows, search, visibleColumnKey]);
   const itemKey = useCallback((index: number) => rows[index].id, [rows]);
-  const geometry = virtual && typeof document !== "undefined" ? getComputedStyle(document.documentElement) : undefined;
-  const estimate = Math.max(48, parseFloat(geometry?.getPropertyValue("--row") ?? "") || 0,
-    (parseFloat(geometry?.getPropertyValue("--control") ?? "") || 32) + 16);
+  const estimate =
+    (density === "compact" ? 40 : density === "spacious" ? 64 : 48) +
+    (settings.wrap === 2 ? 20 : 0);
   const window = useVirtualizer({
     count: virtual ? rows.length : 0,
     getScrollElement: () => ref.current,
@@ -81,173 +256,461 @@ export function DataTable<T>({
     getItemKey: itemKey,
     overscan: 8,
   });
-  if (!data.length)
-    return (
+  const sizingKey = JSON.stringify(settings.widths);
+  const viewportWidth = window.scrollRect?.width ?? 0;
+  useEffect(() => {
+    if (virtual) window.measure();
+  }, [
+    virtual,
+    window,
+    density,
+    settings.wrap,
+    sizingKey,
+    visibleColumnKey,
+    viewportWidth,
+  ]);
+  const actionId = visibleColumns.find(
+    (c) => c.id === "actions" || c.columnDef.meta?.actions,
+  )?.id;
+  // Pin the first data column after a selection checkbox, so the product stays identifiable.
+  const firstId = visibleColumns.find(
+    (c) => c.id !== "select" && c.id !== actionId,
+  )?.id;
+  function pinned(id: string): CSSProperties | undefined {
+    if (id === actionId && settings.pinned.actions)
+      return { position: "sticky", right: 0, zIndex: 2 };
+    if ((id === firstId || id === "select") && settings.pinned.first)
+      return {
+        position: "sticky",
+        left:
+          id === "select"
+            ? 0
+            : (visibleColumns.find((c) => c.id === "select")?.getSize() ?? 0),
+        zIndex: 1,
+      };
+  }
+  function autoSize(id: string) {
+    const col = table.getColumn(id);
+    if (!col) return;
+    const canvas = document.createElement("canvas"),
+      ctx = canvas.getContext("2d");
+    if (ctx) ctx.font = getComputedStyle(ref.current ?? document.body).font;
+    const texts = [
+      descriptors.find((c) => c.id === id)?.label ?? id,
+      ...rows
+        .map((row) => row.getValue(id))
+        .filter(
+          (value) => typeof value === "string" || typeof value === "number",
+        )
+        .map(String),
+      ...Array.from(
+        ref.current?.querySelectorAll<HTMLElement>("[data-column]") ?? [],
+      )
+        .filter((cell) => cell.dataset.column === id)
+        .map((cell) => cell.textContent ?? ""),
+    ];
+    const width = clampWidth(
+      Math.max(
+        ...texts.map((text) => ctx?.measureText(text).width ?? text.length * 8),
+      ) + 48,
+    );
+    preferences.save({
+      ...settings,
+      widths: { ...settings.widths, [id]: width },
+    });
+  }
+  const toolbarNode = (
+    <div className="data-table-toolbar">
+      {toolbar}
+      <label className="sr-only" htmlFor={`${tableId}-search`}>
+        {t.search}: {caption}
+      </label>
+      <input
+        id={`${tableId}-search`}
+        className="input table-search"
+        placeholder={t.search}
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
+      {exportable && (
+        <>
+          <Button
+            type="button"
+            size="compact"
+            onClick={() => {
+              const csv = tableCsv(
+                visibleColumns.map(
+                  (c) => descriptors.find((d) => d.id === c.id)?.label ?? c.id,
+                ),
+                rows.map((row) =>
+                  visibleColumns.map((c) => row.getValue(c.id)),
+                ),
+              );
+              const url = URL.createObjectURL(
+                new Blob([csv], { type: "text/csv;charset=utf-8" }),
+              );
+              const link = document.createElement("a");
+              link.href = url;
+              link.download = `${tableId}.csv`;
+              link.click();
+              URL.revokeObjectURL(url);
+            }}
+          >
+            {t.export}
+          </Button>
+        </>
+      )}
+      <div className="data-table-view">
+        <TableView
+          columns={descriptors}
+          settings={settings}
+          update={(value: TableSettings) => preferences.save(value)}
+          reset={() =>
+            preferences.save({
+              ...resolveTableSettings(descriptors, undefined, initialVisible),
+              wrap: defaultWrap,
+            })
+          }
+        />
+      </div>
+      {preferences.status === "error" && (
+        <span role="alert">
+          {t.failed}{" "}
+          <Button type="button" size="compact" onClick={preferences.retry}>
+            {t.retry}
+          </Button>
+        </span>
+      )}
+    </div>
+  );
+  const context = (item: T) =>
+    actions?.(item) ??
+    objectActions({
+      open: () => onOpen?.(item),
+      preview: () => onOpen?.(item),
+    });
+  const hasActions = Boolean(actions || onOpen);
+  const wrapper = (children: ReactNode) => (
+    <section
+      className="data-table"
+      data-table-id={tableId}
+      data-table-density={density}
+      data-table-wrap={settings.wrap}
+    >
+      {toolbarNode}
+      {children}
+    </section>
+  );
+  if (!rows.length && !data.length && emptyState) return wrapper(emptyState);
+  if (!rows.length)
+    return wrapper(
       <EmptyState
         title={msg("nichego_ne_naideno")}
         reason={msg("poprobuite_izmenit_filtry_ili_poiskovyi_zapros")}
-      />
+      />,
+    );
+  if (phone)
+    return wrapper(
+      <div className="data-cards" role="list" aria-label={caption}>
+        {rows.map((row) => {
+          const card = (
+            <div
+              className="data-card"
+              role="listitem"
+              data-interaction-row
+              tabIndex={onOpen ? 0 : undefined}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && e.target === e.currentTarget)
+                  onOpen?.(row.original);
+              }}
+              onClick={(e) => {
+                if (
+                  onOpen &&
+                  !openOnDoubleClick &&
+                  !(e.target as Element).closest(
+                    "button,a,input,select,textarea,[role=checkbox],[role=combobox]",
+                  )
+                )
+                  onOpen(row.original);
+              }}
+              onDoubleClick={() => {
+                if (openOnDoubleClick) onOpen?.(row.original);
+              }}
+            >
+              <dl>
+                {row.getVisibleCells().map((cell) => (
+                  <div
+                    key={cell.id}
+                    className={
+                      isNumericColumn(
+                        cell.column.columnDef,
+                        cell.column.id,
+                        cell.getValue(),
+                      )
+                        ? "numeric"
+                        : undefined
+                    }
+                  >
+                    <dt>
+                      {descriptors.find((c) => c.id === cell.column.id)?.label}
+                    </dt>
+                    <dd>
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          );
+          return hasActions ? (
+            <ContextMenu
+              key={row.id}
+              label={caption}
+              actions={context(row.original)}
+            >
+              {card}
+            </ContextMenu>
+          ) : (
+            <div key={row.id}>{card}</div>
+          );
+        })}
+      </div>,
     );
   const items = virtual
     ? window
         .getVirtualItems()
         .map((i) => ({ row: rows[i.index], index: i.index }))
     : rows.map((row, index) => ({ row, index }));
-  const visible = window.getVirtualItems();
-  if (phone) return <div className="data-cards" role="list" aria-label={caption}>
-    {rows.map(row => {
-      const card = <div className="data-card" role="listitem" data-interaction-row data-clickable={onOpen ? true : undefined} tabIndex={onOpen ? 0 : undefined}
-        onClick={event => {if (!(event.target instanceof Element) || !event.target.closest("button,a,input,select,textarea,[role=checkbox],[role=combobox]")) onOpen?.(row.original);}}
-        onKeyDown={event=>{if(event.key === "Enter" && event.target === event.currentTarget) {event.preventDefault();onOpen?.(row.original);}}}>
-        <dl>{row.getVisibleCells().map(cell => {
-          const label = cell.column.columnDef.meta?.label ?? (typeof cell.column.columnDef.header === "string" ? cell.column.columnDef.header : null);
-          return <div key={cell.id} className={isNumericColumn(cell.column.columnDef, cell.column.id, cell.getValue()) ? "numeric" : undefined}>
-            {label && <dt>{label}</dt>}<dd>{flexRender(cell.column.columnDef.cell, cell.getContext())}</dd>
-          </div>;
-        })}</dl>
-        {(actions || onOpen) && <ContextMenuButton/>}
-      </div>;
-      return actions || onOpen ? <ContextMenu key={row.id} label={caption} actions={actions?.(row.original) ?? objectActions({open:()=>onOpen?.(row.original)})}>{card}</ContextMenu> : <div key={row.id}>{card}</div>;
-    })}
-  </div>;
-  return (
+  const virtualItems = window.getVirtualItems();
+  return wrapper(
     <div
       className={`table-scroll ${virtual ? "virtual-table" : ""}`}
       ref={ref}
       tabIndex={0}
       aria-label={caption}
     >
-      <table>
+      <table
+        style={{
+          tableLayout: "fixed",
+          minWidth: visibleColumns.reduce((sum, c) => sum + c.getSize(), 0),
+        }}
+      >
         <caption className="sr-only">{caption}</caption>
+        <colgroup>
+          {visibleColumns.map((c) => (
+            <col key={c.id} style={{ width: c.getSize() }} />
+          ))}
+        </colgroup>
         <thead>
-          {table.getHeaderGroups().map((g) => (
-            <tr key={g.id}>
-              {g.headers.map((h) => (
+          {table.getHeaderGroups().map((group) => (
+            <tr key={group.id}>
+              {group.headers.map((h) => (
                 <th
                   key={h.id}
                   scope="col"
-                  className={h.column.id === "select" ? "selection-cell" : isNumericColumn(h.column.columnDef, h.column.id, rows.find(row => row.getValue(h.column.id) != null)?.getValue(h.column.id)) ? "numeric" : undefined}
+                  data-column={h.column.id}
+                  style={pinned(h.column.id)}
+                  className={
+                    h.column.id === "select"
+                      ? "selection-cell"
+                      : isNumericColumn(
+                            h.column.columnDef,
+                            h.column.id,
+                            rows
+                              .find((r) => r.getValue(h.column.id) != null)
+                              ?.getValue(h.column.id),
+                          )
+                        ? "numeric"
+                        : undefined
+                  }
+                  aria-sort={
+                    h.column.getIsSorted() === "asc"
+                      ? "ascending"
+                      : h.column.getIsSorted() === "desc"
+                        ? "descending"
+                        : undefined
+                  }
                 >
-                  {h.column.getCanSort() ? (
-                    <button
-                      className="sort-button"
-                      onClick={h.column.getToggleSortingHandler()}
-                    >
-                      {flexRender(h.column.columnDef.header, h.getContext())}
-                      <ArrowUpDown size={12} />
-                      {h.column.getIsSorted() === "asc"
-                        ? " ↑"
-                        : h.column.getIsSorted() === "desc"
-                          ? " ↓"
-                          : ""}
-                    </button>
-                  ) : (
-                    flexRender(h.column.columnDef.header, h.getContext())
-                  )}
+                  <div className="data-table-heading">
+                    {!manualSorting && h.column.getCanSort() ? (
+                      <button
+                        type="button"
+                        className="sort-button"
+                        onClick={h.column.getToggleSortingHandler()}
+                        title={
+                          descriptors.find((c) => c.id === h.column.id)?.label
+                        }
+                      >
+                        {flexRender(h.column.columnDef.header, h.getContext())}
+                        <ArrowUpDown size={12} />
+                        {h.column.getIsSorted() === "asc"
+                          ? " ↑"
+                          : h.column.getIsSorted() === "desc"
+                            ? " ↓"
+                            : ""}
+                      </button>
+                    ) : (
+                      flexRender(h.column.columnDef.header, h.getContext())
+                    )}
+                  </div>
+                  <div
+                    role="separator"
+                    aria-orientation="vertical"
+                    tabIndex={0}
+                    aria-label={`${t.resize}: ${descriptors.find((c) => c.id === h.column.id)?.label}`}
+                    aria-valuemin={48}
+                    aria-valuemax={1200}
+                    aria-valuenow={h.column.getSize()}
+                    title={t.resizeHelp}
+                    className="table-resize"
+                    onMouseDown={h.getResizeHandler()}
+                    onTouchStart={h.getResizeHandler()}
+                    onDoubleClick={() => autoSize(h.column.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        autoSize(h.column.id);
+                      }
+                      if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+                        e.preventDefault();
+                        preferences.save({
+                          ...settings,
+                          widths: {
+                            ...settings.widths,
+                            [h.column.id]: clampWidth(
+                              h.column.getSize() +
+                                (e.key === "ArrowRight" ? 16 : -16),
+                            ),
+                          },
+                        });
+                      }
+                    }}
+                  />
                 </th>
               ))}
-              {(actions || onOpen) && <th scope="col">{p24.actions}</th>}
             </tr>
           ))}
         </thead>
         <tbody>
-          {virtual && visible.length > 0 && (
+          {virtual && virtualItems.length > 0 && (
             <tr aria-hidden="true">
               <td
-                colSpan={columns.length + (actions || onOpen ? 1 : 0)}
-                style={{ height: visible[0].start, padding: 0 }}
+                colSpan={visibleColumns.length}
+                style={{ height: virtualItems[0].start, padding: 0 }}
               />
             </tr>
           )}
-          <AnimatePresence initial={false}>
-            {" "}
-            {items.map(({ row, index }) => {
-              const content = (
-                <motion.tr
-                  ref={virtual ? window.measureElement : undefined}
-                  data-index={virtual ? index : undefined}
-                  layout={
-                    rows.length <= 200 && !virtual && !disabled
-                      ? "position"
-                      : false
-                  }
-                  initial={virtual || disabled ? false : { opacity: 0.7 }}
-                  animate={{ opacity: 1 }}
-                  exit={virtual || disabled ? undefined : { opacity: 0 }}
-                  layoutDependency={rows}
-                  transition={{
-                    duration: disabled ? 0 : 0.16,
-                    ease: [0.2, 0, 0, 1],
-                  }}
-                  key={row.id}
-                  data-interaction-row
-                  className={onOpen ? "clickable" : undefined}
-                  tabIndex={onOpen ? 0 : undefined}
-                  onClick={(e) => {
-                    if (
-                      !(e.target instanceof Element) ||
-                      !e.target.closest(
-                        "button,a,input,select,textarea,[role=checkbox],[role=combobox],[role=menuitem],[data-row-action]",
-                      )
-                    )
-                      onOpen?.(row.original);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.target !== e.currentTarget) return;
-                    if (e.key === "Enter") onOpen?.(row.original);
-                    if (e.key === "j" || e.key === "k") {
-                      e.preventDefault();
-                      const next =
-                        e.key === "j"
-                          ? e.currentTarget.nextElementSibling
-                          : e.currentTarget.previousElementSibling;
-                      (next as HTMLElement | null)?.focus();
+          {items.map(({ row, index }) => {
+            const props: DataRowProps = {
+              ref: virtual ? window.measureElement : undefined,
+              "data-index": virtual ? index : undefined,
+              tabIndex: onOpen ? 0 : undefined,
+              className: onOpen ? "clickable" : undefined,
+              onDoubleClick: () => {
+                if (openOnDoubleClick) onOpen?.(row.original);
+              },
+              onClick: (e) => {
+                if (
+                  !openOnDoubleClick &&
+                  (!(e.target instanceof Element) ||
+                    !e.target.closest(
+                      "button,a,input,select,textarea,[role=checkbox],[role=combobox],[role=menuitem],[data-row-action]",
+                    ))
+                )
+                  onOpen?.(row.original);
+              },
+              onKeyDown: (e) => {
+                if (e.target !== e.currentTarget) return;
+                if (e.key === "Enter") onOpen?.(row.original);
+                if (e.key === "j" || e.key === "k") {
+                  e.preventDefault();
+                  const next = (
+                    e.key === "j"
+                      ? e.currentTarget.nextElementSibling
+                      : e.currentTarget.previousElementSibling
+                  ) as HTMLElement | null;
+                  next?.focus();
+                }
+              },
+              ...rowProps?.(row.original),
+            } as DataRowProps;
+            const cells = row.getVisibleCells().map((cell) => (
+              <td
+                key={cell.id}
+                {...cellProps?.(row.original, cell.column.id)}
+                data-column={cell.column.id}
+                style={{
+                  ...cellProps?.(row.original, cell.column.id)?.style,
+                  ...pinned(cell.column.id),
+                }}
+                className={cellClasses(
+                  cellProps?.(row.original, cell.column.id)?.className,
+                  cell.column.id === "select"
+                    ? "selection-cell"
+                    : isNumericColumn(
+                          cell.column.columnDef,
+                          cell.column.id,
+                          cell.getValue(),
+                        )
+                      ? "numeric"
+                      : undefined,
+                )}
+              >
+                <div
+                  className="data-table-cell"
+                  ref={(element) => {
+                    if (element) {
+                      const value = cell.getValue();
+                      element.title =
+                        (typeof value === "string" ||
+                          typeof value === "number") &&
+                        value !== ""
+                          ? String(value)
+                          : (element.textContent ?? "");
                     }
                   }}
-                >
-                  {row.getVisibleCells().map((c) => (
-                    <td
-                      key={c.id}
-                      className={
-                        c.column.id === "select" ? "selection-cell" : isNumericColumn(c.column.columnDef, c.column.id, c.getValue()) ? "numeric" : undefined
-                      }
-                    >
-                      {flexRender(c.column.columnDef.cell, c.getContext())}
-                    </td>
-                  ))}
-                  {(actions || onOpen) && (
-                    <td>
-                      <ContextMenuButton />
-                    </td>
-                  )}
-                </motion.tr>
-              );
-              return actions || onOpen ? (
-                <ContextMenu
-                  key={row.id}
-                  label={caption}
-                  actions={
-                    actions?.(row.original) ??
-                    objectActions({
-                      open: () => onOpen?.(row.original),
-                      preview: () => onOpen?.(row.original),
-                    })
+                  title={
+                    typeof cell.getValue() === "object"
+                      ? undefined
+                      : String(cell.getValue() ?? "")
                   }
                 >
-                  {content}
-                </ContextMenu>
-              ) : (
-                content
-              );
-            })}
-          </AnimatePresence>
-          {virtual && visible.length > 0 && (
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </div>
+              </td>
+            ));
+            const element = renderRow ? (
+              renderRow(row.original, props, cells)
+            ) : (
+              <tr {...props} data-interaction-row>
+                {cells}
+              </tr>
+            );
+            return hasActions ? (
+              <ContextMenu
+                key={row.id}
+                label={caption}
+                actions={context(row.original)}
+              >
+                {element}
+              </ContextMenu>
+            ) : (
+              <RowKey key={row.id}>{element}</RowKey>
+            );
+          })}
+          {virtual && virtualItems.length > 0 && (
             <tr aria-hidden="true">
               <td
-                colSpan={columns.length + (actions || onOpen ? 1 : 0)}
+                colSpan={visibleColumns.length}
                 style={{
-                  height:
-                    window.getTotalSize() - visible[visible.length - 1].end,
+                  height: Math.max(
+                    0,
+                    window.getTotalSize() -
+                      virtualItems[virtualItems.length - 1].end,
+                  ),
                   padding: 0,
                 }}
               />
@@ -255,8 +718,11 @@ export function DataTable<T>({
           )}
         </tbody>
       </table>
-    </div>
+    </div>,
   );
+}
+function RowKey({ children }: { children: ReactNode }) {
+  return children;
 }
 export function Kanban<T>({
   items,

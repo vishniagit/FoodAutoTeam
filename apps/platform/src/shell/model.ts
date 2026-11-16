@@ -52,6 +52,7 @@ export const getMe = async (): Promise<Me> => {
       screen_layouts: me.prefs.screen_layouts ?? {},
       help_progress: me.prefs.help_progress ?? {},
       object_paths: me.prefs.object_paths ?? {},
+      tables: me.prefs.tables ?? {},
       products: me.prefs.products ?? { layout: "table" },
     },
   };

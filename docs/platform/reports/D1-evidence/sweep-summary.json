@@ -1,0 +1,74 @@
+{
+  "inputs": [
+    {
+      "run": "sweep-final",
+      "states": 1528,
+      "defects": 54
+    },
+    {
+      "run": "recheck-designer",
+      "states": 4,
+      "defects": 0
+    },
+    {
+      "run": "recheck-head-1440",
+      "states": 13,
+      "defects": 0
+    },
+    {
+      "run": "recheck-head-1920",
+      "states": 16,
+      "defects": 0
+    },
+    {
+      "run": "recheck-head-390",
+      "states": 3,
+      "defects": 0
+    },
+    {
+      "run": "recheck-head-turnover",
+      "states": 1,
+      "defects": 0
+    },
+    {
+      "run": "recheck-insights",
+      "states": 18,
+      "defects": 0
+    }
+  ],
+  "unique_states": 1434,
+  "matrix": {
+    "head/1440/light": 105,
+    "head/390/light": 105,
+    "head/1920/light": 105,
+    "head/1440/dark": 105,
+    "head/390/dark": 105,
+    "head/1920/dark": 105,
+    "manager/1440/dark": 76,
+    "manager/1440/light": 76,
+    "manager/1920/light": 76,
+    "manager/1920/dark": 76,
+    "manager/390/dark": 76,
+    "manager/390/light": 76,
+    "designer/1440/dark": 58,
+    "designer/390/light": 58,
+    "designer/1920/light": 58,
+    "designer/1920/dark": 58,
+    "designer/390/dark": 58,
+    "designer/1440/light": 58
+  },
+  "remaining_defects": 36,
+  "types": {
+    "console-error": 36
+  },
+  "axe_violations": 0,
+  "hover_limit": 12,
+  "checks": [
+    "legacy",
+    "content",
+    "hover",
+    "focus",
+    "axe"
+  ],
+  "method": "Original sweep detectors and enumeration; six browser pages share one Chromium. Rechecks use unmodified bash tools/ui-check/sweep.sh. A rechecked state replaces that same state from the first pass."
+}

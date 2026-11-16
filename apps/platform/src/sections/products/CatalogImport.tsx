@@ -1,3 +1,4 @@
+import { TableRows } from "../../ui/TableRows";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
@@ -361,8 +362,7 @@ export function CatalogImport({ me }: { me: Me }) {
                 </Button>
               </Toolbar>
               <div className="table-scroll" tabIndex={0}>
-                <table>
-                  <thead>
+                <TableRows tableId="products.import-preview" caption={c.imports} headings={<>
                     <tr>
                       <th>{c.row}</th>
                       <th>{c.target}</th>
@@ -370,8 +370,7 @@ export function CatalogImport({ me }: { me: Me }) {
                       <th>{c.beforeAfter}</th>
                       <th>{c.errors}</th>
                     </tr>
-                  </thead>
-                  <tbody>
+                  </>}>
                     {preview.rows
                       .filter(
                         (r) =>
@@ -468,8 +467,7 @@ export function CatalogImport({ me }: { me: Me }) {
                           </td>
                         </tr>
                       ))}
-                  </tbody>
-                </table>
+                  </TableRows>
               </div>
               <Input
                 label={c.reason}

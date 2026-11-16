@@ -1,3 +1,4 @@
+import { TableRows } from "../../ui/TableRows";
 import { lazy, Suspense, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownRight, ArrowUpRight, Lightbulb } from "lucide-react";
@@ -154,12 +155,11 @@ function ChangeCard({
     </article>
   );
 }
-function Metrics({ items, title }: { items: Item[]; title: string }) {
+function Metrics({ items, title, tableId }: { items: Item[]; title: string; tableId: string }) {
   return (
     <Card title={title}>
       <div className="insight-table-wrap" tabIndex={0} role="region" aria-label={title}>
-        <table className="insight-table">
-          <thead>
+        <TableRows tableId={tableId} caption={title} headings={<>
             <tr>
               <th>{t.category}</th>
               <th>{t.metric}</th>
@@ -168,8 +168,7 @@ function Metrics({ items, title }: { items: Item[]; title: string }) {
               <th>{t.delta}</th>
               <th>{t.percent}</th>
             </tr>
-          </thead>
-          <tbody>
+          </>}>
             {items.flatMap((item) => {
               const entries = Object.entries(item.metrics).filter(([key]) =>
                 [
@@ -191,7 +190,7 @@ function Metrics({ items, title }: { items: Item[]; title: string }) {
                   )}
                   <th scope="row">{t.metrics[key] || key}</th>
                   {[m.previous, m.current, m.delta, m.delta_pct].map((v, i) => (
-                    <td key={i} title={m.reason || undefined}>
+                    <td key={i} className="numeric" data-sort-value={m.reason ? undefined : v ?? undefined} title={m.reason || undefined}>
                       {m.reason
                         ? t.noData
                         : amount(v, i === 3 ? "%" : m.unit, i >= 2)}
@@ -200,8 +199,7 @@ function Metrics({ items, title }: { items: Item[]; title: string }) {
                 </tr>
               ));
             })}
-          </tbody>
-        </table>
+          </TableRows>
       </div>
     </Card>
   );
@@ -404,27 +402,24 @@ function Detail({
             />
           </Suspense>
           <Card title={t.factors}>
-            <table className="insight-table">
-              <thead>
+            <TableRows tableId="insights.factors" caption={t.factors} headings={<>
                 <tr>
                   <th>{t.factor}</th>
                   <th>{t.contribution}</th>
                 </tr>
-              </thead>
-              <tbody>
+              </>}>
                 {item.factors.map((f) => (
                   <tr key={f.key}>
                     <th title={f.formula}>
                       {f.label}
                       <small className="insight-formula">{f.formula}</small>
                     </th>
-                    <td title={f.reason || undefined}>
+                    <td className="numeric" data-sort-value={f.reason ? undefined : f.value ?? undefined} title={f.reason || undefined}>
                       {amount(f.value, view.unit, true)}
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
+              </TableRows>
           </Card>
           <Card title={t.signals}>
             {item.signals.map((s) => (
@@ -642,8 +637,8 @@ export default function Insights({
                   </Card>
                 ))}
               </div>
-              <Metrics items={view.by_provider} title={t.byProvider} />
-              <Metrics items={view.by_category} title={t.byCategory} />
+              <Metrics tableId="insights.by-provider" items={view.by_provider} title={t.byProvider} />
+              <Metrics tableId="insights.by-category" items={view.by_category} title={t.byCategory} />
               {view.notes.map((n) => (
                 <p key={n} className="muted">
                   {n}

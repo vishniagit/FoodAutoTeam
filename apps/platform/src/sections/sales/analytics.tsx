@@ -138,7 +138,7 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
               values={data.items.map((r) => numeric(r.revenue))}
               unit={t.rubles}
             />
-            <DataTable
+            <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="sales.abc"
               caption={t.revenueClass}
               data={data.items}
               columns={[
@@ -207,7 +207,7 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
             <p className="p5-note">{data.profit_reason || t.positiveProfit}</p>
           </Card>
           <Card title={t.matrix}>
-            <DataTable
+            <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="sales.abc-matrix"
               caption={t.matrix}
               data={data.matrix}
               columns={[
@@ -266,7 +266,7 @@ export function Geo({ filters }: { filters: Filters }) {
                 reason={data.reason ?? undefined}
               />
               {(data[key] ?? []).length ? (
-                <DataTable
+                <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId={`sales.geo.${key}`}
                   caption={t[key]}
                   data={data[key] ?? []}
                   columns={[
@@ -402,7 +402,7 @@ export function Funnel({ filters }: { filters: Filters }) {
                       values={stages.map((r) => numeric(r.current))}
                       unit={t.units}
                     />
-                    <DataTable
+                    <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId={`sales.funnel.${providers[i]}`}
                       caption={t.funnel}
                       data={stages}
                       columns={[
@@ -534,7 +534,7 @@ export function Ads({
                 }))}
               />
               {(data[key] ?? []).length ? (
-                <DataTable
+                <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId={`sales.ads.${key}`}
                   caption={key === "campaigns" ? t.campaigns : t.products}
                   data={data[key] ?? []}
                   columns={[

@@ -445,7 +445,7 @@ export default function Actions({
         />
       )}
       {items.length > 0 && (
-        <DataTable
+        <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="factory.actions.1"
           caption={f.queue}
           data={items}
           onOpen={open}

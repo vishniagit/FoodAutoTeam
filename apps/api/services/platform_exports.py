@@ -83,6 +83,33 @@ def sales_export(db, user, body):
     conditions = [('Раздел', TABS[body.tab]), ('Период с', window.since), ('Период по', window.until),
         ('Площадка', body.provider), ('Сравнение', body.compare)]
     def table(title, rows, columns):
+        from .platform_table_export import columns as displayed
+        identities = {
+            'ABC': 'sales.abc', 'ABC по площадкам': 'sales.abc-matrix',
+            'Страны': 'sales.geo.countries', 'Регионы': 'sales.geo.regions', 'Склады': 'sales.geo.warehouses',
+            'Цены и акции': 'sales.prices.1', 'Эффект цены': 'sales.prices.2',
+            'Кампании': 'sales.ads.campaigns', 'Товары': 'sales.ads.items',
+            'Конкуренты': 'sales.competition.1',
+            'WB': 'sales.marketplace.wb', 'OZON': 'sales.marketplace.ozon', 'YM': 'sales.marketplace.ym',
+        }
+        table_id = identities.get(title)
+        if table_id:
+            available = {
+                'sales.abc': ['name', 'revenue', 'units', 'abc', 'profit', 'profit_abc'],
+                'sales.abc-matrix': ['provider', 'abc', 'count'],
+                'sales.prices.1': ['name', 'provider', 'price', 'buyer_price', 'index', 'promotion'],
+                'sales.prices.2': ['name', 'provider', 'day', 'before', 'after', 'units_change', 'revenue_change', 'conclusion'],
+                'sales.competition.1': ['name', 'provider', 'current_price', 'benchmark', 'fresh', 'captured_at'],
+            }.get(table_id)
+            if table_id.startswith('sales.geo.'):
+                available = ['name', 'units', 'returns', 'share']
+            if table_id.startswith('sales.ads.'):
+                available = ['name', 'spend', 'revenue', 'drr', 'orders', 'views', 'clicks']
+            if table_id.startswith('sales.marketplace.'):
+                available = ['name', 'key', 'sales_quantity', 'returns_quantity', 'returns_share', 'sales_amount', 'returns_amount', 'net_amount']
+            columns = displayed(db, user, table_id, columns, NAMES, aliases={'buyer_price': ['buyer'], 'key': ['SKU / артикул']},
+                                known=set(available) if available else None,
+                                default_visible=available if table_id.startswith('sales.marketplace.') else available[:6] if available else None)
         return sheet(book, title, rows, columns)
     def breakdown(title, rows):
         columns = list(dict.fromkeys(k for r in rows for k in [*r.get('dimensions', {}), *r.get('metrics', {})]))
@@ -185,7 +212,7 @@ def sales_export(db, user, body):
                      action='platform.sales.exported', filters=body.model_dump(mode='json'))
 
 
-def report_sheet(book, db, user, query, title):
+def report_sheet(book, db, user, query, title, table_id="report.preview.table"):
     data = reports_v3.execute(db, user, query)
     catalog = reports_v3.catalog(db, user, query.source)
     labels = {r['key']: r['name'] for r in catalog['metrics']+catalog['dimensions']}
@@ -226,6 +253,9 @@ def report_sheet(book, db, user, query, title):
             flat[known_key] = Decimal(str(known)) if known is not None else ''
             flat[reason_key] = metric.get('reason') or ('' if metric['complete'] else 'нет данных: показатель неполон')
         rows.append(flat)
+    from .platform_table_export import columns as displayed
+    columns = displayed(db, user, table_id, columns, labels,
+                        aliases={extra: [key, labels[key]] for key, known, reason in partial for extra in (known, reason)})
     ws = sheet(book, title, rows, columns, labels)
     for i, key in enumerate(columns, 1):
         if key in currency_columns or key in percent_columns:
@@ -237,11 +267,18 @@ def report_sheet(book, db, user, query, title):
         ('Строки ограничены как на экране', data['truncated']), ('Примечания', data['notes'])]
 
 
-def report_export(db, user, query=None, identity=None, dashboard=False):
+def report_export(db, user, query=None, identity=None, dashboard=False, view=None, table_id=None):
     book = workbook()
     conditions = []
     periods = []
     filters = []
+    def render(effective, title, identity, kind=None, preview=False):
+        mode = kind if view == 'visible' else view
+        if mode in ('table', 'pivot'):
+            from .platform_table_workbooks import report_sheet as displayed_sheet
+            pivot = mode == 'pivot' and len(effective.dimensions) >= 2
+            return displayed_sheet(book, db, user, effective, title, table_id or identity + ('.pivot' if pivot else '.table'), pivot=pivot, preview=preview)
+        return report_sheet(book, db, user, effective, title, identity + '.table')
     if identity:
         obj = reports_v3.document(db, user, Dashboard if dashboard else SavedReport, identity)
         if dashboard:
@@ -253,12 +290,12 @@ def report_export(db, user, query=None, identity=None, dashboard=False):
                 effective = Query.model_validate({**effective.model_dump(mode='json'), 'period': chosen.model_dump(mode='json')})
                 periods += [str(effective.period.since), str(effective.period.until)]
                 filters.append(effective.model_dump(mode='json'))
-                conditions += report_sheet(book, db, user, effective, str(i)+' '+(widget.get('title') or report.name))
+                conditions += render(effective, str(i)+' '+(widget.get('title') or report.name), f'dashboard.{obj.id}.{i-1}', widget.get('kind') or report.kind, True)
         else:
             query = Query.model_validate(obj.query)
-            conditions += report_sheet(book, db, user, query, obj.name)
+            conditions += render(query, obj.name, f"report.{obj.id}", obj.kind)
     else:
-        conditions += report_sheet(book, db, user, query, 'Отчёт')
+        conditions += render(query, 'Отчёт', 'report.preview')
     if query is not None:
         periods += [str(query.period.since), str(query.period.until)]
         filters.append(query.model_dump(mode='json'))

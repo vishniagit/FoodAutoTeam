@@ -1,3 +1,4 @@
+import { TableRows } from "../../ui/TableRows";
 import { f1 } from "./f1-copy";
 import { TransitionBoard } from "../../experience/TransitionBoard";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
@@ -490,11 +491,12 @@ export function ProcurementOrders({
           </Toolbar>
           <Failure error={error} />
           <ScreenBlock id="orders" title={p20.copy037}><Button aria-pressed={board} onClick={() => setBoard(!board)}>{p23.board}</Button>
-          {board ? <TransitionBoard columns={rows(data.statuses).map(s => ({value: text(s.key), label: text(s.label)}))} items={items} id={r => text(r.id)} status={r => text(r.status)} title={r => text(r.sku_name)} render={r => <Button onClick={() => setFocus(r)}>{text(r.sku_name)} · {text(r.supplier_name)}</Button>} move={async (order, target) => { const action = ({approved: "approve", in_transit: "ship", received: "receive", cancelled: "cancel"} as Record<string,string>)[target]; if (!action || !Array.isArray(order.actions) || !order.actions.includes(action)) return text(order.approval_blocker, p23.unavailable); setAsk({order, action}); return null; }}/> : items.length ? (
-            <Card title={p20.copy037}>
+          {board ? <TransitionBoard columns={rows(data.statuses).map(s => ({value: text(s.key), label: text(s.label)}))} items={items} id={r => text(r.id)} status={r => text(r.status)} title={r => text(r.sku_name)} render={r => <Button onClick={() => setFocus(r)}>{text(r.sku_name)} · {text(r.supplier_name)}</Button>} move={async (order, target) => { const action = ({approved: "approve", in_transit: "ship", received: "receive", cancelled: "cancel"} as Record<string,string>)[target]; if (!action || !Array.isArray(order.actions) || !order.actions.includes(action)) return text(order.approval_blocker, p23.unavailable); setAsk({order, action}); return null; }}/> : <Card title={p20.copy037}>
               <div className="p20-table">
-                <table>
-                  <thead>
+                <TableRows emptyState={<EmptyState
+              title={p20.copy046}
+              reason={all.length ? p20.copy047 : p20.copy048}
+            />} tableId="supply.procurement.orders" caption={p20.copy037} headings={<>
                     <tr>
                       {[
                         p20.copy038,
@@ -510,8 +512,7 @@ export function ProcurementOrders({
                         </th>
                       ))}
                     </tr>
-                  </thead>
-                  <tbody>
+                  </>}>
                     {items.map((r) => (
                       <ContextTableRow
                         key={text(r.id)}
@@ -592,16 +593,9 @@ export function ProcurementOrders({
                         </td>
                       </ContextTableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableRows>
               </div>
-            </Card>
-          ) : (
-            <EmptyState
-              title={p20.copy046}
-              reason={all.length ? p20.copy047 : p20.copy048}
-            />
-          )}</ScreenBlock>
+            </Card>}</ScreenBlock>
         </>
       )}
       <Dialog

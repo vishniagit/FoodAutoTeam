@@ -225,7 +225,7 @@ function People({
           <ScreenBlock id="people" title={motionCopy.blockTitles.people}><Card title={workload ? t.tabs.workload : t.tabs.people}>
             <p className="small muted">{workload ? t.visible + " · " + "Перетащите задачу на сотрудника" : t.visible}</p>
             {query.data.items.length ? (
-              <DataTable
+              <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="team.team.1"
                 caption={workload ? t.tabs.workload : t.tabs.people}
                 data={filterPeople(query.data.items, q).filter(person => !activeOnly || person.active)}
                 columns={workload ? [columns.at(-1)!, ...columns.slice(0, -1)] : columns}

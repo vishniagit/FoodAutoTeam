@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
+import { flushTablePreferences } from "./table-preferences";
 import { Button } from "./primitives";
 import { output as t } from "../i18n/exports";
 
@@ -49,6 +51,7 @@ export function ExportButton({
   label?: string;
 }) {
   const [busy, setBusy] = useState(false);
+  const client = useContext(QueryClientContext);
   const [error, setError] = useState("");
   return (
     <span className="p17-output no-print">
@@ -58,6 +61,7 @@ export function ExportButton({
           setBusy(true);
           setError("");
           try {
+            if (client) await flushTablePreferences(client);
             downloadWorkbook(await run());
           } catch (error) {
             setError(error instanceof Error ? error.message : String(error));

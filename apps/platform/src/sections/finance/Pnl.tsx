@@ -103,15 +103,20 @@ export default function Pnl({
           calculatedAt={data.computed_at ?? query.dataUpdatedAt}
         >
           <ScreenLayout page="finance">
-            {latest.status === "draft" && (latest.excluded?.length ?? 0) > 0 && (
-              <details className="p6-excluded">
-                <summary>{f2.excluded} · {latest.excluded?.length}</summary>
-                <p className="muted">{f2.excludedHint}</p>
-                {latest.excluded?.map((item) => (
-                  <p key={text(item.code)}>{text(item.label)}: <Value value={item.amount} /></p>
-                ))}
-              </details>
-            )}
+            {latest.status === "draft" &&
+              (latest.excluded?.length ?? 0) > 0 && (
+                <details className="p6-excluded">
+                  <summary>
+                    {f2.excluded} · {latest.excluded?.length}
+                  </summary>
+                  <p className="muted">{f2.excludedHint}</p>
+                  {latest.excluded?.map((item) => (
+                    <p key={text(item.code)}>
+                      {text(item.label)}: <Value value={item.amount} />
+                    </p>
+                  ))}
+                </details>
+              )}
             {!!latest.hidden_unresolved_count && (
               <p role="status">{f2.hidden(latest.hidden_unresolved_count)}</p>
             )}
@@ -180,7 +185,14 @@ export default function Pnl({
                 <Kpi
                   label={f.confirmedRows}
                   value={`${latest.rows.filter((r) => r.complete).length} / ${latest.rows.length}`}
-                  hint={<Button variant="ghost" onClick={close}>{f.filled(latest.rows.filter(r=>r.complete).length, latest.rows.length)}</Button>}
+                  hint={
+                    <Button variant="ghost" onClick={close}>
+                      {f.filled(
+                        latest.rows.filter((r) => r.complete).length,
+                        latest.rows.length,
+                      )}
+                    </Button>
+                  }
                 />
               </div>
             </ScreenBlock>
@@ -267,6 +279,16 @@ export default function Pnl({
                 }
               >
                 <Table
+                  tableId="finance.pnl.1"
+                  columnIds={[
+                    "article",
+                    ...data.months.flatMap((month, i) => [
+                      month.month,
+                      ...(i ? [month.month + ":delta"] : []),
+                    ]),
+                    "status",
+                    "source",
+                  ]}
                   caption={f.report}
                   headings={[
                     f.article,
@@ -286,7 +308,9 @@ export default function Pnl({
                             variant="ghost"
                             onClick={() => setInspect({ month: latest, row })}
                           >
-                            <span className="p6-line-label" title={row.label}>{row.label}</span>
+                            <span className="p6-line-label" title={row.label}>
+                              {row.label}
+                            </span>
                           </Button>
                         </th>
                         {data.months.flatMap((month, i) => {
@@ -377,6 +401,14 @@ export default function Pnl({
             <ScreenBlock id="totals" title={motionCopy.blockTitles.totals}>
               <Card title={f.totals}>
                 <Table
+                  tableId="finance.pnl.2"
+                  columnIds={[
+                    "article",
+                    ...data.months.flatMap((month, i) => [
+                      month.month,
+                      ...(i ? [month.month + ":delta"] : []),
+                    ]),
+                  ]}
                   caption={f.totals}
                   headings={[
                     f.article,

@@ -1,0 +1,10 @@
+
+Running 3 tests using 1 worker
+
+(node:40) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/d1-tables.spec.ts:7:51 › head: personal table views, live screens, overflow and accessibility (1.4m)
+  ✓  2 e2e/d1-tables.spec.ts:7:51 › manager: personal table views, live screens, overflow and accessibility (59.5s)
+  ✓  3 e2e/d1-tables.spec.ts:7:51 › designer: personal table views, live screens, overflow and accessibility (1.1m)
+
+  3 passed (3.5m)

@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { tableGroupId } from "../../ui/table-settings";
+import { Fragment, lazy, Suspense, useState, type ReactNode } from "react";
 import { Kpi, EmptyState, Skeleton, Badge, Button } from "../../ui/primitives";
 import { Data } from "../tables/shared";
 import {
@@ -61,6 +62,10 @@ export default function ReportResult({
   previewRows?: number;
   emptyAction?: ReactNode;
 }) {
+  const tableBase =
+    chartId.split(".").length >= 3
+      ? chartId.slice(0, chartId.lastIndexOf("."))
+      : chartId;
   const [metric, setMetric] = useState("");
   const [drill, setDrill] = useState<
     import("../../ui/chart-point").ChartPoint | null
@@ -262,6 +267,7 @@ export default function ReportResult({
       )}
       {kind === "pivot" && dims.length >= 2 ? (
         <Pivot
+          tableId={`${tableBase}.pivot`}
           data={
             previewRows
               ? { ...data, rows: data.rows.slice(0, previewRows) }
@@ -272,6 +278,21 @@ export default function ReportResult({
       ) : (
         (displayKind === "table" || kind === "pivot") && (
           <Data
+            tableId={`${tableBase}.table`}
+            columnIds={[
+              ...dims,
+              ...metrics.flatMap((key) => [
+                key,
+                ...(compared
+                  ? [
+                      `${key}__previous`,
+                      `${key}__delta`,
+                      `${key}__delta_percent`,
+                    ]
+                  : []),
+              ]),
+              ...(!previewRows ? ["actions"] : []),
+            ]}
             caption={r.tableData}
             headings={[
               ...dims.map(name),
@@ -298,17 +319,17 @@ export default function ReportResult({
                         {label(key, row.dimensions[key])}
                       </th>
                     ))}
-                    {metrics.map((key) => (
-                      <MetricCells
-                        key={key}
-                        current={row.metrics[key]}
-                        previous={row.previous?.[key]}
-                        delta={row.delta?.[key]}
-                        deltaPercent={row.delta_percent?.[key]}
-                        unit={catalog.metrics.find((m) => m.key === key)?.unit}
-                        compared={compared}
-                      />
-                    ))}
+                    {metrics.map((key) =>
+                      metricCells({
+                        cellKey: key,
+                        current: row.metrics[key],
+                        previous: row.previous?.[key],
+                        delta: row.delta?.[key],
+                        deltaPercent: row.delta_percent?.[key],
+                        unit: catalog.metrics.find((m) => m.key === key)?.unit,
+                        compared: compared,
+                      }),
+                    )}
                   </tr>
                 ) : (
                   <ContextTableRow
@@ -328,17 +349,17 @@ export default function ReportResult({
                         {label(key, row.dimensions[key])}
                       </th>
                     ))}
-                    {metrics.map((key) => (
-                      <MetricCells
-                        key={key}
-                        current={row.metrics[key]}
-                        previous={row.previous?.[key]}
-                        delta={row.delta?.[key]}
-                        deltaPercent={row.delta_percent?.[key]}
-                        unit={catalog.metrics.find((m) => m.key === key)?.unit}
-                        compared={compared}
-                      />
-                    ))}
+                    {metrics.map((key) =>
+                      metricCells({
+                        cellKey: key,
+                        current: row.metrics[key],
+                        previous: row.previous?.[key],
+                        delta: row.delta?.[key],
+                        deltaPercent: row.delta_percent?.[key],
+                        unit: catalog.metrics.find((m) => m.key === key)?.unit,
+                        compared: compared,
+                      }),
+                    )}
                   </ContextTableRow>
                 ),
               )}
@@ -348,17 +369,17 @@ export default function ReportResult({
                   {r.total}
                 </th>
               )}
-              {metrics.map((key) => (
-                <MetricCells
-                  key={key}
-                  current={data.totals.metrics[key]}
-                  previous={data.totals.previous?.[key]}
-                  delta={data.totals.delta?.[key]}
-                  deltaPercent={data.totals.delta_percent?.[key]}
-                  unit={catalog.metrics.find((m) => m.key === key)?.unit}
-                  compared={compared}
-                />
-              ))}
+              {metrics.map((key) =>
+                metricCells({
+                  cellKey: key,
+                  current: data.totals.metrics[key],
+                  previous: data.totals.previous?.[key],
+                  delta: data.totals.delta?.[key],
+                  deltaPercent: data.totals.delta_percent?.[key],
+                  unit: catalog.metrics.find((m) => m.key === key)?.unit,
+                  compared: compared,
+                }),
+              )}
             </tr>
           </Data>
         )
@@ -371,7 +392,8 @@ export default function ReportResult({
     </div>
   );
 }
-function MetricCells({
+function metricCells({
+  cellKey,
   current,
   previous,
   delta,
@@ -379,6 +401,7 @@ function MetricCells({
   deltaPercent,
   unit = "",
 }: {
+  cellKey?: string;
   deltaPercent?: string | null;
   unit?: string;
   current?: Metric;
@@ -387,7 +410,7 @@ function MetricCells({
   compared: boolean;
 }) {
   return (
-    <>
+    <Fragment key={cellKey}>
       <td className="numeric">
         <Value metric={current} unit={unit} />
       </td>
@@ -404,10 +427,18 @@ function MetricCells({
           </td>
         </>
       )}
-    </>
+    </Fragment>
   );
 }
-function Pivot({ data, catalog }: { data: Result; catalog: Catalog }) {
+function Pivot({
+  data,
+  catalog,
+  tableId,
+}: {
+  data: Result;
+  catalog: Catalog;
+  tableId: string;
+}) {
   const dims = Object.keys(data.rows[0].dimensions),
     first = dims[0],
     rest = dims.slice(1),
@@ -433,20 +464,39 @@ function Pivot({ data, catalog }: { data: Result; catalog: Catalog }) {
         ...(compared ? [r.previous, r.delta, r.deltaPercent] : []),
       ];
     });
-  const values = (row?: Result["rows"][number], prefix = "") =>
-    metrics.map((m) => (
-      <MetricCells
-        key={prefix + m}
-        current={row?.metrics[m]}
-        previous={row?.previous?.[m]}
-        delta={row?.delta?.[m]}
-        deltaPercent={row?.delta_percent?.[m]}
-        unit={catalog.metrics.find((v) => v.key === m)?.unit}
-        compared={compared}
-      />
-    ));
+  const values = (row?: Result["rows"][number]) =>
+    metrics.map((m) =>
+      metricCells({
+        cellKey: m,
+        current: row?.metrics[m],
+        previous: row?.previous?.[m],
+        delta: row?.delta?.[m],
+        deltaPercent: row?.delta_percent?.[m],
+        unit: catalog.metrics.find((v) => v.key === m)?.unit,
+        compared: compared,
+      }),
+    );
   return (
     <Data
+      tableId={tableId}
+      columnIds={[
+        first,
+        ...[
+          ...columns.map((prefix) => `group:${tableGroupId(prefix)}`),
+          "total",
+        ].flatMap((prefix) =>
+          metrics.flatMap((m) => [
+            `${prefix}:${m}`,
+            ...(compared
+              ? [
+                  `${prefix}:${m}:previous`,
+                  `${prefix}:${m}:delta`,
+                  `${prefix}:${m}:delta_percent`,
+                ]
+              : []),
+          ]),
+        ),
+      ]}
       caption={r.pivot}
       headings={[
         catalog.dimensions.find((d) => d.key === first)?.name ?? first,
@@ -457,26 +507,20 @@ function Pivot({ data, catalog }: { data: Result; catalog: Catalog }) {
       {groups.map((group) => (
         <tr key={group}>
           <th scope="row">{group}</th>
-          {columns.flatMap((col) =>
-            values(cells.get(`${group}\u0000${col}`), col),
-          )}
+          {columns.flatMap((col) => values(cells.get(`${group}\u0000${col}`)))}
           {values(
             data.marginals?.rows?.find(
               (row) => label(first, row.dimensions[first]) === group,
             ),
-            "total",
           )}
         </tr>
       ))}
       <tr>
         <th scope="row">{r.total}</th>
         {columns.flatMap((col) =>
-          values(
-            data.marginals?.columns?.find((row) => key(row) === col),
-            col,
-          ),
+          values(data.marginals?.columns?.find((row) => key(row) === col)),
         )}
-        {values(data.totals, "total")}
+        {values(data.totals)}
       </tr>
     </Data>
   );

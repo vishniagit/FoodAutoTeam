@@ -398,7 +398,10 @@ export function Dashboard({
           run={() =>
             response(
               api.POST("/v3/dashboards/{identity}/export", {
-                params: { path: { identity: base.id } },
+                params: {
+                  path: { identity: base.id },
+                  query: { view: "visible" },
+                },
               }),
             )
           }

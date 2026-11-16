@@ -86,7 +86,7 @@ function CostForm({ row, me, done }: { row: Cost; me: Me; done: () => void }) {
     <>
       <State query={history} />
       {history.data?.items.length ? (
-        <Table
+        <Table tableId="finance.cost-input.1"
           caption={t.costHistory}
           headings={[f.version, f.effective, f.unitCost, f.status, f.source]}
         >
@@ -234,7 +234,7 @@ export function CostImport({ me }: { me: Me }) {
         title={f.previewCosts}
         description={t.costHint}
       >
-        <Table
+        <Table tableId="finance.cost-input.2"
           caption={f.proposals}
           headings={[f.code, f.currentCost, f.resultingCost, f.status]}
         >

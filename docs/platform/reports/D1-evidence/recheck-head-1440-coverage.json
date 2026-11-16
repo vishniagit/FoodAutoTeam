@@ -1,0 +1,197 @@
+[
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/feedback?tab=insights",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/finance?tab=expenses",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/finance?tab=expenses",
+    "tab": "Журнал",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/finance?tab=expenses",
+    "tab": "Разбор",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/finance?tab=expenses",
+    "tab": "Регулярные",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/finance?tab=expenses",
+    "tab": "Правила",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/finance?tab=expenses",
+    "tab": "Импорт и источники",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/sales?tab=prices",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/sales?tab=prices",
+    "tab": "Наши цены и акции",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/sales?tab=prices",
+    "tab": "Конкуренты",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/supply?tab=shipments",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/supply?tab=conditions",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/supply?tab=turnover",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  }
+]

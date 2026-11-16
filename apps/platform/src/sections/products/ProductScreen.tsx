@@ -1,3 +1,4 @@
+import { TableRows } from "../../ui/TableRows";
 import { useScreenState, useScreenParams } from "../../experience/Navigation";
 import RevenueBasis from "../../ui/RevenueBasis";
 import { f as factoryCopy } from "../factory/copy";
@@ -316,16 +317,14 @@ export default function ProductScreen({ id }: { id: string }) {
                 label={period ? p.sales : p.sales90}
               />
               <div className="table-scroll" tabIndex={0}>
-                <table>
-                  <thead>
+                <TableRows tableId="products.detail.sales" caption={period ? p.sales : p.sales90} headings={<>
                     <tr>
                       <th>{p.week}</th>
                       <th>{p.market}</th>
                       <th>{p.revenue}</th>
                       <th>{p.units}</th>
                     </tr>
-                  </thead>
-                  <tbody>
+                  </>}>
                     {d.weekly.map((w) => (
                       <tr key={`${w.day}:${w.provider}`}>
                         <td>{date(w.day)}</td>
@@ -338,8 +337,7 @@ export default function ProductScreen({ id }: { id: string }) {
                         </td>
                       </tr>
                     ))}
-                  </tbody>
-                </table>
+                  </TableRows>
                 {!d.weekly.length && <p>{p.noSales}</p>}
               </div>
             </Card>
@@ -362,15 +360,13 @@ export default function ProductScreen({ id }: { id: string }) {
                 />
               </Suspense>
               <div className="table-scroll" tabIndex={0}>
-                <table>
-                  <thead>
+                <TableRows tableId="products.detail.stock" caption={p.stocks} headings={<>
                     <tr>
                       <th>{p.market}</th>
                       <th>{p.warehouse}</th>
                       <th>{p.stock}</th>
                     </tr>
-                  </thead>
-                  <tbody>
+                  </>}>
                     {d.stocks.map((s) => (
                       <tr key={`${s.provider}:${s.warehouse}`}>
                         <td>{providerName(s.provider)}</td>
@@ -387,8 +383,7 @@ export default function ProductScreen({ id }: { id: string }) {
                         </td>
                       </tr>
                     ))}
-                  </tbody>
-                </table>
+                  </TableRows>
               </div>
             </Card>
           )}
@@ -400,16 +395,14 @@ export default function ProductScreen({ id }: { id: string }) {
                 <Card title={p.documents}>
                   {d.quality.reason && <p>{d.quality.reason}</p>}
                   <div className="table-scroll" tabIndex={0}>
-                    <table>
-                      <thead>
+                    <TableRows tableId="products.detail.documents" caption={p.documents} headings={<>
                         <tr>
                           <th>{p.documents}</th>
                           <th>{p.number}</th>
                           <th>{p.effective}</th>
                           <th>{p.valid}</th>
                         </tr>
-                      </thead>
-                      <tbody>
+                      </>}>
                         {d.quality.documents.map((doc) => (
                           <tr key={doc.id}>
                             <td>{doc.kind_name}</td>
@@ -418,8 +411,7 @@ export default function ProductScreen({ id }: { id: string }) {
                             <td>{date(doc.valid_until)}</td>
                           </tr>
                         ))}
-                      </tbody>
-                    </table>
+                      </TableRows>
                   </div>
                 </Card>
               )}
@@ -505,16 +497,14 @@ function Economics({ data: d }: { data: Detail }) {
       <Card title={p.costHistory}>
         {d.cost_reason && <p>{d.cost_reason}</p>}
         <div className="table-scroll" tabIndex={0}>
-          <table>
-            <thead>
+          <TableRows tableId="products.detail.cost-history" caption={p.costHistory} headings={<>
               <tr>
                 <th>{p.effective}</th>
                 <th>{p.version}</th>
                 <th>{p.cost}</th>
                 <th>{p.source}</th>
               </tr>
-            </thead>
-            <tbody>
+            </>}>
               {d.cost_history.map((c) => (
                 <tr key={c.version}>
                   <td>{date(c.effective_on)}</td>
@@ -525,15 +515,13 @@ function Economics({ data: d }: { data: Detail }) {
                   <td>{c.source_ref}</td>
                 </tr>
               ))}
-            </tbody>
-          </table>
+            </TableRows>
         </div>
       </Card>
       <Card title={p.unitEconomics}>
         {!d.offer_economics.length && <p>{p.noEconomics}</p>}
         <div className="table-scroll" tabIndex={0}>
-          <table>
-            <thead>
+          <TableRows tableId="products.detail.economics" caption={p.unitEconomics} headings={<>
               <tr>
                 <th>{p.market}</th>
                 <th>{p.external}</th>
@@ -543,8 +531,7 @@ function Economics({ data: d }: { data: Detail }) {
                 <th>{p.profit}</th>
                 <th>{p.margin}</th>
               </tr>
-            </thead>
-            <tbody>
+            </>}>
               {d.offer_economics.map((o) => (
                 <tr key={o.offer_id}>
                   <td>{providerName(o.provider)}</td>
@@ -566,8 +553,7 @@ function Economics({ data: d }: { data: Detail }) {
                   </td>
                 </tr>
               ))}
-            </tbody>
-          </table>
+            </TableRows>
         </div>
       </Card>
     </>

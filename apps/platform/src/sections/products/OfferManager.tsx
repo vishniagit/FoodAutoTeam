@@ -1,3 +1,4 @@
+import { TableRows } from "../../ui/TableRows";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -83,8 +84,7 @@ export function OfferManager({ me }: { me: Me }) {
         retry={() => void query.refetch()}
       />
       <div className="table-scroll" tabIndex={0}>
-        <table>
-          <thead>
+        <TableRows tableId="products.offers" caption={c.offers} headings={<>
             <tr>
               {write && <th>{c.selected}</th>}
               <th>{p.market}</th>
@@ -93,8 +93,7 @@ export function OfferManager({ me }: { me: Me }) {
               <th>{c.target}</th>
               <th>{c.mode}</th>
             </tr>
-          </thead>
-          <tbody>
+          </>}>
             {query.data?.items.map((r) => (
               <tr key={r.id}>
                 {write && (
@@ -170,8 +169,7 @@ export function OfferManager({ me }: { me: Me }) {
                 </td>
               </tr>
             ))}
-          </tbody>
-        </table>
+          </TableRows>
       </div>
       {query.data?.items.length === 0 && <p>{c.noOffers}</p>}
       <div className="inline">

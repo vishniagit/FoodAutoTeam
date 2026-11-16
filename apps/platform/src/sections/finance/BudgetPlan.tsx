@@ -47,7 +47,7 @@ export default function BudgetPlan({ month, me }: { month: string; me: Me }) {
 function PeriodTotals({ data }: { data: Data }) {
   const totals = record(record(data.total).totals);
   return (
-    <Table caption={a.tabs.budget} headings={[a.article, a.plan, a.fact]}>
+    <Table tableId="finance.budget-plan.1" caption={a.tabs.budget} headings={[a.article, a.plan, a.fact]}>
       {list(data.stages)
         .filter((r) =>
           ["net_revenue", "ebitda", "net_profit"].includes(text(r.key)),
@@ -128,7 +128,7 @@ function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
           save.mutate("save");
         }}
       >
-        <Table
+        <Table tableId="finance.budget-plan.2"
           caption={a.tabs.budget}
           headings={[
             a.article,
@@ -183,7 +183,7 @@ function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
             </tr>
           ))}
         </Table>
-        <Table
+        <Table tableId="finance.budget-plan.3"
           caption={a.tabs.budget}
           headings={[a.article, a.plan, a.fact, a.variance]}
         >

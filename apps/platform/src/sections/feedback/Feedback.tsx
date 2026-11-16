@@ -1,6 +1,5 @@
 import PeriodPicker from "../../ui/PeriodPicker";
-import { TableCards } from "../../ui/TableCards";
-import { usePhoneLayout } from "../../ui/usePhoneLayout";
+import { TableRows } from "../../ui/TableRows";
 import { Toolbar, MarketplaceTag } from "../../ui/primitives";
 import { ContextTableRow } from "../../ui/ContextTableRow";
 import { system } from "../../i18n/system";
@@ -856,7 +855,6 @@ function ActionPreview({
   );
 }
 function Actions({ preview, feedback }: { preview: (created: Created) => void; feedback: Item[] }) {
-  const phone = usePhoneLayout();
   const resume = useMutation({
     mutationFn: async (action: Created["items"][number]) => {
       if (action.batch_id) {
@@ -920,7 +918,7 @@ function Actions({ preview, feedback }: { preview: (created: Created) => void; f
         error={actions.error}
         retry={() => void actions.refetch()}
       />
-      {actions.data?.length ? (() => {
+      {actions.data ? (() => {
           const headings = [f.actionProduct,f.market,f.status,f.date,system.actions];
           const rows = actions.data.map(a => {
             const item = feedback.find(item => item.provider === a.provider && item.source_id === a.subject);
@@ -932,12 +930,7 @@ function Actions({ preview, feedback }: { preview: (created: Created) => void; f
               <td>{date(a.created_at)}</td>
             </ContextTableRow>;
           });
-          return phone ? <div className="p11-actions"><TableCards caption={f.actionJournal} headings={headings}>{rows}</TableCards></div> :
-            <div className="table-scroll p11-actions" tabIndex={0} aria-label={f.actionJournal}><table>
-              <caption className="sr-only">{f.actionJournal}</caption>
-              <thead><tr>{headings.map(heading=><th scope="col" key={heading}>{heading}</th>)}</tr></thead>
-              <tbody>{rows}</tbody>
-            </table></div>;
+          return <TableRows emptyState={<p className="muted">{f.noData}</p>} tableId="feedback.action-journal" caption={f.actionJournal} headings={headings}>{rows}</TableRows>;
       })() : (
         !actions.isPending && <p className="muted">{f.noData}</p>
       )}

@@ -5,6 +5,7 @@ from .product_schemas import ProductPrefs
 from .sales_schemas import SalesPrefs
 from .feedback_schemas import FeedbackPrefs
 from .experience_schemas import Layouts, HelpProgress, ObjectPaths
+from .table_schemas import TableSettings
 
 PlatformRole = Literal['head', 'marketplace_manager', 'designer', 'admin', 'viewer']
 Section = Literal['home', 'tasks', 'products', 'sales', 'feedback', 'supply', 'finance', 'settings', 'new-products', 'team', 'autopilot']
@@ -47,6 +48,7 @@ class Prefs(BaseModel):
     screen_layouts: Layouts = Field(default_factory=dict)
     help_progress: HelpProgress = Field(default_factory=dict)
     object_paths: ObjectPaths = Field(default_factory=dict)
+    tables: TableSettings = Field(default_factory=dict)
 
     @field_validator('density', mode='before')
     @classmethod
@@ -155,7 +157,7 @@ def readable_prefs(stored):
     allowed = set(get_args(Section))
     pinned = value.get('pinned_sections')
     value['pinned_sections'] = [item for item in pinned if item in allowed][:10] if isinstance(pinned, list) else []
-    for key in ('reduced_motion', 'screen_layouts', 'help_progress', 'object_paths'):
+    for key in ('reduced_motion', 'screen_layouts', 'help_progress', 'object_paths', 'tables'):
         if key in value:
             try: value[key] = Prefs.model_validate({key: value[key]}).model_dump(mode='json')[key]
             except ValidationError: value.pop(key)

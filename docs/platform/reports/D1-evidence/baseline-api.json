@@ -1,0 +1,122 @@
+[
+  {
+    "role": "head",
+    "port": 13110,
+    "path": "/api/v3/finance/unit-links",
+    "status": 403
+  },
+  {
+    "role": "head",
+    "port": 13110,
+    "path": "/api/v3/sales/marketplaces",
+    "status": 403
+  },
+  {
+    "role": "head",
+    "port": 13110,
+    "path": "/api/v3/settings/streams",
+    "status": 403
+  },
+  {
+    "role": "head",
+    "port": 13110,
+    "path": "/api/v3/supply/turnover",
+    "status": 200
+  },
+  {
+    "role": "head",
+    "port": 13192,
+    "path": "/api/v3/finance/unit-links",
+    "status": 403
+  },
+  {
+    "role": "head",
+    "port": 13192,
+    "path": "/api/v3/sales/marketplaces",
+    "status": 403
+  },
+  {
+    "role": "head",
+    "port": 13192,
+    "path": "/api/v3/settings/streams",
+    "status": 403
+  },
+  {
+    "role": "head",
+    "port": 13192,
+    "path": "/api/v3/supply/turnover",
+    "status": 200
+  },
+  {
+    "role": "manager",
+    "port": 13110,
+    "path": "/api/v3/sales/marketplaces",
+    "status": 403
+  },
+  {
+    "role": "manager",
+    "port": 13110,
+    "path": "/api/v3/settings/streams",
+    "status": 403
+  },
+  {
+    "role": "manager",
+    "port": 13192,
+    "path": "/api/v3/sales/marketplaces",
+    "status": 403
+  },
+  {
+    "role": "manager",
+    "port": 13192,
+    "path": "/api/v3/settings/streams",
+    "status": 403
+  },
+  {
+    "role": "designer",
+    "port": 13110,
+    "path": "/api/v3/settings/streams",
+    "status": 403
+  },
+  {
+    "role": "designer",
+    "port": 13110,
+    "path": "/api/v3/products",
+    "status": 200
+  },
+  {
+    "role": "designer",
+    "port": 13110,
+    "path": "/api/v3/products/catalog/import/defects",
+    "status": 200
+  },
+  {
+    "role": "designer",
+    "port": 13110,
+    "path": "/api/v3/health",
+    "status": 200
+  },
+  {
+    "role": "designer",
+    "port": 13192,
+    "path": "/api/v3/settings/streams",
+    "status": 403
+  },
+  {
+    "role": "designer",
+    "port": 13192,
+    "path": "/api/v3/products",
+    "status": 200
+  },
+  {
+    "role": "designer",
+    "port": 13192,
+    "path": "/api/v3/products/catalog/import/defects",
+    "status": 200
+  },
+  {
+    "role": "designer",
+    "port": 13192,
+    "path": "/api/v3/health",
+    "status": 200
+  }
+]

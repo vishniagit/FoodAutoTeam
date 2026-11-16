@@ -1,0 +1,363 @@
+[
+  {
+    "role": "head",
+    "path": "/products",
+    "tables": [
+      "products.registry"
+    ]
+  },
+  {
+    "role": "head",
+    "path": "/products?tab=matching",
+    "tables": [
+      "products.offers",
+      "products.matching.missing",
+      "products.matching.unlinked",
+      "products.matching.aliases"
+    ]
+  },
+  {
+    "role": "head",
+    "path": "/products?tab=documents",
+    "tables": [
+      "products.documents"
+    ]
+  },
+  {
+    "role": "head",
+    "path": "/supply?tab=replenishment",
+    "tables": [
+      "supply.replenishment"
+    ]
+  },
+  {
+    "role": "head",
+    "path": "/supply?tab=suppliers",
+    "tables": [
+      "supply.procurement.suppliers"
+    ]
+  },
+  {
+    "role": "head",
+    "path": "/supply?tab=orders",
+    "tables": [
+      "supply.procurement.orders"
+    ]
+  },
+  {
+    "role": "head",
+    "path": "/supply?tab=conditions",
+    "tables": [
+      "supply.procurement.conditions"
+    ]
+  },
+  {
+    "role": "head",
+    "path": "/feedback?tab=insights",
+    "tables": [
+      "feedback.complaints"
+    ]
+  },
+  {
+    "role": "head",
+    "path": "/feedback",
+    "tables": [
+      "feedback.action-journal"
+    ]
+  },
+  {
+    "role": "head",
+    "path": "/insights",
+    "tables": [
+      "insights.by-provider",
+      "insights.by-category"
+    ]
+  },
+  {
+    "role": "head",
+    "path": "/insights#details",
+    "tables": [
+      "insights.factors"
+    ]
+  },
+  {
+    "role": "head",
+    "path": "/finance",
+    "tables": [
+      "finance.pnl.1",
+      "finance.pnl.2"
+    ]
+  },
+  {
+    "role": "head",
+    "path": "/tables",
+    "tables": []
+  },
+  {
+    "role": "head",
+    "path": "/autopilot",
+    "tables": []
+  },
+  {
+    "role": "head",
+    "path": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=sales",
+    "tables": [
+      "products.detail.sales"
+    ]
+  },
+  {
+    "role": "head",
+    "path": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=stock",
+    "tables": []
+  },
+  {
+    "role": "head",
+    "path": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=documents",
+    "tables": []
+  },
+  {
+    "role": "head",
+    "path": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=overview",
+    "tables": []
+  },
+  {
+    "role": "manager",
+    "path": "/products",
+    "tables": [
+      "products.registry"
+    ]
+  },
+  {
+    "role": "manager",
+    "path": "/products?tab=matching",
+    "tables": [
+      "products.offers",
+      "products.matching.missing",
+      "products.matching.unlinked",
+      "products.matching.aliases"
+    ]
+  },
+  {
+    "role": "manager",
+    "path": "/products?tab=documents",
+    "tables": [
+      "products.registry"
+    ]
+  },
+  {
+    "role": "manager",
+    "path": "/supply?tab=replenishment",
+    "tables": [
+      "supply.stock",
+      "supply.warehouse"
+    ]
+  },
+  {
+    "role": "manager",
+    "path": "/supply?tab=suppliers",
+    "tables": [
+      "supply.stock",
+      "supply.warehouse"
+    ]
+  },
+  {
+    "role": "manager",
+    "path": "/supply?tab=orders",
+    "tables": [
+      "supply.stock",
+      "supply.warehouse"
+    ]
+  },
+  {
+    "role": "manager",
+    "path": "/supply?tab=conditions",
+    "tables": [
+      "supply.stock",
+      "supply.warehouse"
+    ]
+  },
+  {
+    "role": "manager",
+    "path": "/feedback?tab=insights",
+    "tables": [
+      "feedback.complaints"
+    ]
+  },
+  {
+    "role": "manager",
+    "path": "/feedback",
+    "tables": [
+      "feedback.action-journal"
+    ]
+  },
+  {
+    "role": "manager",
+    "path": "/insights",
+    "tables": [
+      "insights.by-provider",
+      "insights.by-category"
+    ]
+  },
+  {
+    "role": "manager",
+    "path": "/insights#details",
+    "tables": [
+      "insights.factors"
+    ]
+  },
+  {
+    "role": "manager",
+    "path": "/finance",
+    "tables": []
+  },
+  {
+    "role": "manager",
+    "path": "/tables",
+    "tables": []
+  },
+  {
+    "role": "manager",
+    "path": "/autopilot",
+    "tables": []
+  },
+  {
+    "role": "manager",
+    "path": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=sales",
+    "tables": [
+      "products.detail.sales"
+    ]
+  },
+  {
+    "role": "manager",
+    "path": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=stock",
+    "tables": []
+  },
+  {
+    "role": "manager",
+    "path": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=documents",
+    "tables": []
+  },
+  {
+    "role": "manager",
+    "path": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=overview",
+    "tables": []
+  },
+  {
+    "role": "designer",
+    "path": "/products",
+    "tables": [
+      "products.registry"
+    ]
+  },
+  {
+    "role": "designer",
+    "path": "/products?tab=matching",
+    "tables": [
+      "products.offers",
+      "products.matching.missing",
+      "products.matching.unlinked",
+      "products.matching.aliases"
+    ]
+  },
+  {
+    "role": "designer",
+    "path": "/products?tab=documents",
+    "tables": [
+      "products.registry"
+    ]
+  },
+  {
+    "role": "designer",
+    "path": "/supply?tab=replenishment",
+    "tables": [
+      "supply.stock",
+      "supply.warehouse"
+    ]
+  },
+  {
+    "role": "designer",
+    "path": "/supply?tab=suppliers",
+    "tables": [
+      "supply.stock",
+      "supply.warehouse"
+    ]
+  },
+  {
+    "role": "designer",
+    "path": "/supply?tab=orders",
+    "tables": [
+      "supply.stock",
+      "supply.warehouse"
+    ]
+  },
+  {
+    "role": "designer",
+    "path": "/supply?tab=conditions",
+    "tables": [
+      "supply.stock",
+      "supply.warehouse"
+    ]
+  },
+  {
+    "role": "designer",
+    "path": "/feedback?tab=insights",
+    "tables": []
+  },
+  {
+    "role": "designer",
+    "path": "/feedback",
+    "tables": []
+  },
+  {
+    "role": "designer",
+    "path": "/insights",
+    "tables": [
+      "insights.by-provider",
+      "insights.by-category"
+    ]
+  },
+  {
+    "role": "designer",
+    "path": "/insights#details",
+    "tables": [
+      "insights.factors"
+    ]
+  },
+  {
+    "role": "designer",
+    "path": "/finance",
+    "tables": []
+  },
+  {
+    "role": "designer",
+    "path": "/tables",
+    "tables": []
+  },
+  {
+    "role": "designer",
+    "path": "/autopilot",
+    "tables": []
+  },
+  {
+    "role": "designer",
+    "path": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=sales",
+    "tables": [
+      "products.detail.sales"
+    ]
+  },
+  {
+    "role": "designer",
+    "path": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=stock",
+    "tables": []
+  },
+  {
+    "role": "designer",
+    "path": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=documents",
+    "tables": []
+  },
+  {
+    "role": "designer",
+    "path": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=overview",
+    "tables": []
+  }
+]

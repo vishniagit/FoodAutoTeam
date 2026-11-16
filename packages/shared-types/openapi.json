@@ -37334,15 +37334,55 @@
         ],
         "summary": "Export Query",
         "operationId": "export_query_v3_reports_export_post",
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "table",
+                    "pivot"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "View"
+            }
+          },
+          {
+            "name": "table_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 160,
+                  "pattern": "^[A-Za-z0-9_.:-]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Table Id"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Query"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -37384,6 +37424,26 @@
             "schema": {
               "type": "string",
               "title": "Identity"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "table",
+                    "pivot"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "View"
             }
           }
         ],
@@ -37427,6 +37487,23 @@
             "schema": {
               "type": "string",
               "title": "Identity"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "visible",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "View"
             }
           }
         ],
@@ -43165,15 +43242,34 @@
         ],
         "summary": "Export",
         "operationId": "export_v3_finance_export_post",
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "table",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "View"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/FinanceExport"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -51385,15 +51481,34 @@
         ],
         "summary": "Export Shipments",
         "operationId": "export_shipments_v3_supply_procurement_shipment_plans_export_post",
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "table",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "View"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ShipmentExport"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -99514,6 +99629,20 @@
             "type": "object",
             "maxProperties": 20,
             "title": "Object Paths"
+          },
+          "tables": {
+            "patternProperties": {
+              "^[\\w.:-]+$": {
+                "$ref": "#/components/schemas/TablePreferences"
+              }
+            },
+            "propertyNames": {
+              "maxLength": 160,
+              "minLength": 1
+            },
+            "type": "object",
+            "maxProperties": 300,
+            "title": "Tables"
           }
         },
         "additionalProperties": {
@@ -109888,6 +110017,94 @@
           "version"
         ],
         "title": "TableOut"
+      },
+      "TablePinned": {
+        "properties": {
+          "first": {
+            "type": "boolean",
+            "title": "First",
+            "default": true
+          },
+          "actions": {
+            "type": "boolean",
+            "title": "Actions",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TablePinned"
+      },
+      "TablePreferences": {
+        "properties": {
+          "visible": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "propertyNames": {
+              "maxLength": 160,
+              "minLength": 1
+            },
+            "type": "object",
+            "maxProperties": 200,
+            "title": "Visible"
+          },
+          "order": {
+            "items": {
+              "type": "string",
+              "maxLength": 160,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Order"
+          },
+          "widths": {
+            "additionalProperties": {
+              "type": "integer",
+              "maximum": 1200.0,
+              "minimum": 48.0
+            },
+            "propertyNames": {
+              "maxLength": 160,
+              "minLength": 1
+            },
+            "type": "object",
+            "maxProperties": 200,
+            "title": "Widths"
+          },
+          "pinned": {
+            "$ref": "#/components/schemas/TablePinned"
+          },
+          "density": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "compact",
+                  "comfort",
+                  "spacious"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Density"
+          },
+          "wrap": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Wrap",
+            "default": 1
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TablePreferences"
       },
       "TableSummary": {
         "properties": {

@@ -488,7 +488,7 @@ const Journal = memo(function Journal({
       {query.data && (
         <Card title={`${f.expensesTabs.journal} · ${monthLabel(month)}`}>
           {query.data.items.length ? (
-            <Table
+            <Table tableId="finance.expenses.1" defaultVisible={[0,1,3,4,7,8,11]}
               caption={f.expensesTabs.journal}
               headings={[
                 t.select,
@@ -864,7 +864,7 @@ function Rules({ me, dictionary }: { me: Me; dictionary: Dictionary }) {
       <State query={query} />
       <Card title={f.expensesTabs.rules}>
         {query.data?.items.length ? (
-          <Table
+          <Table tableId="finance.expenses.2"
             caption={f.expensesTabs.rules}
             headings={[f.label, f.category, f.direction]}
           >
@@ -1011,7 +1011,7 @@ function Sources() {
       <Card title={f.sheets}>
         {sources.data &&
           (sources.data.items.length ? (
-            <Table caption={f.sheets} headings={[f.name, f.date, f.loads]}>
+            <Table tableId="finance.expenses.3" caption={f.sheets} headings={[f.name, f.date, f.loads]}>
               {sources.data.items.map((s, i) => (
                 <tr key={text(s.id, String(i))}>
                   <th scope="row">{text(s.name)}</th>
@@ -1046,7 +1046,7 @@ function Sources() {
                     {f.operations}: {text(file.operations)} · {f.needsReview}:{" "}
                     {text(file.invalid_rows)}
                   </p>
-                  <Table caption={f.loads} headings={[f.source, f.result]}>
+                  <Table tableId="finance.expenses.4" caption={f.loads} headings={[f.source, f.result]}>
                     {list(file.issues).map((issue, j) => (
                       <tr key={j}>
                         <td>

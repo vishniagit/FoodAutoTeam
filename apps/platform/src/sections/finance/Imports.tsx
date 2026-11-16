@@ -115,7 +115,7 @@ export default function Imports({
               </p>
               {!dictionary.payroll_access && <p>{f.payrollHint}</p>}
               {list(preview.rows).length > 0 && (
-                <Table
+                <Table tableId="finance.imports.1"
                   caption={f.preview}
                   headings={[f.date, f.category, f.amount, f.status]}
                 >
@@ -296,7 +296,7 @@ function LinkedSources({ me, payroll }: { me: Me; payroll: boolean }) {
       >
         {run && (
           <>
-            <Table
+            <Table tableId="finance.imports.2"
               caption={t.sourceRows}
               headings={[t.selectRow, f.before, f.after, f.status]}
             >

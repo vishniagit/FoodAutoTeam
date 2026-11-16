@@ -1,6 +1,15 @@
 import { OverflowActions } from "../../ui/OverflowActions";
+import {
+  flushTablePreferences,
+  useTablePreferences,
+} from "../../ui/table-preferences";
+import { resolveTableSettings } from "../../ui/table-settings";
 import { FilterBar as Toolbar } from "../../ui/FilterBar";
-import { DrillLink, useScreenState, useScreenParams } from "../../experience/Navigation";
+import {
+  DrillLink,
+  useScreenState,
+  useScreenParams,
+} from "../../experience/Navigation";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -82,13 +91,33 @@ export default function Products({
   inspect: (item: SearchItem) => void;
 }) {
   const { update } = usePrefs(me);
+  const client = useQueryClient();
   const prefs = registryPrefs(me.prefs.products);
   const finance = me.permissions.includes("finance.read");
-  const [linkedAttention, setLinkedAttention] = useScreenState("attention",
+  const [linkedAttention, setLinkedAttention] = useScreenState(
+    "attention",
     (params) => params.get("attention") ?? "",
   );
-  const [linkedFilters, setLinkedFilters] = useScreenState<Partial<Filters>>("drill-filters", (params) => { return { ...(params.has("attention") ? defaultFilters : {}), ...(params.has("category") ? { category: params.get("category")! } : {}), ...(["all", "wb", "ozon", "ym"].includes(params.get("provider") ?? "") ? { provider: params.get("provider") as Filters["provider"] } : {}) }; });
-  const attentionReason = linkedAttention === "no_cost" ? "cost" : linkedAttention === "true" ? "" : linkedAttention;
+  const [linkedFilters, setLinkedFilters] = useScreenState<Partial<Filters>>(
+    "drill-filters",
+    (params) => {
+      return {
+        ...(params.has("attention") ? defaultFilters : {}),
+        ...(params.has("category")
+          ? { category: params.get("category")! }
+          : {}),
+        ...(["all", "wb", "ozon", "ym"].includes(params.get("provider") ?? "")
+          ? { provider: params.get("provider") as Filters["provider"] }
+          : {}),
+      };
+    },
+  );
+  const attentionReason =
+    linkedAttention === "no_cost"
+      ? "cost"
+      : linkedAttention === "true"
+        ? ""
+        : linkedAttention;
   const drillPeriod = useScreenParams().get("period") ?? undefined;
   const filters = {
     ...filtersFor(prefs.current, finance),
@@ -97,7 +126,14 @@ export default function Products({
   };
   const [mode, setMode] = useState(() => {
     const tab = new URLSearchParams(location.search).get("tab") || "registry";
-    return ["registry", "matching", "import", ...(me.permissions.includes("compliance.read") ? ["documents"] : [])].includes(tab) ? tab : "registry";
+    return [
+      "registry",
+      "matching",
+      "import",
+      ...(me.permissions.includes("compliance.read") ? ["documents"] : []),
+    ].includes(tab)
+      ? tab
+      : "registry";
   });
   const [query, setQuery] = useScreenState("search", filters.q);
   const [selected, setSelected] = useState<string[]>([]);
@@ -109,7 +145,11 @@ export default function Products({
     anchor = useRef<string | undefined>(undefined),
     shift = useRef(false);
   const currentFilters = useRef("");
-  currentFilters.current = JSON.stringify({filters,attentionReason,drillPeriod});
+  currentFilters.current = JSON.stringify({
+    filters,
+    attentionReason,
+    drillPeriod,
+  });
   const keyboard = useListKeyboard(root);
   const [selecting, setSelecting] = useState(false);
   function change(patch: Partial<Filters>) {
@@ -127,7 +167,7 @@ export default function Products({
     if (query === filters.q) return;
     const timer = setTimeout(() => {
       setSelected([]);
-      setLinkedFilters({...linkedFilters, q:query});
+      setLinkedFilters({ ...linkedFilters, q: query });
       update({
         products: {
           ...prefs,
@@ -138,12 +178,28 @@ export default function Products({
     return () => clearTimeout(timer);
   });
   const listing = useInfiniteQuery({
-    queryKey: ["platform", "products", "registry", me.id, drillPeriod, attentionReason, filters],
+    queryKey: [
+      "platform",
+      "products",
+      "registry",
+      me.id,
+      drillPeriod,
+      attentionReason,
+      filters,
+    ],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam, signal }) =>
       result(
         api.GET("/v3/products", {
-          params: { query: { ...filters, attention_reason: attentionReason, period: drillPeriod, cursor: pageParam, limit: 200 } },
+          params: {
+            query: {
+              ...filters,
+              attention_reason: attentionReason,
+              period: drillPeriod,
+              cursor: pageParam,
+              limit: 200,
+            },
+          },
           signal,
         }),
       ),
@@ -156,6 +212,19 @@ export default function Products({
     [pages],
   );
   const chosenColumns = prefs.current.columns ?? defaultView.columns!;
+  const tablePreferences = useTablePreferences("products.registry");
+  const availableColumns = (Object.keys(columnNames) as Column[]).filter(
+    (c) => finance || !["revenue", "change", "channels"].includes(c),
+  );
+  const tableSettings = resolveTableSettings(
+    ["select", "name", ...availableColumns, "actions"].map((id) => ({
+      id,
+      label: id,
+      required: id === "select",
+    })),
+    tablePreferences.stored,
+    ["select", "name", ...chosenColumns, "actions"],
+  );
   function toggle(id: string, checked: boolean) {
     setSelected((old) =>
       rangeSelection(
@@ -248,7 +317,9 @@ export default function Products({
     },
     {
       id: "name",
-      meta: {label: p.title},
+      accessorFn: (product) => `${product.name} ${product.code}`,
+      size: 240,
+      meta: { label: p.title },
       header: () => sortHeader("name", p.title),
       cell: ({ row: { original: r } }) => (
         <div className="p4-product-cell">
@@ -264,38 +335,70 @@ export default function Products({
               <small>{r.code}</small>
             </span>
           </button>
-          <DrillLink compact href={`/products/${encodeURIComponent(r.id)}${drillPeriod ? `?tab=sales&period=${encodeURIComponent(drillPeriod)}&provider=${filters.provider}` : ""}`} title={p.open} object={productRef(r)}><span data-action="open"><ArrowUpRight size={16}/></span></DrillLink>
+          <DrillLink
+            compact
+            href={`/products/${encodeURIComponent(r.id)}${drillPeriod ? `?tab=sales&period=${encodeURIComponent(drillPeriod)}&provider=${filters.provider}` : ""}`}
+            title={p.open}
+            object={productRef(r)}
+          >
+            <span data-action="open">
+              <ArrowUpRight size={16} />
+            </span>
+          </DrillLink>
         </div>
       ),
     },
-    ...chosenColumns
-      .filter((c) => finance || !["revenue", "change", "channels"].includes(c))
-      .map((id): ColumnDef<Product> => ({
-        id,
-        meta: {numeric: ["revenue", "change", "stock"].includes(id), label: columnNames[id]},
-        header: ["revenue", "stock"].includes(id)
-          ? () => sortHeader(id as Filters["sort"], columnNames[id])
-          : columnNames[id],
-        cell: ({ row: { original: r } }) =>
-          id === "revenue" ? (
-            <Value value={r.revenue} currency />
-          ) : id === "change" ? (
-            <Delta value={r.change_pct.value === null ? null : Number(r.change_pct.value)} />
-          ) : id === "trend" ? (
-            <Trend product={r} />
-          ) : id === "channels" ? (
-            <Channels product={r} />
-          ) : id === "stock" ? (
-            <Value value={r.stock} snapshotAt={r.stock_as_of} />
-          ) : (
-            <Badge tone={r.status === "active" ? "success" : "warning"}>
-              {r.is_component ? p.statuses.component : (p.statuses[r.status as keyof typeof p.statuses] ?? r.status)}
-            </Badge>
-          ),
-      })),
+    ...availableColumns.map((id): ColumnDef<Product> => ({
+      id,
+      accessorFn: (product) =>
+        id === "revenue"
+          ? product.revenue.value
+          : id === "change"
+            ? product.change_pct.value
+            : id === "stock"
+              ? product.stock.value
+              : id === "status"
+                ? product.status
+                : id === "channels"
+                  ? product.channels
+                      .map((channel) => channel.provider)
+                      .join(" ")
+                  : product.sparkline.map((point) => point.day).join(" "),
+      size: 104,
+      meta: {
+        numeric: ["revenue", "change", "stock"].includes(id),
+        label: columnNames[id],
+      },
+      header: ["revenue", "stock"].includes(id)
+        ? () => sortHeader(id as Filters["sort"], columnNames[id])
+        : columnNames[id],
+      cell: ({ row: { original: r } }) =>
+        id === "revenue" ? (
+          <Value value={r.revenue} currency />
+        ) : id === "change" ? (
+          <Delta
+            value={
+              r.change_pct.value === null ? null : Number(r.change_pct.value)
+            }
+          />
+        ) : id === "trend" ? (
+          <Trend product={r} />
+        ) : id === "channels" ? (
+          <Channels product={r} />
+        ) : id === "stock" ? (
+          <Value value={r.stock} snapshotAt={r.stock_as_of} />
+        ) : (
+          <Badge tone={r.status === "active" ? "success" : "warning"}>
+            {r.is_component
+              ? p.statuses.component
+              : (p.statuses[r.status as keyof typeof p.statuses] ?? r.status)}
+          </Badge>
+        ),
+    })),
   ];
   const download = useMutation({
     mutationFn: async (ids: string[] = selected) => {
+      await flushTablePreferences(client);
       const file = await result(
         api.POST("/v3/products/export", { body: { ids } }),
       );
@@ -327,6 +430,22 @@ export default function Products({
   function applyView(value: View) {
     setQuery(value.filters?.q ?? "");
     setSelected([]);
+    const preset = [
+      "select",
+      "name",
+      ...(value.columns ?? defaultView.columns!),
+      "actions",
+    ];
+    tablePreferences.save({
+      ...tableSettings,
+      visible: Object.fromEntries(
+        tableSettings.order.map((id) => [id, preset.includes(id)]),
+      ),
+      order: [
+        ...preset,
+        ...tableSettings.order.filter((id) => !preset.includes(id)),
+      ],
+    });
     update({ products: { ...prefs, current: value } });
   }
   return (
@@ -360,57 +479,75 @@ export default function Products({
         <CatalogImport me={me} />
       ) : (
         <>
-          <Toolbar count={activeFilters} search={<Input
-              label={p.search}
-              maxLength={120}
-              placeholder={p.searchHint}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />} actions={<OverflowActions>            {keyboard}
-            <Button
-              disabled={selecting || !pages?.[0].total}
-              onClick={() => {
-                setSelecting(true);
-                void (async () => {
-                  const scope = currentFilters.current,
-                    ids: string[] = [];
-                  let cursor: string | undefined;
-                  do {
-                    const page = await result(
-                      api.GET("/v3/products", {
-                        params: { query: { ...filters, attention_reason: attentionReason, period: drillPeriod, cursor, limit: 200 } },
-                      }),
-                    );
-                    ids.push(...page.items.map((r) => r.id));
-                    cursor = page.next_cursor ?? undefined;
-                    if (ids.length > 10_000) throw new Error(p24.tooMany);
-                  } while (cursor);
-                  if (scope === currentFilters.current)
-                    setSelected([...new Set(ids)]);
-                })()
-                  .catch(() => toast.error(p.failed))
-                  .finally(() => setSelecting(false));
-              }}
-            >
-              {p24.all}
-            </Button>
-            <Button
-              disabled={extended.isPending}
-              onClick={() => extended.mutate()}
-            >
-              {c.extended}
-            </Button>
-            {finance && (
-              <label className="inline">
-                <Checkbox
-                  label={c.finance}
-                  checked={includeCost}
-                  onChange={setIncludeCost}
-                />
-                <span>{c.finance}</span>
-              </label>
-            )}
-</OverflowActions>}>
+          <Toolbar
+            count={activeFilters}
+            search={
+              <Input
+                label={p.search}
+                maxLength={120}
+                placeholder={p.searchHint}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            }
+            actions={
+              <OverflowActions>
+                {" "}
+                {keyboard}
+                <Button
+                  disabled={selecting || !pages?.[0].total}
+                  onClick={() => {
+                    setSelecting(true);
+                    void (async () => {
+                      const scope = currentFilters.current,
+                        ids: string[] = [];
+                      let cursor: string | undefined;
+                      do {
+                        const page = await result(
+                          api.GET("/v3/products", {
+                            params: {
+                              query: {
+                                ...filters,
+                                attention_reason: attentionReason,
+                                period: drillPeriod,
+                                cursor,
+                                limit: 200,
+                              },
+                            },
+                          }),
+                        );
+                        ids.push(...page.items.map((r) => r.id));
+                        cursor = page.next_cursor ?? undefined;
+                        if (ids.length > 10_000) throw new Error(p24.tooMany);
+                      } while (cursor);
+                      if (scope === currentFilters.current)
+                        setSelected([...new Set(ids)]);
+                    })()
+                      .catch(() => toast.error(p.failed))
+                      .finally(() => setSelecting(false));
+                  }}
+                >
+                  {p24.all}
+                </Button>
+                <Button
+                  disabled={extended.isPending}
+                  onClick={() => extended.mutate()}
+                >
+                  {c.extended}
+                </Button>
+                {finance && (
+                  <label className="inline">
+                    <Checkbox
+                      label={c.finance}
+                      checked={includeCost}
+                      onChange={setIncludeCost}
+                    />
+                    <span>{c.finance}</span>
+                  </label>
+                )}
+              </OverflowActions>
+            }
+          >
             <Select
               label={p.market}
               value={filters.provider}
@@ -587,8 +724,7 @@ export default function Products({
                 {prefs.views.some((v) => v.name === prefs.current.name) && (
                   <Button
                     onClick={() => {
-                      setQuery("");
-                      setSelected([]);
+                      applyView(defaultView);
                       update({
                         products: {
                           ...prefs,
@@ -603,38 +739,6 @@ export default function Products({
                     {p.deleteView}
                   </Button>
                 )}
-              </div>
-            </Popover>
-            <Popover
-              title={p.columns}
-              trigger={
-                <Button className="desktop-only" size="compact" variant="ghost">
-                  {p.columns}
-                </Button>
-              }
-            >
-              <div className="stack">
-                {Object.entries(columnNames).map(([id, label]) => (
-                  <Checkbox
-                    key={id}
-                    label={label}
-                    showLabel
-                    checked={chosenColumns.includes(id as Column)}
-                    onChange={(v) =>
-                      update({
-                        products: {
-                          ...prefs,
-                          current: {
-                            ...prefs.current,
-                            columns: v
-                              ? [...chosenColumns, id as Column]
-                              : chosenColumns.filter((c) => c !== id),
-                          },
-                        },
-                      })
-                    }
-                  />
-                ))}
               </div>
             </Popover>
           </Toolbar>
@@ -676,12 +780,20 @@ export default function Products({
                   sorting={{ id: filters.sort, direction: filters.direction }}
                   onOpen={(r) => select(productRef(r))}
                   actions={actions}
+                  initialColumns={[
+                    "select",
+                    "name",
+                    ...chosenColumns,
+                    "actions",
+                  ]}
                   columns={[
                     ...columns,
                     {
                       id: "actions",
                       // Icon-only 48 px column: the name stays for screen readers.
-                      header: () => <span className="sr-only">{p24.actions}</span>,
+                      header: () => (
+                        <span className="sr-only">{p24.actions}</span>
+                      ),
                       cell: () => <ContextMenuButton />,
                     },
                   ]}
@@ -721,7 +833,11 @@ export default function Products({
                           <Value value={r.stock} snapshotAt={r.stock_as_of} />
                         </span>
                         <Badge>
-                          {r.is_component ? p.statuses.component : (p.statuses[r.status as keyof typeof p.statuses] ?? r.status)}
+                          {r.is_component
+                            ? p.statuses.component
+                            : (p.statuses[
+                                r.status as keyof typeof p.statuses
+                              ] ?? r.status)}
                         </Badge>
                         <Button
                           data-action="open"
@@ -766,7 +882,15 @@ export default function Products({
               toast.error(p.viewLimit);
               return;
             }
-            const value = { ...prefs.current, name };
+            const value = {
+              ...prefs.current,
+              name,
+              columns: tableSettings.order.filter(
+                (id) =>
+                  availableColumns.includes(id as Column) &&
+                  tableSettings.visible[id],
+              ) as Column[],
+            };
             update({
               products: {
                 ...prefs,

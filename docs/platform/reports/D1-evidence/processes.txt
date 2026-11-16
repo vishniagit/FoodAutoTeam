@@ -1,0 +1,7 @@
+Vite session: exit 0
+Unix-socket uvicorn session: exit 0
+Final browser/test processes: completed
+State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+LISTEN 0      2048       127.0.0.1:13193      0.0.0.0:*          
+
+13193: PID unavailable in this tool namespace; owner action recorded in D1.md.
