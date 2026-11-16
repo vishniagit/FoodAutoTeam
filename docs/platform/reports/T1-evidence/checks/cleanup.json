@@ -1,0 +1,20 @@
+{
+  "checked_at": "2026-11-16T16:04:52.854291+00:00",
+  "removed_owned_directories": [
+    "codex-T1-browser",
+    "codex-T1-build",
+    "codex-T1-build-clean",
+    "codex-T1-postgres",
+    "codex-T1-utc-pytest",
+    "codex-T1-clean-pytest"
+  ],
+  "remaining_owned_tmp": [],
+  "listening": {
+    "13190": false,
+    "13191": true
+  },
+  "listener_pid_visible": false,
+  "uvicorn_exec_session_exit": 143,
+  "postgres_stopped_in_finally": true,
+  "note": "If 13191 remains listening, Claude must inspect its PID from the host namespace; no unknown process was killed."
+}

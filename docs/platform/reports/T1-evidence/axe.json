@@ -1,0 +1,62 @@
+[
+  {
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "width": 1920,
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1920,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "violations": []
+  }
+]

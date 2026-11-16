@@ -54,7 +54,7 @@ export function parseQuick(
   let priority: "normal" | "high" = "normal";
   const labels: string[] = [];
   const pattern =
-    /(^|\s)(послезавтра|сегодня|завтра|через\s+\d+\s+(?:дней|дня|день)|\d{1,2}\.\d{1,2}(?:\.\d{4})?|\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)|пн|вт|ср|чт|пт|сб|вс|@[\p{L}\p{N}_.-]+|!высокий|!{1,3}|#[\p{L}\p{N}_-]+|\$[\p{L}\p{N}_.-]+)(?=\s|$|[,;])/giu;
+    /(^|\s)(послезавтра|сегодня|завтра|через\s+\d+\s+(?:дней|дня|день)|\d{1,2}\.\d{1,2}(?:\.\d{4})?|\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)|пн|вт|ср|чт|пт|сб|вс|@[\p{L}\p{N}_.-]+|!высокий|!{1,3}|[#+][\p{L}\p{N}_.-]+|\$[\p{L}\p{N}_.-]+)(?=\s|$|[,;])/giu;
   for (const m of input.matchAll(pattern)) {
     const text = m[2],
       value = text.toLocaleLowerCase("ru"),
@@ -87,7 +87,16 @@ export function parseQuick(
       product = matches[0];
       kind = "product";
       label = product.code;
-    } else if (value.startsWith("#")) {
+    } else if (
+      value.startsWith("#") &&
+      products.some((p) => p.code.toLocaleLowerCase("ru") === value.slice(1))
+    ) {
+      product = products.find(
+        (p) => p.code.toLocaleLowerCase("ru") === value.slice(1),
+      );
+      kind = "product";
+      label = product!.code;
+    } else if (value.startsWith("#") || value.startsWith("+")) {
       labels.push(text.slice(1));
       kind = "label";
       label = text;

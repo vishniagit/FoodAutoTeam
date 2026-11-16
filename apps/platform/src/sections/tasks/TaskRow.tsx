@@ -19,6 +19,8 @@ export function TaskRow({
   toggle,
   focused,
   onFocus,
+  assign,
+  selectionMode,
 }: {
   task: Task;
   select: (item: SearchItem) => void;
@@ -27,6 +29,8 @@ export function TaskRow({
   toggle?: (checked: boolean, shift: boolean) => void;
   focused?: boolean;
   onFocus?: () => void;
+  assign?: () => void;
+  selectionMode?: boolean;
 }) {
   const actions = useTaskInteractions(),
     files = useObjectFileDrop("task", task.id);
@@ -63,11 +67,13 @@ export function TaskRow({
       data-task-id={task.id}
       data-interaction-row
       data-selected={checked}
+      data-selection={checked || selectionMode}
+      data-priority={task.priority}
       data-focused={focused}
       data-closed={closed}
       tabIndex={focused ? 0 : -1}
       onFocus={onFocus}
-      draggable={!busy && !!transitions.length}
+      draggable={!busy && task.can_update}
       onDragStart={(e) => taskDrag(e, task)}
       {...files.handlers}
     >
@@ -154,7 +160,14 @@ export function TaskRow({
       >
         {task.title}
       </button>
-      <TaskChips task={task} />
+      <TaskChips
+        task={task}
+        assign={
+          task.can_update
+            ? (assign ?? (inspect ? () => inspect(taskRef(task)) : undefined))
+            : undefined
+        }
+      />
       {files.state}
       <TaskStatusConfirm
         value={confirm}

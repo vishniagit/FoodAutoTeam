@@ -1,6 +1,8 @@
 import type { Task } from "./model";
 import { compactCopy as t } from "./copy";
 import { todayMoscow, addDays } from "./quick-parser";
+import { readable } from "../../i18n/readable";
+import { t1 } from "./t1-copy";
 import { p3 } from "../../i18n/p3";
 const taskDateFormat = new Intl.DateTimeFormat("ru-RU", {
   weekday: "short",
@@ -73,31 +75,52 @@ export function groupTasks(
       key = task.product?.id || "none";
       label = task.product?.code || t.noProduct;
     }
+    if (grouping === "source") {
+      key = task.source;
+      label = sourceLabel(task);
+    }
     if (grouping === "due") {
       const due = dueDay(task);
-      key = !due ? "undated" : due < today ? "overdue" : due;
+      key = !due
+        ? "undated"
+        : due < today
+          ? "overdue"
+          : due === today
+            ? today
+            : due === addDays(today, 1)
+              ? addDays(today, 1)
+              : due <=
+                  addDays(
+                    today,
+                    7 - (new Date(today + "T12:00:00Z").getUTCDay() || 7),
+                  )
+                ? "week"
+                : "later";
       label = !due
         ? t.noDue
         : due < today
           ? t.overdue
           : due === today
             ? t.today
-            : dueLabel(task.due_at);
+            : due === addDays(today, 1)
+              ? t.tomorrow
+              : key === "week"
+                ? t1.week
+                : t1.later;
     }
     if (!groups.has(key)) groups.set(key, { key, label, items: [] });
     groups.get(key)!.items.push(task);
   }
+  const dueOrder = [
+    "overdue",
+    today,
+    addDays(today, 1),
+    "week",
+    "later",
+    "undated",
+  ];
   return [...groups.values()].sort((a, b) =>
-    grouping === "due"
-      ? (a.key === "overdue"
-          ? "0"
-          : a.key === "undated"
-            ? "z"
-            : a.key
-        ).localeCompare(
-          b.key === "overdue" ? "0" : b.key === "undated" ? "z" : b.key,
-        )
-      : 0,
+    grouping === "due" ? dueOrder.indexOf(a.key) - dueOrder.indexOf(b.key) : 0,
   );
 }
 export function dueLabel(value: string | null) {
@@ -149,4 +172,28 @@ export function taskKey(
     "?": "help",
   };
   return map[e.key];
+}
+
+export function sourceLabel(task: Task) {
+  if (task.source === "manual") return t1.sourceManual;
+  if (
+    ["v2.s1", "v2.s2", "v2.s18", "marketplace_stockout"].includes(task.source)
+  )
+    return t1.sourceStock;
+  if (/pnl/.test(task.source)) return t1.sourcePnl;
+  if (["v2.s6", "v2.s7", "v2.s15"].includes(task.source))
+    return t1.sourceReview;
+  return readable(task.source_name || task.source);
+}
+export function ruleGroups(tasks: Task[]) {
+  const result = new Map<string, Task[]>();
+  for (const task of tasks) {
+    if (task.source === "manual" || ["done", "cancelled"].includes(task.status))
+      continue;
+    const key = sourceLabel(task);
+    result.set(key, [...(result.get(key) ?? []), task]);
+  }
+  return [...result.entries()]
+    .filter(([, rows]) => rows.length > 1)
+    .map(([key, items]) => ({ key, items }));
 }

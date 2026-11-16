@@ -472,3 +472,228 @@ main:has(.p23-route:not([hidden]) .p31-tasks) > .p23-help-trigger {
   gap: var(--s3);
   min-width: 0;
 }
+/* T1 task screen. Tokens and form primitives remain owned by the shared UI. */
+.t1-task-header,
+.t1-task-search,
+.t1-task-options,
+.t1-buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+.t1-task-header {
+  justify-content: space-between;
+}
+.t1-task-search > input {
+  flex: 1;
+  min-width: 80px;
+}
+.t1-task-options {
+  flex-wrap: wrap;
+}
+.t1-task-options > .field-label {
+  margin-right: auto;
+}
+.p31-task.p24-task {
+  min-height: 40px;
+  height: 40px;
+  padding: 0 var(--s2);
+}
+.p31-task[data-priority="high"] {
+  box-shadow: inset 3px 0 var(--warning);
+}
+.p31-task[data-priority="urgent"] {
+  box-shadow: inset 3px 0 var(--danger);
+}
+.p31-task .p24-select {
+  opacity: 0;
+}
+.p31-task:hover .p24-select,
+.p31-task:focus-within .p24-select,
+.p31-task[data-selection="true"] .p24-select {
+  opacity: 1;
+}
+.p31-task-title {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.p31-chip {
+  display: inline-block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.t1-source {
+  color: var(--muted);
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.p31-product {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  max-width: 100px;
+  overflow: hidden;
+}
+.p31-product img {
+  object-fit: cover;
+  border-radius: var(--r1);
+}
+.p31-product span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.t1-assign {
+  padding: 0 var(--s1);
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+.t1-review {
+  color: var(--accent);
+  border-color: var(--accent);
+  max-width: 170px;
+}
+.t1-rule-group {
+  border-bottom: 1px solid var(--border);
+}
+.t1-rule-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding-right: var(--s2);
+  background: var(--surface);
+}
+.t1-rule-heading > button {
+  flex: 1;
+  width: auto;
+  border-bottom: 0;
+}
+.t1-rule-heading .t1-buttons {
+  flex-wrap: wrap;
+  padding-block: var(--s1);
+}
+.t1-calendar-chip,
+.t1-calendar-more {
+  display: block;
+  width: 100%;
+  margin-top: var(--s1);
+  border: 0;
+  border-radius: var(--r1);
+  padding: var(--s1);
+  text-align: left;
+  color: var(--text);
+  background: var(--accent-soft);
+  font: inherit;
+  font-size: var(--density-caption);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.t1-calendar-more {
+  color: var(--accent);
+  background: transparent;
+}
+.t1-approval {
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: var(--s3);
+}
+.t1-approval h3 {
+  margin: 0;
+}
+.t1-timeline {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--s3);
+}
+.t1-timeline > li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--s2);
+  border-left: 2px solid var(--border);
+  padding-left: var(--s2);
+}
+.t1-timeline > li[data-status="pending"] {
+  border-color: var(--accent);
+}
+.t1-timeline > li[data-status="rejected"] {
+  border-color: var(--danger);
+}
+.t1-comment {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.t1-chain-editor {
+  display: grid;
+  gap: var(--s2);
+}
+.t1-chain-editor fieldset {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r1);
+  display: grid;
+  gap: var(--s2);
+}
+.t1-buttons {
+  flex-wrap: wrap;
+}
+@media (max-width: 700px) {
+  .t1-task-header {
+    flex-wrap: wrap;
+  }
+  .p31-task.p24-task {
+    height: auto;
+    min-height: 56px;
+  }
+  .p31-task-title {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-line-clamp: 2;
+  }
+  .t1-source {
+    max-width: 70px;
+  }
+  .p31-task .p24-select {
+    opacity: 1;
+  }
+  .p31-task .t1-review {
+    max-width: 90px;
+  }
+  .t1-rule-heading {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0;
+  }
+  .t1-rule-heading .t1-buttons {
+    padding-left: var(--s2);
+  }
+  .p31-task .p31-chips {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 50%;
+  }
+  .p31-task .p31-due {
+    max-width: 86px;
+  }
+}
+@media (max-width: 700px) {
+  .t1-task-search {
+    flex-wrap: wrap;
+  }
+  .t1-task-search > input {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 900px) {
+  .p31-tasks .p3-calendar-day {
+    grid-column-start: auto !important;
+  }
+}

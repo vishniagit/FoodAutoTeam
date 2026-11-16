@@ -1,0 +1,57 @@
+[
+  {
+    "role": "head",
+    "prefs": {
+      "view": "list",
+      "scope": "team",
+      "overdue": false,
+      "assignee_id": "",
+      "source": "",
+      "status": "active"
+    },
+    "total": 53,
+    "calendar_total": 38,
+    "calendar_list_with_preferences_total": 38,
+    "calendar_dates": [
+      "2026-11-07T21:46:06.695495Z",
+      "2026-11-08T11:51:11.735998Z",
+      "2026-11-09T21:24:03.955620Z",
+      "2026-11-10T20:45:41.891199Z"
+    ]
+  },
+  {
+    "role": "manager",
+    "prefs": {
+      "view": "list",
+      "scope": "team",
+      "overdue": false,
+      "assignee_id": "",
+      "source": "",
+      "status": "active"
+    },
+    "total": 23,
+    "calendar_total": 22,
+    "calendar_list_with_preferences_total": 22,
+    "calendar_dates": [
+      "2026-11-07T21:46:06.695495Z",
+      "2026-11-09T21:24:03.955620Z",
+      "2026-11-11T21:07:53.910077Z",
+      "2026-11-12T17:52:46.471268Z"
+    ]
+  },
+  {
+    "role": "designer",
+    "prefs": {
+      "view": "list",
+      "scope": "team",
+      "overdue": false,
+      "assignee_id": "",
+      "source": "",
+      "status": "active"
+    },
+    "total": 0,
+    "calendar_total": 0,
+    "calendar_list_with_preferences_total": 0,
+    "calendar_dates": []
+  }
+]

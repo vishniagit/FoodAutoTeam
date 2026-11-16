@@ -1,36 +1,57 @@
-import { MessageSquare, SignalHigh, SignalLow } from "lucide-react";
+import { Package } from "lucide-react";
 import { compactCopy as t } from "./copy";
-import { dueLabel, dueDay } from "./compact-model";
+import { t1 } from "./t1-copy";
+import { dueLabel, dueDay, sourceLabel } from "./compact-model";
 import { todayMoscow } from "./quick-parser";
 import type { Task } from "./model";
-export function TaskChips({ task }: { task: Task }) {
+export function TaskChips({
+  task,
+  assign,
+}: {
+  task: Task;
+  assign?: () => void;
+}) {
   const day = dueDay(task),
     today = todayMoscow(),
-    labels = task.labels ?? [];
+    closed = ["done", "cancelled"].includes(task.status);
   return (
     <span className="p31-chips">
-      {labels.slice(0, 2).map((label) => (
-        <span className="p31-chip p31-label" title={label} key={label}>
-          {label}
-        </span>
-      ))}
-      {labels.length > 2 && (
-        <span className="p31-chip" title={labels.slice(2).join(", ")}>
-          +{labels.length - 2}
+      {task.approval_state && task.approval_state !== "none" && (
+        <span
+          className="p31-chip t1-review"
+          title={t1.states[task.approval_state]}
+        >
+          {t1.states[task.approval_state]}
+          {task.approval_state === "in_review" &&
+            ` · ${task.approval_current}/${task.approval_total}`}
         </span>
       )}
+      <span className="t1-source" title={task.source_name}>
+        {sourceLabel(task)}
+      </span>
       {task.product && (
-        <span className="p31-chip p31-product" title={task.product.name}>
-          {task.product.code}
+        <span className="p31-product" title={task.product.name}>
+          {task.photo_url ? (
+            <img
+              width="20"
+              height="20"
+              alt=""
+              src={task.photo_url}
+              loading="lazy"
+            />
+          ) : (
+            <Package size={20} aria-hidden="true" />
+          )}
+          <span>{task.product.code}</span>
         </span>
       )}
       {day && (
         <time
           className="p31-chip p31-due"
           data-due={
-            task.bucket === "overdue" || day < today
+            !closed && day < today
               ? "overdue"
-              : day === today
+              : !closed && day === today
                 ? "today"
                 : "later"
           }
@@ -40,40 +61,24 @@ export function TaskChips({ task }: { task: Task }) {
           {day === today ? t.today : dueLabel(task.due_at)}
         </time>
       )}
-      <span
-        className="p31-priority"
-        role="img"
-        title={`${t.priority}: ${task.priority === "high" ? t.high : t.normal}`}
-        aria-label={`${t.priority}: ${task.priority === "high" ? t.high : t.normal}`}
-      >
-        {task.priority === "high" ? (
-          <SignalHigh size={15} />
-        ) : (
-          <SignalLow size={15} />
-        )}
-      </span>
-      <span
-        className="p31-avatar"
-        role="img"
-        title={task.assignee_name || t.unassigned}
-        aria-label={task.assignee_name || t.unassigned}
-      >
-        {task.assignee_name
-          ?.split(/\s+/)
-          .filter((n) => /\p{L}/u.test(n))
-          .slice(0, 2)
-          .map((n) => n[0])
-          .join("") || "—"}
-      </span>
-      {!!task.comment_count && (
+      {task.assignee_name ? (
         <span
-          className="p31-comments"
+          className="p31-avatar"
           role="img"
-          aria-label={`${task.comment_count} комментариев`}
+          title={task.assignee_name}
+          aria-label={task.assignee_name}
         >
-          <MessageSquare size={12} />
-          {task.comment_count}
+          {task.assignee_name
+            .split(/\s+/)
+            .filter((n) => /\p{L}/u.test(n))
+            .slice(0, 2)
+            .map((n) => n[0])
+            .join("")}
         </span>
+      ) : (
+        <button className="t1-assign" onClick={assign} disabled={!assign}>
+          {t1.assign}
+        </button>
       )}
     </span>
   );

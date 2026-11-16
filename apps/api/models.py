@@ -32,6 +32,40 @@ class Task(Entity, Base):
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
 
+    approval_state: Mapped[str] = mapped_column(String(20), default='none', server_default='none')
+
+
+class TaskApprovalTemplate(Entity, Base):
+    __tablename__ = 'task_approval_templates'
+    name: Mapped[str] = mapped_column(String(150))
+    steps: Mapped[list] = mapped_column(JSON)
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default='true')
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
+
+
+class TaskApproval(Entity, Base):
+    __tablename__ = 'task_approvals'
+    __table_args__ = (
+        UniqueConstraint('tenant_id', 'task_id', 'round_no', 'step_order', name='uq_task_approval_round_step'),
+        CheckConstraint('step_order BETWEEN 1 AND 6', name='ck_task_approval_order'),
+        CheckConstraint("(approver_user_id IS NULL) <> (approver_role IS NULL)", name='ck_task_approval_target'),
+        CheckConstraint("status IN ('waiting','pending','approved','rejected','skipped')", name='ck_task_approval_status'),
+        Index('ix_task_approvals_pending', 'tenant_id', 'status', 'task_id'),
+    )
+    task_id: Mapped[str] = mapped_column(String)
+    round_no: Mapped[int] = mapped_column(Integer)
+    step_order: Mapped[int] = mapped_column(Integer)
+    approver_user_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    approver_role: Mapped[str | None] = mapped_column(String, nullable=True)
+    label: Mapped[str] = mapped_column(String(150))
+    status: Mapped[str] = mapped_column(String(20))
+    requested_by: Mapped[str] = mapped_column(String)
+    requested_role: Mapped[str] = mapped_column(String)
+    decided_by: Mapped[str | None] = mapped_column(String, nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    comment: Mapped[str | None] = mapped_column(String(4000), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
+
 class SKU(Entity, Base):
     __tablename__ = 'skus'
     is_component: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false')

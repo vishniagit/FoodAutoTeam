@@ -1,0 +1,9 @@
+
+Running 2 tests using 1 worker
+
+(node:32) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/t1-live.spec.ts:32:1 › three live roles: calendar matches November API, no stand mutations (5.2s)
+  ✓  2 e2e/t1-live.spec.ts:86:1 › live before-after pairs at 1440, 1920, 390 in both themes (8.4s)
+
+  2 passed (14.7s)

@@ -1897,6 +1897,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.tasks.listing"
   },
+  "GET /v3/tasks/approval-templates": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks_approvals.templates"
+  },
   "GET /v3/tasks/board": {
     "actor": true,
     "permissions": [
@@ -2220,6 +2227,13 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.tables.edit_view"
+  },
+  "PATCH /v3/tasks/approval-templates": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks_approvals.patch_template"
   },
   "PATCH /v3/tasks/{identity}": {
     "actor": true,
@@ -3655,6 +3669,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.tasks.create"
   },
+  "POST /v3/tasks/approval-templates": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks_approvals.create_template"
+  },
   "POST /v3/tasks/tools/approvals": {
     "actor": true,
     "permissions": [
@@ -3689,6 +3710,20 @@
       "tasks.write"
     ],
     "handler": "apps.api.domains.platform_v3.task_tools.from_template"
+  },
+  "POST /v3/tasks/{identity}/approval": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks_approvals.start"
+  },
+  "POST /v3/tasks/{identity}/approval/{step_id}/decision": {
+    "actor": true,
+    "permissions": [
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks_approvals.decide"
   },
   "POST /v3/tasks/{identity}/comments": {
     "actor": true,

@@ -7,7 +7,11 @@ from ...security import db_session, require
 from ...services import platform_tasks as service, platform_core as core
 from . import core_schemas as s
 
+from .tasks_approvals import router as approvals_router
+
 router = APIRouter(prefix='/tasks', tags=['platform-tasks'])
+# Register static /approval-templates before /{identity}.
+router.include_router(approvals_router)
 
 
 def filters(scope: Literal['mine', 'team'] = 'team', role: str = Query('', max_length=40), source: str = Query('', max_length=60),
@@ -16,9 +20,10 @@ def filters(scope: Literal['mine', 'team'] = 'team', role: str = Query('', max_l
             q: str = Query('', max_length=120), due_from: date | None = None, due_until: date | None = None,
             preset: Literal['inbox', 'today', 'upcoming', 'undated', 'all', 'team'] = 'all',
             sort: Literal['due', 'priority', 'newest'] = 'due', cursor: str | None = Query(None, max_length=2048),
-            limit: int = Query(50, ge=1, le=200)):
+            limit: int = Query(50, ge=1, le=200),
+            view: Literal['all', 'mine', 'approvals_mine', 'approvals_sent'] = 'all'):
     return dict(scope=scope, role=role, source=source, assignee_id=assignee_id, overdue=overdue, status=status, q=q, due_from=due_from, due_until=due_until, preset=preset,
-                sort=sort, cursor=cursor, limit=limit)
+                sort=sort, cursor=cursor, limit=limit, view=view)
 
 
 @router.get('', response_model=s.TaskPage)

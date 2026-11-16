@@ -4,6 +4,7 @@ Current-head drift is checked separately without this filter. Older tests keep
 checking every table, column and index belonging to their frozen revision.
 """
 POST_V60_TABLES = {
+    'task_approval_templates', 'task_approvals',
     'calculation_imports', 'calculation_source_rows', 'product_cost_versions', 'calculation_records',
     'cash_accounts', 'cash_categories', 'cash_imports', 'cash_rules', 'cash_recurring',
     'cash_payroll_grants', 'cash_policies', 'cash_monthly_plans', 'cash_entry_revisions',
@@ -64,7 +65,7 @@ def _created_after_v60():
 POST_V60_TABLES = POST_V60_TABLES | _created_after_v60()
 
 # Tables of the new platform; frozen head-pinned comparisons ignore them.
-PLATFORM_TABLES = {'platform_user_prefs', 'platform_login_attempts', 'mp_actions', 'mp_action_lanes', 'mp_categories',
+PLATFORM_TABLES = {'task_approval_templates', 'task_approvals', 'platform_user_prefs', 'platform_login_attempts', 'mp_actions', 'mp_action_lanes', 'mp_categories',
                    'mp_attributes', 'mp_attribute_values', 'ai_tables', 'ai_table_columns', 'ai_table_rows', 'ai_table_views',
                    'ai_cell_runs', 'ai_table_cell_history', 'fact_sku_day', 'saved_reports_v3', 'dashboards_v3',
                    'report_schedules_v3', 'report_deliveries_v3', 'platform_read_snapshots',
@@ -75,6 +76,7 @@ PLATFORM_TABLES = {'platform_user_prefs', 'platform_login_attempts', 'mp_actions
 
 # Platform columns added to shared tables after the historical heads these tests pin.
 PLATFORM_COLUMNS = {
+    ('tasks', 'approval_state'),
     ('workspace_signal_rules', 'assignee_id'), ('onec_stock_settings', 'notification_role'),
     ('cash_recurring', 'active'), ('cash_recurring', 'counterparty'),
     ('tasks', 'due_at'),  # P31: nullable for tasks without a deadline

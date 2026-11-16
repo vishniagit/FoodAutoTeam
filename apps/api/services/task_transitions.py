@@ -97,6 +97,7 @@ def change_status(db,task,expected_version,to_status,*,mode,source_kind,actor=No
     if expected_version==2147483647:raise ValueError('Task version limit reached')
     validate(mode,source_kind,actor);event_at=instant(at or now())
     if to_status not in STATUSES or to_status==task.status:raise ValueError('An actual distinct task status is required')
+    if task.approval_state == 'in_review':raise HTTPException(409,'Завершите цепочку согласований')
     before=task.status
     changed=db.execute(update(Task).where(Task.tenant_id==task.tenant_id,Task.id==task.id,Task.version==expected_version,Task.status==before)
         .values(status=to_status,version=expected_version+1),execution_options={'synchronize_session':False})

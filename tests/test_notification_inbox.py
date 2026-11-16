@@ -161,8 +161,8 @@ def test_every_active_notification_kind_has_verified_context_and_a_real_target(r
     assert response.status_code==200,response.text
     rows=response.json()['items']
     assert {row['kind'] for row in rows}==set(inbox.SUPPORTED_KINDS)
-    assert len(rows)==20 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
-    assert api.get(ROOT+'/summary').json()['unread_count']==20
+    assert len(rows)==22 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
+    assert api.get(ROOT+'/summary').json()['unread_count']==22
     research=next(row for row in rows if row['kind']=='discovery.completed')
     assert research['href']=='/products/discovery?research='+ids['search'] and research['status_label']=='Нужно проверить источники'
     waiting=next(row for row in rows if row['kind']=='approval.waiting')

@@ -392,6 +392,7 @@ export function SelectAllTasks({
   filters,
   q,
   preset = "all",
+  view = "all",
   period,
   select,
   count,
@@ -399,6 +400,7 @@ export function SelectAllTasks({
   filters: Filters;
   q: string;
   preset?: "inbox" | "today" | "upcoming" | "undated" | "all" | "team";
+  view?: "all" | "mine" | "approvals_mine" | "approvals_sent";
   period?: { due_from: string; due_until: string };
   select: (items: Task[]) => void;
   count: number;
@@ -424,6 +426,7 @@ export function SelectAllTasks({
                       ...period,
                       q,
                       preset,
+                      view,
                       cursor,
                       limit: 200,
                     },

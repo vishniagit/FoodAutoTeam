@@ -12,7 +12,7 @@ export function QuickCreate({ me, people }: { me: Me; people: Person[] }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const client = useQueryClient();
-  const code = value.match(/\$([^\s]+)/)?.[1] ?? "";
+  const code = value.match(/[#$]([^\s]+)/)?.[1] ?? "";
   const products = useQuery({
     queryKey: [...tasksKey, "quick-products", code],
     enabled: !!code,
@@ -90,6 +90,7 @@ export function QuickCreate({ me, people }: { me: Me; people: Person[] }) {
           </option>
         ))}
       </datalist>
+      {!value && <small className="muted">{t.quickHint}</small>}
       {value && (
         <div className="p31-preview" aria-live="polite">
           {parsed.tokens.map((token) => (

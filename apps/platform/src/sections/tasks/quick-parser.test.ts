@@ -120,3 +120,20 @@ describe("Moscow quick entry", () => {
   it("crosses month and year boundaries", () =>
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01"));
 });
+
+it("accepts the T1 product, weekday and priority syntax together", () => {
+  const value = parseQuick(
+    "Проверить карточку пт @Иван !высокий #abc-1",
+    [{ id: "ivan", name: "Иван" }],
+    [{ id: "sku", code: "abc-1", name: "Товар" }],
+    new Date("2026-11-16T12:00:00Z"),
+  );
+  expect(value).toMatchObject({
+    title: "Проверить карточку",
+    due_on: "2026-11-20",
+    product: { id: "sku" },
+    priority: "high",
+    assignee: { id: "ivan" },
+    errors: [],
+  });
+});

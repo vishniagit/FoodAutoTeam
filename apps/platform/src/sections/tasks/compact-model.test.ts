@@ -72,3 +72,31 @@ it("retains a safe task sheet and view through authentication", async () => {
   expect(safeReturn("/tasks?task=a&task=b")).toBe("/home");
   expect(safeReturn("/tasks?task=a#external")).toBe("/home");
 });
+
+it("groups due dates into six ordered buckets and groups rules by source", async () => {
+  const { ruleGroups, sourceLabel } = await import("./compact-model");
+  const rows = [
+    row("old", "2026-11-15T12:00:00Z"),
+    row("today", "2026-11-16T12:00:00Z"),
+    row("tomorrow", "2026-11-17T12:00:00Z"),
+    row("week", "2026-11-20T12:00:00Z"),
+    row("later", "2026-11-25T12:00:00Z"),
+    row("none", null),
+  ];
+  expect(
+    groupTasks(rows, "due", "2026-11-16").map((group) => group.label),
+  ).toEqual([
+    "Просрочено",
+    "Сегодня",
+    "Завтра",
+    "На неделе",
+    "Позже",
+    "Без срока",
+  ]);
+  const rules = rows.slice(0, 2).map((task) => ({ ...task, source: "v2.s2" }));
+  expect(sourceLabel(rules[0])).toBe("Правило · Склад");
+  expect(
+    ruleGroups([...rules, { ...rows[2], source: "manual" }])[0].items,
+  ).toHaveLength(2);
+  expect(groupTasks(rules, "source")).toHaveLength(1);
+});

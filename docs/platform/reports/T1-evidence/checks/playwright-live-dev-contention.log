@@ -1,0 +1,29 @@
+
+Running 2 tests using 1 worker
+
+(node:33) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/t1-live.spec.ts:32:1 › three live roles: calendar matches November API, no stand mutations (6.3s)
+  ✘  2 e2e/t1-live.spec.ts:86:1 › live before-after pairs at 1440, 1920, 390 in both themes (12.2s)
+
+
+  1) e2e/t1-live.spec.ts:86:1 › live before-after pairs at 1440, 1920, 390 in both themes ──────────
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 200
+    Received:   257.90000009536743
+
+      161 |     ),
+      162 |   );
+    > 163 |   expect(elapsed).toBeLessThan(200);
+          |                   ^
+      164 | });
+      165 |
+        at /home/vishnia/Foodautoteam-wt/T1/apps/platform/e2e/t1-live.spec.ts:163:19
+
+    Error Context: ../../../../../../tmp/codex-T1-browser/results/t1-live-live-before-after--62b13-440-1920-390-in-both-themes/error-context.md
+
+  1 failed
+    e2e/t1-live.spec.ts:86:1 › live before-after pairs at 1440, 1920, 390 in both themes ───────────
+  1 passed (19.3s)

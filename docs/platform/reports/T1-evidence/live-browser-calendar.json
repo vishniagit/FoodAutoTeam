@@ -1,0 +1,23 @@
+[
+  {
+    "role": "head",
+    "month": "2026-11",
+    "api_total": 38,
+    "screen_count": "Показано: 38 / 38",
+    "visible_chips": 21
+  },
+  {
+    "role": "manager",
+    "month": "2026-11",
+    "api_total": 22,
+    "screen_count": "Показано: 22 / 22",
+    "visible_chips": 16
+  },
+  {
+    "role": "designer",
+    "month": "2026-11",
+    "api_total": 0,
+    "screen_count": "Показано: 0 / 0",
+    "visible_chips": 0
+  }
+]

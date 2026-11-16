@@ -1,13 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import {
-  CalendarDays,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  X,
-} from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import {
@@ -46,6 +40,7 @@ import {
   groupTasks,
   nextTask,
   taskKey,
+  ruleGroups,
   type Grouping,
   type TaskView,
 } from "./compact-model";
@@ -59,6 +54,9 @@ import {
 } from "./interactions";
 import { TaskRow, TaskStatusConfirm } from "./TaskRow";
 import { QuickCreate } from "./QuickCreate";
+import { RuleGroup } from "./RuleGroup";
+import { t1 } from "./t1-copy";
+import { taskDrag } from "../../ui/DragDrop";
 import { TaskChips } from "./TaskChips";
 import TaskDetails from "./TaskDetails";
 import AssignOverdue from "./AssignOverdue";
@@ -86,44 +84,54 @@ export default function Tasks({
   const preset = (
     Object.keys(c.views).includes(params.get("view") || "")
       ? params.get("view")
-      : "all"
+      : params.get("scope") === "mine" ||
+          (!params.has("scope") &&
+            !params.has("overdue") &&
+            !params.has("assignee_id") &&
+            me.prefs.tasks.scope === "mine")
+        ? "mine"
+        : "all"
   ) as TaskView;
   const panelId = params.get("task") || undefined;
   const [tools, setTools] = useState(false),
     [advanced, setAdvanced] = useState(false),
     [help, setHelp] = useState(false);
   const [month, setMonth] = useScreenState("month", todayMoscow().slice(0, 7));
-  const [filters, setFilters] = useScreenState<Filters>("filters", (p) => ({
-    ...defaultFilters,
-    ...me.prefs.tasks,
-    ...(p.get("scope")
-      ? {
-          scope: p.get("scope") as Filters["scope"],
-          status: "active" as const,
-          assignee_id: "",
-          source: "",
-          overdue: false,
-          view: "list" as const,
-        }
-      : {}),
-    ...(p.has("overdue")
-      ? {
-          overdue: p.get("overdue") === "true",
-          scope: "team" as const,
-          status: "active" as const,
-        }
-      : {}),
-    ...(p.get("assignee_id")
-      ? { assignee_id: p.get("assignee_id")!, scope: "team" as const }
-      : {}),
-    // V1: legacy deep links /tasks?tab=list|kanban|calendar select the board view.
-    ...(["list", "kanban", "calendar"].includes(p.get("tab") ?? "")
-      ? { view: p.get("tab") as Filters["view"] }
-      : {}),
-  }), true);
+  const [filters, setFilters] = useScreenState<Filters>(
+    "filters",
+    (p) => ({
+      ...defaultFilters,
+      ...me.prefs.tasks,
+      ...(p.get("scope")
+        ? {
+            scope: p.get("scope") as Filters["scope"],
+            status: "active" as const,
+            assignee_id: "",
+            source: "",
+            overdue: false,
+            view: "list" as const,
+          }
+        : {}),
+      ...(p.has("overdue")
+        ? {
+            overdue: p.get("overdue") === "true",
+            scope: "team" as const,
+            status: "active" as const,
+          }
+        : {}),
+      ...(p.get("assignee_id")
+        ? { assignee_id: p.get("assignee_id")!, scope: "team" as const }
+        : {}),
+      // V1: legacy deep links /tasks?tab=list|kanban|calendar select the board view.
+      ...(["list", "kanban", "calendar"].includes(p.get("tab") ?? "")
+        ? { view: p.get("tab") as Filters["view"] }
+        : {}),
+    }),
+    true,
+  );
   const [grouping, setGrouping] = useScreenState<Grouping>(
     "grouping",
-    params => params.get("view") === "team" ? "assignee" : "status",
+    (params) => (params.get("view") === "team" ? "assignee" : "due"),
   );
   const [collapsed, setCollapsed] = useScreenState<string[]>("collapsed", []);
   const [search, setSearch] = useScreenState("search", "");
@@ -146,24 +154,45 @@ export default function Tasks({
     queryFn: readFilters,
   });
   const calendar = filters.view === "calendar";
+  const filterCount =
+    Number(!!filters.source) +
+    Number(!!filters.assignee_id) +
+    Number(filters.overdue) +
+    Number(filters.status !== "active");
+  const effectiveFilters = {
+    ...filters,
+    scope: (["mine", "inbox"].includes(preset)
+      ? "mine"
+      : "team") as Filters["scope"],
+  };
   const query = {
-    ...taskQuery(filters),
+    ...taskQuery(effectiveFilters),
     q: search,
-    preset,
+    preset: ["mine", "approvals_mine", "approvals_sent"].includes(preset)
+      ? ("all" as const)
+      : (preset as "inbox" | "today" | "upcoming" | "undated" | "all" | "team"),
+    view: ["mine", "approvals_mine", "approvals_sent"].includes(preset)
+      ? (preset as "mine" | "approvals_mine" | "approvals_sent")
+      : ("all" as const),
     sort: "priority" as const,
     ...(calendar
       ? { due_from: month + "-01", due_until: monthDays(month).at(-1) }
       : {}),
   };
   const data = useInfiniteQuery({
-    queryKey: [...tasksKey, "compact", query],
+    queryKey: [...tasksKey, "compact", filters.view, month, query],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam, signal }) =>
       result(
-        api.GET("/v3/tasks", {
-          params: { query: { ...query, cursor: pageParam, limit: 200 } },
-          signal,
-        }),
+        calendar && !pageParam
+          ? api.GET("/v3/tasks/calendar", {
+              params: { query: { ...query, month, limit: 200 } },
+              signal,
+            })
+          : api.GET("/v3/tasks", {
+              params: { query: { ...query, cursor: pageParam, limit: 200 } },
+              signal,
+            }),
       ),
     getNextPageParam: (last) => last.next_cursor || undefined,
   });
@@ -196,9 +225,13 @@ export default function Tasks({
       if (!groups.some((g) => g.key === person.id))
         groups.push({ key: person.id, label: person.name, items: [] });
   }
+  const rules = filters.view === "list" ? ruleGroups(items) : [];
+  const ruleIds = new Set(rules.flatMap((g) => g.items.map((t) => t.id)));
+  const [expandedDays, setExpandedDays] = useState<string[]>([]);
   const ordered = groups
     .filter((g) => !collapsed.includes(`${effectiveGroup}:${g.key}`))
-    .flatMap((g) => g.items);
+    .flatMap((g) => g.items)
+    .filter((task) => !ruleIds.has(task.id));
   const selection = useTaskSelection(ordered, JSON.stringify(query));
   function set(patch: Partial<Filters>) {
     const next = { ...filters, ...patch };
@@ -264,7 +297,11 @@ export default function Tasks({
       );
     if (kind === "assignee" && actions.me?.permissions.includes("team.write"))
       request(task, { assignee_id: key === "none" ? null : key });
-    if (kind === "due" && task.can_update && key !== "overdue")
+    if (
+      kind === "due" &&
+      task.can_update &&
+      ["undated", ...monthDays(month)].includes(key)
+    )
       request(task, { due_on: key === "undated" ? null : key });
   }
   useEffect(() => {
@@ -390,7 +427,12 @@ export default function Tasks({
   async function exportTasks() {
     const response = await api.POST("/v3/tasks/tools/export", {
       params: {
-        query: { ...exportTaskQuery(filters, month), preset, q: search },
+        query: {
+          ...exportTaskQuery(effectiveFilters, month),
+          view: query.view,
+          preset: query.preset,
+          q: search,
+        },
       },
       parseAs: "blob",
     });
@@ -413,86 +455,78 @@ export default function Tasks({
       onDragEndCapture={() => setDragging(false)}
       data-reduced-motion={reduced}
     >
-      <Toolbar>
+      <div className="t1-task-header">
+        <Select
+          label={t1.savedView}
+          value={preset}
+          options={Object.entries(c.views).map(([value, label]) => ({
+            value,
+            label,
+          }))}
+          onChange={(view) => {
+            set({
+              ...defaultFilters,
+              view: filters.view,
+              scope: ["mine", "inbox"].includes(view) ? "mine" : "team",
+            });
+            navigate({ view, task: undefined });
+          }}
+        />
         <Tabs
+          label={t1.layout}
           value={filters.view}
           onChange={(view) => set({ view: view as Filters["view"] })}
           items={[
             { value: "list", label: t.list },
-            { value: "kanban", label: t.kanban },
+            { value: "kanban", label: t1.board },
             { value: "calendar", label: t.calendar },
           ]}
         />
-        <nav className="p31-views" aria-label={t.tasks}>
-          {Object.entries(c.views)
-            .filter(
-              ([view]) =>
-                view !== "team" ||
-                me.roles.some((r) => ["head", "admin"].includes(r)),
-            )
-            .map(([view, label]) => (
-              <button
-                key={view}
-                className="p31-view"
-                aria-current={preset === view ? "page" : undefined}
-                onClick={() => {
-                  set({ scope: view === "inbox" ? "mine" : "team" });
-                  navigate({ view, task: undefined });
-                }}
-              >
-                {label}
-              </button>
-            ))}
-        </nav>
-        <details className="p31-more">
-          <summary>{c.more}</summary>
-          <div>
-            <AssignOverdue />
-            <Button onClick={() => setTools(true)}>{tt.templates}</Button>
-            <ExportButton run={exportTasks} label={tt.export} />
-            {me.permissions.includes("tasks.write") && (
-              <Button onClick={create}>{t.newTask}</Button>
-            )}
-          </div>
-        </details>
-        <IconButton label={c.help} onClick={() => setHelp(true)}>
-          ?
-        </IconButton>
-      </Toolbar>
-      <div className="p31-viewbar">
+      </div>
+      <div className="t1-task-search">
+        <input
+          type="search"
+          className="input"
+          aria-label={c.search}
+          placeholder={c.search}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <Button
+          variant="ghost"
+          aria-expanded={advanced}
+          onClick={() => setAdvanced(!advanced)}
+        >
+          {c.filters}
+          {filterCount > 0 ? ` · ${filterCount}` : ""}
+        </Button>
         {me.permissions.includes("tasks.write") && (
-          <QuickCreate me={me} people={filterOptions.data?.people ?? []} />
-        )}
-
-        <div className="p31-list-options">
-          <input
-            type="search"
-            className="input"
-            aria-label={c.search}
-            placeholder={c.search}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <Select
-            label={c.group}
-            value={grouping}
-            onChange={(value) => setGrouping(value as Grouping)}
-            options={Object.entries(c.groups).map(([value, label]) => ({
-              value,
-              label,
-            }))}
-          />
-          <Button
-            variant="ghost"
-            aria-expanded={advanced}
-            onClick={() => setAdvanced(!advanced)}
-          >
-            {c.filters}
+          <Button variant="primary" onClick={create}>
+            {t.newTask}
           </Button>
-        </div>
+        )}
+      </div>
+      {me.permissions.includes("tasks.write") && (
+        <QuickCreate me={me} people={filterOptions.data?.people ?? []} />
+      )}
+      <div className="t1-task-options">
+        <Select
+          label={c.group}
+          value={grouping}
+          onChange={(value) => setGrouping(value as Grouping)}
+          options={Object.entries(c.groups).map(([value, label]) => ({
+            value,
+            label,
+          }))}
+        />
+        <Button variant="ghost" onClick={() => setTools(true)}>
+          {t1.settings}
+        </Button>
+        <ExportButton run={exportTasks} label={tt.export} />
       </div>
       {advanced && (
         <Toolbar>
+          <AssignOverdue />
           <Select
             label={t.assignee}
             value={filters.assignee_id || "any"}
@@ -540,9 +574,10 @@ export default function Tasks({
             {c.selected}
           </Button>
           <SelectAllTasks
-            filters={filters}
+            filters={effectiveFilters}
             q={search}
-            preset={preset}
+            preset={query.preset}
+            view={query.view}
             period={
               calendar
                 ? {
@@ -590,39 +625,82 @@ export default function Tasks({
       {data.data &&
         (calendar ? (
           <div className="p3-calendar">
-            {monthDays(month).map((day) => (
-              <section
-                className="p3-calendar-day"
-                key={day}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => drop(e, day, "due")}
-              >
-                <h3>
-                  <CalendarDays size={14} />
-                  {day.slice(8)}
-                </h3>
-                {items
-                  .filter((task) => dueDay(task) === day)
-                  .map((task) => (
-                    <div className="p31-calendar-task" key={task.id}>
-                      <TaskRow
-                        task={task}
-                        select={select}
-                        inspect={() => open(task)}
-                        focused={focused === task.id}
-                        onFocus={() => setFocused(task.id)}
-                      />
-                    </div>
+            {monthDays(month).map((day) => {
+              const tasks = items.filter((task) => dueDay(task) === day);
+              const expanded = expandedDays.includes(day);
+              return (
+                <section
+                  className="p3-calendar-day"
+                  style={
+                    day.endsWith("-01")
+                      ? {
+                          gridColumnStart:
+                            ((new Date(month + "-01T12:00:00Z").getUTCDay() +
+                              6) %
+                              7) +
+                            1,
+                        }
+                      : undefined
+                  }
+                  key={day}
+                  aria-label={day}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => drop(e, day, "due")}
+                >
+                  <h3>
+                    {day.slice(8)} ·{" "}
+                    {new Intl.DateTimeFormat("ru-RU", {
+                      weekday: "short",
+                      timeZone: "UTC",
+                    }).format(new Date(day + "T12:00:00Z"))}
+                  </h3>
+                  {(expanded ? tasks : tasks.slice(0, 3)).map((task) => (
+                    <button
+                      key={task.id}
+                      className="t1-calendar-chip"
+                      title={task.title}
+                      draggable={task.can_update}
+                      onDragStart={(e) => taskDrag(e, task)}
+                      onClick={() => open(task)}
+                    >
+                      {task.title}
+                    </button>
                   ))}
-              </section>
-            ))}
+                  {!expanded && tasks.length > 3 && (
+                    <button
+                      className="t1-calendar-more"
+                      aria-label={`${t1.moreDays}: ${day}`}
+                      onClick={() => setExpandedDays([...expandedDays, day])}
+                    >
+                      +{tasks.length - 3}
+                    </button>
+                  )}
+                </section>
+              );
+            })}
           </div>
         ) : (
           <div
             className={filters.view === "kanban" ? "p31-board" : "p31-list"}
             aria-label={t.tasks}
           >
-            {groups.map((group) => {
+            {rules.map((group) => (
+              <RuleGroup
+                key={group.key}
+                name={group.key}
+                tasks={group.items}
+                open={open}
+                select={select}
+              />
+            ))}
+            {groups.map((originalGroup) => {
+              const group = {
+                ...originalGroup,
+                items: originalGroup.items.filter(
+                  (task) => !ruleIds.has(task.id),
+                ),
+              };
+              if (!group.items.length && filters.view === "list") return null;
               const kind =
                   filters.view === "kanban" ? "status" : effectiveGroup,
                 collapseKey = `${kind}:${group.key}`,
@@ -667,6 +745,7 @@ export default function Tasks({
                             task={task}
                             select={select}
                             inspect={() => open(task)}
+                            selectionMode={selection.ids.length > 0}
                             checked={selection.ids.includes(task.id)}
                             toggle={(v, shift) =>
                               selection.toggle(task.id, v, shift)
@@ -679,9 +758,11 @@ export default function Tasks({
                       ) : (
                         <TaskRow
                           key={task.id}
+                          assign={() => open(task, "assign")}
                           task={task}
                           select={select}
                           inspect={() => open(task)}
+                          selectionMode={selection.ids.length > 0}
                           checked={selection.ids.includes(task.id)}
                           toggle={(v, shift) =>
                             selection.toggle(task.id, v, shift)
@@ -697,7 +778,19 @@ export default function Tasks({
           </div>
         ))}
       {data.data && !items.length && (
-        <EmptyState title={c.noMatch} reason={c.noMatchHint} />
+        <div>
+          <EmptyState title={c.noMatch} reason={c.noMatchHint} />
+          {(filterCount > 0 || !!search) && (
+            <Button
+              onClick={() => {
+                set(defaultFilters);
+                setSearch("");
+              }}
+            >
+              {t.reset}
+            </Button>
+          )}
+        </div>
       )}
       {data.data && (
         <div className="row-between p31-pagination">

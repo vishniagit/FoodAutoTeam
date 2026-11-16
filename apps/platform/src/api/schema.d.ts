@@ -1283,6 +1283,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/tasks/approval-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Templates */
+        get: operations["templates_v3_tasks_approval_templates_get"];
+        put?: never;
+        /** Create Template */
+        post: operations["create_template_v3_tasks_approval_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Template */
+        patch: operations["patch_template_v3_tasks_approval_templates_patch"];
+        trace?: never;
+    };
+    "/v3/tasks/{identity}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start */
+        post: operations["start_v3_tasks__identity__approval_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/tasks/{identity}/approval/{step_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide */
+        post: operations["decide_v3_tasks__identity__approval__step_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/tasks": {
         parameters: {
             query?: never;
@@ -11795,6 +11848,24 @@ export interface components {
              * @default false
              */
             can_complete: boolean;
+            /**
+             * Approval State
+             * @default none
+             * @enum {string}
+             */
+            approval_state: "none" | "in_review" | "approved" | "rejected";
+            /**
+             * Approval Current
+             * @default 0
+             */
+            approval_current: number;
+            /**
+             * Approval Total
+             * @default 0
+             */
+            approval_total: number;
+            /** Photo Url */
+            photo_url?: string | null;
         };
         /** ProductRef */
         apps__api__domains__platform_v3__core_schemas__ProductRef: {
@@ -11878,28 +11949,71 @@ export interface components {
             /** Photo Url */
             photo_url: string;
         };
-        /** TaskCreate */
-        TaskCreate: {
-            /** Title */
-            title: string;
-            /** Role */
-            role: string;
+        /** TaskApprovalTemplateView */
+        TaskApprovalTemplateView: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Steps */
+            steps: components["schemas"]["TaskApprovalStepInput"][];
+            /** Active */
+            active: boolean;
+            /** Version */
+            version: number;
+        };
+        /** TaskApprovalStepInput */
+        TaskApprovalStepInput: {
+            /** Order */
+            order: number;
+            /** Approver User Id */
+            approver_user_id?: string | null;
+            /** Approver Role */
+            approver_role?: string | null;
+            /** Label */
+            label: string;
+        };
+        /** TaskApprovalTemplateInput */
+        TaskApprovalTemplateInput: {
+            /** Name */
+            name: string;
+            /** Steps */
+            steps: components["schemas"]["TaskApprovalStepInput"][];
             /**
-             * Priority
-             * @default normal
-             * @enum {string}
+             * Active
+             * @default true
              */
-            priority: "normal" | "high";
-            /** Due On */
-            due_on?: string | null;
-            /** Assignee Id */
-            assignee_id?: string | null;
-            /** Sku Id */
-            sku_id?: string | null;
-            /** Labels */
-            labels?: string[];
-            /** Description */
-            description?: string | null;
+            active: boolean;
+        };
+        /** TaskApprovalTemplatePatch */
+        TaskApprovalTemplatePatch: {
+            /** Name */
+            name: string;
+            /** Steps */
+            steps: components["schemas"]["TaskApprovalStepInput"][];
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Id */
+            id: string;
+            /** Expected Version */
+            expected_version: number;
+        };
+        /** TaskApprovalStart */
+        TaskApprovalStart: {
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key: string;
+            /** Template Id */
+            template_id?: string | null;
+            /** Steps */
+            steps?: components["schemas"]["TaskApprovalStepInput"][] | null;
         };
         /** TaskDetail */
         TaskDetail: {
@@ -11956,6 +12070,33 @@ export interface components {
              * @default false
              */
             can_complete: boolean;
+            /**
+             * Approval State
+             * @default none
+             * @enum {string}
+             */
+            approval_state: "none" | "in_review" | "approved" | "rejected";
+            /**
+             * Approval Current
+             * @default 0
+             */
+            approval_current: number;
+            /**
+             * Approval Total
+             * @default 0
+             */
+            approval_total: number;
+            /** Photo Url */
+            photo_url?: string | null;
+            /** Approvals */
+            approvals?: components["schemas"]["TaskApprovalStepView"][];
+            /** Approval Templates */
+            approval_templates?: components["schemas"]["TaskApprovalTemplateView"][];
+            /**
+             * Can Start Approval
+             * @default false
+             */
+            can_start_approval: boolean;
             /** Checklist */
             checklist: components["schemas"]["ChecklistItem"][];
             /** History */
@@ -11970,6 +12111,42 @@ export interface components {
             description: string | null;
             /** Description Reason */
             description_reason: string | null;
+        };
+        /** TaskApprovalStepView */
+        TaskApprovalStepView: {
+            /** Id */
+            id: string;
+            /** Round No */
+            round_no: number;
+            /** Step Order */
+            step_order: number;
+            /** Approver User Id */
+            approver_user_id: string | null;
+            /** Approver Role */
+            approver_role: string | null;
+            /** Approver Name */
+            approver_name: string;
+            /** Label */
+            label: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "pending" | "approved" | "rejected" | "skipped";
+            /** Requested By */
+            requested_by: string;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Comment */
+            comment: string | null;
+            /** Version */
+            version: number;
+            /** Can Decide */
+            can_decide: boolean;
+            /** Can Skip */
+            can_skip: boolean;
         };
         /** ChecklistItem */
         ChecklistItem: {
@@ -12013,6 +12190,49 @@ export interface components {
             author: string;
             /** Text */
             text: string;
+        };
+        /** TaskApprovalDecision */
+        TaskApprovalDecision: {
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approved" | "rejected" | "skipped";
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+        };
+        /** TaskCreate */
+        TaskCreate: {
+            /** Title */
+            title: string;
+            /** Role */
+            role: string;
+            /**
+             * Priority
+             * @default normal
+             * @enum {string}
+             */
+            priority: "normal" | "high";
+            /** Due On */
+            due_on?: string | null;
+            /** Assignee Id */
+            assignee_id?: string | null;
+            /** Sku Id */
+            sku_id?: string | null;
+            /** Labels */
+            labels?: string[];
+            /** Description */
+            description?: string | null;
         };
         /** TaskBoard */
         TaskBoard: {
@@ -12059,6 +12279,8 @@ export interface components {
             roles: string[];
             /** Is Self */
             is_self: boolean;
+            /** Subject */
+            subject?: string | null;
         };
         /** TaskCalendar */
         TaskCalendar: {
@@ -24244,6 +24466,163 @@ export interface operations {
             };
         };
     };
+    templates_v3_tasks_approval_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskApprovalTemplateView"][];
+                };
+            };
+        };
+    };
+    create_template_v3_tasks_approval_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskApprovalTemplateInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskApprovalTemplateView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_template_v3_tasks_approval_templates_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskApprovalTemplatePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskApprovalTemplateView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_v3_tasks__identity__approval_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskApprovalStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_v3_tasks__identity__approval__step_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+                step_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskApprovalDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listing_v3_tasks_get: {
         parameters: {
             query?: {
@@ -24260,6 +24639,7 @@ export interface operations {
                 sort?: "due" | "priority" | "newest";
                 cursor?: string | null;
                 limit?: number;
+                view?: "all" | "mine" | "approvals_mine" | "approvals_sent";
             };
             header?: never;
             path?: never;
@@ -24336,6 +24716,7 @@ export interface operations {
                 sort?: "due" | "priority" | "newest";
                 cursor?: string | null;
                 limit?: number;
+                view?: "all" | "mine" | "approvals_mine" | "approvals_sent";
             };
             header?: never;
             path?: never;
@@ -24400,6 +24781,7 @@ export interface operations {
                 sort?: "due" | "priority" | "newest";
                 cursor?: string | null;
                 limit?: number;
+                view?: "all" | "mine" | "approvals_mine" | "approvals_sent";
             };
             header?: never;
             path?: never;
@@ -38821,6 +39203,7 @@ export interface operations {
                 sort?: "due" | "priority" | "newest";
                 cursor?: string | null;
                 limit?: number;
+                view?: "all" | "mine" | "approvals_mine" | "approvals_sent";
             };
             header?: never;
             path?: never;

@@ -31,7 +31,7 @@ from .task_visibility import task_predicates
 
 Category=Literal['all','tasks','approvals','events']
 State=Literal['unread','all']
-TASK_KINDS=('task.halfway','task.overdue','task.escalation','task.discussion','task.assigned')
+TASK_KINDS=('task.halfway','task.overdue','task.escalation','task.discussion','task.assigned','task.approval_waiting','task.approval_result')
 APPROVAL_KINDS=('approval.waiting','approval.result','approval.discussion')
 OTHER_KINDS=('discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event')
 SUPPORTED_KINDS=TASK_KINDS+APPROVAL_KINDS+OTHER_KINDS

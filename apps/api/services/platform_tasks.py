@@ -2,7 +2,7 @@
 from datetime import date, datetime, time, timedelta, timezone
 from fastapi import HTTPException
 from sqlalchemy import and_, func, or_, select
-from ..models import Audit, SKU, Task, now
+from ..models import Audit, SKU, Task, TaskApproval, now
 from ..workspace_models import Employee
 from ..security import ROLES, permissions
 from . import platform_core as core, tasks_v2, task_transitions
@@ -17,9 +17,9 @@ TRANSITIONS = {'open': ('in_progress', 'cancelled'), 'in_progress': ('waiting', 
 
 
 def allowed_transitions(user, item):
-    if not item['can_update'] or 'tasks.write' not in permissions(user): return []
+    if item.get('approval_state') == 'in_review' or not item['can_update'] or 'tasks.write' not in permissions(user): return []
     return [s for s in TRANSITIONS.get(item['status'], ())
-            if not ((item.get('approval_required') or item['status'] == 'waiting') and
+            if not (item.get('approval_state', 'none') == 'none' and (item.get('approval_required') or item['status'] == 'waiting') and
                     s in ('done', 'cancelled', 'in_progress') and 'tasks.approve' not in permissions(user))]
 
 
@@ -33,7 +33,9 @@ def approval_required(db, task):
 
 
 def check_transition(db, user, task, target):
-    if approval_required(db, task) and target in ('done', 'cancelled', 'in_progress') and 'tasks.approve' not in permissions(user):
+    if task.approval_state == 'in_review':
+        raise HTTPException(409, 'Завершите цепочку согласований')
+    if task.approval_state == 'none' and approval_required(db, task) and target in ('done', 'cancelled', 'in_progress') and 'tasks.approve' not in permissions(user):
         raise HTTPException(403, 'После ожидания вернуть или закрыть задачу может только согласующий')
     if task.status in tasks_v2.CLOSED and target=='in_progress' and task.source!='manual' and task.object_ref is not None:
         if db.scalar(select(Task.id).where(Task.tenant_id==task.tenant_id,Task.source==task.source,
@@ -56,9 +58,16 @@ def get(db, user, identity, lock=False):
 
 
 def listing(db, user, *, scope='team', role='', source='', status='active', q='', due_from=None, due_until=None,
-            assignee_id='', overdue=False, sort='due', cursor=None, limit=50, preset='all'):
+            assignee_id='', overdue=False, sort='due', cursor=None, limit=50, preset='all', view='all'):
     core.authorize(user, 'tasks.read')
     query = query_visible_tasks(user)
+    if view == 'mine': scope = 'mine'
+    if view in ('approvals_mine', 'approvals_sent'):
+        conditions = [TaskApproval.tenant_id == user['tenant_id'], TaskApproval.task_id == Task.id]
+        if view == 'approvals_mine':
+            conditions += [TaskApproval.status == 'pending', or_(TaskApproval.approver_user_id == user['id'], TaskApproval.approver_role.in_(user['roles']))]
+        else: conditions += [TaskApproval.requested_by == user['id']]
+        query = query.where(select(TaskApproval.id).where(*conditions).exists())
     today = now().astimezone(tasks_v2.ZONE).date()
     tomorrow = datetime.combine(today + timedelta(days=1), time.min, tasks_v2.ZONE).astimezone(timezone.utc)
     if preset == 'inbox':
@@ -87,7 +96,7 @@ def listing(db, user, *, scope='team', role='', source='', status='active', q=''
     last_due = datetime(9999, 12, 31, tzinfo=timezone.utc)
     due_field = func.coalesce(Task.due_at, last_due)
     field = Task.created_at if descending else Task.priority if sort == 'priority' else due_field
-    scope_key = core.cursor_scope(user, 'tasks', [scope, role, source, status, q, due_from, due_until, sort, assignee_id, overdue, preset])
+    scope_key = core.cursor_scope(user, 'tasks', [scope, role, source, status, q, due_from, due_until, sort, assignee_id, overdue, preset, view])
     key = core.decode_cursor(cursor, scope_key)
     if key is not None:
         try:
@@ -107,6 +116,9 @@ def listing(db, user, *, scope='team', role='', source='', status='active', q=''
     rows = list(db.scalars(query.limit(limit+1)))
     more, rows = len(rows) > limit, rows[:limit]
     skus, refs, staff = tasks_v2.lookups(db, user['tenant_id'], rows)
+    from ..workspace_v2_models import WorkspaceProductDetail
+    photos = dict(db.execute(select(WorkspaceProductDetail.sku_id, WorkspaceProductDetail.photo_url).where(
+        WorkspaceProductDetail.tenant_id == user['tenant_id'], WorkspaceProductDetail.sku_id.in_(skus))).all())
     from ..task_transition_models import TaskTransitionFact
     waiting_ids = set(db.scalars(select(TaskTransitionFact.task_id).where(TaskTransitionFact.tenant_id==user['tenant_id'],
         TaskTransitionFact.task_id.in_([t.id for t in rows]),TaskTransitionFact.to_status=='waiting').distinct()))
@@ -117,7 +129,16 @@ def listing(db, user, *, scope='team', role='', source='', status='active', q=''
     counts = dict(db.execute(select(comment_task, func.count()).where(
         Audit.tenant_id == user['tenant_id'], Audit.action == 'task.comment_added',
         comment_task.in_([t.id for t in rows])).group_by(comment_task)).all())
-    items = [present(user, {**tasks_v2.item(db, user, t, utc(now()), skus, refs, staff),
+    approval_steps = list(db.scalars(select(TaskApproval).where(TaskApproval.tenant_id == user['tenant_id'],
+        TaskApproval.task_id.in_([t.id for t in rows])).order_by(TaskApproval.round_no, TaskApproval.step_order)))
+    def summary(task):
+        chain = [s for s in approval_steps if s.task_id == task.id]
+        round_no = max((s.round_no for s in chain), default=0)
+        chain = [s for s in chain if s.round_no == round_no]
+        return {'approval_state': task.approval_state, 'approval_total': len(chain),
+            'approval_current': next((s.step_order for s in chain if s.status == 'pending'), len(chain))}
+    items = [present(user, {**summary(t), **tasks_v2.item(db, user, t, utc(now()), skus, refs, staff),
+                           'photo_url': photos.get(tasks_v2.sku_of(t, skus, refs)),
                            'labels': (t.sla_snapshot or {}).get('platform', {}).get('labels', []),
                            'comment_count': counts.get(t.id, 0),
                            'approval_required': t.status=='waiting' or t.id in waiting_ids}) for t in rows]
@@ -155,7 +176,8 @@ def detail(db, user, task):
     data['comment_count'] = len(data['comments'])
     data['description'] = metadata.get('description') or '\n'.join(lines) or None
     data['description_reason'] = None if data['description'] else 'нет данных: у задачи нет описания в источнике'
-    return present(user, {**data, 'approval_required': approval_required(db, task)})
+    from .task_approvals import present as approval_detail
+    return present(user, {**data, **approval_detail(db, user, task), 'approval_required': approval_required(db, task)})
 
 
 def filter_options(db, user):
@@ -166,7 +188,7 @@ def filter_options(db, user):
     from .workload_v2 import source_name
     sources = db.scalars(visible.with_only_columns(Task.source).order_by(Task.source).distinct())
     return {'assignees': [{'value': e.id, 'label': e.name} for e in staff],
-            'people': [{'id': e.id, 'name': e.name, 'roles': e.roles, 'is_self': e.subject == user['id']}
+            'people': [{'id': e.id, 'name': e.name, 'roles': e.roles, 'is_self': e.subject == user['id'], 'subject': e.subject}
                        for e in db.scalars(select(Employee).where(Employee.tenant_id == user['tenant_id'],
                            Employee.active.is_(True), Employee.subject.is_not(None)).order_by(Employee.name, Employee.id))
                        if set(user['roles']) & {'head', 'admin'} or set(e.roles) & set(user['roles'])],

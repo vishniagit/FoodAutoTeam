@@ -8,6 +8,10 @@ import type { TaskDetail } from "./model";
 it("keeps a native checkbox checked during the request and restores it on rejection", async () => {
   const task: TaskDetail = {
     id: "one",
+    approval_state: "none",
+    approval_current: 0,
+    approval_total: 0,
+    can_start_approval: false,
     title: "Проверить карточку",
     status: "open",
     priority: "normal",

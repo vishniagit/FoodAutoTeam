@@ -1,3 +1,4 @@
+import { ApprovalChain } from "./ApprovalChain";
 import { TaskStatusConfirm } from "./TaskRow";
 import { f3 } from "../autopilot/f3-copy";
 import { readable } from "../../i18n/readable";
@@ -65,6 +66,7 @@ export default function TaskDetails({
       />
       {task && (
         <>
+          <ApprovalChain task={task} />
           <TaskFields task={task} />
           <p className="muted small">{readable(task.source_name)}</p>
           {!!task.allowed_transitions?.length && !busy && (

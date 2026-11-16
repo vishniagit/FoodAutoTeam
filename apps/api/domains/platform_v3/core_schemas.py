@@ -3,6 +3,9 @@ from datetime import date, datetime
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from .snapshot_schemas import SnapshotState
+from .tasks_approval_schemas import TaskApprovalStepView, TaskApprovalTemplateView
+
+ApprovalState = Literal['none', 'in_review', 'approved', 'rejected']
 
 Provider = Literal['all', 'wb', 'ozon', 'ym']
 TaskStatus = Literal['open', 'in_progress', 'waiting', 'done', 'cancelled']
@@ -98,9 +101,16 @@ class TaskItem(BaseModel):
     labels: list[str] = Field(default_factory=list)
     comment_count: int = 0
     can_complete: bool = False
+    approval_state: ApprovalState = 'none'
+    approval_current: int = 0
+    approval_total: int = 0
+    photo_url: str | None = None
 
 
 class TaskDetail(TaskItem):
+    approvals: list['TaskApprovalStepView'] = Field(default_factory=list)
+    approval_templates: list['TaskApprovalTemplateView'] = Field(default_factory=list)
+    can_start_approval: bool = False
     checklist: list[ChecklistItem]
     history: list[HistoryItem]
     comments: list[Comment]
@@ -145,6 +155,7 @@ class TaskPerson(BaseModel):
     name: str
     roles: list[str]
     is_self: bool
+    subject: str | None = None
 
 
 class TaskTransition(Input):
