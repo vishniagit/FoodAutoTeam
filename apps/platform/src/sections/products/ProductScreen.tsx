@@ -1,3 +1,5 @@
+import { useRouter } from "@tanstack/react-router";
+import { layoutCopy as l1 } from "../../i18n/layout";
 import { useScreenState, useScreenParams } from "../../experience/Navigation";
 import RevenueBasis from "../../ui/RevenueBasis";
 import { f as factoryCopy } from "../factory/copy";
@@ -8,6 +10,8 @@ import type { components } from "../../api/schema";
 import { getMe, result, sessionKey } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
 import {
+  PageHeader,
+  EmptyState,
   Badge,
   Button,
   Card,
@@ -20,12 +24,12 @@ import { date } from "../../lib/format";
 import { p } from "./copy";
 import { charts as chartCopy } from "../../i18n/charts";
 import { number, providerName } from "./model";
-import { Photo, Trend, Value } from "./shared";
+import { Photo, Value } from "./shared";
 import "./products.css";
 import { CatalogData } from "./CatalogData";
 import { CatalogDocuments } from "./CatalogDocuments";
-import ProductPhotos from '../editor/ProductPhotos';
-import { photoCopy } from '../editor/photo-copy';
+import ProductPhotos from "../editor/ProductPhotos";
+import { photoCopy } from "../editor/photo-copy";
 import { c } from "./catalog-copy";
 import { useObjectFileDrop } from "../../ui/DragDrop";
 const Chart = lazy(() => import("../../ui/LiveChart"));
@@ -33,6 +37,7 @@ type Detail = components["schemas"]["ProductDetail"];
 type Point = components["schemas"]["SeriesPoint"];
 
 export default function ProductScreen({ id }: { id: string }) {
+  const router = useRouter({ warn: false });
   const files = useObjectFileDrop("product", id);
   const params = useScreenParams();
   const [tab, setTab] = useScreenState(
@@ -94,65 +99,130 @@ export default function ProductScreen({ id }: { id: string }) {
       />
       {d && (
         <>
-          {me.data?.permissions.includes("mp_actions.write") && (
-            <Button asChild>
-              <a href={`/factory?sku=${encodeURIComponent(id)}`}>
-                {factoryCopy.wizard}
-              </a>
-            </Button>
-          )}
+          <div className="product-page-heading">
+            <PageHeader
+              title={d.product.name}
+              subtitle={d.product.code}
+              action={
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    const trail = (
+                      router?.history.location.state as
+                        { p23Trail?: unknown[] } | undefined
+                    )?.p23Trail;
+                    if (trail?.length && router.history.canGoBack())
+                      router.history.back();
+                    else router?.history.push("/products");
+                  }}
+                >
+                  {l1.backToProducts}
+                </Button>
+              }
+            />
+            <div className="product-summary">
+              <Photo key={id} product={d.product} />
+              <div className="product-summary-identity">
+                <strong>{d.product.code}</strong>
+                <div className="inline">
+                  {d.product.marketplaces.map((market) => (
+                    <MarketplaceTag key={market} market={market} />
+                  ))}
+                </div>
+                <Badge
+                  tone={d.product.status === "active" ? "success" : "warning"}
+                >
+                  {p.statuses[d.product.status as keyof typeof p.statuses] ??
+                    d.product.status}
+                </Badge>
+              </div>
+              <dl className="product-summary-numbers">
+                {[
+                  [
+                    p.revenue,
+                    <Value key="revenue" value={d.product.revenue} currency />,
+                  ],
+                  [p.units, <Value key="units" value={d.product.units} />],
+                  [
+                    p.price,
+                    <Value key="price" value={d.product.price} currency />,
+                  ],
+                  [
+                    p.stock,
+                    <Value
+                      key="stock"
+                      value={d.product.stock}
+                      snapshotAt={d.product.stock_as_of}
+                    />,
+                  ],
+                ].map(([label, value]) => (
+                  <div key={String(label)}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {me.data?.permissions.includes("mp_actions.write") && (
+                <Button asChild>
+                  <a href={`/factory?sku=${encodeURIComponent(id)}`}>
+                    {factoryCopy.wizard}
+                  </a>
+                </Button>
+              )}
+            </div>
+          </div>
           <Tabs
             label={p.title}
-            value={tab}
+            value={
+              ["sales", "stocks"].includes(tab)
+                ? "overview"
+                : tab === "media"
+                  ? "content"
+                  : tab
+            }
             onChange={setTab}
             items={[
               ["overview", p.overview],
-              ["data", c.data],
-              ["content", p.content],
-              ...(me.data?.permissions.includes('design.read') ? [["media", photoCopy.photo]] : []),
-              ["sales", p.sales],
-              ["stocks", p.stocks],
-              ["economics", p.economics],
-              ["quality", p.quality],
+              ["data", l1.data],
+              ["content", l1.content],
+              ["economics", l1.economics],
+              ["quality", l1.documents],
               ["history", p.history],
             ].map(([value, label]) => ({ value, label }))}
           />
+          {["overview", "sales", "stocks"].includes(tab) && (
+            <Tabs
+              label={l1.details}
+              value={tab}
+              onChange={setTab}
+              items={[
+                ["overview", p.overview],
+                ["sales", p.sales],
+                ["stocks", p.stocks],
+              ].map(([value, label]) => ({ value, label }))}
+            />
+          )}
+          {["content", "media"].includes(tab) &&
+            me.data?.permissions.includes("design.read") && (
+              <Tabs
+                label={l1.content}
+                value={tab}
+                onChange={setTab}
+                items={[
+                  ["content", l1.content],
+                  ["media", photoCopy.photo],
+                ].map(([value, label]) => ({ value, label }))}
+              />
+            )}
           {tab === "data" && me.data && <CatalogData id={id} me={me.data} />}
-          {tab === "media" && me.data?.permissions.includes('design.read') && <ProductPhotos sku={id} />}
+          {tab === "media" && me.data?.permissions.includes("design.read") && (
+            <ProductPhotos sku={id} />
+          )}
           {tab === "quality" && me.data && (
             <CatalogDocuments me={me.data} sku={id} />
           )}
           {tab === "overview" && (
             <>
-              <section className="real-product-hero">
-                <div className="product-photo-stage">
-                  <Photo key={id} product={d.product} large />
-                </div>
-                <div className="product-story">
-                  <span className="eyebrow">{d.product.code} · SLIMTEAM</span>
-                  <h2>{d.product.name}</h2>
-                  <div className="inline">
-                    {d.product.marketplaces.map((market) => (
-                      <MarketplaceTag key={market} market={market} />
-                    ))}
-                  </div>
-                  <Badge
-                    tone={d.product.status === "active" ? "success" : "warning"}
-                  >
-                    {p.statuses[d.product.status as keyof typeof p.statuses] ??
-                      d.product.status}
-                  </Badge>
-                  <p>
-                    {d.product.category || p.noData} ·{" "}
-                    {d.product.brand || p.noData}
-                  </p>
-                </div>
-                <div className="product-key-figure">
-                  <span>{p.revenue}</span>
-                  <Value value={d.product.revenue} currency />
-                  <Trend product={d.product} />
-                </div>
-              </section>
               <div className="kpi-grid">
                 <Kpi
                   label={p.revenue}
@@ -466,7 +536,15 @@ export default function ProductScreen({ id }: { id: string }) {
                     ))}
                   </ol>
                 ) : (
-                  <p>{p.noHistory}</p>
+                  <EmptyState
+                    title={l1.emptyHistory}
+                    reason={p.noHistory.replace(/^нет данных:\s*/i, "")}
+                    action={
+                      <Button onClick={() => void history.refetch()}>
+                        {c.reload}
+                      </Button>
+                    }
+                  />
                 ))}
               {history.data?.more && <p>{p.moreHistory}</p>}
             </Card>

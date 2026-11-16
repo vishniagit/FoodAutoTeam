@@ -1,6 +1,12 @@
+import { FormSection } from "../../ui/primitives";
 import { OverflowActions } from "../../ui/OverflowActions";
 import { FilterBar as Toolbar } from "../../ui/FilterBar";
-import { DrillLink, useScreenState, useScreenParams } from "../../experience/Navigation";
+import {
+  DrillLink,
+  useDrillDown,
+  useScreenState,
+  useScreenParams,
+} from "../../experience/Navigation";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -84,11 +90,30 @@ export default function Products({
   const { update } = usePrefs(me);
   const prefs = registryPrefs(me.prefs.products);
   const finance = me.permissions.includes("finance.read");
-  const [linkedAttention, setLinkedAttention] = useScreenState("attention",
+  const [linkedAttention, setLinkedAttention] = useScreenState(
+    "attention",
     (params) => params.get("attention") ?? "",
   );
-  const [linkedFilters, setLinkedFilters] = useScreenState<Partial<Filters>>("drill-filters", (params) => { return { ...(params.has("attention") ? defaultFilters : {}), ...(params.has("category") ? { category: params.get("category")! } : {}), ...(["all", "wb", "ozon", "ym"].includes(params.get("provider") ?? "") ? { provider: params.get("provider") as Filters["provider"] } : {}) }; });
-  const attentionReason = linkedAttention === "no_cost" ? "cost" : linkedAttention === "true" ? "" : linkedAttention;
+  const [linkedFilters, setLinkedFilters] = useScreenState<Partial<Filters>>(
+    "drill-filters",
+    (params) => {
+      return {
+        ...(params.has("attention") ? defaultFilters : {}),
+        ...(params.has("category")
+          ? { category: params.get("category")! }
+          : {}),
+        ...(["all", "wb", "ozon", "ym"].includes(params.get("provider") ?? "")
+          ? { provider: params.get("provider") as Filters["provider"] }
+          : {}),
+      };
+    },
+  );
+  const attentionReason =
+    linkedAttention === "no_cost"
+      ? "cost"
+      : linkedAttention === "true"
+        ? ""
+        : linkedAttention;
   const drillPeriod = useScreenParams().get("period") ?? undefined;
   const filters = {
     ...filtersFor(prefs.current, finance),
@@ -97,7 +122,14 @@ export default function Products({
   };
   const [mode, setMode] = useState(() => {
     const tab = new URLSearchParams(location.search).get("tab") || "registry";
-    return ["registry", "matching", "import", ...(me.permissions.includes("compliance.read") ? ["documents"] : [])].includes(tab) ? tab : "registry";
+    return [
+      "registry",
+      "matching",
+      "import",
+      ...(me.permissions.includes("compliance.read") ? ["documents"] : []),
+    ].includes(tab)
+      ? tab
+      : "registry";
   });
   const [query, setQuery] = useScreenState("search", filters.q);
   const [selected, setSelected] = useState<string[]>([]);
@@ -109,8 +141,18 @@ export default function Products({
     anchor = useRef<string | undefined>(undefined),
     shift = useRef(false);
   const currentFilters = useRef("");
-  currentFilters.current = JSON.stringify({filters,attentionReason,drillPeriod});
+  currentFilters.current = JSON.stringify({
+    filters,
+    attentionReason,
+    drillPeriod,
+  });
   const keyboard = useListKeyboard(root);
+  const drill = useDrillDown();
+  const openProduct = (product: Product) =>
+    drill(
+      `/products/${encodeURIComponent(product.id)}${drillPeriod ? `?tab=sales&period=${encodeURIComponent(drillPeriod)}&provider=${filters.provider}` : ""}`,
+      productRef(product),
+    );
   const [selecting, setSelecting] = useState(false);
   function change(patch: Partial<Filters>) {
     setLinkedFilters({ ...linkedFilters, ...patch });
@@ -127,7 +169,7 @@ export default function Products({
     if (query === filters.q) return;
     const timer = setTimeout(() => {
       setSelected([]);
-      setLinkedFilters({...linkedFilters, q:query});
+      setLinkedFilters({ ...linkedFilters, q: query });
       update({
         products: {
           ...prefs,
@@ -138,12 +180,28 @@ export default function Products({
     return () => clearTimeout(timer);
   });
   const listing = useInfiniteQuery({
-    queryKey: ["platform", "products", "registry", me.id, drillPeriod, attentionReason, filters],
+    queryKey: [
+      "platform",
+      "products",
+      "registry",
+      me.id,
+      drillPeriod,
+      attentionReason,
+      filters,
+    ],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam, signal }) =>
       result(
         api.GET("/v3/products", {
-          params: { query: { ...filters, attention_reason: attentionReason, period: drillPeriod, cursor: pageParam, limit: 200 } },
+          params: {
+            query: {
+              ...filters,
+              attention_reason: attentionReason,
+              period: drillPeriod,
+              cursor: pageParam,
+              limit: 200,
+            },
+          },
           signal,
         }),
       ),
@@ -171,11 +229,11 @@ export default function Products({
   }
   const actions = (r: Product) =>
     objectActions({
-      open: () => select(productRef(r)),
-      tab: () => select(productRef(r)),
+      open: () => openProduct(r),
+      tab: () => openProduct(r),
       preview: () => inspect(productRef(r)),
       edit: me.permissions.includes("catalog.write")
-        ? () => select(productRef(r))
+        ? () => openProduct(r)
         : undefined,
       task: me.permissions.includes("tasks.write")
         ? () => {
@@ -248,15 +306,15 @@ export default function Products({
     },
     {
       id: "name",
-      meta: {label: p.title},
+      meta: { label: p.title },
       header: () => sortHeader("name", p.title),
       cell: ({ row: { original: r } }) => (
         <div className="p4-product-cell">
           <button
             className="product-cell"
             data-focus-key={`product-preview:${r.id}`}
-            onClick={() => inspect(productRef(r))}
-            title={`${p.inspect}: ${r.name}`}
+            onClick={() => openProduct(r)}
+            title={`${p.open}: ${r.name}`}
           >
             <Photo product={r} />
             <span>
@@ -264,7 +322,16 @@ export default function Products({
               <small>{r.code}</small>
             </span>
           </button>
-          <DrillLink compact href={`/products/${encodeURIComponent(r.id)}${drillPeriod ? `?tab=sales&period=${encodeURIComponent(drillPeriod)}&provider=${filters.provider}` : ""}`} title={p.open} object={productRef(r)}><span data-action="open"><ArrowUpRight size={16}/></span></DrillLink>
+          <DrillLink
+            compact
+            href={`/products/${encodeURIComponent(r.id)}${drillPeriod ? `?tab=sales&period=${encodeURIComponent(drillPeriod)}&provider=${filters.provider}` : ""}`}
+            title={p.open}
+            object={productRef(r)}
+          >
+            <span data-action="open">
+              <ArrowUpRight size={16} />
+            </span>
+          </DrillLink>
         </div>
       ),
     },
@@ -272,7 +339,10 @@ export default function Products({
       .filter((c) => finance || !["revenue", "change", "channels"].includes(c))
       .map((id): ColumnDef<Product> => ({
         id,
-        meta: {numeric: ["revenue", "change", "stock"].includes(id), label: columnNames[id]},
+        meta: {
+          numeric: ["revenue", "change", "stock"].includes(id),
+          label: columnNames[id],
+        },
         header: ["revenue", "stock"].includes(id)
           ? () => sortHeader(id as Filters["sort"], columnNames[id])
           : columnNames[id],
@@ -280,7 +350,11 @@ export default function Products({
           id === "revenue" ? (
             <Value value={r.revenue} currency />
           ) : id === "change" ? (
-            <Delta value={r.change_pct.value === null ? null : Number(r.change_pct.value)} />
+            <Delta
+              value={
+                r.change_pct.value === null ? null : Number(r.change_pct.value)
+              }
+            />
           ) : id === "trend" ? (
             <Trend product={r} />
           ) : id === "channels" ? (
@@ -289,7 +363,9 @@ export default function Products({
             <Value value={r.stock} snapshotAt={r.stock_as_of} />
           ) : (
             <Badge tone={r.status === "active" ? "success" : "warning"}>
-              {r.is_component ? p.statuses.component : (p.statuses[r.status as keyof typeof p.statuses] ?? r.status)}
+              {r.is_component
+                ? p.statuses.component
+                : (p.statuses[r.status as keyof typeof p.statuses] ?? r.status)}
             </Badge>
           ),
       })),
@@ -360,57 +436,75 @@ export default function Products({
         <CatalogImport me={me} />
       ) : (
         <>
-          <Toolbar count={activeFilters} search={<Input
-              label={p.search}
-              maxLength={120}
-              placeholder={p.searchHint}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />} actions={<OverflowActions>            {keyboard}
-            <Button
-              disabled={selecting || !pages?.[0].total}
-              onClick={() => {
-                setSelecting(true);
-                void (async () => {
-                  const scope = currentFilters.current,
-                    ids: string[] = [];
-                  let cursor: string | undefined;
-                  do {
-                    const page = await result(
-                      api.GET("/v3/products", {
-                        params: { query: { ...filters, attention_reason: attentionReason, period: drillPeriod, cursor, limit: 200 } },
-                      }),
-                    );
-                    ids.push(...page.items.map((r) => r.id));
-                    cursor = page.next_cursor ?? undefined;
-                    if (ids.length > 10_000) throw new Error(p24.tooMany);
-                  } while (cursor);
-                  if (scope === currentFilters.current)
-                    setSelected([...new Set(ids)]);
-                })()
-                  .catch(() => toast.error(p.failed))
-                  .finally(() => setSelecting(false));
-              }}
-            >
-              {p24.all}
-            </Button>
-            <Button
-              disabled={extended.isPending}
-              onClick={() => extended.mutate()}
-            >
-              {c.extended}
-            </Button>
-            {finance && (
-              <label className="inline">
-                <Checkbox
-                  label={c.finance}
-                  checked={includeCost}
-                  onChange={setIncludeCost}
-                />
-                <span>{c.finance}</span>
-              </label>
-            )}
-</OverflowActions>}>
+          <Toolbar
+            count={activeFilters}
+            search={
+              <Input
+                label={p.search}
+                maxLength={120}
+                placeholder={p.searchHint}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            }
+            actions={
+              <OverflowActions>
+                {" "}
+                {keyboard}
+                <Button
+                  disabled={selecting || !pages?.[0].total}
+                  onClick={() => {
+                    setSelecting(true);
+                    void (async () => {
+                      const scope = currentFilters.current,
+                        ids: string[] = [];
+                      let cursor: string | undefined;
+                      do {
+                        const page = await result(
+                          api.GET("/v3/products", {
+                            params: {
+                              query: {
+                                ...filters,
+                                attention_reason: attentionReason,
+                                period: drillPeriod,
+                                cursor,
+                                limit: 200,
+                              },
+                            },
+                          }),
+                        );
+                        ids.push(...page.items.map((r) => r.id));
+                        cursor = page.next_cursor ?? undefined;
+                        if (ids.length > 10_000) throw new Error(p24.tooMany);
+                      } while (cursor);
+                      if (scope === currentFilters.current)
+                        setSelected([...new Set(ids)]);
+                    })()
+                      .catch(() => toast.error(p.failed))
+                      .finally(() => setSelecting(false));
+                  }}
+                >
+                  {p24.all}
+                </Button>
+                <Button
+                  disabled={extended.isPending}
+                  onClick={() => extended.mutate()}
+                >
+                  {c.extended}
+                </Button>
+                {finance && (
+                  <label className="inline">
+                    <Checkbox
+                      label={c.finance}
+                      checked={includeCost}
+                      onChange={setIncludeCost}
+                    />
+                    <span>{c.finance}</span>
+                  </label>
+                )}
+              </OverflowActions>
+            }
+          >
             <Select
               label={p.market}
               value={filters.provider}
@@ -674,14 +768,16 @@ export default function Products({
                   data={rows}
                   selected={selected}
                   sorting={{ id: filters.sort, direction: filters.direction }}
-                  onOpen={(r) => select(productRef(r))}
+                  onOpen={(r) => openProduct(r)}
                   actions={actions}
                   columns={[
                     ...columns,
                     {
                       id: "actions",
                       // Icon-only 48 px column: the name stays for screen readers.
-                      header: () => <span className="sr-only">{p24.actions}</span>,
+                      header: () => (
+                        <span className="sr-only">{p24.actions}</span>
+                      ),
                       cell: () => <ContextMenuButton />,
                     },
                   ]}
@@ -721,11 +817,15 @@ export default function Products({
                           <Value value={r.stock} snapshotAt={r.stock_as_of} />
                         </span>
                         <Badge>
-                          {r.is_component ? p.statuses.component : (p.statuses[r.status as keyof typeof p.statuses] ?? r.status)}
+                          {r.is_component
+                            ? p.statuses.component
+                            : (p.statuses[
+                                r.status as keyof typeof p.statuses
+                              ] ?? r.status)}
                         </Badge>
                         <Button
                           data-action="open"
-                          onClick={() => select(productRef(r))}
+                          onClick={() => openProduct(r)}
                         >
                           {p.open}
                         </Button>
@@ -777,14 +877,16 @@ export default function Products({
             setSave(false);
           }}
         >
-          <Input
-            label={p.viewName}
-            value={viewName}
-            maxLength={80}
-            required
-            onChange={(e) => setViewName(e.target.value)}
-          />
-          <Button type="submit">{p.save}</Button>
+          <FormSection>
+            <Input
+              label={p.viewName}
+              value={viewName}
+              maxLength={80}
+              required
+              onChange={(e) => setViewName(e.target.value)}
+            />
+            <Button type="submit">{p.save}</Button>
+          </FormSection>
         </form>
       </Dialog>
       <TaskDialog
@@ -888,48 +990,50 @@ function TaskDialog({
           mutation.mutate();
         }}
       >
-        <p>
-          {p.selected}: {ids.length}
-        </p>
-        {mutation.isPending && (
-          <p role="status">{p24.progress(progress, ids.length)}</p>
-        )}
-        {outcome && (
-          <div role="status">
-            {p24.result(outcome.ok.length, outcome.failed.length)}
-            <ul>
-              {outcome.failed.map((row) => (
-                <li key={row.id}>
-                  {row.id}: {row.reason}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <Input
-          label={p.taskTitle}
-          required
-          minLength={3}
-          maxLength={200}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
-        <PeriodPicker
-          mode="date"
-          label={p.due}
-          required
-          value={due}
-          onChange={setDue}
-        />
-        <Select
-          label={p.role}
-          value={role}
-          onChange={setRole}
-          options={p.roles}
-        />
-        <Button type="submit" disabled={mutation.isPending || !ids.length}>
-          {mutation.isPending ? p.loading : p.task}
-        </Button>
+        <FormSection>
+          <p>
+            {p.selected}: {ids.length}
+          </p>
+          {mutation.isPending && (
+            <p role="status">{p24.progress(progress, ids.length)}</p>
+          )}
+          {outcome && (
+            <div role="status">
+              {p24.result(outcome.ok.length, outcome.failed.length)}
+              <ul>
+                {outcome.failed.map((row) => (
+                  <li key={row.id}>
+                    {row.id}: {row.reason}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <Input
+            label={p.taskTitle}
+            required
+            minLength={3}
+            maxLength={200}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <PeriodPicker
+            mode="date"
+            label={p.due}
+            required
+            value={due}
+            onChange={setDue}
+          />
+          <Select
+            label={p.role}
+            value={role}
+            onChange={setRole}
+            options={p.roles}
+          />
+          <Button type="submit" disabled={mutation.isPending || !ids.length}>
+            {mutation.isPending ? p.loading : p.task}
+          </Button>
+        </FormSection>
       </form>
     </Dialog>
   );

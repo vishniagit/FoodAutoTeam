@@ -78,8 +78,26 @@ export function ProductTable({
     getItemKey: (i) => rows[i].id,
     overscan: 8,
   });
-  const visible = phone ? rows.map((row, index) => ({ index, start: index * rowHeight, end: (index + 1) * rowHeight, key: row.id })) : window.getVirtualItems();
-  if (phone) return <div className="p4-grid"><DataTable data={data} columns={columns.filter(column => column.id !== "actions")} caption={p.registry} onOpen={onOpen} actions={actions}/></div>;
+  const visible = phone
+    ? rows.map((row, index) => ({
+        index,
+        start: index * rowHeight,
+        end: (index + 1) * rowHeight,
+        key: row.id,
+      }))
+    : window.getVirtualItems();
+  if (phone)
+    return (
+      <div className="p4-grid">
+        <DataTable
+          data={data}
+          columns={columns.filter((column) => column.id !== "actions")}
+          caption={p.registry}
+          onOpen={onOpen}
+          actions={actions}
+        />
+      </div>
+    );
   return (
     <div
       ref={scroll}
@@ -92,7 +110,21 @@ export function ProductTable({
         <caption className="sr-only">{p.registry}</caption>
         <colgroup>
           {table.getVisibleLeafColumns().map((column) => (
-            <col key={column.id} style={{ width: column.id === "name" ? `max(320px, calc(100% - ${table.getVisibleLeafColumns().filter(c => c.id !== "name").reduce((sum, c) => sum + (widths[c.id] ?? 120), 0)}px))` : widths[column.id] ?? 120 }} />
+            <col
+              key={column.id}
+              style={{
+                width:
+                  column.id === "name"
+                    ? `max(320px, calc(100% - ${table
+                        .getVisibleLeafColumns()
+                        .filter((c) => c.id !== "name")
+                        .reduce(
+                          (sum, c) => sum + (widths[c.id] ?? 120),
+                          0,
+                        )}px))`
+                    : (widths[column.id] ?? 120),
+              }}
+            />
           ))}
         </colgroup>
         <thead>
@@ -102,7 +134,13 @@ export function ProductTable({
                 <th
                   key={h.id}
                   scope="col"
-                  className={h.column.id === "select" ? "selection-cell" : isNumericColumn(h.column.columnDef, h.column.id) ? "numeric" : undefined}
+                  className={
+                    h.column.id === "select"
+                      ? "selection-cell"
+                      : isNumericColumn(h.column.columnDef, h.column.id)
+                        ? "numeric"
+                        : undefined
+                  }
                   aria-sort={
                     h.column.id === sorting.id
                       ? sorting.direction === "asc"
@@ -146,7 +184,16 @@ export function ProductTable({
                   data-selected={selected.includes(row.original.id)}
                   draggable
                   onDragStart={(e) => productDrag(e, row.original)}
-                  onDoubleClick={() => onOpen(row.original)}
+                  onClick={(event) => {
+                    if (
+                      event.target instanceof Element &&
+                      event.target.closest(
+                        'button,a,input,select,textarea,[role="button"],[role="checkbox"]',
+                      )
+                    )
+                      return;
+                    onOpen(row.original);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && e.currentTarget === e.target)
                       onOpen(row.original);
@@ -157,9 +204,11 @@ export function ProductTable({
                       <td
                         key={c.id}
                         className={
-                          c.column.id === "select" ? "selection-cell" : isNumericColumn(c.column.columnDef, c.column.id)
-                            ? "numeric"
-                            : undefined
+                          c.column.id === "select"
+                            ? "selection-cell"
+                            : isNumericColumn(c.column.columnDef, c.column.id)
+                              ? "numeric"
+                              : undefined
                         }
                       >
                         {flexRender(c.column.columnDef.cell, c.getContext())}

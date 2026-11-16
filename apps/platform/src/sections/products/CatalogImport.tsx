@@ -1,10 +1,19 @@
+import { layoutCopy as l1 } from "../../i18n/layout";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import type { Me } from "../../shell/model";
-import { Button, Card, Input, Select, Toolbar } from "../../ui/primitives";
+import {
+  Button,
+  Card,
+  Input,
+  Select,
+  Toolbar,
+  EmptyState,
+  FormSection,
+} from "../../ui/primitives";
 import { QueryState } from "../../shell/Screens";
 import { c } from "./catalog-copy";
 import {
@@ -197,11 +206,20 @@ export function CatalogImport({ me }: { me: Me }) {
     ),
   );
   const decision = useCatalogMutation(
-    (row: { id: string; version: number; status: "resolved" | "dismissed" }) =>
+    (row: {
+      id: string;
+      version: number;
+      status: "resolved" | "dismissed";
+      reason: string;
+    }) =>
       catalogResult(
         api.PATCH("/v3/products/catalog/import/defects/{identity}", {
           params: { path: { identity: row.id } },
-          body: { version: row.version, status: row.status, reason },
+          body: {
+            version: row.version,
+            status: row.status,
+            reason: row.reason,
+          },
         }),
       ),
   );
@@ -225,6 +243,12 @@ export function CatalogImport({ me }: { me: Me }) {
             <Input
               label={c.workbook}
               type="file"
+              disabled={
+                inspect.isPending ||
+                check.isPending ||
+                apply.isPending ||
+                record.isPending
+              }
               accept=".xlsx"
               onChange={(e) => {
                 setFile(e.target.files?.[0] ?? null);
@@ -244,7 +268,7 @@ export function CatalogImport({ me }: { me: Me }) {
           </Toolbar>
           {sheets.length > 0 && (
             <>
-              <div className="p15-fields">
+              <FormSection title={c.filters}>
                 <Select
                   label={c.sheet}
                   value={sheet}
@@ -267,10 +291,10 @@ export function CatalogImport({ me }: { me: Me }) {
                     reset();
                   }}
                 />
-              </div>
+              </FormSection>
               <details>
                 <summary>{c.filters}</summary>
-                <div className="p15-fields">
+                <FormSection title={c.filters}>
                   {columns.data?.columns.map((col) => (
                     <Select
                       key={col.key}
@@ -289,7 +313,7 @@ export function CatalogImport({ me }: { me: Me }) {
                       }}
                     />
                   ))}
-                </div>
+                </FormSection>
                 {accounts.data?.map((account) => (
                   <Select
                     key={account.id}
@@ -509,7 +533,17 @@ export function CatalogImport({ me }: { me: Me }) {
               {String(row.result.updated ?? 0)}
             </p>
           ))}
-          {history.data?.items.length === 0 && <p>{c.noImports}</p>}
+          {history.data?.items.length === 0 && (
+            <EmptyState
+              title={l1.emptyImports}
+              reason={c.noImports.replace(/^нет данных:\s*/i, "")}
+              action={
+                <Button onClick={() => void history.refetch()}>
+                  {c.reload}
+                </Button>
+              }
+            />
+          )}
         </Card>
       )}
       <Card title={c.defects}>
@@ -518,41 +552,37 @@ export function CatalogImport({ me }: { me: Me }) {
           error={defects.error}
           retry={() => void defects.refetch()}
         />
-        {write && (
-          <Input
-            label={c.reason}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-        )}
-        {defects.data?.items.map((row) => (
-          <div className="row-between" key={row.id}>
-            <span>
-              {row.kind_title || row.kind} · {row.status}
-            </span>
-            {write && row.can_decide && (
-              <div className="inline">
-                <Button
-                  disabled={reason.trim().length < 3 || decision.isPending}
-                  onClick={() =>
-                    decision.mutate({ ...row, status: "resolved" })
-                  }
-                >
-                  {c.resolve}
+        <div className="stack defect-list">
+          {defects.data?.items.map((row) => (
+            <DefectDecision
+              key={`${row.id}:${row.version}`}
+              row={row}
+              write={write}
+              busy={decision.isPending}
+              correct={() => {
+                const upload = document.querySelector<HTMLElement>(
+                  ".p15-catalog .file-field",
+                );
+                upload?.scrollIntoView({ block: "center" });
+                upload
+                  ?.querySelector<HTMLButtonElement>("button")
+                  ?.focus({ preventScroll: true });
+              }}
+              decide={(value) => decision.mutate(value)}
+            />
+          ))}
+          {defects.data?.items.length === 0 && (
+            <EmptyState
+              title={l1.emptyDefects}
+              reason={c.noDefects.replace(/^нет данных:\s*/i, "")}
+              action={
+                <Button onClick={() => void defects.refetch()}>
+                  {c.reload}
                 </Button>
-                <Button
-                  disabled={reason.trim().length < 3 || decision.isPending}
-                  onClick={() =>
-                    decision.mutate({ ...row, status: "dismissed" })
-                  }
-                >
-                  {c.dismiss}
-                </Button>
-              </div>
-            )}
-          </div>
-        ))}
-        {defects.data?.items.length === 0 && <p role="status">{c.noDefects}</p>}
+              }
+            />
+          )}
+        </div>
         {defects.data?.next_cursor && (
           <Button onClick={() => setCursor(defects.data!.next_cursor!)}>
             {c.next}
@@ -563,5 +593,83 @@ export function CatalogImport({ me }: { me: Me }) {
         )}
       </Card>
     </div>
+  );
+}
+
+export function DefectDecision({
+  row,
+  write,
+  busy,
+  decide,
+  correct,
+}: {
+  row: {
+    id: string;
+    version: number;
+    kind_title?: string;
+    kind: string;
+    status: string;
+    row_number?: number | null;
+    can_decide?: boolean;
+    title?: string;
+    reason?: string;
+  };
+  write: boolean;
+  busy: boolean;
+  correct?: () => void;
+  decide: (value: {
+    id: string;
+    version: number;
+    status: "resolved" | "dismissed";
+    reason: string;
+  }) => void;
+}) {
+  const [reason, setReason] = useState("");
+  const [correcting, setCorrecting] = useState(false);
+  return (
+    <article className="defect-card">
+      <h3>{row.title || row.kind_title || row.kind}</h3>
+      {row.reason && <p>{row.reason}</p>}
+      <p className="muted">
+        {row.row_number != null ? `${c.row} ${row.row_number} · ` : ""}
+        {row.status}
+      </p>
+      {write && row.can_decide && (
+        <FormSection title={l1.decision}>
+          <Input
+            label={c.reason}
+            hint={l1.reasonHint}
+            value={reason}
+            minLength={3}
+            maxLength={950}
+            onChange={(event) => setReason(event.target.value)}
+          />
+          <div className="form-actions">
+            {[l1.accept, l1.correct, l1.ignore].map((action) => (
+              <Button
+                key={action}
+                disabled={reason.trim().length < 3 || busy}
+                onClick={() => {
+                  if (action === l1.correct) {
+                    setCorrecting(true);
+                    correct?.();
+                    return;
+                  }
+                  decide({
+                    id: row.id,
+                    version: row.version,
+                    status: action === l1.ignore ? "dismissed" : "resolved",
+                    reason: `${action}: ${reason.trim()}`,
+                  });
+                }}
+              >
+                {action}
+              </Button>
+            ))}
+          </div>
+        </FormSection>
+      )}
+      {correcting && <p role="status">{l1.correctHint}</p>}
+    </article>
   );
 }

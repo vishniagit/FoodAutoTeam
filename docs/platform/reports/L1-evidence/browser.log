@@ -1,0 +1,25 @@
+
+Running 18 tests using 1 worker
+
+(node:34) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 e2e/l1.spec.ts:21:7 › head 1440 light: product page, cached return, file controls and compact tabs (6.0s)
+  ✓   2 e2e/l1.spec.ts:21:7 › head 1440 dark: product page, cached return, file controls and compact tabs (7.5s)
+  ✓   3 e2e/l1.spec.ts:21:7 › head 1920 light: product page, cached return, file controls and compact tabs (5.4s)
+  ✓   4 e2e/l1.spec.ts:21:7 › head 1920 dark: product page, cached return, file controls and compact tabs (4.9s)
+  ✓   5 e2e/l1.spec.ts:21:7 › head 390 light: product page, cached return, file controls and compact tabs (5.7s)
+  ✓   6 e2e/l1.spec.ts:21:7 › head 390 dark: product page, cached return, file controls and compact tabs (6.1s)
+  ✓   7 e2e/l1.spec.ts:21:7 › manager 1440 light: product page, cached return, file controls and compact tabs (5.1s)
+  ✓   8 e2e/l1.spec.ts:21:7 › manager 1440 dark: product page, cached return, file controls and compact tabs (3.2s)
+  ✓   9 e2e/l1.spec.ts:21:7 › manager 1920 light: product page, cached return, file controls and compact tabs (3.7s)
+  ✓  10 e2e/l1.spec.ts:21:7 › manager 1920 dark: product page, cached return, file controls and compact tabs (3.6s)
+  ✓  11 e2e/l1.spec.ts:21:7 › manager 390 light: product page, cached return, file controls and compact tabs (4.9s)
+  ✓  12 e2e/l1.spec.ts:21:7 › manager 390 dark: product page, cached return, file controls and compact tabs (4.2s)
+  ✓  13 e2e/l1.spec.ts:21:7 › designer 1440 light: product page, cached return, file controls and compact tabs (4.2s)
+  ✓  14 e2e/l1.spec.ts:21:7 › designer 1440 dark: product page, cached return, file controls and compact tabs (4.8s)
+  ✓  15 e2e/l1.spec.ts:21:7 › designer 1920 light: product page, cached return, file controls and compact tabs (4.2s)
+  ✓  16 e2e/l1.spec.ts:21:7 › designer 1920 dark: product page, cached return, file controls and compact tabs (3.9s)
+  ✓  17 e2e/l1.spec.ts:21:7 › designer 390 light: product page, cached return, file controls and compact tabs (3.7s)
+  ✓  18 e2e/l1.spec.ts:21:7 › designer 390 dark: product page, cached return, file controls and compact tabs (3.9s)
+
+  18 passed (1.4m)

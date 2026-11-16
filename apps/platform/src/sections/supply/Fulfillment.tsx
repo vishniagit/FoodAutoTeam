@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -66,7 +67,9 @@ export default function Fulfillment({ me }: { me: Me }) {
       result(api.GET("/v3/supply/fulfillment", { signal })),
     enabled: me.permissions.includes("procurement.read"),
   });
-  const [kind, setKind] = useState(me.permissions.includes("procurement.read") ? "article" : "unit"),
+  const [kind, setKind] = useState(
+      me.permissions.includes("procurement.read") ? "article" : "unit",
+    ),
     [status, setStatus] = useState(""),
     [confidence, setConfidence] = useState(""),
     [search, setSearch] = useState("");
@@ -118,148 +121,158 @@ export default function Fulfillment({ me }: { me: Me }) {
           items={[
             { value: "article", label: t.articles },
             { value: "kit", label: t.kits },
-            ...(me.permissions.includes("finance.read") ? [{ value: "unit", label: unitSync.articles }] : []),
+            ...(me.permissions.includes("finance.read")
+              ? [{ value: "unit", label: unitSync.articles }]
+              : []),
           ]}
         />
-        {kind === "unit" ? <UnitArticles me={me}/> : <>
-        <Toolbar>
-          <Input
-            label={t.search}
-            value={search}
-            onChange={(e) => chooseFilter(setSearch, e.target.value)}
-          />
-          <Select
-            label={t.status}
-            value={status || "all"}
-            onChange={(v) => chooseFilter(setStatus, v === "all" ? "" : v)}
-            options={[{ value: "all", label: t.allStatuses }, ...statuses]}
-          />
-          <Select
-            label={t.confidence}
-            value={confidence || "all"}
-            onChange={(v) => chooseFilter(setConfidence, v === "all" ? "" : v)}
-            options={[
-              { value: "all", label: t.allConfidences },
-              ...confidences,
-            ]}
-          />
-          {canWrite && (
-            <Button
-              disabled={!Object.keys(selected).length || save.isPending}
-              onClick={() =>
-                save.mutate(
-                  shown
-                    .filter((r) => text(r.id) in selected)
-                    .map((r) => ({
-                      ...act(r, "confirm"),
-                      version: selected[text(r.id)],
-                    })),
-                )
-              }
-            >
-              {t.selected} ({Object.keys(selected).length})
-            </Button>
-          )}
-        </Toolbar>
-        <State query={query} />
-        <Failure error={save.error} />
-        {save.isSuccess && <p role="status">{t.done}</p>}
-        {!query.isPending && !shown.length && <p>{t.empty}</p>}
-        <div className="ff-list">
-          {shown.map((row) => (
-            <article
-              className="ff-decision"
-              key={text(row.id)}
-              data-ff-code={text(row.code)}
-            >
-              <div className="row-between p12-wrap">
-                <h3>
-                  {text(row.name)}{" "}
-                  <small className="muted">{text(row.code)}</small>
-                </h3>
-                {canWrite && (
-                  <Checkbox
-                    label={`${t.select}: ${text(row.code)}`}
-                    checked={text(row.id) in selected}
-                    onChange={(checked) =>
-                      setSelected((old) =>
-                        checked
-                          ? { ...old, [text(row.id)]: Number(row.version) }
-                          : Object.fromEntries(
-                              Object.entries(old).filter(
-                                ([id]) => id !== row.id,
-                              ),
-                            ),
-                      )
-                    }
-                  />
-                )}
-              </div>
-              <div className="row p12-wrap">
-                <Badge tone={row.status === "pending" ? "warning" : "neutral"}>
-                  {statusLabel(row.status)}
-                </Badge>
-                <span>
-                  {t.confidence}:{" "}
-                  {
-                    t.confidences[
-                      text(row.confidence) as keyof typeof t.confidences
-                    ]
+        {kind === "unit" ? (
+          <UnitArticles me={me} />
+        ) : (
+          <>
+            <Toolbar>
+              <Input
+                label={t.search}
+                value={search}
+                onChange={(e) => chooseFilter(setSearch, e.target.value)}
+              />
+              <Select
+                label={t.status}
+                value={status || "all"}
+                onChange={(v) => chooseFilter(setStatus, v === "all" ? "" : v)}
+                options={[{ value: "all", label: t.allStatuses }, ...statuses]}
+              />
+              <Select
+                label={t.confidence}
+                value={confidence || "all"}
+                onChange={(v) =>
+                  chooseFilter(setConfidence, v === "all" ? "" : v)
+                }
+                options={[
+                  { value: "all", label: t.allConfidences },
+                  ...confidences,
+                ]}
+              />
+              {canWrite && (
+                <Button
+                  disabled={!Object.keys(selected).length || save.isPending}
+                  onClick={() =>
+                    save.mutate(
+                      shown
+                        .filter((r) => text(r.id) in selected)
+                        .map((r) => ({
+                          ...act(r, "confirm"),
+                          version: selected[text(r.id)],
+                        })),
+                    )
                   }
-                </span>
-              </div>
-              <p>{composition(row.proposal, products, text(row.kind))}</p>
-              <p className="muted">
-                {t.explanation}: {text(row.explanation)}
-              </p>
-              <dl className="ff-stock">
-                {(kind === "article"
-                  ? [[t.quantity, row.quantity]]
-                  : [
-                      [t.ready, row.ready],
-                      [t.assembly, row.can_assemble],
-                      [t.available, row.available],
-                    ]
-                ).map(([label, value]) => (
-                  <div key={text(label)}>
-                    <dt>{text(label)}</dt>
-                    <dd>
-                      <Value value={value} reason={t.missing} />
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              <div className="row p12-wrap">
-                {canWrite && (
-                  <>
-                    <Button
-                      disabled={save.isPending}
-                      onClick={() => save.mutate([act(row, "confirm")])}
-                    >
-                      {t.confirm}
-                    </Button>
-                    <Button
-                      disabled={save.isPending}
-                      onClick={() => setEditing(row)}
-                    >
-                      {t.edit}
-                    </Button>
-                    <Button
-                      disabled={save.isPending}
-                      onClick={() => save.mutate([act(row, "reject")])}
-                    >
-                      {t.reject}
-                    </Button>
-                  </>
-                )}
-                <Button variant="ghost" onClick={() => setHistory(row)}>
-                  {t.history}
+                >
+                  {t.selected} ({Object.keys(selected).length})
                 </Button>
-              </div>
-            </article>
-          ))}
-        </div>
-        </>}
+              )}
+            </Toolbar>
+            <State query={query} />
+            <Failure error={save.error} />
+            {save.isSuccess && <p role="status">{t.done}</p>}
+            {!query.isPending && !shown.length && <p>{t.empty}</p>}
+            <div className="ff-list">
+              {shown.map((row) => (
+                <article
+                  className="ff-decision"
+                  key={text(row.id)}
+                  data-ff-code={text(row.code)}
+                >
+                  <div className="row-between p12-wrap">
+                    <h3>
+                      {text(row.name)}{" "}
+                      <small className="muted">{text(row.code)}</small>
+                    </h3>
+                    {canWrite && (
+                      <Checkbox
+                        label={`${t.select}: ${text(row.code)}`}
+                        checked={text(row.id) in selected}
+                        onChange={(checked) =>
+                          setSelected((old) =>
+                            checked
+                              ? { ...old, [text(row.id)]: Number(row.version) }
+                              : Object.fromEntries(
+                                  Object.entries(old).filter(
+                                    ([id]) => id !== row.id,
+                                  ),
+                                ),
+                          )
+                        }
+                      />
+                    )}
+                  </div>
+                  <div className="row p12-wrap">
+                    <Badge
+                      tone={row.status === "pending" ? "warning" : "neutral"}
+                    >
+                      {statusLabel(row.status)}
+                    </Badge>
+                    <span>
+                      {t.confidence}:{" "}
+                      {
+                        t.confidences[
+                          text(row.confidence) as keyof typeof t.confidences
+                        ]
+                      }
+                    </span>
+                  </div>
+                  <p>{composition(row.proposal, products, text(row.kind))}</p>
+                  <p className="muted">
+                    {t.explanation}: {text(row.explanation)}
+                  </p>
+                  <dl className="ff-stock">
+                    {(kind === "article"
+                      ? [[t.quantity, row.quantity]]
+                      : [
+                          [t.ready, row.ready],
+                          [t.assembly, row.can_assemble],
+                          [t.available, row.available],
+                        ]
+                    ).map(([label, value]) => (
+                      <div key={text(label)}>
+                        <dt>{text(label)}</dt>
+                        <dd>
+                          <Value value={value} reason={t.missing} />
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <div className="row p12-wrap">
+                    {canWrite && (
+                      <>
+                        <Button
+                          disabled={save.isPending}
+                          onClick={() => save.mutate([act(row, "confirm")])}
+                        >
+                          {t.confirm}
+                        </Button>
+                        <Button
+                          disabled={save.isPending}
+                          onClick={() => setEditing(row)}
+                        >
+                          {t.edit}
+                        </Button>
+                        <Button
+                          disabled={save.isPending}
+                          onClick={() => save.mutate([act(row, "reject")])}
+                        >
+                          {t.reject}
+                        </Button>
+                      </>
+                    )}
+                    <Button variant="ghost" onClick={() => setHistory(row)}>
+                      {t.history}
+                    </Button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
+        )}
       </Card>
       <Dialog
         open={!!editing}
@@ -360,116 +373,120 @@ function Editor({
           });
       }}
     >
-      {row.kind === "article" ? (
-        <>
-          {canCreate && (
-            <label className="row">
-              <Checkbox
-                label={t.newProduct}
-                checked={create}
-                onChange={setCreate}
-              />
-              {t.newProduct}
-            </label>
-          )}
-          {create ? (
-            <>
-              <Input
-                label={t.code}
-                value={code}
-                maxLength={64}
-                onChange={(e) => setCode(e.target.value)}
-              />
-              <Input
-                label={t.name}
-                value={name}
-                maxLength={500}
-                onChange={(e) => setName(e.target.value)}
-              />
+      <FormSection>
+        {row.kind === "article" ? (
+          <>
+            {canCreate && (
               <label className="row">
                 <Checkbox
-                  label={t.component}
-                  checked={isComponent}
-                  onChange={setComponent}
+                  label={t.newProduct}
+                  checked={create}
+                  onChange={setCreate}
                 />
-                {t.component}
+                {t.newProduct}
               </label>
-            </>
-          ) : (
-            <Select
-              label={t.product}
-              value={sku || "none"}
-              options={options}
-              onChange={(v) => setSku(v === "none" ? "" : v)}
-            />
-          )}
-          <Input
-            label={t.factor}
-            type="number"
-            min="0.000001"
-            step="0.000001"
-            value={factor}
-            onChange={(e) => setFactor(e.target.value)}
-          />
-        </>
-      ) : (
-        <>
-          <p>{t.parts}</p>
-          {parts.map((c, index) => (
-            <div className="ff-part" key={index}>
+            )}
+            {create ? (
+              <>
+                <Input
+                  label={t.code}
+                  value={code}
+                  maxLength={64}
+                  onChange={(e) => setCode(e.target.value)}
+                />
+                <Input
+                  label={t.name}
+                  value={name}
+                  maxLength={500}
+                  onChange={(e) => setName(e.target.value)}
+                />
+                <label className="row">
+                  <Checkbox
+                    label={t.component}
+                    checked={isComponent}
+                    onChange={setComponent}
+                  />
+                  {t.component}
+                </label>
+              </>
+            ) : (
               <Select
-                label={`${t.product} ${index + 1}`}
-                value={c.sku_id || "none"}
-                options={options.filter((o) => o.value !== sku)}
-                onChange={(v) =>
-                  setParts((old) =>
-                    old.map((p, i) =>
-                      i === index ? { ...p, sku_id: v === "none" ? "" : v } : p,
-                    ),
-                  )
-                }
+                label={t.product}
+                value={sku || "none"}
+                options={options}
+                onChange={(v) => setSku(v === "none" ? "" : v)}
               />
-              <Input
-                label={`${t.count} ${index + 1}`}
-                type="number"
-                min="1"
-                max="1000000"
-                step="1"
-                value={c.quantity}
-                onChange={(e) =>
-                  setParts((old) =>
-                    old.map((p, i) =>
-                      i === index
-                        ? { ...p, quantity: Number(e.target.value) }
-                        : p,
-                    ),
-                  )
-                }
-              />
-              <Button
-                type="button"
-                onClick={() =>
-                  setParts((old) => old.filter((_, i) => i !== index))
-                }
-              >
-                {t.remove}
-              </Button>
-            </div>
-          ))}
-          <Button
-            type="button"
-            onClick={() =>
-              setParts((old) => [...old, { sku_id: "", quantity: 1 }])
-            }
-          >
-            {t.add}
-          </Button>
-        </>
-      )}
-      <Failure error={error} />
-      <Button type="submit" variant="primary" disabled={!valid || pending}>
-        {t.save}
-      </Button>
+            )}
+            <Input
+              label={t.factor}
+              type="number"
+              min="0.000001"
+              step="0.000001"
+              value={factor}
+              onChange={(e) => setFactor(e.target.value)}
+            />
+          </>
+        ) : (
+          <>
+            <p>{t.parts}</p>
+            {parts.map((c, index) => (
+              <div className="ff-part" key={index}>
+                <Select
+                  label={`${t.product} ${index + 1}`}
+                  value={c.sku_id || "none"}
+                  options={options.filter((o) => o.value !== sku)}
+                  onChange={(v) =>
+                    setParts((old) =>
+                      old.map((p, i) =>
+                        i === index
+                          ? { ...p, sku_id: v === "none" ? "" : v }
+                          : p,
+                      ),
+                    )
+                  }
+                />
+                <Input
+                  label={`${t.count} ${index + 1}`}
+                  type="number"
+                  min="1"
+                  max="1000000"
+                  step="1"
+                  value={c.quantity}
+                  onChange={(e) =>
+                    setParts((old) =>
+                      old.map((p, i) =>
+                        i === index
+                          ? { ...p, quantity: Number(e.target.value) }
+                          : p,
+                      ),
+                    )
+                  }
+                />
+                <Button
+                  type="button"
+                  onClick={() =>
+                    setParts((old) => old.filter((_, i) => i !== index))
+                  }
+                >
+                  {t.remove}
+                </Button>
+              </div>
+            ))}
+            <Button
+              type="button"
+              onClick={() =>
+                setParts((old) => [...old, { sku_id: "", quantity: 1 }])
+              }
+            >
+              {t.add}
+            </Button>
+          </>
+        )}
+        <Failure error={error} />
+        <Button type="submit" variant="primary" disabled={!valid || pending}>
+          {t.save}
+        </Button>
+      </FormSection>
     </form>
   );
 }

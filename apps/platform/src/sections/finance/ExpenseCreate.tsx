@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -88,102 +89,104 @@ function Form({
         mutation.mutate(undefined);
       }}
     >
-      <PeriodPicker
-        mode="date"
-        label={f.date}
-        value={day}
-        onChange={setDay}
-        required
-      />
-      <PeriodPicker
-        mode="month"
-        label={f.period}
-        value={period}
-        onChange={setPeriod}
-        required
-      />
-      <Input
-        label={f.amount}
-        value={amount}
-        onChange={(e) => setAmount(e.target.value)}
-        required
-        inputMode="decimal"
-      />
-      <Select
-        label={f.direction}
-        value={direction}
-        onChange={(v) => {
-          setDirection(v as typeof direction);
-          setCategory("");
-        }}
-        options={Object.entries(f.directions).map(([value, label]) => ({
-          value,
-          label,
-        }))}
-      />
-      <Select
-        label={f.category}
-        value={category}
-        onChange={setCategory}
-        options={dictionary.categories
-          .filter(
-            (c) =>
-              c.direction === "both" ||
-              c.direction === direction ||
-              (direction === "in" &&
-                [
-                  "opex",
-                  "salary",
-                  "financial_expense",
-                  "tax",
-                  "cogs_payment",
-                ].includes(c.kind)),
-          )
-          .map((c) => ({ value: c.code, label: c.name }))}
-      />
-      <Select
-        label={t.account}
-        value={account}
-        onChange={setAccount}
-        options={(dictionary.accounts || []).map((c) => ({
-          value: c.code,
-          label: c.name,
-        }))}
-      />
-      <Input
-        label={f.counterparty}
-        value={counterparty}
-        onChange={(e) => setCounterparty(e.target.value)}
-        maxLength={300}
-      />
-      <Input
-        label={f.note}
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        maxLength={500}
-      />
-      <Checkbox
-        label={t.plannedPayment}
-        showLabel
-        checked={planned}
-        onChange={setPlanned}
-      />
-      <Failure error={mutation.error} />
-      <Button
-        type="submit"
-        variant="primary"
-        disabled={
-          mutation.isPending ||
-          !chosen ||
-          !account ||
-          !day ||
-          !period ||
-          !exactAmount(amount) ||
-          Number(exactAmount(amount)) <= 0
-        }
-      >
-        {f.save}
-      </Button>
+      <FormSection>
+        <PeriodPicker
+          mode="date"
+          label={f.date}
+          value={day}
+          onChange={setDay}
+          required
+        />
+        <PeriodPicker
+          mode="month"
+          label={f.period}
+          value={period}
+          onChange={setPeriod}
+          required
+        />
+        <Input
+          label={f.amount}
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          required
+          inputMode="decimal"
+        />
+        <Select
+          label={f.direction}
+          value={direction}
+          onChange={(v) => {
+            setDirection(v as typeof direction);
+            setCategory("");
+          }}
+          options={Object.entries(f.directions).map(([value, label]) => ({
+            value,
+            label,
+          }))}
+        />
+        <Select
+          label={f.category}
+          value={category}
+          onChange={setCategory}
+          options={dictionary.categories
+            .filter(
+              (c) =>
+                c.direction === "both" ||
+                c.direction === direction ||
+                (direction === "in" &&
+                  [
+                    "opex",
+                    "salary",
+                    "financial_expense",
+                    "tax",
+                    "cogs_payment",
+                  ].includes(c.kind)),
+            )
+            .map((c) => ({ value: c.code, label: c.name }))}
+        />
+        <Select
+          label={t.account}
+          value={account}
+          onChange={setAccount}
+          options={(dictionary.accounts || []).map((c) => ({
+            value: c.code,
+            label: c.name,
+          }))}
+        />
+        <Input
+          label={f.counterparty}
+          value={counterparty}
+          onChange={(e) => setCounterparty(e.target.value)}
+          maxLength={300}
+        />
+        <Input
+          label={f.note}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          maxLength={500}
+        />
+        <Checkbox
+          label={t.plannedPayment}
+          showLabel
+          checked={planned}
+          onChange={setPlanned}
+        />
+        <Failure error={mutation.error} />
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={
+            mutation.isPending ||
+            !chosen ||
+            !account ||
+            !day ||
+            !period ||
+            !exactAmount(amount) ||
+            Number(exactAmount(amount)) <= 0
+          }
+        >
+          {f.save}
+        </Button>
+      </FormSection>
     </form>
   );
 }

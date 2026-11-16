@@ -1,3 +1,4 @@
+import { Textarea } from "../../ui/primitives";
 import { Input, Select, Switch } from "../../ui/primitives";
 import { a9 as t } from "../../i18n/a9";
 import { columnTemplates, templateConfig } from "./templates";
@@ -55,17 +56,14 @@ export default function ColumnTemplates({
           />
         </>
       )}
-      <label className="field">
-        <span>{t.examples}</span>
-        <textarea
-          aria-label={t.examples}
-          rows={3}
-          maxLength={2000}
-          placeholder={t.examplesHint}
-          value={String(config.example ?? "")}
-          onChange={(e) => change({ ...config, example: e.target.value })}
-        />
-      </label>
+      <Textarea
+        label={t.examples}
+        rows={3}
+        maxLength={2000}
+        placeholder={t.examplesHint}
+        value={String(config.example ?? "")}
+        onChange={(e) => change({ ...config, example: e.target.value })}
+      />
       <Switch
         label={t.autoAccept}
         checked={config.auto_accept === true}

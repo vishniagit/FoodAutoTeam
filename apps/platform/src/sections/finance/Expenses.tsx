@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { useScreenState } from "../../experience/Navigation";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { memo, useEffect, useRef, useState } from "react";
@@ -90,8 +91,13 @@ export default function Expenses({ month, me }: { month: string; me: Me }) {
         setTab("journal");
         setTimeout(
           () =>
-            [...document.querySelectorAll<HTMLInputElement>("[data-quick-expense-amount]")]
-              .find((input) => input.checkVisibility())?.focus(),
+            [
+              ...document.querySelectorAll<HTMLInputElement>(
+                "[data-quick-expense-amount]",
+              ),
+            ]
+              .find((input) => input.checkVisibility())
+              ?.focus(),
           100,
         );
       }
@@ -732,84 +738,86 @@ function ExpenseEditor({
         mutation.mutate(undefined);
       }}
     >
-      <strong>{row.counterparty || row.category}</strong>
-      <Input
-        label={f.amount}
-        value={amount}
-        onChange={(e) => setAmount(e.target.value)}
-        required
-        inputMode="decimal"
-      />
-      <PeriodPicker
-        mode="date"
-        label={f.date}
-        value={day}
-        onChange={setDay}
-        required
-      />
-      <Input
-        label={f.counterparty}
-        value={counterparty}
-        onChange={(e) => setCounterparty(e.target.value)}
-        maxLength={300}
-      />
-      <Select
-        label={f.category}
-        value={category}
-        options={categories.map((c) => ({ value: c.code, label: c.name }))}
-        onChange={setCategory}
-      />
-      <PeriodPicker
-        mode="month"
-        label={f.period}
-        required
-        value={period}
-        onChange={setPeriod}
-      />
-      <Input
-        label={f.comment}
-        maxLength={500}
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-      />
-      <Failure error={mutation.error} />
-      <Button
-        variant="primary"
-        type="submit"
-        disabled={
-          mutation.isPending ||
-          !chosen ||
-          !period ||
-          !day ||
-          exactAmount(amount) === null ||
-          Number(exactAmount(amount)) <= 0
-        }
-      >
-        {f.save}
-      </Button>
-      {!(
-        row.source.document ||
-        row.source.source_id ||
-        row.source.split_key
-      ) && (
-        <Button type="button" onClick={() => setRemoveOpen(true)}>
-          {t.remove}
-        </Button>
-      )}
-      <Dialog
-        open={removeOpen}
-        onOpenChange={setRemoveOpen}
-        title={t.removeTitle}
-        description={t.removeDescription}
-      >
-        <Failure error={remove.error} />
+      <FormSection>
+        <strong>{row.counterparty || row.category}</strong>
+        <Input
+          label={f.amount}
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          required
+          inputMode="decimal"
+        />
+        <PeriodPicker
+          mode="date"
+          label={f.date}
+          value={day}
+          onChange={setDay}
+          required
+        />
+        <Input
+          label={f.counterparty}
+          value={counterparty}
+          onChange={(e) => setCounterparty(e.target.value)}
+          maxLength={300}
+        />
+        <Select
+          label={f.category}
+          value={category}
+          options={categories.map((c) => ({ value: c.code, label: c.name }))}
+          onChange={setCategory}
+        />
+        <PeriodPicker
+          mode="month"
+          label={f.period}
+          required
+          value={period}
+          onChange={setPeriod}
+        />
+        <Input
+          label={f.comment}
+          maxLength={500}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+        <Failure error={mutation.error} />
         <Button
-          disabled={remove.isPending}
-          onClick={() => remove.mutate(undefined)}
+          variant="primary"
+          type="submit"
+          disabled={
+            mutation.isPending ||
+            !chosen ||
+            !period ||
+            !day ||
+            exactAmount(amount) === null ||
+            Number(exactAmount(amount)) <= 0
+          }
         >
-          {t.confirm}
+          {f.save}
         </Button>
-      </Dialog>
+        {!(
+          row.source.document ||
+          row.source.source_id ||
+          row.source.split_key
+        ) && (
+          <Button type="button" onClick={() => setRemoveOpen(true)}>
+            {t.remove}
+          </Button>
+        )}
+        <Dialog
+          open={removeOpen}
+          onOpenChange={setRemoveOpen}
+          title={t.removeTitle}
+          description={t.removeDescription}
+        >
+          <Failure error={remove.error} />
+          <Button
+            disabled={remove.isPending}
+            onClick={() => remove.mutate(undefined)}
+          >
+            {t.confirm}
+          </Button>
+        </Dialog>
+      </FormSection>
     </form>
   );
 }
@@ -894,89 +902,93 @@ function Rules({ me, dictionary }: { me: Me; dictionary: Dictionary }) {
               previewMutation.mutate(payload());
             }}
           >
-            <fieldset
-              className="p6-rule-fields"
-              disabled={previewMutation.isPending || save.isPending}
-            >
-              <Input
-                label={f.label}
-                value={label}
-                required
-                maxLength={300}
-                onChange={(e) => {
-                  setLabel(e.target.value);
-                  reset();
-                }}
-              />
-              <Select
-                label={f.direction}
-                value={direction}
-                options={Object.entries(f.directions).map(([value, label]) => ({
-                  value,
-                  label,
-                }))}
-                onChange={(v) => {
-                  setDirection(v as typeof direction);
-                  setCategory("");
-                  reset();
-                }}
-              />
-              <Select
-                label={f.category}
-                value={category}
-                options={dictionary.categories
-                  .filter((c) => c.direction === direction)
-                  .map((c) => ({ value: c.code, label: c.name }))}
-                onChange={(v) => {
-                  setCategory(v);
-                  reset();
-                }}
-              />
-              <Select
-                label={f.applies}
-                value={scope}
-                options={Object.entries(f.scopes).map(([value, label]) => ({
-                  value,
-                  label,
-                }))}
-                onChange={(v) => {
-                  setScope(v as typeof scope);
-                  reset();
-                }}
-              />
-              <Button
-                type="submit"
-                disabled={
-                  !label.trim() ||
-                  !chosen ||
-                  previewMutation.isPending ||
-                  save.isPending
-                }
+            <FormSection>
+              <fieldset
+                className="p6-rule-fields"
+                disabled={previewMutation.isPending || save.isPending}
               >
-                {f.preview}
-              </Button>
-              <Failure error={previewMutation.error} />
-              {preview && (
-                <div className="p6-preview">
-                  <p>
-                    {f.operations}: {text(preview.result.operations)} ·{" "}
-                    {f.plans}: {text(preview.result.monthly_plans)} ·{" "}
-                    {f.protected}: {text(preview.result.protected_count)}
-                  </p>
-                  <Value value={record(preview.result.amounts).combined} />
-                  <Button
-                    type="button"
-                    variant="primary"
-                    disabled={save.isPending}
-                    onClick={() => save.mutate(undefined)}
-                  >
-                    {f.save}
-                  </Button>
-                </div>
-              )}
-              <Failure error={save.error} />
-              <p className="small muted">{f.previewFirst}</p>
-            </fieldset>
+                <Input
+                  label={f.label}
+                  value={label}
+                  required
+                  maxLength={300}
+                  onChange={(e) => {
+                    setLabel(e.target.value);
+                    reset();
+                  }}
+                />
+                <Select
+                  label={f.direction}
+                  value={direction}
+                  options={Object.entries(f.directions).map(
+                    ([value, label]) => ({
+                      value,
+                      label,
+                    }),
+                  )}
+                  onChange={(v) => {
+                    setDirection(v as typeof direction);
+                    setCategory("");
+                    reset();
+                  }}
+                />
+                <Select
+                  label={f.category}
+                  value={category}
+                  options={dictionary.categories
+                    .filter((c) => c.direction === direction)
+                    .map((c) => ({ value: c.code, label: c.name }))}
+                  onChange={(v) => {
+                    setCategory(v);
+                    reset();
+                  }}
+                />
+                <Select
+                  label={f.applies}
+                  value={scope}
+                  options={Object.entries(f.scopes).map(([value, label]) => ({
+                    value,
+                    label,
+                  }))}
+                  onChange={(v) => {
+                    setScope(v as typeof scope);
+                    reset();
+                  }}
+                />
+                <Button
+                  type="submit"
+                  disabled={
+                    !label.trim() ||
+                    !chosen ||
+                    previewMutation.isPending ||
+                    save.isPending
+                  }
+                >
+                  {f.preview}
+                </Button>
+                <Failure error={previewMutation.error} />
+                {preview && (
+                  <div className="p6-preview">
+                    <p>
+                      {f.operations}: {text(preview.result.operations)} ·{" "}
+                      {f.plans}: {text(preview.result.monthly_plans)} ·{" "}
+                      {f.protected}: {text(preview.result.protected_count)}
+                    </p>
+                    <Value value={record(preview.result.amounts).combined} />
+                    <Button
+                      type="button"
+                      variant="primary"
+                      disabled={save.isPending}
+                      onClick={() => save.mutate(undefined)}
+                    >
+                      {f.save}
+                    </Button>
+                  </div>
+                )}
+                <Failure error={save.error} />
+                <p className="small muted">{f.previewFirst}</p>
+              </fieldset>
+            </FormSection>
           </form>
         ) : (
           <p className="muted">{f.ruleAccess}</p>

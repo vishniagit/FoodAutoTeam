@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -110,7 +111,9 @@ export default function Streams({ me }: { me: Me }) {
                           text(stream.kind)}
                       </th>
                       <td>{stream.enabled ? t.enabled : t.disabled}</td>
-                      <td className="numeric">{text(stream.interval_minutes)}</td>
+                      <td className="numeric">
+                        {text(stream.interval_minutes)}
+                      </td>
                       <td>
                         <DateValue value={stream.last_success_at} time />
                       </td>
@@ -210,46 +213,52 @@ export default function Streams({ me }: { me: Me }) {
             mutation.mutate();
           }}
         >
-          {selection?.capture ? (
-            <>
-              <PeriodPicker
-                mode="date"
-                label={t.since}
-                value={since}
-                onChange={setSince}
-                required
-              />
-              <PeriodPicker
-                mode="date"
-                label={t.until}
-                value={until}
-                onChange={setUntil}
-                min={since}
-                required
-              />
-            </>
-          ) : (
-            <>
-              <Switch
-                label={t.enabled}
-                checked={enabled}
-                onChange={setEnabled}
-              />
-              <Input
-                label={t.interval}
-                type="number"
-                min={30}
-                max={10080}
-                value={interval}
-                onChange={(e) => setInterval(e.target.value)}
-                required
-              />
-            </>
-          )}
-          <Failure error={mutation.error} />
-          <Button type="submit" variant="primary" disabled={mutation.isPending}>
-            {selection?.capture ? t.capture : t.save}
-          </Button>
+          <FormSection>
+            {selection?.capture ? (
+              <>
+                <PeriodPicker
+                  mode="date"
+                  label={t.since}
+                  value={since}
+                  onChange={setSince}
+                  required
+                />
+                <PeriodPicker
+                  mode="date"
+                  label={t.until}
+                  value={until}
+                  onChange={setUntil}
+                  min={since}
+                  required
+                />
+              </>
+            ) : (
+              <>
+                <Switch
+                  label={t.enabled}
+                  checked={enabled}
+                  onChange={setEnabled}
+                />
+                <Input
+                  label={t.interval}
+                  type="number"
+                  min={30}
+                  max={10080}
+                  value={interval}
+                  onChange={(e) => setInterval(e.target.value)}
+                  required
+                />
+              </>
+            )}
+            <Failure error={mutation.error} />
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={mutation.isPending}
+            >
+              {selection?.capture ? t.capture : t.save}
+            </Button>
+          </FormSection>
         </form>
       </Dialog>
     </>

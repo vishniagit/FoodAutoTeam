@@ -1,0 +1,30 @@
+[
+  {
+    "width": 1440,
+    "theme": "light",
+    "outer": 482,
+    "inner": 482,
+    "columns": "233px 233px",
+    "heights": [
+      36,
+      36,
+      36,
+      36
+    ],
+    "violations": []
+  },
+  {
+    "width": 390,
+    "theme": "dark",
+    "outer": 316,
+    "inner": 316,
+    "columns": "316px",
+    "heights": [
+      36,
+      36,
+      36,
+      36
+    ],
+    "violations": []
+  }
+]

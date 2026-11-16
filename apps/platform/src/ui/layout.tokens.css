@@ -1,0 +1,16 @@
+:root {
+  --page-inset: 24px;
+  --page-max: 1600px;
+  --page-gap: 16px;
+  --form-control: 36px;
+  --form-label: 13px;
+  --form-inset: 24px;
+  --object-tab-height: 28px;
+  --product-photo: 64px;
+}
+@media (max-width: 767px) {
+  :root {
+    --page-inset: 16px;
+    --form-inset: 20px;
+  }
+}

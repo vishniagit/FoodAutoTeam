@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -128,80 +129,37 @@ function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
           save.mutate("save");
         }}
       >
-        <Table
-          caption={a.tabs.budget}
-          headings={[
-            a.article,
-            a.plan,
-            a.fact,
-            a.variance,
-            a.variancePct,
-            a.status,
-          ]}
-        >
-          {rows.map((r) => (
-            <tr className="p21-budget" key={text(r.code)}>
-              <th scope="row">{text(r.label)}</th>
-              <td>
-                {writeAllowed(me) ? (
-                  <Input
-                    label={`${a.plan}: ${text(r.label)}`}
-                    value={values[text(r.code)] ?? ""}
-                    inputMode="decimal"
-                    onChange={(e) =>
-                      setValues({ ...values, [text(r.code)]: e.target.value })
-                    }
-                  />
-                ) : (
-                  <Value value={r.plan} />
-                )}
-              </td>
-              <td>
-                <Value value={r.amount} />
-              </td>
-              <td
-                data-tone={
-                  r.favorable == null
-                    ? undefined
-                    : r.favorable
-                      ? "success"
-                      : "danger"
-                }
-              >
-                <Value value={r.plan_difference} />
-              </td>
-              <td>
-                <Value value={r.plan_difference_pct} percent />
-              </td>
-              <td>
-                {r.complete ? (
-                  <Badge tone="success">{a.current}</Badge>
-                ) : (
-                  <Badge tone="warning">{a.preliminary}</Badge>
-                )}
-              </td>
-            </tr>
-          ))}
-        </Table>
-        <Table
-          caption={a.tabs.budget}
-          headings={[a.article, a.plan, a.fact, a.variance]}
-        >
-          {list(data.totals)
-            .filter((r) =>
-              ["net_revenue", "ebitda", "net_profit"].includes(text(r.key)),
-            )
-            .map((r) => (
-              <tr key={text(r.key)}>
-                <th>
-                  {text(r.label)}{" "}
-                  {!r.complete && <Badge tone="warning">{a.preliminary}</Badge>}
-                </th>
+        <FormSection>
+          <Table
+            caption={a.tabs.budget}
+            headings={[
+              a.article,
+              a.plan,
+              a.fact,
+              a.variance,
+              a.variancePct,
+              a.status,
+            ]}
+          >
+            {rows.map((r) => (
+              <tr className="p21-budget" key={text(r.code)}>
+                <th scope="row">{text(r.label)}</th>
                 <td>
-                  <Value value={r.plan} />
+                  {writeAllowed(me) ? (
+                    <Input
+                      label={`${a.plan}: ${text(r.label)}`}
+                      value={values[text(r.code)] ?? ""}
+                      inputMode="decimal"
+                      onChange={(e) =>
+                        setValues({ ...values, [text(r.code)]: e.target.value })
+                      }
+                    />
+                  ) : (
+                    <Value value={r.plan} />
+                  )}
                 </td>
                 <td>
-                  <Value value={r.display_amount} />
+                  <Value value={r.amount} />
                 </td>
                 <td
                   data-tone={
@@ -214,27 +172,74 @@ function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
                 >
                   <Value value={r.plan_difference} />
                 </td>
+                <td>
+                  <Value value={r.plan_difference_pct} percent />
+                </td>
+                <td>
+                  {r.complete ? (
+                    <Badge tone="success">{a.current}</Badge>
+                  ) : (
+                    <Badge tone="warning">{a.preliminary}</Badge>
+                  )}
+                </td>
               </tr>
             ))}
-        </Table>
-        <section>
-          <h3>{f2.tax}</h3>
-          <p>
-            {f2.vat}: <Value value={record(data.tax_suggestion).vat_amount} />
-          </p>
-          <Value
-            value={record(data.tax_suggestion).amount}
-            reason={text(record(data.tax_suggestion).reason)}
-          />
-          <p className="muted">
-            {text(record(data.tax_suggestion).source_note)}
-          </p>
-        </section>
-        {writeAllowed(me) && (
-          <Button type="submit" disabled={save.isPending}>
-            {a.save}
-          </Button>
-        )}
+          </Table>
+          <Table
+            caption={a.tabs.budget}
+            headings={[a.article, a.plan, a.fact, a.variance]}
+          >
+            {list(data.totals)
+              .filter((r) =>
+                ["net_revenue", "ebitda", "net_profit"].includes(text(r.key)),
+              )
+              .map((r) => (
+                <tr key={text(r.key)}>
+                  <th>
+                    {text(r.label)}{" "}
+                    {!r.complete && (
+                      <Badge tone="warning">{a.preliminary}</Badge>
+                    )}
+                  </th>
+                  <td>
+                    <Value value={r.plan} />
+                  </td>
+                  <td>
+                    <Value value={r.display_amount} />
+                  </td>
+                  <td
+                    data-tone={
+                      r.favorable == null
+                        ? undefined
+                        : r.favorable
+                          ? "success"
+                          : "danger"
+                    }
+                  >
+                    <Value value={r.plan_difference} />
+                  </td>
+                </tr>
+              ))}
+          </Table>
+          <section>
+            <h3>{f2.tax}</h3>
+            <p>
+              {f2.vat}: <Value value={record(data.tax_suggestion).vat_amount} />
+            </p>
+            <Value
+              value={record(data.tax_suggestion).amount}
+              reason={text(record(data.tax_suggestion).reason)}
+            />
+            <p className="muted">
+              {text(record(data.tax_suggestion).source_note)}
+            </p>
+          </section>
+          {writeAllowed(me) && (
+            <Button type="submit" disabled={save.isPending}>
+              {a.save}
+            </Button>
+          )}
+        </FormSection>
       </form>
       {writeAllowed(me) &&
         me.roles.some((r) => ["head", "admin"].includes(r)) && (

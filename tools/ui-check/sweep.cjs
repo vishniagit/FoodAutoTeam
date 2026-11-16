@@ -20,6 +20,9 @@
 const {chromium} = require(process.env.PW);
 const fs = require('fs');
 const path = require('path');
+const {shadowView} = require('./view-shadow.cjs');
+const {layoutRhythm, compareHeading} = require('./layout-rhythm.cjs');
+const headingBaselines = new Map();
 const {interactionGeometry, hoverDefects, focusDefects} = require('./interactions.cjs');
 
 const BASE = process.env.BASE || 'http://127.0.0.1:13110';
@@ -30,7 +33,7 @@ const OUT = process.env.OUT || path.join('artifacts', 'ui-sweep', new Date().toI
 const MAX_TABS = Number(process.env.MAX_TABS || 20);
 const HOVER_LIMIT = Number(process.env.HOVER_LIMIT || 24);
 const FOCUS_LIMIT = Number(process.env.FOCUS_LIMIT || 40);
-const CHECKS = new Set((process.env.CHECKS || 'legacy,content,hover,focus,axe').split(','));
+const CHECKS = new Set((process.env.CHECKS || 'legacy,content,hover,focus,axe,layout-rhythm').split(','));
 const coverage = [];
 const sessions = new Map();
 
@@ -180,7 +183,7 @@ async function crop(page, rect, name) {
   try { await page.screenshot({path: path.join(OUT, file), clip, fullPage: true}); return file; } catch { return null; }
 }
 
-const launch = () => chromium.launch({executablePath: process.env.CH, args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage']});
+const launch = () => chromium.launch({executablePath: process.env.CH, args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', ...(process.env.JS_HEAP_MB ? [`--js-flags=--max-old-space-size=${Number(process.env.JS_HEAP_MB)}`] : [])]});
 let browser = null;
 if (require.main === module) for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, async () => {
   await browser?.close().catch(() => {});
@@ -211,7 +214,7 @@ async function sweepCombo(role, theme, width) {
   const login = process.env[role.toUpperCase() + '_LOGIN'], password = process.env[role.toUpperCase() + '_PASSWORD'];
   {
     {
-      const page = await browser.newPage({viewport: {width, height: 900}, locale: 'ru-RU', timezoneId: 'Europe/Moscow', colorScheme: theme === 'dark' ? 'dark' : 'light', reducedMotion: process.env.REDUCED_MOTION || 'no-preference'});
+      const page = await browser.newPage({viewport: {width, height: 900}, locale: 'ru-RU', timezoneId: 'Europe/Moscow', serviceWorkers:'block', colorScheme: theme === 'dark' ? 'dark' : 'light', reducedMotion: process.env.REDUCED_MOTION || 'no-preference'});
       const errors = [];
       let unauthorized = false;
       page.on('pageerror', e => errors.push(String(e.message).slice(0, 200)));
@@ -232,8 +235,12 @@ async function sweepCombo(role, theme, width) {
           return r.abort();
         }
         if (url.pathname === '/api/v3/events') return r.fulfill({contentType:'text/event-stream', body:': visual sweep\n\n'});
+        if (['PATCH','POST'].includes(req.method()) && /\/tables\/[^/]+\/views/.test(url.pathname)) {
+          const shadow = shadowView(req.method(), url.pathname, req.postDataJSON());
+          if (shadow) return r.fulfill({json:shadow});
+        }
         if (['PATCH', 'PUT', 'DELETE'].includes(req.method()) || (req.method() === 'POST' && !['/api/auth/local/login', '/api/v3/reports/query', '/api/v3/reports/chart-guidance'].includes(url.pathname))) return r.fulfill({json:{}});
-        if (req.method() === 'POST') return r.continue({headers:{...req.headers(), origin:process.env.AUTH_ORIGIN || BASE}});
+        if (req.method() === 'POST') return r.fulfill({response: await r.fetch({headers:{...req.headers(), origin:process.env.AUTH_ORIGIN || BASE}})});
         return r.continue();
       });
       // Force the theme without touching saved preferences on the server.
@@ -242,7 +249,7 @@ async function sweepCombo(role, theme, width) {
         let res;
         try { res = await r.fetch(); } catch { return r.fulfill({status:502, json:{detail:'Stand API unavailable'}}); }
         let body = await res.json().catch(() => null);
-        if (body && body.prefs) body = {...body, prefs: {...body.prefs, theme, reduced_motion: process.env.REDUCED_MOTION === 'reduce', open_tabs: [], help_progress: Object.fromEntries(['shell','home','products','tasks','sales','reports','tables','supply','finance','team','factory','editor','settings','feedback','autopilot','new-products','insights'].map(s => [s+'-v1','skipped'])), onboarding: {...(body.prefs.onboarding || {}), dismissed: true}}};
+        if (body && body.prefs) body = {...body, prefs: {...body.prefs, theme, ...(process.env.DENSITY ? {density: process.env.DENSITY} : {}), reduced_motion: process.env.REDUCED_MOTION === 'reduce', open_tabs: [], help_progress: Object.fromEntries(['shell','home','products','tasks','sales','reports','tables','supply','finance','team','factory','editor','settings','feedback','autopilot','new-products','insights'].map(s => [s+'-v1','skipped'])), onboarding: {...(body.prefs.onboarding || {}), dismissed: true}}};
         await r.fulfill({response: res, json: body});
       });
       async function signIn() {
@@ -279,11 +286,36 @@ async function sweepCombo(role, theme, width) {
         const source = fs.readFileSync(path.join(__dirname, '../../apps/platform/src/experience/section-routing.ts'), 'utf8').split('} as const;')[0];
         const sections = Object.fromEntries([...source.matchAll(/(?:\b([\w-]+)|"([\w-]+)"):\s*\[([\s\S]*?)\]/g)].map(m => ['/'+(m[1] || m[2]), [...m[3].matchAll(/"([\w-]+)"/g)].map(t => t[1])]));
         routes = routes.flatMap(route => sections[route]?.length ? sections[route].map(tab => `${route}?tab=${tab}`) : [route]);
+        // Inspect a product, its data form and an open table as well as registries.
+        if (routes.some(route => route.split('?')[0] === '/products')) {
+          const response = await page.request.get(BASE + '/api/v3/products?limit=1');
+          if (response.ok()) {
+            const item = (await response.json()).items?.[0];
+            if (item) routes.push(`/products/${encodeURIComponent(item.id)}?tab=overview`, `/products/${encodeURIComponent(item.id)}?tab=data`);
+          }
+        }
+        if (routes.some(route => route.split('?')[0] === '/tables')) {
+          const response = await page.request.get(BASE + '/api/v3/tables');
+          if (response.ok()) {
+            const item = (await response.json()).items?.[0];
+            if (item) routes.push(`/tables/${encodeURIComponent(item.id)}`);
+          }
+        }
       }
       for (const route of routes) {
         try { await page.goto(BASE + route, {timeout: 45000, waitUntil:'domcontentloaded'}); } catch (e) { if (!browser.isConnected() || page.isClosed()) throw e; defects.push({type: 'navigation-error', text: String(e.message).split('\n')[0].slice(0, 160), role, theme, width, route, tab: ''}); continue; }
-        await settle(page);
-        await restoreSession(route);
+        try {
+          await settle(page);
+          await restoreSession(route);
+        } catch (error) {
+          if (!browser.isConnected() || page.isClosed()) throw error;
+          const detail = [String(error.message || error).split('\n')[0], ...errors.splice(0)].join(' | ').slice(0,500);
+          defects.push({type:'render-error',text:detail,role,theme,width,route,tab:''});
+          coverage.push({role,theme,width,route,tab:'',checks:[...CHECKS],defects:1,failed:true});
+          process.stdout.write(`! ${role} ${theme} ${width} ${route}: render-error\n`);
+          writeResults();
+          continue;
+        }
         const tabSelector = route.includes('?tab=') ? 'main .p6-tabs button,main [role="tabpanel"] [role="tab"]' : 'main [role="tab"],main .p6-tabs button';
         const tabs = await page.locator(tabSelector).evaluateAll(els => els.map((t, i) => ({i, name: t.textContent.trim().slice(0, 40), visible:t.checkVisibility({visibilityProperty:true})})).filter(t => t.name && t.visible));
         const states = [{i: -1, name: ''}, ...tabs.slice(0, MAX_TABS)];
@@ -293,10 +325,30 @@ async function sweepCombo(role, theme, width) {
             const t = page.locator(tabSelector).nth(tab.i);
             if (await t.getAttribute('aria-selected') === 'true' && tab.i !== 0) { /* already active */ }
             await t.click({timeout: 3000}).catch(() => {});
-            await settle(page);
+            try { await settle(page); } catch (error) {
+              if (!browser.isConnected() || page.isClosed()) throw error;
+              const detail = [String(error.message || error).split('\n')[0], ...errors.splice(0)].join(' | ').slice(0,500);
+              defects.push({type:'render-error',text:detail,role,theme,width,route,tab:tab.name});
+              coverage.push({role,theme,width,route,tab:tab.name,checks:[...CHECKS],defects:1,failed:true});
+              writeResults();
+              break;
+            }
           }
           await page.evaluate(async () => { const height = document.documentElement.scrollHeight; for (let y = 0; y < height; y += 900) { scrollTo(0, y); await new Promise(r => setTimeout(r, 16)); } scrollTo(0, 0); });
           const found = CHECKS.has('legacy') ? await page.evaluate(detect).catch(e => [{type: 'detector-error', text: String(e).slice(0, 120), rect: {x: 0, y: 0, w: 10, h: 10}, detail: '', path: ''}]) : [];
+          const actualTheme = await page.evaluate(() => document.documentElement.dataset.theme);
+          if (actualTheme !== theme) found.push({type:'theme-mismatch',text:`Expected ${theme}, got ${actualTheme}`,rect:{x:0,y:0,w:10,h:10},detail:'',path:'html'});
+          if (CHECKS.has('layout-rhythm')) {
+            const rhythm = await page.evaluate(layoutRhythm);
+            found.push(...rhythm.defects);
+            // Compare section headings, excluding object pages and open dialogs.
+            if (rhythm.heading && new URL(route, BASE).pathname.split('/').filter(Boolean).length <= 1) {
+              const key = `${role}:${theme}:${width}`;
+              const baseline = headingBaselines.get(key);
+              found.push(...compareHeading(rhythm.heading, baseline));
+              if (!baseline) headingBaselines.set(key, rhythm.heading);
+            }
+          }
           if (CHECKS.has('content')) found.push(...await page.evaluate(interactionGeometry));
           const onDefect = d => crop(page, d.rect, slug(`${route}-${d.type}`));
           if (CHECKS.has('hover')) found.push(...await hoverDefects(page, {limit:HOVER_LIMIT, onDefect}));
@@ -309,7 +361,9 @@ async function sweepCombo(role, theme, width) {
           }
           // Never capture or count a sign-in form as a screen under inspection.
           if (unauthorized || await page.locator('.auth-page input[type="password"]:visible').count()) throw new Error(`stand session ${role} expired during ${route}; retrying combo`);
-          coverage.push({role,theme,width,route,tab:tab.name,checks:[...CHECKS],defects:found.length});
+          const consoleErrors = errors.splice(0).join(' || ').slice(0, 300);
+          const defectCount = found.length + (consoleErrors ? 1 : 0);
+          coverage.push({role,theme,width,route,tab:tab.name,checks:[...CHECKS],defects:defectCount});
           const where = `${role} ${theme} ${width} ${route}${tab.name ? ' › ' + tab.name : ''}`;
           const pageFile = path.join('pages', `${slug(role + '-' + theme + '-' + width + route + (tab.name ? '-' + tab.name : ''))}.png`);
           if (found.length && !await page.locator('input[type="password"]:visible').count()) await page.screenshot({path: path.join(OUT, pageFile)}).catch(() => {});
@@ -320,8 +374,8 @@ async function sweepCombo(role, theme, width) {
             const file = d.crop || await crop(page, d.rect, slug(`${route}-${d.type}`));
             defects.push({...d, role, theme, width, route, tab: tab.name, crop: file, page: pageFile});
           }
-          if (errors.length) { defects.push({type: 'console-error', text: errors.splice(0).join(' || ').slice(0, 300), role, theme, width, route, tab: tab.name}); }
-          process.stdout.write(`${where}: ${found.length} (${Date.now()-started}ms)\n`);
+          if (consoleErrors) { defects.push({type: 'console-error', text: consoleErrors, role, theme, width, route, tab: tab.name}); }
+          process.stdout.write(`${where}: ${defectCount} (${Date.now()-started}ms)\n`);
           writeResults();
         }
       }

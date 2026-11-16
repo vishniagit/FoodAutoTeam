@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -303,185 +304,188 @@ function LocalForm({
         mutation.mutate();
       }}
     >
-      {mode === "edit" ? (
-        <>
-          <fieldset disabled={!!row}>
-            <Select
-              label={t.template}
-              value={template}
-              options={templates.map((v) => ({
-                value: text(v.key),
-                label: text(v.title),
-              }))}
-              onChange={(value) => {
-                setTemplate(value);
-                const system = templates.find(
-                  (item) => item.key === value,
-                )?.system;
-                setAccount(
-                  system === "local"
-                    ? "local"
-                    : text(
-                        accounts.data?.find((item) => item.system === system)
-                          ?.id,
-                        "",
-                      ),
-                );
-              }}
+      <FormSection>
+        {mode === "edit" ? (
+          <>
+            <fieldset disabled={!!row}>
+              <Select
+                label={t.template}
+                value={template}
+                options={templates.map((v) => ({
+                  value: text(v.key),
+                  label: text(v.title),
+                }))}
+                onChange={(value) => {
+                  setTemplate(value);
+                  const system = templates.find(
+                    (item) => item.key === value,
+                  )?.system;
+                  setAccount(
+                    system === "local"
+                      ? "local"
+                      : text(
+                          accounts.data?.find((item) => item.system === system)
+                            ?.id,
+                          "",
+                        ),
+                  );
+                }}
+              />
+            </fieldset>
+            {templates.find((item) => item.key === template)?.system !==
+              "local" && (
+              <>
+                <State query={accounts} />
+                <fieldset disabled={!!row}>
+                  <Select
+                    label={t.account}
+                    value={account}
+                    onChange={setAccount}
+                    options={(accounts.data ?? [])
+                      .filter(
+                        (item) =>
+                          item.system ===
+                          templates.find((item) => item.key === template)
+                            ?.system,
+                      )
+                      .map((item) => ({
+                        value: text(item.id),
+                        label: text(item.name),
+                      }))}
+                  />
+                </fieldset>
+              </>
+            )}
+            <Input
+              label={t.name}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              minLength={3}
+              maxLength={200}
+              required
             />
-          </fieldset>
-          {templates.find((item) => item.key === template)?.system !==
-            "local" && (
-            <>
-              <State query={accounts} />
-              <fieldset disabled={!!row}>
-                <Select
-                  label={t.account}
-                  value={account}
-                  onChange={setAccount}
-                  options={(accounts.data ?? [])
-                    .filter(
-                      (item) =>
-                        item.system ===
-                        templates.find((item) => item.key === template)?.system,
-                    )
-                    .map((item) => ({
-                      value: text(item.id),
-                      label: text(item.name),
-                    }))}
-                />
-              </fieldset>
-            </>
-          )}
-          <Input
-            label={t.name}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            minLength={3}
-            maxLength={200}
-            required
-          />
-          <Input
-            label={t.importStream}
-            value={stream}
-            onChange={(e) => setStream(e.target.value)}
-            maxLength={200}
-          />
-          <Switch label={t.enabled} checked={active} onChange={setActive} />
-          <Input
-            label={t.interval}
-            type="number"
-            min={5}
-            max={10080}
-            value={interval}
-            onChange={(e) => setInterval(e.target.value)}
-            required
-          />
-        </>
-      ) : mode === "checkpoint" ? (
-        <>
-          <Select
-            label={t.cursorKind}
-            value={cursorKind}
-            onChange={(v) => setCursorKind(v as typeof cursorKind)}
-            options={[
-              { value: "page", label: t.cursorKinds.page },
-              { value: "offset", label: t.cursorKinds.offset },
-              { value: "date", label: t.cursorKinds.date },
-              { value: "batch", label: t.batch },
-            ]}
-          />
-          {cursorKind === "date" ? (
+            <Input
+              label={t.importStream}
+              value={stream}
+              onChange={(e) => setStream(e.target.value)}
+              maxLength={200}
+            />
+            <Switch label={t.enabled} checked={active} onChange={setActive} />
+            <Input
+              label={t.interval}
+              type="number"
+              min={5}
+              max={10080}
+              value={interval}
+              onChange={(e) => setInterval(e.target.value)}
+              required
+            />
+          </>
+        ) : mode === "checkpoint" ? (
+          <>
+            <Select
+              label={t.cursorKind}
+              value={cursorKind}
+              onChange={(v) => setCursorKind(v as typeof cursorKind)}
+              options={[
+                { value: "page", label: t.cursorKinds.page },
+                { value: "offset", label: t.cursorKinds.offset },
+                { value: "date", label: t.cursorKinds.date },
+                { value: "batch", label: t.batch },
+              ]}
+            />
+            {cursorKind === "date" ? (
+              <PeriodPicker
+                mode="date"
+                label={t.cursor}
+                value={cursor}
+                onChange={setCursor}
+                required
+              />
+            ) : (
+              <Input
+                label={t.cursor}
+                value={cursor}
+                onChange={(e) => setCursor(e.target.value)}
+                required
+                maxLength={100}
+              />
+            )}
             <PeriodPicker
               mode="date"
-              label={t.cursor}
-              value={cursor}
-              onChange={setCursor}
+              label={t.asOf}
+              value={asOf}
+              onChange={setAsOf}
               required
             />
-          ) : (
             <Input
-              label={t.cursor}
-              value={cursor}
-              onChange={(e) => setCursor(e.target.value)}
+              label={t.source}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
               required
-              maxLength={100}
+              minLength={3}
+              maxLength={1000}
             />
-          )}
-          <PeriodPicker
-            mode="date"
-            label={t.asOf}
-            value={asOf}
-            onChange={setAsOf}
-            required
-          />
-          <Input
-            label={t.source}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            required
-            minLength={3}
-            maxLength={1000}
-          />
-          <Switch label={t.reset} checked={reset} onChange={setReset} />
-          <State query={checkpoints} />
-          {checkpoints.data?.map((v) => (
-            <p key={text(v.version)}>
-              {t.version} {text(v.version)} ·{" "}
-              {text(record(v.position).cursor_value)} ·{" "}
-              <DateValue value={v.created_at} time />
-            </p>
-          ))}
-        </>
-      ) : (
-        <>
-          <State query={batches} />
-          <Select
-            label={t.batch}
-            value={batch}
-            onChange={setBatch}
-            options={(batches.data ?? []).map((v) => ({
-              value: text(v.id),
-              label: `${text(v.source_key)} · ${text(v.revision)}`,
-            }))}
-          />
-          {!!row?.financial && (
-            <>
-              <PeriodPicker
-                mode="date"
-                label={t.since}
-                value={start}
-                onChange={setStart}
-                required
-              />
-              <PeriodPicker
-                mode="date"
-                label={t.until}
-                value={end}
-                onChange={setEnd}
-                min={start}
-                required
-              />
-            </>
-          )}
-          <Input
-            label={t.reason}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            required
-            minLength={3}
-            maxLength={2000}
-          />
-        </>
-      )}
-      <Failure error={mutation.error} />
-      <Button
-        type="submit"
-        variant="primary"
-        disabled={mutation.isPending || (mode === "reprocess" && !batch)}
-      >
-        {t.save}
-      </Button>
+            <Switch label={t.reset} checked={reset} onChange={setReset} />
+            <State query={checkpoints} />
+            {checkpoints.data?.map((v) => (
+              <p key={text(v.version)}>
+                {t.version} {text(v.version)} ·{" "}
+                {text(record(v.position).cursor_value)} ·{" "}
+                <DateValue value={v.created_at} time />
+              </p>
+            ))}
+          </>
+        ) : (
+          <>
+            <State query={batches} />
+            <Select
+              label={t.batch}
+              value={batch}
+              onChange={setBatch}
+              options={(batches.data ?? []).map((v) => ({
+                value: text(v.id),
+                label: `${text(v.source_key)} · ${text(v.revision)}`,
+              }))}
+            />
+            {!!row?.financial && (
+              <>
+                <PeriodPicker
+                  mode="date"
+                  label={t.since}
+                  value={start}
+                  onChange={setStart}
+                  required
+                />
+                <PeriodPicker
+                  mode="date"
+                  label={t.until}
+                  value={end}
+                  onChange={setEnd}
+                  min={start}
+                  required
+                />
+              </>
+            )}
+            <Input
+              label={t.reason}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              required
+              minLength={3}
+              maxLength={2000}
+            />
+          </>
+        )}
+        <Failure error={mutation.error} />
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={mutation.isPending || (mode === "reprocess" && !batch)}
+        >
+          {t.save}
+        </Button>
+      </FormSection>
     </form>
   );
 }
@@ -518,20 +522,22 @@ function Verify({ request, done }: { request: Row; done: () => void }) {
         mutation.mutate();
       }}
     >
-      <State query={query} />
-      <Select
-        label={t.batch}
-        value={batch}
-        onChange={setBatch}
-        options={(query.data ?? []).map((v) => ({
-          value: text(v.id),
-          label: `${text(v.source_key)} · ${text(v.revision)}`,
-        }))}
-      />
-      <Failure error={mutation.error} />
-      <Button type="submit" disabled={!batch || mutation.isPending}>
-        {t.verify}
-      </Button>
+      <FormSection>
+        <State query={query} />
+        <Select
+          label={t.batch}
+          value={batch}
+          onChange={setBatch}
+          options={(query.data ?? []).map((v) => ({
+            value: text(v.id),
+            label: `${text(v.source_key)} · ${text(v.revision)}`,
+          }))}
+        />
+        <Failure error={mutation.error} />
+        <Button type="submit" disabled={!batch || mutation.isPending}>
+          {t.verify}
+        </Button>
+      </FormSection>
     </form>
   );
 }

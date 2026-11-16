@@ -1,0 +1,727 @@
+[
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "Сопоставление фулфилмента требует подтве ⟂ 18",
+    "rect": {
+      "x": 95,
+      "y": 5135,
+      "w": 34,
+      "h": 80
+    },
+    "detail": "",
+    "path": "div#home-attention>section.card>ul.live-list>li>span.grow | div#home-attention>section.card>ul.live-list>li>span.badge",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "5,99 %",
+    "rect": {
+      "x": 455,
+      "y": 4347.546875,
+      "w": 42,
+      "h": 17.5
+    },
+    "path": "small",
+    "detail": "card inset: horizontal -123.0, vertical 40.3 px; minimum 12",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "Сопоставление фулфилмента требует подтве ⟂ 18",
+    "rect": {
+      "x": 95,
+      "y": 5135,
+      "w": 34,
+      "h": 80
+    },
+    "detail": "",
+    "path": "div#home-attention>section.card>ul.live-list>li>span.grow | div#home-attention>section.card>ul.live-list>li>span.badge",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/home",
+    "tab": "Ждут моего решения"
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "5,99 %",
+    "rect": {
+      "x": 455,
+      "y": 4347.546875,
+      "w": 42,
+      "h": 17.5
+    },
+    "path": "small",
+    "detail": "card inset: horizontal -123.0, vertical 40.3 px; minimum 12",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/home",
+    "tab": "Ждут моего решения"
+  },
+  {
+    "type": "text-overlap",
+    "text": "Сопоставление фулфилмента требует подтве ⟂ 18",
+    "rect": {
+      "x": 95,
+      "y": 5135,
+      "w": 34,
+      "h": 80
+    },
+    "detail": "",
+    "path": "div#home-attention>section.card>ul.live-list>li>span.grow | div#home-attention>section.card>ul.live-list>li>span.badge",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/home",
+    "tab": "Мои запросы"
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "5,99 %",
+    "rect": {
+      "x": 455,
+      "y": 4347.546875,
+      "w": 42,
+      "h": 17.5
+    },
+    "path": "small",
+    "detail": "card inset: horizontal -123.0, vertical 40.3 px; minimum 12",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/home",
+    "tab": "Мои запросы"
+  },
+  {
+    "type": "squeezed-control",
+    "text": "Скачать шаблон xlsx",
+    "rect": {
+      "x": 53,
+      "y": 472,
+      "w": 123,
+      "h": 36
+    },
+    "detail": "136 > 121",
+    "path": "div.stack.products-page>div.stack.p15-catalog>section.card>div>button.size-default",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/products?tab=import",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "3,76 %",
+    "rect": {
+      "x": 386,
+      "y": 1441.53125,
+      "w": 42,
+      "h": 17.5
+    },
+    "path": "small",
+    "detail": "card inset: horizontal -54.0, vertical 40.3 px; minimum 12",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=overview",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "3,76 %",
+    "rect": {
+      "x": 386,
+      "y": 553.25,
+      "w": 42,
+      "h": 17.5
+    },
+    "path": "small",
+    "detail": "card inset: horizontal -54.0, vertical 40.3 px; minimum 12",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=trends",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "Без анимаций. Системная настройка также учитывается.",
+    "rect": {
+      "x": 37,
+      "y": 570,
+      "w": 326,
+      "h": 35
+    },
+    "path": "p.small.muted",
+    "detail": "card inset: horizontal 11.0, vertical 157.0 px; minimum 12",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ТемаТемаСветлая",
+    "rect": {
+      "x": 37,
+      "y": 625,
+      "w": 326,
+      "h": 70.1875
+    },
+    "path": "div.field",
+    "detail": "card inset: horizontal 11.0, vertical 212.0 px; minimum 12",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ТемаСветлая",
+    "rect": {
+      "x": 37,
+      "y": 651.1875,
+      "w": 326,
+      "h": 44
+    },
+    "path": "div.field.select-field",
+    "detail": "card inset: horizontal 11.0, vertical 238.2 px; minimum 12",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ПлотностьПлотностьКомфорт",
+    "rect": {
+      "x": 37,
+      "y": 859.1875,
+      "w": 326,
+      "h": 70.1875
+    },
+    "path": "div.field",
+    "detail": "card inset: horizontal 11.0, vertical 276.7 px; minimum 12",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ПлотностьКомфорт",
+    "rect": {
+      "x": 37,
+      "y": 885.375,
+      "w": 326,
+      "h": 44
+    },
+    "path": "div.field.select-field",
+    "detail": "card inset: horizontal 11.0, vertical 276.7 px; minimum 12",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "Визуальное направлениеСпокойный",
+    "rect": {
+      "x": 37,
+      "y": 949.375,
+      "w": 326,
+      "h": 70.1875
+    },
+    "path": "div.field.select-field",
+    "detail": "card inset: horizontal 11.0, vertical 186.5 px; minimum 12",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "Настройки сохранены",
+    "rect": {
+      "x": 37,
+      "y": 1039.5625,
+      "w": 326,
+      "h": 17.5
+    },
+    "path": "p.small.muted",
+    "detail": "card inset: horizontal 11.0, vertical 149.0 px; minimum 12",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":3}",
+    "text": "Изменить роли",
+    "rect": {
+      "x": 249,
+      "y": 1124.890625,
+      "w": 107,
+      "h": 44
+    },
+    "path": "tbody>tr>td>div.p12-actions>button.button.secondary",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":3}",
+    "text": "Сбросить пароль",
+    "rect": {
+      "x": 249,
+      "y": 1836.890625,
+      "w": 107,
+      "h": 44
+    },
+    "path": "tbody>tr>td>div.p12-actions>button.button.secondary",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":3}",
+    "text": "Отключить",
+    "rect": {
+      "x": 249,
+      "y": 1888.890625,
+      "w": 107,
+      "h": 44
+    },
+    "path": "tbody>tr>td>div.p12-actions>button.button.secondary",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "squeezed-control",
+    "text": "Применить календарь РФ 2026–2027",
+    "rect": {
+      "x": 61,
+      "y": 662,
+      "w": 268,
+      "h": 44
+    },
+    "detail": "270 > 266",
+    "path": "div#radix-_r_1b_-content-calendar>div.stack.dashboard-gap>section.card>div.stack.p16-form>button.size-default",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=calendar",
+    "tab": ""
+  },
+  {
+    "type": "squeezed-control",
+    "text": "Себестоимость",
+    "rect": {
+      "x": 28,
+      "y": 585,
+      "w": 109,
+      "h": 44
+    },
+    "detail": "113 > 109",
+    "path": "button#radix-_r_u_-trigger-economics",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=overview",
+    "tab": ""
+  },
+  {
+    "type": "squeezed-control",
+    "text": "Себестоимость",
+    "rect": {
+      "x": 28,
+      "y": 585,
+      "w": 109,
+      "h": 44
+    },
+    "detail": "113 > 109",
+    "path": "button#radix-_r_u_-trigger-economics",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=data",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "5,99 %",
+    "rect": {
+      "x": 455,
+      "y": 4547.546875,
+      "w": 42,
+      "h": 17.5
+    },
+    "path": "small",
+    "detail": "card inset: horizontal -123.0, vertical 40.3 px; minimum 12",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "5,99 %",
+    "rect": {
+      "x": 455,
+      "y": 4547.546875,
+      "w": 42,
+      "h": 17.5
+    },
+    "path": "small",
+    "detail": "card inset: horizontal -123.0, vertical 40.3 px; minimum 12",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/home",
+    "tab": "Ждут моего решения"
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "5,99 %",
+    "rect": {
+      "x": 455,
+      "y": 4547.546875,
+      "w": 42,
+      "h": 17.5
+    },
+    "path": "small",
+    "detail": "card inset: horizontal -123.0, vertical 40.3 px; minimum 12",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/home",
+    "tab": "Мои запросы"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "3,76 %",
+    "rect": {
+      "x": 386,
+      "y": 1441.53125,
+      "w": 42,
+      "h": 17.5
+    },
+    "path": "small",
+    "detail": "card inset: horizontal -54.0, vertical 40.3 px; minimum 12",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/sales?tab=overview",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "3,76 %",
+    "rect": {
+      "x": 386,
+      "y": 553.25,
+      "w": 42,
+      "h": 17.5
+    },
+    "path": "small",
+    "detail": "card inset: horizontal -54.0, vertical 40.3 px; minimum 12",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/sales?tab=trends",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":3}",
+    "text": "Изменить роли",
+    "rect": {
+      "x": 249,
+      "y": 1124.890625,
+      "w": 107,
+      "h": 44
+    },
+    "path": "tbody>tr>td>div.p12-actions>button.button.secondary",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":3}",
+    "text": "Сбросить пароль",
+    "rect": {
+      "x": 249,
+      "y": 1836.890625,
+      "w": 107,
+      "h": 44
+    },
+    "path": "tbody>tr>td>div.p12-actions>button.button.secondary",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":3}",
+    "text": "Отключить",
+    "rect": {
+      "x": 249,
+      "y": 1888.890625,
+      "w": 107,
+      "h": 44
+    },
+    "path": "tbody>tr>td>div.p12-actions>button.button.secondary",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "squeezed-control",
+    "text": "Применить календарь РФ 2026–2027",
+    "rect": {
+      "x": 61,
+      "y": 662,
+      "w": 268,
+      "h": 44
+    },
+    "detail": "270 > 266",
+    "path": "div#radix-_r_1b_-content-calendar>div.stack.dashboard-gap>section.card>div.stack.p16-form>button.size-default",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=calendar",
+    "tab": ""
+  }
+]

@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { a9 } from "../../i18n/a9";
 import { tableTemplates } from "./templates";
 import { aiResponse } from "../ai-data/job";
@@ -40,7 +41,9 @@ export default function Tables({
     queryFn: () => response(api.GET("/v3/tables")),
     staleTime: 30_000,
   });
-  const [scope, setScope] = useState(() => new URLSearchParams(location.search).get("tab") || "all"),
+  const [scope, setScope] = useState(
+      () => new URLSearchParams(location.search).get("tab") || "all",
+    ),
     [creating, setCreating] = useState(false),
     [importing, setImporting] = useState(false),
     [name, setName] = useState("");
@@ -90,21 +93,52 @@ export default function Tables({
       {rows?.length === 0 && <EmptyState title={t.noTables} reason={t.empty} />}
       <ul className="p89-table-list">
         {rows?.map((table) => (
-          <li key={table.id}><Card>
-            <button className="p89-open" onClick={() => open(table)}>
-              <strong title={table.name}>{table.name}</strong>
-              <span className="muted small">{table.source_kind === "system" ? system.automaticSource : table.description}</span>
-            </button>
-            <Badge>
-              {table.source_kind === "system"
-                ? t.system
-                : table.owner === me.id
-                  ? t.own
-                  : t.shared}
-            </Badge>
-            {table.binding?.target === "product_costs" && <Badge tone="info">{t.binding}</Badge>}
-            {table.source_kind === "system" && ["system:products", "system:sales", "system:expenses"].includes(table.id) && me.permissions.includes("tables.write") && <Button disabled={action.busy} title={a9.copyHint} onClick={() => void action.run(() => aiResponse(api.POST("/v3/tables/{identity}/copy", { params: { path: { identity: table.id } }, body: { name: `${table.name} · ${a9.snapshot}` } })), open)}>{a9.copy}</Button>}
-          </Card></li>
+          <li key={table.id}>
+            <Card>
+              <button className="p89-open" onClick={() => open(table)}>
+                <strong title={table.name}>{table.name}</strong>
+                <span className="muted small">
+                  {table.source_kind === "system"
+                    ? system.automaticSource
+                    : table.description}
+                </span>
+              </button>
+              <Badge>
+                {table.source_kind === "system"
+                  ? t.system
+                  : table.owner === me.id
+                    ? t.own
+                    : t.shared}
+              </Badge>
+              {table.binding?.target === "product_costs" && (
+                <Badge tone="info">{t.binding}</Badge>
+              )}
+              {table.source_kind === "system" &&
+                ["system:products", "system:sales", "system:expenses"].includes(
+                  table.id,
+                ) &&
+                me.permissions.includes("tables.write") && (
+                  <Button
+                    disabled={action.busy}
+                    title={a9.copyHint}
+                    onClick={() =>
+                      void action.run(
+                        () =>
+                          aiResponse(
+                            api.POST("/v3/tables/{identity}/copy", {
+                              params: { path: { identity: table.id } },
+                              body: { name: `${table.name} · ${a9.snapshot}` },
+                            }),
+                          ),
+                        open,
+                      )
+                    }
+                  >
+                    {a9.copy}
+                  </Button>
+                )}
+            </Card>
+          </li>
         ))}
       </ul>
       <Dialog
@@ -119,15 +153,39 @@ export default function Tables({
             e.preventDefault();
             void action.run(
               async () => {
-                const table = await response(api.POST("/v3/tables", { body: { name, description: "", acl: { read: [], write: [] } } }));
+                const table = await response(
+                  api.POST("/v3/tables", {
+                    body: {
+                      name,
+                      description: "",
+                      acl: { read: [], write: [] },
+                    },
+                  }),
+                );
                 try {
-                  for (const [position, column] of (tableTemplates.find(v => v.id === template)?.columns ?? []).entries())
-                    await response(api.POST("/v3/tables/{identity}/columns", { params: { path: { identity: table.id } }, body: { ...column, position } }));
+                  for (const [position, column] of (
+                    tableTemplates.find((v) => v.id === template)?.columns ?? []
+                  ).entries())
+                    await response(
+                      api.POST("/v3/tables/{identity}/columns", {
+                        params: { path: { identity: table.id } },
+                        body: { ...column, position },
+                      }),
+                    );
                   return table;
                 } catch (error) {
                   // Remove an incomplete template using the same versioned API.
-                  const current = await response(api.GET("/v3/tables/{identity}", { params: { path: { identity: table.id } } }));
-                  await response(api.DELETE("/v3/tables/{identity}", { params: { path: { identity: table.id } }, body: { version: current.version } }));
+                  const current = await response(
+                    api.GET("/v3/tables/{identity}", {
+                      params: { path: { identity: table.id } },
+                    }),
+                  );
+                  await response(
+                    api.DELETE("/v3/tables/{identity}", {
+                      params: { path: { identity: table.id } },
+                      body: { version: current.version },
+                    }),
+                  );
                   throw error;
                 }
               },
@@ -138,18 +196,32 @@ export default function Tables({
             );
           }}
         >
-          <Select label={a9.tableTemplate} value={template} onChange={value => { setTemplate(value); const choice = tableTemplates.find(v => v.id === value); if (choice) setName(choice.title); }} options={[{ value: "blank", label: a9.blank }, ...tableTemplates.map(v => ({ value: v.id, label: v.title }))]} />
-          <Input
-            label={t.name}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            maxLength={200}
-          />
-          {action.error && <p role="alert">{action.error}</p>}
-          <Button variant="primary" disabled={action.busy}>
-            {t.create}
-          </Button>
+          <FormSection>
+            <Select
+              label={a9.tableTemplate}
+              value={template}
+              onChange={(value) => {
+                setTemplate(value);
+                const choice = tableTemplates.find((v) => v.id === value);
+                if (choice) setName(choice.title);
+              }}
+              options={[
+                { value: "blank", label: a9.blank },
+                ...tableTemplates.map((v) => ({ value: v.id, label: v.title })),
+              ]}
+            />
+            <Input
+              label={t.name}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              maxLength={200}
+            />
+            {action.error && <p role="alert">{action.error}</p>}
+            <Button variant="primary" disabled={action.busy}>
+              {t.create}
+            </Button>
+          </FormSection>
         </form>
       </Dialog>
       {importing && <Import open={open} close={() => setImporting(false)} />}

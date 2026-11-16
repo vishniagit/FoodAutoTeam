@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -99,7 +100,9 @@ export function CatalogDocuments({ me, sku }: { me: Me; sku?: string }) {
                       <Button asChild variant="ghost">
                         <a
                           href={
-                            /^\/api\/attachments\/[a-zA-Z0-9-]+\/download$/.test(r.file_ref)
+                            /^\/api\/attachments\/[a-zA-Z0-9-]+\/download$/.test(
+                              r.file_ref,
+                            )
                               ? r.file_ref
                               : safeLink(r.file_ref)
                           }
@@ -247,59 +250,63 @@ function DocumentForm({
         save.mutate(new FormData(e.currentTarget));
       }}
     >
-      {!document && !sku && (
-        <ChoicePicker value={target} onChange={setTarget} />
-      )}
-      <Select
-        label={c.kind}
-        value={kind}
-        onChange={setKind}
-        options={[...c.kinds]}
-      />
-      <Input
-        label={c.number}
-        name="number"
-        defaultValue={document?.number}
-        required
-        minLength={2}
-        maxLength={120}
-      />
-      <div className="p15-fields">
-        <PeriodPicker
-          label={c.issued}
-          mode="date"
-          value={from}
-          onChange={setFrom}
-          required
+      <FormSection>
+        {!document && !sku && (
+          <ChoicePicker value={target} onChange={setTarget} />
+        )}
+        <Select
+          label={c.kind}
+          value={kind}
+          onChange={setKind}
+          options={[...c.kinds]}
         />
-        <PeriodPicker
-          label={c.expires}
-          mode="date"
-          value={until}
-          onChange={setUntil}
-          min={from}
+        <Input
+          label={c.number}
+          name="number"
+          defaultValue={document?.number}
           required
+          minLength={2}
+          maxLength={120}
         />
-      </div>
-      <Input
-        label={c.file}
-        type="file"
-        accept="application/pdf,image/png,image/jpeg"
-        onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-      />
-      <Input
-        label={c.fileUrl}
-        name="url"
-        defaultValue={document?.file_ref ?? ""}
-        required={!file}
-      />
-      {save.error && <p role="alert">{save.error.message}</p>}
-      <Button
-        type="submit"
-        disabled={!target || !from || !until || until < from || save.isPending}
-      >
-        {c.save}
-      </Button>
+        <div className="p15-fields">
+          <PeriodPicker
+            label={c.issued}
+            mode="date"
+            value={from}
+            onChange={setFrom}
+            required
+          />
+          <PeriodPicker
+            label={c.expires}
+            mode="date"
+            value={until}
+            onChange={setUntil}
+            min={from}
+            required
+          />
+        </div>
+        <Input
+          label={c.file}
+          type="file"
+          accept="application/pdf,image/png,image/jpeg"
+          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+        />
+        <Input
+          label={c.fileUrl}
+          name="url"
+          defaultValue={document?.file_ref ?? ""}
+          required={!file}
+        />
+        {save.error && <p role="alert">{save.error.message}</p>}
+        <Button
+          type="submit"
+          disabled={
+            !target || !from || !until || until < from || save.isPending
+          }
+        >
+          {c.save}
+        </Button>
+      </FormSection>
     </form>
   );
 }
@@ -379,23 +386,25 @@ function PolicyForm({
         save.mutate();
       }}
     >
-      <label className="inline">
-        <Checkbox label={c.enabled} checked={enabled} onChange={setEnabled} />
-        <span>{c.enabled}</span>
-      </label>
-      {["60", "30", "7", "0"].map((day) => (
-        <Select
-          key={day}
-          label={c.threshold(day)}
-          value={routes[day]}
-          onChange={(v) => setRoutes({ ...routes, [day]: v })}
-          options={[...c.policyRoles]}
-        />
-      ))}
-      {save.error && <p role="alert">{save.error.message}</p>}
-      <Button type="submit" disabled={save.isPending}>
-        {c.save}
-      </Button>
+      <FormSection>
+        <label className="inline">
+          <Checkbox label={c.enabled} checked={enabled} onChange={setEnabled} />
+          <span>{c.enabled}</span>
+        </label>
+        {["60", "30", "7", "0"].map((day) => (
+          <Select
+            key={day}
+            label={c.threshold(day)}
+            value={routes[day]}
+            onChange={(v) => setRoutes({ ...routes, [day]: v })}
+            options={[...c.policyRoles]}
+          />
+        ))}
+        {save.error && <p role="alert">{save.error.message}</p>}
+        <Button type="submit" disabled={save.isPending}>
+          {c.save}
+        </Button>
+      </FormSection>
     </form>
   );
 }

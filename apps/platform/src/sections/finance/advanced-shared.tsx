@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Input, Button } from "../../ui/primitives";
+import { Input, Button, Select, FormSection } from "../../ui/primitives";
 import { api } from "../../api/client";
 import { response, record, text, list, type Data, moscowDate } from "./model";
 import { a } from "./advanced-copy";
@@ -31,21 +31,13 @@ export function NativeSelect({
   required?: boolean;
 }) {
   return (
-    <label className="field">
-      <span>{label}</span>
-      <select
-        aria-label={label}
-        value={value}
-        required={required}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Select
+      label={label}
+      value={value}
+      onChange={onChange}
+      options={options}
+      required={required}
+    />
   );
 }
 export const entries = (values: Record<string, string>) =>
@@ -71,7 +63,7 @@ export function Note({
   );
 }
 export function Grid({ children }: { children: ReactNode }) {
-  return <div className="p21-grid">{children}</div>;
+  return <FormSection>{children}</FormSection>;
 }
 export function Rows({
   rows,

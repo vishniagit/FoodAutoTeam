@@ -2,10 +2,16 @@ import { c } from "../i18n/real";
 import { data, photoUrl } from "../lab/model";
 import { msg, fmt } from "../i18n/ru";
 import {
+  cloneElement,
   forwardRef,
   lazy,
   Suspense,
   useId,
+  useRef,
+  useState,
+  type ReactElement,
+  type HTMLAttributes,
+  type TextareaHTMLAttributes,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
@@ -31,6 +37,7 @@ import {
   OctagonAlert,
   Info,
 } from "lucide-react";
+import { layoutCopy as l1 } from "../i18n/layout";
 import { money, delta } from "../lib/format";
 
 export type Tone =
@@ -119,23 +126,204 @@ export function IconButton({
     </Button>
   );
 }
+export function Field({
+  label,
+  hint,
+  error,
+  id: suppliedId,
+  children,
+  className = "",
+}: {
+  label: string;
+  hint?: string;
+  error?: string;
+  id?: string;
+  children: ReactElement<HTMLAttributes<HTMLElement>>;
+  className?: string;
+}) {
+  const generated = useId();
+  const id = suppliedId ?? generated;
+  const describedBy =
+    [
+      children.props["aria-describedby"],
+      hint && `${id}-hint`,
+      error && `${id}-error`,
+    ]
+      .filter(Boolean)
+      .join(" ") || undefined;
+  return (
+    <div className={`field ${className}`}>
+      <label id={`${id}-label`} htmlFor={id} title={label}>
+        {label}
+      </label>
+      {cloneElement(children, {
+        id,
+        "aria-labelledby": children.props["aria-labelledby"] ?? `${id}-label`,
+        "aria-describedby": describedBy,
+        "aria-invalid": error ? true : children.props["aria-invalid"],
+      })}
+      {hint && <small id={`${id}-hint`}>{hint}</small>}
+      {error && (
+        <small className="field-error" id={`${id}-error`} role="alert">
+          {error}
+        </small>
+      )}
+    </div>
+  );
+}
+export function FormSection({
+  title,
+  description,
+  children,
+  className = "",
+}: {
+  title?: string;
+  description?: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <fieldset className={`form-section ${className}`}>
+      {title && <legend>{title}</legend>}
+      {description && <p className="muted">{description}</p>}
+      <div className="form-section-grid">{children}</div>
+    </fieldset>
+  );
+}
 export function Input({
   label,
   hint,
+  error,
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
-  const id = useId();
+}: InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  hint?: string;
+  error?: string;
+}) {
+  if (props.type === "file")
+    return <FileInput label={label} hint={hint} error={error} {...props} />;
   return (
-    <label className="field" htmlFor={id}>
-      <span id={`${id}-label`}>{label}</span>
+    <Field label={label} hint={hint} error={error} id={props.id}>
+      <input {...props} />
+    </Field>
+  );
+}
+export function Textarea({
+  label,
+  hint,
+  error,
+  ...props
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  label: string;
+  hint?: string;
+  error?: string;
+}) {
+  return (
+    <Field label={label} hint={hint} error={error} id={props.id}>
+      <textarea rows={4} {...props} />
+    </Field>
+  );
+}
+export function FileInput({
+  label,
+  hint,
+  error,
+  onChange,
+  onFileChange,
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "defaultValue"> & {
+  label: string;
+  hint?: string;
+  error?: string;
+  onFileChange?: (file: File | null) => void;
+}) {
+  const generatedId = useId();
+  const id = props.id ?? generatedId;
+  const input = useRef<HTMLInputElement>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const change = (list: FileList | null) => {
+    const next = Array.from(list ?? []);
+    setFiles(next);
+    onFileChange?.(next[0] ?? null);
+  };
+  const choose = () => input.current?.click();
+  const clear = () => {
+    if (!input.current) return;
+    input.current.value = "";
+    input.current.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  return (
+    <div className={`field file-field ${dragging ? "file-dragging" : ""}`}>
+      <label id={`${id}-label`} htmlFor={id}>
+        {label}
+      </label>
       <input
-        id={id}
-        aria-labelledby={`${id}-label`}
-        aria-describedby={hint ? `${id}-hint` : undefined}
         {...props}
+        id={id}
+        ref={input}
+        type="file"
+        className="sr-only file-native"
+        tabIndex={-1}
+        aria-describedby={hint || error ? `${id}-hint` : undefined}
+        onChange={(event) => {
+          change(event.target.files);
+          onChange?.(event);
+        }}
       />
-      {hint && <small id={`${id}-hint`}>{hint}</small>}
-    </label>
+      <div
+        className="file-drop"
+        onDragOver={(event) => {
+          if (!props.disabled) {
+            event.preventDefault();
+            setDragging(true);
+          }
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          setDragging(false);
+          if (props.disabled || !input.current) return;
+          const transfer = new DataTransfer();
+          Array.from(event.dataTransfer.files)
+            .slice(0, props.multiple ? undefined : 1)
+            .forEach((file) => transfer.items.add(file));
+          input.current.files = transfer.files;
+          input.current.dispatchEvent(new Event("change", { bubbles: true }));
+        }}
+      >
+        <Button type="button" disabled={props.disabled} onClick={choose}>
+          {l1.chooseFile}
+        </Button>
+        <span className="file-summary" role="status">
+          {files.length
+            ? files
+                .map((file) => `${file.name} · ${l1.fileSize(file.size)}`)
+                .join(", ")
+            : l1.dropFile}
+        </span>
+        {!!files.length && (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={props.disabled}
+            onClick={clear}
+          >
+            {l1.removeFile}
+          </Button>
+        )}
+      </div>
+      {(hint || error) && (
+        <small
+          id={`${id}-hint`}
+          className={error ? "field-error" : undefined}
+          role={error ? "alert" : undefined}
+        >
+          {error || hint}
+        </small>
+      )}
+    </div>
   );
 }
 export type Option = { value: string; label: string };
@@ -144,24 +332,39 @@ export function Select({
   value,
   onChange,
   options,
+  hint,
+  error,
+  required,
+  disabled,
 }: {
+  hint?: string;
+  error?: string;
+  required?: boolean;
+  disabled?: boolean;
   label: string;
   value: string;
   onChange: (value: string) => void;
   options: readonly Option[];
 }) {
   return (
-    <Dropdown.Root value={value} onValueChange={onChange}>
-      <Dropdown.Trigger
-        className="select"
-        aria-label={label}
-        title={options.find((o) => o.value === value)?.label}
-      >
-        <Dropdown.Value className="select-value" />
-        <Dropdown.Icon>
-          <ChevronDown size={14} />
-        </Dropdown.Icon>
-      </Dropdown.Trigger>
+    <Dropdown.Root
+      value={value}
+      onValueChange={onChange}
+      required={required}
+      disabled={disabled}
+    >
+      <Field label={label} hint={hint} error={error} className="select-field">
+        <Dropdown.Trigger
+          className="select"
+          aria-label={label}
+          title={options.find((o) => o.value === value)?.label}
+        >
+          <Dropdown.Value className="select-value" />
+          <Dropdown.Icon>
+            <ChevronDown size={14} />
+          </Dropdown.Icon>
+        </Dropdown.Trigger>
+      </Field>
       <Dropdown.Portal>
         <Dropdown.Content
           className="select-content"
@@ -210,7 +413,14 @@ export function Checkbox({
       </Check.Indicator>
     </Check.Root>
   );
-  return showLabel ? <label className="checkbox-label">{control}<span>{label}</span></label> : control;
+  return showLabel ? (
+    <label className="checkbox-label">
+      {control}
+      <span>{label}</span>
+    </label>
+  ) : (
+    control
+  );
 }
 export function Switch({
   label,
@@ -593,25 +803,59 @@ export function Kpi({
 }) {
   return (
     <Card className="kpi">
-      {href && <a className="kpi-link" href={href} aria-label={label} onClick={event=>{if(navigate && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0){event.preventDefault();navigate(href);}}}/>}
+      {href && (
+        <a
+          className="kpi-link"
+          href={href}
+          aria-label={label}
+          onClick={(event) => {
+            if (
+              navigate &&
+              !event.ctrlKey &&
+              !event.metaKey &&
+              !event.shiftKey &&
+              !event.altKey &&
+              event.button === 0
+            ) {
+              event.preventDefault();
+              navigate(href);
+            }
+          }}
+        />
+      )}
       <span className="kpi-label">{label}</span>
-      <strong><KpiNumberScope.Provider value>{typeof value === "number" ? <AnimatedNumber value={value} format={n => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(n)}/> : value}</KpiNumberScope.Provider></strong>
-      <div className="kpi-bottom">
-        {(change != null || values) && <div className="kpi-comparison">
-          {change != null ? (
-            <Delta value={change} />
-          ) : null}
-          {values && (
-            <Sparkline
-              aggregation={aggregation}
-              seriesId={seriesId}
-              values={values}
-              labels={trendLabels}
-              unit={unit}
-              label={label}
+      <strong>
+        <KpiNumberScope.Provider value>
+          {typeof value === "number" ? (
+            <AnimatedNumber
+              value={value}
+              format={(n) =>
+                new Intl.NumberFormat("ru-RU", {
+                  maximumFractionDigits: 2,
+                }).format(n)
+              }
             />
+          ) : (
+            value
           )}
-        </div>}
+        </KpiNumberScope.Provider>
+      </strong>
+      <div className="kpi-bottom">
+        {(change != null || values) && (
+          <div className="kpi-comparison">
+            {change != null ? <Delta value={change} /> : null}
+            {values && (
+              <Sparkline
+                aggregation={aggregation}
+                seriesId={seriesId}
+                values={values}
+                labels={trendLabels}
+                unit={unit}
+                label={label}
+              />
+            )}
+          </div>
+        )}
         <small
           className="kpi-service"
           title={hintTitle ?? (typeof hint === "string" ? hint : undefined)}

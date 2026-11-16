@@ -1,0 +1,104 @@
+[
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":3}",
+    "text": "Изменить роли",
+    "rect": {
+      "x": 249,
+      "y": 1124.890625,
+      "w": 107,
+      "h": 44
+    },
+    "path": "tbody>tr>td>div.p12-actions>button.button.secondary",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":3}",
+    "text": "Сбросить пароль",
+    "rect": {
+      "x": 249,
+      "y": 1836.890625,
+      "w": 107,
+      "h": 44
+    },
+    "path": "tbody>tr>td>div.p12-actions>button.button.secondary",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":3}",
+    "text": "Отключить",
+    "rect": {
+      "x": 249,
+      "y": 1888.890625,
+      "w": 107,
+      "h": 44
+    },
+    "path": "tbody>tr>td>div.p12-actions>button.button.secondary",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":3}",
+    "text": "Изменить роли",
+    "rect": {
+      "x": 249,
+      "y": 1124.890625,
+      "w": 107,
+      "h": 44
+    },
+    "path": "tbody>tr>td>div.p12-actions>button.button.secondary",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":3}",
+    "text": "Сбросить пароль",
+    "rect": {
+      "x": 249,
+      "y": 1836.890625,
+      "w": 107,
+      "h": 44
+    },
+    "path": "tbody>tr>td>div.p12-actions>button.button.secondary",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":3}",
+    "text": "Отключить",
+    "rect": {
+      "x": 249,
+      "y": 1888.890625,
+      "w": 107,
+      "h": 44
+    },
+    "path": "tbody>tr>td>div.p12-actions>button.button.secondary",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  }
+]

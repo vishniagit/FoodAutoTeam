@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { a9 } from "../../i18n/a9";
 import { AIError, AIState, aiResponse } from "../ai-data/job";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -1318,55 +1319,59 @@ function TableSettings({
           );
         }}
       >
-        <Input
-          label={t.name}
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          disabled={!canWrite(table, me)}
-        />
-        <Input
-          label={t.description}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          disabled={!canWrite(table, me)}
-        />
-        {owner && (
-          <Select
-            label={t.access}
-            value={access}
-            onChange={setAccess}
-            options={[
-              { value: "private", label: t.private },
-              { value: "team", label: t.team },
-            ]}
+        <FormSection>
+          <Input
+            label={t.name}
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            disabled={!canWrite(table, me)}
           />
-        )}
-        <Button disabled={action.busy || !canWrite(table, me)}>{t.save}</Button>
-        {owner && table.source_kind !== "system" && (
-          <Button
-            type="button"
-            variant="danger"
-            disabled={action.busy}
-            onClick={() => {
-              if (window.confirm(t.confirmDelete))
-                void action.run(
-                  () =>
-                    response(
-                      api.DELETE("/v3/tables/{identity}", {
-                        params: { path: { identity: table.id } },
-                        body: { version: table.version },
-                      }),
-                    ),
-                  () => {
-                    location.assign("/tables");
-                  },
-                );
-            }}
-          >
-            {t.remove}
+          <Input
+            label={t.description}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            disabled={!canWrite(table, me)}
+          />
+          {owner && (
+            <Select
+              label={t.access}
+              value={access}
+              onChange={setAccess}
+              options={[
+                { value: "private", label: t.private },
+                { value: "team", label: t.team },
+              ]}
+            />
+          )}
+          <Button disabled={action.busy || !canWrite(table, me)}>
+            {t.save}
           </Button>
-        )}
+          {owner && table.source_kind !== "system" && (
+            <Button
+              type="button"
+              variant="danger"
+              disabled={action.busy}
+              onClick={() => {
+                if (window.confirm(t.confirmDelete))
+                  void action.run(
+                    () =>
+                      response(
+                        api.DELETE("/v3/tables/{identity}", {
+                          params: { path: { identity: table.id } },
+                          body: { version: table.version },
+                        }),
+                      ),
+                    () => {
+                      location.assign("/tables");
+                    },
+                  );
+              }}
+            >
+              {t.remove}
+            </Button>
+          )}
+        </FormSection>
       </form>
     </Dialog>
   );

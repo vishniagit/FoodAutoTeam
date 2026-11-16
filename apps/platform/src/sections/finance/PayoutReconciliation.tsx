@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -160,66 +161,68 @@ function Receipt({ row }: { row: Data }) {
         save.mutate();
       }}
     >
-      <fieldset disabled={save.isPending}>
-        <Grid>
-          <Input
-            label={a.amount}
-            value={amount}
-            required
-            inputMode="decimal"
-            pattern="[0-9]+([.,][0-9]{1,2})?"
-            onChange={(e) => setAmount(e.target.value.replace(",", "."))}
-          />
-          <PeriodPicker
-            mode="date"
-            label={a.receivedOn}
-            value={on}
-            onChange={setOn}
-            max={today()}
-            required
-          />
-          <Input
-            label={a.bank}
-            value={bank}
-            onChange={(e) => setBank(e.target.value)}
-            required
-          />
-          <Input
-            label={a.document}
-            value={document}
-            onChange={(e) => setDocument(e.target.value)}
-            required
-          />
-          <NativeSelect
-            label={a.decision}
-            value={decision}
-            onChange={(v) => setDecision(v as typeof decision)}
-            options={[
-              { value: "accept", label: a.accept },
-              { value: "mismatch", label: a.mismatch },
-            ]}
-          />
-          <p>
-            {f2.difference}:{" "}
-            <Value
-              value={receiptDifference(row.amount, row.received, amount)}
-            />
-          </p>
-          <p className="muted">{f2.threshold}</p>
-          {decision === "accept" && (
+      <FormSection>
+        <fieldset disabled={save.isPending}>
+          <Grid>
             <Input
-              label={f2.approvalReason}
-              value={approvalReason}
-              onChange={(e) => setApprovalReason(e.target.value)}
+              label={a.amount}
+              value={amount}
+              required
+              inputMode="decimal"
+              pattern="[0-9]+([.,][0-9]{1,2})?"
+              onChange={(e) => setAmount(e.target.value.replace(",", "."))}
             />
-          )}
-          <Note value={note} onChange={setNote} />
-        </Grid>
-      </fieldset>
-      <Failure error={save.error} />
-      <Button type="submit" disabled={save.isPending}>
-        {a.confirm}
-      </Button>
+            <PeriodPicker
+              mode="date"
+              label={a.receivedOn}
+              value={on}
+              onChange={setOn}
+              max={today()}
+              required
+            />
+            <Input
+              label={a.bank}
+              value={bank}
+              onChange={(e) => setBank(e.target.value)}
+              required
+            />
+            <Input
+              label={a.document}
+              value={document}
+              onChange={(e) => setDocument(e.target.value)}
+              required
+            />
+            <NativeSelect
+              label={a.decision}
+              value={decision}
+              onChange={(v) => setDecision(v as typeof decision)}
+              options={[
+                { value: "accept", label: a.accept },
+                { value: "mismatch", label: a.mismatch },
+              ]}
+            />
+            <p>
+              {f2.difference}:{" "}
+              <Value
+                value={receiptDifference(row.amount, row.received, amount)}
+              />
+            </p>
+            <p className="muted">{f2.threshold}</p>
+            {decision === "accept" && (
+              <Input
+                label={f2.approvalReason}
+                value={approvalReason}
+                onChange={(e) => setApprovalReason(e.target.value)}
+              />
+            )}
+            <Note value={note} onChange={setNote} />
+          </Grid>
+        </fieldset>
+        <Failure error={save.error} />
+        <Button type="submit" disabled={save.isPending}>
+          {a.confirm}
+        </Button>
+      </FormSection>
     </form>
   );
 }

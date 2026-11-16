@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { paths } from "../../api/schema";
@@ -274,56 +275,58 @@ function FreshnessForm({ initial }: { initial: Limits }) {
         save.mutate();
       }}
     >
-      <Input
-        label={t.warning}
-        type="number"
-        min={1}
-        max={720}
-        required
-        value={value.warning_hours}
-        onChange={(e) => {
-          save.reset();
-          setValue((v) => ({ ...v, warning_hours: Number(e.target.value) }));
-        }}
-      />
-      <Input
-        label={t.task}
-        type="number"
-        min={(value.warning_hours ?? 24) + 1}
-        max={1440}
-        required
-        value={value.task_hours}
-        onChange={(e) => {
-          save.reset();
-          setValue((v) => ({ ...v, task_hours: Number(e.target.value) }));
-        }}
-      />
-      <Select
-        label={t.recipient}
-        value={value.notification_role ?? "buyer"}
-        options={Object.entries(t.roles).map(([value, label]) => ({
-          value,
-          label,
-        }))}
-        onChange={(role) => {
-          save.reset();
-          setValue((v) => ({
-            ...v,
-            notification_role: role as Limits["notification_role"],
-          }));
-        }}
-      />
-      <Failure error={save.error} />
-      <Button
-        type="submit"
-        disabled={
-          save.isPending ||
-          (value.task_hours ?? 48) <= (value.warning_hours ?? 24)
-        }
-      >
-        {t.save}
-      </Button>
-      {save.isSuccess && <p role="status">{t.saved}</p>}
+      <FormSection>
+        <Input
+          label={t.warning}
+          type="number"
+          min={1}
+          max={720}
+          required
+          value={value.warning_hours}
+          onChange={(e) => {
+            save.reset();
+            setValue((v) => ({ ...v, warning_hours: Number(e.target.value) }));
+          }}
+        />
+        <Input
+          label={t.task}
+          type="number"
+          min={(value.warning_hours ?? 24) + 1}
+          max={1440}
+          required
+          value={value.task_hours}
+          onChange={(e) => {
+            save.reset();
+            setValue((v) => ({ ...v, task_hours: Number(e.target.value) }));
+          }}
+        />
+        <Select
+          label={t.recipient}
+          value={value.notification_role ?? "buyer"}
+          options={Object.entries(t.roles).map(([value, label]) => ({
+            value,
+            label,
+          }))}
+          onChange={(role) => {
+            save.reset();
+            setValue((v) => ({
+              ...v,
+              notification_role: role as Limits["notification_role"],
+            }));
+          }}
+        />
+        <Failure error={save.error} />
+        <Button
+          type="submit"
+          disabled={
+            save.isPending ||
+            (value.task_hours ?? 48) <= (value.warning_hours ?? 24)
+          }
+        >
+          {t.save}
+        </Button>
+        {save.isSuccess && <p role="status">{t.saved}</p>}
+      </FormSection>
     </form>
   );
 }

@@ -1,0 +1,13 @@
+✔ interaction detectors reject broken geometry and accept accessible replacements (1244.096554ms)
+✔ hover checks paint beyond the nearest scroller and focus follows repeated controls (1495.328962ms)
+✔ a short populated collection is distinct from an unexplained empty screen (549.401169ms)
+✔ layout-rhythm catches unequal controls, crowded fields/text, and shifted headings (602.542855ms)
+✔ view preferences retain their identity and version in local-only responses (1.529433ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3709.613522

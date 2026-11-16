@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -325,212 +326,217 @@ function ReportForm({
         save.mutate();
       }}
     >
-      <State query={catalog} />
-      <Select
-        label={t.preset}
-        value={preset}
-        options={(catalog.data?.items ?? []).map((v) => ({
-          value: v.id,
-          label: v.title,
-        }))}
-        onChange={(id) => {
-          const item = catalog.data?.items.find((v) => v.id === id);
-          if (item) {
-            setOptions((v) => ({ ...v, ...item.settings }));
-            preview.reset();
-            setPreset(id);
-          }
-        }}
-      />
-      <Input
-        label={t.name}
-        value={options.title ?? ""}
-        onChange={(e) => change("title", e.target.value)}
-        required
-        maxLength={80}
-      />
-      <Switch
-        label={t.sendEnabled}
-        checked={options.enabled ?? false}
-        onChange={(v) => change("enabled", v)}
-      />
-      <fieldset>
-        <legend>{t.recipients}</legend>
-        {destinations.map((v) => (
-          <Checkbox
-            key={text(v.key)}
-            label={text(v.label)}
-            showLabel
-            checked={options.targets?.includes(text(v.key)) ?? false}
-            onChange={(checked) =>
-              change(
-                "targets",
-                toggleValue(options.targets ?? [], text(v.key), checked),
-              )
+      <FormSection>
+        <State query={catalog} />
+        <Select
+          label={t.preset}
+          value={preset}
+          options={(catalog.data?.items ?? []).map((v) => ({
+            value: v.id,
+            label: v.title,
+          }))}
+          onChange={(id) => {
+            const item = catalog.data?.items.find((v) => v.id === id);
+            if (item) {
+              setOptions((v) => ({ ...v, ...item.settings }));
+              preview.reset();
+              setPreset(id);
             }
-          />
-        ))}
-      </fieldset>
-      <fieldset>
-        <legend>{t.provider}</legend>
-        {Object.entries(t.providers).map(([key, label]) => (
-          <Checkbox
-            key={key}
-            label={label}
-            showLabel
-            checked={options.providers?.includes(key as "wb") ?? false}
-            onChange={(checked) =>
-              change(
-                "providers",
-                toggleValue(options.providers ?? [], key as "wb", checked),
-              )
-            }
-          />
-        ))}
-      </fieldset>
-      <fieldset>
-        <legend>{t.sections}</legend>
-        {Object.entries(t.reportSections).map(([key, label]) => (
-          <Checkbox
-            key={key}
-            label={label}
-            showLabel
-            checked={options.sections?.includes(key as "total") ?? false}
-            onChange={(checked) =>
-              change(
-                "sections",
-                toggleValue(options.sections ?? [], key as "total", checked),
-              )
-            }
-          />
-        ))}
-      </fieldset>
-      <Select
-        label={t.period}
-        value={options.period ?? "month_to_date"}
-        options={selectOptions(t.periods)}
-        onChange={(v) => change("period", v as Options["period"])}
-      />
-      <Select
-        label={t.comparisonMode}
-        value={options.comparison_mode ?? "auto"}
-        options={selectOptions(t.comparisons)}
-        onChange={(v) =>
-          change("comparison_mode", v as Options["comparison_mode"])
-        }
-      />
-      <Select
-        label={t.frequency}
-        value={options.frequency ?? "weekly"}
-        options={selectOptions(t.frequencies)}
-        onChange={(v) => change("frequency", v as Options["frequency"])}
-      />
-      {options.frequency === "weekly" && (
+          }}
+        />
         <Input
-          label={t.weekday}
-          type="number"
-          min={0}
-          max={6}
-          value={options.weekday ?? 0}
-          onChange={(e) => change("weekday", Number(e.target.value))}
+          label={t.name}
+          value={options.title ?? ""}
+          onChange={(e) => change("title", e.target.value)}
+          required
+          maxLength={80}
+        />
+        <Switch
+          label={t.sendEnabled}
+          checked={options.enabled ?? false}
+          onChange={(v) => change("enabled", v)}
+        />
+        <fieldset>
+          <legend>{t.recipients}</legend>
+          {destinations.map((v) => (
+            <Checkbox
+              key={text(v.key)}
+              label={text(v.label)}
+              showLabel
+              checked={options.targets?.includes(text(v.key)) ?? false}
+              onChange={(checked) =>
+                change(
+                  "targets",
+                  toggleValue(options.targets ?? [], text(v.key), checked),
+                )
+              }
+            />
+          ))}
+        </fieldset>
+        <fieldset>
+          <legend>{t.provider}</legend>
+          {Object.entries(t.providers).map(([key, label]) => (
+            <Checkbox
+              key={key}
+              label={label}
+              showLabel
+              checked={options.providers?.includes(key as "wb") ?? false}
+              onChange={(checked) =>
+                change(
+                  "providers",
+                  toggleValue(options.providers ?? [], key as "wb", checked),
+                )
+              }
+            />
+          ))}
+        </fieldset>
+        <fieldset>
+          <legend>{t.sections}</legend>
+          {Object.entries(t.reportSections).map(([key, label]) => (
+            <Checkbox
+              key={key}
+              label={label}
+              showLabel
+              checked={options.sections?.includes(key as "total") ?? false}
+              onChange={(checked) =>
+                change(
+                  "sections",
+                  toggleValue(options.sections ?? [], key as "total", checked),
+                )
+              }
+            />
+          ))}
+        </fieldset>
+        <Select
+          label={t.period}
+          value={options.period ?? "month_to_date"}
+          options={selectOptions(t.periods)}
+          onChange={(v) => change("period", v as Options["period"])}
+        />
+        <Select
+          label={t.comparisonMode}
+          value={options.comparison_mode ?? "auto"}
+          options={selectOptions(t.comparisons)}
+          onChange={(v) =>
+            change("comparison_mode", v as Options["comparison_mode"])
+          }
+        />
+        <Select
+          label={t.frequency}
+          value={options.frequency ?? "weekly"}
+          options={selectOptions(t.frequencies)}
+          onChange={(v) => change("frequency", v as Options["frequency"])}
+        />
+        {options.frequency === "weekly" && (
+          <Input
+            label={t.weekday}
+            type="number"
+            min={0}
+            max={6}
+            value={options.weekday ?? 0}
+            onChange={(e) => change("weekday", Number(e.target.value))}
+            required
+          />
+        )}
+        {options.frequency === "monthly" && (
+          <Input
+            label={t.monthday}
+            type="number"
+            min={1}
+            max={31}
+            value={options.monthday ?? 1}
+            onChange={(e) => change("monthday", Number(e.target.value))}
+            required
+          />
+        )}
+        <Input
+          label={t.runTime}
+          type="time"
+          value={options.run_time ?? "07:00"}
+          onChange={(e) => change("run_time", e.target.value)}
           required
         />
-      )}
-      {options.frequency === "monthly" && (
+        <Select
+          label={t.timezone}
+          value={options.timezone ?? "Europe/Moscow"}
+          options={[
+            ...new Set([...p27.timezones, options.timezone ?? "Europe/Moscow"]),
+          ].map((value) => ({ value, label: value }))}
+          onChange={(v) => change("timezone", v)}
+        />
         <Input
-          label={t.monthday}
+          label={t.topCount}
           type="number"
           min={1}
-          max={31}
-          value={options.monthday ?? 1}
-          onChange={(e) => change("monthday", Number(e.target.value))}
+          max={10}
+          value={options.top_count ?? 5}
+          onChange={(e) => change("top_count", Number(e.target.value))}
           required
         />
-      )}
-      <Input
-        label={t.runTime}
-        type="time"
-        value={options.run_time ?? "07:00"}
-        onChange={(e) => change("run_time", e.target.value)}
-        required
-      />
-      <Select
-        label={t.timezone}
-        value={options.timezone ?? "Europe/Moscow"}
-        options={[
-          ...new Set([...p27.timezones, options.timezone ?? "Europe/Moscow"]),
-        ].map((value) => ({ value, label: value }))}
-        onChange={(v) => change("timezone", v)}
-      />
-      <Input
-        label={t.topCount}
-        type="number"
-        min={1}
-        max={10}
-        value={options.top_count ?? 5}
-        onChange={(e) => change("top_count", Number(e.target.value))}
-        required
-      />
-      {(["comparison", "show_codes", "send_incomplete"] as const).map((key) => (
-        <Switch
-          key={key}
-          label={
-            key === "comparison"
-              ? t.comparison
-              : key === "show_codes"
-                ? t.showCodes
-                : t.incomplete
-          }
-          checked={!!options[key]}
-          onChange={(v) => change(key, v)}
+        {(["comparison", "show_codes", "send_incomplete"] as const).map(
+          (key) => (
+            <Switch
+              key={key}
+              label={
+                key === "comparison"
+                  ? t.comparison
+                  : key === "show_codes"
+                    ? t.showCodes
+                    : t.incomplete
+              }
+              checked={!!options[key]}
+              onChange={(v) => change(key, v)}
+            />
+          ),
+        )}
+        <Failure error={save.error} />
+        <p className="muted">{p27.scheduleHint}</p>
+        <Button type="submit" variant="primary" disabled={save.isPending}>
+          {t.save}
+        </Button>
+        <PeriodPicker
+          mode="date"
+          label={t.until}
+          value={until}
+          onChange={setUntil}
+          required
         />
-      ))}
-      <Failure error={save.error} />
-      <p className="muted">{p27.scheduleHint}</p>
-      <Button type="submit" variant="primary" disabled={save.isPending}>
-        {t.save}
-      </Button>
-      <PeriodPicker
-        mode="date"
-        label={t.until}
-        value={until}
-        onChange={setUntil}
-        required
-      />
-      <p className="muted">{t.previewHint}</p>
-      <Button
-        type="button"
-        disabled={preview.isPending}
-        onClick={() => preview.mutate()}
-      >
-        {t.preview}
-      </Button>
-      <Failure error={preview.error} />
-      {preview.data && (
-        <>
-          {options.enabled !== true && <p>{p27.disabledReport}</p>}
-          {preview.data.complete === false && (
-            <p role="status">{p27.incompleteReport}</p>
-          )}
-          <p>
-            {p27.reportPeriod}: <DateValue value={preview.data.since} /> —{" "}
-            <DateValue value={preview.data.until} />
-          </p>
-          {preview.data.comparison_enabled === true && (
+        <p className="muted">{t.previewHint}</p>
+        <Button
+          type="button"
+          disabled={preview.isPending}
+          onClick={() => preview.mutate()}
+        >
+          {t.preview}
+        </Button>
+        <Failure error={preview.error} />
+        {preview.data && (
+          <>
+            {options.enabled !== true && <p>{p27.disabledReport}</p>}
+            {preview.data.complete === false && (
+              <p role="status">{p27.incompleteReport}</p>
+            )}
             <p>
-              {p27.comparison}:{" "}
-              <DateValue value={preview.data.previous_since} /> —{" "}
-              <DateValue value={preview.data.previous_until} />
+              {p27.reportPeriod}: <DateValue value={preview.data.since} /> —{" "}
+              <DateValue value={preview.data.until} />
             </p>
-          )}
-          {Boolean(preview.data.next_run_at) && (
-            <p>
-              {p27.nextRun}: <DateValue value={preview.data.next_run_at} time />
-            </p>
-          )}
-          <output className="p18-text">{text(preview.data.text)}</output>
-        </>
-      )}
+            {preview.data.comparison_enabled === true && (
+              <p>
+                {p27.comparison}:{" "}
+                <DateValue value={preview.data.previous_since} /> —{" "}
+                <DateValue value={preview.data.previous_until} />
+              </p>
+            )}
+            {Boolean(preview.data.next_run_at) && (
+              <p>
+                {p27.nextRun}:{" "}
+                <DateValue value={preview.data.next_run_at} time />
+              </p>
+            )}
+            <output className="p18-text">{text(preview.data.text)}</output>
+          </>
+        )}
+      </FormSection>
     </form>
   );
 }

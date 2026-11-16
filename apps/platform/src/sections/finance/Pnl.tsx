@@ -1,3 +1,4 @@
+import { FormSection } from "../../ui/primitives";
 import { FieldHelp } from "../../help/Help";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { DrillLink, useDrillDown } from "../../experience/Navigation";
@@ -103,15 +104,20 @@ export default function Pnl({
           calculatedAt={data.computed_at ?? query.dataUpdatedAt}
         >
           <ScreenLayout page="finance">
-            {latest.status === "draft" && (latest.excluded?.length ?? 0) > 0 && (
-              <details className="p6-excluded">
-                <summary>{f2.excluded} · {latest.excluded?.length}</summary>
-                <p className="muted">{f2.excludedHint}</p>
-                {latest.excluded?.map((item) => (
-                  <p key={text(item.code)}>{text(item.label)}: <Value value={item.amount} /></p>
-                ))}
-              </details>
-            )}
+            {latest.status === "draft" &&
+              (latest.excluded?.length ?? 0) > 0 && (
+                <details className="p6-excluded">
+                  <summary>
+                    {f2.excluded} · {latest.excluded?.length}
+                  </summary>
+                  <p className="muted">{f2.excludedHint}</p>
+                  {latest.excluded?.map((item) => (
+                    <p key={text(item.code)}>
+                      {text(item.label)}: <Value value={item.amount} />
+                    </p>
+                  ))}
+                </details>
+              )}
             {!!latest.hidden_unresolved_count && (
               <p role="status">{f2.hidden(latest.hidden_unresolved_count)}</p>
             )}
@@ -180,7 +186,14 @@ export default function Pnl({
                 <Kpi
                   label={f.confirmedRows}
                   value={`${latest.rows.filter((r) => r.complete).length} / ${latest.rows.length}`}
-                  hint={<Button variant="ghost" onClick={close}>{f.filled(latest.rows.filter(r=>r.complete).length, latest.rows.length)}</Button>}
+                  hint={
+                    <Button variant="ghost" onClick={close}>
+                      {f.filled(
+                        latest.rows.filter((r) => r.complete).length,
+                        latest.rows.length,
+                      )}
+                    </Button>
+                  }
                 />
               </div>
             </ScreenBlock>
@@ -286,7 +299,9 @@ export default function Pnl({
                             variant="ghost"
                             onClick={() => setInspect({ month: latest, row })}
                           >
-                            <span className="p6-line-label" title={row.label}>{row.label}</span>
+                            <span className="p6-line-label" title={row.label}>
+                              {row.label}
+                            </span>
                           </Button>
                         </th>
                         {data.months.flatMap((month, i) => {
@@ -520,59 +535,61 @@ function Manual({
           mutation.mutate(undefined);
         }}
       >
-        <p className="muted">{monthLabel(month.month)}</p>
-        <Select
-          label={f.mode}
-          value={mode}
-          options={Object.entries(f.modes).map(([value, label]) => ({
-            value,
-            label,
-          }))}
-          onChange={(v) => setMode(v as typeof mode)}
-        />
-        {mode !== "auto" && (
+        <FormSection>
+          <p className="muted">{monthLabel(month.month)}</p>
+          <Select
+            label={f.mode}
+            value={mode}
+            options={Object.entries(f.modes).map(([value, label]) => ({
+              value,
+              label,
+            }))}
+            onChange={(v) => setMode(v as typeof mode)}
+          />
+          {mode !== "auto" && (
+            <Input
+              label={f.amount}
+              inputMode="decimal"
+              required
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+            />
+          )}
           <Input
-            label={f.amount}
-            inputMode="decimal"
+            label={f.comment}
+            hint={f.required}
             required
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            minLength={3}
+            maxLength={1000}
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
           />
-        )}
-        <Input
-          label={f.comment}
-          hint={f.required}
-          required
-          minLength={3}
-          maxLength={1000}
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-        />
-        <label className="p6-check">
-          <Checkbox
-            label={f.verified}
-            checked={verified}
-            onChange={setVerified}
-          />
-          {f.verified}
-        </label>
-        <Failure error={mutation.error} />
-        <div className="row-between">
-          <Button type="button" onClick={done} disabled={mutation.isPending}>
-            {f.cancel}
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={
-              mutation.isPending ||
-              comment.trim().length < 3 ||
-              (mode !== "auto" && exactAmount(amount) === null)
-            }
-          >
-            {f.save}
-          </Button>
-        </div>
+          <label className="p6-check">
+            <Checkbox
+              label={f.verified}
+              checked={verified}
+              onChange={setVerified}
+            />
+            {f.verified}
+          </label>
+          <Failure error={mutation.error} />
+          <div className="row-between">
+            <Button type="button" onClick={done} disabled={mutation.isPending}>
+              {f.cancel}
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={
+                mutation.isPending ||
+                comment.trim().length < 3 ||
+                (mode !== "auto" && exactAmount(amount) === null)
+              }
+            >
+              {f.save}
+            </Button>
+          </div>
+        </FormSection>
       </form>
     </Card>
   );

@@ -1,0 +1,901 @@
+[
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "6,34 %",
+    "rect": {
+      "x": 455,
+      "y": 3689.421875,
+      "w": 42,
+      "h": 17.5
+    },
+    "path": "small",
+    "detail": "card inset: horizontal -123.0, vertical 40.3 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "6,34 %",
+    "rect": {
+      "x": 455,
+      "y": 3689.421875,
+      "w": 42,
+      "h": 17.5
+    },
+    "path": "small",
+    "detail": "card inset: horizontal -123.0, vertical 40.3 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/home",
+    "tab": "Ждут моего решения"
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "6,34 %",
+    "rect": {
+      "x": 455,
+      "y": 3689.421875,
+      "w": 42,
+      "h": 17.5
+    },
+    "path": "small",
+    "detail": "card inset: horizontal -123.0, vertical 40.3 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/home",
+    "tab": "Мои запросы"
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":20}",
+    "text": "Ассорти ЗОЖ печенья 4 вкуса",
+    "rect": {
+      "x": 158,
+      "y": 2284.375,
+      "w": 214,
+      "h": 57.1875
+    },
+    "path": "table.p4-match-table>tbody>tr>td>button.button.ghost",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/products?tab=matching",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":20}",
+    "text": "Ассорти ЗОЖ печенья 4 вкуса овсяное и кокосовое",
+    "rect": {
+      "x": 158,
+      "y": 2358.5625,
+      "w": 214,
+      "h": 57.1875
+    },
+    "path": "table.p4-match-table>tbody>tr>td>button.button.ghost",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/products?tab=matching",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"right\":20}",
+    "text": "Ассорти печенья Десерт Кокосанка с малиной 2 упаковки",
+    "rect": {
+      "x": 158,
+      "y": 2432.75,
+      "w": 214,
+      "h": 57.1875
+    },
+    "path": "table.p4-match-table>tbody>tr>td>button.button.ghost",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/products?tab=matching",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "Без анимаций. Системная настройка также учитывается.",
+    "rect": {
+      "x": 37,
+      "y": 510,
+      "w": 326,
+      "h": 35
+    },
+    "path": "p.small.muted",
+    "detail": "card inset: horizontal 11.0, vertical 157.0 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ТемаТемаСветлая",
+    "rect": {
+      "x": 37,
+      "y": 565,
+      "w": 326,
+      "h": 70.1875
+    },
+    "path": "div.field",
+    "detail": "card inset: horizontal 11.0, vertical 212.0 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ТемаСветлая",
+    "rect": {
+      "x": 37,
+      "y": 591.1875,
+      "w": 326,
+      "h": 44
+    },
+    "path": "div.field.select-field",
+    "detail": "card inset: horizontal 11.0, vertical 238.2 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ПлотностьПлотностьКомфорт",
+    "rect": {
+      "x": 37,
+      "y": 799.1875,
+      "w": 326,
+      "h": 70.1875
+    },
+    "path": "div.field",
+    "detail": "card inset: horizontal 11.0, vertical 276.7 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ПлотностьКомфорт",
+    "rect": {
+      "x": 37,
+      "y": 825.375,
+      "w": 326,
+      "h": 44
+    },
+    "path": "div.field.select-field",
+    "detail": "card inset: horizontal 11.0, vertical 276.7 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "Визуальное направлениеСпокойный",
+    "rect": {
+      "x": 37,
+      "y": 889.375,
+      "w": 326,
+      "h": 70.1875
+    },
+    "path": "div.field.select-field",
+    "detail": "card inset: horizontal 11.0, vertical 186.5 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "Настройки сохранены",
+    "rect": {
+      "x": 37,
+      "y": 979.5625,
+      "w": 326,
+      "h": 17.5
+    },
+    "path": "p.small.muted",
+    "detail": "card inset: horizontal 11.0, vertical 149.0 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=profile",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "Без анимаций. Системная настройка также учитывается.",
+    "rect": {
+      "x": 37,
+      "y": 510,
+      "w": 326,
+      "h": 35
+    },
+    "path": "p.small.muted",
+    "detail": "card inset: horizontal 11.0, vertical 157.0 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ТемаТемаСветлая",
+    "rect": {
+      "x": 37,
+      "y": 565,
+      "w": 326,
+      "h": 70.1875
+    },
+    "path": "div.field",
+    "detail": "card inset: horizontal 11.0, vertical 212.0 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ТемаСветлая",
+    "rect": {
+      "x": 37,
+      "y": 591.1875,
+      "w": 326,
+      "h": 44
+    },
+    "path": "div.field.select-field",
+    "detail": "card inset: horizontal 11.0, vertical 238.2 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ПлотностьПлотностьКомфорт",
+    "rect": {
+      "x": 37,
+      "y": 799.1875,
+      "w": 326,
+      "h": 70.1875
+    },
+    "path": "div.field",
+    "detail": "card inset: horizontal 11.0, vertical 276.7 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ПлотностьКомфорт",
+    "rect": {
+      "x": 37,
+      "y": 825.375,
+      "w": 326,
+      "h": 44
+    },
+    "path": "div.field.select-field",
+    "detail": "card inset: horizontal 11.0, vertical 276.7 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "Визуальное направлениеСпокойный",
+    "rect": {
+      "x": 37,
+      "y": 889.375,
+      "w": 326,
+      "h": 70.1875
+    },
+    "path": "div.field.select-field",
+    "detail": "card inset: horizontal 11.0, vertical 186.5 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "Настройки сохранены",
+    "rect": {
+      "x": 37,
+      "y": 979.5625,
+      "w": 326,
+      "h": 17.5
+    },
+    "path": "p.small.muted",
+    "detail": "card inset: horizontal 11.0, vertical 149.0 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=users",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "Без анимаций. Системная настройка также учитывается.",
+    "rect": {
+      "x": 37,
+      "y": 510,
+      "w": 326,
+      "h": 35
+    },
+    "path": "p.small.muted",
+    "detail": "card inset: horizontal 11.0, vertical 157.0 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=audit",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ТемаТемаСветлая",
+    "rect": {
+      "x": 37,
+      "y": 565,
+      "w": 326,
+      "h": 70.1875
+    },
+    "path": "div.field",
+    "detail": "card inset: horizontal 11.0, vertical 212.0 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=audit",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ТемаСветлая",
+    "rect": {
+      "x": 37,
+      "y": 591.1875,
+      "w": 326,
+      "h": 44
+    },
+    "path": "div.field.select-field",
+    "detail": "card inset: horizontal 11.0, vertical 238.2 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=audit",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ПлотностьПлотностьКомфорт",
+    "rect": {
+      "x": 37,
+      "y": 799.1875,
+      "w": 326,
+      "h": 70.1875
+    },
+    "path": "div.field",
+    "detail": "card inset: horizontal 11.0, vertical 276.7 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=audit",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ПлотностьКомфорт",
+    "rect": {
+      "x": 37,
+      "y": 825.375,
+      "w": 326,
+      "h": 44
+    },
+    "path": "div.field.select-field",
+    "detail": "card inset: horizontal 11.0, vertical 276.7 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=audit",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "Визуальное направлениеСпокойный",
+    "rect": {
+      "x": 37,
+      "y": 889.375,
+      "w": 326,
+      "h": 70.1875
+    },
+    "path": "div.field.select-field",
+    "detail": "card inset: horizontal 11.0, vertical 186.5 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=audit",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "Настройки сохранены",
+    "rect": {
+      "x": 37,
+      "y": 979.5625,
+      "w": 326,
+      "h": 17.5
+    },
+    "path": "p.small.muted",
+    "detail": "card inset: horizontal 11.0, vertical 149.0 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=audit",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "Без анимаций. Системная настройка также учитывается.",
+    "rect": {
+      "x": 37,
+      "y": 510,
+      "w": 326,
+      "h": 35
+    },
+    "path": "p.small.muted",
+    "detail": "card inset: horizontal 11.0, vertical 157.0 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=automation",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ТемаТемаСветлая",
+    "rect": {
+      "x": 37,
+      "y": 565,
+      "w": 326,
+      "h": 70.1875
+    },
+    "path": "div.field",
+    "detail": "card inset: horizontal 11.0, vertical 212.0 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=automation",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ТемаСветлая",
+    "rect": {
+      "x": 37,
+      "y": 591.1875,
+      "w": 326,
+      "h": 44
+    },
+    "path": "div.field.select-field",
+    "detail": "card inset: horizontal 11.0, vertical 238.2 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=automation",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ПлотностьПлотностьКомфорт",
+    "rect": {
+      "x": 37,
+      "y": 799.1875,
+      "w": 326,
+      "h": 70.1875
+    },
+    "path": "div.field",
+    "detail": "card inset: horizontal 11.0, vertical 276.7 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=automation",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ПлотностьКомфорт",
+    "rect": {
+      "x": 37,
+      "y": 825.375,
+      "w": 326,
+      "h": 44
+    },
+    "path": "div.field.select-field",
+    "detail": "card inset: horizontal 11.0, vertical 276.7 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=automation",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "Визуальное направлениеСпокойный",
+    "rect": {
+      "x": 37,
+      "y": 889.375,
+      "w": 326,
+      "h": 70.1875
+    },
+    "path": "div.field.select-field",
+    "detail": "card inset: horizontal 11.0, vertical 186.5 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=automation",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "Настройки сохранены",
+    "rect": {
+      "x": 37,
+      "y": 979.5625,
+      "w": 326,
+      "h": 17.5
+    },
+    "path": "p.small.muted",
+    "detail": "card inset: horizontal 11.0, vertical 149.0 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=automation",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "Без анимаций. Системная настройка также учитывается.",
+    "rect": {
+      "x": 37,
+      "y": 510,
+      "w": 326,
+      "h": 35
+    },
+    "path": "p.small.muted",
+    "detail": "card inset: horizontal 11.0, vertical 157.0 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=system",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ТемаТемаСветлая",
+    "rect": {
+      "x": 37,
+      "y": 565,
+      "w": 326,
+      "h": 70.1875
+    },
+    "path": "div.field",
+    "detail": "card inset: horizontal 11.0, vertical 212.0 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=system",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ТемаСветлая",
+    "rect": {
+      "x": 37,
+      "y": 591.1875,
+      "w": 326,
+      "h": 44
+    },
+    "path": "div.field.select-field",
+    "detail": "card inset: horizontal 11.0, vertical 238.2 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=system",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ПлотностьПлотностьКомфорт",
+    "rect": {
+      "x": 37,
+      "y": 799.1875,
+      "w": 326,
+      "h": 70.1875
+    },
+    "path": "div.field",
+    "detail": "card inset: horizontal 11.0, vertical 276.7 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=system",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "ПлотностьКомфорт",
+    "rect": {
+      "x": 37,
+      "y": 825.375,
+      "w": 326,
+      "h": 44
+    },
+    "path": "div.field.select-field",
+    "detail": "card inset: horizontal 11.0, vertical 276.7 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=system",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "Визуальное направлениеСпокойный",
+    "rect": {
+      "x": 37,
+      "y": 889.375,
+      "w": 326,
+      "h": 70.1875
+    },
+    "path": "div.field.select-field",
+    "detail": "card inset: horizontal 11.0, vertical 186.5 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=system",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "Настройки сохранены",
+    "rect": {
+      "x": 37,
+      "y": 979.5625,
+      "w": 326,
+      "h": 17.5
+    },
+    "path": "p.small.muted",
+    "detail": "card inset: horizontal 11.0, vertical 149.0 px; minimum 12",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=system",
+    "tab": ""
+  },
+  {
+    "type": "squeezed-control",
+    "text": "Себестоимость",
+    "rect": {
+      "x": 28,
+      "y": 585,
+      "w": 109,
+      "h": 44
+    },
+    "detail": "113 > 109",
+    "path": "button#radix-_r_u_-trigger-economics",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=overview",
+    "tab": ""
+  },
+  {
+    "type": "squeezed-control",
+    "text": "Себестоимость",
+    "rect": {
+      "x": 28,
+      "y": 585,
+      "w": 109,
+      "h": 44
+    },
+    "detail": "113 > 109",
+    "path": "button#radix-_r_u_-trigger-economics",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=data",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "6,34 %",
+    "rect": {
+      "x": 455,
+      "y": 4625.046875,
+      "w": 42,
+      "h": 17.5
+    },
+    "path": "small",
+    "detail": "card inset: horizontal -123.0, vertical 40.3 px; minimum 12",
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "6,34 %",
+    "rect": {
+      "x": 455,
+      "y": 4625.046875,
+      "w": 42,
+      "h": 17.5
+    },
+    "path": "small",
+    "detail": "card inset: horizontal -123.0, vertical 40.3 px; minimum 12",
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/home",
+    "tab": "Ждут моего решения"
+  },
+  {
+    "type": "layout-rhythm",
+    "text": "6,34 %",
+    "rect": {
+      "x": 455,
+      "y": 4625.046875,
+      "w": 42,
+      "h": 17.5
+    },
+    "path": "small",
+    "detail": "card inset: horizontal -123.0, vertical 40.3 px; minimum 12",
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/home",
+    "tab": "Мои запросы"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  }
+]

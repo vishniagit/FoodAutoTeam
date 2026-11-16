@@ -1,3 +1,5 @@
+import { FormSection } from "../../ui/primitives";
+import { Textarea } from "../../ui/primitives";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -238,56 +240,58 @@ function Budget({
         mutation.mutate();
       }}
     >
-      <fieldset disabled={Number(initial.version) > 0}>
-        <Select
-          label={t.scope}
-          value={scope}
-          options={Object.entries(t.scopes).map(([value, label]) => ({
-            value,
-            label,
-          }))}
-          onChange={(v) => {
-            setScope(v as typeof scope);
-            setScopeKey(v === "tenant" ? "*" : "");
-          }}
-        />
-      </fieldset>
-      {scope === "user" ? (
+      <FormSection>
         <fieldset disabled={Number(initial.version) > 0}>
           <Select
-            label={t.scopeKey}
-            value={scopeKey}
-            options={users.map((v) => ({
-              value: text(v.key),
-              label: text(v.label),
+            label={t.scope}
+            value={scope}
+            options={Object.entries(t.scopes).map(([value, label]) => ({
+              value,
+              label,
             }))}
-            onChange={setScopeKey}
+            onChange={(v) => {
+              setScope(v as typeof scope);
+              setScopeKey(v === "tenant" ? "*" : "");
+            }}
           />
         </fieldset>
-      ) : (
-        scope === "task" && (
-          <Input
-            label={t.scopeKey}
-            value={scopeKey}
-            disabled={Number(initial.version) > 0}
-            onChange={(e) => setScopeKey(e.target.value)}
-            required
-          />
-        )
-      )}
-      <Input
-        label={t.limit}
-        type="number"
-        min={0}
-        step="0.0001"
-        value={limit}
-        onChange={(e) => setLimit(e.target.value)}
-        required
-      />
-      <Failure error={mutation.error} />
-      <Button type="submit" disabled={mutation.isPending}>
-        {t.save}
-      </Button>
+        {scope === "user" ? (
+          <fieldset disabled={Number(initial.version) > 0}>
+            <Select
+              label={t.scopeKey}
+              value={scopeKey}
+              options={users.map((v) => ({
+                value: text(v.key),
+                label: text(v.label),
+              }))}
+              onChange={setScopeKey}
+            />
+          </fieldset>
+        ) : (
+          scope === "task" && (
+            <Input
+              label={t.scopeKey}
+              value={scopeKey}
+              disabled={Number(initial.version) > 0}
+              onChange={(e) => setScopeKey(e.target.value)}
+              required
+            />
+          )
+        )}
+        <Input
+          label={t.limit}
+          type="number"
+          min={0}
+          step="0.0001"
+          value={limit}
+          onChange={(e) => setLimit(e.target.value)}
+          required
+        />
+        <Failure error={mutation.error} />
+        <Button type="submit" disabled={mutation.isPending}>
+          {t.save}
+        </Button>
+      </FormSection>
     </form>
   );
 }
@@ -465,87 +469,80 @@ function Prompt({ family, done }: { family: Row; done: () => void }) {
           save.mutate();
         }}
       >
-        {!family.id && (
-          <>
-            <Input
-              label={t.code}
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              required
-              pattern="[a-z][a-z0-9_]{2,79}"
-            />
-            <Input
-              label={t.name}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-              minLength={3}
-              maxLength={200}
-            />
-            <State query={tasks} />
-            <Select
-              label={t.taskCode}
-              value={taskCode}
-              onChange={(value) => {
-                setTaskCode(value);
-                const suite = tasks.data?.find(
-                  (item) => item.task_code === value,
-                );
-                if (suite?.schema)
-                  setSchema(JSON.stringify(suite.schema, null, 2));
-              }}
-              options={(tasks.data ?? []).map((v) => ({
-                value: text(v.task_code),
-                label: text(v.title),
-              }))}
-            />
-            <Select
-              label={t.dataClass}
-              value={dataClass}
-              onChange={(v) => setDataClass(v as typeof dataClass)}
-              options={Object.entries(t.classes).map(([value, label]) => ({
-                value,
-                label,
-              }))}
-            />
-          </>
-        )}
-        <label>
-          {t.promptText}
-          <textarea
-            aria-label={t.promptText}
+        <FormSection>
+          {!family.id && (
+            <>
+              <Input
+                label={t.code}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                required
+                pattern="[a-z][a-z0-9_]{2,79}"
+              />
+              <Input
+                label={t.name}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+                minLength={3}
+                maxLength={200}
+              />
+              <State query={tasks} />
+              <Select
+                label={t.taskCode}
+                value={taskCode}
+                onChange={(value) => {
+                  setTaskCode(value);
+                  const suite = tasks.data?.find(
+                    (item) => item.task_code === value,
+                  );
+                  if (suite?.schema)
+                    setSchema(JSON.stringify(suite.schema, null, 2));
+                }}
+                options={(tasks.data ?? []).map((v) => ({
+                  value: text(v.task_code),
+                  label: text(v.title),
+                }))}
+              />
+              <Select
+                label={t.dataClass}
+                value={dataClass}
+                onChange={(v) => setDataClass(v as typeof dataClass)}
+                options={Object.entries(t.classes).map(([value, label]) => ({
+                  value,
+                  label,
+                }))}
+              />
+            </>
+          )}
+          <Textarea
+            label={t.promptText}
             value={template}
             onChange={(e) => setTemplate(e.target.value)}
             required
             minLength={10}
             maxLength={20000}
           />
-        </label>
-        <label>
-          {t.schema}
-          <textarea
-            aria-label={t.schema}
+          <Textarea
+            label={t.schema}
             value={schema}
             onChange={(e) => setSchema(e.target.value)}
             required
           />
-        </label>
-        <label>
-          {t.examples}
-          <textarea
-            aria-label={t.examples}
+          <Textarea
+            label={t.examples}
             value={examples}
             onChange={(e) => setExamples(e.target.value)}
             required
           />
-        </label>
-        <Failure error={save.error} />
-        <Button
-          type="submit"
-          disabled={save.isPending || (!family.id && !taskCode)}
-        >
-          {family.id ? t.newVersion : t.create}
-        </Button>
+          <Failure error={save.error} />
+          <Button
+            type="submit"
+            disabled={save.isPending || (!family.id && !taskCode)}
+          >
+            {family.id ? t.newVersion : t.create}
+          </Button>
+        </FormSection>
       </form>
     </div>
   );
