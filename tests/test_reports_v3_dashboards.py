@@ -174,6 +174,30 @@ def test_dashboard_data_acl(client, engine):
     assert client.post('/v3/dashboards/missing/data', json={}).status_code == 404
 
 
+@pytest.mark.parametrize('unavailable', ['deleted', 'private'])
+def test_unavailable_report_is_a_widget_error_not_a_dashboard_failure(client, engine, unavailable):
+    facts(engine)
+    body = {'name': 'Отчёт', 'kind': 'kpi', 'query': {'metrics': ['units'], 'period': PERIOD}}
+    good = client.post('/v3/reports', json=body).json()
+    bad = client.post('/v3/reports', json=body).json()
+    dash = client.post('/v3/dashboards', json={'name': 'Д', 'widgets': [{'report_id': bad['id']}, {'report_id': good['id']}]}).json()
+    with Session(engine) as db:
+        obj = db.get(SavedReport, bad['id'])
+        if unavailable == 'deleted': db.delete(obj)
+        else: obj.owner = 'another-person'
+        db.commit()
+    response = client.post(f"/v3/dashboards/{dash['id']}/data", json={})
+    assert response.status_code == 200, response.text
+    broken, working = response.json()['widgets']
+    assert broken['error']['status'] == (404 if unavailable == 'deleted' else 403)
+    assert broken['result'] is None and broken['name'] is None
+    assert working['error'] is None and working['result']['rows']
+    assert any(item['id'] == dash['id'] for item in client.get('/v3/dashboards').json()['items'])
+    # A document owner can remove the unavailable widget and save the dashboard.
+    edited = client.put(f"/v3/dashboards/{dash['id']}", json={'name': 'Исправлен', 'version': 1, 'widgets': [{'report_id': good['id']}]})
+    assert edited.status_code == 200
+
+
 def test_starters_create_working_dashboards(client, engine):
     facts(engine)
     items = client.get('/v3/dashboards/starters').json()['items']
@@ -197,3 +221,37 @@ def test_starters_without_finance(client, engine):
         return
     keys = {i['key'] for i in r.json()['items']}
     assert 'finance_month' not in keys and 'sales_week' not in keys and 'sales_week_ops' in keys
+
+
+def test_dashboard_export_uses_the_same_effective_periods_as_data(client, engine):
+    import base64
+    from io import BytesIO
+    from openpyxl import load_workbook
+    facts(engine)
+    report = client.post('/v3/reports', json={'name': 'Выручка', 'kind': 'kpi', 'query': {
+        'metrics': ['revenue'], 'period': {**PERIOD, 'relative': 'dashboard'}}}).json()
+    dash = client.post('/v3/dashboards', json={'name': 'Д', 'period': {**PERIOD, 'relative': 'last_7_days'}, 'widgets': [
+        {'report_id': report['id'], 'title': 'Неделя'},
+        {'report_id': report['id'], 'title': 'Октябрь', 'period': PERIOD}]}).json()
+    exported = client.post(f"/v3/dashboards/{dash['id']}/export")
+    assert exported.status_code == 200, exported.text
+    book = load_workbook(BytesIO(base64.b64decode(exported.json()['content_base64'])))
+    assert book.sheetnames[:2] == ['1 Неделя', '2 Октябрь']
+    values = [list(sheet.values) for sheet in list(book)[:2]]
+    assert any(200 in row for row in values[0])
+    assert any(100 in row for row in values[1])
+
+
+def test_shared_dashboard_keeps_metric_permissions_per_widget(client, engine):
+    facts(engine)
+    acl = {'read': ['marketplace_manager']}
+    good = client.post('/v3/reports', json={'name': 'Штуки', 'query': {'metrics': ['units'], 'period': PERIOD}, 'acl': acl}).json()
+    money = client.post('/v3/reports', json={'name': 'Финансовый отчёт', 'query': {'metrics': ['revenue'], 'period': PERIOD}, 'acl': acl}).json()
+    dash = client.post('/v3/dashboards', json={'name': 'Общий', 'acl': acl, 'widgets': [{'report_id': good['id']}, {'report_id': money['id']}]}).json()
+    app.dependency_overrides[actor] = lambda: user('marketplace_manager', 'manager')
+    response = client.post(f"/v3/dashboards/{dash['id']}/data", json={})
+    assert response.status_code == 200
+    good, money = response.json()['widgets']
+    assert good['error'] is None
+    assert money['error']['status'] == 403 and money['result'] is None and money['name'] is None
+    assert client.post(f"/v3/dashboards/{dash['id']}/export").status_code == 403

@@ -1,6 +1,7 @@
 import type { components } from "../../api/schema";
 import { russianDate } from "../../ui/PeriodPicker";
 import { r } from "./copy";
+import { rulePeriod } from "./period-model";
 export type Query = components["schemas"]["Query"];
 export type Result = components["schemas"]["QueryResult"];
 export type Catalog = components["schemas"]["Catalog"];
@@ -27,7 +28,7 @@ export const defaultQuery: Query = {
   source: "system",
   metrics: ["revenue"],
   dimensions: ["month", "provider"],
-  period: lastFullMonth(),
+  period: rulePeriod("last_30_days"),
   compare: null,
   limit: 1000,
   filters: {},

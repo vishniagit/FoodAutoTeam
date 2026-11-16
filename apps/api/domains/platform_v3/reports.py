@@ -174,7 +174,7 @@ def create_dashboard(body:s.DashboardCreate,user=Depends(actor),db=Depends(db_se
 
 @router.get('/dashboards/{identity}',response_model=s.Document)
 def dashboard(identity:str,user=Depends(actor),db=Depends(db_session)):
-    return reports.present(reports.document(db,user,Dashboard,identity))
+    return reports.present(reports.document(db,user,Dashboard,identity,check_widgets=False))
 
 
 @router.put('/dashboards/{identity}',response_model=s.Document)

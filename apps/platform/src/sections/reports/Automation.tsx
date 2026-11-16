@@ -1,4 +1,5 @@
-import { useState } from "react";
+import Select from "./ReportSelect";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -9,7 +10,6 @@ import {
   Checkbox,
   Input,
   JobProgress,
-  Select,
   Switch,
 } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
@@ -24,12 +24,17 @@ export default function Automation({
   document,
   me,
   dirty,
+  scheduleSignal = 0,
 }: {
   document: Document;
   me: Me;
   dirty: boolean;
+  scheduleSignal?: number;
 }) {
   const [schedule, setSchedule] = useState(false);
+  useEffect(() => {
+    if (scheduleSignal > 0) setSchedule(true);
+  }, [scheduleSignal]);
   const [estimate, setEstimate] = useState<
     components["schemas"]["AIEstimate"] | null
   >(null);

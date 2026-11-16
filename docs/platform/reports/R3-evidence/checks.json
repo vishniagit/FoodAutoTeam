@@ -1,0 +1,93 @@
+{
+  "base_commit": "21871c3b136560fc303b7a5363d50d9fe0192817",
+  "typecheck": "passed (tsc --noEmit in build)",
+  "lint": "passed",
+  "vitest_full": {
+    "passed": 311
+  },
+  "vitest_final_reports_experience": {
+    "passed": 37
+  },
+  "pytest": {
+    "passed": 96,
+    "skipped": 5
+  },
+  "playwright_production": {
+    "passed": 7,
+    "roles": [
+      "head",
+      "manager",
+      "designer"
+    ]
+  },
+  "axe": {
+    "states": 24,
+    "violations": 0
+  },
+  "sweep": {
+    "defects": 0,
+    "roles": [
+      "head",
+      "manager",
+      "designer"
+    ],
+    "widths": [
+      1440,
+      1920,
+      390
+    ],
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "routes": "/reports",
+    "max_tabs": 20
+  },
+  "alembic_check": "No new upgrade operations detected (read-only)",
+  "reconciliation": {
+    "matched": 9,
+    "total": 9,
+    "revenue": "9505855.01"
+  },
+  "png_count": 21,
+  "api_port": 13173,
+  "vite_port": 13170,
+  "postgres_port": 15473,
+  "external_network": "blocked",
+  "committed": false,
+  "source_sha256": {
+    "apps/api/domains/platform_v3/reports.py": "e1cc47869a4369bd7e8ead846c4302bfcd54e2a4338c3a59dfd05678619659da",
+    "apps/api/services/platform_exports.py": "172f0f7abda0d084eab1305cb19afeaa2882e1249ddfcbaba427473d70e8b0cc",
+    "apps/api/services/reports_v3.py": "32e7664a406bd37ee26cf3b06693a2eab6223ab91294ca98763a63c7c4c00cb6",
+    "apps/api/services/reports_v3_dashboards.py": "c454fb3c1eb505e41a94f509455a4ebba87c600df99f15d1ff97b8fdcce706da",
+    "apps/platform/e2e/r3-stand.py": "7dd9c9680acb59d6e3513a53799c47aa5cfc4ee5cbc3b4266b3ee297b89b1d2c",
+    "apps/platform/e2e/r3.spec.ts": "652c2759956d82c9aba32ca38f9acbac7484f1f628dde9942c0a1258cba0c449",
+    "apps/platform/playwright.r3.config.ts": "37b9ea84aaaa361379d649387ead9a55901dca3ba7748da032ff957452ffc0fb",
+    "apps/platform/src/experience/ScreenLayout.tsx": "9d339c97a486479f988505d529965204744a1bcca69ca7527be265f743ed6f7f",
+    "apps/platform/src/sections/reports/AddToDashboard.tsx": "7f5479b75f1681efb8618587131967c3597fba39de19cdd2675caa565237c13d",
+    "apps/platform/src/sections/reports/Automation.tsx": "04c1e8887cd30d30c29a7b4ea40a5d28192a0faba4092efbf5d0c4ca3c6f3d94",
+    "apps/platform/src/sections/reports/Builder.tsx": "08561ce35252e9e2162b19ec1a3c04e1faea8eab0355b66f324617f8e0e7bd85",
+    "apps/platform/src/sections/reports/Dashboards.tsx": "8faa9aaea871c65ab0cd9d5ec640a6adf160bf6a2335884ed6e392dd2f45251c",
+    "apps/platform/src/sections/reports/Filters.tsx": "061b014e4672760a5b806da1e0d848e69cd71b1101a5f40d01a5cf3b260923b1",
+    "apps/platform/src/sections/reports/MetricPicker.tsx": "3138141d9c1761ab09ec49fd9fa516e108247c604e62660c6e2cf7b073736add",
+    "apps/platform/src/sections/reports/PeriodControl.test.tsx": "ba24e8d29078c7340482374ca8fcbea6b9f7fbc9a01c94d17e3e77f86ef67dde",
+    "apps/platform/src/sections/reports/PeriodControl.tsx": "960f018e5233fdae5e1d221cc06607cc881c7d18df7648472d70f573f16e7363",
+    "apps/platform/src/sections/reports/ReportResult.test.tsx": "36adc530b04bfa2127f45ccde213726cf632f0685c19cc988b94094affba05de",
+    "apps/platform/src/sections/reports/ReportResult.tsx": "8e2f6a9cbecb2d6bc8a90b89502c93e91c38f5e0bc1046cf2e2c21f99af5f275",
+    "apps/platform/src/sections/reports/ReportSelect.tsx": "acadc4ca98d051a2738342f9ba13870c988900a6eebcacb5e4501a5f730ab918",
+    "apps/platform/src/sections/reports/Reports.tsx": "e9605fc05aa3d2dc56ef6e938f32749cc087a4cb00b7c371b0397d11803cda43",
+    "apps/platform/src/sections/reports/builder-model.ts": "c570ecd5c0adee2a4ad87e10d09444039953bf0437bca7f7e4104b3796e99a83",
+    "apps/platform/src/sections/reports/dashboard-api.test.ts": "f60e6a65c6f9ed2f8f11ed42dc0ec19977e16ee1849fcbaa8492cb11c4cdd71f",
+    "apps/platform/src/sections/reports/dashboard-api.ts": "f764339cbf6b6d79278cf34d203b43d79281aecddc2841ffffe9cd42739031be",
+    "apps/platform/src/sections/reports/dashboard-model.ts": "c4562cf4bd6cf5fa676ce2861eda7f70b8791e3f6e3fe76520455f5c74b68fae",
+    "apps/platform/src/sections/reports/model.ts": "87a399f383638c6ee9c4ee2ec2fc48b98ddf2b72ba9400ab3d9cb58b6d0f91bf",
+    "apps/platform/src/sections/reports/period-model.ts": "38e1ffc9f0e3bfdc987a6f0065b0883b05dfed4708a795ad93414329e8264ce9",
+    "apps/platform/src/sections/reports/r3-model.test.ts": "c52515da0b4b64c47337bbc63a1eb40550157c7ea09a564353057dc7ea6ecc27",
+    "apps/platform/src/sections/reports/reports.css": "e206afa6965fa13ffaefeceba7d945f56952cd7f569a81223aa2ebdfa8cab6e9",
+    "apps/platform/src/sections/reports/starters.ts": "ff97c9adbdf3becfe3d34e64168043dab57c2f219ac305b4afda1ff7c8dfeb1d",
+    "apps/platform/src/sections/reports/ui-copy.ts": "3497893ab687c1a5d5c802e04d896472007f00440137b1e0e81d31b6d39c49d4",
+    "apps/platform/src/shell/LiveApp.tsx": "1c1853fb910387e7272229de8a540d69cfc1f05565457ac2fac8dfd59d183777",
+    "tests/test_reports_v3_dashboards.py": "b0645423aeaf91ea862dfffe4b293c8bcf465b4a021f8a44501e31bdb107f471"
+  },
+  "credential_scan": "clear"
+}

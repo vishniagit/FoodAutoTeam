@@ -33,15 +33,26 @@ export function ScreenLayout({
   children,
   className = "",
   defaultGrid,
+  layout,
   ...attributes
 }: {
   page: string;
   children: ReactNode;
   className?: string;
   defaultGrid?: HTMLAttributes<HTMLDivElement>;
+  /** Shared documents can own the layout and persist it with their CAS version. */
+  layout?: {
+    blocks: BlockPrefs[];
+    onChange: (blocks: BlockPrefs[]) => void;
+    editing: boolean;
+    columns?: Record<string, number>;
+    widthOptions?: { value: string; label: string }[];
+    onWidthChange?: (id: string, columns: number) => void;
+    SelectComponent?: typeof Select;
+  };
 } & HTMLAttributes<HTMLDivElement>) {
   const context = useExperience();
-  const [editing, setEditing] = useState(false),
+  const [localEditing, setEditing] = useState(false),
     [drag, setDrag] = useState<string | null>(null),
     [announcement, announce] = useState("");
   const nodes = flatten(children);
@@ -49,7 +60,10 @@ export function ScreenLayout({
     (n): n is ReactElement<Block> =>
       isValidElement<Block>(n) && n.type === ScreenBlock,
   );
-  const saved = context?.me.prefs.screen_layouts?.[page]?.blocks;
+  const editing = layout?.editing ?? localEditing;
+  const WidthSelect = layout?.SelectComponent ?? Select;
+  const saved =
+    layout?.blocks ?? context?.me.prefs.screen_layouts?.[page]?.blocks;
   const lastBlock = nodes.reduce<number>(
     (last, n, i) => (isValidElement(n) && n.type === ScreenBlock ? i : last),
     -1,
@@ -66,19 +80,21 @@ export function ScreenLayout({
       })),
     ],
   );
-  if (!context || !blocks.length)
+  if ((!context && !layout) || !blocks.length)
     return (
       <div {...attributes} className={className}>
         {children}
       </div>
     );
   const save = (next: BlockPrefs[]) =>
-    context.update({
-      screen_layouts: {
-        ...context.me.prefs.screen_layouts,
-        [page]: { blocks: next },
-      },
-    });
+    layout
+      ? layout.onChange(next)
+      : context!.update({
+          screen_layouts: {
+            ...context!.me.prefs.screen_layouts,
+            [page]: { blocks: next },
+          },
+        });
   const patch = (id: string, patch: Partial<BlockPrefs>) =>
     save(prefs.map((b) => (b.id === id ? { ...b, ...patch } : b)));
   const move = (id: string, target: number) => {
@@ -98,23 +114,25 @@ export function ScreenLayout({
       className={`${className} p23-layout-root`}
       data-layout={page}
     >
-      <div className="p23-layout-toolbar">
-        <Button aria-pressed={editing} onClick={() => setEditing(!editing)}>
-          {editing ? t.finish : t.configure}
-        </Button>
-        {editing && (
-          <Button
-            onClick={() => {
-              const next = { ...context.me.prefs.screen_layouts };
-              delete next[page];
-              context.update({ screen_layouts: next });
-            }}
-          >
-            {t.reset}
+      {!layout && (
+        <div className="p23-layout-toolbar">
+          <Button aria-pressed={editing} onClick={() => setEditing(!editing)}>
+            {editing ? t.finish : t.configure}
           </Button>
-        )}
-      </div>
-      {editing && (
+          {editing && (
+            <Button
+              onClick={() => {
+                const next = { ...context!.me.prefs.screen_layouts };
+                delete next[page];
+                context!.update({ screen_layouts: next });
+              }}
+            >
+              {t.reset}
+            </Button>
+          )}
+        </div>
+      )}
+      {editing && !layout && (
         <div className="p23-layout-settings">
           <p className="small muted">{t.layoutHint}</p>
           {prefs.map((b) => (
@@ -165,6 +183,11 @@ export function ScreenLayout({
                   className={`p23-block p23-width-${b.width} ${drag === b.id ? "p23-dragging" : ""}`}
                   aria-label={block.props.title}
                   data-block={b.id}
+                  style={
+                    layout
+                      ? { gridColumn: `span ${layout.columns?.[b.id] ?? 12}` }
+                      : undefined
+                  }
                   onDragOver={(e) => {
                     if (editing) e.preventDefault();
                   }}
@@ -231,45 +254,60 @@ export function ScreenLayout({
                           <ChevronDown size={14} />
                         </IconButton>
                         <span className="p23-width-control">
-                          <Select
+                          <WidthSelect
                             label={`${t.width}: ${block.props.title}`}
-                            value={b.width ?? "full"}
-                            options={Object.entries(t.widths).map(
-                              ([value, label]) => ({ value, label }),
-                            )}
+                            value={
+                              layout?.onWidthChange
+                                ? String(layout.columns?.[b.id] ?? 12)
+                                : (b.width ?? "full")
+                            }
+                            options={
+                              layout?.widthOptions ??
+                              Object.entries(t.widths).map(
+                                ([value, label]) => ({ value, label }),
+                              )
+                            }
                             onChange={(v) =>
-                              patch(b.id, { width: v as BlockPrefs["width"] })
+                              layout?.onWidthChange
+                                ? layout.onWidthChange(b.id, Number(v))
+                                : patch(b.id, {
+                                    width: v as BlockPrefs["width"],
+                                  })
                             }
                           />
                         </span>
-                        <IconButton
-                          label={`${t.hide}: ${block.props.title}`}
-                          onClick={() => patch(b.id, { hidden: true })}
-                        >
-                          <EyeOff size={14} />
-                        </IconButton>
+                        {!layout && (
+                          <IconButton
+                            label={`${t.hide}: ${block.props.title}`}
+                            onClick={() => patch(b.id, { hidden: true })}
+                          >
+                            <EyeOff size={14} />
+                          </IconButton>
+                        )}
                       </>
                     )}
-                    <Button
-                      variant="ghost"
-                      aria-expanded={!b.collapsed}
-                      aria-controls={`${page}-${b.id}`}
-                      aria-label={`${b.collapsed ? t.expand : t.collapse}: ${block.props.title}`}
-                      onClick={() => patch(b.id, { collapsed: !b.collapsed })}
-                    >
-                      {b.collapsed ? (
-                        <ChevronDown size={14} />
-                      ) : (
-                        <ChevronUp size={14} />
-                      )}
-                      <span>
-                        {b.collapsed && !editing
-                          ? block.props.title
-                          : b.collapsed
-                            ? t.expand
-                            : t.collapse}
-                      </span>
-                    </Button>
+                    {!layout && (
+                      <Button
+                        variant="ghost"
+                        aria-expanded={!b.collapsed}
+                        aria-controls={`${page}-${b.id}`}
+                        aria-label={`${b.collapsed ? t.expand : t.collapse}: ${block.props.title}`}
+                        onClick={() => patch(b.id, { collapsed: !b.collapsed })}
+                      >
+                        {b.collapsed ? (
+                          <ChevronDown size={14} />
+                        ) : (
+                          <ChevronUp size={14} />
+                        )}
+                        <span>
+                          {b.collapsed && !editing
+                            ? block.props.title
+                            : b.collapsed
+                              ? t.expand
+                              : t.collapse}
+                        </span>
+                      </Button>
+                    )}
                   </div>
                   <div
                     className="p23-collapse"

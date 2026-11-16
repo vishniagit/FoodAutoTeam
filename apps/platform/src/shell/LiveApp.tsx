@@ -556,10 +556,10 @@ function Workspace({
             >
               <PanelLeftOpen size={18} />
             </IconButton>
-            <button className="global-search" aria-label={s.search} title={s.search} onClick={() => setCommand(true)}>
+            <button className="global-search" title={s.search} onClick={() => setCommand(true)}>
               <Search size={16} />
               <span>{s.search}</span>
-              <kbd>Ctrl K</kbd>
+              <kbd aria-hidden="true">Ctrl K</kbd>
             </button>
             <div className="grow" />
             <span className={`connection ${connection}`} role="status">

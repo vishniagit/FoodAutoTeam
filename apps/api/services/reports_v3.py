@@ -339,14 +339,14 @@ def can_access(obj,user,write=False):
         bool(set(user['roles']) & set(obj.acl.get('write',[]))) or (not write and bool(set(user['roles']) & set(obj.acl.get('read',[])))))
 
 
-def document(db,user,model,identity,write=False):
+def document(db,user,model,identity,write=False,check_widgets=True):
     authorize(user,write)
     obj=db.scalar(select(model).where(model.tenant_id==user['tenant_id'],model.id==identity,model.deleted_at.is_(None)).with_for_update() if write else
         select(model).where(model.tenant_id==user['tenant_id'],model.id==identity,model.deleted_at.is_(None)))
     if obj is None: raise HTTPException(404,'Отчёт или дашборд не найден')
     if not can_access(obj,user,write): raise HTTPException(403,'Нет доступа к документу')
     if model is SavedReport: validate(db,user,Query.model_validate(obj.query))
-    else:
+    elif check_widgets:
         for widget in obj.widgets: document(db,user,SavedReport,widget['report_id'])
     return obj
 
@@ -362,7 +362,7 @@ def listing(db,user,model):
     authorize(user); items=[]
     for obj in db.scalars(select(model).where(model.tenant_id==user['tenant_id'],model.deleted_at.is_(None)).order_by(model.created_at.desc()).limit(1000)):
         if not can_access(obj,user): continue
-        try: document(db,user,model,obj.id)
+        try: document(db,user,model,obj.id,check_widgets=model is SavedReport)
         except HTTPException as e:
             if e.status_code in (403,404): continue
             raise
@@ -381,7 +381,7 @@ def save(db,user,model,body,identity=None):
     else:
         for widget in body.widgets: document(db,user,SavedReport,widget.report_id)
     if identity:
-        obj=document(db,user,model,identity,True)
+        obj=document(db,user,model,identity,True,check_widgets=False)
         if obj.version!=body.version: raise HTTPException(409,'Документ изменился')
         for k,v in values.items(): setattr(obj,k,v)
         if settings is not None: obj.settings={**(obj.settings or {}),**settings} if settings else {k:v for k,v in (obj.settings or {}).items() if k!='period'}
@@ -394,7 +394,7 @@ def save(db,user,model,body,identity=None):
 
 
 def remove(db,user,model,identity,version):
-    obj=document(db,user,model,identity,True)
+    obj=document(db,user,model,identity,True,check_widgets=False)
     if obj.version!=version: raise HTTPException(409,'Документ изменился')
     obj.deleted_at=now(); obj.version+=1
     log(db,user,'reports.document_deleted',{'id':obj.id,'type':model.__tablename__,'version':obj.version})

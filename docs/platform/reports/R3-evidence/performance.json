@@ -1,0 +1,15 @@
+{
+  "production": true,
+  "first_entry_ms": 1097,
+  "cached_builder_ms": [
+    71.79999995231628,
+    62.39999985694885,
+    59.5,
+    51.5,
+    60.200000047683716
+  ],
+  "budgets": {
+    "first_entry_ms": 2000,
+    "cached_ms": 200
+  }
+}

@@ -1,494 +1,677 @@
-import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
-import { DrillLink } from "../../experience/Navigation";
-import { p23 } from "../../i18n/p23";
+import Select from "./ReportSelect";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  LayoutDashboard,
+  Table2,
+  ChartLine,
+  ChartColumn,
+  Hash,
+  Columns3,
+} from "lucide-react";
 import { api } from "../../api/client";
 import type { Me } from "../../shell/model";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
+import { useScreenState } from "../../experience/Navigation";
 import {
   Button,
   Input,
-  Select,
   Toolbar,
   EmptyState,
+  Card,
+  Badge,
 } from "../../ui/primitives";
-import { response, State, useAction } from "../tables/shared";
+import { response, State, Failure } from "../tables/shared";
 import { r } from "./copy";
+import { u } from "./ui-copy";
 import {
   canEdit,
-  lastFullMonth,
-  period as queryPeriod,
-  moveWidget,
   reportKey,
   type Document,
   type Widget,
+  type Kind,
 } from "./model";
+import {
+  layoutColumns,
+  layoutToWidgets,
+  widgetsToLayout,
+  widgetId,
+} from "./dashboard-model";
+import { loadDashboard } from "./dashboard-api";
+import {
+  periodSummary,
+  rulePeriod,
+  validPeriod,
+  type Period,
+} from "./period-model";
+import PeriodControl from "./PeriodControl";
 import ReportResult from "./ReportResult";
 import { ExportButton, PrintArea, PrintButton } from "./ExportPrint";
-import PeriodPicker, { periodLabel } from "../../ui/PeriodPicker";
-import { output } from "./export-copy";
+
+const icons = {
+  table: Table2,
+  pivot: Columns3,
+  line: ChartLine,
+  bar: ChartColumn,
+  kpi: Hash,
+  waterfall: ChartColumn,
+};
+function KindIcon({ kind }: { kind: string | null | undefined }) {
+  const Icon = icons[kind as keyof typeof icons] ?? LayoutDashboard;
+  return (
+    <Icon
+      size={20}
+      aria-label={r.kinds[kind as keyof typeof r.kinds] ?? r.report}
+    />
+  );
+}
 export default function Dashboards({
   me,
   reports,
+  go,
 }: {
   me: Me;
   reports: Document[];
+  go: (path: string) => void;
 }) {
-  const query = useQuery({
+  const client = useQueryClient();
+  const [id, setId] = useScreenState(
+    "dashboard",
+    (params) => params.get("dashboard") ?? "",
+  );
+  const [newName, setNewName] = useState(u.newDashboardName as string);
+  const [creating, setCreating] = useState(false),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const list = useQuery({
     queryKey: [...reportKey, "dashboards"],
     queryFn: () => response(api.GET("/v3/dashboards")),
     staleTime: 30_000,
   });
-  const [id, setId] = useState(""),
-    [newName, setNewName] = useState("");
-  const action = useAction(reportKey),
-    document = query.data?.items.find((d) => d.id === id);
+  const starters = useQuery({
+    queryKey: [...reportKey, "dashboard-starters"],
+    queryFn: () => response(api.GET("/v3/dashboards/starters")),
+    staleTime: 30_000,
+  });
+  const selected = list.data?.items.find((doc) => doc.id === id);
+  async function create(key?: string) {
+    setBusy(true);
+    setError("");
+    try {
+      const saved = key
+        ? await response(
+            api.POST("/v3/dashboards/starters/{key}", {
+              params: { path: { key } },
+            }),
+          )
+        : await response(
+            api.POST("/v3/dashboards", {
+              body: {
+                name: newName,
+                widgets: [],
+                period: rulePeriod("last_30_days"),
+                acl: { read: [], write: [] },
+              },
+            }),
+          );
+      await client.invalidateQueries({ queryKey: reportKey });
+      setId(saved.id);
+      setCreating(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : r.empty);
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (selected)
+    return (
+      <Dashboard
+        key={selected.id}
+        document={selected}
+        reports={reports}
+        writable={canEdit(selected, me)}
+        owner={selected.owner === me.id || me.roles.includes("admin")}
+        back={() => setId("")}
+        go={go}
+      />
+    );
   return (
-    <div className="stack">
+    <div className="stack r3-dashboard-list">
       <Toolbar>
-        <Select
-          label={r.dashboards}
-          value={id || "none"}
-          onChange={(v) => setId(v === "none" ? "" : v)}
-          options={[
-            { value: "none", label: r.dashboards },
-            ...(query.data?.items ?? []).map((d) => ({
-              value: d.id,
-              label: d.name,
-            })),
-          ]}
-        />
+        <h2>{r.dashboards}</h2>
+        <span className="grow" />
         {me.permissions.includes("reports.write") && (
-          <>
-            <Input
-              label={r.dashboardName}
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-            />
-            <Button
-              disabled={action.busy || !newName}
-              onClick={() =>
-                void action.run(
-                  () =>
-                    response(
-                      api.POST("/v3/dashboards", {
-                        body: {
-                          name: newName,
-                          widgets: [],
-                          acl: { read: [], write: [] },
-                        },
-                      }),
-                    ),
-                  (doc) => setId(doc.id),
-                )
-              }
-            >
-              {r.createDashboard}
-            </Button>
-          </>
+          <Button onClick={() => setCreating(!creating)}>
+            {u.newDashboard}
+          </Button>
         )}
       </Toolbar>
-      <State query={query} />
-      {document && (
-        <Dashboard
-          key={`${document.id}:${document.version}`}
-          document={document}
-          reports={reports}
-          writable={canEdit(document, me)}
-          owner={document.owner === me.id || me.roles.includes("admin")}
-          removed={() => setId("")}
-        />
+      {creating && (
+        <div className="row">
+          <Input
+            label={r.dashboardName}
+            maxLength={200}
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+          />
+          <Button
+            variant="primary"
+            disabled={busy || !newName.trim()}
+            onClick={() => void create()}
+          >
+            {r.createDashboard}
+          </Button>
+        </div>
       )}
+      {error && <p role="alert">{error}</p>}
+      <State query={list} />
+      {list.data?.items.length === 0 && (
+        <EmptyState title={u.emptyDashboards} reason={u.noWidgets} />
+      )}
+      <div className="p89-report-list">
+        {list.data?.items.map((doc) => (
+          <Card key={doc.id}>
+            <button className="p89-report-open" onClick={() => setId(doc.id)}>
+              <strong>{doc.name}</strong>
+              <span className="small muted">
+                {periodSummary(doc.period)} · {u.widgets}:{" "}
+                {doc.widgets?.length ?? 0}
+              </span>
+              <span className="r3-preview-icons">
+                {doc.widgets?.slice(0, 8).map((widget, i) => (
+                  <KindIcon
+                    key={i}
+                    kind={
+                      widget.kind ??
+                      reports.find((report) => report.id === widget.report_id)
+                        ?.kind
+                    }
+                  />
+                ))}
+              </span>
+            </button>
+            <p className="small muted r3-author" title={doc.owner}>
+              {u.author}: {doc.owner === me.id ? u.you : doc.owner}
+            </p>
+          </Card>
+        ))}
+      </div>
+      <h2>{u.starters}</h2>
+      <State query={starters} />
+      <div className="p89-report-list">
+        {starters.data?.items.map((starter) => (
+          <Card key={starter.key} title={starter.name}>
+            <div className="stack">
+              <p className="muted small">{starter.description}</p>
+              <span className="small">
+                {u.widgets}: {starter.widgets}
+              </span>
+              {me.permissions.includes("reports.write") && (
+                <Button
+                  variant="primary"
+                  disabled={busy}
+                  onClick={() => void create(starter.key)}
+                >
+                  {r.createDashboard}
+                </Button>
+              )}
+            </div>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }
-function Dashboard({
+export function Dashboard({
   document,
   reports,
   writable,
   owner,
-  removed,
+  back,
+  go,
 }: {
   document: Document;
   reports: Document[];
   writable: boolean;
   owner: boolean;
-  removed: () => void;
+  back: () => void;
+  go: (path: string) => void;
 }) {
-  const [widgets, setWidgets] = useState<Widget[]>(document.widgets ?? []),
-    [name, setName] = useState(document.name),
-    [reportId, setReportId] = useState(reports[0]?.id ?? ""),
-    [access, setAccess] = useState(
-      document.acl.read?.length ? "team" : "private",
+  const client = useQueryClient();
+  const [base, setBase] = useState(document);
+  const [widgets, setWidgets] = useState<Widget[]>(document.widgets ?? []);
+  const [blocks, setBlocks] = useState(() =>
+    widgetsToLayout(document.widgets ?? []),
+  );
+  const [name, setName] = useState(document.name);
+  const [period, setPeriod] = useState<Period | null>(document.period ?? null);
+  const [access, setAccess] = useState(
+    document.acl.read?.length ? "team" : "private",
+  );
+  const [reportId, setReportId] = useState("");
+  const [editing, setEditing] = useState(false),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [conflict, setConflict] = useState(false);
+  const data = useQuery({
+    queryKey: [...reportKey, "dashboard-data", base.id, base.version, period],
+    queryFn: () => loadDashboard(base.id, period),
+    enabled: validPeriod(period),
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+  });
+  const sources = [
+    ...new Set(
+      data.data?.widgets.flatMap((widget) =>
+        widget.result ? [widget.result.source] : [],
+      ) ?? [],
+    ),
+  ];
+  const catalogs = useQueries({
+    queries: sources.map((source) => ({
+      queryKey: [...reportKey, "catalog", source],
+      queryFn: () =>
+        response(
+          api.GET("/v3/reports/catalog", { params: { query: { source } } }),
+        ),
+      staleTime: 60_000,
+    })),
+  });
+  const dirty =
+    name !== base.name ||
+    JSON.stringify(widgets) !== JSON.stringify(base.widgets ?? []) ||
+    JSON.stringify(blocks) !==
+      JSON.stringify(widgetsToLayout(base.widgets ?? [])) ||
+    JSON.stringify(period) !== JSON.stringify(base.period ?? null) ||
+    access !== (base.acl.read?.length ? "team" : "private");
+  function apply(saved: Document) {
+    setBase(saved);
+    setName(saved.name);
+    setWidgets(saved.widgets ?? []);
+    setBlocks(widgetsToLayout(saved.widgets ?? []));
+    setPeriod(saved.period ?? null);
+    setAccess(saved.acl.read?.length ? "team" : "private");
+    setConflict(false);
+    setError("");
+  }
+  const update = (index: number, patch: Partial<Widget>) =>
+    setWidgets((old) =>
+      old.map((widget, i) => (i === index ? { ...widget, ...patch } : widget)),
     );
-  const [override, setOverride] = useState<string | null>(null);
-  const action = useAction(reportKey),
-    update = (i: number, value: Widget) =>
-      setWidgets((items) => items.map((old, n) => (n === i ? value : old)));
+  async function save() {
+    setBusy(true);
+    setError("");
+    try {
+      const saved = await response(
+        api.PUT("/v3/dashboards/{identity}", {
+          params: { path: { identity: base.id } },
+          body: {
+            name,
+            widgets: layoutToWidgets(widgets, blocks),
+            period,
+            version: base.version,
+            acl: owner
+              ? access === "team"
+                ? {
+                    read: ["head", "marketplace_manager", "designer"],
+                    write: ["head"],
+                  }
+                : { read: [], write: [] }
+              : base.acl,
+          },
+        }),
+      );
+      apply(saved);
+      setEditing(false);
+      await client.invalidateQueries({
+        queryKey: [...reportKey, "dashboards"],
+      });
+    } catch (e) {
+      if (e instanceof Failure && e.status === 409) {
+        setConflict(true);
+        setError(u.conflict);
+      } else setError(e instanceof Error ? e.message : r.empty);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function reload() {
+    setBusy(true);
+    try {
+      apply(
+        await response(
+          api.GET("/v3/dashboards/{identity}", {
+            params: { path: { identity: base.id } },
+          }),
+        ),
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : r.empty);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
-    <div className="stack">
+    <div className="stack r3-dashboard" data-dashboard-id={base.id}>
       <Toolbar>
-        <Input
-          label={r.dashboardName}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          disabled={!writable}
-        />
+        <Button
+          onClick={() => {
+            if (!dirty || window.confirm(u.discarded)) back();
+          }}
+        >
+          {u.backDashboards}
+        </Button>
+        <h2>{base.name}</h2>
+        <span className="grow" />
+        {writable && !editing && (
+          <Button onClick={() => setEditing(true)}>{u.edit}</Button>
+        )}
+        {writable && (editing || dirty) && (
+          <Button
+            variant="primary"
+            disabled={
+              busy ||
+              !name.trim() ||
+              !validPeriod(period) ||
+              widgets.some((w) => !validPeriod(w.period)) ||
+              conflict
+            }
+            onClick={() => void save()}
+          >
+            {r.saveDashboard}
+          </Button>
+        )}
+        {editing && (
+          <Button
+            disabled={busy}
+            onClick={() => {
+              apply(base);
+              setEditing(false);
+            }}
+          >
+            {u.cancel}
+          </Button>
+        )}
         <ExportButton
-          disabled={
-            override !== null ||
-            JSON.stringify(widgets) !==
-              JSON.stringify(document.widgets ?? []) ||
-            name !== document.name
-          }
+          label={u.export}
+          disabled={dirty || !widgets.length}
           run={() =>
             response(
               api.POST("/v3/dashboards/{identity}/export", {
-                params: { path: { identity: document.id } },
+                params: { path: { identity: base.id } },
               }),
             )
           }
         />
-        <PrintButton disabled={widgets.length === 0} />
-        {override ? (
-          <>
-            <PeriodPicker
-              mode="period"
-              label={r.dashboardPeriod}
-              value={override}
-              onChange={setOverride}
+        <PrintButton disabled={!widgets.length} />
+      </Toolbar>
+      <PeriodControl
+        value={period}
+        label={r.dashboardPeriod}
+        inherit={u.reportPeriods}
+        onChange={setPeriod}
+      />
+      {editing && (
+        <Card>
+          <div className="stack">
+            <Input
+              label={r.dashboardName}
+              maxLength={200}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
             />
-            <Button onClick={() => setOverride(null)}>{r.savedPeriods}</Button>
-          </>
-        ) : (
-          <Button
-            onClick={() => {
-              const p = lastFullMonth();
-              setOverride(`${p.since}:${p.until}`);
-            }}
-          >
-            {r.dashboardPeriod}
-          </Button>
-        )}
-        <span className="small muted no-print">{output.savedOnly}</span>
-        {writable && (
-          <>
-            <Select
-              label={r.report}
-              value={reportId || "none"}
-              onChange={setReportId}
-              options={
-                reports.length
-                  ? reports.map((doc) => ({ value: doc.id, label: doc.name }))
-                  : [{ value: "none", label: r.noReports }]
-              }
-            />
-            <Button
-              disabled={!reportId || widgets.length >= 50}
-              onClick={() =>
-                setWidgets((v) => [
-                  ...v,
-                  {
-                    report_id: reportId,
-                    x: 0,
-                    y: v.reduce(
-                      (max, w) => Math.max(max, (w.y ?? 0) + (w.height ?? 4)),
-                      0,
-                    ),
-                    width: 6,
-                    height: 6,
-                  },
-                ])
-              }
-            >
-              {r.addWidget}
-            </Button>
-            <Button
-              disabled={action.busy || !name}
-              onClick={() =>
-                void action.run(() =>
-                  response(
-                    api.PUT("/v3/dashboards/{identity}", {
-                      params: { path: { identity: document.id } },
-                      body: {
-                        name,
-                        widgets,
-                        version: document.version,
-                        acl: owner
-                          ? access === "team"
-                            ? {
-                                read: [
-                                  "head",
-                                  "marketplace_manager",
-                                  "designer",
-                                ],
-                                write: ["head"],
-                              }
-                            : { read: [], write: [] }
-                          : document.acl,
-                      },
-                    }),
-                  ),
-                )
-              }
-            >
-              {r.saveDashboard}
-            </Button>
+            {owner && (
+              <Select
+                label={r.access}
+                value={access}
+                onChange={setAccess}
+                options={[
+                  { value: "private", label: r.private },
+                  { value: "team", label: r.team },
+                ]}
+              />
+            )}
+            <Toolbar>
+              <Select
+                label={r.report}
+                value={reportId || "none"}
+                onChange={(value) => setReportId(value === "none" ? "" : value)}
+                options={[
+                  { value: "none", label: r.report },
+                  ...reports
+                    .filter((doc) => !!doc.query)
+                    .map((doc) => ({ value: doc.id, label: doc.name })),
+                ]}
+              />
+              <Button
+                disabled={!reportId || widgets.length >= 24}
+                onClick={() => {
+                  const index = widgets.length;
+                  setWidgets((old) => [
+                    ...old,
+                    { report_id: reportId, x: 0, y: 0, width: 6, height: 4 },
+                  ]);
+                  setBlocks((old) => [
+                    ...old,
+                    {
+                      id: widgetId(index),
+                      width: "half",
+                      hidden: false,
+                      collapsed: false,
+                    },
+                  ]);
+                }}
+              >
+                {r.addWidget}
+              </Button>
+              <Button
+                onClick={() => {
+                  if (!dirty || window.confirm(u.discarded))
+                    go("/reports?tab=builder");
+                }}
+              >
+                {r.new}
+              </Button>
+            </Toolbar>
+            <p className="small muted">{u.limitWidgets}</p>
             <Button
               variant="danger"
-              disabled={action.busy}
-              onClick={() => {
-                if (window.confirm(r.confirm))
-                  void action.run(
-                    () =>
-                      response(
-                        api.DELETE("/v3/dashboards/{identity}", {
-                          params: { path: { identity: document.id } },
-                          body: { version: document.version },
-                        }),
-                      ),
-                    removed,
+              disabled={busy}
+              onClick={async () => {
+                if (!window.confirm(u.confirmDashboard)) return;
+                setBusy(true);
+                try {
+                  await response(
+                    api.DELETE("/v3/dashboards/{identity}", {
+                      params: { path: { identity: base.id } },
+                      body: { version: base.version },
+                    }),
                   );
+                  await client.invalidateQueries({
+                    queryKey: [...reportKey, "dashboards"],
+                  });
+                  back();
+                } catch (e) {
+                  setError(e instanceof Error ? e.message : r.empty);
+                } finally {
+                  setBusy(false);
+                }
               }}
             >
               {r.remove}
             </Button>
-          </>
-        )}
-        {owner && (
-          <Select
-            label={r.access}
-            value={access}
-            onChange={setAccess}
-            options={[
-              { value: "private", label: r.private },
-              { value: "team", label: r.team },
-            ]}
-          />
-        )}
-      </Toolbar>
-      <p className="muted small">{r.drag}</p>
-      {!widgets.length && <EmptyState reason={r.addWidget} />}
+          </div>
+        </Card>
+      )}
+      {dirty && (
+        <p role="status" className="small muted">
+          {u.savePreview}
+        </p>
+      )}
+      {error && (
+        <div role="alert">
+          <p>{error}</p>
+          {conflict && (
+            <Button disabled={busy} onClick={() => void reload()}>
+              {u.reload}
+            </Button>
+          )}
+        </div>
+      )}
+      <State query={data} />
+      {!widgets.length && (
+        <EmptyState title={r.addWidget} reason={u.noWidgets} />
+      )}
       <PrintArea
         title={name}
-        period={reports
-          .filter((r) => widgets.some((w) => w.report_id === r.id))
-          .map((r) =>
-            r.query
-              ? periodLabel(`${r.query.period.since}:${r.query.period.until}`)
-              : "",
-          )
-          .join("; ")}
+        period={periodSummary(period)}
+        calculatedAt={data.dataUpdatedAt}
       >
         <ScreenLayout
-          page={`dashboard:${document.id}`}
-          defaultGrid={{
-            className: "p89-dashboard",
-            onDragOver: (e) => {
-              if (writable) e.preventDefault();
-            },
-            onDrop: (e) => {
-              if (!writable) return;
-              e.preventDefault();
-              const raw = e.dataTransfer.getData("application/slimteam-widget");
-              if (!raw) return;
-              const index = Number(raw);
-              if (!Number.isInteger(index) || !widgets[index]) return;
-              const rect = e.currentTarget.getBoundingClientRect();
-              update(
-                index,
-                moveWidget(
-                  widgets[index],
-                  ((e.clientX - rect.left) / rect.width) * 12,
-                  (e.clientY - rect.top) / 116,
+          page={`dashboard:${base.id}`}
+          layout={{
+            blocks,
+            onChange: setBlocks,
+            editing,
+            columns: layoutColumns(widgets, blocks),
+            SelectComponent: Select,
+            widthOptions: u.columnWidths.map((label, index) => ({
+              value: String(index + 1),
+              label,
+            })),
+            onWidthChange: (id, width) => {
+              const index = Number(id.split(":")[1]);
+              const next = widgets.map((widget, i) =>
+                i === index ? { ...widget, width } : widget,
+              );
+              setWidgets(next);
+              const block = widgetsToLayout(next).find(
+                (block) => block.id === id,
+              )!;
+              setBlocks((old) =>
+                old.map((item) =>
+                  item.id === id ? { ...item, width: block.width } : item,
                 ),
               );
             },
           }}
         >
-          {widgets.map((widget, i) => (
-            <ScreenBlock
-              key={`${widget.report_id}:${i}`}
-              id={`widget:${widget.report_id}:${i}`}
-              title={
-                reports.find((doc) => doc.id === widget.report_id)?.name ??
-                r.report
-              }
-              defaultWidth={
-                (widget.width ?? 6) >= 12
-                  ? "full"
-                  : (widget.width ?? 6) >= 6
-                    ? "half"
-                    : "third"
-              }
-            >
-              <article
-                className="p89-widget stack"
-                key={`${widget.report_id}:${i}`}
-                style={{
-                  gridColumn: `${(widget.x ?? 0) + 1} / span ${widget.width ?? 6}`,
-                  gridRow: `${(widget.y ?? 0) + 1} / span ${widget.height ?? 4}`,
-                }}
-              >
-                <Toolbar>
-                  {writable && (
-                    <Button
-                      draggable
-                      onDragStart={(e) =>
-                        e.dataTransfer.setData(
-                          "application/slimteam-widget",
-                          String(i),
-                        )
-                      }
-                      aria-label={`${r.drag} ${i + 1}`}
-                    >
-                      ↕
-                    </Button>
-                  )}
-                  <strong>
-                    {reports.find((doc) => doc.id === widget.report_id)?.name ??
-                      r.report}
-                  </strong>
-                </Toolbar>
-                {writable && (
-                  <div className="p89-widget-fields">
-                    {(["x", "y", "width", "height"] as const).map((key) => (
+          {widgets.map((widget, i) => {
+            const result = data.data?.widgets.find(
+              (item) => item.index === i && item.report_id === widget.report_id,
+            );
+            const title =
+              widget.title ||
+              result?.name ||
+              reports.find((doc) => doc.id === widget.report_id)?.name ||
+              r.report;
+            const sourceIndex = sources.indexOf(result?.result?.source ?? "");
+            const catalog = catalogs[sourceIndex];
+            return (
+              <ScreenBlock key={widgetId(i)} id={widgetId(i)} title={title}>
+                <article className="p89-widget stack" data-widget-index={i}>
+                  <Toolbar>
+                    <KindIcon kind={widget.kind ?? result?.kind} />
+                    <h3>{title}</h3>
+                    {widget.period &&
+                      widget.period.relative !== "dashboard" && (
+                        <Badge>{u.ownPeriod}</Badge>
+                      )}
+                  </Toolbar>
+                  {editing && (
+                    <div className="stack r3-widget-settings">
                       <Input
-                        key={key}
-                        label={`${r[key]} ${i + 1}`}
-                        type="number"
-                        min={key === "x" || key === "y" ? 0 : 1}
-                        max={
-                          key === "x"
-                            ? 12 - (widget.width ?? 6)
-                            : key === "width"
-                              ? 12 - (widget.x ?? 0)
-                              : key === "height"
-                                ? 30
-                                : 1000
-                        }
-                        value={widget[key]}
+                        label={u.title}
+                        maxLength={200}
+                        value={widget.title ?? ""}
                         onChange={(e) =>
-                          update(i, {
-                            ...widget,
-                            [key]: Math.max(
-                              key === "x" || key === "y" ? 0 : 1,
-                              Math.min(
-                                key === "x"
-                                  ? 12 - (widget.width ?? 6)
-                                  : key === "width"
-                                    ? 12 - (widget.x ?? 0)
-                                    : key === "height"
-                                      ? 30
-                                      : 1000,
-                                Number(e.target.value),
-                              ),
-                            ),
-                          })
+                          update(i, { title: e.target.value || null })
                         }
                       />
-                    ))}
-                    <Button
-                      onClick={() =>
-                        setWidgets((v) => v.filter((_, n) => n !== i))
-                      }
+                      <Select
+                        label={r.view}
+                        value={widget.kind ?? "inherit"}
+                        onChange={(value) =>
+                          update(i, {
+                            kind: value === "inherit" ? null : (value as Kind),
+                          })
+                        }
+                        options={[
+                          { value: "inherit", label: u.inheritedKind },
+                          ...Object.entries(r.kinds).map(([value, label]) => ({
+                            value,
+                            label,
+                          })),
+                        ]}
+                      />
+                      <PeriodControl
+                        label={r.period}
+                        value={widget.period ?? null}
+                        inherit={u.inherited}
+                        onChange={(period) => update(i, { period })}
+                      />
+                      <Button
+                        onClick={() => {
+                          setWidgets((old) =>
+                            old.filter((_, index) => index !== i),
+                          );
+                          setBlocks((old) =>
+                            old
+                              .filter((b) => b.id !== widgetId(i))
+                              .map((b) => {
+                                const index = Number(b.id.split(":")[1]);
+                                return {
+                                  ...b,
+                                  id: widgetId(index > i ? index - 1 : index),
+                                };
+                              }),
+                          );
+                        }}
+                      >
+                        {r.removeWidget}
+                      </Button>
+                    </div>
+                  )}
+                  {result?.period && (
+                    <p className="small muted">
+                      {periodSummary(result.period)}
+                    </p>
+                  )}
+                  {result?.error ? (
+                    <p role="alert">{result.error.detail}</p>
+                  ) : result?.result ? (
+                    <>
+                      {catalog && <State query={catalog} />}
+                      {catalog?.data && (
+                        <ReportResult
+                          chartId={`dashboard.${base.id}.${i}.${widget.kind ?? result.kind}`}
+                          data={result.result}
+                          catalog={catalog.data}
+                          kind={widget.kind ?? result.kind}
+                          previewRows={5}
+                          reportQuery={
+                            reports.find((doc) => doc.id === widget.report_id)
+                              ?.query ?? undefined
+                          }
+                        />
+                      )}
+                    </>
+                  ) : (
+                    <p className="small muted">{u.loadingWidget}</p>
+                  )}
+                  <Button asChild variant="ghost">
+                    <a
+                      href={`/reports/${encodeURIComponent(widget.report_id)}`}
                     >
-                      {r.removeWidget}
-                    </Button>
-                  </div>
-                )}
-                <DrillLink
-                  href={`/reports/${encodeURIComponent(widget.report_id)}`}
-                  title={p23.open}
-                  object={{
-                    kind: "report",
-                    id: widget.report_id,
-                    title:
-                      reports.find((doc) => doc.id === widget.report_id)
-                        ?.name ?? r.report,
-                  }}
-                />
-                <WidgetResult id={widget.report_id} override={override} />
-              </article>
-            </ScreenBlock>
-          ))}
+                      {u.openReport}
+                    </a>
+                  </Button>
+                </article>
+              </ScreenBlock>
+            );
+          })}
         </ScreenLayout>
       </PrintArea>
     </div>
-  );
-}
-function WidgetResult({
-  id,
-  override,
-}: {
-  id: string;
-  override: string | null;
-}) {
-  const doc = useQuery({
-    queryKey: [...reportKey, id, "document"],
-    queryFn: () =>
-      response(
-        api.GET("/v3/reports/{identity}", {
-          params: { path: { identity: id } },
-        }),
-      ),
-    staleTime: 30_000,
-  });
-  const catalog = useQuery({
-    queryKey: [...reportKey, "catalog", doc.data?.query?.source],
-    queryFn: () =>
-      response(
-        api.GET("/v3/reports/catalog", {
-          params: { query: { source: doc.data?.query?.source } },
-        }),
-      ),
-    enabled: !!doc.data?.query,
-    staleTime: 30_000,
-  });
-  const effective = doc.data?.query
-    ? {
-        ...doc.data.query,
-        ...(override ? { period: queryPeriod(override) } : {}),
-      }
-    : undefined;
-  const query = useQuery({
-    queryKey: [...reportKey, "query", effective],
-    queryFn: () =>
-      response(api.POST("/v3/reports/query", { body: effective! })),
-    enabled: !!doc.data?.query && !!catalog.data,
-    staleTime: 30_000,
-  });
-  return (
-    <>
-      <State query={doc} />
-      {doc.data && (
-        <>
-          <State query={catalog} />
-          {catalog.data && (
-            <>
-              <State query={query} />
-              {query.data && (
-                <>
-                  <p className="p17-widget-stamp muted small">
-                    {periodLabel(
-                      `${query.data.period.since}:${query.data.period.until}`,
-                    )}{" "}
-                    · {output.calculated}:{" "}
-                    {new Date(query.dataUpdatedAt).toLocaleString("ru-RU")}
-                  </p>
-                  <ReportResult
-                    chartId={`dashboard.report.${id}`}
-                    reportQuery={effective}
-                    data={query.data}
-                    catalog={catalog.data}
-                    kind={doc.data.kind ?? "table"}
-                  />
-                </>
-              )}
-            </>
-          )}
-        </>
-      )}
-    </>
   );
 }

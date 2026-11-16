@@ -1,0 +1,146 @@
+[
+  {
+    "screen": "builder",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "screen": "list",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "screen": "dashboard",
+    "width": 1440,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "screen": "builder",
+    "width": 1920,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "screen": "list",
+    "width": 1920,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "screen": "dashboard",
+    "width": 1920,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "screen": "builder",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "screen": "list",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "screen": "dashboard",
+    "width": 390,
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "screen": "builder",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "list",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "dashboard",
+    "width": 1440,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "builder",
+    "width": 1920,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "list",
+    "width": 1920,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "dashboard",
+    "width": 1920,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "builder",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "list",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "dashboard",
+    "width": 390,
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "edit",
+    "theme": "light",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "edit",
+    "theme": "light",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "edit",
+    "theme": "light",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "screen": "edit",
+    "theme": "dark",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "edit",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "edit",
+    "theme": "dark",
+    "density": "spacious",
+    "violations": []
+  }
+]
