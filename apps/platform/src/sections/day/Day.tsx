@@ -39,6 +39,7 @@ import Actions from "./Actions";
 import { ProductThumb } from "./ProductThumb";
 import "./day.css";
 import "../tasks/tasks.css";
+const InsightsHome = lazy(() => import("../insights/Insights").then(m => ({ default: m.InsightsHome })));
 const Chart = lazy(() => import("../../ui/LiveChart"));
 function Amount({
   measure,
@@ -166,6 +167,7 @@ export default function Day({
         error={query.error}
         retry={() => void query.refetch()}
       />
+      <Suspense fallback={<Skeleton rows={3}/>}><InsightsHome me={me} go={go}/></Suspense>
       {day && (
         <>
           {day.new_products && day.new_products.count > 0 && (

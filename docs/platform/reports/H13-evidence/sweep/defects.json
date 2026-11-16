@@ -1,0 +1,173 @@
+[
+ {
+  "type": "chart-label-overlap",
+  "text": "0 ⟂ 15.09",
+  "rect": {
+   "x": 372,
+   "y": 2090,
+   "w": 8,
+   "h": 15
+  },
+  "detail": "",
+  "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/home",
+  "tab": "",
+  "crop": "crops/0001-home-chart-label-overlap.png",
+  "page": "pages/head-light-1440_home.png"
+ },
+ {
+  "type": "chart-label-clipped",
+  "text": "◆ Выручка за 60 дней",
+  "rect": {
+   "x": 677,
+   "y": 2038,
+   "w": 150,
+   "h": 15
+  },
+  "detail": "label outside chart",
+  "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/home",
+  "tab": "",
+  "crop": "crops/0002-home-chart-label-clipped.png",
+  "page": "pages/head-light-1440_home.png"
+ },
+ {
+  "type": "chart-label-overlap",
+  "text": "0 ⟂ 15.10",
+  "rect": {
+   "x": 372,
+   "y": 2644,
+   "w": 8,
+   "h": 15
+  },
+  "detail": "",
+  "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/home",
+  "tab": "",
+  "crop": "crops/0003-home-chart-label-overlap.png",
+  "page": "pages/head-light-1440_home.png"
+ },
+ {
+  "type": "chart-label-overlap",
+  "text": "● Wildberries ⟂ ■ Ozon",
+  "rect": {
+   "x": 674,
+   "y": 2599,
+   "w": 89,
+   "h": 15
+  },
+  "detail": "",
+  "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/home",
+  "tab": "",
+  "crop": "crops/0004-home-chart-label-overlap.png",
+  "page": "pages/head-light-1440_home.png"
+ },
+ {
+  "type": "chart-label-overlap",
+  "text": "0 ⟂ 15.09",
+  "rect": {
+   "x": 380,
+   "y": 2024,
+   "w": 8,
+   "h": 15
+  },
+  "detail": "",
+  "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+  "role": "head",
+  "theme": "light",
+  "width": 1920,
+  "route": "/home",
+  "tab": "",
+  "crop": "crops/0005-home-chart-label-overlap.png",
+  "page": "pages/head-light-1920_home.png"
+ },
+ {
+  "type": "chart-label-clipped",
+  "text": "◆ Выручка за 60 дней",
+  "rect": {
+   "x": 915,
+   "y": 1973,
+   "w": 150,
+   "h": 15
+  },
+  "detail": "label outside chart",
+  "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+  "role": "head",
+  "theme": "light",
+  "width": 1920,
+  "route": "/home",
+  "tab": "",
+  "crop": "crops/0006-home-chart-label-clipped.png",
+  "page": "pages/head-light-1920_home.png"
+ },
+ {
+  "type": "chart-label-overlap",
+  "text": "● Wildberries ⟂ ■ Ozon",
+  "rect": {
+   "x": 910,
+   "y": 2531,
+   "w": 89,
+   "h": 15
+  },
+  "detail": "",
+  "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+  "role": "head",
+  "theme": "light",
+  "width": 1920,
+  "route": "/home",
+  "tab": "",
+  "crop": "crops/0007-home-chart-label-overlap.png",
+  "page": "pages/head-light-1920_home.png"
+ },
+ {
+  "type": "chart-label-overlap",
+  "text": "0 ⟂ 15.09",
+  "rect": {
+   "x": 92,
+   "y": 2944,
+   "w": 8,
+   "h": 15
+  },
+  "detail": "",
+  "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/home",
+  "tab": "",
+  "crop": "crops/0008-home-chart-label-overlap.png",
+  "page": "pages/head-light-390_home.png"
+ },
+ {
+  "type": "chart-label-overlap",
+  "text": "0 ⟂ 15.10",
+  "rect": {
+   "x": 92,
+   "y": 4057,
+   "w": 8,
+   "h": 15
+  },
+  "detail": "",
+  "path": "section.card>figure.chart-figure.chart-panel>div.chart>div>svg",
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/home",
+  "tab": "",
+  "crop": "crops/0009-home-chart-label-overlap.png",
+  "page": "pages/head-light-390_home.png"
+ }
+]

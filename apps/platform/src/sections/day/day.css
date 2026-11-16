@@ -117,3 +117,10 @@
 .p3-day .mini-waterfall {
   overflow: hidden;
 }
+
+/* Keep the period and data-quality note readable beside the H13 summary. */
+.p3-day .kpi .kpi-service {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}

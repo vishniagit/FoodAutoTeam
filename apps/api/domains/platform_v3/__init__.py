@@ -94,3 +94,7 @@ from .interaction import router as interaction_router
 router.include_router(interaction_router)
 from .unit_sync import router as unit_sync_router
 router.include_router(unit_sync_router)
+||||||| d6c7c1c6
+
+from .insights import router as insights_router
+router.include_router(insights_router)

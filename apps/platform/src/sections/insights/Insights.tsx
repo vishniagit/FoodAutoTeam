@@ -1,0 +1,714 @@
+import { lazy, Suspense, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowDownRight, ArrowUpRight, Lightbulb } from "lucide-react";
+import { api } from "../../api/client";
+import { result, type Me } from "../../shell/model";
+import { QueryState } from "../../shell/Screens";
+import {
+  Button,
+  Card,
+  Kpi,
+  PageHeader,
+  Select,
+  Skeleton,
+  Badge,
+  EmptyState,
+} from "../../ui/primitives";
+
+import { Inspector, Tabs } from "../../ui/overlays";
+import PeriodPicker from "../../ui/PeriodPicker";
+import { useScreenState } from "../../experience/Navigation";
+import { date } from "../../lib/format";
+import { t } from "./copy";
+import {
+  amount,
+  defaults,
+  factorWidths,
+  queryParams,
+  type Filters,
+  type Item,
+  type TaskContext,
+} from "./model";
+import { useInsights } from "./queries";
+import "./insights.css";
+const Chart = lazy(() => import("../../ui/LiveChart"));
+
+function Factors({ item, unit }: { item: Item; unit: string }) {
+  return (
+    <div className="insight-factors">
+      <div className="insight-bar" aria-hidden="true">
+        {factorWidths(item).map((f) => (
+          <span
+            key={f.key}
+            className={`insight-segment insight-${f.key} ${Number(f.value) < 0 ? "negative" : ""}`}
+            style={{ flexGrow: f.width }}
+          />
+        ))}
+      </div>
+      <div className="insight-factor-labels">
+        {item.factors.map((f) => (
+          <span key={f.key} title={f.reason || f.formula}>
+            {f.label} <b>{amount(f.value, unit, true)}</b>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+function SignalChips({ item }: { item: Item }) {
+  const selected = [...item.signals]
+    .sort((a, b) => Number(b.strength) - Number(a.strength))
+    .filter((s) => Object.values(s.values ?? {}).some((v) => v != null))
+    .slice(0, 2);
+  return (
+    <div className="insight-chips">
+      {selected.map((s) => (
+        <Badge key={s.key}>
+          {s.label}
+          {s.key === "ads"
+            ? ` · ${amount(s.values?.drr_delta, "п.п.", true)}`
+            : s.key === "reviews"
+              ? ` · ${amount(s.values?.low_delta, "", true)}`
+              : s.key === "returns"
+                ? ` · ${amount(s.values?.before, "%")} → ${amount(s.values?.now, "%")}`
+                : s.key === "traffic"
+                  ? ` · ${amount(s.values?.clicks_before)} → ${amount(s.values?.clicks_now)} ${t.clicks}`
+                  : s.key === "funnel"
+                    ? ` · ${amount(s.values?.to_cart_before, "%")} → ${amount(s.values?.to_cart_now, "%")}`
+                    : s.key === "market_price"
+                      ? ` · ${amount(s.values?.relative_pct, "%", true)}`
+                      : ""}
+        </Badge>
+      ))}
+    </div>
+  );
+}
+function Actions({
+  item,
+  go,
+  create,
+  canCreate,
+}: {
+  item: Item;
+  go: (path: string) => void;
+  create: (context: TaskContext) => void;
+  canCreate: boolean;
+}) {
+  return (
+    <div className="insight-actions">
+      {item.actions
+        .filter((a) => a.kind !== "task" || canCreate)
+        .map((a) => (
+          <Button
+            key={a.kind}
+            onClick={() =>
+              a.kind === "task"
+                ? create({ sku_id: item.id, title: t.taskTitle(item.name) })
+                : go(a.href)
+            }
+          >
+            {a.text}
+          </Button>
+        ))}
+    </div>
+  );
+}
+function ChangeCard({
+  item,
+  unit,
+  open,
+  go,
+  create,
+  canCreate,
+}: {
+  item: Item;
+  unit: string;
+  open: () => void;
+  go: (path: string) => void;
+  create: (context: TaskContext) => void;
+  canCreate: boolean;
+}) {
+  return (
+    <article className="insight-product" data-insight={item.id}>
+      <button className="insight-product-open" onClick={open} title={t.detail}>
+        {item.photo_url ? (
+          <img src={item.photo_url} alt="" loading="lazy" />
+        ) : (
+          <span className="insight-photo">
+            <Lightbulb size={20} />
+          </span>
+        )}
+        <span className="insight-name">
+          <strong>{item.name}</strong>
+          <small>{item.code}</small>
+        </span>
+        <span className="insight-amount">
+          <strong>{amount(item.delta, unit, true)}</strong>
+          <small>{amount(item.delta_pct, "%", true)}</small>
+        </span>
+      </button>
+      {!item.complete && <Badge tone="warning">{t.partial}</Badge>}
+      <Factors item={item} unit={unit} />
+      <SignalChips item={item} />
+      <Actions item={item} go={go} create={create} canCreate={canCreate} />
+    </article>
+  );
+}
+function Metrics({ items, title }: { items: Item[]; title: string }) {
+  return (
+    <Card title={title}>
+      <div className="insight-table-wrap">
+        <table className="insight-table">
+          <thead>
+            <tr>
+              <th>{t.category}</th>
+              <th>{t.metric}</th>
+              <th>{t.before}</th>
+              <th>{t.current}</th>
+              <th>{t.delta}</th>
+              <th>{t.percent}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.flatMap((item) => {
+              const entries = Object.entries(item.metrics).filter(([key]) =>
+                [
+                  "revenue_operational",
+                  "units",
+                  "margin",
+                  "returns",
+                  "mp_costs",
+                  "stock",
+                  "rating",
+                ].includes(key),
+              );
+              return entries.map(([key, m], index) => (
+                <tr key={`${item.id}-${key}`}>
+                  {index === 0 && (
+                    <th scope="rowgroup" rowSpan={entries.length}>
+                      {item.name}
+                    </th>
+                  )}
+                  <th scope="row">{t.metrics[key] || key}</th>
+                  {[m.previous, m.current, m.delta, m.delta_pct].map((v, i) => (
+                    <td key={i} title={m.reason || undefined}>
+                      {m.reason
+                        ? t.noData
+                        : amount(v, i === 3 ? "%" : m.unit, i >= 2)}
+                    </td>
+                  ))}
+                </tr>
+              ));
+            })}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
+function Explain({ sku, filters }: { sku: string; filters: Filters }) {
+  const client = useQueryClient();
+  const [job, setJob] = useState<string>();
+  const estimate = useQuery({
+    queryKey: ["platform", "insights", "estimate"],
+    queryFn: () => result(api.GET("/v3/insights/explain/estimate")),
+  });
+  const history = useQuery({
+    queryKey: ["platform", "insights", "explanations", sku, filters],
+    queryFn: () =>
+      result(
+        api.GET("/v3/insights/explain/history/{sku_id}", {
+          params: { path: { sku_id: sku }, query: queryParams(filters) },
+        }),
+      ),
+  });
+  const status = useQuery({
+    queryKey: ["platform", "insights", "explanation", job],
+    enabled: !!job,
+    queryFn: () =>
+      result(
+        api.GET("/v3/insights/explain/{job_id}", {
+          params: { path: { job_id: job! } },
+        }),
+      ),
+    refetchInterval: (q) =>
+      ["queued", "running"].includes(q.state.data?.status ?? "") ? 2000 : false,
+  });
+  const ask = useMutation({
+    mutationFn: () =>
+      result(
+        api.POST("/v3/insights/explain", {
+          body: {
+            sku_id: sku,
+            since: filters.period.split(":")[0],
+            until: filters.period.split(":")[1],
+            compare: filters.compare,
+            provider: filters.provider,
+            category: filters.category || null,
+            request_key: crypto.randomUUID(),
+          },
+        }),
+      ),
+    onSuccess: (response) => {
+      setJob(response.id);
+      void client.invalidateQueries({
+        queryKey: ["platform", "insights", "explanations", sku],
+      });
+    },
+  });
+  const latest = status.data ?? history.data?.items[0];
+  const output = latest?.result as
+    | {
+        summary?: string;
+        factors?: { key: string; text: string }[];
+        actions?: { kind: string; text: string }[];
+      }
+    | undefined;
+  return (
+    <Card title={t.ai}>
+      <div className="stack">
+        <p className="muted">
+          {t.estimate}: {amount(estimate.data?.estimated_cost, t.budgetUnit)}
+        </p>
+        {estimate.data?.reason && <p>{estimate.data.reason}</p>}
+        <Button
+          onClick={() => ask.mutate()}
+          disabled={
+            !estimate.data?.ready ||
+            ask.isPending ||
+            ["queued", "running"].includes(latest?.status ?? "")
+          }
+        >
+          {t.explain}
+        </Button>
+        {ask.isError && <p role="alert">{t.failed}</p>}
+        {latest && (
+          <>
+            <p>
+              {t.aiStatus[latest.status] || latest.status} ·{" "}
+              {date(latest.finished_at || latest.created_at)}
+            </p>
+            {latest.error && <p role="alert">{latest.error}</p>}
+            {output?.summary && <p>{output.summary}</p>}
+            {output?.factors?.map((f) => (
+              <p key={f.key}>{f.text}</p>
+            ))}
+            {output?.actions?.map((a, i) => (
+              <p key={i}>{a.text}</p>
+            ))}
+          </>
+        )}
+      </div>
+    </Card>
+  );
+}
+function Detail({
+  sku,
+  filters,
+  me,
+  go,
+  create,
+  close,
+}: {
+  sku: string;
+  filters: Filters;
+  me: Me;
+  go: (path: string) => void;
+  create: (context: TaskContext) => void;
+  close: () => void;
+}) {
+  const query = useInsights(filters, sku);
+  const view = query.data,
+    item = view?.sku;
+  return (
+    <Inspector
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+      title={item?.name || t.detail}
+    >
+      <QueryState
+        pending={query.isPending}
+        error={query.error}
+        retry={() => void query.refetch()}
+      />
+      {view && item && (
+        <div className="stack insights-detail">
+          <p>
+            {date(view.period.since)} — {date(view.period.until)} ·{" "}
+            {date(view.previous_period.since)} —{" "}
+            {date(view.previous_period.until)}
+          </p>
+          <strong>{amount(item.delta, view.unit, true)}</strong>
+          <Factors item={item} unit={view.unit} />
+          {item.notes.map((n, i) => (
+            <p className="muted" key={i}>
+              {n}
+            </p>
+          ))}
+          <Suspense fallback={<Skeleton rows={4} />}>
+            {view.monetary && (
+              <Chart
+                id="insights-sku-revenue"
+                label={t.dailyRevenue}
+                values={(view.daily ?? []).map((p) =>
+                  p.revenue == null ? null : Number(p.revenue),
+                )}
+                previousValues={(view.previous_daily ?? []).map((p) =>
+                  p.revenue == null ? null : Number(p.revenue),
+                )}
+                labels={(view.daily ?? []).map((p) => date(p.day))}
+                dates={(view.daily ?? []).map((p) => p.day)}
+                period={[view.period.since, view.period.until]}
+                previousPeriod={[
+                  view.previous_period.since,
+                  view.previous_period.until,
+                ]}
+                comparison={filters.compare}
+                unit="₽"
+              />
+            )}
+            <Chart
+              id="insights-sku-units"
+              label={t.dailyUnits}
+              values={(view.daily ?? []).map((p) =>
+                p.units == null ? null : Number(p.units),
+              )}
+              previousValues={(view.previous_daily ?? []).map((p) =>
+                p.units == null ? null : Number(p.units),
+              )}
+              labels={(view.daily ?? []).map((p) => date(p.day))}
+              dates={(view.daily ?? []).map((p) => p.day)}
+              period={[view.period.since, view.period.until]}
+              previousPeriod={[
+                view.previous_period.since,
+                view.previous_period.until,
+              ]}
+              comparison={filters.compare}
+              unit="шт"
+            />
+            <Chart
+              id="insights-sku-stock"
+              label={t.dailyStock}
+              values={(view.daily ?? []).map((p) =>
+                p.stock == null ? null : Number(p.stock),
+              )}
+              labels={(view.daily ?? []).map((p) => date(p.day))}
+              unit="шт"
+              reason={
+                item.factors.find((f) => f.key === "availability")?.reason ||
+                undefined
+              }
+            />
+          </Suspense>
+          <Card title={t.factors}>
+            <table className="insight-table">
+              <thead>
+                <tr>
+                  <th>{t.factor}</th>
+                  <th>{t.contribution}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {item.factors.map((f) => (
+                  <tr key={f.key}>
+                    <th title={f.formula}>
+                      {f.label}
+                      <small className="insight-formula">{f.formula}</small>
+                    </th>
+                    <td title={f.reason || undefined}>
+                      {amount(f.value, view.unit, true)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+          <Card title={t.signals}>
+            {item.signals.map((s) => (
+              <div className="insight-signal" key={s.key}>
+                <h3>{s.label}</h3>
+                {s.reason && <p className="muted">{s.reason}</p>}
+                <dl>
+                  {Object.entries(s.values ?? {}).map(([key, value]) => (
+                    <div key={key}>
+                      <dt>{t.signalValues[key] || key}</dt>
+                      <dd>{amount(value)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ))}
+          </Card>
+          <Explain
+            sku={sku}
+            filters={{
+              ...filters,
+              period: `${view.period.since}:${view.period.until}`,
+            }}
+          />
+          <Actions
+            item={item}
+            go={go}
+            create={create}
+            canCreate={me.permissions.includes("tasks.write")}
+          />
+        </div>
+      )}
+    </Inspector>
+  );
+}
+export default function Insights({
+  me,
+  go,
+  create,
+}: {
+  me: Me;
+  go: (path: string) => void;
+  create: (context: TaskContext) => void;
+}) {
+  const [filters, setFilters] = useScreenState<Filters>(
+    "filters",
+    (params) => ({
+      ...defaults,
+      ...(params.get("period") ? { period: params.get("period")! } : {}),
+    }),
+  );
+  const [tab, setTab] = useState("changes");
+  const [sku, setSku] = useState<string | undefined>(
+    () => new URLSearchParams(location.search).get("sku") || undefined,
+  );
+  const query = useInsights(filters);
+  const view = query.data;
+  const set = (patch: Partial<Filters>) => setFilters({ ...filters, ...patch });
+  const kpis = [
+    "revenue_operational",
+    "units",
+    "margin",
+    "returns",
+    "mp_costs",
+    "stock",
+    "rating",
+  ].filter((key) => view?.totals.metrics[key]);
+  return (
+    <div className="stack insights-screen" data-testid="insights">
+      <PageHeader title={t.title} subtitle={t.subtitle} />
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: "changes", label: t.overview },
+          { value: "proposals", label: t.proposals },
+        ]}
+      />
+      {tab === "proposals" ? (
+        <Card title={t.proposals}>
+          <div className="insight-suggestions">
+            {t.suggestions.map(([name, benefit, available]) => (
+              <article key={name}>
+                <h3>{name}</h3>
+                <p>{benefit}</p>
+                <small className="muted">{available}</small>
+              </article>
+            ))}
+          </div>
+        </Card>
+      ) : (
+        <>
+          <div className="insight-filters">
+            <PeriodPicker
+              label={t.period}
+              mode="period"
+              value={filters.period}
+              onChange={(period) => set({ period })}
+            />
+            <Select
+              label={t.compare}
+              value={filters.compare}
+              onChange={(value) =>
+                set({ compare: value as Filters["compare"] })
+              }
+              options={[
+                { value: "previous_period", label: t.previous },
+                { value: "previous_year", label: t.year },
+              ]}
+            />
+            <Select
+              label={t.provider}
+              value={filters.provider}
+              onChange={(value) =>
+                set({ provider: value as Filters["provider"] })
+              }
+              options={[
+                { value: "all", label: t.all },
+                { value: "wb", label: "WB" },
+                { value: "ozon", label: "Ozon" },
+                { value: "ym", label: "Яндекс Маркет" },
+              ]}
+            />
+            <Select
+              label={t.category}
+              value={filters.category || "all"}
+              onChange={(value) =>
+                set({ category: value === "all" ? "" : value })
+              }
+              options={[
+                { value: "all", label: t.categories },
+                ...(view?.by_category ?? []).map((c) => ({
+                  value: c.id,
+                  label: c.name,
+                })),
+              ]}
+            />
+          </div>
+          <QueryState
+            pending={query.isPending}
+            error={query.error}
+            retry={() => void query.refetch()}
+          />
+          {query.isPending && (
+            <p role="status" className="muted">
+              {t.loadingReason}
+            </p>
+          )}
+          {view && (
+            <>
+              {!view.monetary && <p className="muted">{t.noMoney}</p>}
+              <div className="insight-kpis">
+                {kpis.map((key) => {
+                  const m = view.totals.metrics[key];
+                  return (
+                    <Kpi
+                      key={key}
+                      label={t.metrics[key]}
+                      value={
+                        <span title={m.reason || undefined}>
+                          {m.reason ? t.noData : amount(m.current, m.unit)}
+                        </span>
+                      }
+                      change={
+                        m.reason || m.delta_pct == null
+                          ? null
+                          : Number(m.delta_pct)
+                      }
+                      hint={
+                        m.reason ||
+                        `${t.delta}: ${amount(m.delta, m.unit, true)}`
+                      }
+                    />
+                  );
+                })}
+              </div>
+              <p className="muted">
+                {view.monetary ? t.threshold : t.thresholdUnits}
+              </p>
+              <div className="insight-columns">
+                {(
+                  [
+                    [t.growth, view.top_growth],
+                    [t.decline, view.top_decline],
+                  ] as [string, Item[]][]
+                ).map(([title, items], index) => (
+                  <Card
+                    key={title}
+                    title={
+                      <span className="insight-heading">
+                        {index === 0 ? (
+                          <ArrowUpRight size={18} />
+                        ) : (
+                          <ArrowDownRight size={18} />
+                        )}{" "}
+                        {title}
+                      </span>
+                    }
+                  >
+                    {items.length ? (
+                      items.map((item) => (
+                        <ChangeCard
+                          key={item.id}
+                          item={item}
+                          unit={view.unit}
+                          open={() => setSku(item.id)}
+                          go={go}
+                          create={create}
+                          canCreate={me.permissions.includes("tasks.write")}
+                        />
+                      ))
+                    ) : (
+                      <EmptyState title={t.empty} reason={t.emptyReason} />
+                    )}
+                  </Card>
+                ))}
+              </div>
+              <Metrics items={view.by_provider} title={t.byProvider} />
+              <Metrics items={view.by_category} title={t.byCategory} />
+              {view.notes.map((n) => (
+                <p key={n} className="muted">
+                  {n}
+                </p>
+              ))}
+            </>
+          )}
+        </>
+      )}
+      {sku && (
+        <Detail
+          key={`${sku}-${JSON.stringify(filters)}`}
+          sku={sku}
+          filters={filters}
+          me={me}
+          go={go}
+          create={create}
+          close={() => setSku(undefined)}
+        />
+      )}
+    </div>
+  );
+}
+export function InsightsHome({
+  me,
+  go,
+}: {
+  me: Me;
+  go: (path: string) => void;
+}) {
+  const query = useInsights(
+    defaults,
+    undefined,
+    me.permissions.includes("reports.read"),
+  );
+  if (!me.permissions.includes("reports.read")) return null;
+  return (
+    <Card
+      title={t.changes}
+      aside={<Button onClick={() => go("/insights")}>{t.openAll}</Button>}
+    >
+      <div className="insight-columns insight-home">
+        {[query.data?.top_growth ?? [], query.data?.top_decline ?? []].map(
+          (items, index) => (
+            <div key={index}>
+              <h3>{index === 0 ? t.growth : t.decline}</h3>
+              {items.slice(0, 3).map((item) => (
+                <button
+                  className="insight-home-row"
+                  key={item.id}
+                  onClick={() =>
+                    go(`/insights?sku=${encodeURIComponent(item.id)}`)
+                  }
+                >
+                  <span>{item.name}</span>
+                  <strong>{amount(item.delta, query.data?.unit, true)}</strong>
+                  {!item.complete && <small>{t.partial}</small>}
+                </button>
+              ))}
+              {!items.length && (
+                <p className="muted">{query.isPending ? t.loading : t.empty}</p>
+              )}
+            </div>
+          ),
+        )}
+      </div>
+    </Card>
+  );
+}

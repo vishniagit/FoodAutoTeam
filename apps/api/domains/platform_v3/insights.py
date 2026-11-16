@@ -1,0 +1,46 @@
+"""H13 insights: queued snapshots, personal AI explanations, no external I/O."""
+from datetime import date
+from typing import Literal
+from fastapi import APIRouter, Depends, Query
+from ...security import db_session, require
+from ...services import insights_v3 as service, insights_explain as explain, reports_v3_features
+from . import insights_schemas as s
+
+router = APIRouter(tags=['platform-insights'])
+
+
+def options(since: date | None = None, until: date | None = None, relative: str = Query('30d', max_length=32),
+            compare: Literal['previous_period', 'previous_year'] = 'previous_period',
+            provider: Literal['all', 'wb', 'ozon', 'ym'] = 'all', category: str | None = Query(None, max_length=200)):
+    return dict(since=since, until=until, relative=relative, compare=compare, provider=provider, category=category)
+
+
+@router.get('/insights', response_model=s.Insights)
+def overview(opts=Depends(options), user=Depends(require('reports.read')), db=Depends(db_session)):
+    return service.read(db, user, **opts)
+
+
+@router.get('/insights/sku/{sku_id}', response_model=s.Insights)
+def sku(sku_id: str, opts=Depends(options), user=Depends(require('reports.read')), db=Depends(db_session)):
+    return service.read(db, user, **opts, sku_id=sku_id)
+
+
+@router.get('/insights/explain/estimate', response_model=s.ExplainEstimate)
+def estimate(user=Depends(require('reports.read')), db=Depends(db_session)):
+    service.reports.authorize(user)
+    return reports_v3_features.estimate(db, user, 'change_explain')
+
+
+@router.post('/insights/explain', response_model=s.ExplainResult, status_code=202)
+def create_explanation(body: s.ExplainRequest, user=Depends(require('reports.read')), db=Depends(db_session)):
+    return explain.request(db, user, body)
+
+
+@router.get('/insights/explain/history/{sku_id}', response_model=s.ExplainHistory)
+def explanations(sku_id: str, opts=Depends(options), user=Depends(require('reports.read')), db=Depends(db_session)):
+    return explain.history(db, user, **opts, sku_id=sku_id)
+
+
+@router.get('/insights/explain/{job_id}', response_model=s.ExplainResult)
+def explanation(job_id: str, user=Depends(require('reports.read')), db=Depends(db_session)):
+    return explain.status(db, user, job_id)

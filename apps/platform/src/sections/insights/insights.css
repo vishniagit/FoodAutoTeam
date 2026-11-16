@@ -1,0 +1,232 @@
+.insights-screen {
+  min-width: 0;
+}
+.insight-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  align-items: end;
+}
+.insight-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--s3);
+}
+.insight-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s4);
+}
+.insight-columns > * {
+  min-width: 0;
+}
+.insight-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.insight-product {
+  padding: var(--s4) 0;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.insight-product:last-child {
+  border-bottom: 0;
+}
+.insight-product-open {
+  width: 100%;
+  display: flex;
+  text-align: left;
+  gap: var(--s3);
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 0;
+  cursor: pointer;
+}
+.insight-product-open img,
+.insight-photo {
+  width: 44px;
+  height: 54px;
+  object-fit: contain;
+  flex-shrink: 0;
+  border-radius: var(--r1);
+  background: var(--surface-hover);
+  display: grid;
+  place-items: center;
+}
+.insight-name {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.insight-name strong {
+  display: block;
+  font-size: var(--text-sm);
+}
+.insight-name small,
+.insight-amount small {
+  display: block;
+  color: var(--muted);
+}
+.insight-amount {
+  text-align: right;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.insight-bar {
+  display: flex;
+  height: 7px;
+  width: 100%;
+  border-radius: var(--r1);
+  overflow: hidden;
+  background: var(--surface-hover);
+}
+.insight-segment {
+  flex-basis: 0;
+}
+.insight-price {
+  background: var(--accent);
+}
+.insight-availability {
+  background: var(--warning);
+}
+.insight-demand {
+  background: var(--muted);
+}
+.insight-segment.negative {
+  opacity: 0.65;
+}
+.insight-factor-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s3);
+  margin-top: var(--s2);
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+.insight-factor-labels b {
+  color: var(--text);
+  font-weight: 500;
+}
+.insight-chips,
+.insight-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.insight-chips .badge {
+  white-space: normal;
+}
+.insight-table-wrap {
+  overflow-x: auto;
+}
+.insight-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.insight-table th,
+.insight-table td {
+  padding: var(--s2);
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.insight-table td {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.insight-table th {
+  font-weight: 500;
+}
+.insights-detail {
+  margin-top: var(--s4);
+  min-width: 0;
+}
+.insight-formula {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+}
+.insight-signal {
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--border);
+}
+.insight-signal dl {
+  margin: 0;
+}
+.insight-signal dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.insight-signal dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.insight-suggestions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--s4);
+}
+.insight-suggestions article {
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+}
+.insight-home-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s2);
+  width: 100%;
+  padding: var(--s3) 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.insight-home-row span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.insight-home-row strong {
+  font-variant-numeric: tabular-nums;
+}
+.insight-home-row small {
+  width: 100%;
+  color: var(--muted);
+}
+@media (max-width: 900px) {
+  .insight-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .insight-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .insight-filters > * {
+    width: 100%;
+  }
+  .insight-product-open {
+    flex-wrap: wrap;
+  }
+  .insight-amount {
+    margin-left: auto;
+  }
+}
+
+.insights-screen .kpi .kpi-service {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}

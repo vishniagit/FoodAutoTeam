@@ -131,7 +131,7 @@ export function safeReturn(path: unknown) {
     return "/home";
   }
   return typeof path === "string" &&
-    /^\/(?:home|tasks|products|sales|feedback|supply|finance|settings|new-products|team|autopilot|tables|reports|factory|editor|help)(?:\/[A-Za-z0-9_%:-]+)?$/.test(
+    /^\/(?:home|tasks|products|sales|insights|feedback|supply|finance|settings|new-products|team|autopilot|tables|reports|factory|editor|help)(?:\/[A-Za-z0-9_%:-]+)?$/.test(
       path,
     )
     ? path
@@ -144,7 +144,7 @@ export function addTab(tabs: ObjectTab[], item: ObjectTab): ObjectTab[] {
   ].slice(-20);
 }
 export const eventKeys = {
-  ai_job: ["health", "ai", "myday", "feedback", "factory", "editor"],
+  ai_job: ["health", "ai", "myday", "feedback", "factory", "editor", "insights"],
   mp_action: [
     "health",
     "actions",
@@ -159,11 +159,12 @@ export const eventKeys = {
     "myday",
     "products",
     "sales",
+    "insights",
     "finance",
     "feedback",
   ],
   table_changed: ["tables", "reports", "search"],
-  snapshot_updated: ["myday", "finance", "products", "sales"],
+  snapshot_updated: ["myday", "finance", "products", "sales", "insights"],
   task_changed: ["tasks", "myday", "search", "team"],
   chat_changed: ["team"],
   discussion_changed: ["team"],

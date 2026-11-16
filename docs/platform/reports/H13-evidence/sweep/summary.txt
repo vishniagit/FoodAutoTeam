@@ -1,0 +1,6 @@
+defects: 9
+by type:
+  chart-label-overlap: 7
+  chart-label-clipped: 2
+by screen:
+  /home: 9

@@ -1,0 +1,11 @@
+
+Running 4 tests using 1 worker
+
+(node:14) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/h13.spec.ts:30:53 › head: real copy, detail, task, home, financial ACL (6.2s)
+  ✓  2 e2e/h13.spec.ts:30:53 › manager: real copy, detail, task, home, financial ACL (5.8s)
+  ✓  3 e2e/h13.spec.ts:30:53 › designer: real copy, detail, task, home, financial ACL (4.8s)
+  ✓  4 e2e/h13.spec.ts:70:1 › accessibility: themes, densities, widths, inspector and cached navigation (32.5s)
+
+  4 passed (50.3s)
