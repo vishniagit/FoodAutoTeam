@@ -30,7 +30,7 @@ MAX_AGE = timedelta(minutes=30)
 REFRESH_AFTER = timedelta(minutes=30)
 MIN_REFRESH = timedelta(seconds=60)
 LEASE = timedelta(minutes=5)
-PERMISSIONS = {'pnl_month': 'finance.read', 'myday': 'tasks.read', 'product_economics': 'finance.read',
+PERMISSIONS = {'insights': 'reports.read', 'pnl_month': 'finance.read', 'myday': 'tasks.read', 'product_economics': 'finance.read',
                'expense_structure': 'finance.read', 'sales_focus': 'sales.read', 'sales_signals': 'sales.read', 'sales_prices': 'sales.read'}
 
 
@@ -60,6 +60,11 @@ def authorize(user, kind, params):
         role = params['role']
         if role not in user['roles'] and not set(user['roles']) & {'head', 'admin'}:
             raise HTTPException(403, 'Рабочая роль не назначена')
+    elif kind == 'insights':
+        from .reports_v3 import authorize as reports_authorize
+        reports_authorize(user)
+        from .platform_core import period
+        period(params['since']+':'+params['until'])
     elif kind == 'sales_prices':
         from ..report_schemas import ReportPeriod
         from datetime import date
@@ -74,7 +79,7 @@ def authorize(user, kind, params):
 
 
 def watermark(db, tenant, kind=None):
-    if kind in ('sales_focus', 'sales_signals', 'sales_prices'):
+    if kind in ('sales_focus', 'sales_signals', 'sales_prices', 'insights'):
         return marks.version(db, tenant, domain='sales', prefixes=marks.SALES)
     if kind == 'myday':
         return marks.version(db, tenant)
@@ -134,7 +139,7 @@ def read(db, user, kind, params, compute):
         # A queued request (or failed worker) is not an active calculation.
         running = bool(row.lease_token and row.lease_until and aware(row.lease_until) > at)
         return {**deepcopy(row.payload), 'computed_at': aware(row.computed_at), 'refreshing': running}
-    if kind in ('sales_focus', 'sales_signals', 'sales_prices'):
+    if kind in ('sales_focus', 'sales_signals', 'sales_prices', 'insights'):
         raise HTTPException(503, 'Данные готовятся; повторите запрос через несколько секунд',
                             headers={'Retry-After': '2'})
     # Previously every cold read recalculated without persisting its result and
@@ -172,6 +177,9 @@ def current_actor(db, subject, tenant):
 
 def compute(db, user, kind, params):
     authorize(user, kind, params)
+    if kind == 'insights':
+        from .insights_v3 import compute as insights_compute
+        return insights_compute(db, user, **params)
     if kind == 'sales_focus':
         from .platform_sales_focus import overview
         return overview(db, user)

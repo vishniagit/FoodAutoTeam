@@ -88,3 +88,6 @@ from .fulfillment import router as fulfillment_router
 router.include_router(fulfillment_router)
 from .interaction import router as interaction_router
 router.include_router(interaction_router)
+
+from .insights import router as insights_router
+router.include_router(insights_router)

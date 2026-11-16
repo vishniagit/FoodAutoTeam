@@ -86,6 +86,7 @@ const Day = lazy(() => import("../sections/day/Day"));
 const Tasks = lazy(() => import("../sections/tasks/Tasks"));
 const TaskDetails = lazy(() => import("../sections/tasks/TaskDetails"));
 const Tables = lazy(() => import("../sections/tables/Tables"));
+const Insights = lazy(() => import("../sections/insights/Insights"));
 const Reports = lazy(() => import("../sections/reports/Reports"));
 const Factory = lazy(() => import("../sections/factory/Factory"));
 const Packaging = lazy(() => import("../sections/new-products/Packaging"));
@@ -98,6 +99,7 @@ const icons = {
   tasks: CheckSquare,
   products: Package,
   sales: BarChart3,
+  insights: Lightbulb,
   feedback: MessageSquare,
   supply: Truck,
   finance: Wallet,
@@ -263,12 +265,13 @@ function Workspace({
   const [queue, setQueue] = useState(false),
     [mobile, setMobile] = useState(false),
     [create, setCreate] = useState(false);
+  const [insightTask, setInsightTask] = useState<{sku_id: string; title: string} | undefined>();
   const [selected, setSelected] = useState<SearchItem | null>(null);
   const [install, setInstall] = useState<InstallEvent | null>(null);
   const sections = [
     ...me.sections,
     ...(me.permissions.includes("tables.read") ? ["tables"] : []),
-    ...(me.permissions.includes("reports.read") ? ["reports"] : []),
+    ...(me.permissions.includes("reports.read") ? ["insights", "reports"] : []),
     ...(me.permissions.includes("mp_actions.read") ? ["factory"] : []),
     ...(me.permissions.includes("design.read") ||
     ["sales.read", "mp_actions.read"].every((p) => me.permissions.includes(p))
@@ -279,7 +282,7 @@ function Workspace({
     ["home", "tasks"],
     ["products", "supply", "new-products"],
     ["factory", "editor", "feedback"],
-    ["sales", "reports", "tables", "finance"],
+    ["sales", "insights", "reports", "tables", "finance"],
     ["team", "autopilot"],
   ];
   const [sectionName, objectId] = pathname.split("/").slice(1);
@@ -556,7 +559,7 @@ function Workspace({
             >
               <PanelLeftOpen size={18} />
             </IconButton>
-            <button className="global-search" aria-label={s.search} title={s.search} onClick={() => setCommand(true)}>
+            <button className="global-search" title={s.search} onClick={() => setCommand(true)}>
               <Search size={16} />
               <span>{s.search}</span>
               <kbd>Ctrl K</kbd>
@@ -630,7 +633,7 @@ function Workspace({
               <Breadcrumbs/>
               {permitted && <SectionHelp section={section}/>}
               <ScreenCache screen={address} identity={`${me.id}:${me.permissions.join(",")}`}>
-              {(!["home", "products", "feedback", "factory", "editor"].includes(
+              {(!["home", "products", "feedback", "factory", "editor", "insights"].includes(
                 section,
               ) ||
                 activeObject) && (
@@ -666,6 +669,8 @@ function Workspace({
                     go={go}
                   />
                 </Suspense>
+              ) : section === "insights" ? (
+                <Suspense fallback={<Skeleton rows={5} />}><Insights me={me} go={go} create={(context) => {setInsightTask(context); setCreate(true);}}/></Suspense>
               ) : section === "reports" ? (
                 <Suspense fallback={<Skeleton rows={5} />}>
                   <Reports
@@ -851,11 +856,14 @@ function Workspace({
         </ul>
       </Dialog>
       <CreateTask
+        key={insightTask?.sku_id}
+        context={insightTask}
         open={create}
-        close={() => setCreate(false)}
+        close={() => {setCreate(false); setInsightTask(undefined);}}
         me={me}
         created={(item) => {
           setCreate(false);
+          setInsightTask(undefined);
           openObject(item);
         }}
       />
@@ -864,11 +872,13 @@ function Workspace({
 }
 
 function CreateTask({
+  context,
   open,
   close,
   me,
   created,
 }: {
+  context?: { sku_id: string; title: string };
   open: boolean;
   close: () => void;
   me: Me;
@@ -888,6 +898,7 @@ function CreateTask({
         api.POST("/v3/tasks", {
           body: {
             title: String(fields.get("title")),
+            ...(context ? { sku_id: context.sku_id } : {}),
             due_on: String(fields.get("due_on")),
             role: me.roles[0],
             priority: "normal",
@@ -916,6 +927,7 @@ function CreateTask({
       <form className="live-form" onSubmit={(event) => void submit(event)}>
         <Input
           name="title"
+          defaultValue={context?.title}
           label={s.taskTitle}
           required
           minLength={3}

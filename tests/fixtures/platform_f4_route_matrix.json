@@ -629,6 +629,41 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.health"
   },
+  "GET /v3/insights": {
+    "actor": true,
+    "permissions": [
+      "reports.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.insights.overview"
+  },
+  "GET /v3/insights/explain/estimate": {
+    "actor": true,
+    "permissions": [
+      "reports.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.insights.estimate"
+  },
+  "GET /v3/insights/explain/history/{sku_id}": {
+    "actor": true,
+    "permissions": [
+      "reports.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.insights.explanations"
+  },
+  "GET /v3/insights/explain/{job_id}": {
+    "actor": true,
+    "permissions": [
+      "reports.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.insights.explanation"
+  },
+  "GET /v3/insights/sku/{sku_id}": {
+    "actor": true,
+    "permissions": [
+      "reports.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.insights.sku"
+  },
   "GET /v3/interaction/expenses/{identity}": {
     "actor": true,
     "permissions": [
@@ -2569,6 +2604,13 @@
       "finance.write"
     ],
     "handler": "apps.api.domains.platform_v3.finance_input.source_sync"
+  },
+  "POST /v3/insights/explain": {
+    "actor": true,
+    "permissions": [
+      "reports.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.insights.create_explanation"
   },
   "POST /v3/interaction/assign-overdue": {
     "actor": true,

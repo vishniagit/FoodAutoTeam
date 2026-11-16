@@ -1,0 +1,8 @@
+{
+  "build": "production preview",
+  "browser_cache": "empty",
+  "server_snapshot": "warm",
+  "shell_ms": 953,
+  "data_ms": 956,
+  "budget_ms": 2000
+}
