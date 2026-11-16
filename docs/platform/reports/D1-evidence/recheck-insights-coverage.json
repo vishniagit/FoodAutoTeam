@@ -1,0 +1,272 @@
+[
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/insights",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/insights",
+    "tab": "Изменения",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/insights",
+    "tab": "Что ещё можно анализировать",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/insights",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/insights",
+    "tab": "Изменения",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/insights",
+    "tab": "Что ещё можно анализировать",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/insights",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/insights",
+    "tab": "Изменения",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/insights",
+    "tab": "Что ещё можно анализировать",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/insights",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/insights",
+    "tab": "Изменения",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/insights",
+    "tab": "Что ещё можно анализировать",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/insights",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/insights",
+    "tab": "Изменения",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/insights",
+    "tab": "Что ещё можно анализировать",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/insights",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/insights",
+    "tab": "Изменения",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/insights",
+    "tab": "Что ещё можно анализировать",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  }
+]

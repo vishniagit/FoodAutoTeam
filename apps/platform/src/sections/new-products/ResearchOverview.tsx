@@ -183,7 +183,7 @@ export default function ResearchOverview({
               )}
               <Card title={t.evidence}>
                 {candidates.length ? (
-                  <DataTable
+                  <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="new-products.research-overview.1"
                     caption={t.evidence}
                     data={candidates}
                     columns={[

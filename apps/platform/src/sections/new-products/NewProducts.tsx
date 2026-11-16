@@ -216,7 +216,7 @@ export default function NewProducts({
           ) : view === "table" ? (
             <ScreenBlock id="table" title={t.funnel}>
               <Card title={t.funnel}>
-                <DataTable
+                <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="new-products.new-products.1"
                   caption={t.funnel}
                   data={data.items}
                   columns={columns}

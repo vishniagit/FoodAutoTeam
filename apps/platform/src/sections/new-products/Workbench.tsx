@@ -203,7 +203,7 @@ export default function Workbench({
             }
           >
             {rows(data.items).length ? (
-              <DataTable
+              <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="new-products.workbench.1"
                 data={rows(data.items)}
                 columns={columns}
                 caption={tab === "launch" ? t.checks : t.samples}

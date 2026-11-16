@@ -210,13 +210,38 @@ def apply_cost_file(db, user, body):
     return result
 
 
-def workbook(db, user, title, headings, rows, money_columns, conditions, *, filename, filters):
+def workbook(db, user, title, headings, rows, money_columns, conditions, *, filename, filters, table_view=False):
     from . import xlsx_export as xl
     book = xl.workbook()
     columns = list(range(1, len(headings) + 1))
+    available, defaults = None, None
+    if table_view:
+        headings = list(headings)
+        if filters['kind'] == 'unit':
+            for index, name in {5: 'Стоимость единицы', 6: 'Расходы на единицу', 7: 'Прибыль на единицу'}.items(): headings[index] = name
+            available = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+            defaults = [2, 3, 4, 5, 6, 7, 11]
+            rows = [[xl.human(value) if i == 3 else value for i, value in enumerate(row)] for row in rows]
+        elif filters['kind'] == 'expenses':
+            headings[0], headings[3], headings[5] = 'Дата', 'Статья расходов', 'Комментарий и основание'
+            available, defaults = columns, [1, 3, 4, 5, 6]
+        elif filters['kind'] == 'calendar':
+            headings[1] = 'Название'
+            available, defaults = columns, columns
+            rows = [[row[0], xl.human(row[1]), *row[2:]] for row in rows]
+    from .platform_table_export import columns as displayed
+    table_id = {'pnl': 'finance.pnl.1', 'structure': 'finance.readouts.1', 'unit': 'finance.readouts.3',
+                'expenses': 'finance.expenses.1', 'calendar': 'finance.calendar.2'}.get(filters.get('kind'))
+    if table_id:
+        names = dict(enumerate(headings, 1))
+        aliases = {i: {'Дата платежа': ['Дата'], 'Статья': ['Статья расходов'],
+                       'Комментарий': ['Комментарий и основание'], 'Себестоимость': ['Стоимость единицы'],
+                       'Расходы': ['Расходы на единицу'], 'Прибыль': ['Прибыль на единицу']}.get(label, []) for i, label in names.items()}
+        columns = displayed(db, user, table_id, columns, names, aliases=aliases, known=set(available) if available else None, default_visible=defaults)
+        rows = [[row[i - 1] for i in columns] for row in rows]
     kinds = {i: 'money' for i in money_columns}
     kinds.update({i: 'percent' for i, heading in enumerate(headings, 1) if '%' in heading})
-    xl.sheet(book, title, rows, columns, dict(zip(columns, headings)), kinds=kinds)
+    xl.sheet(book, title, rows, columns, dict(enumerate(headings, 1)), kinds=kinds)
     return xl.finish(db, user, book, filename, conditions, action='platform.finance.exported', filters=filters)
 
 

@@ -1,6 +1,8 @@
+import { TableRows } from "../../ui/TableRows";
+import { flushTablePreferences } from "../../ui/table-preferences";
 import { p20 } from "../../i18n/p20";
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result } from "../../shell/model";
 import {
@@ -94,6 +96,7 @@ export default function ProcurementOperations({
   tab: Tab;
   search: string;
 }) {
+  const client = useQueryClient();
   const [cursor, setCursor] = useState<string | undefined>(undefined),
     [ask, setAsk] = useState<{ action: string; row: Row } | null>(null),
     [error, setError] = useState<unknown>(null);
@@ -138,9 +141,11 @@ export default function ProcurementOperations({
   async function exportPlans() {
     try {
       setError(null);
+      await flushTablePreferences(client);
       saveBase64(
         await result(
           api.POST("/v3/supply/procurement/shipment-plans/export", {
+            params: { query: { view: "table" } },
             body: { ids: items.map((r) => text(r.id)) },
           }),
         ),
@@ -184,11 +189,12 @@ export default function ProcurementOperations({
             <p className="muted">{p20.copy222}</p>
           )}
           <Failure error={error} />
-          {items.length ? (
-            <Card title={procurementTabs[tab]}>
+          {<Card title={procurementTabs[tab]}>
               <div className="p20-table">
-                <table>
-                  <thead>
+                <TableRows emptyState={<EmptyState
+              title={p20.copy249}
+              reason={search ? p20.copy126 : p20.copy250}
+            />} tableId={`supply.procurement.${tab}`} caption={procurementTabs[tab]} headings={<>
                     <tr>
                       {[
                         p20.copy223,
@@ -202,8 +208,7 @@ export default function ProcurementOperations({
                         </th>
                       ))}
                     </tr>
-                  </thead>
-                  <tbody>
+                  </>}>
                     {items.map((r, i) => (
                       <tr key={text(r.id ?? r.sku_id, String(i))}>
                         <td>
@@ -374,16 +379,9 @@ export default function ProcurementOperations({
                         </td>
                       </tr>
                     ))}
-                  </tbody>
-                </table>
+                  </TableRows>
               </div>
-            </Card>
-          ) : (
-            <EmptyState
-              title={p20.copy249}
-              reason={search ? p20.copy126 : p20.copy250}
-            />
-          )}
+            </Card>}
           {Boolean(data.next_cursor || cursor) && (
             <Toolbar>
               {cursor && (

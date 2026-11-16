@@ -173,7 +173,7 @@ export default function MarketplaceReport({
                 <p>{new Date(source.next_retry_at).toLocaleString("ru-RU")}</p>
               )}
               {source.rows.length ? (
-                <Data
+                <Data tableId={`sales.marketplace.${source.provider}`}
                   caption={providerName(source.provider)}
                   headings={[
                     t.name,

@@ -5,6 +5,7 @@ declare module "@tanstack/react-table" {
   interface ColumnMeta<TData extends RowData, TValue> {
     numeric?: boolean;
     label?: string;
+    actions?: boolean;
     rowType?: TData;
     valueType?: TValue;
   }
@@ -25,6 +26,12 @@ const numericIds = new Set([
   "open_tasks",
   "overdue",
 ]);
-export function isNumericColumn<T>(column: ColumnDef<T, unknown>, id: string, value?: unknown) {
-  return column.meta?.numeric ?? (numericIds.has(id) || typeof value === "number");
+export function isNumericColumn<T>(
+  column: ColumnDef<T, unknown>,
+  id: string,
+  value?: unknown,
+) {
+  return (
+    column.meta?.numeric ?? (numericIds.has(id) || typeof value === "number")
+  );
 }

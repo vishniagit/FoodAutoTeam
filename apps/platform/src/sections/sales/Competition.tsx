@@ -61,7 +61,7 @@ export default function Competition({ filters }: { filters: Filters }) {
       )}
       {query.data && (
         <div className="p17-grid p17-competition-grid">
-          <DataTable
+          <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="sales.competition.1"
             caption={t.competitors}
             data={query.data.items}
             virtual
@@ -119,7 +119,7 @@ export default function Competition({ filters }: { filters: Filters }) {
               <p key={i}>{text(s.title)}</p>
             ))}
             {row.watches.length ? (
-              <Data
+              <Data tableId="sales.competition.watches"
                 caption={t.competitors}
                 headings={[
                   t.rival,
@@ -159,7 +159,7 @@ export default function Competition({ filters }: { filters: Filters }) {
             retry={() => void history.refetch()}
           />
           {Array.isArray(record(history.data).items) && (
-            <Data
+            <Data tableId="sales.competition.history"
               caption={t.history}
               headings={[t.updated, t.equivalent, t.note]}
             >

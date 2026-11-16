@@ -1,0 +1,62 @@
+[
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/products?tab=import",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/supply?tab=replenishment",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 390,
+    "route": "/products?tab=import",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "width": 390,
+    "route": "/supply?tab=replenishment",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  }
+]

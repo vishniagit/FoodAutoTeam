@@ -61,7 +61,7 @@ export default function Costs({ me }: { me: Me }) {
       {query.data && (
         <Card title={f.cost}>
           {rows?.length ? (
-            <Table
+            <Table tableId="finance.costs.1"
               caption={f.cost}
               headings={[
                 f.code,
@@ -326,7 +326,7 @@ function MappingEditor({ table, me }: { table: Detail; me: Me }) {
             {preview.data.items.length} · {f.skipped}:{" "}
             {preview.data.skipped.length}
           </p>
-          <Table
+          <Table tableId="finance.costs.2"
             caption={f.proposals}
             headings={[
               f.selected,

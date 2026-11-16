@@ -26,7 +26,7 @@ export default function ExpenseSourceErrors({
       {!!query.data?.items.length && (
         <Card title={t.sourceErrors}>
           <p className="small muted">{t.sourceHint}</p>
-          <Table
+          <Table tableId="finance.expense-source-errors.1"
             caption={t.sourceErrors}
             headings={[f.source, f.comment, f.amount, f.edit]}
           >

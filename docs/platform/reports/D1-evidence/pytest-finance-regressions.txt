@@ -1,0 +1,12 @@
+
+ RUN  v5.0.3 /home/vishnia/Foodautoteam-wt/D1/apps/platform
+
+
+ Test Files  2 passed (2)
+      Tests  12 passed (12)
+   Start at  15:34:45
+   Duration  5.97s (tests 45%, import 25%, environment 20%, transform 11%)
+
+    Isolate  2 workers spawned · ~668ms startup each (spawn + environment, per file)
+             at least ~668ms faster with isolate: false — reuses workers across files instead of one per file
+

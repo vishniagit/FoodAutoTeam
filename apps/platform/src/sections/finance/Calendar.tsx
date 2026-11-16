@@ -97,7 +97,7 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
                 {!account.movement_coverage_complete && (
                   <p className="muted">{f2.missingBalance}</p>
                 )}
-                <Table
+                <Table tableId="finance.calendar.1"
                   caption={text(account.name)}
                   headings={[f.month, f2.income, f2.payments, f2.transfers]}
                 >
@@ -124,7 +124,7 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
           <Card title={t.calendar}>
             <p className="muted">{t.planHint}</p>
             {list(query.data.matrix).length ? (
-              <Table
+              <Table tableId="finance.calendar.2"
                 caption={t.calendar}
                 headings={[f.month, f.name, t.plan, t.actual]}
               >
@@ -166,7 +166,7 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
                   <strong>
                     {t.week} {date(text(w.since))}
                   </strong>
-                  <Table
+                  <Table tableId="finance.calendar.3"
                     caption={t.weeks}
                     headings={[
                       f.date,

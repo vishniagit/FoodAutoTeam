@@ -1,4 +1,11 @@
 export const p12 = {
+  orderAction: "Заказать",
+  tableStock: "Остаток",
+  tableDaily: "Продажи / день",
+  tableDays: "Хватит на, дн.",
+  tableQuantity: "Заказать, шт.",
+  tableAction: "Действие",
+  checkCalculation: "Нет данных. Сумма уточняется в предпросмотре заказа.",
   supply: "Закупки и склад",
   settings: "Настройки",
   search: "Поиск по названию или артикулу",

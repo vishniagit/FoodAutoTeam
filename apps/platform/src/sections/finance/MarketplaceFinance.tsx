@@ -232,7 +232,7 @@ export default function MarketplaceFinance({
               {!data.complete && (
                 <Badge tone="warning">{text(data.reason, a.preliminary)}</Badge>
               )}
-              <Rows
+              <Rows tableId={`finance.marketplace.${kind}`}
                 rows={list(data.lines)}
                 columns={["label", "amount"]}
                 caption={a.fullTotal}
@@ -250,7 +250,7 @@ export default function MarketplaceFinance({
             )
           )}
           {rows.length ? (
-            <Rows
+            <Rows tableId={`finance.marketplace.${kind}.rows`}
               rows={rows}
               columns={
                 kind === "fees"

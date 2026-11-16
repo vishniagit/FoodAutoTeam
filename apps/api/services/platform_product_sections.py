@@ -1,8 +1,4 @@
 """P4 projections over stored catalogs, stock, dated costs and readiness."""
-import base64
-from io import BytesIO
-from xml.sax.saxutils import escape
-from zipfile import ZipFile, ZIP_DEFLATED
 from fastapi import HTTPException
 from sqlalchemy import select
 from ..security import permissions
@@ -101,31 +97,46 @@ def sections(db, user, identity, cards):
 
 
 def export(db, user, ids):
-    core.authorize(user, 'catalog.read')
+    from decimal import Decimal
+    from ..platform_models import PlatformUserPrefs
+    from . import xlsx_export as xl
+    from .platform_table_export import columns as displayed
     if len(ids) != len(set(ids)): raise HTTPException(422, 'Повторяющиеся товары')
-    rows = products.listing(db, user, status='', limit=100000)['items']
-    chosen = {r['id']: r for r in rows if r['id'] in ids}
+    listing = products.listing(db, user, status='', limit=100000)
+    chosen = {r['id']: r for r in listing['items'] if r['id'] in ids}
     if len(chosen) != len(ids): raise HTTPException(404, 'Один из товаров не найден')
     finance = 'finance.read' in permissions(user)
-    columns = [('code', 'Код'), ('name', 'Название'), ('status', 'Статус'), ('stock', 'Остаток'), ('units', 'Шт за 30 дней')]
-    if finance: columns += [('revenue', 'Выручка за 30 дней'), ('cost', 'Себестоимость')]
-    data = [[label for _, label in columns]]
+    labels = {'name': 'Название', 'revenue': 'Выручка за 30 дней', 'change': 'Изменение, %',
+              'trend': '8 недель', 'channels': 'Площадки', 'stock': 'Остаток', 'status': 'Статус'}
+    allowed = [key for key in labels if finance or key not in ('revenue', 'change', 'channels')]
+    stored = db.get(PlatformUserPrefs, (user['tenant_id'], user['id']))
+    preferences = stored.prefs if stored and isinstance(stored.prefs, dict) else {}
+    product_prefs = preferences.get('products', {})
+    current = product_prefs.get('current', {}) if isinstance(product_prefs, dict) else {}
+    preset = current.get('columns', list(labels)[1:]) if isinstance(current, dict) else list(labels)[1:]
+    columns = displayed(db, user, 'products.registry', allowed, labels, known=set(allowed),
+                        default_visible=['name', *[key for key in preset if key in allowed]])
+    def measure(value):
+        raw = value.get('value') if isinstance(value, dict) else None
+        return Decimal(str(raw)) if raw is not None else (value.get("reason") or "нет данных") if isinstance(value, dict) else "нет данных"
+    def point_text(point):
+        names = {'revenue': 'Выручка', 'units': 'Шт.'}
+        return str(point['day']) + ': ' + ', '.join(
+            names.get(key, key) + ': ' + str(metric.get('value') if metric.get('value') is not None else metric.get('reason') or 'нет данных')
+            for key, metric in point.get('metrics', {}).items() if finance or key != 'revenue')
     states = {'active': 'Активен', 'draft': 'Черновик', 'archived': 'Архив'}
+    names = {'wb': 'WB', 'ozon': 'Ozon', 'ym': 'Яндекс Маркет'}
+    rows = []
     for identity in ids:
-        values = []
-        for key, _ in columns:
-            value = chosen[identity][key]
-            if isinstance(value, dict): value = value['value'] if value['value'] is not None else value['reason']
-            if key == 'status': value = states.get(value, value)
-            values.append(str(value))
-        data.append(values)
-    # Inline strings prevent spreadsheet formulas from user-controlled names/codes.
-    sheet = ''.join('<row>'+''.join('<c t="inlineStr"><is><t xml:space="preserve">'+escape(value)+'</t></is></c>' for value in row)+'</row>' for row in data)
-    buffer = BytesIO()
-    with ZipFile(buffer, 'w', ZIP_DEFLATED) as z:
-        z.writestr('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>')
-        z.writestr('_rels/.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>')
-        z.writestr('xl/workbook.xml', '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Товары" sheetId="1" r:id="r1"/></sheets></workbook>')
-        z.writestr('xl/_rels/workbook.xml.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>')
-        z.writestr('xl/worksheets/sheet1.xml', '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+sheet+'</sheetData></worksheet>')
-    return {'filename': 'Товары.xlsx', 'content_base64': base64.b64encode(buffer.getvalue()).decode()}
+        product = chosen[identity]
+        rows.append({'name': product['name'], 'revenue': measure(product['revenue']),
+            'change': measure(product['change_pct']), 'stock': measure(product['stock']),
+            'status': states.get(product['status'], product['status']),
+            'trend': '; '.join(point_text(point) for point in product['sparkline']),
+            'channels': '; '.join(names.get(channel['provider'], channel['provider']) + ': ' + str(
+                channel['revenue'].get('value') if channel['revenue'].get('value') is not None else channel['revenue'].get('reason') or 'нет данных')
+                for channel in product['channels'])})
+    book = xl.workbook()
+    xl.sheet(book, 'Товары', rows, columns, labels, kinds={'revenue': 'money', 'stock': 'number', 'change': 'percent'})
+    return xl.finish(db, user, book, 'Товары.xlsx', {'Период': listing['period'], 'Основание': 'Видимые столбцы реестра товаров'},
+                     action='platform.products.exported', filters={'ids': ids}).json()

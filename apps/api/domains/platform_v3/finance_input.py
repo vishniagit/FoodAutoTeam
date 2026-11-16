@@ -210,7 +210,7 @@ class FinanceExport(Input):
 
 @router.post('/finance/export', response_class=Response, responses={200: {'content': {
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {'schema': {'type': 'string', 'format': 'binary'}}}}})
-def export(body: FinanceExport, user=Depends(require('finance.read')), db=Depends(db_session)):
+def export(body: FinanceExport, view: Literal['table'] | None = None, user=Depends(require('finance.read')), db=Depends(db_session)):
     from . import finance
     from ...services import xlsx_export as xl
     from decimal import Decimal
@@ -219,6 +219,9 @@ def export(body: FinanceExport, user=Depends(require('finance.read')), db=Depend
         raise HTTPException(422, 'Выберите от 1 до 12 разных месяцев')
     for month in months:
         service.pnl.month_dates(month)
+    if view == 'table' and body.kind in ('pnl', 'structure'):
+        from ...services.platform_table_workbooks import finance as displayed_workbook
+        return displayed_workbook(db, user, body).response()
     rows = []
     if body.kind == 'pnl':
         headings, money = ['Месяц', 'Статья', 'Сумма', 'Статус', 'Знак', 'Тип строки'], {3}
@@ -237,11 +240,12 @@ def export(body: FinanceExport, user=Depends(require('finance.read')), db=Depend
                 and body.q.casefold() in (str(r.get('code', '')) + ' ' + str(r.get('name', ''))).casefold()]
     elif body.kind == 'expenses':
         headings, money = ['Дата платежа', 'Месяц начисления', 'Контрагент', 'Статья', 'Сумма', 'Комментарий', 'План', 'Направление', 'Назначение'], {5}
+        if view == 'table': headings[6] = 'Статус'
         for month in months:
             offset = 0
             while True:
                 result = platform_finance.expenses(db, user, month, body.category, body.review, offset, 100, body.q, body.entry_kind, body.direction, body.pnl_code)
-                rows += [[date.fromisoformat(r['paid_on']), date.fromisoformat(r['period']), r['counterparty'], r['category'], Decimal(r['amount']) * (1 if r.get('direction') == 'in' else -1), r['note'], r['planned'], 'Приход' if r.get('direction') == 'in' else 'Расход', xl.human(r.get('kind'))] for r in result['items']]
+                rows += [[date.fromisoformat(r['paid_on']), date.fromisoformat(r['period']), r['counterparty'], r['category'], Decimal(r['amount']) if view == 'table' else Decimal(r['amount']) * (1 if r.get('direction') == 'in' else -1), r['note'], ('Требуют проверки' if r['review'] else 'Проверены') if view == 'table' else r['planned'], 'Приход' if r.get('direction') == 'in' else 'Расход', xl.human(r.get('kind'))] for r in result['items']]
                 xl.check_rows(len(rows))
                 if not result['has_more']:
                     break
@@ -253,5 +257,5 @@ def export(body: FinanceExport, user=Depends(require('finance.read')), db=Depend
     period = f'{min(months)}_{max(months)}' if len(months) > 1 else months[0]
     content = service.workbook(db, user, titles[body.kind], headings, rows, money,
         {'Период': body.months, 'Основание': 'Данные витрины платформы, текущие права пользователя'},
-        filename=xl.filename('финансы', titles[body.kind], period), filters=body.model_dump(mode='json'))
+        filename=xl.filename('финансы', titles[body.kind], period), filters=body.model_dump(mode='json'), table_view=view == 'table')
     return content.response()

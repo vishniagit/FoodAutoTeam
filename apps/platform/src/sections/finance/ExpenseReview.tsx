@@ -163,7 +163,7 @@ export default function ExpenseReview({
         )}
         <Failure error={preview.error || accept.error || bulk.error} />
         {visible.length ? (
-          <Table
+          <Table tableId="finance.expense-review.1"
             caption={t.tabs.review}
             headings={[
               t.selected,

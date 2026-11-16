@@ -1,3 +1,4 @@
+import { TableRows } from "../../ui/TableRows";
 import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -72,30 +73,6 @@ export function useAction(key: readonly string[]) {
   }
   return { run, busy, error };
 }
-export function Data({
-  caption,
-  headings,
-  children,
-}: {
-  caption: string;
-  headings: string[];
-  children: ReactNode;
-}) {
-  return (
-    <div className="table-scroll" tabIndex={0}>
-      <table>
-        <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr>
-            {headings.map((h, i) => (
-              <th scope="col" key={i}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
-    </div>
-  );
+export function Data({ tableId, caption, headings, children, columnIds }: { tableId: string; caption: string; headings: string[]; children: ReactNode; columnIds?: string[] }) {
+  return <TableRows tableId={tableId} caption={caption} headings={headings} columnIds={columnIds}>{children}</TableRows>;
 }

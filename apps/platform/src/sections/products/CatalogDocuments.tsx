@@ -1,4 +1,5 @@
 import { FormSection } from "../../ui/primitives";
+import { TableRows } from "../../ui/TableRows";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -71,8 +72,7 @@ export function CatalogDocuments({ me, sku }: { me: Me; sku?: string }) {
       />
       <Card title={c.documents}>
         <div className="table-scroll" tabIndex={0}>
-          <table>
-            <thead>
+          <TableRows tableId="products.documents" caption={c.documents} headings={<>
               <tr>
                 <th>{c.target}</th>
                 <th>{c.kind}</th>
@@ -81,8 +81,7 @@ export function CatalogDocuments({ me, sku }: { me: Me; sku?: string }) {
                 <th>{c.expires}</th>
                 <th>{c.mode}</th>
               </tr>
-            </thead>
-            <tbody>
+            </>}>
               {query.data?.items.map((r) => (
                 <tr key={r.id}>
                   <td>{r.sku_name}</td>
@@ -122,8 +121,7 @@ export function CatalogDocuments({ me, sku }: { me: Me; sku?: string }) {
                   </td>
                 </tr>
               ))}
-            </tbody>
-          </table>
+            </TableRows>
         </div>
         {query.data?.items.length === 0 && <p>{c.noDocuments}</p>}
       </Card>

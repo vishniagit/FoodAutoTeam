@@ -909,7 +909,7 @@ function DecisionList({
       {decide.error && <p role="alert">{t.partial}</p>}
       {query.data &&
         (items.length ? (
-          phone ? <DataTable data={items} columns={phoneColumns} caption={journal ? t.journal : t.queue}
+          phone ? <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="autopilot.autopilot.1" data={items} columns={phoneColumns} caption={journal ? t.journal : t.queue}
             onOpen={item => setInspect(item.id)} actions={rowActions} /> : <Table
             label={journal ? t.journal : t.queue}
             headings={[

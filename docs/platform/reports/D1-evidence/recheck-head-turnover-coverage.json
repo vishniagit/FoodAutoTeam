@@ -1,0 +1,17 @@
+[
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/supply?tab=turnover",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  }
+]

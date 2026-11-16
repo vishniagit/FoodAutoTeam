@@ -1,0 +1,37 @@
+{
+  "role": "manager",
+  "width": 1440,
+  "concurrent_sweep": false,
+  "samples": [
+    {
+      "path": "/supply",
+      "wall_ms": 267,
+      "click_to_visible_ms": 106
+    },
+    {
+      "path": "/products",
+      "wall_ms": 263,
+      "click_to_visible_ms": 83
+    },
+    {
+      "path": "/supply",
+      "wall_ms": 381,
+      "click_to_visible_ms": 232
+    },
+    {
+      "path": "/products",
+      "wall_ms": 228,
+      "click_to_visible_ms": 77
+    },
+    {
+      "path": "/supply",
+      "wall_ms": 253,
+      "click_to_visible_ms": 91
+    },
+    {
+      "path": "/products",
+      "wall_ms": 385,
+      "click_to_visible_ms": 123
+    }
+  ]
+}

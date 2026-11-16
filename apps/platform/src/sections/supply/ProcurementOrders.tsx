@@ -1,3 +1,4 @@
+import { TableRows } from "../../ui/TableRows";
 import { FormSection } from "../../ui/primitives";
 import { f1 } from "./f1-copy";
 import { TransitionBoard } from "../../experience/TransitionBoard";
@@ -551,8 +552,7 @@ export function ProcurementOrders({
             ) : items.length ? (
               <Card title={p20.copy037}>
                 <div className="p20-table">
-                  <table>
-                    <thead>
+                  <TableRows tableId="supply.procurement.orders" caption={p20.copy037} headings={<>
                       <tr>
                         {[
                           p20.copy038,
@@ -568,8 +568,7 @@ export function ProcurementOrders({
                           </th>
                         ))}
                       </tr>
-                    </thead>
-                    <tbody>
+                    </>}>
                       {items.map((r) => (
                         <ContextTableRow
                           key={text(r.id)}
@@ -653,8 +652,7 @@ export function ProcurementOrders({
                           </td>
                         </ContextTableRow>
                       ))}
-                    </tbody>
-                  </table>
+                  </TableRows>
                 </div>
               </Card>
             ) : (

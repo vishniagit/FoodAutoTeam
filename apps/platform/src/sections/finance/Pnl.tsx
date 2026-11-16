@@ -281,6 +281,16 @@ export default function Pnl({
                 }
               >
                 <Table
+                  tableId="finance.pnl.1"
+                  columnIds={[
+                    "article",
+                    ...data.months.flatMap((month, i) => [
+                      month.month,
+                      ...(i ? [month.month + ":delta"] : []),
+                    ]),
+                    "status",
+                    "source",
+                  ]}
                   caption={f.report}
                   headings={[
                     f.article,
@@ -393,6 +403,14 @@ export default function Pnl({
             <ScreenBlock id="totals" title={motionCopy.blockTitles.totals}>
               <Card title={f.totals}>
                 <Table
+                  tableId="finance.pnl.2"
+                  columnIds={[
+                    "article",
+                    ...data.months.flatMap((month, i) => [
+                      month.month,
+                      ...(i ? [month.month + ":delta"] : []),
+                    ]),
+                  ]}
                   caption={f.totals}
                   headings={[
                     f.article,

@@ -1,5 +1,10 @@
 import { FormSection } from "../../ui/primitives";
 import { OverflowActions } from "../../ui/OverflowActions";
+import {
+  flushTablePreferences,
+  useTablePreferences,
+} from "../../ui/table-preferences";
+import { resolveTableSettings } from "../../ui/table-settings";
 import { FilterBar as Toolbar } from "../../ui/FilterBar";
 import {
   DrillLink,
@@ -88,6 +93,7 @@ export default function Products({
   inspect: (item: SearchItem) => void;
 }) {
   const { update } = usePrefs(me);
+  const client = useQueryClient();
   const prefs = registryPrefs(me.prefs.products);
   const finance = me.permissions.includes("finance.read");
   const [linkedAttention, setLinkedAttention] = useScreenState(
@@ -214,6 +220,19 @@ export default function Products({
     [pages],
   );
   const chosenColumns = prefs.current.columns ?? defaultView.columns!;
+  const tablePreferences = useTablePreferences("products.registry");
+  const availableColumns = (Object.keys(columnNames) as Column[]).filter(
+    (c) => finance || !["revenue", "change", "channels"].includes(c),
+  );
+  const tableSettings = resolveTableSettings(
+    ["select", "name", ...availableColumns, "actions"].map((id) => ({
+      id,
+      label: id,
+      required: id === "select",
+    })),
+    tablePreferences.stored,
+    ["select", "name", ...chosenColumns, "actions"],
+  );
   function toggle(id: string, checked: boolean) {
     setSelected((old) =>
       rangeSelection(
@@ -306,6 +325,8 @@ export default function Products({
     },
     {
       id: "name",
+      accessorFn: (product) => `${product.name} ${product.code}`,
+      size: 240,
       meta: { label: p.title },
       header: () => sortHeader("name", p.title),
       cell: ({ row: { original: r } }) => (
@@ -335,43 +356,57 @@ export default function Products({
         </div>
       ),
     },
-    ...chosenColumns
-      .filter((c) => finance || !["revenue", "change", "channels"].includes(c))
-      .map((id): ColumnDef<Product> => ({
-        id,
-        meta: {
-          numeric: ["revenue", "change", "stock"].includes(id),
-          label: columnNames[id],
-        },
-        header: ["revenue", "stock"].includes(id)
-          ? () => sortHeader(id as Filters["sort"], columnNames[id])
-          : columnNames[id],
-        cell: ({ row: { original: r } }) =>
-          id === "revenue" ? (
-            <Value value={r.revenue} currency />
-          ) : id === "change" ? (
-            <Delta
-              value={
-                r.change_pct.value === null ? null : Number(r.change_pct.value)
-              }
-            />
-          ) : id === "trend" ? (
-            <Trend product={r} />
-          ) : id === "channels" ? (
-            <Channels product={r} />
-          ) : id === "stock" ? (
-            <Value value={r.stock} snapshotAt={r.stock_as_of} />
-          ) : (
-            <Badge tone={r.status === "active" ? "success" : "warning"}>
-              {r.is_component
-                ? p.statuses.component
-                : (p.statuses[r.status as keyof typeof p.statuses] ?? r.status)}
-            </Badge>
-          ),
-      })),
+    ...availableColumns.map((id): ColumnDef<Product> => ({
+      id,
+      accessorFn: (product) =>
+        id === "revenue"
+          ? product.revenue.value
+          : id === "change"
+            ? product.change_pct.value
+            : id === "stock"
+              ? product.stock.value
+              : id === "status"
+                ? product.status
+                : id === "channels"
+                  ? product.channels
+                      .map((channel) => channel.provider)
+                      .join(" ")
+                  : product.sparkline.map((point) => point.day).join(" "),
+      size: 104,
+      meta: {
+        numeric: ["revenue", "change", "stock"].includes(id),
+        label: columnNames[id],
+      },
+      header: ["revenue", "stock"].includes(id)
+        ? () => sortHeader(id as Filters["sort"], columnNames[id])
+        : columnNames[id],
+      cell: ({ row: { original: r } }) =>
+        id === "revenue" ? (
+          <Value value={r.revenue} currency />
+        ) : id === "change" ? (
+          <Delta
+            value={
+              r.change_pct.value === null ? null : Number(r.change_pct.value)
+            }
+          />
+        ) : id === "trend" ? (
+          <Trend product={r} />
+        ) : id === "channels" ? (
+          <Channels product={r} />
+        ) : id === "stock" ? (
+          <Value value={r.stock} snapshotAt={r.stock_as_of} />
+        ) : (
+          <Badge tone={r.status === "active" ? "success" : "warning"}>
+            {r.is_component
+              ? p.statuses.component
+              : (p.statuses[r.status as keyof typeof p.statuses] ?? r.status)}
+          </Badge>
+        ),
+    })),
   ];
   const download = useMutation({
     mutationFn: async (ids: string[] = selected) => {
+      await flushTablePreferences(client);
       const file = await result(
         api.POST("/v3/products/export", { body: { ids } }),
       );
@@ -403,6 +438,22 @@ export default function Products({
   function applyView(value: View) {
     setQuery(value.filters?.q ?? "");
     setSelected([]);
+    const preset = [
+      "select",
+      "name",
+      ...(value.columns ?? defaultView.columns!),
+      "actions",
+    ];
+    tablePreferences.save({
+      ...tableSettings,
+      visible: Object.fromEntries(
+        tableSettings.order.map((id) => [id, preset.includes(id)]),
+      ),
+      order: [
+        ...preset,
+        ...tableSettings.order.filter((id) => !preset.includes(id)),
+      ],
+    });
     update({ products: { ...prefs, current: value } });
   }
   return (
@@ -681,8 +732,7 @@ export default function Products({
                 {prefs.views.some((v) => v.name === prefs.current.name) && (
                   <Button
                     onClick={() => {
-                      setQuery("");
-                      setSelected([]);
+                      applyView(defaultView);
                       update({
                         products: {
                           ...prefs,
@@ -697,38 +747,6 @@ export default function Products({
                     {p.deleteView}
                   </Button>
                 )}
-              </div>
-            </Popover>
-            <Popover
-              title={p.columns}
-              trigger={
-                <Button className="desktop-only" size="compact" variant="ghost">
-                  {p.columns}
-                </Button>
-              }
-            >
-              <div className="stack">
-                {Object.entries(columnNames).map(([id, label]) => (
-                  <Checkbox
-                    key={id}
-                    label={label}
-                    showLabel
-                    checked={chosenColumns.includes(id as Column)}
-                    onChange={(v) =>
-                      update({
-                        products: {
-                          ...prefs,
-                          current: {
-                            ...prefs.current,
-                            columns: v
-                              ? [...chosenColumns, id as Column]
-                              : chosenColumns.filter((c) => c !== id),
-                          },
-                        },
-                      })
-                    }
-                  />
-                ))}
               </div>
             </Popover>
           </Toolbar>
@@ -770,6 +788,12 @@ export default function Products({
                   sorting={{ id: filters.sort, direction: filters.direction }}
                   onOpen={(r) => openProduct(r)}
                   actions={actions}
+                  initialColumns={[
+                    "select",
+                    "name",
+                    ...chosenColumns,
+                    "actions",
+                  ]}
                   columns={[
                     ...columns,
                     {
@@ -866,7 +890,15 @@ export default function Products({
               toast.error(p.viewLimit);
               return;
             }
-            const value = { ...prefs.current, name };
+            const value = {
+              ...prefs.current,
+              name,
+              columns: tableSettings.order.filter(
+                (id) =>
+                  availableColumns.includes(id as Column) &&
+                  tableSettings.visible[id],
+              ) as Column[],
+            };
             update({
               products: {
                 ...prefs,

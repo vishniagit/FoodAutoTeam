@@ -1,0 +1,616 @@
+[
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/supply/turnover: 500 || Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/supply?tab=turnover",
+    "tab": ""
+  },
+  {
+    "type": "near-empty",
+    "text": "Закупки и склад",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "3 words, explained",
+    "path": "main",
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/supply?tab=shipments",
+    "tab": ""
+  },
+  {
+    "type": "near-empty",
+    "text": "Закупки и склад",
+    "rect": {
+      "x": 240,
+      "y": 56,
+      "w": 1200,
+      "h": 844
+    },
+    "detail": "3 words, explained",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/supply?tab=conditions",
+    "tab": ""
+  },
+  {
+    "type": "near-empty",
+    "text": "Закупки и склад",
+    "rect": {
+      "x": 248,
+      "y": 56,
+      "w": 1664,
+      "h": 844
+    },
+    "detail": "3 words, explained",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/supply?tab=shipments",
+    "tab": ""
+  },
+  {
+    "type": "hover-clipped",
+    "detail": "{\"moved\":true,\"neighbor\":true,\"disappeared\":false,\"cut\":{}}",
+    "text": "ПП батончики Вино в шоколаде 6 штук\n\t\n1\n\t\n—",
+    "rect": {
+      "x": 265,
+      "y": 1783.140625,
+      "w": 1150,
+      "h": 48
+    },
+    "path": "section.data-table>div.table-scroll>table>tbody>tr",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/feedback?tab=insights",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "numeric-not-right",
+    "text": "3 926 шт | 3 222 шт | -704 шт",
+    "rect": {
+      "x": 648,
+      "y": 3741,
+      "w": 192,
+      "h": 48
+    },
+    "detail": "210 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/insights",
+    "tab": ""
+  },
+  {
+    "type": "numeric-not-right",
+    "text": "3 926 шт | 3 222 шт | -704 шт",
+    "rect": {
+      "x": 648,
+      "y": 3741,
+      "w": 192,
+      "h": 48
+    },
+    "detail": "210 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/insights",
+    "tab": ""
+  },
+  {
+    "type": "numeric-not-right",
+    "text": "3 926 шт | 3 222 шт | -704 шт",
+    "rect": {
+      "x": 648,
+      "y": 3741,
+      "w": 192,
+      "h": 48
+    },
+    "detail": "210 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/insights",
+    "tab": "Изменения"
+  },
+  {
+    "type": "hover-clipped",
+    "detail": "{\"moved\":true,\"neighbor\":false,\"disappeared\":false,\"cut\":{}}",
+    "text": "Товар\nЗефир без сахара в шоколаде низкокалорийный Сливочный крем (Пломбир)\nПлощадка\nOzon\nЦена продав",
+    "rect": {
+      "x": 17,
+      "y": 10145,
+      "w": 356,
+      "h": 606
+    },
+    "path": "section.card>section.data-table>div.data-cards>div>div.data-card",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=prices",
+    "tab": ""
+  },
+  {
+    "type": "numeric-not-right",
+    "text": "3 926 шт | 3 222 шт | -704 шт",
+    "rect": {
+      "x": 648,
+      "y": 3741,
+      "w": 192,
+      "h": 48
+    },
+    "detail": "210 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/insights",
+    "tab": "Изменения"
+  },
+  {
+    "type": "numeric-not-right",
+    "text": "3 926 шт | 3 222 шт | -704 шт",
+    "rect": {
+      "x": 811,
+      "y": 3365,
+      "w": 269,
+      "h": 48
+    },
+    "detail": "210 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/insights",
+    "tab": ""
+  },
+  {
+    "type": "numeric-not-right",
+    "text": "3 926 шт | 3 222 шт | -704 шт",
+    "rect": {
+      "x": 811,
+      "y": 3365,
+      "w": 269,
+      "h": 48
+    },
+    "detail": "210 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/insights",
+    "tab": ""
+  },
+  {
+    "type": "numeric-not-right",
+    "text": "3 926 шт | 3 222 шт | -704 шт",
+    "rect": {
+      "x": 811,
+      "y": 3365,
+      "w": 269,
+      "h": 48
+    },
+    "detail": "210 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/insights",
+    "tab": "Изменения"
+  },
+  {
+    "type": "numeric-not-right",
+    "text": "3 926 шт | 3 222 шт | -704 шт",
+    "rect": {
+      "x": 811,
+      "y": 3365,
+      "w": 269,
+      "h": 48
+    },
+    "detail": "210 cells",
+    "path": "div.table-scroll>table>tbody>tr>td",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/insights",
+    "tab": "Изменения"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "hover-clipped",
+    "detail": "{\"moved\":false,\"neighbor\":true,\"disappeared\":false,\"cut\":{}}",
+    "text": "Итого за период\n8 636 316,73 ₽\n\nПрошлый период · сентябрь 2026 г.: 17 815 059,47 ₽\n\nНеразобранные ра",
+    "rect": {
+      "x": 272,
+      "y": 373.59375,
+      "w": 1616,
+      "h": 274.890625
+    },
+    "path": "section#finance-panel>div.stack.x7-panel>section.card",
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/finance?tab=expenses",
+    "tab": ""
+  },
+  {
+    "type": "hover-clipped",
+    "detail": "{\"moved\":false,\"neighbor\":true,\"disappeared\":false,\"cut\":{}}",
+    "text": "Выросло\nПП Вареная Сгущенка без сахара низкокалорийная 2 шт\n1201010228\n+528 980,63 ₽\n+106,33 %\nНепол",
+    "rect": {
+      "x": 16,
+      "y": 1539.734375,
+      "w": 358,
+      "h": 3445.875
+    },
+    "path": "div.p23-screen-cache>div.p23-route>div.stack.insights-screen>div.insight-columns>section.card",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/insights",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 1920,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "light",
+    "width": 1920,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/products: 500 || Failed to load resource: the server responded with a status of 500 (Internal Server Error) || GET /api/v3/products/catalog/import/defects: 500 || Failed to load resource: the server responded with a status of 500 (Internal Server Error) || GET /api/v3/health: 500 || Fail",
+    "role": "designer",
+    "theme": "dark",
+    "width": 390,
+    "route": "/products?tab=import",
+    "tab": ""
+  },
+  {
+    "type": "near-empty",
+    "text": "Закупки и склад",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "3 words, explained",
+    "path": "main",
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/supply?tab=replenishment",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "designer",
+    "theme": "light",
+    "width": 1920,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "designer",
+    "theme": "dark",
+    "width": 1920,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "designer",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "designer",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "designer",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "designer",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  }
+]

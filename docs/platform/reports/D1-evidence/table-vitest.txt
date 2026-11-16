@@ -1,0 +1,10 @@
+$ vitest run src/ui/table-settings.test.tsx
+
+ RUN  v5.0.3 /home/vishnia/Foodautoteam-wt/D1/apps/platform
+
+
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+   Start at  18:11:16
+   Duration  5.46s (tests 60%, transform 15%, import 14%, environment 11%)
+

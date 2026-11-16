@@ -89,7 +89,7 @@ export default function SourceDrill({ month }: { month: string }) {
       {waterfall && (
         <Card title={`${waterfall.label} · ${monthLabel(month)}`}>
           <Value value={waterfall.amount} />
-          <Table
+          <Table tableId="finance.source-drill.1"
             caption={t.sourceDetails}
             headings={[t.sourceArticle, t.sourceAmount]}
           >
@@ -138,7 +138,7 @@ export default function SourceDrill({ month }: { month: string }) {
             )}
           </Card>
           {parts.length ? (
-            <Table
+            <Table tableId="finance.source-drill.2"
               caption={t.sourceDetails}
               headings={[
                 t.sourceArticle,

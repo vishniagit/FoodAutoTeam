@@ -112,7 +112,7 @@ export default function Signals({ filters, me, onDefaultPeriod }: { filters: Fil
                     {title} · {rows.length}
                   </summary>
                   {rows.length > 0 && (
-                    <Data
+                    <Data tableId={`sales.signals.${kind}`}
                       caption={title}
                       headings={[t.name, t.before, t.after, t.note]}
                     >
@@ -142,7 +142,7 @@ export default function Signals({ filters, me, onDefaultPeriod }: { filters: Fil
               {query.data.items.length === 0 && (
                 <EmptyState reason={t.noRows} />
               )}
-              <DataTable
+              <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="sales.decisions"
                 caption={t.observation}
                 data={query.data.items}
                 virtual
@@ -489,7 +489,7 @@ function DecisionItem({ value }: { value: Decision }) {
           {assessment.ready && (
             <>
               <p>{t.observed}</p>
-              <Data
+              <Data tableId="sales.signals.2"
                 caption={t.evaluate}
                 headings={[t.name, t.beforeResult, t.afterResult, t.delta]}
               >

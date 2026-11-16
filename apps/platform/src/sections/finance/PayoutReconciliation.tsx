@@ -74,7 +74,7 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
             </p>
           )}
           {Array.isArray(row.receipts) && row.receipts.length > 0 && (
-            <Table
+            <Table tableId="finance.payout-reconciliation.1"
               caption={a.receipt}
               headings={[a.receivedOn, a.amount, a.bank, a.document]}
             >
@@ -106,7 +106,7 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
       <h3>{a.history}</h3>
       <State query={events} />
       {events.data && (
-        <Table
+        <Table tableId="finance.payout-reconciliation.2"
           caption={a.history}
           headings={[a.headings.day, a.decision, a.amount, a.headings.id]}
         >

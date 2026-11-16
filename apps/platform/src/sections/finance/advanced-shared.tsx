@@ -66,10 +66,12 @@ export function Grid({ children }: { children: ReactNode }) {
   return <FormSection>{children}</FormSection>;
 }
 export function Rows({
+  tableId,
   rows,
   columns,
   caption,
 }: {
+  tableId: string;
   rows: Data[];
   columns: string[];
   caption: string;
@@ -88,7 +90,7 @@ export function Rows({
     "net_cashflow",
   ]);
   return (
-    <Table
+    <Table tableId={tableId}
       caption={caption}
       headings={columns.map(
         (c) =>
@@ -161,7 +163,7 @@ export function Results({ data }: { data: Data }) {
           ))}
       </dl>
       {Array.isArray(result.daily) && (
-        <Rows
+        <Rows tableId="finance.calculation.daily"
           rows={list(result.daily).map((r) => ({
             ...r,
             direction: r.direction === "in" ? a.cashIn : a.cashOut,
@@ -175,7 +177,7 @@ export function Results({ data }: { data: Data }) {
         />
       )}
       {Array.isArray(result.groups) && (
-        <Rows
+        <Rows tableId="finance.calculation.groups"
           rows={list(result.groups).map((r) => ({
             ...r,
             category:

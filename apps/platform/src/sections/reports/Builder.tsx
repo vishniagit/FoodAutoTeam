@@ -193,6 +193,12 @@ function Editor({
         ? "bar"
         : (autoView as Kind)
       : kind;
+  const gridView =
+    selectedKind === "pivot" && (effective.dimensions?.length ?? 0) >= 2
+      ? "pivot"
+      : selectedKind === "table" || selectedKind === "pivot"
+        ? "table"
+        : undefined;
   const writable = document
     ? canEdit(document, me)
     : me.permissions.includes("reports.write");
@@ -602,7 +608,19 @@ function Editor({
                 label={u.export}
                 disabled={!valid || !query.data || query.isFetching}
                 run={() =>
-                  response(api.POST("/v3/reports/export", { body: effective }))
+                  response(
+                    api.POST("/v3/reports/export", {
+                      body: effective,
+                      params: {
+                        query: {
+                          view: gridView,
+                          table_id: gridView
+                            ? `report.${document?.id ?? "preview"}.${gridView}`
+                            : undefined,
+                        },
+                      },
+                    }),
+                  )
                 }
               />
               {me.roles.some((role) => ["head", "admin"].includes(role)) &&

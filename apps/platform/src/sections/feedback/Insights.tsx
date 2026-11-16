@@ -1,5 +1,6 @@
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { Suspense, useState } from "react";
+import { TableRows } from "../../ui/TableRows";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result } from "../../shell/model";
@@ -133,23 +134,22 @@ function InsightBody() {
             )}
           </Card>
           <Card title={f.complaints}>
-            {data.products.length ? (
-              <div
+            {<div
                 className="table-scroll"
                 tabIndex={0}
                 role="region"
                 aria-label={f.complaints}
               >
-                <table>
-                  <caption className="sr-only">{f.complaints}</caption>
-                  <thead>
+                <TableRows emptyState={<EmptyState
+                title={f.noData}
+                reason={data.reason ?? f.analyticsHint}
+              />} tableId="feedback.complaints" caption={f.complaints} headings={<>
                     <tr>
                       <th scope="col">{f.product}</th>
                       <th scope="col">{f.count}</th>
                       <th scope="col">{f.themes}</th>
                     </tr>
-                  </thead>
-                  <tbody>
+                  </>}>
                     {data.products.map((p, i) => (
                       <tr key={String(p.sku_id ?? i)}>
                         <th scope="row">{String(p.name ?? f.noData)}</th>
@@ -170,15 +170,8 @@ function InsightBody() {
                         </td>
                       </tr>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <EmptyState
-                title={f.noData}
-                reason={data.reason ?? f.analyticsHint}
-              />
-            )}
+                  </TableRows>
+              </div>}
           </Card>
           {data.reason && <p className="section-note">{data.reason}</p>}
         </>

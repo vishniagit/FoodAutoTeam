@@ -153,7 +153,7 @@ export default function Start({ me }: { me: Me }) {
         {all ? (
           projects.data &&
           !!projects.data.items.length && (
-            <DataTable
+            <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="editor.start.1"
               caption={t.all}
               data={projects.data.items}
               onOpen={(p) => open(p.id, p.sku_id)}

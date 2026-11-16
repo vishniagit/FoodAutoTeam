@@ -1,0 +1,47 @@
+[
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=prices",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=prices",
+    "tab": "Наши цены и акции",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=prices",
+    "tab": "Конкуренты",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe"
+    ],
+    "defects": 0
+  }
+]

@@ -5,6 +5,7 @@ service does not audit are committed here with their audit event.
 """
 from datetime import date, datetime, timezone
 from functools import wraps
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
@@ -162,12 +163,12 @@ class ShipmentWorkbook(BaseModel):
 
 
 @router.post('/shipment-plans/export', response_model=ShipmentWorkbook)
-def export_shipments(body: ShipmentExport, user=Depends(shipment_plans.reader), db=Depends(db_session)):
+def export_shipments(body: ShipmentExport, view: Literal['table'] | None = None, user=Depends(shipment_plans.reader), db=Depends(db_session)):
     from ...services import xlsx_export as xl
     if len(body.ids) != len(set(body.ids)):
         raise HTTPException(422, 'Поставка выбрана несколько раз')
     book = xl.workbook()
-    dates, rows = [], []
+    dates, rows, table_rows = [], [], []
     for identity in body.ids:
         row = shipments.owned(db, user, identity)
         dates.append(row.planned_on)
@@ -177,9 +178,19 @@ def export_shipments(body: ShipmentExport, user=Depends(shipment_plans.reader), 
         rows.append([row.id, sku['code'], sku['name'], xl.human(row.channel), row.account_label,
                      row.origin_label, row.destination_label, row.planned_on, row.planned_units,
                      row.sent_units, row.accepted_units, status, row.source_ref])
+        table_rows.append({'product': f"{sku['name']}\n{sku['code']}",
+                           'info': f"{xl.human(row.channel)} · {'В пути' if row.sent_units and not row.cancelled and not row.accepted_final else status}",
+                           'quantity': f'План: {row.planned_units}\nОтправлено: {row.sent_units} · Принято: {row.accepted_units}',
+                           'date': row.planned_on})
     headings = ['План', 'Код товара', 'Товар', 'Площадка', 'Кабинет', 'Откуда', 'Куда',
                 'Дата плана', 'План, шт.', 'Отправлено, шт.', 'Принято, шт.', 'Статус', 'Основание']
-    xl.sheet(book, 'Поставки', rows, list(range(len(headings))), dict(enumerate(headings)))
+    if view == 'table':
+        from ...services.platform_table_export import columns as displayed
+        labels = {'product': 'Товар / партия', 'info': 'Сведения', 'quantity': 'Количество', 'date': 'Дата'}
+        selected = displayed(db, user, 'supply.procurement.shipments', list(labels), labels)
+        xl.sheet(book, 'Поставки', table_rows, selected, labels)
+    else:
+        xl.sheet(book, 'Поставки', rows, list(range(len(headings))), dict(enumerate(headings)))
     period = f'{min(dates)}_{max(dates)}'
     return xl.finish(db, user, book, xl.filename('склад', 'планы-поставок', period),
                      [('Период с', min(dates)), ('Период по', max(dates)), ('Назначение', 'Внутренний план поставок')],

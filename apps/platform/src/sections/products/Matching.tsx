@@ -1,3 +1,4 @@
+import { TableRows } from "../../ui/TableRows";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result, type Me, type SearchItem } from "../../shell/model";
@@ -31,15 +32,13 @@ export function Matching({
           {query.data.reason && <p>{query.data.reason}</p>}
           <Card title={`${p.missing} · ${query.data.missing.length}`}>
             <div className="table-scroll" tabIndex={0}>
-              <table className="p4-match-table">
-                <thead>
+              <TableRows tableId="products.matching.missing" caption={`${p.missing} · ${query.data.missing.length}`} headings={<>
                   <tr>
                     <th>{p.code}</th>
                     <th>{p.title}</th>
                     <th>{p.missingProviders}</th>
                   </tr>
-                </thead>
-                <tbody>
+                </>}>
                   {query.data.missing.map((r) => (
                     <tr key={r.id}>
                       <td>{r.code}</td>
@@ -56,23 +55,20 @@ export function Matching({
                       <td>{r.providers.map(providerName).join(", ")}</td>
                     </tr>
                   ))}
-                </tbody>
-              </table>
+                </TableRows>
               {!query.data.missing.length && <p>{p.noIssues}</p>}
             </div>
           </Card>
           <Card title={`${p.unlinked} · ${query.data.unlinked.length}`}>
             <div className="table-scroll" tabIndex={0}>
-              <table>
-                <thead>
+              <TableRows tableId="products.matching.unlinked" caption={`${p.unlinked} · ${query.data.unlinked.length}`} headings={<>
                   <tr>
                     <th>{p.market}</th>
                     <th>{p.external}</th>
                     <th>{p.article}</th>
                     <th>{p.title}</th>
                   </tr>
-                </thead>
-                <tbody>
+                </>}>
                   {query.data.unlinked.map((r) => (
                     <tr key={r.id}>
                       <td>{providerName(r.provider)}</td>
@@ -81,24 +77,21 @@ export function Matching({
                       <td><span className="p4-match-title" title={r.name || p.noData}>{r.name || p.noData}</span></td>
                     </tr>
                   ))}
-                </tbody>
-              </table>
+                </TableRows>
               {!query.data.unlinked.length && <p>{p.noIssues}</p>}
             </div>
           </Card>
           <Card title={`${p.aliases} · ${query.data.aliases.length}`}>
             <p className="muted">{p.aliasHint}</p>
             <div className="table-scroll" tabIndex={0}>
-              <table className="p4-match-table">
-                <thead>
+              <TableRows tableId="products.matching.aliases" caption={`${p.aliases} · ${query.data.aliases.length}`} headings={<>
                   <tr>
                     <th>{p.code}</th>
                     <th>{p.article}</th>
                     <th>{p.market}</th>
                     <th>{p.title}</th>
                   </tr>
-                </thead>
-                <tbody>
+                </>}>
                   {query.data.aliases.map((r) => (
                     <tr key={`${r.provider}:${r.external_id}`}>
                       <td>{r.code}</td>
@@ -116,8 +109,7 @@ export function Matching({
                       </td>
                     </tr>
                   ))}
-                </tbody>
-              </table>
+                </TableRows>
               {!query.data.aliases.length && <p>{p.noIssues}</p>}
             </div>
           </Card>

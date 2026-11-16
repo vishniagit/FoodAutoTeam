@@ -9830,6 +9830,10 @@ export interface components {
             object_paths?: {
                 [key: string]: string;
             };
+            /** Tables */
+            tables?: {
+                [key: string]: components["schemas"]["TablePreferences"];
+            };
         } & {
             [key: string]: components["schemas"]["JsonValue"];
         };
@@ -10043,6 +10047,41 @@ export interface components {
              * @default false
              */
             collapsed: boolean;
+        };
+        /** TablePreferences */
+        TablePreferences: {
+            /** Visible */
+            visible?: {
+                [key: string]: boolean;
+            };
+            /** Order */
+            order?: string[];
+            /** Widths */
+            widths?: {
+                [key: string]: number;
+            };
+            pinned?: components["schemas"]["TablePinned"];
+            /** Density */
+            density?: ("compact" | "comfort" | "spacious") | null;
+            /**
+             * Wrap
+             * @default 1
+             * @enum {integer}
+             */
+            wrap: 1 | 2;
+        };
+        /** TablePinned */
+        TablePinned: {
+            /**
+             * First
+             * @default true
+             */
+            first: boolean;
+            /**
+             * Actions
+             * @default true
+             */
+            actions: boolean;
         };
         JsonValue: unknown;
         /** Health */
@@ -23408,7 +23447,10 @@ export interface operations {
     };
     export_query_v3_reports_export_post: {
         parameters: {
-            query?: never;
+            query?: {
+                view?: ("table" | "pivot") | null;
+                table_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -23441,7 +23483,9 @@ export interface operations {
     };
     export_report_v3_reports__identity__export_post: {
         parameters: {
-            query?: never;
+            query?: {
+                view?: ("table" | "pivot") | null;
+            };
             header?: never;
             path: {
                 identity: string;
@@ -23472,7 +23516,9 @@ export interface operations {
     };
     export_dashboard_v3_dashboards__identity__export_post: {
         parameters: {
-            query?: never;
+            query?: {
+                view?: "visible" | null;
+            };
             header?: never;
             path: {
                 identity: string;
@@ -26968,7 +27014,9 @@ export interface operations {
     };
     export_v3_finance_export_post: {
         parameters: {
-            query?: never;
+            query?: {
+                view?: "table" | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -32154,7 +32202,9 @@ export interface operations {
     };
     export_shipments_v3_supply_procurement_shipment_plans_export_post: {
         parameters: {
-            query?: never;
+            query?: {
+                view?: "table" | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
