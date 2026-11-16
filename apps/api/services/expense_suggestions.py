@@ -41,7 +41,7 @@ def target(db, user, code, direction='out'):
     return category if cash_categories.allows_direction(category, direction) else None
 
 
-def suggest(db, user, row):
+def suggest(db, user, row, use_ai=True):
     source = row.source or {}
     rule = cash_rules.resolve(db, user['tenant_id'], cash_rules.operation_label({'source': source, 'category': row.category}),
         row.direction, source.get('linked_source_id'), counterparty=row.counterparty)
@@ -72,6 +72,9 @@ def suggest(db, user, row):
     if templates and len({r.category_code for r in templates}) == 1:
         return {'category_code': templates[0].category_code, 'confidence': .9, 'source': 'recurring',
                 'explanation': 'Сумма и счёт совпадают с регулярным платежом'}
+    if use_ai:
+        from .expense_ai import lookup
+        return lookup(db, user, row)
     return None
 
 

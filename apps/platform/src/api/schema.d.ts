@@ -2602,6 +2602,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/expenses/ai-classify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ai Classify */
+        post: operations["ai_classify_v3_expenses_ai_classify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/expenses/ai-classify/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ai Classify Status */
+        get: operations["ai_classify_status_v3_expenses_ai_classify__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/finance/advanced/supplier-payments": {
         parameters: {
             query?: never;
@@ -13858,6 +13892,29 @@ export interface components {
             category_code: string;
             /** Paid On */
             paid_on?: string | null;
+        };
+        /** AIClassifyRequest */
+        AIClassifyRequest: {
+            /** Period */
+            period: string;
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key: string;
+        };
+        /** AIClassifyJob */
+        AIClassifyJob: {
+            /** Id */
+            id: string;
+            /** Status */
+            status: string;
+            /** Period */
+            period: string;
+            /** Proposals */
+            proposals: number;
+            /** Error */
+            error?: string | null;
         };
         /** FinanceObject */
         FinanceObject: {
@@ -26212,6 +26269,70 @@ export interface operations {
                     "application/json": {
                         [key: string]: components["schemas"]["JsonValue"];
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ai_classify_v3_expenses_ai_classify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AIClassifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIClassifyJob"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ai_classify_status_v3_expenses_ai_classify__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIClassifyJob"];
                 };
             };
             /** @description Validation Error */

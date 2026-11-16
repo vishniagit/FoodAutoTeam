@@ -75,6 +75,7 @@ PLATFORM_TABLES = {'platform_user_prefs', 'platform_login_attempts', 'mp_actions
 # Platform columns added to shared tables after the historical heads these tests pin.
 PLATFORM_COLUMNS = {
     ('workspace_signal_rules', 'assignee_id'), ('onec_stock_settings', 'notification_role'),
+    ('cash_recurring', 'active'), ('cash_recurring', 'counterparty'),
     ('onec_stock_settings', 'excluded_warehouses'), ('product_links', 'unit_factor'),
     ('skus', 'is_component'), ('notifications', 'subject'),
     ('approval_policies', 'forbid_self_decision'), ('workspace_task_schedules', 'move_to_workday'),

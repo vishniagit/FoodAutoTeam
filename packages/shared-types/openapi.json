@@ -43786,6 +43786,91 @@
         }
       }
     },
+    "/v3/expenses/ai-classify": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-expenses"
+        ],
+        "summary": "Ai Classify",
+        "operationId": "ai_classify_v3_expenses_ai_classify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIClassifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIClassifyJob"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/expenses/ai-classify/{job_id}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-expenses"
+        ],
+        "summary": "Ai Classify Status",
+        "operationId": "ai_classify_status_v3_expenses_ai_classify__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIClassifyJob"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/finance/advanced/supplier-payments": {
       "get": {
         "tags": [
@@ -75647,6 +75732,67 @@
           "profit_abc"
         ],
         "title": "ABCItem"
+      },
+      "AIClassifyJob": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "proposals": {
+            "type": "integer",
+            "title": "Proposals"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "period",
+          "proposals"
+        ],
+        "title": "AIClassifyJob"
+      },
+      "AIClassifyRequest": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "title": "Period"
+          },
+          "request_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "period",
+          "request_key"
+        ],
+        "title": "AIClassifyRequest"
       },
       "AIDecision": {
         "properties": {

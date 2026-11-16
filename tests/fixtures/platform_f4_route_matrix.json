@@ -199,6 +199,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.finance.expenses"
   },
+  "GET /v3/expenses/ai-classify/{job_id}": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.ai_classify_status"
+  },
   "GET /v3/expenses/quick-defaults": {
     "actor": true,
     "permissions": [
@@ -2289,6 +2296,13 @@
       "finance.write"
     ],
     "handler": "apps.api.domains.platform_v3.finance_input.create"
+  },
+  "POST /v3/expenses/ai-classify": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.expenses.ai_classify"
   },
   "POST /v3/expenses/bulk-category": {
     "actor": true,

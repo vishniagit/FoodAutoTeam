@@ -2,6 +2,7 @@
 from datetime import date
 from decimal import Decimal
 from typing import Literal
+from uuid import UUID
 from fastapi import APIRouter, Depends, Query, HTTPException
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select, or_
@@ -238,3 +239,38 @@ def destinations(identity: str, user=Depends(require('finance.read')), db=Depend
         if code and not row.planned and not row.review else None,
         'cashflow': {'code': row.kind, 'label': row.category, 'account': row.account, 'href': f'/finance?tab=calendar&month={row.day:%Y-%m}'},
         'reason': 'Плановая запись или строка на проверке не включена в P&L' if row.planned or row.review else 'Статья относится к денежному учёту' if not code else None}
+
+
+class AIClassifyRequest(Input):
+    period: str = Field(pattern=r'^\d{4}-(0[1-9]|1[0-2])$')
+    request_key: UUID
+
+
+class AIClassifyJob(Input):
+    id: str
+    status: str
+    period: str
+    proposals: int
+    error: str | None = None
+
+
+def ai_job_view(job):
+    from ...services.expense_ai import Proposals
+    count = len(Proposals.model_validate(job.result).items) if job.status == 'done' and job.result else 0
+    return {'id': job.id, 'status': job.status, 'period': job.subject_id, 'proposals': count,
+            'error': job.error if job.status == 'failed' else None}
+
+
+@router.post('/expenses/ai-classify', response_model=AIClassifyJob, status_code=202)
+def ai_classify(body: AIClassifyRequest, user=Depends(require('finance.write')), db=Depends(db_session)):
+    from ...services import ai_jobs
+    job = ai_jobs.enqueue(db, user, 'expense_classify', body.period, 'expense-ai:' + str(body.request_key))
+    result = ai_job_view(job); db.commit(); return result
+
+
+@router.get('/expenses/ai-classify/{job_id}', response_model=AIClassifyJob)
+def ai_classify_status(job_id: str, user=Depends(require('finance.write')), db=Depends(db_session)):
+    from ...services import ai_jobs
+    job = ai_jobs.visible(db, user, job_id)
+    if job.task_code != 'expense_classify': raise HTTPException(404, 'Задание не найдено')
+    return ai_job_view(job)

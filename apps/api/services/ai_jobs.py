@@ -204,7 +204,7 @@ from .platform_feedback import ReplyDraft, source as feedback_source, prompt as 
 from . import factory_ai
 from . import idea_research
 from .card_images import ImageResult, source as image_source, prompt as image_prompt
-from . import report_ask
+from . import report_ask, expense_ai
 
 TASKS = {
     'content_draft': TaskSpec('content_draft', 'Черновик карточки товара', 'content.write', 'sku', 'internal',
@@ -231,6 +231,8 @@ TASKS = {
                             'card_images.v1', ImageResult, image_source, image_prompt, personal=True),
     'nl_report_query': TaskSpec('nl_report_query', 'Вопрос к данным → отчёт', 'reports.read', 'report_question', 'internal',
                                 'nl_report_query.v1', report_ask.Proposal, report_ask.source, report_ask.prompt, report_ask.check, personal=True),
+    'expense_classify': TaskSpec('expense_classify', 'Статьи для неразнесённых расходов', 'finance.write', 'expense_period', 'internal',
+                                 'expense_classify.v1', expense_ai.Proposals, expense_ai.source, expense_ai.prompt, expense_ai.check),
     'idea_research': TaskSpec('idea_research', 'Вывод по идее', 'ideas.read', 'idea', 'internal',
                               'idea_research.v1', idea_research.ResearchSummary, idea_research.source, idea_research.prompt, personal=True),
 }
