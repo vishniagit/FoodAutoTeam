@@ -1,0 +1,42 @@
+[
+  {
+    "path": "/editor",
+    "status": 200,
+    "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.wbbasket.ru https://*.wb.ru https://cdn1.ozone.ru https://cdn2.ozone.ru https://ir.ozone.ru https://avatars.mds.yandex.net; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+    "x-frame-options": "DENY",
+    "cache-control": "no-cache",
+    "content-type": "text/html; charset=utf-8"
+  },
+  {
+    "path": "/vendor/photocraft/index.html",
+    "status": 200,
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'",
+    "x-frame-options": "SAMEORIGIN",
+    "cache-control": "no-cache",
+    "content-type": "text/html; charset=utf-8"
+  },
+  {
+    "path": "/vendor/photocraft/foodautoteam-bridge.js",
+    "status": 200,
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'",
+    "x-frame-options": "SAMEORIGIN",
+    "cache-control": "no-cache",
+    "content-type": "text/javascript; charset=utf-8"
+  },
+  {
+    "path": "/vendor/photocraft/photocraft-web-4cc0a6fe355463b6.js",
+    "status": 200,
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'",
+    "x-frame-options": "SAMEORIGIN",
+    "cache-control": "public, max-age=31536000, immutable",
+    "content-type": "text/javascript; charset=utf-8"
+  },
+  {
+    "path": "/vendor/photocraft/photocraft-web-4cc0a6fe355463b6_bg.wasm",
+    "status": 200,
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'",
+    "x-frame-options": "SAMEORIGIN",
+    "cache-control": "public, max-age=31536000, immutable",
+    "content-type": "application/wasm"
+  }
+]

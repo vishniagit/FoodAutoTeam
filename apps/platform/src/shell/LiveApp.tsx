@@ -90,7 +90,7 @@ const Reports = lazy(() => import("../sections/reports/Reports"));
 const Factory = lazy(() => import("../sections/factory/Factory"));
 const Packaging = lazy(() => import("../sections/new-products/Packaging"));
 const NewProducts = lazy(() => import("../sections/new-products/NewProducts"));
-const Editor = lazy(() => import("../sections/editor/Editor"));
+const Editor = lazy(() => import("../sections/editor/EditorModes"));
 const Autopilot = lazy(() => import("../sections/autopilot/Autopilot"));
 
 const icons = {

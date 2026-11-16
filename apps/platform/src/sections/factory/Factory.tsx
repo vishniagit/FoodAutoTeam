@@ -32,6 +32,8 @@ import { money } from "../../lib/format";
 import { date } from "../../lib/format";
 import Actions from "./Actions";
 import { f } from "./copy";
+import { photoCopy } from '../editor/photo-copy';
+import { photoHref } from '../editor/photo-image';
 import {
   differences,
   attributeText,
@@ -798,6 +800,7 @@ function Wizard({
                         {f.editor}
                       </a>
                     </Button>
+                    <Button asChild><a href={photoHref(product.id)}>{photoCopy.open}</a></Button>
                   </div>
                 </div>
                 <p className="small muted">{f.photoHint}</p>

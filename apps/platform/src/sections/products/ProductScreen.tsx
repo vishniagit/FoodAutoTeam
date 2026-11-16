@@ -24,6 +24,8 @@ import { Photo, Trend, Value } from "./shared";
 import "./products.css";
 import { CatalogData } from "./CatalogData";
 import { CatalogDocuments } from "./CatalogDocuments";
+import ProductPhotos from '../editor/ProductPhotos';
+import { photoCopy } from '../editor/photo-copy';
 import { c } from "./catalog-copy";
 import { useObjectFileDrop } from "../../ui/DragDrop";
 const Chart = lazy(() => import("../../ui/LiveChart"));
@@ -107,6 +109,7 @@ export default function ProductScreen({ id }: { id: string }) {
               ["overview", p.overview],
               ["data", c.data],
               ["content", p.content],
+              ...(me.data?.permissions.includes('design.read') ? [["media", photoCopy.photo]] : []),
               ["sales", p.sales],
               ["stocks", p.stocks],
               ["economics", p.economics],
@@ -115,6 +118,7 @@ export default function ProductScreen({ id }: { id: string }) {
             ].map(([value, label]) => ({ value, label }))}
           />
           {tab === "data" && me.data && <CatalogData id={id} me={me.data} />}
+          {tab === "media" && me.data?.permissions.includes('design.read') && <ProductPhotos sku={id} />}
           {tab === "quality" && me.data && (
             <CatalogDocuments me={me.data} sku={id} />
           )}

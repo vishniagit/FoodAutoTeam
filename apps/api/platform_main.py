@@ -1,5 +1,7 @@
 """One ASGI process: existing API under /api and an independently built SPA."""
 import os
+import re
+import posixpath
 from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI, Depends, Request, Response
@@ -28,7 +30,8 @@ class PlatformStatic(StaticFiles):
                 raise
             index = Path(self.directory) / 'index.html'
             response = FileResponse(index) if index.is_file() else HTMLResponse(PLACEHOLDER)
-        response.headers['Cache-Control'] = 'public, max-age=31536000, immutable' if path.startswith('assets/') else 'no-cache'
+        hashed_photo = re.fullmatch(r'vendor/photocraft/photocraft-web-[0-9a-f]+(?:_bg)?\.(?:js|wasm)', path)
+        response.headers['Cache-Control'] = 'public, max-age=31536000, immutable' if path.startswith('assets/') or hashed_photo else 'no-cache'
         return response
 
 
@@ -66,7 +69,10 @@ def create_app(dist=None):
     async def security_headers(request, call_next):
         response = await call_next(request)
         response.headers.setdefault('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.wbbasket.ru https://*.wb.ru https://cdn1.ozone.ru https://cdn2.ozone.ru https://ir.ozone.ru https://avatars.mds.yandex.net; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'")
-        response.headers['X-Frame-Options'] = 'DENY'
+        photo = posixpath.normpath(request.url.path).startswith('/vendor/photocraft/')
+        if photo:
+            response.headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'"
+        response.headers['X-Frame-Options'] = 'SAMEORIGIN' if photo else 'DENY'
         response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers.setdefault('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')

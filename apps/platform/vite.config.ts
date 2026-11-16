@@ -2,9 +2,10 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { photoCraft } from './photocraft';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), VitePWA({
+  plugins: [react(), tailwindcss(), photoCraft(), VitePWA({
     registerType: 'prompt',
     includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'],
     manifest: {
@@ -22,9 +23,10 @@ export default defineConfig({
       clientsClaim: true,
       importScripts: ['/notification-worker.js'],
       globPatterns: ['**/*.{js,css,html,woff2,png,svg,webp,json}'],
+      globIgnores: ['vendor/photocraft/**'],
       maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       navigateFallback: '/index.html',
-      navigateFallbackDenylist: [/^\/api\//, /^\/media\//],
+      navigateFallbackDenylist: [/^\/api\//, /^\/media\//, /^\/vendor\/photocraft\//],
       // No API responses, credentials, or customer data in service-worker caches.
     },
     devOptions: { enabled: false },

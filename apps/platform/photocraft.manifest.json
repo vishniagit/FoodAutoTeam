@@ -1,0 +1,14 @@
+{
+  "version": "0.9.0",
+  "provenance": "Local server installation; see bundled PROVENANCE.txt and MIT/Apache licenses.",
+  "files": {
+    "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "LICENSE-MIT": "1a8f66d8a86b146f5336fa0d4b1186576c8aa98e60823080c85c7811cfd810af",
+    "PROVENANCE.txt": "b0146366df95c99f9d243cf01f033d4004f4ef151a109005faa15de750ed1b3e",
+    "fonts/manifest.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "foodautoteam-bridge.js": "232f2ff9d8c35fc2d93b4fdfb51b72973f73efdc1cfdf690167559d9b320b249",
+    "index.html": "d4445da91e059368efe202d5363196e9f209fd95679fce5283e50ba92e576f33",
+    "photocraft-web-4cc0a6fe355463b6.js": "83135ae3724d9a8d9dfdaa37f45058a67bffb4c5a333d4a581191a312f326b1a",
+    "photocraft-web-4cc0a6fe355463b6_bg.wasm": "5d2e3b7254f478e8b5f09ef23e96f08651da2a9ee59c9f904a08515f4b77fa0b"
+  }
+}

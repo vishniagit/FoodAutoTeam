@@ -1,0 +1,3 @@
+$ tsc --noEmit
+Killed
+[ELIFECYCLE] Command failed with exit code 137.

@@ -155,6 +155,27 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.reports.dashboard"
   },
+  "GET /v3/design/assets": {
+    "actor": true,
+    "permissions": [
+      "design.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.design.assets"
+  },
+  "GET /v3/design/assets/{asset_id}": {
+    "actor": true,
+    "permissions": [
+      "design.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.design.detail"
+  },
+  "GET /v3/design/assets/{asset_id}/image": {
+    "actor": true,
+    "permissions": [
+      "design.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.design.image"
+  },
   "GET /v3/editor/assets/{asset_id}/image": {
     "actor": true,
     "permissions": [],
@@ -2237,6 +2258,13 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.reports.export_dashboard"
+  },
+  "POST /v3/design/assets": {
+    "actor": true,
+    "permissions": [
+      "design.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.design.create"
   },
   "POST /v3/editor/assets": {
     "actor": true,
