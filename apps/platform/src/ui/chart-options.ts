@@ -9,6 +9,7 @@ import {
 } from "./chart-model";
 import palette from "./palette.tokens.json" with { type: "json" };
 import { charts as t } from "../i18n/charts";
+import { responsiveChartHeight, waterfallLayout } from "./chart-layout";
 
 export function chartColor(id: string, css: CSSStyleDeclaration) {
   const base = marketplace(id);
@@ -16,10 +17,19 @@ export function chartColor(id: string, css: CSSStyleDeclaration) {
     return css.getPropertyValue(`--mp-${base}`).trim();
   if (base === "total") return css.getPropertyValue("--accent").trim();
   const slot = palette.order.indexOf(base);
-  return css.getPropertyValue(`--series-${slot >= 0 ? slot + 1 : 4}`).trim();
+  const hash = [...base].reduce(
+    (n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0,
+    0,
+  );
+  return css
+    .getPropertyValue(
+      `--series-${slot >= 0 ? slot + 1 : (hash % palette.order.length) + 1}`,
+    )
+    .trim();
 }
 export function tooltipRows(data: PreparedChart, index: number) {
   const root = document.createElement("div");
+  root.className = "chart-tooltip";
   const heading = document.createElement("strong");
   heading.textContent = data.labels[index] ?? "";
   root.append(heading);
@@ -34,23 +44,40 @@ export function tooltipRows(data: PreparedChart, index: number) {
       amount = document.createElement("strong"),
       name = document.createElement("span");
     amount.textContent = `${number(s.values[index])}\u00a0${data.detailUnit}`;
-    name.textContent = ` · ${marker(data.categoryIds?.[index] ?? s.id)} ${s.label}`;
-    row.append(amount, name);
+    name.textContent = `${marker(data.categoryIds?.[index] ?? s.id)} ${s.label}`;
+    row.className = "chart-tooltip-row";
+    row.append(name, amount);
     root.append(row);
   }
   return root;
 }
-const horizontalChart = (data: PreparedChart, view: ChartSettings["view"]) =>
-  !data.time && view !== "waterfall" && data.labels.length > 5;
+const horizontalChart = (
+  data: PreparedChart,
+  view: ChartSettings["view"],
+  width = 1000,
+) =>
+  !data.time &&
+  (view === "waterfall"
+    ? width < 600
+    : data.labels.length > 5 || data.labels.some((label) => label.length > 14));
 
 export function chartMinHeight(
   data: PreparedChart,
   view: ChartSettings["view"],
+  width = 1000,
 ) {
-  // Reserve space for the grid and value axis, then at least 24px per row.
-  return horizontalChart(data, view)
-    ? data.labels.length * 24 + 160
-    : undefined;
+  const rowHeight =
+    view === "waterfall"
+      ? 36
+      : view === "bar"
+        ? Math.max(28, data.series.length * 16)
+        : 28;
+  return Math.max(
+    responsiveChartHeight(width),
+    horizontalChart(data, view, width)
+      ? data.labels.length * rowHeight + 64
+      : 0,
+  );
 }
 export function chartOptions(
   data: PreparedChart,
@@ -64,25 +91,10 @@ export function chartOptions(
   const line = ["line", "area"].includes(settings.view),
     stacked = ["stacked", "percent"].includes(settings.view),
     waterfall = settings.view === "waterfall";
-  const horizontal = horizontalChart(data, settings.view);
+  const horizontal = horizontalChart(data, settings.view, width);
   const compact = width < 480,
     fontSize = parseFloat(color("--density-caption")) || 12;
-  const currentSeries = data.series.filter((s) => !s.id.endsWith(":previous"));
-  const endLabels =
-    line && !compact && currentSeries.length > 1 && currentSeries.length <= 4;
-  const offsets: (number | null)[] = [];
-  let running: number | null = 0;
-  data.series[0]?.values.forEach((v, i, values) => {
-    if (i === values.length - 1)
-      offsets.push(v === null ? null : Math.min(0, v));
-    else if (v === null || running === null) {
-      offsets.push(null);
-      running = null;
-    } else {
-      offsets.push(Math.min(running, running + v));
-      running += v;
-    }
-  });
+  const { offsets, levels } = waterfallLayout(data.series[0]?.values ?? []);
   const series = data.series.map((s, i) => {
     const previous = s.id.endsWith(":previous");
     const seriesColor = s.color ? color(s.color) : chartColor(s.id, css);
@@ -94,6 +106,10 @@ export function chartOptions(
     const maximumIndex = s.values.findIndex(
       (value) => value !== null && Math.abs(value) === maximum,
     );
+    const lastIndex = s.values.reduce<number>(
+      (last, value, index) => (value === null ? last : index),
+      -1,
+    );
     return {
       id: s.id,
       name: s.label,
@@ -104,7 +120,7 @@ export function chartOptions(
         itemStyle: waterfall
           ? {
               color: color(
-                index === s.values.length - 1
+                index === 0 || index === s.values.length - 1
                   ? "--accent"
                   : v !== null && v < 0
                     ? "--danger"
@@ -120,13 +136,14 @@ export function chartOptions(
             ? symbol(data.categoryIds[index])
             : undefined,
       })),
-      barMaxWidth: 24,
+      barMaxWidth: waterfall ? 72 : 36,
+      barCategoryGap: waterfall ? "35%" : "30%",
       barGap: "8%",
       smooth: false,
       connectNulls: false,
       symbol: symbol(s.id),
       symbolSize: 8,
-      showSymbol: true,
+      showSymbol: false,
       showAllSymbol: false,
       lineStyle: {
         width: 2,
@@ -168,17 +185,17 @@ export function chartOptions(
         settings.view === "area"
           ? { color: seriesColor, opacity: 0.1 }
           : undefined,
-      endLabel:
-        endLabels && !previous
+      endLabel: undefined,
+      markPoint:
+        line && !previous && lastIndex >= 0
           ? {
-              show: true,
-              formatter: () => `${marker(s.id)} ${s.label}`,
-              color: seriesColor,
-              opacity,
-              fontSize,
-              lineHeight: fontSize + 4,
-              minMargin: 8,
-              offset: [0, -8],
+              silent: true,
+              symbol: symbol(s.id),
+              symbolSize: 7,
+              label: { show: false },
+              data: s.values.length
+                ? [{ coord: [data.labels[lastIndex], s.values[lastIndex]] }]
+                : [],
             }
           : undefined,
       labelLayout: { hideOverlap: true, moveOverlap: "shiftY" },
@@ -187,19 +204,68 @@ export function chartOptions(
         !line && !stacked
           ? {
               show: true,
-              position: horizontal ? "insideRight" : "top",
-              color: color(horizontal ? "--surface" : "--text"),
+              position: horizontal ? "right" : "top",
+              color: color("--text"),
               fontSize,
               lineHeight: fontSize + 4,
               minMargin: 8,
               formatter: ({ dataIndex }: { dataIndex: number }) => {
-                return dataIndex === maximumIndex
-                  ? number(s.values[dataIndex])
-                  : "";
+                const value = s.values[dataIndex];
+                if (
+                  value === null ||
+                  (!waterfall &&
+                    data.labels.length > 12 &&
+                    dataIndex !== maximumIndex)
+                )
+                  return "";
+                if (waterfall) {
+                  const millions = /₽|руб/.test(data.unit)
+                    ? value *
+                      (/млн/.test(data.unit)
+                        ? 1
+                        : /тыс/.test(data.unit)
+                          ? 0.001
+                          : 0.000001)
+                    : value;
+                  return new Intl.NumberFormat("ru-RU", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  }).format(millions);
+                }
+                return new Intl.NumberFormat("ru-RU", {
+                  notation: Math.abs(value) >= 10000 ? "compact" : "standard",
+                  maximumFractionDigits: 2,
+                }).format(value);
               },
             }
           : undefined,
       emphasis: { focus: "series" },
+      ...(waterfall
+        ? {
+            markLine: {
+              silent: true,
+              symbol: "none",
+              label: { show: false },
+              lineStyle: { color: color("--muted"), width: 1, type: "dashed" },
+              data: levels
+                .slice(0, -1)
+                .flatMap((level, index) =>
+                  level === null || offsets[index + 1] === null
+                    ? []
+                    : [
+                        [
+                          horizontal
+                            ? { xAxis: level, yAxis: index }
+                            : { xAxis: index, yAxis: level },
+                          horizontal
+                            ? { xAxis: level, yAxis: index + 1 }
+                            : { xAxis: index + 1, yAxis: level },
+                        ],
+                      ],
+                ),
+            },
+          }
+        : {}),
     };
   });
   const referenceSeries =
@@ -255,6 +321,34 @@ export function chartOptions(
             : [];
         })
       : [];
+  // An incomplete first or last bucket (e.g. 5 of 7 days) is drawn as a dashed
+  // segment, so a partial sum does not read as a real rise or fall.
+  if (line && !stacked && !waterfall && data.labels.length >= 3) {
+    const n = data.labels.length;
+    const edge = (i: number) =>
+      (i === 0 || i === n - 1) && !!data.coverage[i];
+    if (edge(0) || edge(n - 1)) {
+      const dashed = (i: number) =>
+        (edge(0) && i <= 1) || (edge(n - 1) && i >= n - 2);
+      for (const main of [...series]) {
+        if (String(main.id).endsWith(":previous")) continue;
+        const points = main.data;
+        series.push({
+          ...main,
+          id: `${main.id}:partial`,
+          markPoint: undefined,
+          areaStyle: undefined,
+          lineStyle: { ...main.lineStyle, type: "dashed" },
+          data: points.map((point, i) =>
+            dashed(i) ? point : { ...point, value: null },
+          ),
+        });
+        main.data = points.map((point, i) =>
+          edge(i) ? { ...point, value: null } : point,
+        );
+      }
+    }
+  }
   if (series[0] && guidance) {
     const marks: { name: string; xAxis?: string; yAxis?: number }[] =
       guidance.annotations
@@ -298,8 +392,19 @@ export function chartOptions(
         silent: true,
         symbol: "none",
         label: { show: false },
-        lineStyle: { color: color("--muted"), type: "dotted", opacity: 0.4 },
-        data: marks,
+        lineStyle: series[0].markLine?.lineStyle ?? {
+          color: color("--muted"),
+          type: "dotted",
+          opacity: 0.4,
+        },
+        data: [
+          ...(series[0].markLine?.data ?? []),
+          ...marks.map((mark) =>
+            waterfall && horizontal && mark.yAxis !== undefined
+              ? { name: mark.name, xAxis: mark.yAxis }
+              : mark,
+          ),
+        ],
       },
     });
   }
@@ -308,10 +413,10 @@ export function chartOptions(
     animationDuration: 180,
     animationDurationUpdate: 180,
     grid: {
-      top: 36,
-      bottom: compact ? 64 : 48,
-      left: compact ? 44 : 64,
-      right: endLabels ? 136 : 24,
+      top: waterfall ? 24 : 16,
+      bottom: 12,
+      left: 8,
+      right: horizontal ? 68 : 16,
       containLabel: true,
     },
     tooltip: {
@@ -349,18 +454,23 @@ export function chartOptions(
       axisLabel: {
         color: color("--muted"),
         fontSize,
-        hideOverlap: true,
-        interval: "auto",
-        margin: 16,
-        width: compact ? 72 : 120,
-        overflow: "truncate",
+        hideOverlap: !waterfall,
+        interval: waterfall ? 0 : "auto",
+        margin: 10,
+        width: waterfall
+          ? Math.max(40, (width - 72) / Math.max(1, data.labels.length) - 12)
+          : compact
+            ? 72
+            : 120,
+        overflow: waterfall ? "break" : "truncate",
+        lineHeight: fontSize + 3,
         formatter: (v: string) =>
           /^\d{2}\.\d{2}\.\d{4}$/.test(v) ? v.slice(0, 5) : v,
       },
     },
     yAxis: {
       type: "value",
-      name: data.unit,
+      name: "",
       nameTextStyle: { color: color("--muted"), fontSize },
       scale: !settings.zero,
       min:
@@ -373,7 +483,7 @@ export function chartOptions(
       axisLabel: {
         color: color("--muted"),
         fontSize,
-        margin: 12,
+        margin: 8,
         hideOverlap: true,
         formatter: (v: number) =>
           new Intl.NumberFormat("ru-RU", {
@@ -414,10 +524,61 @@ export function chartOptions(
         ...(category.axisLabel as Record<string, unknown>),
         color: color("--muted"),
         fontSize,
-        width: compact ? 88 : 160,
-        overflow: "truncate",
+        hideOverlap: false,
+        interval: 0,
+        width: waterfall ? 124 : Math.min(160, width * 0.3),
+        overflow: waterfall ? "break" : "truncate",
       },
     };
+  }
+  // A single categorical share series is a composition, not a 100% stacked bar.
+  if (
+    settings.view === "percent" &&
+    !data.time &&
+    data.series.length === 1 &&
+    data.labels.length <= 5
+  ) {
+    option.xAxis = undefined;
+    option.yAxis = undefined;
+    option.grid = undefined;
+    option.tooltip = {
+      ...(option.tooltip as Record<string, unknown>),
+      trigger: "item",
+    };
+    option.series = [
+      {
+        id: data.series[0].id,
+        name: data.series[0].label,
+        type: "pie",
+        radius: ["44%", "70%"],
+        center: ["50%", "48%"],
+        minAngle: 3,
+        avoidLabelOverlap: true,
+        label: {
+          show: true,
+          position: "outside",
+          color: color("--text"),
+          formatter: "{b}\n{c}%",
+          fontSize,
+          width: compact ? 64 : 120,
+          overflow: "truncate",
+        },
+        labelLine: {
+          length: 8,
+          length2: 8,
+          lineStyle: { color: color("--muted") },
+        },
+        labelLayout: { hideOverlap: true },
+        itemStyle: { borderColor: color("--surface"), borderWidth: 2 },
+        data: data.labels.map((name, index) => ({
+          name,
+          value: data.series[0].values[index],
+          itemStyle: {
+            color: chartColor(data.categoryIds?.[index] ?? name, css),
+          },
+        })),
+      },
+    ];
   }
   return option;
 }

@@ -1,0 +1,70 @@
+{
+  "date": "2026-11-16T09:56:36.206068+00:00",
+  "base_commit": "6afe61fb",
+  "branch": "platform/V2",
+  "unit_tests": {
+    "files": 99,
+    "passed": 544
+  },
+  "playwright": {
+    "v2": {
+      "startTime": "2026-11-16T08:45:01.855Z",
+      "duration": 137452.003,
+      "expected": 14,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "f6b": {
+      "startTime": "2026-11-16T08:23:19.192Z",
+      "duration": 38338.356,
+      "expected": 5,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "v1": {
+      "startTime": "2026-11-16T08:24:56.794Z",
+      "duration": 110284.707,
+      "expected": 9,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    }
+  },
+  "cached_transition_ms": 182,
+  "axe_violations": 0,
+  "sweep": {
+    "defects": 0,
+    "states": 374,
+    "widths": [
+      1440,
+      1920,
+      390
+    ],
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "routes": [
+      "/home",
+      "/sales",
+      "/finance",
+      "/supply",
+      "/products",
+      "/insights",
+      "/reports",
+      "/tables",
+      "/new-products"
+    ],
+    "max_tabs": 20
+  },
+  "png_atlases": 36,
+  "chart_view_records": 112,
+  "own_ports": {
+    "13184": "free",
+    "13185": "free"
+  },
+  "temporary_files_removed": true,
+  "commits_created": false
+}

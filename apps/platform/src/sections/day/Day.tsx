@@ -287,18 +287,13 @@ export default function Day({
                     profitAmount === null ? (
                       t.noData
                     ) : (
-                      <AnimatedNumber
-                        scope="kpi"
-                        value={profitAmount}
-                        format={(value) =>
-                          new Intl.NumberFormat("ru-RU", {
-                            style: "currency",
-                            currency: "RUB",
-                            notation: "compact",
-                            maximumFractionDigits: 2,
-                          }).format(value)
-                        }
-                      />
+                      <span className="p3-profit-value" title={money(profitAmount)}>
+                        <AnimatedNumber
+                          scope="kpi"
+                          value={profitAmount}
+                          format={money}
+                        />
+                      </span>
                     )
                   }
                   hint={
@@ -421,6 +416,7 @@ export default function Day({
               >
                 {financial ? (
                   <Card title={t.movers}>
+                    <p className="small muted">{chartCopy.moversMetric}</p>
                     <div className="movers">
                       {[...day.movers.growing, ...day.movers.falling]
                         .sort(
@@ -453,7 +449,6 @@ export default function Day({
                               >
                                 <Amount measure={row.delta} currency />
                               </span>
-                              <small>{chartCopy.moversMetric}</small>
                             </div>
                             <Sparkline
                               id={`home.mover.${row.id}`}
@@ -654,7 +649,7 @@ const MiniPnl = memo(function MiniPnl({ data }: { data: DayData["pnl"] }) {
       ) : (
         <p className="section-note">{data.reason || t.noPnl}</p>
       )}
-      <p className="small muted waterfall-note">{t.pnlNote}</p>
+      <p className="small muted waterfall-note" title={t.pnlNote}>{t.pnlNote}</p>
     </Card>
   );
 });

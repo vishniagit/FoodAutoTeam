@@ -390,6 +390,7 @@ function Detail({
             />
             <Chart
               id="insights-sku-stock"
+              aggregation="last"
               label={t.dailyStock}
               values={(view.daily ?? []).map((p) =>
                 p.stock == null ? null : Number(p.stock),

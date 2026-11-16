@@ -15,6 +15,7 @@ import { ContextTableRow } from "../../ui/ContextTableRow";
 import { objectActions } from "../../ui/ContextMenu";
 import { p24 } from "../../i18n/p24";
 import { u } from "./ui-copy";
+import { recommendedChartView } from "../../ui/chart-layout";
 const Chart = lazy(() => import("../../ui/Chart"));
 export function Value({
   metric,
@@ -71,6 +72,9 @@ export default function ReportResult({
     chart = chartData(data, key),
     incomplete = Object.values(data.totals.metrics).some((m) => !m.complete),
     compared = !!data.previous_period && !previewRows;
+  const aggregation = meta?.formula.startsWith("SUM(")
+    ? ("sum" as const)
+    : ("none" as const);
   const name = (key: string) =>
     catalog.metrics.find((m) => m.key === key)?.name ??
     catalog.dimensions.find((m) => m.key === key)?.name ??
@@ -83,7 +87,19 @@ export default function ReportResult({
         action={emptyAction}
       />
     );
-  const graph = ["line", "bar", "waterfall"].includes(kind);
+  const displayKind =
+    kind === "auto"
+      ? recommendedChartView({
+          labels: chart.labels,
+          dates: chart.dates,
+          series: chart.series ?? [
+            { id: "total", label: name(key), values: chart.values },
+          ],
+          unit: meta?.unit ?? "",
+          aggregation,
+        })
+      : kind;
+  const graph = ["line", "bar", "waterfall", "percent"].includes(displayKind);
   const lineAllowed = !!dims.find(
     (k) =>
       ["day", "week", "month"].includes(k) ||
@@ -164,7 +180,7 @@ export default function ReportResult({
                   initialSettings
                     ? {
                         ...initialSettings,
-                        view: kind as "line" | "bar" | "waterfall",
+                        view: displayKind as import("../../ui/chart-model").ChartSettings["view"],
                       }
                     : undefined
                 }
@@ -195,7 +211,11 @@ export default function ReportResult({
                 partial={data.truncated || incomplete}
                 basis={data.notes.join(" · ") || r.total}
                 label={name(key)}
-                type={kind as "line" | "bar" | "waterfall"}
+                type={
+                  kind === "auto"
+                    ? "auto"
+                    : (kind as "line" | "bar" | "waterfall")
+                }
                 labels={
                   kind === "waterfall"
                     ? [...waterfallLabels, r.total]
@@ -227,6 +247,7 @@ export default function ReportResult({
                   kind === "waterfall" ? undefined : chart.categoryIds
                 }
                 unit={meta?.unit ?? ""}
+                aggregation={aggregation}
                 valueLabels="maximum"
               />
             </Suspense>
@@ -249,7 +270,7 @@ export default function ReportResult({
           catalog={catalog}
         />
       ) : (
-        (kind === "table" || kind === "pivot") && (
+        (displayKind === "table" || kind === "pivot") && (
           <Data
             caption={r.tableData}
             headings={[

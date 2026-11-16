@@ -8,7 +8,7 @@ export type Breakdown = components["schemas"]["Breakdown"];
 export const defaults: Required<Filters> = {
   period: "30d",
   provider: "all",
-  compare: "previous_period",
+  compare: "none",
 };
 export function filters(value?: Filters): Required<Filters> {
   return { ...defaults, ...value };

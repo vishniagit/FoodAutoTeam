@@ -45,6 +45,25 @@ afterEach(() => {
 });
 const values = [1, 2];
 const labels = ["01.10.2026", "02.10.2026"];
+it("opens the last observed point when a marker precedes a trailing gap", () => {
+  const open = vi.fn();
+  render(
+    <Chart
+      label="Выручка"
+      values={[1, null]}
+      labels={labels}
+      onPointClick={open}
+    />,
+  );
+  handlers.get("click")!({
+    componentType: "markPoint",
+    seriesIndex: 0,
+    dataIndex: 0,
+  });
+  expect(open).toHaveBeenCalledWith(
+    expect.objectContaining({ period: ["2026-10-01", "2026-10-01"] }),
+  );
+});
 it("uses ECharts series clicks and the latest callback without resetting the plot", () => {
   const first = vi.fn(),
     next = vi.fn();
@@ -59,6 +78,10 @@ it("uses ECharts series clicks and the latest callback without resetting the plo
   expect(handlers.get("click")).toBe(click);
   click({ componentType: "series", seriesIndex: 0, dataIndex: 0 });
   expect(next).toHaveBeenCalledOnce();
+  click({ componentType: "markPoint", seriesIndex: 0, dataIndex: 0 });
+  expect(next).toHaveBeenLastCalledWith(
+    expect.objectContaining({ period: ["2026-10-02", "2026-10-02"] }),
+  );
 });
 it("opens keyboard and table selections, and ignores the invisible waterfall series", () => {
   const open = vi.fn();
@@ -150,4 +173,31 @@ it("uses the selected period for a categorical report title", () => {
   expect(screen.getByRole("heading", { level: 2 }).textContent).toContain(
     "01.09.2026 — 31.10.2026",
   );
+});
+it("hides redundant legends, puts two to four series above the plot, and moves larger legends into settings", () => {
+  const props = { label: "Выручка", values, labels };
+  const view = render(<Chart {...props} />);
+  expect(view.container.querySelector(".chart-legend")).toBeNull();
+  expect(
+    view.container
+      .querySelector(".chart-readout")
+      ?.classList.contains("sr-only"),
+  ).toBe(true);
+  const series = Array.from({ length: 5 }, (_, i) => ({
+    id: String(i),
+    label: `Серия ${i}`,
+    values,
+  }));
+  for (const count of [2, 3, 4]) {
+    view.rerender(<Chart {...props} series={series.slice(0, count)} />);
+    const legend = view.container.querySelector(".chart-legend")!;
+    expect(legend.querySelectorAll("button")).toHaveLength(count);
+    expect(
+      legend.compareDocumentPosition(view.container.querySelector(".chart")!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  }
+  view.rerender(<Chart {...props} series={series} />);
+  expect(view.container.querySelector(".chart-legend")).toBeNull();
+  expect(screen.getByRole("button", { name: "Серии · 5" })).toBeTruthy();
 });

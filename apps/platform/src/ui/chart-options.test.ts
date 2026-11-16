@@ -19,7 +19,7 @@ it("keeps all series and exact units in a tooltip and treats imported labels as 
   expect(tooltip.textContent).toContain("Нет данных");
   expect(tooltip.textContent).toContain("■ Ozon");
 });
-it("uses muted comparisons, coloured separated end labels and sign colours in waterfalls", async () => {
+it("uses one muted comparison, a single legend, and sign colours in waterfalls", async () => {
   const { chartOptions, chartColor } = await import("./chart-options");
   const { vi } = await import("vitest");
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
@@ -53,18 +53,18 @@ it("uses muted comparisons, coloured separated end labels and sign colours in wa
   ) as {
     series: {
       lineStyle: { type: string; opacity: number };
-      endLabel: { color: string };
+      endLabel: undefined;
       labelLayout: { moveOverlap: string };
       itemStyle: { opacity: number };
     }[];
   };
   expect(options.series[0].lineStyle.type).toBe("solid");
-  expect(options.series[1].lineStyle).toMatchObject({
+  expect(options.series[2].lineStyle).toMatchObject({
     type: "dashed",
     opacity: 0.4,
   });
-  expect(options.series[1].itemStyle.opacity).toBe(0.4);
-  expect(options.series[0].endLabel.color).toBe("blue");
+  expect(options.series[2].itemStyle.opacity).toBe(0.4);
+  expect(options.series.every((s) => !s.endLabel)).toBe(true);
   expect(options.series[0].labelLayout.moveOverlap).toBe("shiftY");
   expect(chartColor("total", getComputedStyle(document.documentElement))).toBe(
     "green",
@@ -85,7 +85,7 @@ it("uses muted comparisons, coloured separated end labels and sign colours in wa
     false,
   ) as { series: { data: { itemStyle: { color: string } }[] }[] };
   expect(option.series[1].data.map((v) => v.itemStyle.color)).toEqual([
-    "lime",
+    "green",
     "red",
     "green",
   ]);
@@ -100,6 +100,7 @@ it("keeps every supply category readable and full names available in tooltips", 
   const data = prepareChart(
     {
       labels,
+      aggregation: "none",
       unit: "шт.",
       series: [
         { id: "total", label: "Запас", values: labels.map((_, i) => i + 1) },
@@ -107,18 +108,24 @@ it("keeps every supply category readable and full names available in tooltips", 
     },
     settings,
   );
-  expect(chartMinHeight(data, "bar")).toBeGreaterThanOrEqual(30 * 24 + 160);
+  expect(chartMinHeight(data, "bar")).toBeGreaterThanOrEqual(30 * 24 + 64);
   for (const width of [390, 1440]) {
     const option = chartOptions(data, settings, width, false);
     expect(option.yAxis).toMatchObject({
       type: "category",
-      axisLabel: { hideOverlap: true, interval: "auto", overflow: "truncate" },
+      axisLabel: { hideOverlap: false, interval: 0, overflow: "truncate" },
       tooltip: { show: true },
     });
     expect(tooltipRows(data, 29).textContent).toContain(labels[29]);
-    const category = option.yAxis as { tooltip: { formatter: (params: { value: string }) => HTMLElement } };
-    expect(category.tooltip.formatter({ value: labels[29] }).textContent).toBe(labels[29]);
-    expect(category.tooltip.formatter({ value: "<img src=x>" }).querySelector("img")).toBeNull();
+    const category = option.yAxis as {
+      tooltip: { formatter: (params: { value: string }) => HTMLElement };
+    };
+    expect(category.tooltip.formatter({ value: labels[29] }).textContent).toBe(
+      labels[29],
+    );
+    expect(
+      category.tooltip.formatter({ value: "<img src=x>" }).querySelector("img"),
+    ).toBeNull();
   }
 });
 
@@ -149,13 +156,161 @@ it("omits redundant single-series end labels and separates labels at the origin 
         }),
       ]),
     );
-    expect(option.grid).toMatchObject({ right: 24 });
+    expect(option.grid).toMatchObject({ right: 16 });
     expect(option.xAxis).toMatchObject({
-      axisLabel: { margin: 16, hideOverlap: true, interval: "auto" },
+      axisLabel: { margin: 10, hideOverlap: true, interval: "auto" },
     });
     expect(option.yAxis).toMatchObject({
-      axisLabel: { margin: 12, hideOverlap: true },
+      axisLabel: { margin: 8, hideOverlap: true },
     });
-    expect(chartMinHeight(data, "line")).toBeUndefined();
+    expect(chartMinHeight(data, "line", width)).toBeGreaterThanOrEqual(
+      width < 480 ? 220 : 320,
+    );
   }
+});
+it("labels every waterfall step in millions with signs and connectors while keeping exact tooltip amounts", () => {
+  const settings = { ...defaults, view: "waterfall" as const };
+  const data = prepareChart(
+    {
+      labels: [
+        "Выручка",
+        "Себестоимость",
+        "Площадки",
+        "Компания",
+        "До налогов",
+      ],
+      unit: "₽",
+      series: [
+        {
+          id: "total",
+          label: "P&L",
+          values: [9505855.01, -2788344.2, -4560318.4, -1124239.74, 1032952.67],
+        },
+      ],
+    },
+    settings,
+    true,
+  );
+  expect(data.unit).toBe("млн ₽");
+  expect(data.details[0].values[4]).toBe(1032952.67);
+  expect(tooltipRows(data, 4).textContent).toContain("1 032 952,67");
+  for (const width of [332, 518, 1102]) {
+    const option = chartOptions(data, settings, width, false) as {
+      series: {
+        barCategoryGap?: string;
+        markLine?: { data: unknown[] };
+        label?: { formatter: (p: { dataIndex: number }) => string };
+      }[];
+      xAxis: { type: string };
+      yAxis: { type: string };
+    };
+    const flow = option.series[1];
+    expect(flow.barCategoryGap).toBe("35%");
+    expect(flow.markLine?.data).toHaveLength(4);
+    expect(
+      data.labels.map((_, dataIndex) => flow.label!.formatter({ dataIndex })),
+    ).toEqual(["9,51", "-2,79", "-4,56", "-1,12", "1,03"]);
+    expect(width < 600 ? option.yAxis.type : option.xAxis.type).toBe(
+      "category",
+    );
+  }
+});
+it("renders small compositions as a ring and preserves category identity colours", () => {
+  const settings = { ...defaults, view: "percent" as const };
+  const data = prepareChart(
+    {
+      labels: ["WB", "Ozon"],
+      categoryIds: ["wb", "ozon"],
+      unit: "%",
+      series: [{ id: "total", label: "Доли", values: [40, 60] }],
+    },
+    settings,
+  );
+  const option = chartOptions(data, settings, 390, false);
+  expect(option.xAxis).toBeUndefined();
+  expect(option.yAxis).toBeUndefined();
+  expect(option.series).toEqual([
+    expect.objectContaining({
+      type: "pie",
+      radius: ["44%", "70%"],
+      data: [
+        expect.objectContaining({ name: "WB", value: 40 }),
+        expect.objectContaining({ name: "Ozon", value: 60 }),
+      ],
+    }),
+  ]);
+});
+it("retains existing P&L plans and forecasts alongside waterfall connectors in both orientations", () => {
+  const settings = { ...defaults, view: "waterfall" as const };
+  const data = prepareChart(
+    {
+      labels: ["Выручка", "Расходы", "Прибыль"],
+      unit: "₽",
+      series: [
+        { id: "total", label: "P&L", values: [10000000, -9000000, 1000000] },
+      ],
+    },
+    settings,
+    true,
+  );
+  const guidance = {
+    metric: "before_tax",
+    annotations: [],
+    plans: [
+      { month: "2026-10", plan: "1200000", forecast: "1100000", reason: null },
+    ],
+  };
+  for (const width of [332, 1102]) {
+    const option = chartOptions(data, settings, width, false, guidance) as {
+      series: { markLine?: { data: unknown[] } }[];
+    };
+    expect(option.series[1].markLine?.data).toHaveLength(4);
+    expect(option.series[1].markLine?.data).toContainEqual(
+      width < 600 ? { name: "План", xAxis: 1.2 } : { name: "План", yAxis: 1.2 },
+    );
+  }
+});
+it("marks the last observed line value without drawing symbols across missing trailing dates", () => {
+  const data = prepareChart(
+    {
+      labels: ["2026-10-01", "2026-10-02", "2026-10-03"],
+      unit: "₽",
+      series: [{ id: "total", label: "Выручка", values: [10, 20, null] }],
+    },
+    defaults,
+  );
+  expect(chartOptions(data, defaults, 1000, false).series).toEqual([
+    expect.objectContaining({
+      showSymbol: false,
+      markPoint: expect.objectContaining({
+        data: [{ coord: ["02.10.2026", 20] }],
+      }),
+    }),
+  ]);
+});
+it("draws incomplete edge weeks as a dashed segment instead of a solid fall", () => {
+  const settings = { ...defaults, grain: "week" as const, period: "loaded" as const };
+  const days = Array.from({ length: 26 }, (_, i) =>
+    new Date(Date.UTC(2026, 9, 19 + i)).toISOString().slice(0, 10),
+  );
+  const data = prepareChart(
+    {
+      labels: days,
+      unit: "₽",
+      series: [{ id: "total", label: "Выручка", values: days.map(() => 10) }],
+    },
+    settings,
+  );
+  expect(data.series[0].values).toEqual([70, 70, 70, 50]);
+  expect(data.coverage.at(-1)).toEqual({ days: 5, expected: 7 });
+  const series = chartOptions(data, settings, 1000, false).series as {
+    id: string;
+    lineStyle: { type: string };
+    data: { value: number | null }[];
+  }[];
+  const solid = series.find((s) => s.id === "total")!;
+  const dashed = series.find((s) => s.id === "total:partial")!;
+  expect(solid.data.map((d) => d.value)).toEqual([70, 70, 70, null]);
+  expect(dashed.lineStyle.type).toBe("dashed");
+  expect(dashed.data.map((d) => d.value)).toEqual([null, null, 70, 50]);
 });

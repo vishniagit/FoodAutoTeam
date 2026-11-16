@@ -426,31 +426,48 @@ export function Sparkline({
   unit?: string;
   compact?: boolean;
 }) {
-  const finite = values.filter((v): v is number => v !== null);
-  const max = Math.max(...finite, 1),
-    min = Math.min(...finite, 0);
+  const finite = values.filter(
+    (v): v is number => v !== null && Number.isFinite(v),
+  );
+  const max = finite.length ? Math.max(...finite) : 0,
+    min = finite.length ? Math.min(...finite) : 0;
+  const y = (value: number) =>
+    max === min ? 18 : 32 - ((value - min) / (max - min)) * 28;
   const paths: string[] = [];
   let segment = "";
   values.forEach((v, i) => {
-    if (v === null) {
+    if (v === null || !Number.isFinite(v)) {
       if (segment) paths.push(segment);
       segment = "";
     } else
-      segment += `${segment ? " L" : "M"} ${((i * 120) / Math.max(values.length - 1, 1)).toFixed(2)} ${(32 - ((v - min) / Math.max(max - min, 1)) * 28).toFixed(2)}`;
+      segment += `${segment ? " L" : "M"} ${((i * 120) / Math.max(values.length - 1, 1)).toFixed(2)} ${y(v).toFixed(2)}`;
   });
   if (segment) paths.push(segment);
   const lastIndex = values.reduce<number>(
-    (last, value, index) => (value === null ? last : index),
+    (last, value, index) =>
+      value === null || !Number.isFinite(value) ? last : index,
     -1,
   );
   const lastX = (lastIndex * 120) / Math.max(values.length - 1, 1);
-  const lastY =
-    32 - (((values[lastIndex] ?? 0) - min) / Math.max(max - min, 1)) * 28;
+  const lastY = y(values[lastIndex] ?? 0);
   const graphic = (
     <svg
       className={`sparkline ${compact ? "sparkline-compact" : ""}`}
-      style={{color: seriesId === "negative" ? "var(--danger)" : seriesId === "positive" ? "var(--success)" : seriesId && ["wb","ozon","ym"].includes(seriesId) ? `var(--mp-${seriesId})` : "var(--accent)"}}
-      data-market={seriesId && ["wb", "ozon", "ym"].includes(seriesId) ? seriesId : undefined}
+      style={{
+        color:
+          seriesId === "negative"
+            ? "var(--danger)"
+            : seriesId === "positive"
+              ? "var(--success)"
+              : seriesId && ["wb", "ozon", "ym"].includes(seriesId)
+                ? `var(--mp-${seriesId})`
+                : "var(--accent)",
+      }}
+      data-market={
+        seriesId && ["wb", "ozon", "ym"].includes(seriesId)
+          ? seriesId
+          : undefined
+      }
       viewBox="-8 -4 136 44"
       aria-hidden="true"
     >
@@ -477,7 +494,7 @@ export function Sparkline({
           strokeLinejoin="round"
         />
       ))}
-      {seriesId && lastIndex >= 0 && (
+      {lastIndex >= 0 && (
         <g fill="currentColor" stroke="var(--surface)" strokeWidth="2">
           {seriesId === "ozon" ? (
             <rect x={lastX - 6} y={lastY - 6} width={12} height={12} />

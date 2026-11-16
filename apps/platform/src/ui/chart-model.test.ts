@@ -204,7 +204,7 @@ it("marks clipped weeks and keeps the true period including the first bucket", (
   expect(data.outside).toBe(false);
   expect(
     availableViews({ ...source, labels: ["2026-10-01", "2026-10-02"] }),
-  ).not.toContain("line");
+  ).toContain("line");
 });
 it("sorts short category charts and keeps a known subtotal when coverage is partial", () => {
   const result = prepareChart(
@@ -234,4 +234,69 @@ it("keeps current completeness when only the previous series is incomplete", () 
   expect(result.total).toBe(10);
   expect(result.incomplete).toBe(false);
   expect(result.missingPrevious).toBe(true);
+});
+it("starts multi-series charts without comparison and adds only one previous total when enabled", () => {
+  const source = {
+    labels: ["2026-10-01", "2026-10-02"],
+    unit: "₽",
+    series: [
+      { id: "wb", label: "WB", values: [10, 20], previousValues: [5, 10] },
+      {
+        id: "ozon",
+        label: "Ozon",
+        values: [30, 40],
+        previousValues: [15, null],
+      },
+    ],
+  };
+  expect(prepareChart(source, defaults).series.map((s) => s.id)).toEqual([
+    "wb",
+    "ozon",
+  ]);
+  const compared = prepareChart(source, { ...defaults, compare: "previous" });
+  expect(compared.series.map((s) => s.id)).toEqual([
+    "wb",
+    "ozon",
+    "total:previous",
+  ]);
+  expect(compared.series[2].values).toEqual([20, null]);
+  expect(compared.total).toBe(100);
+});
+it("preserves all categories when an automatic large-category fallback is a table", () => {
+  const source = {
+    labels: Array.from({ length: 20 }, (_, i) => `Категория ${i}`),
+    unit: "₽",
+    series: [{ id: "total", label: "Выручка", values: Array(20).fill(10) }],
+  };
+  const table = prepareChart(source, { ...defaults, view: "table" });
+  expect(table.labels).toHaveLength(20);
+  expect(table.total).toBe(200);
+  const bars = prepareChart(source, { ...defaults, view: "bar" });
+  expect(bars.labels).toHaveLength(6);
+  expect(bars.labels.at(-1)).toBe("Прочее");
+  expect(bars.total).toBe(200);
+});
+it("takes the latest observed snapshot per week regardless of source order, without filling empty weeks", () => {
+  const source = {
+    labels: ["2026-10-18", "2026-10-06", "2026-10-05"],
+    period: ["2026-10-05", "2026-10-25"] as [string, string],
+    unit: "шт.",
+    aggregation: "last" as const,
+    series: [{ id: "total", label: "Остаток", values: [120, 110, 100] }],
+  };
+  expect(
+    prepareChart(source, { ...defaults, grain: "week" }).series[0].values,
+  ).toEqual([110, 120, null]);
+  const unknown = {
+    ...source,
+    series: [{ ...source.series[0], values: [120, null, 100] }],
+  };
+  expect(
+    prepareChart(unknown, { ...defaults, grain: "week" }).series[0].values,
+  ).toEqual([null, 120, null]);
+  expect(prepareChart(source, defaults).series[0].values.slice(0, 3)).toEqual([
+    100,
+    110,
+    null,
+  ]);
 });

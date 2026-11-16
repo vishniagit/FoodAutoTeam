@@ -19,9 +19,11 @@ export default function TableChart({
 }) {
   const metrics = useMemo(() => {
     const label =
+      columns.find((c) => c.type === "date") ??
       columns.find((c) =>
         ["date", "text", "select"].includes(c.type ?? "text"),
-      ) ?? columns[0];
+      ) ??
+      columns[0];
     return columns
       .filter((c) =>
         ["number", "money", "percent", "formula"].includes(c.type ?? ""),
@@ -70,7 +72,7 @@ export default function TableChart({
     <Chart
       id={`table.${id}`}
       label={name}
-      type="bar"
+      type="auto"
       values={metrics[0].data.series[0].values}
       metrics={metrics}
       basis={c.loadedRows}
