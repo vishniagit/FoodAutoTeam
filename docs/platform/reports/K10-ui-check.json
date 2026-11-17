@@ -1,0 +1,390 @@
+{
+  "stand": "Synthetic SQLite, API :13185, Vite :13184",
+  "coverage": [
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/tasks",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings?tab=task-types",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/autopilot?tab=automations",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/tasks",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings?tab=task-types",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/autopilot?tab=automations",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 1440,
+      "route": "/tasks",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 1440,
+      "route": "/settings?tab=task-types",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 1440,
+      "route": "/autopilot?tab=automations",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 390,
+      "route": "/tasks",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 390,
+      "route": "/settings?tab=task-types",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "dark",
+      "width": 390,
+      "route": "/autopilot?tab=automations",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/tasks",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings?tab=task-types",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/autopilot?tab=automations",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/tasks",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings?tab=task-types",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/autopilot?tab=automations",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "dark",
+      "width": 1440,
+      "route": "/tasks",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "dark",
+      "width": 1440,
+      "route": "/settings?tab=task-types",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "dark",
+      "width": 1440,
+      "route": "/autopilot?tab=automations",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "dark",
+      "width": 390,
+      "route": "/tasks",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "dark",
+      "width": 390,
+      "route": "/settings?tab=task-types",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "dark",
+      "width": 390,
+      "route": "/autopilot?tab=automations",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    }
+  ],
+  "defects": []
+}

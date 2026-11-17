@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
+// Keep Vitest mock inference bounded for the generated generic API client.
+const mockApi = api as unknown as Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", (...args: unknown[]) => Promise<unknown>>;
 import { useTaskMutation } from "./queries";
 import type { Board, Task } from "./model";
 it("rolls an optimistic card move back when the server rejects its version", async () => {
@@ -23,7 +25,7 @@ it("rolls an optimistic card move back when the server rejects its version", asy
   };
   client.setQueryData(key, initial);
   let reject: ((value: unknown) => void) | undefined;
-  const request = vi.spyOn(api, "POST").mockImplementation(
+  const request = vi.spyOn(mockApi, "POST").mockImplementation(
     () =>
       new Promise((_, fail) => {
         reject = fail;
@@ -55,7 +57,7 @@ it("finishes a confirmed transition while background refresh is still pending", 
   const refresh = vi
     .spyOn(client, "invalidateQueries")
     .mockReturnValue(new Promise(() => {}));
-  const post = vi.spyOn(api, "POST").mockResolvedValue({
+  const post = vi.spyOn(mockApi, "POST").mockResolvedValue({
     data: {
       item: { id: "one", status: "done", version: 2 },
       undo_id: null,
@@ -102,7 +104,7 @@ it("rolls back edited fields on CAS without overwriting another row", async () =
   const other = { ...initial, id: "two", title: "Другая задача" };
   client.setQueryData(key, { pages: [{ items: [initial, other] }] });
   let reject: ((reason: unknown) => void) | undefined;
-  const request = vi.spyOn(api, "POST").mockImplementation(
+  const request = vi.spyOn(mockApi, "POST").mockImplementation(
     () =>
       new Promise((_, fail) => {
         reject = fail;

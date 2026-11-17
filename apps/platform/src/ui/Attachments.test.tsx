@@ -13,6 +13,8 @@ import Attachments, {
   chatFileTypes,
 } from "./Attachments";
 import { api } from "../api/client";
+// Keep Vitest mock inference bounded for the generated generic API client.
+const mockApi = api as unknown as Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", (...args: unknown[]) => Promise<unknown>>;
 import { p22 as t } from "../i18n/p22";
 vi.mock("../api/client", () => ({
   api: { GET: vi.fn(), POST: vi.fn(), DELETE: vi.fn() },
@@ -60,7 +62,7 @@ it("enforces format and size, with office documents available only for chats", (
 it("uses the refreshed CAS version for every file in a single drop", async () => {
   let version = 1;
   const uploaded: string[] = [];
-  vi.mocked(api.GET).mockImplementation(
+  vi.mocked(mockApi.GET).mockImplementation(
     async () =>
       ({
         data: {
@@ -73,7 +75,7 @@ it("uses the refreshed CAS version for every file in a single drop", async () =>
         response: new Response(),
       }) as never,
   );
-  vi.mocked(api.POST).mockImplementation(async (_path, options) => {
+  vi.mocked(mockApi.POST).mockImplementation(async (_path, options) => {
     expect(
       (options as { body: { object_version: number } }).body.object_version,
     ).toBe(version);

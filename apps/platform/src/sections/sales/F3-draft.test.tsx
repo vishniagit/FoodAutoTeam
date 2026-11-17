@@ -8,6 +8,8 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../../api/client";
+// Keep Vitest mock inference bounded for the generated generic API client.
+const mockApi = api as unknown as Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", (...args: unknown[]) => Promise<unknown>>;
 import type { components } from "../../api/schema";
 import { Draft } from "./Prices";
 import { sales } from "./copy";
@@ -22,7 +24,7 @@ it("keeps the price corridor refusal and step warning visible after creating a d
       defaultOptions: { queries: { retry: false } },
     }),
     done = vi.fn();
-  const post = vi.spyOn(api, "POST").mockResolvedValue({
+  const post = vi.spyOn(mockApi, "POST").mockResolvedValue({
     data: {
       items: [
         {

@@ -15,6 +15,7 @@ import type { Me } from "../../shell/model";
 import { f2 } from "./f2Copy";
 vi.mock("../../api/client", () => ({ api: { GET: vi.fn(), POST: vi.fn() } }));
 import { api } from "../../api/client";
+const mockApi = api as unknown as Record<"GET" | "POST", (...args: unknown[]) => Promise<unknown>>;
 afterEach(() => vi.clearAllMocks());
 describe("F2: период и денежные решения", () => {
   it("выбирает предыдущий месяц в Москве на границе UTC", () => {
@@ -44,7 +45,7 @@ describe("F2: период и денежные решения", () => {
     );
   });
   it("показывает открытие корректировки руководителю в закрытом месяце", async () => {
-    vi.mocked(api.GET).mockResolvedValue({
+    vi.mocked(mockApi.GET).mockResolvedValue({
       response: new Response(),
       data: {
         month: "2026-10",

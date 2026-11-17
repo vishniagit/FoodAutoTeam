@@ -58,6 +58,8 @@ export const sectionTabs = {
   "new-products": ["funnel", "research", "packaging", "samples", "launch"],
   settings: [
     "profile",
+    "task-types",
+    "custom-fields",
     "users",
     "integrations",
     "onec",
@@ -69,7 +71,7 @@ export const sectionTabs = {
     "calendar",
     "system",
   ],
-  autopilot: ["rules", "queue", "journal", "task-rules"],
+  autopilot: ["rules", "queue", "journal", "task-rules", "automations"],
   feedback: ["feed", "insights", "templates"],
   factory: ["wizard", "queue"],
   editor: ["editor", "packaging"],

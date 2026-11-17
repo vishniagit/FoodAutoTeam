@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../../api/client";
+const mockApi = api as unknown as Record<"GET" | "PUT", (...args: unknown[]) => Promise<unknown>>;
 import { f } from "./copy";
 import Pnl from "./Pnl";
 import type { PnlMonth } from "./model";
@@ -91,7 +92,7 @@ function month(known = true): PnlMonth {
   };
 }
 function show(data: PnlMonth) {
-  vi.mocked(api.GET).mockResolvedValue({
+  vi.mocked(mockApi.GET).mockResolvedValue({
     data: {
       months: [data],
       deviations: [],
@@ -136,7 +137,7 @@ describe("P&L cells", () => {
       target: { value: "Документ № 6" },
     });
     expect(save.disabled).toBe(false);
-    vi.mocked(api.PUT).mockResolvedValue({
+    vi.mocked(mockApi.PUT).mockResolvedValue({
       data: { ...current, version: 8 },
       response: new Response(),
     } as never);

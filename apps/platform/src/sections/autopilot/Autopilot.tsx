@@ -3,6 +3,8 @@ import DecisionPreview from "./DecisionPreview";
 import { decisionName } from "./decision-preview";
 import { f3 } from "./f3-copy";
 import TaskRules from "./TaskRules";
+import Automations from "../automation/Automations";
+import { k10 } from "../automation/copy";
 import { tt as taskCopy } from "../tasks/tools-copy";
 import { useState, type FormEvent } from "react";
 import {
@@ -71,12 +73,13 @@ export default function Autopilot({
   me: Me;
   select: (item: SearchItem) => void;
 }) {
-  const [tab, setTab] = useState<Tab | "task-rules">(() =>
-    (new URLSearchParams(location.search).get("tab") || "rules") as Tab | "task-rules"),
+  const [tab, setTab] = useState<Tab | "task-rules" | "automations">(() =>
+    (new URLSearchParams(location.search).get("tab") || "rules") as Tab | "task-rules" | "automations"),
     [editing, setEditing] = useState<Rule | "new" | null>(null),
     [trial, setTrial] = useState<Rule | null>(null);
   const rules = useQuery({
     queryKey: [...queryKey, "rules"],
+    enabled: tab !== "automations",
     queryFn: ({ signal }) => result(api.GET("/v3/autopilot/rules", { signal })),
     staleTime: 60_000,
   });
@@ -85,16 +88,17 @@ export default function Autopilot({
       <Tabs
         label={t.title}
         value={tab}
-        onChange={(value) => setTab(value as Tab | "task-rules")}
+        onChange={(value) => setTab(value as Tab | "task-rules" | "automations")}
         items={[
           ...(["rules", "queue", "journal"] as const).map((value) => ({
             value,
             label: t[value],
           })),
           { value: "task-rules", label: taskCopy.rules },
+          { value: "automations", label: k10.automations },
         ]}
       />
-      {tab === "task-rules" ? (
+      {tab === "automations" ? <Automations me={me} /> : tab === "task-rules" ? (
         <TaskRules />
       ) : tab === "rules" ? (
         <>

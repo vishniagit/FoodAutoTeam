@@ -1,4 +1,7 @@
 import { FormSection } from "../../ui/primitives";
+import TaskTypes from "./TaskTypes";
+import TaskCustomFields from "./TaskCustomFields";
+import { k10 } from "../automation/copy";
 import BusinessCalendar from "./BusinessCalendar";
 import Synchronizations from "./Synchronizations";
 import OnecStock from "./OnecStock";
@@ -82,11 +85,11 @@ export default function Settings({
           onChange={(v) => setTab(v as SettingsTab)}
           items={availableTabs(me).map((value) => ({
             value,
-            label: value === "system" ? p18.system : t.settingsTabs[value],
+            label: value === "task-types" ? k10.types : value === "custom-fields" ? k10.fields : value === "system" ? p18.system : t.settingsTabs[value],
             content:
               tab === value ? (
                 <div className="stack dashboard-gap" data-p12-settings={value}>
-                  {value === "profile" ? (
+                  {value === "task-types" ? <TaskTypes me={me} /> : value === "custom-fields" ? <TaskCustomFields me={me} /> : value === "profile" ? (
                     <Card title={t.settingsTabs.profile}>{profile}</Card>
                   ) : value === "calendar" ? (
                     <BusinessCalendar />

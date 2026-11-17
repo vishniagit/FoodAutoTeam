@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { layoutOf } from "./adaptive";
 import { useView } from "./useView";
 import { api } from "../../api/client";
+// Keep Vitest mock inference bounded for the generated generic API client.
+const mockApi = api as unknown as Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", (...args: unknown[]) => Promise<unknown>>;
 import type { Detail, View } from "./model";
 vi.mock("../../api/client", () => ({ api: { PATCH: vi.fn(), POST: vi.fn() } }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
@@ -51,7 +53,7 @@ afterEach(() => {
 });
 it("serializes overlapping autosaves with the returned CAS version and restores the selected view", async () => {
   let finish!: (value: unknown) => void;
-  vi.mocked(api.PATCH)
+  vi.mocked(mockApi.PATCH)
     .mockImplementationOnce(
       () =>
         new Promise((resolve) => {
@@ -81,7 +83,7 @@ it("serializes overlapping autosaves with the returned CAS version and restores 
   });
   expect(api.PATCH).toHaveBeenCalledTimes(2);
   expect(
-    (vi.mocked(api.PATCH).mock.calls[1][1] as unknown as { body: unknown })
+    (vi.mocked(mockApi.PATCH).mock.calls[1][1] as unknown as { body: unknown })
       .body,
   ).toMatchObject({
     version: 2,
@@ -94,7 +96,7 @@ it("serializes overlapping autosaves with the returned CAS version and restores 
   unmount();
 });
 it("keeps local edits after 409 without overwriting the server or retrying indefinitely", async () => {
-  vi.mocked(api.PATCH).mockResolvedValue({
+  vi.mocked(mockApi.PATCH).mockResolvedValue({
     error: { detail: "Conflict" },
     response: new Response(null, { status: 409 }),
   } as never);
@@ -112,7 +114,7 @@ it("keeps local edits after 409 without overwriting the server or retrying indef
   unmount();
 });
 it("does not write a read-only view and flushes writable changes on navigation", async () => {
-  vi.mocked(api.PATCH).mockResolvedValue({
+  vi.mocked(mockApi.PATCH).mockResolvedValue({
     data: { ...view, version: 2 },
     response: new Response(null, { status: 200 }),
   } as never);

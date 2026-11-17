@@ -3,6 +3,7 @@ import { TaskStatusConfirm } from "./TaskRow";
 import { f3 } from "../autopilot/f3-copy";
 import { readable } from "../../i18n/readable";
 import { TaskFields } from "./TaskFields";
+import { TaskTypeFields } from "./TaskTypeFields";
 import Attachments from "../../ui/Attachments";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -72,6 +73,7 @@ export default function TaskDetails({
             <>
               <ApprovalChain task={task} />
               <TaskFields task={task} />
+              <TaskTypeFields task={task} />
               <p className="muted small">{readable(task.source_name)}</p>
               {!!task.allowed_transitions?.length && !busy && (
                 <Select

@@ -8,6 +8,8 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../../api/client";
+// Keep Vitest mock inference bounded for the generated generic API client.
+const mockApi = api as unknown as Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", (...args: unknown[]) => Promise<unknown>>;
 import Approvals from "./Approvals";
 import { tt as t } from "./tools-copy";
 const item = {
@@ -30,7 +32,7 @@ function view(canDecide: boolean) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  (vi.spyOn(api, "GET") as unknown as import("vitest").Mock).mockResolvedValue({
+  (vi.spyOn(mockApi, "GET") as unknown as import("vitest").Mock).mockResolvedValue({
     data: {
       items: [{ ...item, can_decide: canDecide }],
       can_create: false,
@@ -53,7 +55,7 @@ it("hides decisions when the core denies access", async () => {
 });
 it("requires a return comment and sends the displayed CAS version", async () => {
   const post = vi
-    .spyOn(api, "POST")
+    .spyOn(mockApi, "POST")
     .mockResolvedValue({
       data: { ...item, status: "returned", can_decide: false },
       response: new Response("{}"),

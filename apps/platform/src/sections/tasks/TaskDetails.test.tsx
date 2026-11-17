@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
 import { api } from "../../api/client";
+// Keep Vitest mock inference bounded for the generated generic API client.
+const mockApi = api as unknown as Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", (...args: unknown[]) => Promise<unknown>>;
 import TaskDetails from "./TaskDetails";
 import { detailKey } from "./queries";
 import type { TaskDetail } from "./model";
@@ -45,17 +47,20 @@ it("keeps a native checkbox checked during the request and restores it on reject
   });
   client.setQueryData(detailKey("one"), task);
   let reject: ((reason: Error) => void) | undefined;
-  const patch = vi.spyOn(api, "POST").mockImplementation(
+  const patch = vi.spyOn(mockApi, "POST").mockImplementation(
     () =>
       new Promise((_, fail) => {
         reject = fail;
       }),
   );
-  const get = vi.spyOn(api, "GET").mockImplementation(
+  const get = vi.spyOn(mockApi, "GET").mockImplementation(
     async (path) =>
       ({
         data:
-          path === "/v3/files/{object_type}/{object_id}"
+          path === "/v3/task-types/company" || path === "/v3/custom-fields"
+            ? { items: [] }
+            : path === "/v3/custom-fields/values" ? { items: { one: {} } }
+            : path === "/v3/files/{object_type}/{object_id}"
             ? {
                 object_version: 1,
                 can_upload: false,

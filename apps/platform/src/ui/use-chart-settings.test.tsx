@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { api } from "../api/client";
+// Keep Vitest mock inference bounded for the generated generic API client.
+const mockApi = api as unknown as Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", (...args: unknown[]) => Promise<unknown>>;
 import { sessionKey } from "../shell/model";
 import { defaults, type ChartSettings } from "./chart-model";
 import { useChartSettings } from "./use-chart-settings";
@@ -17,12 +19,12 @@ it("preserves a rapid view + axis edit before React renders, and sends both to t
     permissions: ["reports.read"],
     prefs: {},
   });
-  vi.spyOn(api, "GET").mockResolvedValue({
+  vi.spyOn(mockApi, "GET").mockResolvedValue({
     data: null,
     response: new Response("null"),
   } as never);
   const saved: ChartSettings[] = [];
-  vi.spyOn(api, "PUT").mockImplementation(async (_url, options) => {
+  vi.spyOn(mockApi, "PUT").mockImplementation(async (_url, options) => {
     const value = (options as unknown as { body: ChartSettings }).body;
     saved.push(value);
     return {

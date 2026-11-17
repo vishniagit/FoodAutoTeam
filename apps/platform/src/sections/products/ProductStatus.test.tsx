@@ -12,6 +12,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { api } from "../../api/client";
+// Keep Vitest mock inference bounded for the generated generic API client.
+const mockApi = api as unknown as Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", (...args: unknown[]) => Promise<unknown>>;
 import type { Me } from "../../shell/model";
 import { StatusActions, SwitchOffDialog } from "./ProductStatus";
 import { changeStatus, useStatusChange } from "./status-api";
@@ -69,7 +71,7 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 function reasons() {
-  vi.mocked(api.GET).mockResolvedValue({
+  vi.mocked(mockApi.GET).mockResolvedValue({
     response: new Response(),
     data: {
       reasons: [
@@ -95,7 +97,7 @@ it("hides every status button without catalog.write", () => {
 });
 it("blocks an unknown reason and other without a comment, and preserves server 422 text", async () => {
   reasons();
-  vi.mocked(api.POST).mockResolvedValue({
+  vi.mocked(mockApi.POST).mockResolvedValue({
     response: new Response(
       JSON.stringify({ detail: "Дата возврата уже прошла на сервере" }),
       { status: 422 },
@@ -139,7 +141,7 @@ it("blocks an unknown reason and other without a comment, and preserves server 4
 });
 it("quick dates never submit the form and archiving drops the resume date", async () => {
   reasons();
-  vi.mocked(api.POST).mockResolvedValue({
+  vi.mocked(mockApi.POST).mockResolvedValue({
     response: new Response(),
     data: {
       changed: 1,
@@ -216,7 +218,7 @@ it("does not turn an invalid optional Russian date into an empty date on submit"
   );
 });
 it("undo restores only changed products and invalidates operational screens", async () => {
-  vi.mocked(api.POST)
+  vi.mocked(mockApi.POST)
     .mockResolvedValueOnce({
       response: new Response(),
       data: {
@@ -269,7 +271,7 @@ it("undo restores only changed products and invalidates operational screens", as
   });
 });
 it("keeps validation array messages from the server", async () => {
-  vi.mocked(api.POST).mockResolvedValue({
+  vi.mocked(mockApi.POST).mockResolvedValue({
     response: new Response(JSON.stringify({ detail: [{ msg: "Too long" }] }), {
       status: 422,
     }),

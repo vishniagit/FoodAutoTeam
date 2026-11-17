@@ -1,4 +1,6 @@
 import { announceTaskCreated } from "../sections/tasks/created";
+import { useCompanyTypes, typeDefaults } from "../sections/automation/data";
+import { k10 } from "../sections/automation/copy";
 import { readFilters } from "../sections/tasks/queries";
 import type { Task } from "../sections/tasks/model";
 import { NavIcon, type NavId } from "../ui/NavIcon";
@@ -1229,6 +1231,9 @@ function CreateTask({
   created: (item: SearchItem) => void;
 }) {
   const [due, setDue] = useState("");
+  const types = useCompanyTypes(false, open);
+  const [typeCode, setTypeCode] = useState(""),
+    [priority, setPriority] = useState<"normal" | "high">("normal");
   const [assignee, setAssignee] = useState("self"),
     [role, setRole] = useState(me.roles[0]);
   const people = useQuery({
@@ -1258,7 +1263,8 @@ function CreateTask({
                 : assignee === "none"
                   ? null
                   : assignee,
-            priority: "normal",
+            priority,
+            type_code: typeCode || null,
           },
         }),
       );
@@ -1288,6 +1294,30 @@ function CreateTask({
           minLength={3}
           maxLength={200}
         />
+        <Select
+          label={k10.type}
+          value={typeCode || "none"}
+          disabled={!types.data || pending}
+          options={[
+            { value: "none", label: k10.noType },
+            ...(types.data?.items ?? [])
+              .filter(
+                (type) =>
+                  me.permissions.includes("team.write") ||
+                  me.roles.includes(type.role),
+              )
+              .map((type) => ({ value: type.code, label: type.name })),
+          ]}
+          onChange={(value) => {
+            const type = types.data?.items.find((type) => type.code === value);
+            const defaults = typeDefaults(type);
+            setTypeCode(type?.code ?? "");
+            setRole(defaults.role || me.roles[0]);
+            setPriority(defaults.priority);
+            setDue(defaults.due_on);
+            setAssignee("none");
+          }}
+        />
         <Suspense fallback={<Skeleton rows={3} />}>
           <PeriodPicker
             mode="date"
@@ -1313,10 +1343,27 @@ function CreateTask({
           label={v6.role}
           value={role}
           onChange={setRole}
-          options={me.roles.map((value) => ({
+          options={(me.permissions.includes("team.write")
+            ? Object.keys(me.available_roles)
+            : me.roles
+          ).map((value) => ({
             value,
             label: me.available_roles[value] || value,
           }))}
+        />
+        <Select
+          label={k10.priority}
+          value={priority}
+          onChange={(value) => setPriority(value as "normal" | "high")}
+          options={Object.entries(k10.priorities).map(([value, label]) => ({
+            value,
+            label,
+          }))}
+        />
+        <QueryState
+          pending={types.isPending}
+          error={types.error}
+          retry={() => void types.refetch()}
         />
         <QueryState
           pending={people.isPending}

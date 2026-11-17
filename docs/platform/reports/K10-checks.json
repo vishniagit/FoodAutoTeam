@@ -1,0 +1,115 @@
+{
+  "package": "K10",
+  "branch": "platform/K10",
+  "date": "2026-11-17",
+  "stand": {
+    "vite_port": 13184,
+    "api_port": 13185,
+    "database": "synthetic SQLite only",
+    "external_connections": "blocked"
+  },
+  "typecheck": "passed",
+  "lint": "passed",
+  "diff_check": "passed",
+  "vitest": {
+    "files": 122,
+    "passed": 654,
+    "failed": 0
+  },
+  "pytest": {
+    "files": [
+      "tests/test_task_types_automations.py",
+      "tests/test_views_custom_fields.py"
+    ],
+    "passed": 7,
+    "warnings": 1,
+    "basetemp": "/tmp/codex-K10-pytest"
+  },
+  "playwright": {
+    "startTime": "2026-11-17T17:21:00.736Z",
+    "duration": 102816.258,
+    "expected": 14,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "ui_sweep": {
+    "states": 24,
+    "defects": 0,
+    "axe_violations": 0,
+    "details": "K10-ui-check.json"
+  },
+  "known_backend_blocker": {
+    "endpoint": "PATCH /v3/automations/{identity}",
+    "when": "last_run_at is not null",
+    "observed_http_status": 500,
+    "cause": "datetime is not JSON serializable in automation.updated audit",
+    "regression_check": "UI reports failure and preserves the previous activity state; a new rule can be toggled successfully",
+    "fixed": false
+  },
+  "screenshots": [
+    {
+      "file": "K10-shots/automations-dark-1440.png",
+      "bytes": 137216,
+      "sha256": "45b1aaf7451445d9faf7de64b98cdb8e5636013af68a86a3ee67f203190389c1"
+    },
+    {
+      "file": "K10-shots/automations-dark-390.png",
+      "bytes": 34902,
+      "sha256": "3f63be1a4528f53db18406cbe625be5bdb7c30c80158e2990e98f7d0590fddd8"
+    },
+    {
+      "file": "K10-shots/automations-light-1440.png",
+      "bytes": 140571,
+      "sha256": "93b70577db46766b7842facbb684a559158f176566fb743ce0c1948a5f069782"
+    },
+    {
+      "file": "K10-shots/automations-light-390.png",
+      "bytes": 34125,
+      "sha256": "220127762cd5f1ed08b747344409d9f0828b467bfd20ea1354d28000bc0f042a"
+    },
+    {
+      "file": "K10-shots/tasks-dark-1440.png",
+      "bytes": 155811,
+      "sha256": "dc72da3f9c862ae5085c881868d63d2d065b7282f68009a1afe8b8ca3aeae369"
+    },
+    {
+      "file": "K10-shots/tasks-dark-390.png",
+      "bytes": 40583,
+      "sha256": "95e0748759cf426750d1aa3cdece00cb3a136c6d63683d0db9f10c51296e6ff2"
+    },
+    {
+      "file": "K10-shots/tasks-light-1440.png",
+      "bytes": 158142,
+      "sha256": "d2ef51da8e9cb3b8aafbe1e5ecda14c0064e9a812b58e0c65a57b7f384738417"
+    },
+    {
+      "file": "K10-shots/tasks-light-390.png",
+      "bytes": 39659,
+      "sha256": "d30d41f469cef31bd1a3232e59138818bc702742681ffde75519a57fb79e7ac0"
+    },
+    {
+      "file": "K10-shots/types-dark-1440.png",
+      "bytes": 157805,
+      "sha256": "b2992c3f3b9b252d48e7a40f7f3022d2e387dd798191491c3d0a9d18bd164a8d"
+    },
+    {
+      "file": "K10-shots/types-dark-390.png",
+      "bytes": 38549,
+      "sha256": "9cc9081ea511cd64efb5c59346a5aeb409828c9670d531da39d8171dcc99e8c8"
+    },
+    {
+      "file": "K10-shots/types-light-1440.png",
+      "bytes": 160860,
+      "sha256": "827a77bb55afa32af6df1633a1233326bc847a918d46910322b16fbb7078dbe6"
+    },
+    {
+      "file": "K10-shots/types-light-390.png",
+      "bytes": 37756,
+      "sha256": "2ed635ce41191738cadce2619644a620631460f145465ab14944643dd00cb9d9"
+    }
+  ],
+  "production_changed": false,
+  "marketplace_api_calls": 0,
+  "git_commits": 0
+}

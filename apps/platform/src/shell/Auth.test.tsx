@@ -5,6 +5,8 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Auth } from "./Auth";
 import { api } from "../api/client";
+// Keep Vitest mock inference bounded for the generated generic API client.
+const mockApi = api as unknown as Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", (...args: unknown[]) => Promise<unknown>>;
 import { shell as s } from "../i18n/shell";
 vi.mock("../api/client", () => ({ api: { POST: vi.fn(), GET: vi.fn() } }));
 afterEach(() => {
@@ -14,11 +16,11 @@ afterEach(() => {
 });
 it("accepts the fragment invitation under StrictMode, removes it from history and never stores credentials", async () => {
   history.replaceState(null, "", "/login#setup=synthetic-invitation-token");
-  vi.mocked(api.POST).mockResolvedValue({
+  vi.mocked(mockApi.POST).mockResolvedValue({
     data: { ok: true },
     response: new Response("{}", { status: 200 }),
   });
-  vi.mocked(api.GET<"/v3/me", undefined>).mockResolvedValue({
+  vi.mocked(mockApi.GET).mockResolvedValue({
     data: {
       id: "person",
       tenant_id: "test",

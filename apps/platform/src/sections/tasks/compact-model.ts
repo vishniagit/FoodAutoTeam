@@ -11,7 +11,7 @@ const taskDateFormat = new Intl.DateTimeFormat("ru-RU", {
   timeZone: "Europe/Moscow",
 });
 export type TaskView = keyof typeof t.views;
-export type Grouping = keyof typeof t.groups;
+export type Grouping = keyof typeof t.groups | "stage";
 export function dueDay(task: Task) {
   return task.due_at ? todayMoscow(new Date(task.due_at)) : "";
 }
