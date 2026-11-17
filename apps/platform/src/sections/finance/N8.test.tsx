@@ -131,7 +131,7 @@ beforeEach(() => {
     },
   );
   Element.prototype.scrollIntoView = vi.fn();
-  vi.mocked(api.GET).mockImplementation(async (path) =>
+  (api.GET as unknown as import("vitest").Mock).mockImplementation(async (path: string) =>
     answer(
       path === "/v3/finance/rules/unknown"
         ? { items: unknown }
@@ -162,7 +162,7 @@ afterEach(() => {
 it.each(["out", "in"] as const)(
   "accepts a suggestion after preview with its CAS hash, including expense refunds (%s)",
   async (direction) => {
-    vi.mocked(api.GET).mockImplementation(async (path) =>
+    (api.GET as unknown as import("vitest").Mock).mockImplementation(async (path: string) =>
       answer({
         items:
           path === "/v3/finance/rules/unknown"
@@ -213,7 +213,7 @@ it("previews every selected suggestion before saving the batch", async () => {
   );
 });
 it("hides mapping actions without finance.write and explains an empty result", async () => {
-  vi.mocked(api.GET).mockResolvedValue(answer({ items: [] }));
+  (api.GET as unknown as import("vitest").Mock).mockResolvedValue(answer({ items: [] }));
   mount(<NewArticles dictionary={dictionary} writable={false} />);
   await screen.findByText(t.matched);
   expect(screen.queryByRole("button", { name: t.accept })).toBeNull();
