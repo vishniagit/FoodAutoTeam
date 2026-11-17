@@ -34,7 +34,8 @@ import {
   PageHeader,
   Select,
 } from "../../ui/primitives";
-import { Dialog, Inspector, Tabs } from "../../ui/overlays";
+import { Dialog, Inspector } from "../../ui/overlays";
+import { Tabs } from "../../ui/ContentTabs";
 import { date } from "../../lib/format";
 import { f } from "./copy";
 import {

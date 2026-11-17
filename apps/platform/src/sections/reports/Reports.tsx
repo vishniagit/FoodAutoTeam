@@ -14,7 +14,7 @@ import {
   Skeleton,
   EmptyState,
 } from "../../ui/primitives";
-import { Tabs } from "../../ui/overlays";
+import { Tabs } from "../../ui/ContentTabs";
 import { State, response, useAction } from "../tables/shared";
 import { canEdit, reportKey } from "./model";
 import { r } from "./copy";

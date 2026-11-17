@@ -1,0 +1,21 @@
+{
+  "verified_at": "2026-11-17T10:42:13.800804+00:00",
+  "vite_stopped": true,
+  "api_stopped": true,
+  "postgres_stopped": true,
+  "ports_listening": {
+    "13172": false,
+    "13173": false,
+    "15476": false
+  },
+  "removed_temporary_directories": [
+    "/tmp/codex-M6-work",
+    "/tmp/codex-M6-final-browser"
+  ],
+  "remaining_temporary_directories": [],
+  "private_passwords_sessions_and_database_removed": true,
+  "workspace_generated_bytecode_removed": 725,
+  "postgres_shutdown": "Verified SHOW data_directory=/tmp/codex-M6-work/pgdata and port=15476, then signalled the disposable postmaster in its own PID namespace.",
+  "production_units_env_and_database_changed": false,
+  "commits_created": false
+}

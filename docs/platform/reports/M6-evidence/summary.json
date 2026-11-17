@@ -1,0 +1,516 @@
+{
+  "before": {
+    "states": 1180,
+    "defects": 71,
+    "by_type": {
+      "button-text": 24,
+      "console-error": 35,
+      "squeezed-control": 12
+    },
+    "sections": {
+      "autopilot": {
+        "states": 48,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "editor": {
+        "states": 24,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "factory": {
+        "states": 24,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "feedback": {
+        "states": 36,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "finance": {
+        "states": 168,
+        "text_geometry": 0,
+        "console": 1,
+        "other": 0
+      },
+      "help": {
+        "states": 12,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "home": {
+        "states": 36,
+        "text_geometry": 24,
+        "console": 0,
+        "other": 0
+      },
+      "insights": {
+        "states": 36,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "new-products": {
+        "states": 40,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "products": {
+        "states": 72,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "reports": {
+        "states": 36,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "sales": {
+        "states": 132,
+        "text_geometry": 0,
+        "console": 12,
+        "other": 0
+      },
+      "settings": {
+        "states": 132,
+        "text_geometry": 0,
+        "console": 12,
+        "other": 0
+      },
+      "supply": {
+        "states": 228,
+        "text_geometry": 0,
+        "console": 10,
+        "other": 0
+      },
+      "tables": {
+        "states": 60,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "tasks": {
+        "states": 36,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "team": {
+        "states": 60,
+        "text_geometry": 12,
+        "console": 0,
+        "other": 0
+      }
+    },
+    "combinations": {
+      "head | dark | 390": 108,
+      "head | light | 390": 108,
+      "head | light | 360": 108,
+      "head | dark | 360": 108,
+      "admin | light | 360": 108,
+      "admin | light | 390": 108,
+      "admin | dark | 390": 108,
+      "admin | dark | 360": 108,
+      "marketplace_manager | light | 390": 79,
+      "marketplace_manager | light | 360": 79,
+      "marketplace_manager | dark | 390": 79,
+      "marketplace_manager | dark | 360": 79
+    },
+    "api_errors": {
+      "GET /api/v3/settings/streams: 403": 12,
+      "GET /api/v3/sales/marketplaces: 403": 13,
+      "GET /api/v3/insights: 503": 4,
+      "GET /api/v3/myday: 500": 2,
+      "GET /api/v3/finance/unit-links: 403": 8
+    }
+  },
+  "after": {
+    "states": 1456,
+    "defects": 34,
+    "by_type": {
+      "console-error": 34
+    },
+    "sections": {
+      "autopilot": {
+        "states": 48,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "editor": {
+        "states": 24,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "factory": {
+        "states": 24,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "feedback": {
+        "states": 36,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "finance": {
+        "states": 168,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "help": {
+        "states": 12,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "home": {
+        "states": 36,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "insights": {
+        "states": 36,
+        "text_geometry": 0,
+        "console": 1,
+        "other": 0
+      },
+      "new-products": {
+        "states": 40,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "products": {
+        "states": 240,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "reports": {
+        "states": 120,
+        "text_geometry": 0,
+        "console": 1,
+        "other": 0
+      },
+      "sales": {
+        "states": 132,
+        "text_geometry": 0,
+        "console": 12,
+        "other": 0
+      },
+      "settings": {
+        "states": 132,
+        "text_geometry": 0,
+        "console": 12,
+        "other": 0
+      },
+      "supply": {
+        "states": 228,
+        "text_geometry": 0,
+        "console": 8,
+        "other": 0
+      },
+      "tables": {
+        "states": 60,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "tasks": {
+        "states": 36,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "team": {
+        "states": 84,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      }
+    },
+    "combinations": {
+      "head | light | 360": 131,
+      "head | light | 390": 131,
+      "head | dark | 390": 131,
+      "head | dark | 360": 131,
+      "admin | light | 390": 131,
+      "admin | light | 360": 131,
+      "admin | dark | 390": 131,
+      "admin | dark | 360": 131,
+      "marketplace_manager | light | 390": 102,
+      "marketplace_manager | light | 360": 102,
+      "marketplace_manager | dark | 390": 102,
+      "marketplace_manager | dark | 360": 102
+    },
+    "api_errors": {
+      "GET /api/v3/sales/marketplaces: 403": 14,
+      "GET /api/v3/settings/streams: 403": 12,
+      "GET /api/v3/finance/unit-links: 403": 8
+    }
+  },
+  "desktop": {
+    "states": 376,
+    "defects": 163,
+    "by_type": {
+      "button-text": 146,
+      "console-error": 8,
+      "text-overlap": 9
+    },
+    "sections": {
+      "autopilot": {
+        "states": 12,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "editor": {
+        "states": 6,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "factory": {
+        "states": 6,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "feedback": {
+        "states": 9,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "finance": {
+        "states": 42,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "help": {
+        "states": 3,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "home": {
+        "states": 9,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "insights": {
+        "states": 9,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "new-products": {
+        "states": 10,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "products": {
+        "states": 60,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "reports": {
+        "states": 30,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "sales": {
+        "states": 33,
+        "text_geometry": 0,
+        "console": 3,
+        "other": 0
+      },
+      "settings": {
+        "states": 33,
+        "text_geometry": 9,
+        "console": 3,
+        "other": 0
+      },
+      "supply": {
+        "states": 57,
+        "text_geometry": 0,
+        "console": 2,
+        "other": 0
+      },
+      "tables": {
+        "states": 27,
+        "text_geometry": 15,
+        "console": 0,
+        "other": 0
+      },
+      "tasks": {
+        "states": 9,
+        "text_geometry": 131,
+        "console": 0,
+        "other": 0
+      },
+      "team": {
+        "states": 21,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      }
+    },
+    "combinations": {
+      "marketplace_manager | light | 1440": 106,
+      "head | light | 1440": 135,
+      "admin | light | 1440": 135
+    },
+    "api_errors": {
+      "GET /api/v3/settings/streams: 403": 3,
+      "GET /api/v3/finance/unit-links: 403": 2,
+      "GET /api/v3/sales/marketplaces: 403": 3
+    }
+  },
+  "desktop_before": {
+    "states": 376,
+    "defects": 166,
+    "by_type": {
+      "button-text": 146,
+      "console-error": 8,
+      "text-overlap": 9,
+      "near-empty": 3
+    },
+    "sections": {
+      "autopilot": {
+        "states": 12,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "editor": {
+        "states": 6,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "factory": {
+        "states": 6,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "feedback": {
+        "states": 9,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "finance": {
+        "states": 42,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "help": {
+        "states": 3,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "home": {
+        "states": 9,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "insights": {
+        "states": 9,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "new-products": {
+        "states": 10,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "products": {
+        "states": 60,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "reports": {
+        "states": 30,
+        "text_geometry": 0,
+        "console": 0,
+        "other": 0
+      },
+      "sales": {
+        "states": 33,
+        "text_geometry": 0,
+        "console": 3,
+        "other": 0
+      },
+      "settings": {
+        "states": 33,
+        "text_geometry": 9,
+        "console": 3,
+        "other": 0
+      },
+      "supply": {
+        "states": 57,
+        "text_geometry": 0,
+        "console": 2,
+        "other": 0
+      },
+      "tables": {
+        "states": 27,
+        "text_geometry": 15,
+        "console": 0,
+        "other": 0
+      },
+      "tasks": {
+        "states": 9,
+        "text_geometry": 131,
+        "console": 0,
+        "other": 0
+      },
+      "team": {
+        "states": 21,
+        "text_geometry": 3,
+        "console": 0,
+        "other": 0
+      }
+    },
+    "combinations": {
+      "marketplace_manager | light | 1440": 106,
+      "admin | light | 1440": 135,
+      "head | light | 1440": 135
+    },
+    "api_errors": {
+      "GET /api/v3/settings/streams: 403": 3,
+      "GET /api/v3/finance/unit-links: 403": 2,
+      "GET /api/v3/sales/marketplaces: 403": 3
+    }
+  },
+  "desktop_new_geometry": 0,
+  "desktop_removed_geometry": 3,
+  "method": "Original sweep.cjs canonical routes and legacy/content detectors; repository buttonTextOverflow added to every state. Final pass also enumerates nested tab lists outside Tab.Content. A recheck replaces only the same role/theme/width/route/tab. Interrupted/offline states are excluded and rerun. Sources before changes served from a separate copy."
+}

@@ -19,7 +19,8 @@ import {
   Skeleton,
   Badge,
 } from "../../ui/primitives";
-import { Dialog, Tabs } from "../../ui/overlays";
+import { Dialog } from "../../ui/overlays";
+import { Tabs } from "../../ui/ContentTabs";
 import { t } from "./copy";
 import { display, tableKey, type Table } from "./model";
 import { Data, response, State, useAction } from "./shared";

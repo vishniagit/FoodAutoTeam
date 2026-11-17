@@ -21,7 +21,7 @@ import {
   MarketplaceTag,
   Skeleton,
 } from "../../ui/primitives";
-import { Tabs } from "../../ui/overlays";
+import { Tabs } from "../../ui/ContentTabs";
 import { date } from "../../lib/format";
 import { p } from "./copy";
 import { charts as chartCopy } from "../../i18n/charts";

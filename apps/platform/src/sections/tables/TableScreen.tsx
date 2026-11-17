@@ -25,7 +25,8 @@ import {
   EmptyState,
   JobProgress,
 } from "../../ui/primitives";
-import { Dialog, Menu, Tabs } from "../../ui/overlays";
+import { Dialog, Menu } from "../../ui/overlays";
+import { Tabs } from "../../ui/ContentTabs";
 import { Kanban } from "../../ui/data";
 import { date } from "../../lib/format";
 import { t } from "./copy";

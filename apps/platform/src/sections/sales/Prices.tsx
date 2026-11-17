@@ -21,7 +21,7 @@ import Chart from "./Chart";
 import { numeric, providerName, actionPayload, type Filters } from "./model";
 import { Value, Missing } from "./shared";
 import Competition from "./Competition";
-import { Tabs } from "../../ui/overlays";
+import { Tabs } from "../../ui/ContentTabs";
 import { p17 } from "./p17-copy";
 type Price = components["schemas"]["PriceItem"];
 type Action = components["schemas"]["Action-Output"];

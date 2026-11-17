@@ -1,5 +1,6 @@
 import { MoreHorizontal } from "lucide-react";
-import { Tabs, Menu } from "./overlays";
+import { Menu } from "./overlays";
+import { Tabs } from "./ContentTabs";
 import { Button } from "./primitives";
 import { usePhoneLayout } from "./usePhoneLayout";
 import { system as t } from "../i18n/system";

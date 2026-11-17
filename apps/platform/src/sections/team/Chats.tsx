@@ -24,7 +24,8 @@ import {
   Select,
   Toolbar,
 } from "../../ui/primitives";
-import { Dialog, Tabs } from "../../ui/overlays";
+import { Dialog } from "../../ui/overlays";
+import { Tabs } from "../../ui/ContentTabs";
 import {
   DateValue,
   Failure,
@@ -662,6 +663,7 @@ function ObjectPicker({ choose }: { choose: (item: SearchItem) => void }) {
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
+      {!term && <EmptyState title={t.object} reason={t.objectSearchHint} />}
       <Failure error={query.error} />
       {query.data?.items
         .filter((i) => i.kind === "task" || i.kind === "product")

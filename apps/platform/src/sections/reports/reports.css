@@ -319,9 +319,10 @@
     align-items: start;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
   .r3-builder > aside {
     display: flex;
+    align-items: stretch;
   }
   .r3-dashboard .p23-layout-grid > .p23-block {
     grid-column: 1 / -1 !important;

@@ -18,7 +18,8 @@ import {
   Kpi,
   Select,
 } from "../../ui/primitives";
-import { Inspector, Tabs } from "../../ui/overlays";
+import { Inspector } from "../../ui/overlays";
+import { Tabs } from "../../ui/ContentTabs";
 import { DataTable } from "../../ui/data";
 import { DateValue, Failure, Missing, State } from "../../ui/Operations";
 import PeriodPicker from "../../ui/PeriodPicker";

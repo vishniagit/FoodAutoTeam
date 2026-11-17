@@ -24,7 +24,8 @@ import {
   Kpi,
   Select,
 } from "../../ui/primitives";
-import { Inspector, Tabs } from "../../ui/overlays";
+import { Inspector } from "../../ui/overlays";
+import { Tabs } from "../../ui/ContentTabs";
 import { DataTable } from "../../ui/data";
 import { money } from "../../lib/format";
 import Workbench from "./Workbench";

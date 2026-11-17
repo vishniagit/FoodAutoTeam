@@ -26,7 +26,7 @@ import {
   MarketplaceTag,
   Select,
 } from "../../ui/primitives";
-import { Tabs } from "../../ui/overlays";
+import { Tabs } from "../../ui/ContentTabs";
 import { Photo } from "../products/shared";
 import { money } from "../../lib/format";
 import { date } from "../../lib/format";
