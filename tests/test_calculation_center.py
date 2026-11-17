@@ -226,7 +226,9 @@ def test_cost_component_version_unit_cycles_and_date_history(client):
         stored = db.get(SKU, identity)
         assert historical.value(stored, date(2025, 12, 1)) is None
         assert historical.value(stored, date(2026, 1, 1)) == Decimal('280.091438')
-        assert historical.value(stored, date(2026, 1, 1), returned=True) is None
+        # Owner 17.11.2026: an undatable return is valued at the cost on its own date.
+        assert historical.value(stored, date(2026, 1, 1), returned=True) == Decimal('280.091438')
+        assert identity in historical.return_estimated
 
 
 def test_procurement_creates_one_internal_draft_after_explicit_supplier_quote(client):

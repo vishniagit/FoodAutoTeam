@@ -57,6 +57,14 @@ def get(db, user, identity, lock=False):
     return task
 
 
+def mine_condition(user):
+    """Assigned to me, or created by me and still unassigned (otherwise a fresh task vanishes from «Мои»)."""
+    own = select(Employee.id).where(Employee.tenant_id == user['tenant_id'], Employee.subject == user['id'], Employee.active.is_(True))
+    created = select(Audit.detail['id'].as_string()).where(Audit.tenant_id == user['tenant_id'],
+        Audit.action == 'task.created', Audit.actor == user['id'])
+    return or_(Task.assignee_id.in_(own), and_(Task.assignee_id.is_(None), Task.id.in_(created)))
+
+
 def listing(db, user, *, scope='team', role='', source='', status='active', q='', due_from=None, due_until=None,
             assignee_id='', overdue=False, sort='due', cursor=None, limit=50, preset='all', view='all'):
     core.authorize(user, 'tasks.read')
@@ -71,15 +79,13 @@ def listing(db, user, *, scope='team', role='', source='', status='active', q=''
     today = now().astimezone(tasks_v2.ZONE).date()
     tomorrow = datetime.combine(today + timedelta(days=1), time.min, tasks_v2.ZONE).astimezone(timezone.utc)
     if preset == 'inbox':
-        own = select(Employee.id).where(Employee.tenant_id == user['tenant_id'], Employee.subject == user['id'], Employee.active.is_(True))
-        query = query.where(Task.assignee_id.in_(own), Task.status.in_(tasks_v2.ACTIVE), or_(Task.due_at.is_(None), Task.status == 'open'))
+        query = query.where(mine_condition(user), Task.status.in_(tasks_v2.ACTIVE), or_(Task.due_at.is_(None), Task.status == 'open'))
     elif preset == 'today': query = query.where(Task.status.in_(tasks_v2.ACTIVE), Task.due_at < tomorrow)
     elif preset == 'upcoming': query = query.where(Task.status.in_(tasks_v2.ACTIVE), Task.due_at >= tomorrow,
         Task.due_at < datetime.combine(today + timedelta(days=15), time.min, tasks_v2.ZONE).astimezone(timezone.utc))
     elif preset == 'undated': query = query.where(Task.due_at.is_(None))
     if scope == 'mine':
-        own = select(Employee.id).where(Employee.tenant_id == user['tenant_id'], Employee.subject == user['id'], Employee.active.is_(True))
-        query = query.where(Task.assignee_id.in_(own))
+        query = query.where(mine_condition(user))
     if role: query = query.where(Task.role == role)
     if source: query = query.where(Task.source == source)
     if assignee_id: query = query.where(Task.assignee_id == assignee_id)
@@ -211,8 +217,13 @@ def create(db, user, body):
         if not manager and person.subject != user['id']: raise HTTPException(403, 'Можно назначить задачу только себе')
     if body.sku_id and not db.scalar(select(SKU.id).where(SKU.tenant_id == user['tenant_id'], SKU.id == body.sku_id)):
         raise HTTPException(404, 'Товар не найден')
+    chosen = body.assignee_id
+    if not chosen and 'assignee_id' not in body.model_fields_set:
+        # No assignee given: the author takes it when they work in that role.
+        chosen = next((e.id for e in db.scalars(select(Employee).where(Employee.tenant_id == user['tenant_id'],
+            Employee.subject == user['id'], Employee.active.is_(True))) if body.role in (e.roles or [])), None)
     task = Task(tenant_id=user['tenant_id'], title=body.title, role=body.role, source='manual', status='open',
-                priority=body.priority, assignee_id=body.assignee_id, object_ref=body.sku_id, due_at=due(body.due_on) if body.due_on else None,
+                priority=body.priority, assignee_id=chosen, object_ref=body.sku_id, due_at=due(body.due_on) if body.due_on else None,
                 sla_snapshot={'platform': {'labels': clean_labels(body.labels), 'description': body.description}})
     db.add(task)
     task_transitions.record_created(db, task, mode='manual', source_kind='task.manual_creation', actor=user['id'])

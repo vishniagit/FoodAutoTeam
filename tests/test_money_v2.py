@@ -214,11 +214,19 @@ def test_returns_use_the_dated_cost_only_when_it_is_unambiguous(client):
     assert Decimal(row['cogs'])==100 and Decimal(row['profit'])==600 and Decimal(data['total']['profit'])==600
     assert not {g['key'] for g in data['gaps']}&{'cost','cost_returns'}
     # The cost changed before the return: its sale could be at either price.
+    # Owner 17.11.2026: value it at the cost on the return date and say so.
     version(2,end,'120')
     data=client.get('/v2/finance/overview').json()
     row=next(p for p in data['products'] if p['id']==sku)
-    assert row['cogs'] is None and data['total']['profit'] is None
-    assert {g['key'] for g in data['gaps']}&{'cost','cost_returns'}=={'cost_returns'}
+    assert Decimal(row['cogs'])==80 and Decimal(row['profit'])==620 and Decimal(data['total']['profit'])==620
+    assert not {g['key'] for g in data['gaps']}&{'cost','cost_returns'}
+    note=next(n for n in data['notes'] if n['key']=='cost_returns_estimated')
+    assert note['sku_ids']==[sku] and note['count']==1
+    # A superseding version on the same date replaces the earlier one.
+    version(3,end,'100')
+    data=client.get('/v2/finance/overview').json()
+    row=next(p for p in data['products'] if p['id']==sku)
+    assert Decimal(row['cogs'])==100 and not data['notes']
 
 
 def test_wb_report_that_lags_the_period_says_how_far_it_is_loaded(client):

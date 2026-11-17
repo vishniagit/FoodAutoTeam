@@ -1,4 +1,10 @@
-"""Batch-loaded dated COGS. A return needs an attributable original basis."""
+"""Batch-loaded dated COGS.
+
+A return is reversed at the original sale basis when one confirmed cost covers
+every day the sale could have happened on. Marketplaces do not report the
+original sale date, so otherwise (owner decision 17.11.2026) the return is
+valued at the cost in force on the return date and the SKU is listed in
+``return_estimated`` so reports can say so."""
 from collections import defaultdict
 from decimal import Decimal
 from sqlalchemy import func, select
@@ -17,30 +23,34 @@ def legacy_before(rows):
 class DatedCosts:
     def __init__(self, db, tenant, identities):
         self.rows = defaultdict(list)
+        self.raw = defaultdict(list)
+        self.return_estimated = set()
         for row in db.scalars(select(ProductCostVersion).where(ProductCostVersion.tenant_id == tenant,
                 ProductCostVersion.sku_id.in_(list(identities) or ['']), ProductCostVersion.state == 'confirmed')
                 .order_by(ProductCostVersion.effective_on, ProductCostVersion.version)):
-            self.rows[row.sku_id].append(row)
+            self.raw[row.sku_id].append(row)
+        for sku_id, rows in self.raw.items():
+            # A later version with the same effective date supersedes the earlier one.
+            latest = {}
+            for row in rows: latest[row.effective_on] = row
+            self.rows[sku_id] = sorted(latest.values(), key=lambda r: r.effective_on)
         self.first_sale = db.scalar(select(func.min(Fact.day)).where(Fact.tenant_id == tenant, Fact.kind.in_(('sales', 'finance')))) if self.rows else None
 
     def value(self, sku, day, *, returned=False):
         if sku is None: return None
         rows = self.rows.get(sku.id)
         if not rows: return sku.cost if sku.cost and sku.cost > 0 else None
-        baseline = legacy_before(rows)
+        baseline = legacy_before(self.raw.get(sku.id) or rows)
         known = [row for row in rows if row.effective_on <= day]
         if not known: return baseline
+        chosen = known[-1]
         if returned:
-            # The external reports can aggregate returns without their original
-            # sale date; reverse them only when one confirmed cost covers every
-            # day the sale could have happened on, never at a guessed price.
-            if baseline is not None:
-                return baseline if len({baseline, *(r.unit_cost for r in known)}) == 1 else None
-            if known and self.first_sale and known[0].effective_on <= self.first_sale and len({row.unit_cost for row in known}) == 1:
+            if baseline is not None and len({baseline, *(r.unit_cost for r in known)}) == 1: return baseline
+            if baseline is None and self.first_sale and known[0].effective_on <= self.first_sale and len({row.unit_cost for row in known}) == 1:
                 return known[0].unit_cost
-            return None
-        chosen = next((row for row in reversed(rows) if row.effective_on <= day), None)
-        return chosen.unit_cost if chosen else None
+            # The original sale date is unknown: value at the cost on the return date.
+            self.return_estimated.add(sku.id)
+        return chosen.unit_cost
 
 
 def record_legacy_edit(db, user, sku, previous_cost=None):

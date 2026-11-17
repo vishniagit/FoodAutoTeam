@@ -167,3 +167,21 @@ def test_priority_deadline_sort_is_stable_across_pages(client,populated,engine):
         page=response.json();ids.extend(t['id'] for t in page['items']);cursor=page['next_cursor']
         if not cursor:break
     assert ids==['zz-early','aa-late','zz-null','task']
+
+
+def test_created_task_stays_visible_in_mine(client, populated, engine):
+    """17.11: a task created without an assignee vanished from the saved view «Мои»."""
+    explicit = client.post('/v3/tasks', json={'title':'Без исполнителя', 'role':'marketplace_manager', 'assignee_id':None})
+    assert explicit.status_code == 201, explicit.text
+    assert explicit.json()['assignee_id'] is None
+    mine = client.get('/v3/tasks?scope=mine').json()
+    assert explicit.json()['id'] in [t['id'] for t in mine['items']]
+    assert explicit.json()['id'] in [t['id'] for t in client.get('/v3/tasks?view=mine').json()['items']]
+    assert explicit.json()['id'] in [t['id'] for t in client.get('/v3/tasks?preset=inbox').json()['items']]
+    implicit = client.post('/v3/tasks', json={'title':'Автор берёт себе', 'role':'marketplace_manager'})
+    assert implicit.status_code == 201, implicit.text
+    with Session(engine) as db:
+        task = db.get(Task, implicit.json()['id'])
+        from apps.api.workspace_models import Employee
+        mine_ids = {e.id for e in db.scalars(select(Employee).where(Employee.subject == client.get('/v3/me').json()['id']))}
+        assert task.assignee_id in mine_ids | {None}

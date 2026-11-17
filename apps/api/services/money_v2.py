@@ -543,6 +543,10 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
     if cost_missing:
         gaps.append({'key': 'cost', 'title': f'Себестоимость не указана у {len(cost_missing)} товаров',
                      'description': 'Без неё прибыль считается только по товарам с себестоимостью. Укажите закупочную цену за единицу в таблице ниже.', 'count': len(cost_missing)})
+    estimated = sorted(i for i in dated.return_estimated if i in {p['id'] for p in items if p.get('id')})
+    notes = [{'key': 'cost_returns_estimated', 'title': f'Возвраты оценены по себестоимости на дату возврата у {len(estimated)} товаров',
+              'description': 'Себестоимость этих товаров менялась, а площадка не сообщает дату исходной продажи возврата. По решению владельца 17.11.2026 такие возвраты оцениваются по цене, действующей на дату возврата.',
+              'count': len(estimated), 'sku_ids': estimated, 'href': '/finance/calculations/costs'}] if estimated else []
     if return_basis:
         gaps.append({'key': 'cost_returns', 'title': f'Возвраты без цены закупки у {len(return_basis)} товаров',
                      'description': 'Себестоимость указана, но менялась, а площадка не сообщает дату исходной продажи возврата. Прибыль по этим товарам не посчитана, чтобы не угадывать цену. Проверьте даты версий себестоимости в расчётах.', 'count': len(return_basis),
@@ -612,7 +616,7 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
                       'profit_after_financing': opex_money(after_opex-Decimal(expenses['financial_expense'])) if after_opex is not None else None,
                       'profit_known': str(profit_known),
                       'complete': not gaps},
-            'groups': [{'key': k, 'label': v} for k, v in GROUPS.items()], 'products': items, 'gaps': gaps}
+            'groups': [{'key': k, 'label': v} for k, v in GROUPS.items()], 'products': items, 'gaps': gaps, 'notes': notes}
 
     if include_daily:
         if by_offer:
