@@ -23,6 +23,8 @@ import {
 } from "../../ui/primitives";
 import { Tabs } from "../../ui/ContentTabs";
 import { date } from "../../lib/format";
+import { StatusActions, StatusBadge, StatusHistory, PauseBanner } from "./ProductStatus";
+import { useStatusReasons } from "./status-api";
 import { p } from "./copy";
 import { charts as chartCopy } from "../../i18n/charts";
 import { number, providerName } from "./model";
@@ -131,12 +133,7 @@ export default function ProductScreen({ id }: { id: string }) {
                     <MarketplaceTag key={market} market={market} />
                   ))}
                 </div>
-                <Badge
-                  tone={d.product.status === "active" ? "success" : "warning"}
-                >
-                  {p.statuses[d.product.status as keyof typeof p.statuses] ??
-                    d.product.status}
-                </Badge>
+                {me.data && <ProductStatusHeader product={d.product} me={me.data} />}
               </div>
               <dl className="product-summary-numbers">
                 {[
@@ -173,6 +170,7 @@ export default function ProductScreen({ id }: { id: string }) {
               )}
             </div>
           </div>
+          {me.data && <ProductPauseBanner product={d.product} me={me.data} />}
           <Tabs
             label={p.title}
             value={
@@ -216,6 +214,7 @@ export default function ProductScreen({ id }: { id: string }) {
                 ].map(([value, label]) => ({ value, label }))}
               />
             )}
+          {tab === "history" && me.data && <StatusHistory id={id} me={me.data} />}
           {tab === "data" && me.data && <CatalogData id={id} me={me.data} />}
           {tab === "media" && me.data?.permissions.includes("design.read") && (
             <ProductPhotos sku={id} />
@@ -676,5 +675,41 @@ function SalesChart({
         metrics={metrics}
       />
     </Suspense>
+  );
+}
+
+function ProductStatusHeader({
+  product,
+  me,
+}: {
+  product: Detail["product"];
+  me: import("../../shell/model").Me;
+}) {
+  const reasons = useStatusReasons(me);
+  return (
+    <div className="sku-candidate-actions">
+      <StatusBadge
+        product={product}
+        reason={
+          reasons.data?.find((r) => r.id === product.status_reason)?.label
+        }
+      />
+      <StatusActions target={product} me={me} />
+    </div>
+  );
+}
+function ProductPauseBanner({
+  product,
+  me,
+}: {
+  product: Detail["product"];
+  me: import("../../shell/model").Me;
+}) {
+  const reasons = useStatusReasons(me);
+  return (
+    <PauseBanner
+      product={product}
+      reason={reasons.data?.find((r) => r.id === product.status_reason)?.label}
+    />
   );
 }

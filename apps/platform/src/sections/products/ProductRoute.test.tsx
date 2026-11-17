@@ -47,7 +47,9 @@ vi.mock("@tanstack/react-query", async (original) => ({
           },
           offers: [],
         }
-      : { id: "head", permissions: [] },
+      : queryKey.includes("status-reasons")
+        ? []
+        : { id: "head", permissions: [] },
   }),
 }));
 afterEach(() => {

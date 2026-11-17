@@ -15,7 +15,7 @@ export const p = {
     { value: "ym", label: "Яндекс Маркет" },
   ],
   providers: { wb: "WB", ozon: "Ozon", ym: "Яндекс Маркет" },
-  statuses: { active: "Активен", draft: "Черновик", archived: "Архив", component: "Компоненты" },
+  statuses: { active: "Активен", draft: "Черновик", paused: "Пауза", archived: "Выведен", component: "Компоненты" },
   status: "Статус",
   allStatuses: "Все статусы",
   abc: "ABC",

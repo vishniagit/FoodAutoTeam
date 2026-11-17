@@ -521,15 +521,16 @@ function Workspace({
               </div>
               <button
                 className="sidebar-search"
-                aria-label={s.search}
+                aria-label={
+                  me.prefs.collapsed ? s.search : `${s.search} Ctrl K`
+                }
                 title={s.search}
                 onClick={() => setCommand(true)}
               >
                 <Search size={18} />
                 {!me.prefs.collapsed && (
                   <>
-                    <span>{s.search}</span>
-                    <kbd>Ctrl K</kbd>
+                    <span>{s.search}</span> <kbd aria-hidden="true">Ctrl K</kbd>
                   </>
                 )}
               </button>

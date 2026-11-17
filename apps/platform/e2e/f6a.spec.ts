@@ -272,7 +272,7 @@ test("role launchers, queues, exact attention, filter sheet and focus return", a
     await page.keyboard.press("Escape");
     await expect(product).toBeFocused();
     const search = page
-      .getByRole("button", { name: "Поиск и команды", exact: true })
+      .getByRole("button", { name: /^Поиск и команды/ })
       .first();
     await search.click();
     await expect(page.getByRole("dialog")).toBeVisible();
