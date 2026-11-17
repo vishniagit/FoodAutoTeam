@@ -21,6 +21,7 @@ it("serializes changes from independent consumers so layout and profile changes 
   const me = {
     id: "p23",
     prefs: {
+      appearance_v6: true,
       theme: "light",
       density: "comfort",
       accent: "green",
@@ -76,4 +77,22 @@ it("serializes changes from independent consumers so layout and profile changes 
       },
     },
   });
+});
+it("always renders direction B for old server preferences", async () => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  const { useAppearance } = await import("./preferences");
+  renderHook(() =>
+    useAppearance({
+      appearance_v6: true,
+      theme: "light",
+      accent: "graphite",
+      direction: "a",
+      density: "comfort",
+    } as unknown as Me["prefs"]),
+  );
+  expect(document.documentElement.dataset.direction).toBe("b");
 });

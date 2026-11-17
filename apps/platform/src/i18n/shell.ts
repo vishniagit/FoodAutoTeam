@@ -85,7 +85,7 @@ export const shell = {
   create: "Создать",
   taskCreated: "Задача создана",
   cancel: "Отмена",
-  profile: "Профиль и настройки",
+  profile: "Профиль",
   themes: { light: "Светлая", dark: "Тёмная", system: "Системная" },
   theme: "Тема",
   saved: "Настройки сохранены",

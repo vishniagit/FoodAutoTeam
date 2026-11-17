@@ -1,3 +1,4 @@
+import { migrateAccent } from "../ui/safe-accents";
 import type { components } from "../api/schema";
 import { defaults as feedbackDefaults } from "../sections/feedback/model";
 import { api } from "../api/client";
@@ -25,8 +26,11 @@ export const getMe = async (): Promise<Me> => {
     prefs: {
       ...me.prefs,
       theme: me.prefs.theme ?? "system",
-      accent: me.prefs.accent ?? "green",
-      direction: me.prefs.direction ?? "a",
+      accent:
+        me.prefs.appearance_v6 === true
+          ? (me.prefs.accent ?? "graphite")
+          : migrateAccent(me.prefs.accent ?? "graphite", me.id),
+      direction: "b",
       collapsed: me.prefs.collapsed ?? false,
       density:
         String(me.prefs.density) === "comfortable"
@@ -120,15 +124,35 @@ export function safeReturn(path: unknown) {
       return url.pathname + url.search;
   }
   if (typeof path === "string" && path.startsWith("/tasks?")) {
-    const url=new URL(path,"https://platform.invalid");
-    const valid:Record<string,(value:string)=>boolean>={
-      task:value=>/^[A-Za-z0-9_:-]{1,100}$/.test(value),
-      view:value=>["mine","inbox","today","upcoming","undated","all","team","approvals_mine","approvals_sent"].includes(value),
-      scope:value=>["mine","team"].includes(value),
-      overdue:value=>["true","false"].includes(value),
-      assignee_id:value=>/^[A-Za-z0-9_:-]{1,100}$/.test(value),
+    const url = new URL(path, "https://platform.invalid");
+    const valid: Record<string, (value: string) => boolean> = {
+      task: (value) => /^[A-Za-z0-9_:-]{1,100}$/.test(value),
+      view: (value) =>
+        [
+          "mine",
+          "inbox",
+          "today",
+          "upcoming",
+          "undated",
+          "all",
+          "team",
+          "approvals_mine",
+          "approvals_sent",
+        ].includes(value),
+      scope: (value) => ["mine", "team"].includes(value),
+      overdue: (value) => ["true", "false"].includes(value),
+      assignee_id: (value) => /^[A-Za-z0-9_:-]{1,100}$/.test(value),
     };
-    if(!url.hash && [...url.searchParams].every(([key,value])=>Object.hasOwn(valid,key) && valid[key](value) && url.searchParams.getAll(key).length===1))return url.pathname+url.search;
+    if (
+      !url.hash &&
+      [...url.searchParams].every(
+        ([key, value]) =>
+          Object.hasOwn(valid, key) &&
+          valid[key](value) &&
+          url.searchParams.getAll(key).length === 1,
+      )
+    )
+      return url.pathname + url.search;
     return "/home";
   }
   return typeof path === "string" &&
@@ -145,7 +169,15 @@ export function addTab(tabs: ObjectTab[], item: ObjectTab): ObjectTab[] {
   ].slice(-20);
 }
 export const eventKeys = {
-  ai_job: ["health", "ai", "myday", "feedback", "factory", "editor", "insights"],
+  ai_job: [
+    "health",
+    "ai",
+    "myday",
+    "feedback",
+    "factory",
+    "editor",
+    "insights",
+  ],
   mp_action: [
     "health",
     "actions",

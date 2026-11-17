@@ -236,7 +236,6 @@ test("head: invitation, acceptance, login, role change, password reset and disab
     for (const [label, option] of [
       [s.theme, s.themes.dark],
       [copy3.density, copy3.densities.compact],
-      [copy3.direction, copy3.directions.b],
     ]) {
       await userPage
         .getByRole("combobox", { name: label, exact: true })

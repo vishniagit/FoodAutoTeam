@@ -5,9 +5,9 @@ import { readable } from "../../i18n/readable";
 import { t1 } from "./t1-copy";
 import { p3 } from "../../i18n/p3";
 const taskDateFormat = new Intl.DateTimeFormat("ru-RU", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
   timeZone: "Europe/Moscow",
 });
 export type TaskView = keyof typeof t.views;

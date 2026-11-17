@@ -1,4 +1,4 @@
-import { safeAccents } from "../ui/safe-accents";
+import { migrateAccent, acceptAccent, safeAccents } from "../ui/safe-accents";
 import { copy3 } from "../i18n/iteration3";
 export type Accent = keyof typeof copy3.accents;
 export type Density = "compact" | "comfort" | "spacious";
@@ -17,10 +17,10 @@ export type Preferences = PlatformDisplayPrefs & {
 export const defaults: Preferences = {
   theme: "light",
   density: "comfort",
-  accent: "green",
+  accent: "graphite",
   role: "head",
   collapsed: false,
-  direction: "a",
+  direction: "b",
   chartPatterns: false,
 };
 export function readPreferences(): Preferences {
@@ -33,18 +33,17 @@ export function readPreferences(): Preferences {
   if (!p || typeof p !== "object") p = {};
   const query = new URLSearchParams(location.search);
   const theme = query.get("theme") ?? p.theme;
-  const direction = query.get("direction") ?? p.direction;
   const density = query.get("density") ?? p.density;
   const accent = query.get("accent") ?? p.accent;
   return {
     theme: theme === "dark" ? "dark" : "light",
-    direction: direction === "b" ? "b" : "a",
+    direction: "b",
     density:
       density === "compact" || density === "spacious" ? density : "comfort",
     accent:
       typeof accent === "string" && safeAccents.has(accent)
-        ? (accent as Accent)
-        : "green",
+        ? migrateAccent(accent as Accent, "lab")
+        : "graphite",
     role: ["head", "marketplace_manager", "designer"].includes(p.role ?? "")
       ? p.role!
       : defaults.role,
@@ -57,7 +56,8 @@ export function displayPrefs(p: Preferences): PlatformDisplayPrefs {
 }
 export function savePreferences(p: Preferences) {
   try {
-    localStorage.setItem("slimteam:lab:preferences", JSON.stringify(p));
+    acceptAccent(p.accent, "lab");
+    localStorage.setItem("slimteam:lab:preferences", JSON.stringify({ ...p, direction: "b" }));
   } catch {
     /* Preferences remain usable in memory. */
   }

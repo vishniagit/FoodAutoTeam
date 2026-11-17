@@ -47,3 +47,10 @@ it("exports only the display fields of the target preference payload", async () 
     displayPrefs({ ...defaults, accent: "blue", density: "spacious" }),
   ).toEqual({ theme: "light", accent: "blue", density: "spacious" });
 });
+it("migrates legacy green once, ignores direction A, and permits an explicit green choice", () => {
+  localStorage.setItem("slimteam:lab:preferences", JSON.stringify({accent: "green", direction: "a"}));
+  expect(readPreferences()).toMatchObject({accent: "graphite", direction: "b"});
+  expect(readPreferences()).toMatchObject({accent: "graphite", direction: "b"});
+  savePreferences({...defaults, accent: "green", direction: "a"});
+  expect(readPreferences()).toMatchObject({accent: "green", direction: "b"});
+});

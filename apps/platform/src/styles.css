@@ -3296,9 +3296,6 @@ main {
   .topbar .select-trigger {
     max-width: 100px;
   }
-  .topbar .select-trigger[aria-label="Визуальное направление"] {
-    display: none;
-  }
   .day-hero h2,
   .factory-heading h2,
   .pnl-intro h2 {
@@ -3476,9 +3473,6 @@ th.numeric,
   }
 }
 @media (max-width: 760px) {
-  .topbar .select[aria-label="Визуальное направление"] {
-    display: none;
-  }
   .topbar .select {
     max-width: 96px;
   }
@@ -3630,8 +3624,7 @@ main {
 .nav-item > svg,
 .button > svg,
 .select > svg,
-.density-picker svg,
-.direction-picker svg {
+.density-picker svg {
   width: var(--density-icon);
   height: var(--density-icon);
   flex-shrink: 0;
@@ -4008,32 +4001,7 @@ input[type="checkbox"],
   border-radius: var(--r2);
 }
 .density-picker,
-.direction-picker {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--border);
-  padding: 0;
-  border-radius: var(--r1);
-  flex-shrink: 0;
-}
-.density-picker button,
-.direction-picker button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: var(--control);
-  min-width: var(--control);
-  border: 0;
-  border-radius: var(--r1);
-  background: transparent;
-  color: var(--muted);
-  padding: 4px;
-}
-.density-picker [aria-pressed="true"],
-.direction-picker [aria-pressed="true"] {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
+
 .pnl-totals > div {
   padding: var(--density-card);
   gap: 8px;

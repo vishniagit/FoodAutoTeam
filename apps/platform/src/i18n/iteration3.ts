@@ -1,16 +1,16 @@
 export const copy3 = {
-  profile: "Профиль и настройки",
+  profile: "Профиль",
   accent: "Цветовой акцент",
   accentHint: "Ваш цвет интерфейса. Цвета площадок и статусов сохраняются.",
   accents: {
-    green: "SlimTeam",
+    green: "Зелёный",
     blue: "Синий",
     indigo: "Индиго",
     violet: "Фиолетовый",
     pink: "Розовый",
     orange: "Оранжевый",
     teal: "Бирюзовый",
-    graphite: "Графит",
+    graphite: "SlimTeam",
   },
   density: "Плотность",
   densities: {
@@ -20,11 +20,6 @@ export const copy3 = {
   },
   accessibility: "Доступность",
   patterns: "Узоры для различения серий",
-  direction: "Визуальное направление",
-  directions: {
-    a: "Спокойный",
-    b: "B · Яркий современный",
-  },
   noSales: "Без продаж за 30 дней",
   noSalesReason:
     "В снимке нет продаж этих товаров за выбранные 30 дней. Остатки и карточки доступны.",

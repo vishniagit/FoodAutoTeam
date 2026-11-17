@@ -15,9 +15,9 @@ export default function LiveChart(props: ComponentProps<typeof Chart>) {
     () => ({
       role: me?.roles[0] ?? "head",
       theme: me?.prefs.theme ?? "light",
-      accent: me?.prefs.accent ?? "green",
+      accent: me?.prefs.accent ?? "graphite",
       density: me?.prefs.density ?? "comfort",
-      direction: me?.prefs.direction ?? "a",
+      direction: "b",
       chartPatterns: false,
       preference: () => {},
       productId: "",
