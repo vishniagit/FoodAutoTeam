@@ -166,7 +166,7 @@ const shared = `
   --fast:120ms; --normal:180ms; --panel:240ms; --screen:320ms; --ease:cubic-bezier(.2,0,0,1);
   --control:32px; --row:40px; --panel-width:384px;
   --shadow:0 2px 4px oklch(20% .02 150 / .03),0 6px 16px oklch(20% .02 150 / .04);
-  --shadow-card:0 1px 2px oklch(20% .01 260 / .06);
+  --shadow-card:0 1px 0 oklch(20% .01 260 / .06);
   --shadow-raised:0 4px 8px oklch(20% .02 150 / .06),0 12px 24px oklch(20% .02 150 / .08);
   --shadow-overlay:0 8px 16px oklch(20% .02 150 / .08),0 24px 64px oklch(20% .02 150 / .14);
   --scrim:oklch(12% .02 150 / .28);

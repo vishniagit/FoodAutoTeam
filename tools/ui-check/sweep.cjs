@@ -111,7 +111,9 @@ function detect() {
   }
 
   // 3. Overlapping text boxes (not ancestor/descendant, not inside the same inline run).
-  const boxes = textEls.filter(el => !el.closest('[role="dialog"],[data-radix-popper-content-wrapper]') && getComputedStyle(el).position !== 'fixed')
+  // Fixed chrome (tab bar, toasts) overlays scrolled content by design: skip text inside it.
+  const inFixed = el => { for (let e = el; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).position === 'fixed') return true; return false; };
+  const boxes = textEls.filter(el => !el.closest('[role="dialog"],[data-radix-popper-content-wrapper]') && !inFixed(el))
     .map(el => {
       const range = document.createRange(); range.selectNodeContents(el);
       const c = clipBox(el);
