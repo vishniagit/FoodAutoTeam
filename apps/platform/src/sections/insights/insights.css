@@ -245,3 +245,28 @@
   overflow: visible;
   text-overflow: clip;
 }
+
+@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
+  .insight-home-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .insight-home-row span {
+    flex: auto;
+    width: 100%;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  .insight-home-row strong {
+    white-space: normal;
+    overflow-wrap: normal;
+  }
+  .insight-product-open .insight-name {
+    flex-basis: calc(100% - 64px);
+  }
+  .insight-product-open .insight-amount {
+    flex-basis: 100%;
+    margin-left: 0;
+    text-align: left;
+  }
+}

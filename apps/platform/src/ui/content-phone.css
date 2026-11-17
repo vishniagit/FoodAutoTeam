@@ -1,0 +1,123 @@
+/* Content only: shell navigation, panels and task layouts belong to V6. */
+.content-tabs,
+.content-tabs > [role="tabpanel"] {
+  min-width: 0;
+}
+@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
+  .live-shell
+    :is(.card, .card-heading, .card-heading > h2, .data-card dl > div) {
+    min-width: 0;
+  }
+  .live-shell .card-heading {
+    flex-wrap: wrap;
+    align-items: start;
+    gap: var(--s3);
+  }
+  .live-shell .card-heading > h2 {
+    flex: 1 1 100%;
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  .live-shell .card-heading > :not(h2) {
+    max-width: 100%;
+  }
+  .live-shell .card-heading :is(.inline, .row, .toolbar) {
+    flex-wrap: wrap;
+  }
+  .live-shell .card-heading .button {
+    height: auto;
+    white-space: normal;
+    overflow-wrap: normal;
+  }
+  .live-shell .content-tabs .content-tab-list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: thin;
+    scroll-padding-inline: var(--s2);
+  }
+  .live-shell .content-tabs .content-tab-list .tab {
+    flex: 0 0 auto;
+    max-width: none;
+    white-space: nowrap;
+  }
+  .content-tab-list[data-scroll-end="true"] {
+    mask-image: linear-gradient(to right, black calc(100% - 24px), transparent);
+  }
+  .content-tab-list[data-scroll-start="true"] {
+    mask-image: linear-gradient(to right, transparent, black 24px);
+  }
+  .content-tab-list[data-scroll-start="true"][data-scroll-end="true"] {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black 24px,
+      black calc(100% - 24px),
+      transparent
+    );
+  }
+  .live-shell .kpi-label {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+    line-height: 1.4;
+  }
+  .live-shell .kpi :is(.kpi-service, .kpi-bottom, .kpi-comparison) {
+    min-width: 0;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  .live-shell .data-card dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s1);
+  }
+  .live-shell .data-card :is(dt, dd, .button, strong, p) {
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+    text-align: start;
+  }
+  .live-shell .data-card :is(strong, .p6-line-label) {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+  }
+  .live-shell .data-card :is(code, .mono, .product-cell small) {
+    overflow-wrap: anywhere;
+  }
+  [data-sonner-toaster][data-y-position="bottom"] {
+    bottom: calc(80px + var(--safe-bottom)) !important;
+    inset-inline: var(--s4) !important;
+    width: auto !important;
+  }
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+    width: 100%;
+    max-width: 100%;
+    padding-inline-end: var(--s7);
+    overflow-wrap: normal;
+  }
+  [data-sonner-toaster]
+    [data-sonner-toast][data-styled="true"]
+    [data-close-button] {
+    top: var(--s2);
+    inset-inline-start: auto;
+    inset-inline-end: var(--s2);
+    transform: none;
+  }
+}
+@media (max-width: 399px) {
+  .live-shell :is(.kpi-grid, .p3-day .kpi-grid, .insight-kpis) {
+    /* Also applies to the shell's more specific six-KPI grid rule. */
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

@@ -44,7 +44,8 @@ import {
   Select,
   PageHeader,
 } from "../../ui/primitives";
-import { Dialog, Popover, Tabs } from "../../ui/overlays";
+import { Dialog, Popover } from "../../ui/overlays";
+import { Tabs } from "../../ui/ContentTabs";
 import { ProductTable } from "./ProductTable";
 import { date } from "../../lib/format";
 import { p } from "./copy";

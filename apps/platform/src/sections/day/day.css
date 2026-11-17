@@ -204,7 +204,17 @@
 }
 @media (max-width: 760px) {
   .p3-day .mover {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s2);
+  }
+  .p3-day .mover-change {
+    min-width: 0;
+    padding-inline-start: calc(32px + var(--s2));
+  }
+  .p3-day .mover strong {
+    overflow-wrap: normal;
+    word-break: normal;
+    line-height: 1.4;
   }
   .p3-day .mover .sparkline-control {
     display: none;

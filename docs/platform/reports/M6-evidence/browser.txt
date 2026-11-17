@@ -1,0 +1,10 @@
+
+Running 3 tests using 1 worker
+
+(node:21) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 apps/platform/e2e/m6.spec.ts:12:3 › head: readable phone content at 360/390 in both themes (56.5s)
+  ✓  2 apps/platform/e2e/m6.spec.ts:12:3 › admin: readable phone content at 360/390 in both themes (54.6s)
+  ✓  3 apps/platform/e2e/m6.spec.ts:12:3 › marketplace_manager: readable phone content at 360/390 in both themes (52.1s)
+
+  3 passed (2.7m)

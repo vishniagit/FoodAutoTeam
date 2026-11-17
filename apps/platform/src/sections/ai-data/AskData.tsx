@@ -1,4 +1,5 @@
 import "./ask.css";
+import { usePhoneLayout } from "../../ui/usePhoneLayout";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -25,6 +26,7 @@ export default function AskData({
   apply?: (answer: Answer) => void;
   compact?: boolean;
 }) {
+  const phone = usePhoneLayout();
   const owner = viewerKey(me);
   const [question, setQuestion] = useState(() =>
     compact ? "" : (new URLSearchParams(location.search).get("ask") ?? ""),
@@ -96,7 +98,7 @@ export default function AskData({
           <Toolbar>
             <Input
               label={t.question}
-              placeholder={t.placeholder}
+              placeholder={phone ? t.phonePlaceholder : t.placeholder}
               value={question}
               maxLength={2000}
               required

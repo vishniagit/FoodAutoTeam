@@ -27,7 +27,8 @@ import {
   Switch,
   Toolbar,
 } from "../../ui/primitives";
-import { Dialog, Tabs } from "../../ui/overlays";
+import { Dialog } from "../../ui/overlays";
+import { Tabs } from "../../ui/ContentTabs";
 import {
   DateValue,
   Failure,

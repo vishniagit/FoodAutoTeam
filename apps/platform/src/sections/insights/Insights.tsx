@@ -17,7 +17,8 @@ import {
   EmptyState,
 } from "../../ui/primitives";
 
-import { Inspector, Tabs } from "../../ui/overlays";
+import { Inspector } from "../../ui/overlays";
+import { Tabs } from "../../ui/ContentTabs";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { useScreenState } from "../../experience/Navigation";
 import { date } from "../../lib/format";

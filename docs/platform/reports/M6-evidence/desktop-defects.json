@@ -1,0 +1,2709 @@
+[
+  {
+    "type": "button-text",
+    "text": "Проблемный запас Ozon: ЗОЖ Хлебцы суперфуды 2 вкуса. Истекает срок годности — 10 шт. Продать быстрее",
+    "detail": "1182 > 675",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=list",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "P1089fix · типографика чисел",
+    "detail": "201 > 200",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Канбан"
+  },
+  {
+    "type": "button-text",
+    "text": "P1089fix · типографика чисел",
+    "detail": "201 > 200",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Заказать товары: 31 поз. заканчиваются (запас меньше 21 дн.)",
+    "detail": "434 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Подтвердить себестоимость, расходы и сверку выручки WB · основной кабинет",
+    "detail": "575 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Подтвердить себестоимость, расходы и сверку выручки OZON · основной кабинет",
+    "detail": "593 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Проверить финансовые операции OZON · основной кабинет и подтвердить затраты периода",
+    "detail": "661 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Разобрать падение продаж за неделю · товаров: 13",
+    "detail": "367 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Проверить финансовые операции WB · основной кабинет и подтвердить затраты периода",
+    "detail": "643 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Рассмотреть идею: Гранола с ягодами без добавленного сахара",
+    "detail": "463 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Нет в наличии на OZON: Зефир без сахара в шоколаде низкокалорийный Молочный шоколад. Продано 35 шт. ",
+    "detail": "845 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на вопрос WB · Кедровое молоко растворимое 250 грамм: Добрый день, подскажите, что в состав",
+    "detail": "1255 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "P&L 2026-10: проверьте 14 условий готовности",
+    "detail": "331 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "P&L 2026-08: проверьте 14 условий готовности",
+    "detail": "335 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "1С: проверьте отправку полного снимка и дату складских остатков",
+    "detail": "477 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "P&L 2026-11: проверьте 18 условий готовности",
+    "detail": "327 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "P&L 2026-09: проверьте 14 условий готовности",
+    "detail": "335 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на вопрос WB · Ассорти печенья Десерт Кокосанка с малиной 2 упаковки: Здравствуйте. На пост",
+    "detail": "1376 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 1★ WB · Ассорти полезного мармелада без сахара 2 упаковки: Выкупила, и теперь дума",
+    "detail": "1233 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 1★ WB · ПП Вареная Сгущенка без сахара низкокалорийная 2 шт: Совершенно ничего общ",
+    "detail": "1294 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 1★ WB · ПП батончики Апельсиновое желе в шоколаде 6 штук: Заказала две упаковки ап",
+    "detail": "1268 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 2★ WB · Зефир без сахара в шоколаде низкокалорийный Сладкая Фисташка: Маршмелоу ,н",
+    "detail": "833 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Проблемный запас Ozon: ЗОЖ Хлебцы суперфуды 2 вкуса. Истекает срок годности — 10 шт. Продать быстрее",
+    "detail": "1182 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Финансовая таблица: проверьте изменения сумм, статей или ручных правок",
+    "detail": "542 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Сопоставить товар OZON: Ассорти ЗОЖ печенья 4 вкуса",
+    "detail": "402 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Исправить карточки: Габариты не прошли проверку · 2",
+    "detail": "385 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Исправить карточки: WB не принял документы · 14",
+    "detail": "355 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Разобрать запас на складах WB: 1 карт., 726 шт. лежат, а продажи идут со своего склада. Проверьте в ",
+    "detail": "1156 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Проверить доступ Ozon: часть источников требует подписки или дополнительных прав",
+    "detail": "627 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Сопоставить товар YM: Говяжий бульон костный питьевой в саше Slim team",
+    "detail": "532 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Нет в наличии на OZON: Хлебцы новое ассорти суперфудов 4 вкуса. Продано 17 шт. за 30 дней",
+    "detail": "672 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Нет в наличии на OZON: Набор Лимонадов Вишня, Бодрящий Кактус и Двойной Лайм. Продано 19 шт. за 30 д",
+    "detail": "791 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Wildberries · Кедровое молоко растворимое 250 грамм: подняли на 10,4 % (1251 → 1381 ₽), выручка",
+    "detail": "1169 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Wildberries · Гранола с клюквой без глютена 300 грамм: подняли на 8,3 % (905 → 980 ₽), выручка ",
+    "detail": "1162 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Нет в наличии на OZON: Набор бульонов питьевых коллагеновых 3 вкуса. Продано 16 шт. за 30 дней",
+    "detail": "706 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Нет в наличии на OZON: Ассорти печенья: Кокосовое и Овсяное с миндалем 2 упаковки. Продано 4 шт. за ",
+    "detail": "805 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · ПП пастила фруктово-ягодная 800 грамм: подняли на 21,5 % (949 → 1152 ₽), выручка за 2 не",
+    "detail": "1129 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · ПП Арахисовая паста + ПП Соленая карамель 2 банки: подняли на 10 % (1250 → 1375 ₽), выру",
+    "detail": "1200 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Wildberries · Ассорти полезного мармелада без сахара 4 упаковки: подняли на 21,4 % (1940 → 2355",
+    "detail": "1265 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Суперфуд 12 в 1 Фруктово-ореховые батончики: подняли на 7,2 % (1071 → 1147 ₽), выручка з",
+    "detail": "1169 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 3★ WB · Ассорти полезного мармелада без сахара 2 упаковки: Чувствуеться крахмал",
+    "detail": "745 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Мармелад Маракуйя 2 упаковки по 300 грамм: подняли на 22,4 % (1266 → 1550 ₽), выручка за",
+    "detail": "1172 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Падает оценка: ПП Соленая карамель 2 банки. 4,33 ★ за 30 дней, было 4,75 (6 отз.). Явной жалобы нет ",
+    "detail": "888 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 3★ WB · ПП Арахисовая паста + ПП Соленая карамель 2 банки: Одна баночка оказалась ",
+    "detail": "1129 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 3★ WB · Суперфуд 12 в 1 Фруктово-ореховые батончики: Не очень вкусно",
+    "detail": "656 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Падает оценка: Кофе растворимый молотый с коллагеном и МСТ. 4,60 ★ за 30 дней, было 5,00 (10 отз.). ",
+    "detail": "1030 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Куриный бульон костный питьевой в саше: подняли на 18 % (1300 → 1535 ₽), выручка за 2 не",
+    "detail": "1130 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Wildberries · ПП батончики Апельсиновое желе в шоколаде 6 штук: подняли на 7,6 % (1207 → 1298 ₽",
+    "detail": "1251 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Кедровое молоко растворимое 250 грамм: подняли на 17,1 % (1306 → 1530 ₽), выручка за 2 н",
+    "detail": "1138 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Падает оценка: ПП батончики Апельсиновое желе в шоколаде 6 штук. 4,43 ★ за 30 дней, было 5,00 (7 отз",
+    "detail": "1023 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Кедровый белок (протеин) микс растворимый 250 грамм: подняли на 14,1 % (1345 → 1534 ₽), ",
+    "detail": "1244 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Падает оценка: ПП Вареная Сгущенка без сахара низкокалорийная 2 шт. 4,26 ★ за 30 дней, было 4,64 (23",
+    "detail": "1251 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Падает оценка: Суперфуд 12 в 1 Фруктово-ореховые батончики. 4,42 ★ за 30 дней, было 4,75 (12 отз.). ",
+    "detail": "1017 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Печенье Курабьешки с вишневой начинкой 2 упаковки по 85 грамм: подняли на 12,5 % (880 → ",
+    "detail": "1307 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Набор Арахисовая паста Морская соль и Сгущенка без сахара: подняли на 6,3 % (1270 → 1350",
+    "detail": "1286 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Падает оценка: ПП Арахисовая паста + ПП Соленая карамель 2 банки. 4,62 ★ за 30 дней, было 5,00 (8 от",
+    "detail": "1021 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "P1089fix · типографика чисел",
+    "detail": "201 > 200",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Сетка"
+  },
+  {
+    "type": "button-text",
+    "text": "P1089fix · типографика чисел",
+    "detail": "201 > 200",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "График"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "6a82ac6d92897e3d67d663c4e7c4052d8b30aeb7 ⟂ 100",
+    "rect": {
+      "x": 457,
+      "y": 1321,
+      "w": 398,
+      "h": 49
+    },
+    "detail": "",
+    "path": "div.table-scroll.p12-table>table>tbody>tr>td | table>tbody>tr>td>span.money",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=ai",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "1ba081976e554265797e680196dce1efc126bf0f ⟂ 1 000",
+    "rect": {
+      "x": 457,
+      "y": 1468,
+      "w": 398,
+      "h": 49
+    },
+    "detail": "",
+    "path": "div.table-scroll.p12-table>table>tbody>tr>td | table>tbody>tr>td>span.money",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=ai",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "d1b8916e442ee7d2eaf45359049c1c13ec10722d ⟂ 1 000",
+    "rect": {
+      "x": 457,
+      "y": 1664,
+      "w": 398,
+      "h": 49
+    },
+    "detail": "",
+    "path": "div.table-scroll.p12-table>table>tbody>tr>td | table>tbody>tr>td>span.money",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=ai",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "116a3172e351945b2c09541c53671485c3800b1f ⟂ 1 000",
+    "rect": {
+      "x": 457,
+      "y": 1713,
+      "w": 398,
+      "h": 49
+    },
+    "detail": "",
+    "path": "div.table-scroll.p12-table>table>tbody>tr>td | table>tbody>tr>td>span.money",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=ai",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "8cfd6c86405b2da99196153bc224ba2a9723599d ⟂ 1 000",
+    "rect": {
+      "x": 457,
+      "y": 1762,
+      "w": 398,
+      "h": 49
+    },
+    "detail": "",
+    "path": "div.table-scroll.p12-table>table>tbody>tr>td | table>tbody>tr>td>span.money",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=ai",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "aef49873c0f3f046f4f80681e388765dd9c82894 ⟂ 1 000",
+    "rect": {
+      "x": 457,
+      "y": 1811,
+      "w": 398,
+      "h": 49
+    },
+    "detail": "",
+    "path": "div.table-scroll.p12-table>table>tbody>tr>td | table>tbody>tr>td>span.money",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=ai",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "f8f2ae858d1ac27eb01b2992aea0d4290180d9a7 ⟂ 1 000",
+    "rect": {
+      "x": 457,
+      "y": 1860,
+      "w": 398,
+      "h": 49
+    },
+    "detail": "",
+    "path": "div.table-scroll.p12-table>table>tbody>tr>td | table>tbody>tr>td>span.money",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=ai",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "550c891438ae4983ca6770b67051fcf47839b80a ⟂ 1 000",
+    "rect": {
+      "x": 457,
+      "y": 1909,
+      "w": 398,
+      "h": 49
+    },
+    "detail": "",
+    "path": "div.table-scroll.p12-table>table>tbody>tr>td | table>tbody>tr>td>span.money",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=ai",
+    "tab": ""
+  },
+  {
+    "type": "text-overlap",
+    "text": "994ffc8c544c42a5c833fd329df7d02e730601ae ⟂ 1 000",
+    "rect": {
+      "x": 457,
+      "y": 1958,
+      "w": 398,
+      "h": 49
+    },
+    "detail": "",
+    "path": "div.table-scroll.p12-table>table>tbody>tr>td | table>tbody>tr>td>span.money",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=ai",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "P1089fix · типографика чисел",
+    "detail": "201 > 200",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Сетка"
+  },
+  {
+    "type": "button-text",
+    "text": "P1089fix · типографика чисел",
+    "detail": "201 > 200",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "График"
+  },
+  {
+    "type": "button-text",
+    "text": "P1089fix · типографика чисел",
+    "detail": "201 > 200",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Галерея"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "button-text",
+    "text": "P1089fix · типографика чисел",
+    "detail": "201 > 200",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Заказать товары: 31 поз. заканчиваются (запас меньше 21 дн.)",
+    "detail": "434 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Подтвердить себестоимость, расходы и сверку выручки WB · основной кабинет",
+    "detail": "575 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Подтвердить себестоимость, расходы и сверку выручки OZON · основной кабинет",
+    "detail": "593 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Проверить финансовые операции OZON · основной кабинет и подтвердить затраты периода",
+    "detail": "661 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Разобрать падение продаж за неделю · товаров: 13",
+    "detail": "367 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Проверить финансовые операции WB · основной кабинет и подтвердить затраты периода",
+    "detail": "643 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Рассмотреть идею: Гранола с ягодами без добавленного сахара",
+    "detail": "463 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Нет в наличии на OZON: Зефир без сахара в шоколаде низкокалорийный Молочный шоколад. Продано 35 шт. ",
+    "detail": "845 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на вопрос WB · Кедровое молоко растворимое 250 грамм: Добрый день, подскажите, что в состав",
+    "detail": "1255 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "P&L 2026-10: проверьте 14 условий готовности",
+    "detail": "331 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "P&L 2026-08: проверьте 14 условий готовности",
+    "detail": "335 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "1С: проверьте отправку полного снимка и дату складских остатков",
+    "detail": "477 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "P&L 2026-11: проверьте 18 условий готовности",
+    "detail": "327 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "P&L 2026-09: проверьте 14 условий готовности",
+    "detail": "335 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на вопрос WB · Ассорти печенья Десерт Кокосанка с малиной 2 упаковки: Здравствуйте. На пост",
+    "detail": "1376 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 1★ WB · Ассорти полезного мармелада без сахара 2 упаковки: Выкупила, и теперь дума",
+    "detail": "1233 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 1★ WB · ПП Вареная Сгущенка без сахара низкокалорийная 2 шт: Совершенно ничего общ",
+    "detail": "1294 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 1★ WB · ПП батончики Апельсиновое желе в шоколаде 6 штук: Заказала две упаковки ап",
+    "detail": "1268 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 2★ WB · Зефир без сахара в шоколаде низкокалорийный Сладкая Фисташка: Маршмелоу ,н",
+    "detail": "833 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Проблемный запас Ozon: ЗОЖ Хлебцы суперфуды 2 вкуса. Истекает срок годности — 10 шт. Продать быстрее",
+    "detail": "1182 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Финансовая таблица: проверьте изменения сумм, статей или ручных правок",
+    "detail": "542 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Сопоставить товар OZON: Ассорти ЗОЖ печенья 4 вкуса",
+    "detail": "402 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Исправить карточки: Габариты не прошли проверку · 2",
+    "detail": "385 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Исправить карточки: WB не принял документы · 14",
+    "detail": "355 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Разобрать запас на складах WB: 1 карт., 726 шт. лежат, а продажи идут со своего склада. Проверьте в ",
+    "detail": "1156 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Проверить доступ Ozon: часть источников требует подписки или дополнительных прав",
+    "detail": "627 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Сопоставить товар YM: Говяжий бульон костный питьевой в саше Slim team",
+    "detail": "532 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Нет в наличии на OZON: Хлебцы новое ассорти суперфудов 4 вкуса. Продано 17 шт. за 30 дней",
+    "detail": "672 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Нет в наличии на OZON: Набор Лимонадов Вишня, Бодрящий Кактус и Двойной Лайм. Продано 19 шт. за 30 д",
+    "detail": "791 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Wildberries · Кедровое молоко растворимое 250 грамм: подняли на 10,4 % (1251 → 1381 ₽), выручка",
+    "detail": "1169 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Wildberries · Гранола с клюквой без глютена 300 грамм: подняли на 8,3 % (905 → 980 ₽), выручка ",
+    "detail": "1162 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Нет в наличии на OZON: Набор бульонов питьевых коллагеновых 3 вкуса. Продано 16 шт. за 30 дней",
+    "detail": "706 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Нет в наличии на OZON: Ассорти печенья: Кокосовое и Овсяное с миндалем 2 упаковки. Продано 4 шт. за ",
+    "detail": "805 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · ПП пастила фруктово-ягодная 800 грамм: подняли на 21,5 % (949 → 1152 ₽), выручка за 2 не",
+    "detail": "1129 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · ПП Арахисовая паста + ПП Соленая карамель 2 банки: подняли на 10 % (1250 → 1375 ₽), выру",
+    "detail": "1200 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Wildberries · Ассорти полезного мармелада без сахара 4 упаковки: подняли на 21,4 % (1940 → 2355",
+    "detail": "1265 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Суперфуд 12 в 1 Фруктово-ореховые батончики: подняли на 7,2 % (1071 → 1147 ₽), выручка з",
+    "detail": "1169 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 3★ WB · Ассорти полезного мармелада без сахара 2 упаковки: Чувствуеться крахмал",
+    "detail": "745 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Мармелад Маракуйя 2 упаковки по 300 грамм: подняли на 22,4 % (1266 → 1550 ₽), выручка за",
+    "detail": "1172 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Падает оценка: ПП Соленая карамель 2 банки. 4,33 ★ за 30 дней, было 4,75 (6 отз.). Явной жалобы нет ",
+    "detail": "888 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 3★ WB · ПП Арахисовая паста + ПП Соленая карамель 2 банки: Одна баночка оказалась ",
+    "detail": "1129 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 3★ WB · Суперфуд 12 в 1 Фруктово-ореховые батончики: Не очень вкусно",
+    "detail": "656 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Падает оценка: Кофе растворимый молотый с коллагеном и МСТ. 4,60 ★ за 30 дней, было 5,00 (10 отз.). ",
+    "detail": "1030 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Куриный бульон костный питьевой в саше: подняли на 18 % (1300 → 1535 ₽), выручка за 2 не",
+    "detail": "1130 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Wildberries · ПП батончики Апельсиновое желе в шоколаде 6 штук: подняли на 7,6 % (1207 → 1298 ₽",
+    "detail": "1251 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Кедровое молоко растворимое 250 грамм: подняли на 17,1 % (1306 → 1530 ₽), выручка за 2 н",
+    "detail": "1138 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Падает оценка: ПП батончики Апельсиновое желе в шоколаде 6 штук. 4,43 ★ за 30 дней, было 5,00 (7 отз",
+    "detail": "1023 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Кедровый белок (протеин) микс растворимый 250 грамм: подняли на 14,1 % (1345 → 1534 ₽), ",
+    "detail": "1244 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Падает оценка: ПП Вареная Сгущенка без сахара низкокалорийная 2 шт. 4,26 ★ за 30 дней, было 4,64 (23",
+    "detail": "1251 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Падает оценка: Суперфуд 12 в 1 Фруктово-ореховые батончики. 4,42 ★ за 30 дней, было 4,75 (12 отз.). ",
+    "detail": "1017 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Печенье Курабьешки с вишневой начинкой 2 упаковки по 85 грамм: подняли на 12,5 % (880 → ",
+    "detail": "1307 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Набор Арахисовая паста Морская соль и Сгущенка без сахара: подняли на 6,3 % (1270 → 1350",
+    "detail": "1286 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Падает оценка: ПП Арахисовая паста + ПП Соленая карамель 2 банки. 4,62 ★ за 30 дней, было 5,00 (8 от",
+    "detail": "1021 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "P1089fix · типографика чисел",
+    "detail": "201 > 200",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Галерея"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "P1089fix · типографика чисел",
+    "detail": "201 > 200",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Разобрать падение продаж за неделю · товаров: 13",
+    "detail": "367 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на вопрос WB · Кедровое молоко растворимое 250 грамм: Добрый день, подскажите, что в состав",
+    "detail": "1255 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на вопрос WB · Ассорти печенья Десерт Кокосанка с малиной 2 упаковки: Здравствуйте. На пост",
+    "detail": "1376 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 1★ WB · Ассорти полезного мармелада без сахара 2 упаковки: Выкупила, и теперь дума",
+    "detail": "1233 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 1★ WB · ПП Вареная Сгущенка без сахара низкокалорийная 2 шт: Совершенно ничего общ",
+    "detail": "1294 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 1★ WB · ПП батончики Апельсиновое желе в шоколаде 6 штук: Заказала две упаковки ап",
+    "detail": "1268 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 2★ WB · Зефир без сахара в шоколаде низкокалорийный Сладкая Фисташка: Маршмелоу ,н",
+    "detail": "833 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Wildberries · Кедровое молоко растворимое 250 грамм: подняли на 10,4 % (1251 → 1381 ₽), выручка",
+    "detail": "1169 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Wildberries · Гранола с клюквой без глютена 300 грамм: подняли на 8,3 % (905 → 980 ₽), выручка ",
+    "detail": "1162 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · ПП пастила фруктово-ягодная 800 грамм: подняли на 21,5 % (949 → 1152 ₽), выручка за 2 не",
+    "detail": "1129 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · ПП Арахисовая паста + ПП Соленая карамель 2 банки: подняли на 10 % (1250 → 1375 ₽), выру",
+    "detail": "1200 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Wildberries · Ассорти полезного мармелада без сахара 4 упаковки: подняли на 21,4 % (1940 → 2355",
+    "detail": "1265 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Суперфуд 12 в 1 Фруктово-ореховые батончики: подняли на 7,2 % (1071 → 1147 ₽), выручка з",
+    "detail": "1169 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 3★ WB · Ассорти полезного мармелада без сахара 2 упаковки: Чувствуеться крахмал",
+    "detail": "745 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Мармелад Маракуйя 2 упаковки по 300 грамм: подняли на 22,4 % (1266 → 1550 ₽), выручка за",
+    "detail": "1172 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 3★ WB · ПП Арахисовая паста + ПП Соленая карамель 2 банки: Одна баночка оказалась ",
+    "detail": "1129 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Ответить на отзыв 3★ WB · Суперфуд 12 в 1 Фруктово-ореховые батончики: Не очень вкусно",
+    "detail": "656 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Куриный бульон костный питьевой в саше: подняли на 18 % (1300 → 1535 ₽), выручка за 2 не",
+    "detail": "1130 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Wildberries · ПП батончики Апельсиновое желе в шоколаде 6 штук: подняли на 7,6 % (1207 → 1298 ₽",
+    "detail": "1251 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Кедровое молоко растворимое 250 грамм: подняли на 17,1 % (1306 → 1530 ₽), выручка за 2 н",
+    "detail": "1138 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Кедровый белок (протеин) микс растворимый 250 грамм: подняли на 14,1 % (1345 → 1534 ₽), ",
+    "detail": "1244 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Печенье Курабьешки с вишневой начинкой 2 упаковки по 85 грамм: подняли на 12,5 % (880 → ",
+    "detail": "1307 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Цена Ozon · Набор Арахисовая паста Морская соль и Сгущенка без сахара: подняли на 6,3 % (1270 → 1350",
+    "detail": "1286 > 118",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "P1089fix · типографика чисел",
+    "detail": "201 > 200",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Канбан"
+  },
+  {
+    "type": "button-text",
+    "text": "P1089fix · типографика чисел",
+    "detail": "201 > 200",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Сетка"
+  },
+  {
+    "type": "button-text",
+    "text": "P1089fix · типографика чисел",
+    "detail": "201 > 200",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Канбан"
+  },
+  {
+    "type": "button-text",
+    "text": "P1089fix · типографика чисел",
+    "detail": "201 > 200",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "График"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "button-text",
+    "text": "Проблемный запас Ozon: ЗОЖ Хлебцы суперфуды 2 вкуса. Истекает срок годности — 10 шт. Продать быстрее",
+    "detail": "1182 > 675",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=list",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "button-text",
+    "text": "P1089fix · типографика чисел",
+    "detail": "201 > 200",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "path": "button",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "tab": "Галерея"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "admin",
+    "theme": "light",
+    "width": 1440,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  }
+]

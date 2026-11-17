@@ -1,0 +1,584 @@
+[
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 360,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 360,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 360,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 360,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 360,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 360,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "admin",
+    "theme": "light",
+    "width": 390,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "admin",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "admin",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "admin",
+    "theme": "light",
+    "width": 360,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "admin",
+    "theme": "light",
+    "width": 360,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/me: 429 || Failed to load resource: the server responded with a status of 429 (Too Many Requests) || GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 360,
+    "route": "/reports?tab=saved",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/me: 429 || Failed to load resource: the server responded with a status of 429 (Too Many Requests) || GET /api/v3/me: 429 || Failed to load resource: the server responded with a status of 429 (Too Many Requests) || GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/reports?tab=saved",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/notifications/inbox/summary: 429 || Failed to load resource: the server responded with a status of 429 (Too Many Requests) || GET /api/v3/health: 429 || Failed to load resource: the server responded with a status of 429 (Too Many Requests) || GET /api/v3/actions: 429 || Failed to load resou",
+    "role": "head",
+    "theme": "light",
+    "width": 360,
+    "route": "/reports?tab=saved",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/me: 429 || Failed to load resource: the server responded with a status of 429 (Too Many Requests) || GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/reports?tab=saved",
+    "tab": ""
+  },
+  {
+    "type": "near-empty",
+    "text": "Команда\nЛюди\nНагрузка и сроки\nПроцессы\nБаза знаний\nЧаты\nГрупповые чаты\nОбсуждения объектов\nНайти задачу или товар",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 360,
+      "h": 844
+    },
+    "detail": "17 words",
+    "path": "main",
+    "role": "head",
+    "theme": "dark",
+    "width": 360,
+    "route": "/team?tab=chats",
+    "tab": "Обсуждения объектов"
+  },
+  {
+    "type": "near-empty",
+    "text": "Команда\nЛюди\nНагрузка и сроки\nПроцессы\nБаза знаний\nЧаты\nГрупповые чаты\nОбсуждения объектов\nНайти задачу или товар",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 360,
+      "h": 844
+    },
+    "detail": "17 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 360,
+    "route": "/team?tab=chats",
+    "tab": "Обсуждения объектов"
+  },
+  {
+    "type": "near-empty",
+    "text": "Команда\nЛюди\nНагрузка и сроки\nПроцессы\nБаза знаний\nЧаты\nГрупповые чаты\nОбсуждения объектов\nНайти задачу или товар",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "17 words",
+    "path": "main",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team?tab=chats",
+    "tab": "Обсуждения объектов"
+  },
+  {
+    "type": "near-empty",
+    "text": "Команда\nЛюди\nНагрузка и сроки\nПроцессы\nБаза знаний\nЧаты\nГрупповые чаты\nОбсуждения объектов\nНайти задачу или товар",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "17 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=chats",
+    "tab": "Обсуждения объектов"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 360,
+    "route": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=overview",
+    "tab": "Обзор"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=overview",
+    "tab": "Обзор"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 360,
+    "route": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=overview",
+    "tab": "Обзор"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "admin",
+    "theme": "dark",
+    "width": 390,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/finance/unit-links: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "admin",
+    "theme": "dark",
+    "width": 360,
+    "route": "/supply?tab=fulfillment",
+    "tab": "Артикулы юнит-экономики"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "admin",
+    "theme": "light",
+    "width": 360,
+    "route": "/insights",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "admin",
+    "theme": "light",
+    "width": 390,
+    "route": "/reports?tab=saved",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "admin",
+    "theme": "dark",
+    "width": 390,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "admin",
+    "theme": "dark",
+    "width": 360,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "near-empty",
+    "text": "Команда\nЛюди\nНагрузка и сроки\nПроцессы\nБаза знаний\nЧаты\nГрупповые чаты\nОбсуждения объектов\nНайти задачу или товар",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "17 words",
+    "path": "main",
+    "role": "admin",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=chats",
+    "tab": "Обсуждения объектов"
+  },
+  {
+    "type": "near-empty",
+    "text": "Команда\nЛюди\nНагрузка и сроки\nПроцессы\nБаза знаний\nЧаты\nГрупповые чаты\nОбсуждения объектов\nНайти задачу или товар",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 360,
+      "h": 844
+    },
+    "detail": "17 words",
+    "path": "main",
+    "role": "admin",
+    "theme": "light",
+    "width": 360,
+    "route": "/team?tab=chats",
+    "tab": "Обсуждения объектов"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "admin",
+    "theme": "light",
+    "width": 360,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "admin",
+    "theme": "light",
+    "width": 390,
+    "route": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d?tab=overview",
+    "tab": "Обзор"
+  },
+  {
+    "type": "near-empty",
+    "text": "Команда\nЛюди\nНагрузка и сроки\nПроцессы\nБаза знаний\nЧаты\nГрупповые чаты\nОбсуждения объектов\nНайти задачу или товар",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "17 words",
+    "path": "main",
+    "role": "admin",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team?tab=chats",
+    "tab": "Обсуждения объектов"
+  },
+  {
+    "type": "near-empty",
+    "text": "Команда\nЛюди\nНагрузка и сроки\nПроцессы\nБаза знаний\nЧаты\nГрупповые чаты\nОбсуждения объектов\nНайти задачу или товар",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 360,
+      "h": 844
+    },
+    "detail": "17 words",
+    "path": "main",
+    "role": "admin",
+    "theme": "dark",
+    "width": 360,
+    "route": "/team?tab=chats",
+    "tab": "Обсуждения объектов"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "admin",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "admin",
+    "theme": "dark",
+    "width": 360,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 360,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "near-empty",
+    "text": "Команда\nЛюди\nНагрузка и сроки\nПроцессы\nБаза знаний\nЧаты\nГрупповые чаты\nОбсуждения объектов\nНайти задачу или товар",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "17 words",
+    "path": "main",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=chats",
+    "tab": "Обсуждения объектов"
+  },
+  {
+    "type": "near-empty",
+    "text": "Команда\nЛюди\nНагрузка и сроки\nПроцессы\nБаза знаний\nЧаты\nГрупповые чаты\nОбсуждения объектов\nНайти задачу или товар",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 360,
+      "h": 844
+    },
+    "detail": "17 words",
+    "path": "main",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 360,
+    "route": "/team?tab=chats",
+    "tab": "Обсуждения объектов"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "marketplace_manager",
+    "theme": "light",
+    "width": 360,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "marketplace_manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "marketplace_manager",
+    "theme": "dark",
+    "width": 360,
+    "route": "/sales?tab=marketplaces",
+    "tab": ""
+  },
+  {
+    "type": "near-empty",
+    "text": "Команда\nЛюди\nНагрузка и сроки\nПроцессы\nБаза знаний\nЧаты\nГрупповые чаты\nОбсуждения объектов\nНайти задачу или товар",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 390,
+      "h": 844
+    },
+    "detail": "17 words",
+    "path": "main",
+    "role": "marketplace_manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team?tab=chats",
+    "tab": "Обсуждения объектов"
+  },
+  {
+    "type": "near-empty",
+    "text": "Команда\nЛюди\nНагрузка и сроки\nПроцессы\nБаза знаний\nЧаты\nГрупповые чаты\nОбсуждения объектов\nНайти задачу или товар",
+    "rect": {
+      "x": 0,
+      "y": 56,
+      "w": 360,
+      "h": 844
+    },
+    "detail": "17 words",
+    "path": "main",
+    "role": "marketplace_manager",
+    "theme": "dark",
+    "width": 360,
+    "route": "/team?tab=chats",
+    "tab": "Обсуждения объектов"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "marketplace_manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/settings/streams: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "marketplace_manager",
+    "theme": "dark",
+    "width": 360,
+    "route": "/settings?tab=integrations",
+    "tab": ""
+  }
+]

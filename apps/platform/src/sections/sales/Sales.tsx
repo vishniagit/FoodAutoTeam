@@ -26,7 +26,7 @@ import PeriodPicker from "../../ui/PeriodPicker";
 import { periodCopy } from "../../ui/period-copy";
 import RevenueBasis from "../../ui/RevenueBasis";
 import { ProductThumb } from "../day/ProductThumb";
-import { Tabs } from "../../ui/overlays";
+import { Tabs } from "../../ui/ContentTabs";
 import { date } from "../../lib/format";
 import { sales as t } from "./copy";
 import {

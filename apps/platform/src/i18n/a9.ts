@@ -2,6 +2,7 @@ export const a9 = {
   ask: "Спросить данные",
   question: "Вопрос к данным",
   placeholder: "Например: выручка по площадкам за прошлый месяц",
+  phonePlaceholder: "Выручка за месяц",
   thinking: "ИИ думает…",
   stop: "Остановить ожидание",
   timeout:
