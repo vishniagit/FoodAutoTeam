@@ -64,12 +64,15 @@ def database():
     return Session(app.state.engine)
 
 
-def test_only_administrator_uses_the_assistant(client):
+def test_head_and_administrator_use_the_assistant(client):
     assert client.get('/assistant/status').status_code == 401
-    for role in ('head', 'buyer', 'finance', 'viewer'):
+    for role in ('buyer', 'finance', 'viewer'):
         login(client, role)
         assert client.get('/assistant/status').status_code == 403
         assert ask(client).status_code == 403
+    login(client, 'head')  # owner decision 17.11.2026
+    assert client.get('/assistant/status').status_code == 200
+    assert client.put('/assistant/settings', json={}).status_code in (403, 422)
     login(client, 'admin')
     status = client.get('/assistant/status').json()
     assert status['available'] is False and status['retention_days'] == 30
@@ -365,5 +368,5 @@ def test_background_failure_and_a_lost_answer_are_reported_to_the_poll(ready, mo
         row.status, row.failure_code, row.created_at = 'reserved', None, now() - timedelta(minutes=11)
         db.commit()
     assert 'перезапускался' in ready.get(f"/assistant/answers/{response.json()['call_id']}").json()['error']
-    login(ready, 'head')
-    assert ready.get(f"/assistant/answers/{response.json()['call_id']}").status_code == 403
+    login(ready, 'head')  # may use the assistant, but another person's answer is not found
+    assert ready.get(f"/assistant/answers/{response.json()['call_id']}").status_code == 404

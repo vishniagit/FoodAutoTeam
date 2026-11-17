@@ -41,7 +41,8 @@ export default function Assistant({
   pathname: string;
   title: string;
 }) {
-  const admin = me.roles.includes("admin");
+  // Owner decision 17.11.2026: the head uses the assistant too.
+  const admin = me.roles.some((role) => role === "admin" || role === "head");
   const [section, identity] = pathname.split("/").slice(1);
   const context = useQuery({
     queryKey: [...key, "context", pathname],
