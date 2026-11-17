@@ -11,6 +11,7 @@ import { providerName, type Filters } from "./model";
 import Chart from "./Chart";
 import { amount } from "../insights/model";
 import "../insights/analyses.css";
+import PriceAdvice from "../ai/PriceAdvice";
 const PriceScatter = lazy(() => import("./PriceScatter"));
 export function Elasticity({ filters }: { filters: Filters }) {
   const query = useQuery({
@@ -37,6 +38,7 @@ export function Elasticity({ filters }: { filters: Filters }) {
       {query.data && (
         <>
           <p className="muted">{query.data.reason}</p>
+          {item && <PriceAdvice key={item.id} sku={item.id} />}
           <Select
             label={t.product}
             value={item ? `${item.id}:${item.provider}` : ""}

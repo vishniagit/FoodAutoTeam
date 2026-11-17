@@ -29,6 +29,9 @@ PRODUCT_FIELDS = {'code': ('Код товара', 'text'), 'name': ('Назва�
 TASK_FIELDS = {'title': ('Название задачи', 'text'), 'role': ('Роль', 'role'), 'priority': ('Приоритет', 'text'),
                'type_code': ('Тип задачи', 'text'), 'source': ('Источник', 'text')}
 TRIGGERS = {
+    'anomaly.found': {'label': 'Обнаружена аномалия', 'source': 'audit', 'action': 'anomaly.found', 'object': None,
+                      'fields': {'kind': ('Тип', 'text'), 'object': ('Объект', 'text'), 'metric': ('Метрика', 'text'),
+                                 'magnitude': ('Величина', 'number')}},
     'task.created': {'label': 'Создана задача', 'source': 'tasks', 'object': 'task', 'fields': TASK_FIELDS},
     'task.status': {'label': 'Задача сменила статус', 'source': 'tasks', 'object': 'task',
                     'fields': {**TASK_FIELDS, 'to_status': ('Новый статус', 'status'), 'from_status': ('Прежний статус', 'status')}},

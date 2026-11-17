@@ -100,7 +100,7 @@ def content_check(output: ContentDraft):
 class DaySummary(BaseModel):
     model_config = ConfigDict(extra='forbid')
     headline: str = Field(min_length=10, max_length=160)
-    points: list[str] = Field(min_length=2, max_length=5)
+    points: list[str] = Field(min_length=3, max_length=5)
     first_step: str = Field(min_length=10, max_length=220)
 
 
@@ -114,19 +114,32 @@ def change(now_value, usual):
 
 
 def day_source(db, user, subject_id):
+    from .report_summary import fresh_user
+    user = fresh_user(db, user)
     from .brief_v2 import brief
     from .marketplace_reports import today
     if subject_id != str(today()): raise HTTPException(422, 'Сводку можно подготовить только за сегодня')
     data = brief(db, user)
     facts = {'Дата сводки': subject_id, 'Вчера': data['day']}
+    financial = 'finance.read' in permissions(user)
     for p in data['providers']:
+        if not p['complete']:
+            facts[p['name']] = 'нет данных: продажи за вчера загружены не полностью'
+            continue
+        if not financial:
+            facts[p['name']] = f"Продано {p['units']} шт.; обычно {p['usual_units']} шт. " + ('' if p['complete'] else 'Данные неполные.')
+            continue
         line = f"выручка {amount(p['revenue'])} ₽, продано {p['units']} шт.; обычно в этот день недели {amount(p['usual_revenue'])} ₽ и {p['usual_units']} шт."
         delta = change(p['revenue'], p['usual_revenue'])
         if delta and p['complete'] and p['usual_complete']: line += f' Изменение выручки к обычному дню: {delta}.'
         if not p['complete']: line += ' Данные за вчера загружены не полностью.'
         facts[p['name']] = line
-    facts['Требует внимания'] = [f"{a['title']} — {a['note']}" for a in data['attention']]
-    if 'marketplace_reports.read' in permissions(user):
+    if financial:
+        facts['Требует внимания'] = [f"{a['title']} — {a['note']}" for a in data['attention']]
+    else:
+        from .platform_myday import live_state
+        facts['Мои задачи'] = [t['title'] for t in live_state(db, user, user['roles'][0]).get('tasks', {}).get('items', [])]
+    if financial and 'marketplace_reports.read' in permissions(user):
         from datetime import timedelta
         from . import today_metrics
         m = today_metrics.report(db, user, today() - timedelta(days=1))
@@ -139,7 +152,7 @@ def day_source(db, user, subject_id):
 
 def day_prompt(facts):
     return ('Задача: напиши короткую утреннюю сводку для руководителя продуктовой команды на русском языке.\n'
-            'headline — одна фраза о главном за вчера. points — 2–5 пунктов: продажи по площадкам и самое важное из '
+            'headline — одна фраза о главном за вчера. points — 3–5 пунктов: продажи по площадкам и самое важное из '
             '«Требует внимания», по убыванию важности. first_step — одно конкретное действие на сегодня. '
             'Используй только числа из фактов, в том же виде; новых чисел и процентов не вычисляй. '
             'Если данные неполные, скажи об этом.\n'
@@ -155,10 +168,21 @@ class WeeklyComment(BaseModel):
 
 
 def week_source(db, user, subject_id):
+    if subject_id.startswith('context:'):
+        return block_ai.source(db, user, subject_id.removeprefix('context:'))['values']
+    if not user['id'].startswith('system:'):
+        from .report_summary import fresh_user
+        user = fresh_user(db, user)
+        if 'finance.read' not in permissions(user): raise HTTPException(403, 'Для комментария к денежному отчёту нужны права на финансы')
     from . import telegram_report as tg
     try: until = date.fromisoformat(subject_id)
     except ValueError: raise HTTPException(422, 'Неделя указывается датой её последнего дня') from None
     r = tg.report(db, user['tenant_id'], until)
+    return week_facts(r)
+
+
+def week_facts(r):
+    from . import telegram_report as tg
     # Figures in the same form as the message shows them, so the comment repeats them exactly.
     figure = lambda now, delta: f'{tg.money(now)}, {tg.percent(delta)}'
     total = r['total']
@@ -206,8 +230,21 @@ from . import factory_ai
 from . import idea_research
 from .card_images import ImageResult, source as image_source, prompt as image_prompt
 from . import report_ask, expense_ai
+from . import block_ai, anomalies, article_suggest, price_advice
+
+FACT_CHECKS = {'block_explain': block_ai.validate, 'anomaly_explain': block_ai.validate,
+               'article_suggest': article_suggest.validate, 'price_advice': price_advice.validate}
 
 TASKS = {
+    'block_explain': TaskSpec('block_explain', 'Спросить ИИ об этом блоке', 'reports.read', 'block', 'internal',
+                              'block_explain.v1', block_ai.Explanation, block_ai.source, block_ai.prompt, personal=True),
+    'anomaly_explain': TaskSpec('anomaly_explain', 'Объяснение аномалий', 'reports.read', 'day', 'internal',
+                                'anomaly_explain.v1', block_ai.Explanation, anomalies.source, anomalies.prompt, personal=True),
+    'article_suggest': TaskSpec('article_suggest', 'Подсказка статей из таблиц', 'finance.write', 'finance_labels', 'internal',
+                                'article_suggest.v1', article_suggest.Suggestions, article_suggest.source, article_suggest.prompt,
+                                article_suggest.check, personal=True),
+    'price_advice': TaskSpec('price_advice', 'Рекомендация цены', 'catalog.write', 'sku', 'internal',
+                             'price_advice.v1', price_advice.Advice, price_advice.source, price_advice.prompt, personal=True),
     'change_explain': TaskSpec('change_explain', 'Объяснение изменения продаж', 'reports.read', 'insight', 'internal',
                                'change_explain.v1', insights_explain.Explanation, insights_explain.source, insights_explain.prompt, personal=True),
     'content_draft': TaskSpec('content_draft', 'Черновик карточки товара', 'content.write', 'sku', 'internal',
@@ -287,6 +324,10 @@ def enqueue(db, user, task_code, subject_id, key):
         raise HTTPException(429, 'Достигнут суточный лимит ИИ-запросов организации. Попробуйте завтра')
     for scope, scope_key in (('tenant', '*'), ('task', task_code), ('user', user_key(user['id']))):
         ensure_budget(db, user['tenant_id'], scope, scope_key)
+    from .ai_gateway import lock_budgets
+    for budget, ledger in lock_budgets(db, user['tenant_id'], task_code, user_key(user['id']), now().strftime('%Y-%m')):
+        if ledger.spent_units + ledger.reserved_units + units(ESTIMATE) > budget.monthly_limit_units:
+            raise HTTPException(409, 'Месячный бюджет ИИ исчерпан. Обратитесь к администратору')
     job = AIJob(tenant_id=user['tenant_id'], task_code=task_code, subject_type=task.subject_type, subject_id=subject_id,
                 requested_by=user['id'], roles=list(user['roles']), idempotency_key=key, status='queued', attempts=0)
     db.add(job); db.flush()
@@ -298,6 +339,15 @@ def visible(db, user, job_id):
     task = spec(job.task_code)
     if task.permission not in permissions(user): raise HTTPException(403, 'Недостаточно прав')
     if task.personal and job.requested_by != user['id']: raise HTTPException(404, 'Черновик не найден')
+    if job.task_code in ('anomaly_explain', 'day_summary'):
+        from .report_summary import fresh_user
+        user = fresh_user(db, user)
+        if 'finance.read' in permissions({'roles': job.roles}) and 'finance.read' not in permissions(user):
+            raise HTTPException(403, 'Права на финансовый черновик изменились')
+    if job.task_code == 'weekly_comment':
+        week_source(db, user, job.subject_id)
+    if job.task_code in FACT_CHECKS:
+        task.source(db, user, job.subject_id)
     if job.task_code == 'change_explain':
         insights_explain.source(db, user, job.subject_id)
     if job.task_code == 'idea_research':
@@ -335,7 +385,7 @@ def claim(db):
     image_running = db.scalar(select(AIJob.id).where(AIJob.task_code == 'card_images', AIJob.status == 'running', AIJob.lease_until >= at).limit(1))
     query = select(AIJob).where((AIJob.status == 'queued') | ((AIJob.status == 'running') & (AIJob.lease_until < at))) \
         .where(AIJob.task_code != 'card_images' if image_running else True) \
-        .order_by(case((AIJob.task_code.in_(('day_summary', 'review_reply', 'question_answer')), 0), (AIJob.task_code.in_(('content_draft', 'card_content', 'card_category', 'card_images')), 1),
+        .order_by(case((AIJob.task_code.in_(('day_summary', 'review_reply', 'question_answer', 'block_explain', 'price_advice', 'anomaly_explain')), 0), (AIJob.task_code.in_(('content_draft', 'card_content', 'card_category', 'card_images')), 1),
                        (AIJob.task_code == 'table_ai_cell', 2), else_=3), AIJob.created_at).limit(1)
     if db.bind.dialect.name == 'postgresql': query = query.with_for_update(skip_locked=True)
     job = db.scalar(query)
@@ -367,6 +417,10 @@ FAILURES = {'output_validation_failed': 'Ответ модели не прошё
 
 
 def report_audit(db,job):
+    if job.task_code in FACT_CHECKS or job.task_code in ('day_summary', 'weekly_comment'):
+        from .audit import log
+        log(db, {'id': job.requested_by, 'tenant_id': job.tenant_id}, 'ai.job_status',
+            {'job_id': job.id, 'task_code': job.task_code, 'status': job.status})
     if job.task_code == 'change_explain':
         from .audit import log
         log(db, {'id': job.requested_by, 'tenant_id': job.tenant_id}, 'insights.explain_status',
@@ -407,10 +461,22 @@ async def run(session_factory: sessionmaker, providers, job_id):
                 mark(db, job, 'failed')
             report_audit(db,job)
             db.commit(); return
-        text = task.prompt(facts)
+        try:
+            text = task.prompt(facts)
+            if job.task_code in FACT_CHECKS and len(text) > 20000:
+                raise HTTPException(422, 'Слишком много фактов: сократите контекст ИИ')
+            allowed_numbers = numbers_in(text)
+            if job.task_code in ('block_explain', 'anomaly_explain'):
+                allowed_numbers |= block_ai.tokens(facts)
+            if len(allowed_numbers) > 500:
+                raise HTTPException(422, 'Слишком много числовых значений: сократите контекст ИИ')
+        except HTTPException as error:
+            job.status, job.error, job.finished_at, job.lease_until = 'failed', str(error.detail), now(), None
+            report_audit(db, job)
+            db.commit(); return
         identity = {'id': job.requested_by, 'tenant_id': job.tenant_id, 'roles': job.roles}
         request = GatewayRequest(task_code=task.code, data_class=task.data_class, operation='complete', prompt_version=task.prompt_version,
-                                 input_text=text[:20000], estimated_cost=ESTIMATE, allowed_numbers=numbers_in(text),
+                                 input_text=text[:20000], estimated_cost=ESTIMATE, allowed_numbers=allowed_numbers,
                                  idempotency_key=f'job:{job.id}:{job.attempts}')
     try:
         outcome = await Gateway(session_factory, providers).invoke(identity, request, task.schema)
@@ -432,6 +498,10 @@ async def run(session_factory: sessionmaker, providers, job_id):
         else:
             try:
                 task.check(outcome.output)
+                if job.task_code in FACT_CHECKS:
+                    current_facts = task.source(db, identity, job.subject_id)
+                    FACT_CHECKS[job.task_code](facts, outcome.output)
+                    FACT_CHECKS[job.task_code](current_facts, outcome.output)
                 if job.task_code == 'change_explain':
                     insights_explain.validate_output(facts, outcome.output)
                 if job.task_code in ('card_content', 'card_category'):

@@ -1,6 +1,8 @@
 import { responseEvidence } from "../../ui/BlockMenu-model";
 import { loadWithRetry, lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import AskData from "../ai-data/AskData";
+import DaySummary from "../ai/DaySummary";
+import Anomalies from "../ai/Anomalies";
 import { ff } from "../supply/fulfillment-copy";
 import { designIssue } from "../factory/queue-view";
 import { system } from "../../i18n/system";
@@ -166,6 +168,10 @@ export default function Day({
         {day.decisions.length > 0 && <Button onClick={() => document.querySelector('[data-block="decisions"]')?.scrollIntoView({behavior: "smooth"})}>{t.decisions} · {day.decisions.length}</Button>}
       </div>}/>
     {me.permissions.includes("reports.read") && <AskData key={me.id} me={me} go={go} compact />}
+    <div className="ai-home">
+      <DaySummary key={`summary-${me.id}`} me={me} />
+      {me.permissions.includes("reports.read") && <Anomalies key={`anomalies-${me.id}`} me={me} go={go} compact />}
+    </div>
     <ScreenLayout evidence={responseEvidence(day)} page="home" className="stack dashboard-gap p3-day">
       <QueryState
         pending={query.isPending}

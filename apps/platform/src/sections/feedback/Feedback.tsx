@@ -254,6 +254,10 @@ export default function Feedback({
           </FilterBar>
 
           {!canWrite && <p className="section-note">{f.readonly}</p>}
+          {canWrite && <Button disabled={queue.running || !rows.some(r => r.kind === "review" && !r.answered)}
+            onClick={() => void queue.start(rows.filter(r => r.kind === "review" && !r.answered).slice(0, 50))}>
+            {f.aiUnanswered(Math.min(50, rows.filter(r => r.kind === "review" && !r.answered).length))}
+          </Button>}
           {canWrite && (
             <Toolbar>
               <Checkbox
@@ -283,8 +287,8 @@ export default function Feedback({
               </Button>
               <Button
                 icon={<Sparkles size={16} />}
-                disabled={!selected.length || queue.running}
-                onClick={() => void queue.start(selected)}
+                disabled={!selected.length || selected.length > 50 || queue.running}
+                onClick={() => void queue.start(selected.slice(0, 50))}
               >
                 {f.aiBatch}
               </Button>

@@ -50510,6 +50510,48 @@
         }
       }
     },
+    "/v3/feedback/drafts/batch": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-feedback"
+        ],
+        "summary": "Draft Batch",
+        "operationId": "draft_batch_v3_feedback_drafts_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftBatchResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/feedback/drafts/{job_id}": {
       "get": {
         "tags": [
@@ -68036,6 +68078,52 @@
         }
       }
     },
+    "/v3/insights/anomalies": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-insights"
+        ],
+        "summary": "Anomalies",
+        "operationId": "anomalies_v3_insights_anomalies_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 28,
+              "minimum": 1,
+              "default": 28,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Anomalies"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/insights/analyses": {
       "get": {
         "tags": [
@@ -68629,6 +68717,298 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExplainResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/ai/availability": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-ai"
+        ],
+        "summary": "Availability",
+        "operationId": "availability_v3_ai_availability_get",
+        "parameters": [
+          {
+            "name": "task_code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "block_explain",
+                "anomaly_explain",
+                "article_suggest",
+                "price_advice",
+                "day_summary",
+                "weekly_comment"
+              ],
+              "type": "string",
+              "title": "Task Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Availability"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/ai/block-context": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-ai"
+        ],
+        "summary": "Block Context",
+        "operationId": "block_context_v3_ai_block_context_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Context"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/ai/jobs": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-ai"
+        ],
+        "summary": "Request",
+        "operationId": "request_v3_ai_jobs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/ai/jobs/latest": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-ai"
+        ],
+        "summary": "Latest",
+        "operationId": "latest_v3_ai_jobs_latest_get",
+        "parameters": [
+          {
+            "name": "task_code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "block_explain",
+                "anomaly_explain",
+                "article_suggest",
+                "price_advice",
+                "day_summary",
+                "weekly_comment"
+              ],
+              "type": "string",
+              "title": "Task Code"
+            }
+          },
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "title": "Subject Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Latest"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/ai/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-ai"
+        ],
+        "summary": "Status",
+        "operationId": "status_v3_ai_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/ai/jobs/{job_id}/apply-price": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-ai"
+        ],
+        "summary": "Apply Price",
+        "operationId": "apply_price_v3_ai_jobs__job_id__apply_price_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Confirm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Applied"
                 }
               }
             }
@@ -80767,6 +81147,91 @@
         ],
         "title": "AnalysisNumber"
       },
+      "Anomalies": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Anomaly"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "reason"
+        ],
+        "title": "Anomalies"
+      },
+      "Anomaly": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "object": {
+            "type": "string",
+            "title": "Object"
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "expected": {
+            "type": "string",
+            "title": "Expected"
+          },
+          "z": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z"
+          },
+          "day": {
+            "type": "string",
+            "title": "Day"
+          },
+          "href": {
+            "type": "string",
+            "title": "Href"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "object",
+          "metric",
+          "value",
+          "expected",
+          "z",
+          "day",
+          "href"
+        ],
+        "title": "Anomaly"
+      },
       "Append": {
         "properties": {
           "source_note": {
@@ -80892,6 +81357,20 @@
           "version"
         ],
         "title": "AppendInput"
+      },
+      "Applied": {
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "title": "Task Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "task_id"
+        ],
+        "title": "Applied"
       },
       "ApplyLotCost": {
         "properties": {
@@ -82295,6 +82774,37 @@
           "draft_count"
         ],
         "title": "AutopilotRule"
+      },
+      "Availability": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled",
+          "available",
+          "reason"
+        ],
+        "title": "Availability"
       },
       "BarcodePreview": {
         "properties": {
@@ -86829,6 +87339,21 @@
         ],
         "title": "Configuration"
       },
+      "Confirm": {
+        "properties": {
+          "confirmed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirmed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "confirmed"
+        ],
+        "title": "Confirm"
+      },
       "Confirmation": {
         "properties": {
           "version": {
@@ -87086,6 +87611,89 @@
           "ref"
         ],
         "title": "ContentTask"
+      },
+      "Context": {
+        "properties": {
+          "block_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Block Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "period": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Period"
+          },
+          "filters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Filters"
+          },
+          "values": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "items": {},
+                "type": "array"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Values"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "block_id",
+          "title",
+          "period",
+          "values"
+        ],
+        "title": "Context"
+      },
+      "ContextResult": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "expires_at"
+        ],
+        "title": "ContextResult"
       },
       "ContractEdit": {
         "properties": {
@@ -89475,6 +90083,47 @@
           "payload"
         ],
         "title": "Draft"
+      },
+      "DraftBatch": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Ids"
+          },
+          "request_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ids",
+          "request_key"
+        ],
+        "title": "DraftBatch"
+      },
+      "DraftBatchResult": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DraftJob"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "DraftBatchResult"
       },
       "DraftJob": {
         "properties": {
@@ -96156,6 +96805,101 @@
         ],
         "title": "Items"
       },
+      "Job": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "task_code": {
+            "type": "string",
+            "title": "Task Code"
+          },
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "task_code",
+          "subject_id",
+          "status",
+          "result",
+          "error",
+          "decision",
+          "rating",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "Job"
+      },
       "JobRequest": {
         "properties": {
           "task_code": {
@@ -96456,6 +97200,26 @@
           "version"
         ],
         "title": "LabelUpdate"
+      },
+      "Latest": {
+        "properties": {
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Job"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "job"
+        ],
+        "title": "Latest"
       },
       "LatestDraft": {
         "properties": {
@@ -106986,6 +107750,42 @@
           "idempotency_key"
         ],
         "title": "ReprocessInput"
+      },
+      "Request": {
+        "properties": {
+          "task_code": {
+            "type": "string",
+            "enum": [
+              "block_explain",
+              "anomaly_explain",
+              "article_suggest",
+              "price_advice",
+              "day_summary",
+              "weekly_comment"
+            ],
+            "title": "Task Code"
+          },
+          "subject_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Subject Id"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 8,
+            "title": "Idempotency Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "task_code",
+          "subject_id",
+          "idempotency_key"
+        ],
+        "title": "Request"
       },
       "RequestAction": {
         "properties": {

@@ -20,6 +20,7 @@ import {
 import { adminKey, parseObject } from "./p18-model";
 import { t } from "./p18-copy";
 import "./p18.css";
+import { ai } from "../ai/copy";
 
 export default function AIAdmin() {
   const client = useQueryClient();
@@ -89,7 +90,12 @@ export default function AIAdmin() {
                 <th scope="row">
                   {t.scopes[text(v.scope) as keyof typeof t.scopes]}
                 </th>
-                <td>{text(v.scope_label, text(v.scope_key))}</td>
+                <td>
+                  {text(
+                    v.scope_label,
+                    t.scopes[text(v.scope) as keyof typeof t.scopes],
+                  )}
+                </td>
                 <td>
                   <Value value={v.monthly_limit} />
                 </td>
@@ -113,24 +119,56 @@ export default function AIAdmin() {
         <State query={tasks} />
         <Failure error={configure.error} />
         {tasks.data && (
-          <Table label={t.taskRoutes} headings={[t.name, t.status]}>
-            {rows(tasks.data.tasks).map((v) => (
-              <tr key={text(v.code)}>
-                <th scope="row">{text(v.label)}</th>
-                <td>
-                  <fieldset
+          <div className="ai-function-list">
+            {rows(tasks.data.tasks).map((v) => {
+              const taskBudget = rows(budgets.data?.budgets).find(
+                (b) => b.scope === "task" && b.scope_key === v.code,
+              );
+              return (
+                <article
+                  className="ai-function"
+                  key={text(v.code)}
+                  aria-label={text(v.label)}
+                >
+                  <h3>{text(v.label)}</h3>
+                  <Switch
+                    label={`${ai.enabled} · ${text(v.label)}`}
+                    checked={!!v.enabled}
                     disabled={configure.isPending || v.code === "card_images"}
+                    onChange={() => configure.mutate(v)}
+                  />
+                  <dl className="ai-function-budget">
+                    <div>
+                      <dt>{ai.limit}</dt>
+                      <dd>
+                        <Value value={taskBudget?.monthly_limit} />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t.spent}</dt>
+                      <dd>
+                        <Value value={taskBudget?.spent} />
+                      </dd>
+                    </div>
+                  </dl>
+                  <Button
+                    onClick={() =>
+                      setBudget(
+                        taskBudget ?? {
+                          scope: "task",
+                          scope_key: v.code,
+                          monthly_limit: "",
+                          version: 0,
+                        },
+                      )
+                    }
                   >
-                    <Switch
-                      label={`${t.enabled} · ${text(v.label)}`}
-                      checked={!!v.enabled}
-                      onChange={() => configure.mutate(v)}
-                    />
-                  </fieldset>
-                </td>
-              </tr>
-            ))}
-          </Table>
+                    {t.edit}
+                  </Button>
+                </article>
+              );
+            })}
+          </div>
         )}
       </Card>
       <Card

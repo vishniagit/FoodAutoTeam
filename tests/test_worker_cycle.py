@@ -32,6 +32,18 @@ def sources(db):
     return {row.source for row in db.scalars(select(Task))}
 
 
+def test_daily_anomalies_wait_for_successful_sync(worker_engine, monkeypatch):
+    calls = []
+    def failed_sync(_engine): raise RuntimeError('Synthetic sync failure')
+    monkeypatch.setattr(cycle, 'marketplace_tick', failed_sync)
+    monkeypatch.setattr(cycle, 'anomalies_tick', lambda engine: calls.append(engine) or {'found': 0})
+    result = cycle.run_cycle(worker_engine)
+    assert result['anomalies']['status'] == 'waiting_for_sync' and calls == []
+    monkeypatch.setattr(cycle, 'marketplace_tick', lambda engine: {})
+    assert cycle.run_cycle(worker_engine)['errors'] == {}
+    assert calls == [worker_engine]
+
+
 def test_scheduler_failure_rolls_back_rule_but_delivery_and_scan_commit_then_recovers(worker_engine,monkeypatch):
     original=automation.run_rule
     def failing_rule(db,*args,**kwargs):

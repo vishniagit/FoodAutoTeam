@@ -51,6 +51,9 @@ def unknown(db, user, source_id=None):
              Task.source == KIND, Task.status.not_in(['done', 'cancelled'])))}
     for item in items:
         item['suggestion'] = suggestion(db, user, item['label'], item['direction'])
+        if item['suggestion'] is None:
+            from .article_suggest import lookup
+            item['suggestion'] = lookup(db, user, item['label'], item['direction'], item.get('source_id'))
         item['task_id'] = tasks.get(ref(item))
     return items
 

@@ -24,6 +24,7 @@ ERROR_CODES={'DOMAIN_VALIDATION','INVALID_EVENT','DATA_CONFLICT','DATABASE_ERROR
     'TELEGRAM_UNAUTHORIZED','TELEGRAM_FORBIDDEN','TELEGRAM_CONFLICT','TELEGRAM_RATE_LIMIT','TELEGRAM_HTTP_ERROR',
     'NETWORK_TIMEOUT','NETWORK_ERROR','INVALID_RESPONSE'}
 STAGE_LABELS={
+    'anomalies':'Аномалии',
     'scheduler':'Правила и напоминания','delivery':'События системы','scan':'Проверка исключений',
     'digests':'Сводки','sales_signals':'Сигналы продаж','forecast_quality':'Качество прогнозов',
     'personal_delivery':'Личные уведомления','automatic_capture':'Периодические снимки',

@@ -42,6 +42,8 @@ import {
 import { BlockMenuPanel } from "./BlockMenuPanel";
 import "./BlockMenu.css";
 const Task = lazy(() => import("./BlockMenuTask"));
+const BlockAI = lazy(() => import("../sections/ai/BlockAI"));
+import type { BlockContext } from "../sections/ai/draft";
 export type BlockMenuProps = {
   children: ReactElement<HTMLAttributes<HTMLElement>>;
   block?: BlockDescription;
@@ -100,6 +102,7 @@ export function BlockMenu({
     [panel, setPanel] = useState<"how" | "what">(),
     [task, setTask] = useState(false);
   const [point, setPoint] = useState<{ x: number; y: number }>();
+  const [aiContext, setAIContext] = useState<BlockContext>();
   const [hasTable, setHasTable] = useState(false);
   const root = useRef<HTMLElement | null>(null),
     trigger = useRef<HTMLButtonElement>(null),
@@ -158,18 +161,14 @@ export function BlockMenu({
       detailAddress(address, address, evidence?.filters),
       location.origin,
     );
-    const filters = [...url.searchParams]
+    const filters = Object.fromEntries([...url.searchParams]
       .filter(([key]) =>
         /^(provider|category|sku|sku_id|compare|q|brand|status|warehouse|stock_level|abc)$/.test(
           key,
         ),
-      )
-      .map(([key, value]) => `${key}: ${value}`)
-      .join(", ");
-    const question = `${t.discuss}: ${block.title}\n${t.period}: ${period}\n${t.filters}: ${filters || t.noFilters}\n${t.shown}: ${root.current ? shownText(root.current).slice(0, 6000) : ""}`;
-    window.dispatchEvent(
-      new CustomEvent("platform:block-assistant", { detail: question }),
-    );
+      ));
+    setAIContext({ block_id: block.id, title: block.title, period, filters,
+      values: root.current ? shownText(root.current).slice(0, 6000) : "" });
   };
   const groups = [
     [
@@ -221,7 +220,7 @@ export function BlockMenu({
       ...(experience?.me.permissions.includes("tasks.write")
         ? [{ label: t.task, icon: ListTodo, run: () => setTask(true) }]
         : []),
-      ...(experience ? [{ label: t.ai, icon: Sparkles, run: ai }] : []),
+      ...(experience?.me.permissions.includes("reports.read") ? [{ label: t.ai, icon: Sparkles, run: ai }] : []),
     ],
     [...(hide ? [{ label: t.hide, icon: EyeOff, run: hide }] : [])],
   ].filter((group) => group.length);
@@ -442,6 +441,8 @@ export function BlockMenu({
           />
         </Suspense>
       )}
+      {aiContext && active && experience && <Suspense><BlockAI context={aiContext} me={experience.me}
+        href={detailAddress(address, address, evidence?.filters)} close={() => setAIContext(undefined)} /></Suspense>}
     </Menu.Root>
   );
 }

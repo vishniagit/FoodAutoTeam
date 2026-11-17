@@ -4422,6 +4422,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/feedback/drafts/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft Batch */
+        post: operations["draft_batch_v3_feedback_drafts_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/feedback/drafts/{job_id}": {
         parameters: {
             query?: never;
@@ -9901,6 +9918,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/insights/anomalies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Anomalies */
+        get: operations["anomalies_v3_insights_anomalies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/insights/analyses": {
         parameters: {
             query?: never;
@@ -10014,6 +10048,108 @@ export interface paths {
         get: operations["explanation_v3_insights_explain__job_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/ai/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Availability */
+        get: operations["availability_v3_ai_availability_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/ai/block-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Block Context */
+        post: operations["block_context_v3_ai_block_context_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/ai/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request */
+        post: operations["request_v3_ai_jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/ai/jobs/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Latest */
+        get: operations["latest_v3_ai_jobs_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/ai/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status */
+        get: operations["status_v3_ai_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/ai/jobs/{job_id}/apply-price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply Price */
+        post: operations["apply_price_v3_ai_jobs__job_id__apply_price_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -16404,6 +16540,21 @@ export interface components {
         LatestDraft: {
             job: components["schemas"]["DraftJob"] | null;
         };
+        /** DraftBatch */
+        DraftBatch: {
+            /** Ids */
+            ids: string[];
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key: string;
+        };
+        /** DraftBatchResult */
+        DraftBatchResult: {
+            /** Items */
+            items: components["schemas"]["DraftJob"][];
+        };
         /** Forecast */
         Forecast: {
             /** Revenue */
@@ -22310,6 +22461,32 @@ export interface components {
              */
             factor: number | string;
         };
+        /** Anomalies */
+        Anomalies: {
+            /** Items */
+            items: components["schemas"]["Anomaly"][];
+            /** Reason */
+            reason: string | null;
+        };
+        /** Anomaly */
+        Anomaly: {
+            /** Kind */
+            kind: string;
+            /** Object */
+            object: string;
+            /** Metric */
+            metric: string;
+            /** Value */
+            value: string;
+            /** Expected */
+            expected: string;
+            /** Z */
+            z: number | null;
+            /** Day */
+            day: string;
+            /** Href */
+            href: string;
+        };
         /** Analyses */
         Analyses: {
             period: components["schemas"]["ReportPeriod"];
@@ -22580,6 +22757,98 @@ export interface components {
         ExplainHistory: {
             /** Items */
             items: components["schemas"]["SummaryResult"][];
+        };
+        /** Availability */
+        Availability: {
+            /** Enabled */
+            enabled: boolean;
+            /** Available */
+            available: boolean;
+            /** Reason */
+            reason: string | null;
+        };
+        /** Context */
+        Context: {
+            /** Block Id */
+            block_id: string;
+            /** Title */
+            title: string;
+            /** Period */
+            period: string;
+            /** Filters */
+            filters?: {
+                [key: string]: unknown;
+            };
+            /** Values */
+            values: {
+                [key: string]: unknown;
+            } | unknown[] | string;
+            /** Question */
+            question?: string | null;
+        };
+        /** ContextResult */
+        ContextResult: {
+            /** Id */
+            id: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /** Request */
+        Request: {
+            /**
+             * Task Code
+             * @enum {string}
+             */
+            task_code: "block_explain" | "anomaly_explain" | "article_suggest" | "price_advice" | "day_summary" | "weekly_comment";
+            /** Subject Id */
+            subject_id: string;
+            /** Idempotency Key */
+            idempotency_key: string;
+        };
+        /** Job */
+        Job: {
+            /** Id */
+            id: string;
+            /** Task Code */
+            task_code: string;
+            /** Subject Id */
+            subject_id: string;
+            /** Status */
+            status: string;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /** Error */
+            error: string | null;
+            /** Decision */
+            decision: string | null;
+            /** Rating */
+            rating: number | null;
+            /** Created At */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /** Latest */
+        Latest: {
+            job: components["schemas"]["Job"] | null;
+        };
+        /** Confirm */
+        Confirm: {
+            /**
+             * Confirmed
+             * @constant
+             */
+            confirmed: true;
+        };
+        /** Applied */
+        Applied: {
+            /** Task Id */
+            task_id: string;
         };
     };
     responses: never;
@@ -32280,6 +32549,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DraftJob"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_batch_v3_feedback_drafts_batch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftBatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftBatchResult"];
                 };
             };
             /** @description Validation Error */
@@ -43947,6 +44249,37 @@ export interface operations {
             };
         };
     };
+    anomalies_v3_insights_anomalies_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Anomalies"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     analyses_v3_insights_analyses_get: {
         parameters: {
             query?: {
@@ -44165,6 +44498,201 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExplainResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    availability_v3_ai_availability_get: {
+        parameters: {
+            query: {
+                task_code: "block_explain" | "anomaly_explain" | "article_suggest" | "price_advice" | "day_summary" | "weekly_comment";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Availability"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    block_context_v3_ai_block_context_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Context"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_v3_ai_jobs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Request"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    latest_v3_ai_jobs_latest_get: {
+        parameters: {
+            query: {
+                task_code: "block_explain" | "anomaly_explain" | "article_suggest" | "price_advice" | "day_summary" | "weekly_comment";
+                subject_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Latest"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_v3_ai_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_price_v3_ai_jobs__job_id__apply_price_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Confirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Applied"];
                 };
             };
             /** @description Validation Error */

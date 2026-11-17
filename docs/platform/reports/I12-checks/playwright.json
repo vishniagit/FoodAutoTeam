@@ -1,0 +1,54 @@
+{
+  "stats": {
+    "startTime": "2026-11-17T20:55:09.008Z",
+    "duration": 34999.881,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "title": "home: personal summary, anomalies, block explanation and follow-up",
+      "ok": true,
+      "statuses": [
+        "passed"
+      ]
+    },
+    {
+      "title": "feedback: AI draft stays editable and batch queue is bounded",
+      "ok": true,
+      "statuses": [
+        "passed"
+      ]
+    },
+    {
+      "title": "insights: manager sees units and can explain without the admin assistant",
+      "ok": true,
+      "statuses": [
+        "passed"
+      ]
+    },
+    {
+      "title": "finance: AI label suggestion enters the existing rule preview",
+      "ok": true,
+      "statuses": [
+        "passed"
+      ]
+    },
+    {
+      "title": "products: price advice creates a human task after Apply",
+      "ok": true,
+      "statuses": [
+        "passed"
+      ]
+    },
+    {
+      "title": "settings: functions show switches, limits and spend; user hashes stay hidden",
+      "ok": true,
+      "statuses": [
+        "passed"
+      ]
+    }
+  ]
+}

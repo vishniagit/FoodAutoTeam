@@ -19,6 +19,8 @@ import {
   type UnknownArticle,
 } from "./n8-model";
 import "./n8.css";
+import ArticleAI from "../ai/ArticleAI";
+import { ai } from "../ai/copy";
 type Dictionary = components["schemas"]["FinanceDictionary"];
 type Plan = { body: RuleInput; data: Record<string, unknown> };
 export default function NewArticles({
@@ -70,6 +72,7 @@ export default function NewArticles({
           {query.data ? t.unknown(items.length) : t.unknownTitle}
         </summary>
         <div className="stack n8-list">
+          {writable && !!items.length && <ArticleAI />}
           <State query={query} />
           {query.data && !items.length && <p className="muted">{t.matched}</p>}
           {writable && items.some((item) => item.suggestion.category_code) && (
@@ -109,6 +112,7 @@ export default function NewArticles({
                     · {t.rows(item.count)} · <Value value={item.amount} />
                   </span>
                   <span className="small" title={text(suggestion.why, "")}>
+                    {suggestion.source === "ai" && <span title={ai.article}>{ai.badge} · </span>}
                     {suggestion.category_code
                       ? t.suggested(
                           text(suggestion.name),

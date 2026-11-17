@@ -53,3 +53,26 @@
 .p18-grid > .kpi {
   min-width: 0;
 }
+.ai-function-list {
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s4);
+}
+.ai-function {
+  display: grid;
+  gap: var(--s3);
+  justify-items: start;
+  min-width: 0;
+  padding-bottom: var(--s4);
+  border-bottom: 1px solid var(--border);
+}
+.ai-function h3 { margin: 0; }
+.ai-function .switch-label { max-width: 100%; white-space: normal; }
+.ai-function .switch { flex-shrink: 0; }
+.ai-function-budget {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+  margin: 0;
+}
+.ai-function-budget dd { margin: 0; }

@@ -32,6 +32,7 @@ export function useDraftQueue(accept: (item: Item, reply: Reply) => void) {
     refetchInterval: current ? 2000 : false,
   });
   async function start(items: Item[]) {
+    items = items.slice(0, 50);
     if (controller.current || !items.length) return;
     const control = new AbortController();
     controller.current = control;
@@ -42,17 +43,16 @@ export function useDraftQueue(accept: (item: Item, reply: Reply) => void) {
         rows.map((e) => (e.item.id === item.id ? { ...e, ...value } : e)),
       );
     try {
+      const batch = await result(api.POST("/v3/feedback/drafts/batch", {
+        signal: control.signal,
+        body: { ids: items.map(item => item.id), request_key: crypto.randomUUID() },
+      }));
+      setEntries(items.map((item, index) => ({ item, status: batch.items[index].status, job: batch.items[index] })));
       for (const item of items) {
         if (control.signal.aborted) break;
         update(item, { status: "starting" });
         try {
-          let job = await result(
-            api.POST("/v3/feedback/{identity}/draft", {
-              params: { path: { identity: item.id } },
-              body: { request_key: crypto.randomUUID() },
-              signal: control.signal,
-            }),
-          );
+          let job = batch.items[items.indexOf(item)];
           update(item, { status: job.status, job });
           while (["queued", "running"].includes(job.status)) {
             await new Promise<void>((resolve) => {
@@ -97,6 +97,8 @@ export function useDraftQueue(accept: (item: Item, reply: Reply) => void) {
             update(item, { status: "failed", error: f.failed });
         }
       }
+    } catch (error) {
+      if (!control.signal.aborted) setEntries(rows => rows.map(e => ({ ...e, status: "failed", error: error instanceof Error ? error.message : f.failed })));
     } finally {
       if (control.signal.aborted)
         setEntries((rows) =>

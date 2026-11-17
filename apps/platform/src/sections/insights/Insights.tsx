@@ -37,6 +37,8 @@ import {
 } from "./model";
 import { useInsights } from "./queries";
 import Analyses from "./Analyses";
+import Anomalies from "../ai/Anomalies";
+import { ai } from "../ai/copy";
 import "./insights.css";
 const Chart = lazy(() => import("../../ui/LiveChart"));
 
@@ -478,7 +480,7 @@ export default function Insights({
       ...(["all","wb","ozon","ym"].includes(params.get("provider") ?? "") ? {provider: params.get("provider") as Filters["provider"]} : {}),
     }),
   );
-  const [tab, setTab] = useScreenState("tab", (params) => ["analyses", "proposals"].includes(params.get("tab") ?? "") ? "analyses" : "changes");
+  const [tab, setTab] = useScreenState("tab", (params) => params.get("tab") === "anomalies" ? "anomalies" : ["analyses", "proposals"].includes(params.get("tab") ?? "") ? "analyses" : "changes");
   const [sku, setSku] = useState<string | undefined>(
     () => new URLSearchParams(location.search).get("sku") || undefined,
   );
@@ -504,9 +506,10 @@ export default function Insights({
         items={[
           { value: "changes", label: t.overview },
           { value: "analyses", label: t.proposals },
+          { value: "anomalies", label: ai.anomalies },
         ]}
       />
-      {tab === "analyses" ? (
+      {tab === "anomalies" ? <Anomalies me={me} go={go} /> : tab === "analyses" ? (
         <Analyses filters={filters} set={set}/>
       ) : (
         <>

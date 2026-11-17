@@ -101,3 +101,5 @@ router.include_router(unit_sync_router)
 
 from .insights import router as insights_router
 router.include_router(insights_router)
+from .ai import router as ai_router
+router.include_router(ai_router)

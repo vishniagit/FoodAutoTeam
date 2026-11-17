@@ -40,6 +40,7 @@ afterEach(() => {
   experienceState.current = null;
 });
 const experienceState = vi.hoisted(() => ({ current: null as unknown }));
+vi.mock("../sections/ai/BlockAI", () => ({ default: ({ context }: { context: unknown }) => <output data-testid="block-ai">{JSON.stringify(context)}</output> }));
 vi.mock("../experience/context", () => ({
   useExperience: () => experienceState.current,
 }));
@@ -275,10 +276,8 @@ it("collects only server explanations and does not manufacture completeness", ()
   expect(evidence.issues).toEqual(["Нет отчёта"]);
 });
 
-it("opens the assistant with only visible values and safe screen filters", async () => {
-  experienceState.current = { me: { permissions: [], roles: ["admin"] } };
-  const receive = vi.fn();
-  window.addEventListener("platform:block-assistant", receive);
+it("opens the block explanation for reports.read with only visible values and safe filters", async () => {
+  experienceState.current = { me: { permissions: ["reports.read"], roles: ["marketplace_manager"] } };
   render(
     <ScreenAddress.Provider value="/sales?provider=wb&month=2026-10&token=hidden-token">
       <BlockMenu block={block}>
@@ -294,14 +293,12 @@ it("opens the assistant with only visible values and safe screen filters", async
   await userEvent.click(
     screen.getByRole("menuitem", { name: "Спросить ИИ об этом блоке" }),
   );
-  expect(receive).toHaveBeenCalledOnce();
-  const text = (receive.mock.calls[0][0] as CustomEvent<string>).detail;
+  const text = (await screen.findByTestId("block-ai")).textContent!;
   expect(text).toContain("Динамика продаж");
   expect(text).toContain("20 ₽");
-  expect(text).toContain("provider: wb");
+  expect(text).toContain('"provider":"wb"');
   expect(text).toContain("10.2026");
   expect(text).not.toMatch(/hidden-value|offscreen|hidden-token/);
-  window.removeEventListener("platform:block-assistant", receive);
 });
 
 it("copies the visible animated number once and keeps its accessibility/measure copies out", () => {

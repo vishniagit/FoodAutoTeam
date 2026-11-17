@@ -106,12 +106,17 @@ def test_daily_limit(client, codex, monkeypatch):
 
 def test_day_summary_is_personal_and_only_for_today(client, codex):
     from apps.api.services.marketplace_reports import today
+    from apps.api.workspace_models import Employee
+    with Session(app.state.engine) as db:
+        for role in ('head', 'finance'):
+            db.add(Employee(tenant_id='demo', subject='demo:'+role, name='Личный вход '+role, roles=[role], active=True))
+        db.commit()
     login(client, 'admin')
     assert client.put('/v2/ai/tasks/day_summary', json={'enabled': True, 'version': 0}).status_code == 200
     login(client, 'head')
     ask = lambda subject, key: client.post('/v2/ai/jobs', json={'task_code': 'day_summary', 'subject_id': subject, 'idempotency_key': key})
     assert ask('2020-01-01', 'summary-key-01').status_code == 422
-    codex['reply'] = {'headline': 'Вчера продажи шли как обычно', 'points': ['Ozon без изменений', 'Проверьте остатки'], 'first_step': 'Откройте сигналы продаж'}
+    codex['reply'] = {'headline': 'Вчера продажи шли как обычно', 'points': ['Ozon без изменений', 'Проверьте остатки', 'Следите за полнотой загрузки'], 'first_step': 'Откройте сигналы продаж'}
     job = ask(str(today()), 'summary-key-02').json(); drain()
     done = client.get('/v2/ai/jobs/' + job['id']).json()
     assert done['status'] == 'done' and done['result']['first_step'] == 'Откройте сигналы продаж'

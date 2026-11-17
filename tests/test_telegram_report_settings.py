@@ -186,6 +186,31 @@ def test_concurrent_ticks_claim_one_message(configured_app):
     assert sum(value['sent'] for value in results)==1 and len(calls)==1
 
 
+@pytest.mark.parametrize('period', ['previous_week', 'month_to_date'])
+def test_weekly_configured_report_uses_budgeted_comment_without_network(configured_app, monkeypatch, period):
+    from apps.api.models import Base
+    from apps.api.ai_models import AIRouteConfig
+    from apps.api.services import telegram_ai
+    from apps.api.services.ai_gateway import ProviderResult
+    client, engine, actor, calls = configured_app
+    # Existing fixture is deliberately minimal; expand only its disposable SQLite.
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        db.add(AIRouteConfig(tenant_id='one', task_code='weekly_comment', data_class='internal', provider='local_fixture',
+            model='local-test', region='local', enabled=True, timeout_seconds=1, retries=0, version=1)); db.commit()
+    comment = 'Продажи по доступным площадкам без изменений. Данные загружены полностью.'
+    class Model:
+        name, region = 'local_fixture', 'local'
+        async def invoke(self, request, model): return ProviderResult(payload={'comment': comment}, cost=Decimal(0), tokens=1)
+    original = telegram_ai.comment
+    monkeypatch.setattr(telegram_ai, 'comment', lambda engine, user, report: original(engine, user, report, {'local_fixture': Model()}))
+    save(client, enabled=True, period=period)
+    assert delivery.tick(engine)['sent'] == 2
+    assert len(calls) == 2 and all(comment in body for _, _, body in calls)
+    with Session(engine) as db:
+        assert all(d['ai_comment'] for d in db.scalars(select(Audit.detail).where(Audit.action == delivery.ACTION)))
+
+
 def test_no_historical_catchup_and_timezone_controls_schedule():
     settings=config.ReportOptions(frequency='weekly',weekday=0,run_time='07:00',timezone='Asia/Yekaterinburg')
     assert config.current_occurrence(settings,datetime(2026,11,2,1,59,tzinfo=timezone.utc)) is None

@@ -1,6 +1,8 @@
 """P11 communication, editable templates and explicitly confirmed local P7 drafts."""
 from datetime import date
 from typing import Literal
+from uuid import UUID
+from pydantic import BaseModel, ConfigDict, Field
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
@@ -73,6 +75,33 @@ def draft(identity: str, body: s.DraftRequest, user=Depends(require('reviews.wri
         db.commit()
         return jsonable_encoder(ai_jobs.present(job))
     return persist(db, enqueue)
+
+
+class DraftBatch(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    ids: list[str] = Field(min_length=1, max_length=50)
+    request_key: UUID
+
+
+class DraftBatchResult(BaseModel):
+    items: list[s.DraftJob]
+
+
+@router.post('/drafts/batch', response_model=DraftBatchResult, status_code=202)
+def draft_batch(body: DraftBatch, user=Depends(require('reviews.write')), db=Depends(db_session)):
+    if len(set(body.ids)) != len(body.ids): raise HTTPException(422, 'Отзывы в пакете повторяются')
+    result = []
+    for identity in body.ids:
+        item = view.get(db, user, identity)
+        if item['answered']: raise HTTPException(409, 'В пакете есть отзыв или вопрос с ответом')
+        task = 'review_reply' if item['kind'] == 'review' else 'question_answer'
+        from hashlib import sha256
+        key = 'feedback-batch:'+sha256((user['id']+str(body.request_key)+identity).encode()).hexdigest()
+        job = ai_jobs.enqueue(db, user, task, identity, key)
+        log(db, user, 'review.ai_draft_requested', {'job_id': job.id, 'subject_id': identity})
+        result.append(ai_jobs.present(job))
+    db.commit()
+    return {'items': result}
 
 
 @router.get('/drafts/{job_id}', response_model=s.DraftJob)

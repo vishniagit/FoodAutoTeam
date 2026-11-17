@@ -63,7 +63,7 @@ test("keyboard, native context menu, copy, task source, AI and layout persistenc
   const body = (await request).postDataJSON(); expect(body.description).toContain("/sales?period="); expect(body.description).toContain("provider=wb"); await expect(task).toBeHidden();
   await page.goto("/sales"); const kpi = page.locator("main .kpi[data-block-menu]:visible").first(); await expect(kpi).toBeVisible();
   await kpi.click({ button: "right", position: { x: 16, y: 16 } }); await page.getByRole("menuitem", { name: "Спросить ИИ об этом блоке" }).click();
-  await expect(page.locator(".assistant-panel")).toBeVisible(); await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Спросить ИИ", exact: true })).toBeVisible(); await page.keyboard.press("Escape");
   await kpi.click({ button: "right", position: { x: 16, y: 16 } });
   const section = kpi.locator("xpath=ancestor::section[@data-block][1]"); const id = await section.getAttribute("data-block");
   await page.getByRole("menuitem", { name: "Скрыть блок", exact: true }).click(); await expect(page.locator(`main [data-block="${id}"]:visible`)).toHaveCount(0);

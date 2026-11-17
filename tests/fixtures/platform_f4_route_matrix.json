@@ -84,6 +84,21 @@
     ],
     "handler": "apps.api.domains.platform_v3.users.users"
   },
+  "GET /v3/ai/availability": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.ai.availability"
+  },
+  "GET /v3/ai/jobs/latest": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.ai.latest"
+  },
+  "GET /v3/ai/jobs/{job_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.ai.status"
+  },
   "GET /v3/automations": {
     "actor": true,
     "permissions": [
@@ -805,6 +820,13 @@
       "reports.read"
     ],
     "handler": "apps.api.domains.platform_v3.insights.analyses"
+  },
+  "GET /v3/insights/anomalies": {
+    "actor": true,
+    "permissions": [
+      "reports.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.insights.anomalies"
   },
   "GET /v3/insights/explain/estimate": {
     "actor": true,
@@ -2442,6 +2464,25 @@
     ],
     "handler": "apps.api.domains.platform_v3.users.reset"
   },
+  "POST /v3/ai/block-context": {
+    "actor": true,
+    "permissions": [
+      "reports.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.ai.block_context"
+  },
+  "POST /v3/ai/jobs": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.ai.request"
+  },
+  "POST /v3/ai/jobs/{job_id}/apply-price": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.ai.apply_price"
+  },
   "POST /v3/auth/accept-invite": {
     "actor": false,
     "permissions": [],
@@ -2660,6 +2701,13 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.factory.validate"
+  },
+  "POST /v3/feedback/drafts/batch": {
+    "actor": true,
+    "permissions": [
+      "reviews.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.feedback.draft_batch"
   },
   "POST /v3/feedback/send": {
     "actor": true,

@@ -1,4 +1,5 @@
 import { CustomFields } from "../../ui/CustomFields";
+import PriceAdvice from "../ai/PriceAdvice";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { useRouter } from "@tanstack/react-router";
 import { layoutCopy as l1 } from "../../i18n/layout";
@@ -574,6 +575,7 @@ function Economics({ data: d }: { data: Detail }) {
           ))}
         </dl>
       </Card>
+      <PriceAdvice sku={d.product.id} />
       <Card title={p.costHistory}>
         {d.cost_reason && <p>{d.cost_reason}</p>}
         <div className="table-scroll" tabIndex={0}>

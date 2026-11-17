@@ -35,7 +35,7 @@ def claim(db,tenant,row,target_key,until,report):
     if already:return None
     snapshot={'entry_kind':'target','configuration_id':row.id,'configuration_version':row.snapshot['version'],'target_key':target_key,
         'until':str(until),'since':report['since'],'status':'sending','report_hash':config.digest(report),'message_hash':config.digest(tg.plain_html(report)),
-        'complete':report['complete'],'claimed_at':now().isoformat()}
+        'complete':report['complete'],'ai_comment':bool(report.get('comment')),'claimed_at':now().isoformat()}
     value=Record(id=identity,tenant_id=tenant,sku_id=None,kind=config.CLAIM_KIND,request_key=identity,
         request_hash=config.digest({'until':str(until),'target_key':target_key}),fingerprint=config.digest(snapshot),snapshot=snapshot,created_by='system:telegram-report')
     db.add(value);db.flush()
@@ -66,7 +66,7 @@ def result(db,tenant,delivery,status,error_code=None):
     if status=='sent':
         db.add(Audit(tenant_id=tenant,actor='system:telegram-report',action=ACTION,detail={'week':delivery.snapshot['until'],
             'target_key':delivery.snapshot['target_key'],'delivery_id':delivery.id,'method':'sendMessage','complete':delivery.snapshot['complete'],
-            'configuration_version':delivery.snapshot['configuration_version'],'ai_comment':False}))
+            'configuration_version':delivery.snapshot['configuration_version'],'ai_comment':delivery.snapshot.get('ai_comment',False)}))
 
 
 def run_configured(engine,tenant,*,at=None,until_override=None,manual=False):
@@ -105,6 +105,18 @@ def run_configured(engine,tenant,*,at=None,until_override=None,manual=False):
             report=tg.report(db,tenant,anchor,settings=settings,user=actor)
             if not report['complete'] and not settings.send_incomplete:
                 db.rollback();return {**response,'status':'waiting_for_sales'}
+            if settings.frequency == 'weekly' or settings.period in ('last_7_days', 'previous_week'):
+                from .telegram_ai import comment
+                # Model work uses its own short transactions. Release the SQLite
+                # writer lease / configuration lock, then recheck before claiming.
+                db.commit()
+                value = comment(engine, actor, report)
+                config.lock_tenant(db, tenant)
+                current = config.latest(db, tenant)
+                if current is None or current.snapshot['version'] != version or not config.options(current).enabled:
+                    db.rollback();return {**response, 'status': 'configuration_changed'}
+                config.owner_actor(db, current)
+                if value: report['comment'] = value
             if not seal_window(db,tenant,current,until,targets):
                 db.rollback();return {**response,'status':'window_already_claimed'}
             delivery=claim(db,tenant,current,target_key,until,report)

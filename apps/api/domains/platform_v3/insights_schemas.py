@@ -206,3 +206,19 @@ class Forecast(Strict):
     tempo_days: int
     formula: str
     reason: str
+
+
+class Anomaly(Strict):
+    kind: str
+    object: str
+    metric: str
+    value: str
+    expected: str
+    z: float | None
+    day: str
+    href: str
+
+
+class Anomalies(Strict):
+    items: list[Anomaly]
+    reason: str | None

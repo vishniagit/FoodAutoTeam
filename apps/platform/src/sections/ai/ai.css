@@ -1,0 +1,24 @@
+.ai-home {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}
+.ai-home > .card {
+  min-width: 0;
+}
+.ai-anomaly-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.ai-anomaly-item p {
+  margin: 0;
+}
+@media (max-width: 900px) {
+  .ai-home {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

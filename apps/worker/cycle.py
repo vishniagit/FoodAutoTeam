@@ -25,6 +25,7 @@ from apps.api.services.onec_stock import freshness_tick as onec_freshness_tick
 from apps.api.services.pnl_validation import tick as financial_validation_tick
 from apps.api.services.platform_snapshots import tick as platform_snapshots_tick
 from apps.api.services.automations import tick as automations_tick
+from apps.api.services.anomalies import tick as anomalies_tick
 
 
 def run_cycle(engine):
@@ -43,13 +44,16 @@ def run_cycle(engine):
         ('autopilot', autopilot_tick), ('telegram_reports', telegram_report_tick),
         ('mp_actions', mp_actions_tick), ('mp_catalog', mp_catalog_tick),
         ('telegram_menu', telegram_menu_tick), ('onec_freshness', onec_freshness_tick),
-        ('financial_validation', financial_validation_tick), ('automations', automations_tick),
+        ('financial_validation', financial_validation_tick), ('anomalies', anomalies_tick), ('automations', automations_tick),
     ):
         if stage == 'platform_snapshots' and os.getenv('PLATFORM_SNAPSHOTS_IN_SHARED_WORKER', 'false').lower() != 'true':
             results[stage] = {'status': 'dedicated_service'}
             continue
         if stage == 'telegram_menu' and os.getenv('TELEGRAM_POLL_IN_SHARED_WORKER', 'false').lower() != 'true':
             results[stage] = {'status': 'dedicated_service'}
+            continue
+        if stage == 'anomalies' and any(source in errors for source in ('marketplace', 'facts_v3')):
+            results[stage] = {'status': 'waiting_for_sync'}
             continue
         started = now()
         try:
@@ -72,4 +76,4 @@ def run_cycle(engine):
     return {**{stage: results.get(stage, {}) for stage in (
         'scheduler', 'delivery', 'digests', 'sales_signals', 'forecast_quality', 'personal_delivery',
         'automatic_capture', 'marketplace', 'workspace_signals', 'discovery', 'lifecycle', 'autopilot', 'mp_actions', 'mp_catalog',
-        'telegram_reports', 'telegram_menu', 'onec_freshness', 'financial_validation', 'facts_v3', 'platform_snapshots', 'report_schedules')}, 'errors': errors}
+        'telegram_reports', 'telegram_menu', 'onec_freshness', 'financial_validation', 'facts_v3', 'platform_snapshots', 'report_schedules', 'anomalies', 'automations')}, 'errors': errors}

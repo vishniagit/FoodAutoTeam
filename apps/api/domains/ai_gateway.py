@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from ..ai_models import AIRouteConfig,AIBudget,AIMonthLedger,AICall
 from ..models import now
 from ..workspace_models import Employee
-from ..security import require,permissions,db_session
+from ..security import require,permissions,db_session,ROLES
 from ..services.ai_gateway import route_config,user_key,metadata,settle,amount,units
 from ..services.ai_policy import Route,permitted_route
 from ..services.audit import log
@@ -39,6 +39,26 @@ def overview(response:Response,user=Depends(require('notifications.read')),db=De
     if admin:
         users.extend({'key':user_key(row.subject),'label':row.name} for row in db.scalars(select(Employee).where(
             Employee.tenant_id==user['tenant_id'],Employee.active.is_(True),Employee.subject.is_not(None))) if row.subject and user_key(row.subject)!=key)
+        from ..local_account_models import LocalAccount
+        known = {u['key'] for u in users}
+        for account in db.scalars(select(LocalAccount).where(LocalAccount.tenant_id == user['tenant_id'], LocalAccount.active.is_(True))):
+            account_key = user_key('local:'+account.id)
+            if account_key not in known:
+                users.append({'key': account_key, 'label': ', '.join(ROLES.get(r, r) for r in account.roles) or 'Участник команды'})
+                known.add(account_key)
+    from ..services.ai_jobs import TASKS
+    names = {u['key']: u['label'] for u in users}
+    names[key] = ', '.join(ROLES.get(r, r) for r in user['roles']) or 'Текущий вход'
+    users[0]['label'] = names[key]
+    for item in usage:
+        if item['scope'] == 'user' and item['scope_key'] not in names:
+            label = 'Участник команды (вход отключён)'
+            users.append({'key': item['scope_key'], 'label': label})
+            names[item['scope_key']] = label
+    for item in usage:
+        item['scope_label'] = ('Организация' if item['scope'] == 'tenant' else
+            TASKS[item['scope_key']].label if item['scope'] == 'task' and item['scope_key'] in TASKS else
+            'ИИ-функция' if item['scope'] == 'task' else names.get(item['scope_key'], 'Участник команды (вход отключён)'))
     return {'month':month,'current_user_key':key,'budget_users':users,'budgets':usage,'routes':routes,
         'calls':[metadata(row) for row in db.scalars(calls.order_by(AICall.created_at.desc()).limit(100))],
         'scope':'tenant' if admin else 'own_user','external_providers_enabled':any(row['enabled'] and row['provider']!='local_fixture' for row in routes),'external_writes':0,
