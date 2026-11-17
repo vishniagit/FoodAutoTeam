@@ -21,9 +21,9 @@ def filters(scope: Literal['mine', 'team'] = 'team', role: str = Query('', max_l
             preset: Literal['inbox', 'today', 'upcoming', 'undated', 'all', 'team'] = 'all',
             sort: Literal['due', 'priority', 'newest'] = 'due', cursor: str | None = Query(None, max_length=2048),
             limit: int = Query(50, ge=1, le=200),
-            view: Literal['all', 'mine', 'approvals_mine', 'approvals_sent'] = 'all'):
+            view: Literal['all', 'mine', 'approvals_mine', 'approvals_sent'] = 'all', type_code: str = Query('', max_length=40)):
     return dict(scope=scope, role=role, source=source, assignee_id=assignee_id, overdue=overdue, status=status, q=q, due_from=due_from, due_until=due_until, preset=preset,
-                sort=sort, cursor=cursor, limit=limit, view=view)
+                sort=sort, cursor=cursor, limit=limit, view=view, type_code=type_code)
 
 
 @router.get('', response_model=s.TaskPage)

@@ -26270,6 +26270,7 @@ export interface operations {
                 cursor?: string | null;
                 limit?: number;
                 view?: "all" | "mine" | "approvals_mine" | "approvals_sent";
+                type_code?: string;
             };
             header?: never;
             path?: never;
@@ -26347,6 +26348,7 @@ export interface operations {
                 cursor?: string | null;
                 limit?: number;
                 view?: "all" | "mine" | "approvals_mine" | "approvals_sent";
+                type_code?: string;
             };
             header?: never;
             path?: never;
@@ -26412,6 +26414,7 @@ export interface operations {
                 cursor?: string | null;
                 limit?: number;
                 view?: "all" | "mine" | "approvals_mine" | "approvals_sent";
+                type_code?: string;
             };
             header?: never;
             path?: never;
@@ -41288,6 +41291,7 @@ export interface operations {
                 cursor?: string | null;
                 limit?: number;
                 view?: "all" | "mine" | "approvals_mine" | "approvals_sent";
+                type_code?: string;
             };
             header?: never;
             path?: never;

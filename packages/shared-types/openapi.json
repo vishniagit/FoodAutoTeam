@@ -40165,6 +40165,17 @@
               "default": "all",
               "title": "View"
             }
+          },
+          {
+            "name": "type_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40,
+              "default": "",
+              "title": "Type Code"
+            }
           }
         ],
         "responses": {
@@ -40438,6 +40449,17 @@
               "default": "all",
               "title": "View"
             }
+          },
+          {
+            "name": "type_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40,
+              "default": "",
+              "title": "Type Code"
+            }
           }
         ],
         "responses": {
@@ -40702,6 +40724,17 @@
               "type": "string",
               "default": "all",
               "title": "View"
+            }
+          },
+          {
+            "name": "type_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40,
+              "default": "",
+              "title": "Type Code"
             }
           }
         ],
@@ -64262,6 +64295,17 @@
               "type": "string",
               "default": "all",
               "title": "View"
+            }
+          },
+          {
+            "name": "type_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40,
+              "default": "",
+              "title": "Type Code"
             }
           }
         ],
