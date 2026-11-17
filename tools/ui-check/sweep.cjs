@@ -134,6 +134,7 @@ function detect() {
   // 3. Overlapping text boxes (not ancestor/descendant, not inside the same inline run).
   // Fixed chrome (tab bar, toasts) overlays scrolled content by design: skip text inside it.
   const inFixed = el => { for (let e = el; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).position === 'fixed') return true; return false; };
+  const stickyOf = el => { for (let e = el; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).position === 'sticky') return e; return null; };
   const boxes = textEls.filter(el => !el.closest('[role="dialog"],[data-radix-popper-content-wrapper]') && !inFixed(el))
     .map(el => {
       const range = document.createRange(); range.selectNodeContents(el);
@@ -146,6 +147,9 @@ function detect() {
     for (let j = i + 1; j < boxes.length; j++) {
       const a = boxes[i], b = boxes[j];
       if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      // A sticky column or header covers content scrolled underneath it by design;
+      // overlaps between two elements of the same sticky area are still checked.
+      if (stickyOf(a.el) !== stickyOf(b.el)) continue;
       let hit = null;
       for (const r1 of a.rects) for (const r2 of b.rects) {
         const ix = Math.min(r1.right, r2.right) - Math.max(r1.left, r2.left);
