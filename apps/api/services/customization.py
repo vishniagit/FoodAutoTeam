@@ -20,7 +20,8 @@ from .audit import log
 
 CONFIGURE = 'automation.write'
 REGISTRIES = {'products': 'catalog.read', 'tasks': 'tasks.read', 'expenses': 'finance.read', 'suppliers': 'suppliers.read',
-              'supply': 'procurement.read', 'feedback': 'catalog.read', 'sales': 'catalog.read', 'finance': 'finance.read'}
+# Supply views follow the stock screen (catalog.read); replenishment data stays guarded by its own API.
+              'supply': 'catalog.read', 'feedback': 'catalog.read', 'sales': 'catalog.read', 'finance': 'finance.read'}
 ENTITIES = {'product': ('catalog.read', 'catalog.write'), 'task': ('tasks.read', 'tasks.write'),
             'supplier': ('suppliers.read', 'suppliers.write'), 'expense': ('finance.read', 'finance.write')}
 TYPES = ('text', 'number', 'date', 'select', 'url', 'bool')
