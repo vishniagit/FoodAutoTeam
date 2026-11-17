@@ -142,14 +142,14 @@ def visible_predicate(user):
             and_(QualityDocument.tenant_id==QualityExpiryMilestone.tenant_id,QualityDocument.id==QualityExpiryMilestone.document_id))
             .join(SKU,and_(SKU.tenant_id==QualityDocument.tenant_id,SKU.id==QualityDocument.sku_id)).where(
                 QualityExpiryMilestone.tenant_id==user['tenant_id'],Notice.object_ref=='quality-expiry:'+QualityExpiryMilestone.id,
-                SKU.status!='archived',quality_access))))
+                SKU.status.not_in(('paused', 'archived')),quality_access))))
     allowed.append(and_(Notice.kind.in_(['digest.daily','digest.weekly']),exists(select(DigestDelivery.id).where(
         DigestDelivery.tenant_id==user['tenant_id'],DigestDelivery.id==Notice.object_ref,DigestDelivery.role==Notice.role,
         Notice.kind=='digest.'+DigestDelivery.frequency))))
     if 'procurement.read' in grants:
         allowed.append(and_(Notice.kind=='forecast.quality.weekly',exists(select(ForecastQualityEvidence.id).join(SKU,
             and_(SKU.tenant_id==ForecastQualityEvidence.tenant_id,SKU.id==ForecastQualityEvidence.sku_id)).where(
-                ForecastQualityEvidence.tenant_id==user['tenant_id'],ForecastQualityEvidence.id==Notice.object_ref,SKU.status!='archived'))))
+                ForecastQualityEvidence.tenant_id==user['tenant_id'],ForecastQualityEvidence.id==Notice.object_ref,SKU.status.not_in(('paused', 'archived'))))))
     own_budget=True if 'team.write' in grants else and_(AIBudget.scope=='user',AIBudget.scope_key==sha256(user['id'].encode()).hexdigest())
     allowed.append(and_(Notice.kind=='ai.budget80',exists(select(AIBudgetAlert.id).join(AIBudget,and_(
         AIBudget.tenant_id==AIBudgetAlert.tenant_id,AIBudget.scope==AIBudgetAlert.scope,AIBudget.scope_key==AIBudgetAlert.scope_key))
@@ -162,7 +162,7 @@ def visible_predicate(user):
         elif event_type in {'supply.delayed','receipt.created'}:
             condition=source_exists(PurchaseOrder,user,OutboxEvent.payload['order_id'].as_string(),PurchaseOrder.status!='cancelled')
         elif event_type=='review.negative_received':condition=source_exists(Review,user,OutboxEvent.payload['review_id'].as_string())
-        elif event_type=='sku.created':condition=source_exists(SKU,user,OutboxEvent.payload['sku_id'].as_string(),SKU.status!='archived')
+        elif event_type=='sku.created':condition=source_exists(SKU,user,OutboxEvent.payload['sku_id'].as_string(),SKU.status.not_in(('paused', 'archived')))
         event_types.append(and_(OutboxEvent.event_type==event_type,condition))
     if event_types:
         allowed.append(and_(Notice.kind=='event',exists(select(OutboxEvent.id).where(OutboxEvent.tenant_id==user['tenant_id'],

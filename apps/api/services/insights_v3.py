@@ -255,7 +255,8 @@ def compute(db, user, since, until, compare='previous_period', provider='all', c
             code=skus[key].code if kind == 'sku' else '', photo_url=photos.get(key) if kind == 'sku' else None,
             metrics=metrics, delta=delta, delta_pct=base['delta_pct'], factors=factors, main_factor=main['key'] if main else None,
             strongest_signal=strongest['key'] if strongest else None, signals=signals, complete=not incomplete and new['units'] is not None,
-            notes=notes, actions=actions(key, main['key'] if main else None, signals) if kind == 'sku' else [])
+            notes=notes, status=skus[key].status if kind == 'sku' else None,
+            actions=actions(key, main['key'] if main else None, signals) if kind == 'sku' and skus[key].status not in ('paused', 'archived') else [])
         return obj, daily
     products = [item('sku', s)[0] for s in sorted(skus) if ('sku', s) in groups or s == sku_id]
     def eligible(p):

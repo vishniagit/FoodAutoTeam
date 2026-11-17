@@ -1069,6 +1069,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.catalog.data"
   },
+  "GET /v3/products/catalog/items/{identity}/status-history": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.status_history"
+  },
   "GET /v3/products/catalog/offers": {
     "actor": true,
     "permissions": [
@@ -1082,6 +1089,20 @@
       "catalog.read"
     ],
     "handler": "apps.api.domains.platform_v3.catalog.offer_history"
+  },
+  "GET /v3/products/catalog/status-reasons": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.status_reasons"
+  },
+  "GET /v3/products/catalog/switch-off-candidates": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.switch_off_candidates"
   },
   "GET /v3/products/matching": {
     "actor": true,
@@ -3183,6 +3204,13 @@
       "catalog.write"
     ],
     "handler": "apps.api.domains.platform_v3.catalog.unlink"
+  },
+  "POST /v3/products/catalog/status": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.change_status"
   },
   "POST /v3/products/export": {
     "actor": true,

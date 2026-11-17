@@ -11,7 +11,7 @@ from .sla import utc
 LIMIT = 100
 FIELDS = {'name': 'Название', 'category': 'Категория', 'brand': 'Бренд', 'ean': 'Штрихкод', 'price': 'Цена', 'cost': 'Себестоимость',
           'channels': 'Площадки', 'status': 'Статус', 'stock': 'Остаток', 'is_bundle': 'Комплект'}
-ACTIONS = ('catalog.created', 'catalog.updated', 'catalog.archived', 'catalog.restored', 'catalog.cost_updated', 'assortment.sku_created',
+ACTIONS = ('catalog.created', 'catalog.updated', 'catalog.archived', 'catalog.paused', 'catalog.restored', 'catalog.cost_updated', 'assortment.sku_created',
            'assortment.demo_archived', 'assortment.offer_linked', 'marketplace.offer_linked', 'assortment.offer_confirmed',
            'assortment.products_merged', 'sku.bundle_updated', 'food_spec.updated')
 SYSTEM = {'system:assortment': 'импорт ассортимента', 'system:marketplace-cron': 'загрузка с площадок'}
@@ -69,8 +69,9 @@ def changes(db, user, sku_id):
             text, lines = 'Изменена себестоимость', [f'{rub(d.get("before"))} → {rub(d.get("after"))}']
         elif r.action in ('catalog.created', 'assortment.sku_created'):
             text = 'Товар создан' + (' из карточки '+card(d['offer_id']) if d.get('offer_id') else '')
-        elif r.action in ('catalog.archived', 'assortment.demo_archived'): text = 'Убран в архив'
-        elif r.action == 'catalog.restored': text = 'Возвращён из архива'
+        elif r.action in ('catalog.archived', 'assortment.demo_archived'): text = 'Выведен' + why(r.detail)
+        elif r.action == 'catalog.paused': text = 'Поставлен на паузу' + why(r.detail)
+        elif r.action == 'catalog.restored': text = 'Возвращён в работу'
         elif r.action in ('assortment.offer_linked', 'marketplace.offer_linked'):
             text = 'Привязана карточка '+card(d.get('offer_id'))
             if d.get('method') == 'ean': lines = ['по штрихкоду']
@@ -86,3 +87,12 @@ def changes(db, user, sku_id):
             text, lines = 'Изменены пищевые данные', [', '.join(d.get('changed_fields') or [])] if d.get('changed_fields') else []
         items.append({'id': r.id, 'at': utc(r.created_at).isoformat(), 'text': text, 'lines': lines, 'who': who(r.actor, people)})
     return {'items': items, 'more': more}
+
+
+def why(detail):
+    from .sku_lifecycle import REASONS
+    detail = detail or {}
+    parts = [REASONS.get(detail.get('reason'))] + [detail.get('note')]
+    if detail.get('resume_on'): parts.append('вернуть ' + '.'.join(reversed(detail['resume_on'].split('-'))))
+    parts = [p for p in parts if p]
+    return (': ' + '; '.join(parts)) if parts else ''

@@ -49,7 +49,7 @@ def price_values(provider, kind, payload):
 def validate_price(db, user, provider, kind, subject, payload):
     if kind not in ('price', 'promo_join'): return None, [], []
     sku = product(db, user['tenant_id'], subject, payload, provider)
-    if not sku or sku.status == 'archived': raise HTTPException(422, 'Укажите действующий товар для проверки ценовой политики')
+    if not sku or sku.status in ('paused', 'archived'): raise HTTPException(422, 'Укажите действующий товар для проверки ценовой политики')
     db.scalar(select(SKU).where(SKU.id==sku.id,SKU.tenant_id==sku.tenant_id).with_for_update().execution_options(populate_existing=True))
     policy = db.scalar(select(ProductPolicy).where(ProductPolicy.tenant_id == sku.tenant_id,
         ProductPolicy.sku_id == sku.id).with_for_update().execution_options(populate_existing=True))

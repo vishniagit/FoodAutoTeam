@@ -1,7 +1,7 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from uuid import uuid4
-from sqlalchemy import column, JSON, Boolean, CheckConstraint, DateTime, Integer, Numeric, String, UniqueConstraint, Index, text
+from sqlalchemy import column, JSON, Boolean, CheckConstraint, Date, DateTime, Integer, Numeric, String, UniqueConstraint, Index, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 def now():
@@ -79,8 +79,25 @@ class SKU(Entity, Base):
     brand: Mapped[str] = mapped_column(String(120), default='', server_default='')
     ean: Mapped[str | None] = mapped_column(String(13), nullable=True)
     status: Mapped[str] = mapped_column(String, default='draft', server_default='draft')
+    # Why a product is switched off (paused / archived) and when a pause should end.
+    status_reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    status_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    resume_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
     __table_args__ = (UniqueConstraint('tenant_id', 'code'), Index('uq_tenant_ean', 'tenant_id', 'ean', unique=True), Index('ix_skus_tenant_created_id', 'tenant_id', 'created_at', 'id'))
+
+class SkuStatusEvent(Entity, Base):
+    """Append-only history of product status changes with the reason given."""
+    __tablename__ = 'sku_status_events'
+    __table_args__ = (Index('ix_sku_status_events_sku', 'tenant_id', 'sku_id', 'created_at'),)
+    sku_id: Mapped[str] = mapped_column(String)
+    from_status: Mapped[str] = mapped_column(String(20))
+    to_status: Mapped[str] = mapped_column(String(20))
+    reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    resume_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    actor: Mapped[str] = mapped_column(String(200))
+    actor_name: Mapped[str] = mapped_column(String(200), default='')
 
 class Rule(Entity, Base):
     __tablename__ = 'rules'

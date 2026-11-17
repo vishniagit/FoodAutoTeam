@@ -84,7 +84,7 @@ def build_sections(db, tenant, role, start, end, as_of, timezone, *, item_limit=
     if can_price:
         columns.append(SKU.price)
     skus = db.scalars(select(SKU).options(load_only(*columns, raiseload=True)).where(SKU.tenant_id == tenant,
-        SKU.status != 'archived').order_by(SKU.id).limit(row_limit+1)).all() if 'catalog.read' in allowed else []
+        SKU.status.not_in(('paused', 'archived'))).order_by(SKU.id).limit(row_limit+1)).all() if 'catalog.read' in allowed else []
     overflow = len(skus)>row_limit
     policy_columns=[ProductPolicy.id,ProductPolicy.sku_id,ProductPolicy.lead_days,ProductPolicy.updated_at]
     if can_price:
@@ -92,7 +92,7 @@ def build_sections(db, tenant, role, start, end, as_of, timezone, *, item_limit=
     if can_ad:
         policy_columns.append(ProductPolicy.max_drr_pct)
     policies = db.scalars(select(ProductPolicy).options(load_only(*policy_columns,raiseload=True)).join(SKU, SKU.id == ProductPolicy.sku_id).where(
-        ProductPolicy.tenant_id == tenant, SKU.tenant_id == tenant, SKU.status != 'archived')
+        ProductPolicy.tenant_id == tenant, SKU.tenant_id == tenant, SKU.status.not_in(('paused', 'archived')))
         .order_by(ProductPolicy.id).limit(row_limit+1)).all() if (can_price or can_ad or can_cover) else []
     policy_overflow = len(policies)>row_limit
     policy_by_id = {row.sku_id: row for row in policies} if not policy_overflow else {}
@@ -124,7 +124,7 @@ def build_sections(db, tenant, role, start, end, as_of, timezone, *, item_limit=
         if can_ad:
             sales_columns.extend([SalesDay.revenue,SalesDay.ad_spend])
         sales=db.scalars(select(SalesDay).options(load_only(*sales_columns,raiseload=True)).join(SKU,SKU.id == SalesDay.sku_id)
-            .where(SalesDay.tenant_id == tenant, SKU.tenant_id == tenant, SKU.status != 'archived',
+            .where(SalesDay.tenant_id == tenant, SKU.tenant_id == tenant, SKU.status.not_in(('paused', 'archived')),
                 SalesDay.day >= min(first,coverage_first), SalesDay.day < last)
             .order_by(SalesDay.day,SalesDay.id).limit(row_limit+1)).all()
     sales_overflow=len(sales)>row_limit

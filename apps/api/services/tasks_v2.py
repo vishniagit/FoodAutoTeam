@@ -322,10 +322,12 @@ def problems(db, user):
     """Product id → its open problems, each kind once with the number of tasks."""
     tasks = list(db.scalars(query_visible_tasks(user).where(Task.status.in_(ACTIVE), Task.source.in_(PROBLEMS))))
     skus, refs, _ = lookups(db, user['tenant_id'], tasks)
+    from .sku_lifecycle import OFF
+    off = set(db.scalars(select(SKU.id).where(SKU.tenant_id == user['tenant_id'], SKU.status.in_(OFF))))
     result = {}
     for t in tasks:
         sku_id = sku_of(t, skus, refs)
-        if not sku_id: continue
+        if not sku_id or sku_id in off: continue
         key = PROBLEMS[t.source][0]
         kinds = result.setdefault(sku_id, {})
         kinds[key] = kinds.get(key, 0)+1

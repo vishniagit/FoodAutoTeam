@@ -82,7 +82,7 @@ def cost_dict(row):
 
 
 def overview(db, user, as_of):
-    skus = list(db.scalars(select(SKU).where(*sku_predicates(db, context_for_actor(user)), SKU.status != 'archived').order_by(SKU.name).limit(CAP + 1)))
+    skus = list(db.scalars(select(SKU).where(*sku_predicates(db, context_for_actor(user)), SKU.status.not_in(('paused', 'archived'))).order_by(SKU.name).limit(CAP + 1)))
     if len(skus) > CAP: raise HTTPException(422, 'Сузьте ассортимент перед расчётом')
     histories = defaultdict(list)
     for row in costs_for(db, user['tenant_id'], [s.id for s in skus]): histories[row.sku_id].append(row)
@@ -525,6 +525,7 @@ def order_from_record(db, user, identity, body):
     supplier = db.scalar(select(Supplier).where(Supplier.tenant_id == user['tenant_id'], Supplier.id == body.supplier_id).with_for_update())
     if supplier is None: raise HTTPException(404, 'Поставщик не найден')
     if supplier.status == 'blocked': raise HTTPException(422, 'Поставщик заблокирован')
+    if sku.status in ('paused', 'archived'): raise HTTPException(422, 'Товар отключён (пауза или выведен): закупка и изменение цены недоступны')
     quantity = result['quantity']
     if quantity < supplier.moq or quantity % supplier.pack_size: raise HTTPException(422, 'Количество не соответствует MOQ или кратности поставщика')
     if quantity * body.unit_purchase_price > Decimal(snapshot['inputs']['budget']): raise HTTPException(422, 'Закупочная цена превышает бюджет сценария')

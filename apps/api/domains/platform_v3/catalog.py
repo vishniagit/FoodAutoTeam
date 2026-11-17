@@ -1,7 +1,11 @@
 """P15 views over existing catalog commands and their authorization policies."""
-from fastapi import APIRouter, Depends, Query, Response
+from datetime import date
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from pydantic import BaseModel, ConfigDict, Field
 from ...security import db_session, require
-from ...services import platform_catalog as service
+from ...services import platform_catalog as service, sku_lifecycle
 from .. import catalog as core, workspace_v2, food_specs, sku_attributes, product_documents, sku_matrix, quality_expiry, import_defects, core_field_provenance
 from . import catalog_schemas as s
 from .product_schemas import Export
@@ -58,7 +62,47 @@ def edit(identity: str, body: workspace_v2.ProductEdit, user=Depends(require('ca
 @router.post('/items/{identity}/status')
 def status(identity: str, body: s.Unlink, user=Depends(require('catalog.write')), db=Depends(db_session)):
     sku = food_specs.owned_sku(db, identity, user['tenant_id'])
+    if sku.status == 'paused':
+        if sku.version != body.version: raise HTTPException(409, 'Карточка изменилась')
+        sku_lifecycle.change(db, user, [sku.id], 'active')
+        db.commit(); db.refresh(sku)
+        return core.product_dict(sku, user)
     return (core.restore if sku.status == 'archived' else core.archive)(identity, core.Archive(version=body.version), user, db)
+
+
+class StatusChange(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    ids: list[str] = Field(min_length=1, max_length=200)
+    status: Literal['active', 'paused', 'archived']
+    reason: str | None = Field(None, max_length=30)
+    note: str | None = Field(None, max_length=500)
+    resume_on: date | None = None
+
+
+@router.get('/status-reasons')
+def status_reasons(user=Depends(require('catalog.read'))):
+    return {'reasons': [{'id': k, 'label': v} for k, v in sku_lifecycle.REASONS.items()],
+            'statuses': [{'id': k, 'label': v} for k, v in sku_lifecycle.LABELS.items()]}
+
+
+@router.post('/status')
+def change_status(body: StatusChange, user=Depends(require('catalog.write')), db=Depends(db_session)):
+    """Switch products off (pause / archive with a reason) or back on, in bulk."""
+    result = sku_lifecycle.change(db, user, body.ids, body.status, body.reason, body.note, body.resume_on)
+    db.commit()
+    return result
+
+
+@router.get('/items/{identity}/status-history')
+def status_history(identity: str, user=Depends(require('catalog.read')), db=Depends(db_session)):
+    sku = food_specs.owned_sku(db, identity, user['tenant_id'])
+    return {'current': sku_lifecycle.state(sku), 'items': sku_lifecycle.history(db, user['tenant_id'], sku.id)}
+
+
+@router.get('/switch-off-candidates')
+def switch_off_candidates(days: int = Query(60, ge=14, le=365), user=Depends(require('catalog.read')), db=Depends(db_session)):
+    """«Кандидаты на вывод»: no sales for N days and no stock; paused products due back."""
+    return sku_lifecycle.candidates(db, user['tenant_id'], days)
 
 
 @router.put('/items/{identity}/spec', response_model=food_specs.SpecInput)

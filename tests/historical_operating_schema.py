@@ -71,7 +71,7 @@ PLATFORM_TABLES = {'task_approval_templates', 'task_approvals', 'platform_user_p
                    'report_schedules_v3', 'report_deliveries_v3', 'platform_read_snapshots',
                    'published_media', 'workspace_task_templates', 'inventory_expected_movements',
                    'fulfillment_decisions', 'platform_read_cache', 'platform_data_versions', 'report_questions_v3',
-                   'unit_article_links', 'ff_norms'}
+                   'unit_article_links', 'ff_norms', 'sku_status_events'}
 
 
 # Platform columns added to shared tables after the historical heads these tests pin.
@@ -83,6 +83,7 @@ PLATFORM_COLUMNS = {
     ('onec_stock_settings', 'excluded_warehouses'), ('product_links', 'unit_factor'),
     ('skus', 'is_component'), ('notifications', 'subject'),
     ('approval_policies', 'forbid_self_decision'), ('workspace_task_schedules', 'move_to_workday'),
+    ('skus', 'status_reason'), ('skus', 'status_note'), ('skus', 'resume_on'),  # S7 switch-off
 }
 PLATFORM_INDEXES = {
     'ix_audit_business_version', 'ix_marketplace_jobs_tenant_updated',

@@ -63,7 +63,7 @@ def capabilities(user=Depends(actor), db=Depends(db_session)):
         raise HTTPException(403, 'Нет доступа к закупкам и условиям поставщиков')
     roles = set(user['roles'])
     sku_rows = db.execute(select(SKU.id, SKU.code, SKU.name, SKU.version, SKU.stock)
-        .where(*sku_predicates(db, context_for_actor(user)), SKU.status != 'archived')
+        .where(*sku_predicates(db, context_for_actor(user)), SKU.status.not_in(('paused', 'archived')))
         .order_by(SKU.name, SKU.id).limit(1001)).mappings().all()
     supplier_rows = db.execute(select(Supplier.id, Supplier.name, Supplier.version)
         .where(Supplier.tenant_id == user['tenant_id'], Supplier.status != 'blocked')

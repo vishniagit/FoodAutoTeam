@@ -27,12 +27,12 @@ from .workspace_finance import router as workspace_finance_router
 router = APIRouter(prefix='/v2',tags=['workspace-v2'])
 
 @router.get('/products',response_model=ProductPage,response_model_exclude_unset=True)
-def products(q:str=Query('',max_length=120),status:Literal['active','draft','archived','']='active',problem:Literal['','any','stock','sales','rating','review','card','ads','price','duplicate','data','cost']='',offset:int=Query(0,ge=0),limit:int=Query(100,ge=1,le=1000),since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
+def products(q:str=Query('',max_length=120),status:Literal['active','draft','paused','archived','']='active',problem:Literal['','any','stock','sales','rating','review','card','ads','price','duplicate','data','cost']='',offset:int=Query(0,ge=0),limit:int=Query(100,ge=1,le=1000),since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
     start,end=read.period(since,until)
     return read.products(db,user,start,end,q=q,status=status,offset=offset,limit=limit,attention=True,problem=problem)
 
 @router.get('/products/export')
-def products_export(q:str=Query('',max_length=120),status:Literal['active','draft','archived','']='active',problem:Literal['','any','stock','sales','rating','review','card','ads','price','duplicate','data','cost']='',since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
+def products_export(q:str=Query('',max_length=120),status:Literal['active','draft','paused','archived','']='active',problem:Literal['','any','stock','sales','rating','review','card','ads','price','duplicate','data','cost']='',since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
     """The registry as on screen (search, status, problem, period), all pages, for Excel."""
     import csv,io
     from fastapi import Response
@@ -256,7 +256,7 @@ def product_fill(sku_id:str,body:FillInput,user=Depends(require('catalog.write')
     return result
 
 @router.get('/products/attention')
-def products_attention(status:Literal['active','draft','archived','']='active',user=Depends(require('catalog.read')),db=Depends(db_session)):
+def products_attention(status:Literal['active','draft','paused','archived','']='active',user=Depends(require('catalog.read')),db=Depends(db_session)):
     """How many products of the status have each kind of flag."""
     from ..services import attention_v2
     return attention_v2.counts(db,user,status)

@@ -1,3 +1,4 @@
+from sqlalchemy import inspect
 from decimal import Decimal
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
@@ -15,6 +16,9 @@ router=APIRouter(prefix='/catalog',tags=['catalog'])
 
 def product_dict(sku,user):
     result={k:getattr(sku,k) for k in ('id','code','name','category','brand','ean','stock','channels','status','version')}
+    # Callers may hold a column-limited SKU (load_only); switch-off details are optional there.
+    unloaded=inspect(sku).unloaded
+    result.update({k:None if k in unloaded else getattr(sku,k) for k in ('status_reason','status_note','resume_on')})
     result['price']=str(sku.price)
     if 'finance.read' in permissions(user) or 'catalog.write' in permissions(user):
         result['cost']=str(sku.cost)
@@ -139,7 +143,9 @@ def archive(sku_id:str,body:Archive,user=Depends(require('catalog.write')),db=De
         db.refresh(sku)
         sku.status='archived'
         invalidate_approvals(db,sku,user)
-        log(db,user,'catalog.archived',{'id':sku.id,'code':sku.code})
+        from ..services.fill_v2 import settle_tasks
+        cancelled,stopped=settle_tasks(db,user,sku)
+        log(db,user,'catalog.archived',{'id':sku.id,'code':sku.code,'tasks_cancelled':cancelled,'schedules_stopped':stopped})
     db.commit()
     return product_dict(sku,user)
 

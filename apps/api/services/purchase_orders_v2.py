@@ -100,7 +100,7 @@ def listing(db, user, by_supplier=None, by_sku=None, order_id=None):
             if unit is not None: prices[(q.supplier_id, q.sku_id)] = str(money(unit))
         choices = {'suppliers': [{'id': s.id, 'name': s.name, 'moq': s.moq, 'pack_size': s.pack_size, 'lead_days': s.lead_days}
                                  for s in sorted(suppliers.values(), key=lambda s: s.name) if s.status != 'blocked'],
-                   'products': sorted(({'id': s.id, 'name': s.name, 'code': s.code} for s in skus.values() if s.status != 'archived'), key=lambda s: s['name']),
+                   'products': sorted(({'id': s.id, 'name': s.name, 'code': s.code} for s in skus.values() if s.status not in ('paused', 'archived')), key=lambda s: s['name']),
                    'prices': [{'supplier_id': k[0], 'sku_id': k[1], 'unit_cost': v} for k, v in prices.items()],
                    # The primary supplier of each product from "Who supplies", with its lead time for that product.
                    'primary': [{'sku_id': s.id, 'supplier_id': primary, 'lead_days': view.resolve(s.id, primary)['lead_days']} for s in skus.values() if (primary := view.primary(s.id))]}

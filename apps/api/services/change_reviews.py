@@ -18,7 +18,7 @@ def source(db,tenant,sku_id,system,campaign=None,lock=False):
     if campaign is None:
         economics_query=price_economics.policy_query(tenant,sku_id,system)
         db.scalar(economics_query.with_for_update() if lock else economics_query)
-    if sku.status=='archived':raise HTTPException(422,'Товар архивный')
+    if sku.status in ('paused', 'archived'):raise HTTPException(422,'Товар отключён (пауза или выведен)')
     sku_snapshot={'id':sku.id,'version':sku.version,'price':format(sku.price,'.2f'),'status':sku.status,'system':system}
     if campaign is None:
         query=select(ProductPolicy).where(ProductPolicy.tenant_id==tenant,ProductPolicy.sku_id==sku.id)

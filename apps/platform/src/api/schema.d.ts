@@ -7582,6 +7582,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/products/catalog/status-reasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status Reasons */
+        get: operations["status_reasons_v3_products_catalog_status_reasons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/products/catalog/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Status
+         * @description Switch products off (pause / archive with a reason) or back on, in bulk.
+         */
+        post: operations["change_status_v3_products_catalog_status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/products/catalog/items/{identity}/status-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status History */
+        get: operations["status_history_v3_products_catalog_items__identity__status_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/products/catalog/switch-off-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Switch Off Candidates
+         * @description «Кандидаты на вывод»: no sales for N days and no stock; paused products due back.
+         */
+        get: operations["switch_off_candidates_v3_products_catalog_switch_off_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/products/catalog/items/{identity}/spec": {
         parameters: {
             query?: never;
@@ -9923,7 +9997,7 @@ export interface components {
              * @default active
              * @enum {string}
              */
-            status: "active" | "draft" | "archived" | "component" | "";
+            status: "active" | "draft" | "paused" | "archived" | "off" | "component" | "";
             /**
              * Category
              * @default
@@ -12426,6 +12500,12 @@ export interface components {
             brand: string;
             /** Status */
             status: string;
+            /** Status Reason */
+            status_reason?: string | null;
+            /** Status Note */
+            status_note?: string | null;
+            /** Resume On */
+            resume_on?: string | null;
             /** Photo Url */
             photo_url: string | null;
             /** Marketplaces */
@@ -19320,6 +19400,22 @@ export interface components {
             /** Ean */
             ean?: string | null;
         };
+        /** StatusChange */
+        StatusChange: {
+            /** Ids */
+            ids: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "paused" | "archived";
+            /** Reason */
+            reason?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Resume On */
+            resume_on?: string | null;
+        };
         /** SpecInput */
         "SpecInput-Input": {
             /** Version */
@@ -21439,6 +21535,8 @@ export interface components {
             complete: boolean;
             /** Notes */
             notes: string[];
+            /** Status */
+            status?: string | null;
             /** Actions */
             actions: components["schemas"]["InsightAction"][];
         };
@@ -25001,7 +25099,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
-                status?: "active" | "draft" | "archived" | "component" | "";
+                status?: "active" | "draft" | "paused" | "archived" | "off" | "component" | "";
                 period?: string | null;
                 provider?: "all" | "wb" | "ozon" | "ym";
                 no_sales?: boolean | null;
@@ -37951,6 +38049,121 @@ export interface operations {
                 "application/json": components["schemas"]["Unlink"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_reasons_v3_products_catalog_status_reasons_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    change_status_v3_products_catalog_status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_history_v3_products_catalog_items__identity__status_history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    switch_off_candidates_v3_products_catalog_switch_off_candidates_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

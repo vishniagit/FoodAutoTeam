@@ -24,7 +24,7 @@ def number(value):
 
 def suggestions(db,user):
     tenant=user['tenant_id']
-    products={s.id:s for s in db.scalars(select(SKU).where(*sku_predicates(db,context_for_actor(user)),SKU.status!='archived'))}
+    products={s.id:s for s in db.scalars(select(SKU).where(*sku_predicates(db,context_for_actor(user)),SKU.status.not_in(('paused', 'archived'))))}
     by_name=defaultdict(list)
     for sku in products.values():by_name[sku.name.strip().casefold()].append(sku.id)
     batches={b.id:b for b in db.scalars(select(Batch).where(Batch.tenant_id==tenant))}
@@ -57,7 +57,7 @@ def suggestions(db,user):
 
 def stock_check(db,user):
     tenant=user['tenant_id']
-    products={s.id:s for s in db.scalars(select(SKU).where(*sku_predicates(db,context_for_actor(user)),SKU.status!='archived'))}
+    products={s.id:s for s in db.scalars(select(SKU).where(*sku_predicates(db,context_for_actor(user)),SKU.status.not_in(('paused', 'archived'))))}
     batches={b.id:b for b in db.scalars(select(Batch).where(Batch.tenant_id==tenant))}
     accounts={a.id:a for a in db.scalars(select(Account).where(Account.tenant_id==tenant,Account.provider=='ozon'))}
     offers={(o.account_id,o.external_sku):o for o in db.scalars(select(Offer).where(Offer.tenant_id==tenant,Offer.account_id.in_(accounts),Offer.sku_id.in_(products)))} if accounts else {}

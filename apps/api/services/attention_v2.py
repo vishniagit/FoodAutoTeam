@@ -20,7 +20,7 @@ def gaps(db, user):
     tenant, finance = user['tenant_id'], 'finance.read' in permissions(user)
     unconfirmed = {o.sku_id for o in db.scalars(select(Offer).where(Offer.tenant_id == tenant, Offer.sku_id.is_not(None))) if confirmed_factor(o) is None}
     result = {}
-    for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant, SKU.status != 'archived')):
+    for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant, SKU.status.not_in(('paused', 'archived')))):
         if s.code in DEMO_CODES: continue
         missing = [label for label, empty in (('штрихкод', not s.ean), ('категория', s.category in ('', 'Без категории')), ('бренд', not s.brand),
                                               ('упаковка в карточке площадки', s.id in unconfirmed)) if empty]
