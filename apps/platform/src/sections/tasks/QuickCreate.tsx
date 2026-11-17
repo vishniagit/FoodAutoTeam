@@ -1,13 +1,21 @@
+import { announceTaskCreated } from "./created";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { Plus } from "lucide-react";
 import { api } from "../../api/client";
 import { result, type Me } from "../../shell/model";
 import { compactCopy as t } from "./copy";
 import { parseQuick, type Person } from "./quick-parser";
 import { tasksKey } from "./queries";
-export function QuickCreate({ me, people }: { me: Me; people: Person[] }) {
+export function QuickCreate({
+  me,
+  people,
+  pending = false,
+}: {
+  me: Me;
+  people: Person[];
+  pending?: boolean;
+}) {
   const [value, setValue] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -27,7 +35,7 @@ export function QuickCreate({ me, people }: { me: Me; people: Person[] }) {
       className="p31-quick"
       onSubmit={(e) => {
         e.preventDefault();
-        if (busy || !value.trim()) return;
+        if (busy || pending || !value.trim()) return;
         if (parsed.errors.length || parsed.title.length < 3) {
           setError(parsed.errors.join(" · ") || t.untitled);
           return;
@@ -52,11 +60,9 @@ export function QuickCreate({ me, people }: { me: Me; people: Person[] }) {
             },
           }),
         )
-          .then(() => {
+          .then(async (task) => {
             setValue("");
-            toast.success(t.created);
-            void client.invalidateQueries({ queryKey: tasksKey });
-            void client.invalidateQueries({ queryKey: ["platform", "myday"] });
+            await announceTaskCreated(client, task);
           })
           .catch(() => setError(t.failed))
           .finally(() => setBusy(false));
@@ -70,7 +76,7 @@ export function QuickCreate({ me, people }: { me: Me; people: Person[] }) {
           placeholder={t.quick}
           value={value}
           maxLength={500}
-          disabled={busy}
+          disabled={busy || pending}
           onChange={(e) => {
             setValue(e.target.value);
             setError("");

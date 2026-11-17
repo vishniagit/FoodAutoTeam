@@ -1,3 +1,4 @@
+import { NavIcon } from "../ui/NavIcon";
 import { commandQuestion } from "../sections/ai-data/model";
 import { a9 } from "../i18n/a9";
 import { safeAccents } from "../ui/safe-accents";
@@ -58,11 +59,13 @@ export function Commands({
       label: `${s.theme}: ${label}`,
       action: () => update({ theme: theme as Prefs["theme"] }),
     })),
-    ...Object.entries(copy3.accents).filter(([id]) => safeAccents.has(id)).map(([accent, label]) => ({
-      id: `accent-${accent}`,
-      label: `${copy3.accent}: ${label}`,
-      action: () => update({ accent: accent as Prefs["accent"] }),
-    })),
+    ...Object.entries(copy3.accents)
+      .filter(([id]) => safeAccents.has(id))
+      .map(([accent, label]) => ({
+        id: `accent-${accent}`,
+        label: `${copy3.accent}: ${label}`,
+        action: () => update({ accent: accent as Prefs["accent"] }),
+      })),
     ...Object.entries(copy3.densities).map(([density, label]) => ({
       id: `density-${density}`,
       label: `${copy3.density}: ${label}`,
@@ -142,6 +145,19 @@ export function Commands({
                         close();
                       }}
                     >
+                      <NavIcon
+                        id={
+                          kind === "product"
+                            ? "products"
+                            : kind === "task"
+                              ? "tasks"
+                              : kind === "table"
+                                ? "tables"
+                                : kind === "report"
+                                  ? "reports"
+                                  : "team"
+                        }
+                      />
                       {item.title}
                       {item.subtitle && <small>{item.subtitle}</small>}
                     </Command.Item>
@@ -149,7 +165,19 @@ export function Commands({
               </Command.Group>
             ))}
             <Command.Group heading={s.commands}>
-              {me.permissions.includes("reports.read") && question && <Command.Item value="ask-data" onSelect={() => { go(`/reports?tab=builder&ask=${encodeURIComponent(question)}`); close(); }}>{a9.ask}: {question}</Command.Item>}
+              {me.permissions.includes("reports.read") && question && (
+                <Command.Item
+                  value="ask-data"
+                  onSelect={() => {
+                    go(
+                      `/reports?tab=builder&ask=${encodeURIComponent(question)}`,
+                    );
+                    close();
+                  }}
+                >
+                  {a9.ask}: {question}
+                </Command.Item>
+              )}
               {commands.map((item) => (
                 <Command.Item
                   key={item.id}
@@ -159,6 +187,7 @@ export function Commands({
                     if (!item.id.startsWith("create-")) close();
                   }}
                 >
+                  {sections.includes(item.id) && <NavIcon id={item.id} />}
                   {item.label}
                 </Command.Item>
               ))}

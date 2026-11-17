@@ -4,7 +4,6 @@ import { copy3 } from "./i18n/iteration3";
 import {
   AccentPicker,
   DensityPicker,
-  DirectionPicker,
 } from "./ui/Personalization";
 import { msg, fmt } from "./i18n/ru";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -130,15 +129,15 @@ export default function App() {
     navigate("product");
   }
   function preference(patch: Partial<Preferences>) {
-    setPrefs((p) => ({ ...p, ...patch }));
+    setPrefs((p) => ({ ...p, ...patch, direction: "b" }));
     const url = new URL(location.href);
-    for (const key of ["accent", "density", "direction"] as const)
+    for (const key of ["accent", "density"] as const)
       if (patch[key]) url.searchParams.set(key, patch[key]);
     history.replaceState(null, "", url);
   }
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = prefs.theme;
-    document.documentElement.dataset.direction = prefs.direction;
+    document.documentElement.dataset.direction = "b";
     document.documentElement.dataset.density = prefs.density;
     document.documentElement.dataset.accent = prefs.accent;
     document.documentElement.dataset.patterns = String(prefs.chartPatterns);
@@ -448,7 +447,6 @@ export default function App() {
                 <kbd>Ctrl K</kbd>
               </button>
               <div className="grow" />
-              <DirectionPicker />
               <Select
                 label={msg("rabochaya_rol")}
                 value={prefs.role}

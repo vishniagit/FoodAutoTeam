@@ -10,9 +10,9 @@ const Chart = lazy(() => import("../../ui/Chart"));
 const context: LabContext = {
   role: "head",
   theme: "light",
-  accent: "green",
+  accent: "graphite",
   density: "comfort",
-  direction: "a",
+  direction: "b",
   chartPatterns: false,
   productId: "",
   preference: () => {},

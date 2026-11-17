@@ -1,9 +1,6 @@
 // Centralized interface copy for the second review.
 export const copy2 = {
   s001: "Прототип · demo",
-  s002: "Визуальное направление",
-  s003: "Спокойный",
-  s004: "B · Яркий современный",
   s005: " дн.",
   s006: "Срок не задан",
   s007: "Товар из каталога",

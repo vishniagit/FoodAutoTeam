@@ -192,6 +192,6 @@ it("renders readable task sources and rejects implementation identifiers in DOM"
 });
 it("reserves marketplace colors when opening an older saved profile", () => {
   for (const accent of ["blue", "violet", "pink", "orange", "indigo"])
-    expect(displayAccent(accent)).toBe("green");
+    expect(displayAccent(accent)).toBe("graphite");
   expect(displayAccent("teal")).toBe("teal");
 });

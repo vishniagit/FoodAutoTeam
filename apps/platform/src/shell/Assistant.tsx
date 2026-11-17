@@ -1,17 +1,20 @@
+import { v6 } from "../i18n/v6";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Send, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import {
+  Sparkles,
+  History,
+  Copy,
+  Send,
+  ThumbsDown,
+  ThumbsUp,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../api/client";
-import {
-  Button,
-  EmptyState,
-  IconButton,
-  Select,
-  Skeleton,
-} from "../ui/primitives";
+import { Button, EmptyState, IconButton, Skeleton } from "../ui/primitives";
 import { SidePanel } from "../ui/SidePanel";
-import { Dialog } from "../ui/overlays";
+import { Dialog, Menu } from "../ui/overlays";
 import { mobileCopy as t } from "../i18n/mobile";
 import { type Me, result } from "./model";
 import {
@@ -103,6 +106,7 @@ export default function Assistant({
       title={t.assistant}
       description={description}
       className="assistant-panel"
+      icon={<Sparkles size={20} />}
     >
       <EmptyState title={t.adminOnly} reason={t.adminReason} />
     </SidePanel>
@@ -145,7 +149,6 @@ function Chat({
       return null;
     }
   });
-  const [width, setWidth] = useState(416);
   const [confirm, setConfirm] = useState(false);
   const [completed, setCompleted] = useState<Message | null>(null);
   const retry = useRef<{
@@ -154,6 +157,13 @@ function Chat({
     id: string;
   } | null>(null);
   const end = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const field = input.current;
+    if (!field) return;
+    field.style.height = "auto";
+    field.style.height = `${Math.min(128, field.scrollHeight)}px`;
+  }, [question, open]);
   const status = useQuery({
     queryKey: [...key, "status"],
     enabled: open,
@@ -305,24 +315,38 @@ function Chat({
       title={t.assistant}
       description={description}
       className="assistant-panel"
-      style={{ width }}
+      icon={<Sparkles size={20} />}
+      actions={
+        <Menu
+          trigger={
+            <IconButton label={t.conversations}>
+              <History size={16} />
+            </IconButton>
+          }
+          items={[
+            {
+              label: t.newChat,
+              disabled: busy,
+              action: () => {
+                setSelected("");
+                setCompleted(null);
+                setQuestion("");
+              },
+            },
+            ...(history.data ?? []).map((c) => ({
+              id: c.id,
+              label: c.title,
+              disabled: busy,
+              action: () => {
+                setSelected(c.id);
+                setCompleted(null);
+              },
+            })),
+          ]}
+        />
+      }
     >
       <div className="assistant-chat">
-        <label className="assistant-width small">
-          {t.width}
-          <input
-            aria-label={t.width}
-            type="range"
-            min={380}
-            max={440}
-            step={4}
-            value={width}
-            onChange={(event) => {
-              const next = Number(event.target.value);
-              setWidth(next);
-            }}
-          />
-        </label>
         <div className="notice-toolbar">
           <Button
             disabled={busy}
@@ -349,21 +373,6 @@ function Chat({
             {t.error}
             <Button onClick={() => void history.refetch()}>{t.retry}</Button>
           </p>
-        )}
-        {history.data && history.data.length > 0 && (
-          <Select
-            label={t.conversations}
-            value={selected || "new"}
-            onChange={(v) => {
-              if (busy) return;
-              setSelected(v === "new" ? "" : v);
-              setCompleted(null);
-            }}
-            options={[
-              { value: "new", label: t.newChat },
-              ...history.data.map((c) => ({ value: c.id, label: c.title })),
-            ]}
-          />
         )}
         {status.isPending && <Skeleton rows={2} />}
         {status.isError && (
@@ -443,6 +452,18 @@ function Chat({
           )}
           <div ref={end} />
         </div>
+        <div className="assistant-suggestions" aria-label={t.question}>
+          {v6.suggestions.map((text) => (
+            <Button
+              key={text}
+              size="compact"
+              disabled={busy}
+              onClick={() => setQuestion(text)}
+            >
+              {text}
+            </Button>
+          ))}
+        </div>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -457,8 +478,9 @@ function Chat({
           <label className="field">
             <span>{t.question}</span>
             <textarea
+              ref={input}
               aria-label={t.question}
-              rows={3}
+              rows={2}
               maxLength={2000}
               value={question}
               disabled={busy}

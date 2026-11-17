@@ -192,7 +192,10 @@ export function ApprovalChain({ task }: { task: TaskDetail }) {
     <section className="t1-approval" aria-label={t.approval}>
       <div className="row-between">
         <h3>{t.approval}</h3>
-        <span className="p31-chip">
+        <span
+          className="p31-chip"
+          title={t.states[task.approval_state ?? "none"]}
+        >
           {t.states[task.approval_state ?? "none"]}
         </span>
       </div>

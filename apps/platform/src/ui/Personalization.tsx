@@ -29,38 +29,24 @@ export function AccentPicker() {
     <fieldset className="accent-picker">
       <legend>{copy3.accent}</legend>
       <div className="accent-options">
-        {Object.entries(copy3.accents).filter(([id]) => safeAccents.has(id)).map(([id, label]) => (
-          <button
-            type="button"
-            className="accent-option"
-            key={id}
-            aria-pressed={accent === id}
-            onClick={() => preference({ accent: id as Accent })}
-          >
-            <span className={`accent-swatch swatch-${id}`} aria-hidden="true" />
-            <span>{label}</span>
-          </button>
-        ))}
+        {Object.entries(copy3.accents)
+          .filter(([id]) => safeAccents.has(id))
+          .map(([id, label]) => (
+            <button
+              type="button"
+              className="accent-option"
+              key={id}
+              aria-pressed={accent === id}
+              onClick={() => preference({ accent: id as Accent })}
+            >
+              <span
+                className={`accent-swatch swatch-${id}`}
+                aria-hidden="true"
+              />
+              <span>{label}</span>
+            </button>
+          ))}
       </div>
     </fieldset>
-  );
-}
-export function DirectionPicker() {
-  const { direction, preference } = useLab();
-  return (
-    <div className="direction-picker" role="group" aria-label={copy3.direction}>
-      {(["a", "b"] as const).map((id) => (
-        <button
-          key={id}
-          type="button"
-          aria-pressed={direction === id}
-          title={copy3.directions[id]}
-          aria-label={copy3.directions[id]}
-          onClick={() => preference({ direction: id })}
-        >
-          {id.toUpperCase()}
-        </button>
-      ))}
-    </div>
   );
 }

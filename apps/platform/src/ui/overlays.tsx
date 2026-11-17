@@ -1,3 +1,4 @@
+import { SidePanel } from "./SidePanel";
 import { useScreenActive } from "../experience/address";
 import { useMotionDisabled } from "../experience/Motion";
 import { msg } from "../i18n/ru";
@@ -14,13 +15,24 @@ import { Button, IconButton, Badge, Checkbox } from "./primitives";
 import { copy } from "../lab/content";
 
 function isOpener(target: unknown): target is HTMLElement {
-  return target instanceof HTMLElement && target !== document.body && target !== document.documentElement && !target.closest('[role="dialog"],[data-radix-focus-guard]');
+  return (
+    target instanceof HTMLElement &&
+    target !== document.body &&
+    target !== document.documentElement &&
+    !target.closest('[role="dialog"],[data-radix-focus-guard]')
+  );
 }
-function useReturnFocus(open: boolean) {
-  const previous = useRef<HTMLElement | null>(isOpener(document.activeElement) ? document.activeElement : null);
+export function useReturnFocus(open: boolean) {
+  const previous = useRef<HTMLElement | null>(
+    isOpener(document.activeElement) ? document.activeElement : null,
+  );
   const previousKey = useRef(previous.current?.dataset.focusKey);
-  const opened = useRef(false), frozen = useRef(false);
-  const remember = (target: HTMLElement) => {previous.current=target;previousKey.current=target.dataset.focusKey;};
+  const opened = useRef(false),
+    frozen = useRef(false);
+  const remember = (target: HTMLElement) => {
+    previous.current = target;
+    previousKey.current = target.dataset.focusKey;
+  };
   if (open && !opened.current) {
     frozen.current = true;
     if (isOpener(document.activeElement)) remember(document.activeElement);
@@ -30,7 +42,8 @@ function useReturnFocus(open: boolean) {
     const capture = (event: FocusEvent) => {
       const target = event.target;
       if (!frozen.current && isOpener(target)) {
-        previous.current = target; previousKey.current = target.dataset.focusKey;
+        previous.current = target;
+        previousKey.current = target.dataset.focusKey;
       }
     };
     document.addEventListener("focusin", capture);
@@ -52,7 +65,15 @@ function useReturnFocus(open: boolean) {
       event.preventDefault();
       const target = previous.current?.isConnected
         ? previous.current
-        : (previousKey.current ? [...document.querySelectorAll<HTMLElement>("[data-focus-key]")].find(element=>element.dataset.focusKey === previousKey.current && !element.closest("[hidden],[inert]")) : null) ?? document.querySelector<HTMLElement>("main");
+        : ((previousKey.current
+            ? [
+                ...document.querySelectorAll<HTMLElement>("[data-focus-key]"),
+              ].find(
+                (element) =>
+                  element.dataset.focusKey === previousKey.current &&
+                  !element.closest("[hidden],[inert]"),
+              )
+            : null) ?? document.querySelector<HTMLElement>("main"));
       target?.focus();
       frozen.current = false;
     },
@@ -78,7 +99,12 @@ export function Dialog({
     <Modal.Root open={open && visible} onOpenChange={onOpenChange}>
       <Modal.Portal>
         <Modal.Overlay className="overlay" />
-        <Modal.Content className="dialog" data-screen-active={visible} {...focus} asChild>
+        <Modal.Content
+          className="dialog"
+          data-screen-active={visible}
+          {...focus}
+          asChild
+        >
           <motion.div
             initial={disabled ? false : { opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -107,41 +133,30 @@ export function Inspector({
   onOpenChange,
   title,
   children,
+  ...props
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   title: string;
   children: ReactNode;
+  href?: string;
+  onFullPage?: () => void;
+  footer?: ReactNode;
+  tabs?: ReactNode;
+  icon?: ReactNode;
+  actions?: ReactNode;
 }) {
-  const visible = useScreenActive();
-  const focus = useReturnFocus(open && visible);
-  const disabled = useMotionDisabled();
   return (
-    <Modal.Root open={open && visible} onOpenChange={onOpenChange}>
-      <Modal.Portal>
-        <Modal.Overlay className="overlay inspector-overlay" />
-        <Modal.Content className="inspector" data-screen-active={visible} {...focus} asChild>
-          <motion.div
-            initial={disabled ? false : { x: "100%" }}
-            animate={{ x: 0 }}
-            transition={{ duration: disabled ? 0 : 0.16, ease: [0.2, 0, 0, 1] }}
-          >
-            <div className="row-between">
-              <Modal.Title>{title}</Modal.Title>
-              <Modal.Close asChild>
-                <IconButton label={copy.close}>
-                  <X size={18} />
-                </IconButton>
-              </Modal.Close>
-            </div>
-            <Modal.Description className="muted">
-              {msg("detali_vybrannoi_zapisi")}
-            </Modal.Description>
-            {children}
-          </motion.div>
-        </Modal.Content>
-      </Modal.Portal>
-    </Modal.Root>
+    <SidePanel
+      open={open}
+      close={() => onOpenChange(false)}
+      title={title}
+      description={msg("detali_vybrannoi_zapisi")}
+      className="object-inspector inspector"
+      {...props}
+    >
+      {children}
+    </SidePanel>
   );
 }
 export function Popover({
@@ -173,7 +188,12 @@ export function Menu({
   items,
 }: {
   trigger: ReactNode;
-  items: { label: string; action: () => void; disabled?: boolean }[];
+  items: {
+    id?: string;
+    label: string;
+    action: () => void;
+    disabled?: boolean;
+  }[];
 }) {
   return (
     <Menus.Root>
@@ -183,7 +203,7 @@ export function Menu({
           {items.map((i) => (
             <Menus.Item
               className="menu-item"
-              key={i.label}
+              key={i.id ?? i.label}
               disabled={i.disabled}
               onSelect={i.action}
             >
@@ -219,7 +239,11 @@ export function Tabs({
       </Tab.List>
       {afterList}
       {items.map((i) => (
-        <Tab.Content key={i.value} value={i.value} tabIndex={i.content == null ? -1 : 0}>
+        <Tab.Content
+          key={i.value}
+          value={i.value}
+          tabIndex={i.content == null ? -1 : 0}
+        >
           {i.content}
         </Tab.Content>
       ))}

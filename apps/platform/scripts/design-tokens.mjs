@@ -142,7 +142,8 @@ function modeTokens(mode) {
   ["wb", "ozon", "ym"].forEach((key, i) => {
     colors[`mp-${key}`] = palettes[mode].series[i];
     colors[`series-${i + 1}`] = `var(--mp-${key})`;
-    colors[`mp-${key}-soft`] = `color-mix(in srgb, var(--mp-${key}) ${mode === "light" ? 10 : 20}%, var(--surface))`;
+    colors[`mp-${key}-soft`] =
+      `color-mix(in srgb, var(--mp-${key}) ${mode === "light" ? 10 : 20}%, var(--surface))`;
     colors[`mp-${key}-ink`] = "var(--text)";
     colors[key] = `var(--mp-${key})`;
     colors[`${key}-soft`] = `var(--mp-${key}-soft)`;
@@ -151,7 +152,10 @@ function modeTokens(mode) {
 }
 function declarations(tokens, convert) {
   return Object.entries(tokens)
-    .map(([key, value]) => `  --${key}: ${convert && value.startsWith("#") ? oklch(value) : value};`)
+    .map(
+      ([key, value]) =>
+        `  --${key}: ${convert && value.startsWith("#") ? oklch(value) : value};`,
+    )
     .join("\n");
 }
 const shared = `
@@ -183,61 +187,34 @@ await writeFile(new URL("../src/ui/tokens.css", import.meta.url), css);
 
 // Both directions share component code and semantic roles; only values change.
 const directions = {
-  a: {
-    light: {
-      bg: "#f4f6f5",
-      surface: "#ffffff",
-      sidebar: "#f9faf9",
-      text: "#172c27",
-      muted: "#53675f",
-      border: "#dce5e0",
-      accent: "#176e52",
-      "accent-hover": "#12553f",
-      "accent-soft": "#e4f3e9",
-      "on-accent": "#ffffff",
-    },
-    dark: {
-      bg: "#111a16",
-      surface: "#1d2821",
-      sidebar: "#111a16",
-      text: "#edf5ee",
-      muted: "#b3c4b9",
-      border: "#36493d",
-      accent: "#a1e3bd",
-      "accent-hover": "#b4eccb",
-      "accent-soft": "#244533",
-      "on-accent": "#102b1e",
-    },
-  },
   b: {
     light: {
-      bg: "#f2f6fa",
+      bg: "#f4f5f7",
       surface: "#ffffff",
-      sidebar: "#fbfdff",
-      text: "#132d37",
-      muted: "#526775",
-      border: "#d6e3e8",
-      accent: "#006d66",
-      "accent-hover": "#005b55",
-      "accent-soft": "#d4f5e9",
-      "on-accent": "#ffffff",
+      sidebar: "#fafbfc",
+      text: "#20242c",
+      muted: "#5d6470",
+      border: "#dce0e6",
+      "surface-hover": "#eceef2",
+      "border-strong": "#929aa7",
+      canvas: "#e7eaf0",
+      "chart-grid": "#e5e8ee",
     },
     dark: {
-      bg: "#101b23",
-      surface: "#19252e",
-      sidebar: "#101b23",
-      text: "#e9f4f7",
-      muted: "#b1c7d0",
-      border: "#354954",
-      accent: "#79e9c2",
-      "accent-hover": "#9ef3d4",
-      "accent-soft": "#20483e",
-      "on-accent": "#082b25",
+      bg: "#14161b",
+      surface: "#1c1f26",
+      sidebar: "#181a20",
+      text: "#eef0f5",
+      muted: "#aeb5c2",
+      border: "#363c48",
+      "surface-hover": "#282d37",
+      "border-strong": "#747e90",
+      canvas: "#111318",
+      "chart-grid": "#303641",
     },
   },
 };
-let directionCSS =
-  "/* Generated direction tokens: A quiet / B expressive. */\n";
+let directionCSS = "/* Generated neutral B surfaces. */\n";
 for (const [direction, modes] of Object.entries(directions))
   for (const [mode, roles] of Object.entries(modes)) {
     const selector = `:root[data-direction="${direction}"]${mode === "dark" ? '[data-theme="dark"]' : ':not([data-theme="dark"])'}`;
@@ -259,7 +236,7 @@ for (const [direction, modes] of Object.entries(directions))
       .join("")}}}\n`;
   }
 directionCSS += `:root{--kpi-number:32px;--hero-fill:var(--surface);--kpi-fill:var(--surface);--section-fill:var(--surface);--chart-height:280px;--chart-fill-opacity:.1;--direction-heading:28px;}\n`;
-directionCSS += `:root[data-direction="b"]{--kpi-number:40px;--direction-heading:32px;--hero-fill:linear-gradient(120deg,var(--accent-soft),var(--info-soft) 58%,var(--surface));--kpi-fill:linear-gradient(145deg,var(--surface) 36%,var(--accent-soft));--section-fill:linear-gradient(110deg,var(--surface),var(--info-soft));--chart-height:320px;--chart-fill-opacity:.14;}\n`;
+directionCSS += `:root[data-direction="b"]{--kpi-number:32px;--direction-heading:28px;--hero-fill:var(--surface);--kpi-fill:var(--surface);--section-fill:var(--surface);--chart-height:320px;--chart-fill-opacity:.14;}\n`;
 await writeFile(
   new URL("../src/ui/directions.tokens.css", import.meta.url),
   directionCSS,

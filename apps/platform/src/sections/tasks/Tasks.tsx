@@ -1,7 +1,19 @@
+import { SidePanel } from "../../ui/SidePanel";
+import { copy3 } from "../../i18n/iteration3";
+import { toast } from "sonner";
+import { v6 } from "../../i18n/v6";
+import TaskInspector from "./TaskInspector";
+import { createdTaskVisible, type CreatedTaskEvent } from "./created";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Ellipsis,
+  Plus,
+} from "lucide-react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import {
@@ -18,7 +30,7 @@ import {
   Select,
   Toolbar,
 } from "../../ui/primitives";
-import { Dialog, Tabs } from "../../ui/overlays";
+import { Dialog, Tabs, Popover } from "../../ui/overlays";
 import { ExportButton } from "../../ui/WorkbookExport";
 import { useScreenState } from "../../experience/Navigation";
 import { useScreenActive, useScreenAddress } from "../../experience/address";
@@ -58,7 +70,6 @@ import { RuleGroup } from "./RuleGroup";
 import { t1 } from "./t1-copy";
 import { taskDrag } from "../../ui/DragDrop";
 import { TaskChips } from "./TaskChips";
-import TaskDetails from "./TaskDetails";
 import AssignOverdue from "./AssignOverdue";
 import TaskTools from "./TaskTools";
 import "./tasks.css";
@@ -69,6 +80,7 @@ export default function Tasks({
   update,
   select,
   create,
+  inspect,
 }: {
   me: Me;
   update: (patch: Partial<Prefs>) => void;
@@ -93,6 +105,15 @@ export default function Tasks({
         : "all"
   ) as TaskView;
   const panelId = params.get("task") || undefined;
+  const [viewOptions, setViewOptions] = useState(false);
+  const sort: "due" | "newest" | "priority" = ["due", "newest"].includes(
+    String(me.prefs.task_sort),
+  )
+    ? (me.prefs.task_sort as "due" | "newest")
+    : "priority";
+  const fields = Array.isArray(me.prefs.task_fields)
+    ? me.prefs.task_fields.filter((v): v is string => typeof v === "string")
+    : ["labels", "product", "due", "assignee"];
   const [tools, setTools] = useState(false),
     [advanced, setAdvanced] = useState(false),
     [help, setHelp] = useState(false);
@@ -174,7 +195,7 @@ export default function Tasks({
     view: ["mine", "approvals_mine", "approvals_sent"].includes(preset)
       ? (preset as "mine" | "approvals_mine" | "approvals_sent")
       : ("all" as const),
-    sort: "priority" as const,
+    sort,
     ...(calendar
       ? { due_from: month + "-01", due_until: monthDays(month).at(-1) }
       : {}),
@@ -195,6 +216,28 @@ export default function Tasks({
             }),
       ),
     getNextPageParam: (last) => last.next_cursor || undefined,
+  });
+  useEffect(() => {
+    if (!active) return;
+    const created = (event: Event) => {
+      const detail = (event as CustomEvent<CreatedTaskEvent>).detail;
+      detail.handled = true;
+      const item = {
+        kind: "task" as const,
+        id: detail.task.id,
+        title: detail.task.title,
+      };
+      inspect(item);
+      void createdTaskVisible(detail.task, query)
+        .then((visible) =>
+          toast.success(visible ? v6.created : v6.outside(c.views[preset]), {
+            action: { label: v6.open, onClick: () => inspect(item) },
+          }),
+        )
+        .catch(() => toast.success(v6.created));
+    };
+    window.addEventListener("platform:task-created", created);
+    return () => window.removeEventListener("platform:task-created", created);
   });
   const items = data.data?.pages.flatMap((p) => p.items) ?? [];
   const effectiveGroup =
@@ -305,16 +348,10 @@ export default function Tasks({
       request(task, { due_on: key === "undated" ? null : key });
   }
   useEffect(() => {
-    if (panelId && active)
-      root.current
-        ?.querySelector<HTMLElement>(".p31-sheet")
-        ?.focus({ preventScroll: true });
-  }, [panelId, active]);
-  useEffect(() => {
     if (!panelId || !editField || !active) return;
     const tryFocus = () => {
-      const element = root.current?.querySelector<HTMLElement>(
-        `.p31-sheet [data-field="${editField}"] button`,
+      const element = document.querySelector<HTMLElement>(
+        `.task-inspector [data-field="${editField}"] button`,
       );
       if (element) {
         element.click();
@@ -325,8 +362,7 @@ export default function Tasks({
     };
     if (tryFocus()) return;
     const observer = new MutationObserver(tryFocus);
-    if (root.current)
-      observer.observe(root.current, { childList: true, subtree: true });
+    observer.observe(document.body, { childList: true, subtree: true });
     return () => observer.disconnect();
   }, [panelId, editField, active]);
   useEffect(() => {
@@ -338,26 +374,6 @@ export default function Tasks({
       )
         return;
       const target = event.target instanceof HTMLElement ? event.target : null;
-      if (event.key === "Tab" && panelId && innerWidth <= 700) {
-        const sheet = root.current?.querySelector<HTMLElement>(".p31-sheet");
-        const controls = [
-          ...(sheet?.querySelectorAll<HTMLElement>(
-            "button:not([disabled]),a[href],input:not([disabled]),textarea:not([disabled]),select:not([disabled])",
-          ) ?? []),
-        ].filter((node) => node.getClientRects().length > 0);
-        const first = controls[0],
-          last = controls.at(-1);
-        if (
-          first &&
-          ((!event.shiftKey && (target === last || target === sheet)) ||
-            (event.shiftKey && target === first))
-        ) {
-          event.preventDefault();
-          (event.shiftKey ? last : first)?.focus();
-          return;
-        }
-      }
-
       const editing = !!target?.closest(
         'input,textarea,select,[contenteditable="true"],[role="combobox"],[role="menu"],[cmdk-root],.popover',
       );
@@ -453,79 +469,168 @@ export default function Tasks({
       ref={root}
       onDragStartCapture={() => setDragging(true)}
       onDragEndCapture={() => setDragging(false)}
+      data-fields={fields.join(" ")}
       data-reduced-motion={reduced}
     >
-      <div className="t1-task-header">
-        <Select
-          label={t1.savedView}
-          value={preset}
-          options={Object.entries(c.views).map(([value, label]) => ({
-            value,
-            label,
-          }))}
-          onChange={(view) => {
-            set({
-              ...defaultFilters,
-              view: filters.view,
-              scope: ["mine", "inbox"].includes(view) ? "mine" : "team",
-            });
-            navigate({ view, task: undefined });
-          }}
-        />
-        <Tabs
-          label={t1.layout}
-          value={filters.view}
-          onChange={(view) => set({ view: view as Filters["view"] })}
-          items={[
-            { value: "list", label: t.list },
-            { value: "kanban", label: t1.board },
-            { value: "calendar", label: t.calendar },
-          ]}
-        />
-      </div>
-      <div className="t1-task-search">
-        <input
-          type="search"
-          className="input"
-          aria-label={c.search}
-          placeholder={c.search}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <Button
-          variant="ghost"
-          aria-expanded={advanced}
-          onClick={() => setAdvanced(!advanced)}
-        >
-          {c.filters}
-          {filterCount > 0 ? ` · ${filterCount}` : ""}
-        </Button>
-        {me.permissions.includes("tasks.write") && (
-          <Button variant="primary" onClick={create}>
-            {t.newTask}
+      <div className="v6-task-toolbar">
+        <div className="v6-task-views" role="group" aria-label={t1.savedView}>
+          {(
+            [
+              "inbox",
+              "mine",
+              "today",
+              "upcoming",
+              "all",
+              "approvals_mine",
+            ] as const
+          ).map((view) => (
+            <button
+              key={view}
+              aria-pressed={preset === view}
+              onClick={() => {
+                set({
+                  ...defaultFilters,
+                  view: filters.view,
+                  scope: ["mine", "inbox"].includes(view) ? "mine" : "team",
+                });
+                setSearch("");
+                navigate({ view, task: undefined });
+              }}
+            >
+              {view === "approvals_mine" ? v6.approvals : c.views[view]}
+            </button>
+          ))}
+        </div>
+        <div className="v6-task-actions">
+          <input
+            type="search"
+            className="input v6-task-search"
+            aria-label={c.search}
+            placeholder={c.search}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <Button
+            variant="ghost"
+            aria-expanded={advanced}
+            onClick={() => setAdvanced(!advanced)}
+          >
+            {c.filters}
+            {filterCount > 0 ? ` · ${filterCount}` : ""}
           </Button>
-        )}
+          <Button
+            variant="ghost"
+            aria-expanded={viewOptions}
+            onClick={() => setViewOptions(!viewOptions)}
+          >
+            {v6.view}
+          </Button>
+          {me.permissions.includes("tasks.write") && (
+            <Button variant="primary" onClick={create}>
+              <Plus size={16} />
+              {v6.newTask}
+            </Button>
+          )}
+          <Popover
+            title={c.more}
+            trigger={
+              <IconButton label={c.more}>
+                <Ellipsis size={16} />
+              </IconButton>
+            }
+          >
+            <Button variant="ghost" onClick={() => setTools(true)}>
+              {t1.settings}
+            </Button>
+            <ExportButton run={exportTasks} label={tt.export} />
+          </Popover>
+        </div>
       </div>
-      {me.permissions.includes("tasks.write") && (
-        <QuickCreate me={me} people={filterOptions.data?.people ?? []} />
+      {viewOptions && (
+        <div className="v6-task-view-options">
+          <Tabs
+            label={t1.layout}
+            value={filters.view}
+            onChange={(view) => set({ view: view as Filters["view"] })}
+            items={[
+              { value: "list", label: t.list },
+              { value: "kanban", label: t1.board },
+              { value: "calendar", label: t.calendar },
+            ]}
+          />
+          <Select
+            label={c.group}
+            value={grouping}
+            onChange={(value) => setGrouping(value as Grouping)}
+            options={Object.entries(c.groups).map(([value, label]) => ({
+              value,
+              label,
+            }))}
+          />
+          <Select
+            label={v6.sort}
+            value={sort}
+            onChange={(value) => update({ task_sort: value })}
+            options={[
+              { value: "priority", label: v6.sorts.priority },
+              { value: "due", label: v6.sorts.due },
+              { value: "newest", label: v6.sorts.created },
+            ]}
+          />
+          <Select
+            label={v6.fields}
+            value="fields"
+            onChange={(value) =>
+              update({
+                task_fields: fields.includes(value)
+                  ? fields.filter((f) => f !== value)
+                  : [...fields, value],
+              })
+            }
+            options={[
+              { value: "fields", label: v6.fields },
+              ...(["labels", "product", "due", "assignee"] as const).map(
+                (value) => ({
+                  value,
+                  label: `${fields.includes(value) ? "✓ " : ""}${v6[value]}`,
+                }),
+              ),
+            ]}
+          />
+          <Select
+            label={copy3.density}
+            value={me.prefs.density || "comfort"}
+            onChange={(density) =>
+              update({ density: density as Prefs["density"] })
+            }
+            options={[
+              { value: "compact", label: copy3.densities.compact },
+              { value: "comfort", label: copy3.densities.comfort },
+              { value: "spacious", label: copy3.densities.spacious },
+            ]}
+          />
+        </div>
       )}
-      <div className="t1-task-options">
-        <Select
-          label={c.group}
-          value={grouping}
-          onChange={(value) => setGrouping(value as Grouping)}
-          options={Object.entries(c.groups).map(([value, label]) => ({
-            value,
-            label,
-          }))}
+      {me.permissions.includes("tasks.write") && (
+        <QuickCreate
+          me={me}
+          people={filterOptions.data?.people ?? []}
+          pending={filterOptions.isPending || filterOptions.isError}
         />
-        <Button variant="ghost" onClick={() => setTools(true)}>
-          {t1.settings}
-        </Button>
-        <ExportButton run={exportTasks} label={tt.export} />
-      </div>
-      {advanced && (
-        <Toolbar>
+      )}
+      <SidePanel
+        open={advanced}
+        close={() => setAdvanced(false)}
+        title={c.filters}
+        description={c.noMatchHint}
+        className="task-filters"
+        footer={
+          <Button variant="primary" onClick={() => setAdvanced(false)}>
+            {v6.apply}
+          </Button>
+        }
+      >
+        <div className="stack">
           <AssignOverdue />
           <Select
             label={t.assignee}
@@ -589,8 +694,8 @@ export default function Tasks({
             select={selection.select}
             count={data.data?.pages[0].total ?? 0}
           />
-        </Toolbar>
-      )}
+        </div>
+      </SidePanel>
       <QueryState
         pending={data.isPending}
         error={data.error || filterOptions.error}
@@ -672,6 +777,7 @@ export default function Tasks({
                     <button
                       key={task.id}
                       className="t1-calendar-chip"
+                      data-priority={task.priority}
                       title={task.title}
                       draggable={task.can_update}
                       onDragStart={(e) => taskDrag(e, task)}
@@ -686,7 +792,7 @@ export default function Tasks({
                       aria-label={`${t1.moreDays}: ${day}`}
                       onClick={() => setExpandedDays([...expandedDays, day])}
                     >
-                      +{tasks.length - 3}
+                      {v6.moreTasks(tasks.length - 3)}
                     </button>
                   )}
                 </section>
@@ -752,6 +858,16 @@ export default function Tasks({
                       <span className="muted">{group.items.length}</span>
                     </button>
                   )}
+                  {filters.view === "kanban" &&
+                    me.permissions.includes("tasks.write") && (
+                      <IconButton
+                        label={`${v6.add}: ${group.label}`}
+                        className="v6-board-add"
+                        onClick={create}
+                      >
+                        <Plus size={14} />
+                      </IconButton>
+                    )}
                   {!folded &&
                     group.items.map((task) =>
                       filters.view === "kanban" ? (
@@ -823,23 +939,17 @@ export default function Tasks({
         </div>
       )}
       <TaskBulkActions selected={selection.items} clear={selection.clear} />
-      {panelId && (
-        <div
-          className="p31-sheet"
-          role="dialog"
-          aria-modal="false"
-          aria-label={t.tasks}
-          tabIndex={-1}
-        >
-          <div className="p31-sheet-toolbar">
+      <TaskInspector
+        id={panelId}
+        title={items.find((task) => task.id === panelId)?.title || t.tasks}
+        close={close}
+        select={select}
+        actions={
+          <>
             <IconButton
               label={c.previous}
               disabled={
-                !nextTask(
-                  ordered.map((t) => t.id),
-                  panelId,
-                  -1,
-                ) || ordered[0]?.id === panelId
+                !panelId || ordered[0]?.id === panelId || !ordered.length
               }
               onClick={() =>
                 navigate(
@@ -858,7 +968,9 @@ export default function Tasks({
             </IconButton>
             <IconButton
               label={c.next}
-              disabled={ordered.at(-1)?.id === panelId}
+              disabled={
+                !panelId || ordered.at(-1)?.id === panelId || !ordered.length
+              }
               onClick={() =>
                 navigate(
                   {
@@ -874,14 +986,9 @@ export default function Tasks({
             >
               <ChevronRight size={16} />
             </IconButton>
-            <span className="grow" />
-            <IconButton label={c.close} onClick={close}>
-              <X size={16} />
-            </IconButton>
-          </div>
-          <TaskDetails key={panelId} id={panelId} select={select} />
-        </div>
-      )}
+          </>
+        }
+      />
       <TaskStatusConfirm
         value={confirm?.patch.status || undefined}
         close={() => {

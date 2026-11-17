@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import { v6 } from "../i18n/v6";
 import Approvals from "../sections/tasks/Approvals";
 import { useEffect, useState } from "react";
 import {
@@ -176,7 +178,8 @@ export default function Notifications({
                         data: { path: notificationPath(item.href) || "/home" },
                       })
                       .catch(() => undefined);
-                }).catch(() => undefined);
+                })
+                .catch(() => undefined);
             }
           })
           .catch(() => undefined);
@@ -199,7 +202,8 @@ export default function Notifications({
   ];
   return (
     <>
-      <IconButton className="notification-trigger"
+      <IconButton
+        className="notification-trigger"
         label={`${t.notifications}${count !== undefined ? `: ${unreadLabel(count)}` : ""}`}
         onClick={() => setOpen(!open)}
         aria-expanded={open}
@@ -215,8 +219,33 @@ export default function Notifications({
         title={t.notifications}
         description={t.emptyReason}
         className="notification-panel"
+        icon={<Bell size={20} />}
+        tabs={
+          <Tabs
+            value={state}
+            onChange={(value) => setState(value as typeof state)}
+            label={t.notifications}
+            items={[
+              {
+                value: "unread",
+                label: `${v6.unread} · ${count !== undefined ? unreadLabel(count) : "—"}`,
+              },
+              { value: "all", label: v6.all },
+            ]}
+          />
+        }
+        footer={
+          <Button
+            variant="primary"
+            disabled={!count || read.isPending}
+            onClick={() => read.mutate("all")}
+          >
+            <CheckCheck size={16} />
+            {t.readAll}
+          </Button>
+        }
       >
-        {open && <Approvals/>}
+        {open && <Approvals />}
         <div className="notice-toolbar">
           <Button
             onClick={() => {
@@ -226,26 +255,7 @@ export default function Notifications({
           >
             {t.configure}
           </Button>
-          <Button
-            disabled={!count || read.isPending}
-            onClick={() => read.mutate("all")}
-          >
-            <CheckCheck size={16} />
-            {t.readAll}
-          </Button>
         </div>
-        <Tabs
-          value={state}
-          onChange={(v) => setState(v as typeof state)}
-          label={t.notifications}
-          items={[
-            {
-              value: "unread",
-              label: `${t.fresh} · ${count !== undefined ? unreadLabel(count) : "—"}`,
-            },
-            { value: "all", label: t.history },
-          ]}
-        />
         <Select
           label={t.all}
           value={category}
@@ -255,7 +265,12 @@ export default function Notifications({
             label,
           }))}
         />
-        <div className="panel-scroll" tabIndex={0} role="region" aria-label={t.notifications}>
+        <div
+          className="panel-scroll"
+          tabIndex={0}
+          role="region"
+          aria-label={t.notifications}
+        >
           {inbox.isPending && <Skeleton rows={4} />}
           {inbox.isError && (
             <div role="alert">
@@ -270,54 +285,72 @@ export default function Notifications({
             />
           )}
           <ul className="notice-list">
-            {rows.map((item) => {
+            {rows.map((item, index) => {
+              const day = (date: string) =>
+                new Intl.DateTimeFormat("sv-SE", {
+                  timeZone: "Europe/Moscow",
+                }).format(new Date(date));
+              const group =
+                day(item.last_event_at) === day(new Date().toISOString())
+                  ? v6.today
+                  : v6.earlier;
+              const previousGroup =
+                index > 0 &&
+                (day(rows[index - 1].last_event_at) ===
+                day(new Date().toISOString())
+                  ? v6.today
+                  : v6.earlier);
               const Icon = item.resolved_at
                 ? CircleCheck
                 : item.category === "tasks"
                   ? CheckSquare
                   : Info;
               return (
-                <li
-                  key={item.id}
-                  className={`notice-item ${item.unread ? "unread" : ""}`}
-                >
-                  <Icon size={20} aria-hidden="true" />
-                  <div>
-                    <strong>{item.title}</strong>
-                    {item.object_label && <p>{item.object_label}</p>}
-                    {item.description && (
-                      <p className="muted small">{item.description}</p>
-                    )}
-                    <p className="muted small">
-                      <time dateTime={item.last_event_at}>
-                        {new Date(item.last_event_at).toLocaleString("ru-RU")}
-                      </time>{" "}
-                      · {t.events}: {item.event_count}
-                    </p>
-                    {item.resolved_at ? (
-                      <Badge tone="success">{t.resolved}</Badge>
-                    ) : (
-                      item.status_label && <Badge>{item.status_label}</Badge>
-                    )}
-                    <div className="notice-toolbar">
-                      {notificationPath(item.href) && (
-                        <Button onClick={() => openNotice(item)}>
-                          {t.open}
-                        </Button>
+                <Fragment key={item.id}>
+                  {group !== previousGroup && (
+                    <li className="notice-group">
+                      <h3>{group}</h3>
+                    </li>
+                  )}
+                  <li className={`notice-item ${item.unread ? "unread" : ""}`}>
+                    <Icon size={20} aria-hidden="true" />
+                    <div>
+                      <strong>{item.title}</strong>
+                      {item.object_label && <p>{item.object_label}</p>}
+                      {item.description && (
+                        <p className="muted small">{item.description}</p>
                       )}
-                      {item.unread ? (
-                        <Button
-                          disabled={read.isPending}
-                          onClick={() => read.mutate([item])}
-                        >
-                          {t.read}
-                        </Button>
-                      ) : item.read_at ? (
-                        <span className="muted small">{t.read}</span>
-                      ) : null}
+                      <p className="muted small">
+                        <time dateTime={item.last_event_at}>
+                          {new Date(item.last_event_at).toLocaleString("ru-RU")}
+                        </time>{" "}
+                        · {t.events}: {item.event_count}
+                      </p>
+                      {item.resolved_at ? (
+                        <Badge tone="success">{t.resolved}</Badge>
+                      ) : (
+                        item.status_label && <Badge>{item.status_label}</Badge>
+                      )}
+                      <div className="notice-toolbar">
+                        {notificationPath(item.href) && (
+                          <Button onClick={() => openNotice(item)}>
+                            {t.open}
+                          </Button>
+                        )}
+                        {item.unread ? (
+                          <Button
+                            disabled={read.isPending}
+                            onClick={() => read.mutate([item])}
+                          >
+                            {t.read}
+                          </Button>
+                        ) : item.read_at ? (
+                          <span className="muted small">{t.read}</span>
+                        ) : null}
+                      </div>
                     </div>
-                  </div>
-                </li>
+                  </li>
+                </Fragment>
               );
             })}
           </ul>

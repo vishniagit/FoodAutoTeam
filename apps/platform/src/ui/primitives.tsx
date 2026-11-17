@@ -1,3 +1,4 @@
+import { NavIcon } from "./NavIcon";
 import { c } from "../i18n/real";
 import { data, photoUrl } from "../lab/model";
 import { msg, fmt } from "../i18n/ru";
@@ -993,17 +994,27 @@ export function PageHeader({
   subtitle,
   action,
   level = 1,
+  section,
 }: {
   title: string;
   subtitle: string;
   action?: ReactNode;
   level?: 1 | 2;
+  section?: string;
 }) {
   const Heading = level === 1 ? "h1" : "h2";
   return (
     <header className="page-header">
       <div>
-        <Heading>{title}</Heading>
+        <Heading>
+          {level === 1 && (
+            <NavIcon
+              id={section || location.pathname.split("/")[1] || "home"}
+              size={28}
+            />
+          )}
+          {title}
+        </Heading>
         {subtitle && <p>{subtitle}</p>}
       </div>
       {action}

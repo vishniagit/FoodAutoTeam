@@ -1,7 +1,8 @@
+import { SidePanel } from "./SidePanel";
 import { Children, useId, useState, type ReactNode } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { Button } from "./primitives";
-import { Dialog, Popover } from "./overlays";
+import { Popover } from "./overlays";
 import { usePhoneLayout } from "./usePhoneLayout";
 import { system as t } from "../i18n/system";
 
@@ -33,9 +34,10 @@ export function FilterBar({
           >
             {t.filters} ({count})
           </Button>
-          <Dialog
+          <SidePanel
             open={open}
-            onOpenChange={setOpen}
+            close={() => setOpen(false)}
+            icon={<SlidersHorizontal size={20} />}
             title={`${t.filters} (${count})`}
             description={t.filterHint}
           >
@@ -45,11 +47,19 @@ export function FilterBar({
             <Button variant="primary" onClick={() => setOpen(false)}>
               {t.apply}
             </Button>
-          </Dialog>
+          </SidePanel>
         </>
       ) : (
-        <div className="filter-bar-fields">{fields.slice(0, 3)}
-          {fields.length > 3 && <Popover title={t.filters} trigger={<Button>{t.moreFilters}</Button>}><div className="stack">{fields.slice(3)}</div></Popover>}
+        <div className="filter-bar-fields">
+          {fields.slice(0, 3)}
+          {fields.length > 3 && (
+            <Popover
+              title={t.filters}
+              trigger={<Button>{t.moreFilters}</Button>}
+            >
+              <div className="stack">{fields.slice(3)}</div>
+            </Popover>
+          )}
         </div>
       )}
       {search && <div className="filter-bar-search">{search}</div>}

@@ -1,0 +1,941 @@
+{
+  "package": "V6",
+  "base": "9b6865b7e2ff0ba44a1050668c676abeb92d9ef4",
+  "branch": "platform/V6",
+  "checked_at": "2026-11-17T09:20:05.710029+00:00",
+  "typecheck": {
+    "passed": true,
+    "command": "pnpm --dir apps/platform typecheck"
+  },
+  "lint": {
+    "passed": true,
+    "warnings": 0,
+    "token_linter": "PASS"
+  },
+  "vitest": {
+    "full_run": {
+      "files": 114,
+      "passed": 615,
+      "failed": 0
+    },
+    "additional_nav_preferences_run": {
+      "files": 1,
+      "passed": 3,
+      "failed": 0
+    },
+    "distinct_tests_passed": 618
+  },
+  "playwright": {
+    "passed": 16,
+    "failed": 0,
+    "flaky": 0,
+    "creation_retest_passed": 1,
+    "axe_states": 60,
+    "axe_violations": 0,
+    "screens": [
+      "list",
+      "task inspector",
+      "notifications",
+      "assistant",
+      "filters",
+      "board",
+      "calendar",
+      "profile",
+      "lab"
+    ]
+  },
+  "sweep": {
+    "passed": true,
+    "states": 48,
+    "defects": 0,
+    "axe_violations": 0,
+    "coverage": [
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1440,
+        "route": "/tasks?view=all&tab=list",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1440,
+        "route": "/tasks?view=all&tab=kanban",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1440,
+        "route": "/tasks?view=all&tab=calendar",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1440,
+        "route": "/tasks?view=all&tab=list&task=t1-review",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1920,
+        "route": "/tasks?view=all&tab=list",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1920,
+        "route": "/tasks?view=all&tab=kanban",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1920,
+        "route": "/tasks?view=all&tab=calendar",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1920,
+        "route": "/tasks?view=all&tab=list&task=t1-review",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 390,
+        "route": "/tasks?view=all&tab=list",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 390,
+        "route": "/tasks?view=all&tab=kanban",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 390,
+        "route": "/tasks?view=all&tab=calendar",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 390,
+        "route": "/tasks?view=all&tab=list&task=t1-review",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/tasks?view=all&tab=list",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/tasks?view=all&tab=kanban",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/tasks?view=all&tab=calendar",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/tasks?view=all&tab=list&task=t1-review",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1920,
+        "route": "/tasks?view=all&tab=list",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1920,
+        "route": "/tasks?view=all&tab=kanban",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1920,
+        "route": "/tasks?view=all&tab=calendar",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1920,
+        "route": "/tasks?view=all&tab=list&task=t1-review",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 390,
+        "route": "/tasks?view=all&tab=list",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 390,
+        "route": "/tasks?view=all&tab=kanban",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 390,
+        "route": "/tasks?view=all&tab=calendar",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 390,
+        "route": "/tasks?view=all&tab=list&task=t1-review",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "light",
+        "width": 1440,
+        "route": "/tasks?view=all&tab=list",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "light",
+        "width": 1440,
+        "route": "/tasks?view=all&tab=kanban",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "light",
+        "width": 1440,
+        "route": "/tasks?view=all&tab=calendar",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "light",
+        "width": 1440,
+        "route": "/tasks?view=all&tab=list&task=t1-review",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "light",
+        "width": 1920,
+        "route": "/tasks?view=all&tab=list",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "light",
+        "width": 1920,
+        "route": "/tasks?view=all&tab=kanban",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "light",
+        "width": 1920,
+        "route": "/tasks?view=all&tab=calendar",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "light",
+        "width": 1920,
+        "route": "/tasks?view=all&tab=list&task=t1-review",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "light",
+        "width": 390,
+        "route": "/tasks?view=all&tab=list",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "light",
+        "width": 390,
+        "route": "/tasks?view=all&tab=kanban",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "light",
+        "width": 390,
+        "route": "/tasks?view=all&tab=calendar",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "light",
+        "width": 390,
+        "route": "/tasks?view=all&tab=list&task=t1-review",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/tasks?view=all&tab=list",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/tasks?view=all&tab=kanban",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/tasks?view=all&tab=calendar",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/tasks?view=all&tab=list&task=t1-review",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "dark",
+        "width": 1920,
+        "route": "/tasks?view=all&tab=list",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "dark",
+        "width": 1920,
+        "route": "/tasks?view=all&tab=kanban",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "dark",
+        "width": 1920,
+        "route": "/tasks?view=all&tab=calendar",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "dark",
+        "width": 1920,
+        "route": "/tasks?view=all&tab=list&task=t1-review",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "dark",
+        "width": 390,
+        "route": "/tasks?view=all&tab=list",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "dark",
+        "width": 390,
+        "route": "/tasks?view=all&tab=kanban",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "dark",
+        "width": 390,
+        "route": "/tasks?view=all&tab=calendar",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "admin",
+        "theme": "dark",
+        "width": 390,
+        "route": "/tasks?view=all&tab=list&task=t1-review",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      }
+    ]
+  },
+  "build": {
+    "passed": true,
+    "modules": 3929,
+    "pwa": true,
+    "output": "Temporary production build; removed after verification",
+    "warning": "Existing PhotoCraft imports are incompatible with a future Vite native config loader; the current build succeeds."
+  },
+  "git_diff_check": {
+    "passed": true
+  },
+  "pytest_alembic": "Not run: no backend endpoint, service or schema changes",
+  "screenshots": [
+    {
+      "file": "after-1440-dark.png",
+      "width": 1440,
+      "height": 960,
+      "bytes": 97746,
+      "sha256": "88d6347d41d8a8c39bc11ce2f117539dfbb9561c0df58826e747ce73551f6303"
+    },
+    {
+      "file": "after-1440-light.png",
+      "width": 1440,
+      "height": 960,
+      "bytes": 96251,
+      "sha256": "bdd71243be5d96beb717a1d8ae5090cf18bfaf4713e7a68b3433f5e229f81024"
+    },
+    {
+      "file": "after-390-dark.png",
+      "width": 390,
+      "height": 960,
+      "bytes": 48560,
+      "sha256": "081be5c54dba8a245beb4535e0b22d8484d7e5f15cf8ee6019c850ebef4fc3ab"
+    },
+    {
+      "file": "after-390-light.png",
+      "width": 390,
+      "height": 960,
+      "bytes": 47830,
+      "sha256": "94e1cff48621068a8d93e3e94d4a5fe69e70911920cbd98723dfdb9b1ff2d9b3"
+    },
+    {
+      "file": "before-1440-dark.png",
+      "width": 1440,
+      "height": 960,
+      "bytes": 110712,
+      "sha256": "fdbdb5c712dccc82fdb29014d632fbef1b0f9d48bc4f7e46d0311cb3bdd6ba06"
+    },
+    {
+      "file": "before-1440-light.png",
+      "width": 1440,
+      "height": 960,
+      "bytes": 109653,
+      "sha256": "80028c71e31f591b3c7e50b4669bfe5673a79f9da6703086bc3993fcf6550183"
+    },
+    {
+      "file": "before-390-dark.png",
+      "width": 390,
+      "height": 960,
+      "bytes": 51288,
+      "sha256": "5062761b63f53b795f3efaae0a83f34e7c7a732fc8b5c93191ef171823ff7a32"
+    },
+    {
+      "file": "before-390-light.png",
+      "width": 390,
+      "height": 960,
+      "bytes": 50379,
+      "sha256": "87a34830b22f74f9ce8b3967f7c812abb4e5a5ea4f67725d6951503a916d14d3"
+    },
+    {
+      "file": "panel-1440-dark.png",
+      "width": 1440,
+      "height": 960,
+      "bytes": 139365,
+      "sha256": "541a0e22f1d3f748b7b5c0f7af36b7d289c1cd072da8eb36a75f25706f82d7a4"
+    },
+    {
+      "file": "panel-1440-light.png",
+      "width": 1440,
+      "height": 960,
+      "bytes": 137974,
+      "sha256": "7fbf801316b2b33ff0610dea02b9e13231582a58de6b9aa30cc67bdd1dcd1ccf"
+    },
+    {
+      "file": "panel-390-dark.png",
+      "width": 390,
+      "height": 960,
+      "bytes": 30032,
+      "sha256": "6dac59dc01de8f5c3b9c018fef9347dd7468e50d6f1ee70b2173a45e1b738bff"
+    },
+    {
+      "file": "panel-390-light.png",
+      "width": 390,
+      "height": 960,
+      "bytes": 39197,
+      "sha256": "244dfee32cf6a3d2f052874dd715ee142a5c96011a7d3d3e31f511b5ab8d77f7"
+    }
+  ],
+  "safety": {
+    "fixture": "Own synthetic SQLite, never production",
+    "api_outbound_connections": "blocked by fixture socket guard",
+    "browser_external_requests": "blocked",
+    "marketplace_calls": false,
+    "systemd_changes": false,
+    "env_changes": false,
+    "commits": false,
+    "fixture_ports_closed": [
+      13170,
+      13171
+    ]
+  },
+  "cleanup": {
+    "removed": [
+      "/tmp/codex-V6-work",
+      "/tmp/codex-V6-before"
+    ],
+    "removed_reproducible_bytecode_files": 590,
+    "complete": true
+  }
+}

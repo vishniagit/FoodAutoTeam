@@ -1,6 +1,7 @@
+import { v6 } from "../../i18n/v6";
 import { useEffect, useRef, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
-import { Check, Circle, Clock3 } from "lucide-react";
+import { Check, Circle, Clock3, Flag, ArrowUpRight } from "lucide-react";
 import { Button, Checkbox } from "../../ui/primitives";
 import type { SearchItem } from "../../shell/model";
 import { taskRef, type Task } from "./model";
@@ -150,6 +151,20 @@ export function TaskRow({
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
+      <span
+        className="v6-task-priority"
+        title={
+          task.priority === "high" ? v6.priorities.high : v6.priorities.normal
+        }
+        role="img"
+        aria-label={`${v6.priority}: ${task.priority === "high" ? v6.priorities.high : v6.priorities.normal}`}
+      >
+        {task.priority === "high" ? (
+          <Flag size={14} />
+        ) : (
+          <span aria-hidden="true">—</span>
+        )}
+      </span>
       <button
         className="p31-task-title"
         title={task.title}
@@ -168,6 +183,14 @@ export function TaskRow({
             : undefined
         }
       />
+      <button
+        className="v6-task-open"
+        title={v6.fullPage}
+        aria-label={`${v6.fullPage}: ${task.title}`}
+        onClick={() => select(taskRef(task))}
+      >
+        <ArrowUpRight size={16} />
+      </button>
       {files.state}
       <TaskStatusConfirm
         value={confirm}

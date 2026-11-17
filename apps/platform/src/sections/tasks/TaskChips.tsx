@@ -16,6 +16,11 @@ export function TaskChips({
     closed = ["done", "cancelled"].includes(task.status);
   return (
     <span className="p31-chips">
+      {(task.labels ?? []).slice(0, 2).map((label) => (
+        <span className="p31-chip v6-task-label" key={label} title={label}>
+          {label}
+        </span>
+      ))}
       {task.approval_state && task.approval_state !== "none" && (
         <span
           className="p31-chip t1-review"
