@@ -59,6 +59,7 @@ import ExpenseSummary from "./ExpenseSummary";
 import ExpenseDestinations from "./ExpenseDestinations";
 import { x7 } from "./x7-copy";
 import { ScreenActive, useScreenActive } from "../../experience/address";
+import NewArticles from "./NewArticles";
 type Dictionary = components["schemas"]["FinanceDictionary"];
 type Rule = components["schemas"]["LabelRule"];
 const ReviewPanel = memo(ExpenseReview);
@@ -68,6 +69,7 @@ export default function Expenses({ month, me }: { month: string; me: Me }) {
   const [tab, setTab] = useScreenState<keyof typeof x7.tabs>(
     "expenseTab",
     (params) => {
+      if (params.get("new_articles") === "1") return "journal";
       const value = params.get("expenseTab");
       return value && value in x7.tabs
         ? (value as keyof typeof x7.tabs)
@@ -131,6 +133,7 @@ export default function Expenses({ month, me }: { month: string; me: Me }) {
             <div className="stack x7-panel" hidden={tab !== "journal"}>
               {(tab === "journal" || visited.has("journal")) && (
                 <>
+                  <NewArticles dictionary={dictionary.data} writable={me.permissions.includes("finance.write")} />
                   <ExpenseSummary
                     month={month}
                     review={() => setTab("review")}

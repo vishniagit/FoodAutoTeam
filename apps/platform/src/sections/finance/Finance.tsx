@@ -157,6 +157,7 @@ export default function Finance({ me }: { me: Me }) {
             <Suspense fallback={<Skeleton rows={6} />}>
               {tab === "source" ? <SourceDrill month={month}/> : tab === "pnl" ? (
                 <Pnl
+                  writable={me.permissions.includes("finance.write")}
                   months={months}
                   fresh={fresh}
                   close={() => setTab("close")}

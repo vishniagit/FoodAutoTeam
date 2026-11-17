@@ -1,0 +1,258 @@
+[
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/finance?tab=expenses&month=2026-10&new_articles=1",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/finance?tab=pnl&month=2026-10",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance?tab=expenses&month=2026-10&new_articles=1",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance?tab=pnl&month=2026-10",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/finance?tab=expenses&month=2026-10&new_articles=1",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/finance?tab=pnl&month=2026-10",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance?tab=expenses&month=2026-10&new_articles=1",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance?tab=pnl&month=2026-10",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "finance",
+  "theme": "light",
+  "width": 1440,
+  "route": "/finance?tab=expenses&month=2026-10&new_articles=1",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "finance",
+  "theme": "light",
+  "width": 1440,
+  "route": "/finance?tab=pnl&month=2026-10",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "finance",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance?tab=expenses&month=2026-10&new_articles=1",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "finance",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance?tab=pnl&month=2026-10",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "finance",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/finance?tab=expenses&month=2026-10&new_articles=1",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "finance",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/finance?tab=pnl&month=2026-10",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "finance",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance?tab=expenses&month=2026-10&new_articles=1",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "finance",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance?tab=pnl&month=2026-10",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ }
+]

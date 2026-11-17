@@ -1,4 +1,5 @@
 const labels: Record<string, string> = {
+  "finance.new_article": "Новая статья из подключённой таблицы",
   idea_committee_review: "Рассмотреть идею на комитете",
   idea_sku_request: "Завести товар для новой идеи",
   idea_supplier_search: "Найти поставщика для новой идеи",

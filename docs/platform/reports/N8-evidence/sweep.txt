@@ -1,0 +1,19 @@
+head light 1440 /finance?tab=expenses&month=2026-10&new_articles=1: 0 (3068ms)
+head light 1440 /finance?tab=pnl&month=2026-10: 0 (4659ms)
+head light 390 /finance?tab=expenses&month=2026-10&new_articles=1: 0 (2540ms)
+head light 390 /finance?tab=pnl&month=2026-10: 0 (4899ms)
+head dark 1440 /finance?tab=expenses&month=2026-10&new_articles=1: 0 (2951ms)
+head dark 1440 /finance?tab=pnl&month=2026-10: 0 (4584ms)
+head dark 390 /finance?tab=expenses&month=2026-10&new_articles=1: 0 (2988ms)
+head dark 390 /finance?tab=pnl&month=2026-10: 0 (4788ms)
+finance light 1440 /finance?tab=expenses&month=2026-10&new_articles=1: 0 (2920ms)
+finance light 1440 /finance?tab=pnl&month=2026-10: 0 (5022ms)
+finance light 390 /finance?tab=expenses&month=2026-10&new_articles=1: 0 (3007ms)
+finance light 390 /finance?tab=pnl&month=2026-10: 0 (4771ms)
+finance dark 1440 /finance?tab=expenses&month=2026-10&new_articles=1: 0 (2959ms)
+finance dark 1440 /finance?tab=pnl&month=2026-10: 0 (4568ms)
+finance dark 390 /finance?tab=expenses&month=2026-10&new_articles=1: 0 (3026ms)
+finance dark 390 /finance?tab=pnl&month=2026-10: 0 (4776ms)
+defects: 0
+by type:
+by screen:

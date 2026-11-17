@@ -6,6 +6,9 @@ import { DrillLink, useDrillDown } from "../../experience/Navigation";
 import { p23 as motionCopy } from "../../i18n/p23";
 import { useChartGuidance } from "../../ui/use-chart-guidance";
 import RevenueBasis from "../../ui/RevenueBasis";
+import PnlArticles from "./PnlArticles";
+import { pnlRows } from "./n8-model";
+import { n8 } from "./n8-copy";
 import { PrintArea } from "../reports/ExportPrint";
 import { Fragment, Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -55,10 +58,12 @@ export default function Pnl({
   months,
   fresh,
   close,
+  writable = true,
 }: {
   months: string[];
   fresh: boolean;
   close: () => void;
+  writable?: boolean;
 }) {
   const query = useQuery({
     queryKey: [...financeKey, "pnl", fresh, ...months],
@@ -74,6 +79,7 @@ export default function Pnl({
   const [editing, setEditing] = useState<Edit | null>(null);
   const [inspect, setInspect] = useState<Edit | null>(null);
   const data = query.data;
+  const rows = data ? pnlRows(data.months) : [];
   const latest = data?.months.find((month) => month.month === months.at(-1));
   const guidance = useChartGuidance(
     latest
@@ -135,6 +141,10 @@ export default function Pnl({
               </span>
               <Button onClick={close}>{f.close}</Button>
             </div>
+            <PnlArticles
+              month={latest}
+              writable={writable && latest.can_write}
+            />
             <ScreenBlock id="summary" title={motionCopy.blockTitles.summary}>
               <div className="kpi-grid">
                 {net && (
@@ -275,9 +285,7 @@ export default function Pnl({
               <Card
                 title={f.report}
                 aside={
-                  <span className="small muted">
-                    {f.rowCount(latest.rows.length)}
-                  </span>
+                  <span className="small muted">{f.rowCount(rows.length)}</span>
                 }
               >
                 <Table
@@ -302,10 +310,13 @@ export default function Pnl({
                     f.source,
                   ]}
                 >
-                  {latest.rows.map((row) => (
+                  {rows.map((row) => (
                     <Fragment key={row.code}>
                       <tr key={row.code}>
-                        <th scope="row">
+                        <th
+                          scope="row"
+                          className={row.custom ? "n8-custom-label" : undefined}
+                        >
                           <Button
                             variant="ghost"
                             onClick={() => setInspect({ month: latest, row })}
@@ -314,6 +325,13 @@ export default function Pnl({
                               {row.label}
                             </span>
                           </Button>
+                          {row.custom && (
+                            <small className="n8-line-note">
+                              {row.custom.effect === "additional"
+                                ? n8.additional
+                                : n8.detail}
+                            </small>
+                          )}
                         </th>
                         {data.months.flatMap((month, i) => {
                           const r = month.rows.find((r) => r.code === row.code);
@@ -322,8 +340,18 @@ export default function Pnl({
                               d.month === month.month && d.code === row.code,
                           );
                           return [
-                            <td key={month.month} className="numeric">
-                              {r && canEditMonth(month) && !r.parent_code ? (
+                            <td
+                              key={month.month}
+                              className={
+                                r?.custom || r?.breakdown
+                                  ? "numeric n8-pnl-cell"
+                                  : "numeric"
+                              }
+                            >
+                              {r &&
+                              writable &&
+                              canEditMonth(month) &&
+                              !r.parent_code ? (
                                 <Button
                                   variant="ghost"
                                   aria-label={`${f.edit}: ${number(r.amount) === null ? f.unknown : money(number(r.amount))} · ${r.label} · ${monthLabel(month.month)}`}
@@ -343,6 +371,32 @@ export default function Pnl({
                               {r && (
                                 <small className="p6-cell-status">
                                   {rowState(r).label}
+                                </small>
+                              )}
+                              {r?.breakdown && (
+                                <small className="n8-line-note">
+                                  {n8.remainder}:{" "}
+                                  <Value value={r.breakdown.remainder} />
+                                  {typeof r.breakdown.warning === "string" &&
+                                    r.breakdown.warning && (
+                                      <span
+                                        className="n8-line-note"
+                                        role="status"
+                                      >
+                                        {r.breakdown.warning}
+                                      </span>
+                                    )}
+                                </small>
+                              )}
+                              {r?.custom && (
+                                <small className="n8-line-note">
+                                  {r.custom.effect === "additional"
+                                    ? n8.additional
+                                    : n8.detail}{" "}
+                                  ·{" "}
+                                  {r.custom.verified
+                                    ? n8.checked
+                                    : n8.unchecked}
                                 </small>
                               )}
                             </td>,
@@ -375,11 +429,17 @@ export default function Pnl({
                           <span
                             className="pnl-issue"
                             title={
+                              (row.custom
+                                ? text(row.custom.source_note, "")
+                                : "") ||
                               row.issues.map((i) => i.title).join("; ") ||
                               text(record(row.auto).source)
                             }
                           >
-                            {row.issues[0]?.title ||
+                            {(row.custom
+                              ? text(row.custom.source_note, "")
+                              : "") ||
+                              row.issues[0]?.title ||
                               text(record(row.auto).source)}
                           </span>
                         </td>

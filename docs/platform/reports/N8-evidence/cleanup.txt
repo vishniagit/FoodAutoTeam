@@ -1,0 +1,10 @@
+2026-11-17T15:51:55.095632+00:00
+Removed owned temporary directories:
+/tmp/codex-N8-work
+/tmp/codex-N8-browser
+/tmp/codex-N8-pytest
+Remaining owned temporary directories: []
+Final controlled fixture API and both Vite servers stopped.
+Outstanding owner action: stop the initial N8 fixture Python API at 127.0.0.1:13181 from the host PID namespace. No systemd action.
+State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+LISTEN 0      2048       127.0.0.1:13181      0.0.0.0:*          

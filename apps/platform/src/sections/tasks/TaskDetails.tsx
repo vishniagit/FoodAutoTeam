@@ -18,6 +18,8 @@ import { type TaskStatus } from "./model";
 import "./tasks.css";
 import { ReorderList, useObjectFileDrop } from "../../ui/DragDrop";
 import { useTaskInteractions } from "./interactions";
+import { DrillLink } from "../../experience/Navigation";
+import { n8 } from "../finance/n8-copy";
 export default function TaskDetails({
   id,
   select,
@@ -73,6 +75,12 @@ export default function TaskDetails({
               <ApprovalChain task={task} />
               <TaskFields task={task} />
               <p className="muted small">{readable(task.source_name)}</p>
+              {task.source === "finance.new_article" && (
+                <DrillLink
+                  href="/finance?tab=expenses&new_articles=1"
+                  title={n8.mapping}
+                />
+              )}
               {!!task.allowed_transitions?.length && !busy && (
                 <Select
                   label={t.move}

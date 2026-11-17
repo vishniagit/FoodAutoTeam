@@ -1,3 +1,4 @@
+import { n8 } from "../sections/finance/n8-copy";
 export type HelpStep = {
   title: string;
   text: string;
@@ -140,8 +141,14 @@ export const guides: Guide[] = [
   {
     id: "finance",
     title: "Финансы и прибыль",
-    roles: ["head"],
+    roles: ["head", "finance"],
     steps: [
+      step(
+        n8.helpTitle,
+        n8.help.join("\n"),
+        "/finance?tab=expenses&new_articles=1",
+        ".n8-new-articles",
+      ),
       step(
         "Выберите месяц",
         "P&L показывает начисления. Предварительные строки и известная часть прибыли отмечены отдельно. Сравнивайте одинаковые месяцы, а не оперативную выручку дня.",

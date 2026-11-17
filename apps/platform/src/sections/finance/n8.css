@@ -1,0 +1,71 @@
+.n8-new-articles {
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  background: var(--surface);
+}
+.n8-new-articles > summary {
+  cursor: pointer;
+  padding: var(--s4);
+  font-weight: 500;
+}
+.n8-list {
+  gap: var(--s3);
+  padding: var(--s4);
+  padding-top: 0;
+}
+.n8-list > .button {
+  align-self: flex-start;
+}
+.n8-unknown {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  padding: var(--s4);
+  border-top: 1px solid var(--border);
+}
+.n8-unknown-main {
+  gap: var(--s2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+.n8-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.n8-fields {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  margin: 0;
+}
+.n8-preview,
+.n8-month-item {
+  padding: var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+}
+.n8-custom-label {
+  padding-left: var(--s6);
+}
+.p6-finance .data-table .n8-custom-label .data-table-cell {
+  padding-left: var(--s4);
+}
+.p6-finance .data-table .n8-pnl-cell .data-table-cell {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+  white-space: normal;
+}
+.n8-line-note {
+  display: block;
+  white-space: normal;
+  font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: 1.5;
+}
+.n8-catalog-item {
+  padding-block: var(--s3);
+  border-bottom: 1px solid var(--border);
+}
