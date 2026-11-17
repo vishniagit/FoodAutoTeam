@@ -136,7 +136,7 @@
   --type-large-title-tracking: -0.02em;
   --type-kpi-fluid-size: clamp(
     var(--type-subhead-size),
-    10.5cqi,
+    9cqi,
     var(--type-large-title-size)
   );
   --type-hidden-size: 0px;

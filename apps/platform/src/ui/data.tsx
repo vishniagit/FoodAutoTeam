@@ -369,26 +369,34 @@ function BaseDataTable<T>({
     });
   }
   const downloadVisible = () => {
-  const csv = tableCsv(
-    visibleColumns.map(
-      (c) => descriptors.find((d) => d.id === c.id)?.label ?? c.id,
-    ),
-    rows.map((row) =>
-      visibleColumns.map((c) => row.getValue(c.id)),
-    ),
-  );
-  const url = URL.createObjectURL(
-    new Blob([csv], { type: "text/csv;charset=utf-8" }),
-  );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${tableId}.csv`;
-  link.click();
-  URL.revokeObjectURL(url);
+    const csv = tableCsv(
+      visibleColumns.map(
+        (c) => descriptors.find((d) => d.id === c.id)?.label ?? c.id,
+      ),
+      rows.map((row) => visibleColumns.map((c) => row.getValue(c.id))),
+    );
+    const url = URL.createObjectURL(
+      new Blob([csv], { type: "text/csv;charset=utf-8" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${tableId}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
   const toolbarNode = (
     <div className="data-table-toolbar">
       {toolbar}
+      <label className="sr-only" htmlFor={`${tableId}-search`}>
+        {t.search}: {caption}
+      </label>
+      <input
+        id={`${tableId}-search`}
+        className="input table-search"
+        placeholder={t.search}
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
       <Select
         label={q9.group}
         value={groupBy || "__none"}
@@ -402,23 +410,9 @@ function BaseDataTable<T>({
             .map((c) => ({ value: c.id, label: c.label })),
         ]}
       />
-      <label className="sr-only" htmlFor={`${tableId}-search`}>
-        {t.search}: {caption}
-      </label>
-      <input
-        id={`${tableId}-search`}
-        className="input table-search"
-        placeholder={t.search}
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-      />
       {exportable && (
         <>
-          <Button
-            type="button"
-            size="compact"
-            onClick={downloadVisible}
-          >
+          <Button type="button" size="compact" onClick={downloadVisible}>
             {t.export}
           </Button>
         </>
@@ -454,15 +448,21 @@ function BaseDataTable<T>({
     });
   const hasActions = Boolean(actions || onOpen);
   const wrapper = (children: ReactNode) => (
-    <BlockMenu title={caption} kind="table" download={exportable ? downloadVisible : undefined}><section
-      className="data-table"
-      data-table-id={tableId}
-      data-table-density={density}
-      data-table-wrap={settings.wrap}
+    <BlockMenu
+      title={caption}
+      kind="table"
+      download={exportable ? downloadVisible : undefined}
     >
-      {toolbarNode}
-      {children}
-    </section></BlockMenu>
+      <section
+        className="data-table"
+        data-table-id={tableId}
+        data-table-density={density}
+        data-table-wrap={settings.wrap}
+      >
+        {toolbarNode}
+        {children}
+      </section>
+    </BlockMenu>
   );
   if (!rows.length && !data.length && emptyState) return wrapper(emptyState);
   if (!rows.length)

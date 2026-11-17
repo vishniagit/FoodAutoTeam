@@ -207,7 +207,7 @@ function declarations(tokens, convert) {
 const shared = `
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter Variable', 'Segoe UI', Roboto, sans-serif;
   ${typography(false)}
-  --type-kpi-fluid-size: clamp(var(--type-subhead-size), 10.5cqi, var(--type-large-title-size));
+  --type-kpi-fluid-size: clamp(var(--type-subhead-size), 9cqi, var(--type-large-title-size));
   --type-hidden-size: 0px;
   --text-xs:var(--type-footnote-size); --text-caption:var(--type-subhead-size); --text-sm:var(--type-body-size); --text-md:var(--type-title3-size); --text-lg:var(--type-title2-size); --text-xl:var(--type-large-title-size);
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s20:20px; --s40:40px; --s64:64px;
