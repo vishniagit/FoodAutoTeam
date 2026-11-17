@@ -281,3 +281,11 @@ def test_projection_reads_approval_policy_without_row_lock(engine):
         tenant = db.scalar(select(SKU.tenant_id).limit(1)) or "t1"
         required = approval_gates.requirements(db, tenant, "price_change", SimpleNamespace(amount=110, baseline_amount=100))
     assert "required_roles" in required
+
+
+def test_projection_checks_self_decision_duty_without_row_lock(engine):
+    """Approvals in «Мой день» ask whether the author may decide: no FOR UPDATE in a projection."""
+    from apps.api.services import decision_duties
+    with ProjectionSession(engine) as db:
+        assert decision_duties.forbidden(db, "t1", "price_change") is True
+        assert decision_duties.forbidden(db, "t1", "sku") is False

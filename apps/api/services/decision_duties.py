@@ -8,8 +8,10 @@ DEFAULT_KINDS = ('price_change', 'expense_request', 'purchase_order')
 
 
 def forbidden(db, tenant, kind):
-    row = db.scalar(select(ApprovalPolicy).where(ApprovalPolicy.tenant_id == tenant,
-        ApprovalPolicy.object_type == kind).with_for_update().execution_options(populate_existing=True))
+    query = select(ApprovalPolicy).where(ApprovalPolicy.tenant_id == tenant, ApprovalPolicy.object_type == kind)
+    if 'projection-request' not in db.info:  # read-only projections («Мой день») may not lock
+        query = query.with_for_update()
+    row = db.scalar(query.execution_options(populate_existing=True))
     return row.forbid_self_decision if row else kind in DEFAULT_KINDS
 
 
