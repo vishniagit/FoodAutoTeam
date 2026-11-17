@@ -159,10 +159,12 @@ def unknown_labels(db,user,source_id=None):
         for row in db.scalars(query):
             source=row.source or {};scope=source.get('linked_source_id') or getattr(row,'source_id',None)
             if source_id is not None and scope!=source_id:continue
-            label=normalize(operation_label({'source':source,'category':row.category}))
+            original=(operation_label({'source':source,'category':row.category}) or '').strip()
+            label=normalize(original)
             if not label:continue
             direction=row.direction if purpose=='actual' else 'out'
-            group=groups.setdefault((label,direction,scope),{'label':label,'direction':direction,'source_id':scope,'count':0,'amount':Decimal(0),'operations':0,'monthly_plans':0})
+            # The rule key stays normalized; people see the name as written in the workbook.
+            group=groups.setdefault((label,direction,scope),{'label':label,'display_label':original,'direction':direction,'source_id':scope,'count':0,'amount':Decimal(0),'operations':0,'monthly_plans':0})
             group['count']+=1;group['amount']+=row.amount;group['operations' if purpose=='actual' else 'monthly_plans']+=1
     for item in groups.values():
         rule=db.scalar(select(CashRule).where(CashRule.tenant_id==user['tenant_id'],
