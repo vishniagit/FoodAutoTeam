@@ -33,6 +33,7 @@ def test_unknown_names_get_a_suggestion_and_one_task_that_closes_after_mapping(c
     assert items["аренда склада подольск"]["count"] == 2 and items["аренда склада подольск"]["amount"] == "1500.00"
     assert items["аренда склада подольск"]["suggestion"]["category_code"] == "rent"
     assert items["непонятная статья"]["suggestion"] is None
+    assert items["аренда склада подольск"]["display_label"] == "Аренда склада Подольск"
     with Session(app.state.engine) as db:
         user = {"tenant_id": "demo", "id": "private-article-owner", "roles": ["admin"], "demo": False}
         assert finance_new_articles.sync_tasks(db, user) == 2
