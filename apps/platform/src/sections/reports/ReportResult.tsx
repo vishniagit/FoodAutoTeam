@@ -1,3 +1,5 @@
+import { layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { Fragment, Suspense, useState, type ReactNode } from "react";
 import { tableGroupId } from "../../ui/table-settings";
@@ -135,7 +137,11 @@ export default function ReportResult({
     data.rows.every((row) => numeric(row.metrics[key]) !== null) &&
     numeric(data.totals.metrics[key]) !== null;
   return (
-    <div className="stack r3-report-result" data-testid="report-result">
+    <ScreenLayout
+      page="reports:result"
+      className="stack r3-report-result"
+      data-testid="report-result"
+    >
       {incomplete && <Badge tone="warning">{r.incomplete}</Badge>}
       {data.truncated && <p className="small muted">{r.truncated}</p>}
       {data.notes
@@ -146,7 +152,8 @@ export default function ReportResult({
           </p>
         ))}
       {kind === "kpi" && (
-        <div className="kpi-row">
+        <ScreenBlock id="summary" title={layoutCopy.summary}>
+          <div className="kpi-row">
           {metrics.map((key) => (
             <Kpi
               key={key}
@@ -161,6 +168,7 @@ export default function ReportResult({
             />
           ))}
         </div>
+        </ScreenBlock>
       )}
       {graph && (
         <>
@@ -170,7 +178,12 @@ export default function ReportResult({
             <p>{r.waterfallHint}</p>
           ) : (
             <Suspense fallback={<Skeleton rows={5} />}>
-              <Chart
+              <ScreenBlock
+                id={`chart-${String(kind).replace(/[^a-zA-Z0-9_:-]/g, "_")}`}
+                key={kind}
+                title={layoutCopy.chart}
+              >
+                <Chart
                 key={kind}
                 snapshot
                 id={chartId}
@@ -256,6 +269,7 @@ export default function ReportResult({
                 aggregation={aggregation}
                 valueLabels="maximum"
               />
+              </ScreenBlock>
             </Suspense>
           )}
         </>
@@ -266,7 +280,9 @@ export default function ReportResult({
           <Button onClick={() => setDrill(null)}>{r.allRows}</Button>
         </div>
       )}
-      {kind === "pivot" && dims.length >= 2 ? (
+      {(kind === "pivot" || displayKind === "table") && (
+        <ScreenBlock id="registry" title={r.tableData}>
+          {kind === "pivot" && dims.length >= 2 ? (
         <Pivot
           tableId={`${tableBase}.pivot`}
           data={
@@ -327,8 +343,9 @@ export default function ReportResult({
                         previous: row.previous?.[key],
                         delta: row.delta?.[key],
                         deltaPercent: row.delta_percent?.[key],
-                        unit: catalog.metrics.find((m) => m.key === key)?.unit,
-                        compared: compared,
+                        unit: catalog.metrics.find((m) => m.key === key)
+                              ?.unit,
+                            compared: compared,
                       }),
                     )}
                   </tr>
@@ -357,8 +374,9 @@ export default function ReportResult({
                         previous: row.previous?.[key],
                         delta: row.delta?.[key],
                         deltaPercent: row.delta_percent?.[key],
-                        unit: catalog.metrics.find((m) => m.key === key)?.unit,
-                        compared: compared,
+                        unit: catalog.metrics.find((m) => m.key === key)
+                              ?.unit,
+                            compared: compared,
                       }),
                     )}
                   </ContextTableRow>
@@ -385,12 +403,14 @@ export default function ReportResult({
           </Data>
         )
       )}
+        </ScreenBlock>
+      )}
       {previewRows &&
         ["table", "pivot"].includes(kind) &&
         (data.row_count > previewRows || data.previous_period) && (
           <p className="small muted">{u.previewRows}</p>
         )}
-    </div>
+    </ScreenLayout>
   );
 }
 function metricCells({

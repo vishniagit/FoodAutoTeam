@@ -10524,6 +10524,8 @@ export interface components {
             screen_layouts?: {
                 [key: string]: components["schemas"]["ScreenLayout"];
             };
+            /** Pinned Blocks */
+            pinned_blocks?: components["schemas"]["PinnedBlock"][];
             /** Help Progress */
             help_progress?: {
                 [key: string]: "done" | "skipped";
@@ -10749,6 +10751,24 @@ export interface components {
              * @default false
              */
             collapsed: boolean;
+        };
+        /** PinnedBlock */
+        PinnedBlock: {
+            /** Block Id */
+            block_id: string;
+            /** Route */
+            route: string;
+            /** Tab */
+            tab?: string | null;
+            /** Filters */
+            filters?: {
+                [key: string]: string;
+            };
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
         };
         /** TablePreferences */
         TablePreferences: {

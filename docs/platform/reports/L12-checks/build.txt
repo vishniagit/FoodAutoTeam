@@ -1,0 +1,253 @@
+$ tsc --noEmit && vite build --emptyOutDir
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./photocraft" without a file extension (vite.config.ts:5:28). Add the file extension
+  - JSON import "./photocraft.manifest.json" without import attributes (photocraft.ts:14:22). Add `with { type: 'json' }`
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+vite v8.3.2 building client environment for production...
+transforming...
+✓ 3995 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../../../tmp/codex-L12-build-final/manifest.webmanifest                           0.50 kB
+../../../../../../tmp/codex-L12-build-final/index.html                                     1.27 kB │ gzip:   0.65 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201019142-5yBgA6Yt.webp               20.99 kB
+../../../../../../tmp/codex-L12-build-final/assets/1206010203-Br6gCXUe.webp               21.89 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201010215-DoOdNTvj.webp               23.22 kB
+../../../../../../tmp/codex-L12-build-final/assets/1203011107-Db0PUpLr.webp               23.44 kB
+../../../../../../tmp/codex-L12-build-final/assets/1206010202-CqafMRfp.webp               24.15 kB
+../../../../../../tmp/codex-L12-build-final/assets/1204010211-HMJLXCBV.webp               24.23 kB
+../../../../../../tmp/codex-L12-build-final/assets/1206010208-BqV_sbJ1.webp               24.77 kB
+../../../../../../tmp/codex-L12-build-final/assets/1206010212-BH22EhVC.webp               24.88 kB
+../../../../../../tmp/codex-L12-build-final/assets/1206010207-ohVcRUPs.webp               25.89 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201008118-DE3q5t09.webp               25.91 kB
+../../../../../../tmp/codex-L12-build-final/assets/1203014106-CnRT0Mn7.webp               25.93 kB
+../../../../../../tmp/codex-L12-build-final/assets/1206010229-BZRPj0sd.webp               26.05 kB
+../../../../../../tmp/codex-L12-build-final/assets/1205011104-DmqhAwH6.webp               26.45 kB
+../../../../../../tmp/codex-L12-build-final/assets/1206010226-Vvui3ZG7.webp               26.85 kB
+../../../../../../tmp/codex-L12-build-final/assets/1206010222-Dq7elnlO.webp               26.98 kB
+../../../../../../tmp/codex-L12-build-final/assets/1205011105-tG3KuSsU.webp               27.26 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201020136-CSpiMbbK.webp               27.42 kB
+../../../../../../tmp/codex-L12-build-final/assets/1205011103-BnUySwFH.webp               27.43 kB
+../../../../../../tmp/codex-L12-build-final/assets/1205010212-8Z22NNpv.webp               27.55 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201010216-WPPHbHT7.webp               27.82 kB
+../../../../../../tmp/codex-L12-build-final/assets/1205010201-DG9mHTRH.webp               27.99 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201010217-GL5n9Y_g.webp               28.53 kB
+../../../../../../tmp/codex-L12-build-final/assets/1206010211-OQZeYTdW.webp               29.18 kB
+../../../../../../tmp/codex-L12-build-final/assets/1206010230-D0xdQa7e.webp               30.57 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201010210-Dc6Z4LA0.webp               31.67 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201010230-BZKvKqkz.webp               31.81 kB
+../../../../../../tmp/codex-L12-build-final/assets/1206010218-8epuALVG.webp               32.82 kB
+../../../../../../tmp/codex-L12-build-final/assets/1206010217-B2TO_dh3.webp               34.09 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201009122-BL-IU2V0.webp               34.58 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201010211-D1g7g6aM.webp               34.82 kB
+../../../../../../tmp/codex-L12-build-final/assets/1203005106-BZjG7-gM.webp               37.57 kB
+../../../../../../tmp/codex-L12-build-final/assets/1206010214-CQTgjkDR.webp               38.50 kB
+../../../../../../tmp/codex-L12-build-final/assets/1203005105-Dpr749lt.webp               38.94 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201010228-BdSUTh3F.webp               39.04 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201010214-B6MxH59d.webp               39.33 kB
+../../../../../../tmp/codex-L12-build-final/assets/1206010216-DAuQgmbQ.webp               39.38 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201010233-3J87J6nD.webp               39.44 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201021138-BraWakEV.webp               39.63 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201008117-DjOVWM0-.webp               39.68 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201008119-16Av8Hm7.webp               40.28 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201008120-B15e5X8t.webp               40.89 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201003132-C4kpfQfg.webp               41.16 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201008121-CnEK3IOi.webp               41.39 kB
+../../../../../../tmp/codex-L12-build-final/assets/1206010201-D071LbOp.webp               41.89 kB
+../../../../../../tmp/codex-L12-build-final/assets/1205011102-DWncW6AY.webp               43.78 kB
+../../../../../../tmp/codex-L12-build-final/assets/1205011101-DV3Pi6Vr.webp               44.38 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201010209-C9i-1_z_.webp               44.99 kB
+../../../../../../tmp/codex-L12-build-final/assets/1201010218-DU3x-BPT.webp               46.13 kB
+../../../../../../tmp/codex-L12-build-final/.vite/manifest.json                           72.97 kB │ gzip:   8.38 kB
+../../../../../../tmp/codex-L12-build-final/assets/model-DUaWocQi.json                   149.13 kB │ gzip:  23.83 kB
+../../../../../../tmp/codex-L12-build-final/assets/AskData-BwbIBren.css                    0.18 kB │ gzip:   0.14 kB
+../../../../../../tmp/codex-L12-build-final/assets/Anomalies-TA1rjlNv.css                  0.36 kB │ gzip:   0.23 kB
+../../../../../../tmp/codex-L12-build-final/assets/DecisionPreview-CR87wUE6.css            0.52 kB │ gzip:   0.29 kB
+../../../../../../tmp/codex-L12-build-final/assets/WorkbookExport-DEJy2me1.css             0.70 kB │ gzip:   0.36 kB
+../../../../../../tmp/codex-L12-build-final/assets/Attachments-R7B0nvyF.css                0.83 kB │ gzip:   0.38 kB
+../../../../../../tmp/codex-L12-build-final/assets/QuickExpense-Cv_25U6e.css               1.11 kB │ gzip:   0.49 kB
+../../../../../../tmp/codex-L12-build-final/assets/Images-CPvpaEX-.css                     1.21 kB │ gzip:   0.48 kB
+../../../../../../tmp/codex-L12-build-final/assets/task-tools-RzcCBgQx.css                 1.23 kB │ gzip:   0.50 kB
+../../../../../../tmp/codex-L12-build-final/assets/p18-D4Khuul6.css                        1.26 kB │ gzip:   0.49 kB
+../../../../../../tmp/codex-L12-build-final/assets/Autopilot-CwC5oLQb.css                  1.47 kB │ gzip:   0.57 kB
+../../../../../../tmp/codex-L12-build-final/assets/ExportPrint-bf2dWckq.css                1.57 kB │ gzip:   0.63 kB
+../../../../../../tmp/codex-L12-build-final/assets/Feedback-DNXhV20N.css                   1.85 kB │ gzip:   0.74 kB
+../../../../../../tmp/codex-L12-build-final/assets/tasks-DXpnjZeH.css                      1.90 kB │ gzip:   0.68 kB
+../../../../../../tmp/codex-L12-build-final/assets/k10-DutQX7j7.css                        2.21 kB │ gzip:   0.73 kB
+../../../../../../tmp/codex-L12-build-final/assets/analyses-ImjBCA30.css                   2.31 kB │ gzip:   0.74 kB
+../../../../../../tmp/codex-L12-build-final/assets/Team-Dv7Ui6rz.css                       2.56 kB │ gzip:   0.80 kB
+../../../../../../tmp/codex-L12-build-final/assets/Day-HWj_wfle.css                        3.76 kB │ gzip:   1.17 kB
+../../../../../../tmp/codex-L12-build-final/assets/Packaging-Cz_zWki6.css                  4.41 kB │ gzip:   1.24 kB
+../../../../../../tmp/codex-L12-build-final/assets/Insights-BfDP7dmu.css                   4.42 kB │ gzip:   1.22 kB
+../../../../../../tmp/codex-L12-build-final/assets/Finance-BcPZSpyZ.css                    4.80 kB │ gzip:   1.32 kB
+../../../../../../tmp/codex-L12-build-final/assets/Sales-4l5ZYaOy.css                      4.84 kB │ gzip:   1.32 kB
+../../../../../../tmp/codex-L12-build-final/assets/Factory-DiLQLOdh.css                    4.85 kB │ gzip:   1.31 kB
+../../../../../../tmp/codex-L12-build-final/assets/supply-BFpsucq4.css                     5.04 kB │ gzip:   1.43 kB
+../../../../../../tmp/codex-L12-build-final/assets/Reports-BYfMcVTH.css                    5.60 kB │ gzip:   1.50 kB
+../../../../../../tmp/codex-L12-build-final/assets/Tables-Bmnd2hOC.css                     5.88 kB │ gzip:   1.74 kB
+../../../../../../tmp/codex-L12-build-final/assets/Chart-pwv9joCl.css                      6.54 kB │ gzip:   1.72 kB
+../../../../../../tmp/codex-L12-build-final/assets/Editor-Cp0BQtZ0.css                     6.64 kB │ gzip:   1.69 kB
+../../../../../../tmp/codex-L12-build-final/assets/dist-CW5sRTxu.css                       8.07 kB │ gzip:   2.00 kB
+../../../../../../tmp/codex-L12-build-final/assets/data-BUy1SbxS.css                       8.61 kB │ gzip:   2.28 kB
+../../../../../../tmp/codex-L12-build-final/assets/Tasks-DaAZexb-.css                     10.93 kB │ gzip:   2.59 kB
+../../../../../../tmp/codex-L12-build-final/assets/LiveApp-CIgP1xoU.css                   36.78 kB │ gzip:   7.39 kB
+../../../../../../tmp/codex-L12-build-final/assets/index-BJirU_TS.css                    160.54 kB │ gzip:  30.57 kB
+../../../../../../tmp/codex-L12-build-final/assets/ProductScreen-COM0LzgR.js               0.06 kB │ gzip:   0.07 kB
+../../../../../../tmp/codex-L12-build-final/assets/plus-ChvSdr1d.js                        0.18 kB │ gzip:   0.16 kB
+../../../../../../tmp/codex-L12-build-final/assets/arrow-left-DmHH3KMY.js                  0.19 kB │ gzip:   0.17 kB
+../../../../../../tmp/codex-L12-build-final/assets/context-oI3L51LN.js                     0.20 kB │ gzip:   0.17 kB
+../../../../../../tmp/codex-L12-build-final/assets/chart-line-Dxq8Nzni.js                  0.23 kB │ gzip:   0.20 kB
+../../../../../../tmp/codex-L12-build-final/assets/canvas-color-RMpqvRB3.js                0.24 kB │ gzip:   0.20 kB
+../../../../../../tmp/codex-L12-build-final/assets/image-XDJ8tlUD.js                       0.29 kB │ gzip:   0.23 kB
+../../../../../../tmp/codex-L12-build-final/assets/ContextTableRow-CZEVx7Fl.js             0.30 kB │ gzip:   0.21 kB
+../../../../../../tmp/codex-L12-build-final/assets/arrow-up-p1ldra7s.js                    0.32 kB │ gzip:   0.23 kB
+../../../../../../tmp/codex-L12-build-final/assets/shield-check-CMpnTqvt.js                0.35 kB │ gzip:   0.26 kB
+../../../../../../tmp/codex-L12-build-final/assets/OverflowActions-Bas8iJD6.js             0.35 kB │ gzip:   0.23 kB
+../../../../../../tmp/codex-L12-build-final/assets/Failure-iQ4XYSxY.js                     0.36 kB │ gzip:   0.27 kB
+../../../../../../tmp/codex-L12-build-final/assets/image-plus-CR9p2Sot.js                  0.39 kB │ gzip:   0.27 kB
+../../../../../../tmp/codex-L12-build-final/assets/p18-model-BiouRYnV.js                   0.48 kB │ gzip:   0.33 kB
+../../../../../../tmp/codex-L12-build-final/assets/use-chart-guidance-r00Jdbcn.js          0.50 kB │ gzip:   0.34 kB
+../../../../../../tmp/codex-L12-build-final/assets/calendar-days-Cf62wIcH.js               0.52 kB │ gzip:   0.28 kB
+../../../../../../tmp/codex-L12-build-final/assets/DataSamples-Cnhb-Y3A.js                 0.59 kB │ gzip:   0.38 kB
+../../../../../../tmp/codex-L12-build-final/assets/list-0eHfGCTz.js                        0.65 kB │ gzip:   0.30 kB
+../../../../../../tmp/codex-L12-build-final/assets/ExportPrint-BTrRwJmy.js                 0.66 kB │ gzip:   0.38 kB
+../../../../../../tmp/codex-L12-build-final/assets/created-CmncUtaf.js                     0.70 kB │ gzip:   0.40 kB
+../../../../../../tmp/codex-L12-build-final/assets/LiveChart-geAr9FhK.js                   0.73 kB │ gzip:   0.46 kB
+../../../../../../tmp/codex-L12-build-final/assets/readable-kqEUQd1T.js                    0.78 kB │ gzip:   0.52 kB
+../../../../../../tmp/codex-L12-build-final/assets/block-context-DS19K-0_.js               0.82 kB │ gzip:   0.50 kB
+../../../../../../tmp/codex-L12-build-final/assets/SectionTabs-C_WJjzSb.js                 0.86 kB │ gzip:   0.48 kB
+../../../../../../tmp/codex-L12-build-final/assets/preferences-BAVjDYTl.js                 0.89 kB │ gzip:   0.50 kB
+../../../../../../tmp/codex-L12-build-final/assets/ProductThumb-DrUPeKZz.js                0.90 kB │ gzip:   0.55 kB
+../../../../../../tmp/codex-L12-build-final/assets/AIConfirmation-odiSY0f3.js              0.94 kB │ gzip:   0.46 kB
+../../../../../../tmp/codex-L12-build-final/assets/SearchSelect-_yeueUfm.js                0.98 kB │ gzip:   0.54 kB
+../../../../../../tmp/codex-L12-build-final/assets/TaskInspector-DifOBzoh.js               0.99 kB │ gzip:   0.54 kB
+../../../../../../tmp/codex-L12-build-final/assets/send-ychJETM5.js                        1.06 kB │ gzip:   0.52 kB
+../../../../../../tmp/codex-L12-build-final/assets/chart-layout-DC199igU.js                1.14 kB │ gzip:   0.62 kB
+../../../../../../tmp/codex-L12-build-final/assets/BlockMenuTask-CPyXdamt.js               1.15 kB │ gzip:   0.71 kB
+../../../../../../tmp/codex-L12-build-final/assets/model-CrcNWMXw.js                       1.21 kB │ gzip:   0.67 kB
+../../../../../../tmp/codex-L12-build-final/assets/TableChart-Cm7lT6FN.js                  1.24 kB │ gzip:   0.70 kB
+../../../../../../tmp/codex-L12-build-final/assets/BlockAI-B11gF_0F.js                     1.48 kB │ gzip:   0.83 kB
+../../../../../../tmp/codex-L12-build-final/assets/TransitionBoard-B8LsZAw8.js             1.54 kB │ gzip:   0.81 kB
+../../../../../../tmp/codex-L12-build-final/assets/FilterBar-D5kcAKs3.js                   1.63 kB │ gzip:   0.78 kB
+../../../../../../tmp/codex-L12-build-final/assets/Personalization-DYjywcbD.js             1.72 kB │ gzip:   0.74 kB
+../../../../../../tmp/codex-L12-build-final/assets/system-FeLbCARh.js                      1.90 kB │ gzip:   1.01 kB
+../../../../../../tmp/codex-L12-build-final/assets/BulkBar-CkSOR90P.js                     1.91 kB │ gzip:   0.97 kB
+../../../../../../tmp/codex-L12-build-final/assets/Anomalies-BnZRu46-.js                   1.97 kB │ gzip:   0.99 kB
+../../../../../../tmp/codex-L12-build-final/assets/iteration3--2uSJUO5.js                  2.07 kB │ gzip:   1.08 kB
+../../../../../../tmp/codex-L12-build-final/assets/shared-D0NNsllO.js                      2.09 kB │ gzip:   1.05 kB
+../../../../../../tmp/codex-L12-build-final/assets/PeriodControl-vBlKU5pU.js               2.10 kB │ gzip:   0.95 kB
+../../../../../../tmp/codex-L12-build-final/assets/Screens-CK81OXz9.js                     2.30 kB │ gzip:   0.88 kB
+../../../../../../tmp/codex-L12-build-final/assets/Tasks-CFTuyLz0.js                       2.31 kB │ gzip:   1.14 kB
+../../../../../../tmp/codex-L12-build-final/assets/useMutation--8qF9m1R.js                 2.34 kB │ gzip:   0.97 kB
+../../../../../../tmp/codex-L12-build-final/assets/model-DpGqZaAG.js                       2.37 kB │ gzip:   1.12 kB
+../../../../../../tmp/codex-L12-build-final/assets/ChartTransfer-DIr5VRC6.js               2.46 kB │ gzip:   1.20 kB
+../../../../../../tmp/codex-L12-build-final/assets/SwitchOffCandidates-BI2AQvQ3.js         2.49 kB │ gzip:   0.97 kB
+../../../../../../tmp/codex-L12-build-final/assets/AskData-DhOsChok.js                     2.65 kB │ gzip:   1.23 kB
+../../../../../../tmp/codex-L12-build-final/assets/Closing-JG2K2D-v.js                     2.68 kB │ gzip:   1.17 kB
+../../../../../../tmp/codex-L12-build-final/assets/Tables-BLQUNN_g.js                      2.69 kB │ gzip:   1.23 kB
+../../../../../../tmp/codex-L12-build-final/assets/fulfillment-copy-DyVzkqbW.js            2.81 kB │ gzip:   1.18 kB
+../../../../../../tmp/codex-L12-build-final/assets/model-DfiYPVNF.js                       2.99 kB │ gzip:   1.55 kB
+../../../../../../tmp/codex-L12-build-final/assets/Sales-C1AYW65v.js                       3.34 kB │ gzip:   1.29 kB
+../../../../../../tmp/codex-L12-build-final/assets/advanced-shared-UOUzaFda.js             3.39 kB │ gzip:   1.53 kB
+../../../../../../tmp/codex-L12-build-final/assets/data-grid-overlay-editor-CHphVJAU.js    3.70 kB │ gzip:   1.81 kB
+../../../../../../tmp/codex-L12-build-final/assets/EditorModes-Di7HeEL-.js                 3.73 kB │ gzip:   1.67 kB
+../../../../../../tmp/codex-L12-build-final/assets/Products-B3NJYXJP.js                    3.82 kB │ gzip:   1.47 kB
+../../../../../../tmp/codex-L12-build-final/assets/ProductScreen-BsmWl4CR.js               3.97 kB │ gzip:   1.56 kB
+../../../../../../tmp/codex-L12-build-final/assets/n8-copy-C_yrXrg_.js                     4.03 kB │ gzip:   1.56 kB
+../../../../../../tmp/codex-L12-build-final/assets/Navigation-CpglMpcT.js                  4.32 kB │ gzip:   1.97 kB
+../../../../../../tmp/codex-L12-build-final/assets/Reports-D8TD32LK.js                     4.35 kB │ gzip:   1.78 kB
+../../../../../../tmp/codex-L12-build-final/assets/Grid-DeLfU57e.js                        4.41 kB │ gzip:   2.11 kB
+../../../../../../tmp/codex-L12-build-final/assets/task-tools-ZlUVWy4A.js                  4.47 kB │ gzip:   2.01 kB
+../../../../../../tmp/codex-L12-build-final/assets/DragDrop-BCLPvODt.js                    4.61 kB │ gzip:   1.86 kB
+../../../../../../tmp/codex-L12-build-final/assets/Pnl-9oVvq6bW.js                         4.63 kB │ gzip:   1.59 kB
+../../../../../../tmp/codex-L12-build-final/assets/f3-copy-BqiCDPOy.js                     4.77 kB │ gzip:   2.09 kB
+../../../../../../tmp/codex-L12-build-final/assets/DecisionPreview-CN6_OM3p.js             4.84 kB │ gzip:   2.06 kB
+../../../../../../tmp/codex-L12-build-final/assets/Editor-BWizbfMN.js                      4.99 kB │ gzip:   1.98 kB
+../../../../../../tmp/codex-L12-build-final/assets/BudgetPlan-CVg-w1Tt.js                  5.00 kB │ gzip:   1.76 kB
+../../../../../../tmp/codex-L12-build-final/assets/Calendar-ClDujQ9C.js                    5.01 kB │ gzip:   1.85 kB
+../../../../../../tmp/codex-L12-build-final/assets/SourceDrill-DmnW6fi4.js                 5.17 kB │ gzip:   2.07 kB
+../../../../../../tmp/codex-L12-build-final/assets/Day-CCW84961.js                         5.19 kB │ gzip:   1.77 kB
+../../../../../../tmp/codex-L12-build-final/assets/copy-wGOglssw.js                        5.39 kB │ gzip:   2.55 kB
+../../../../../../tmp/codex-L12-build-final/assets/PinnedSource-CxODnF4N.js                5.55 kB │ gzip:   2.16 kB
+../../../../../../tmp/codex-L12-build-final/assets/unit-sync-copy-b29xmSdc.js              5.63 kB │ gzip:   2.35 kB
+../../../../../../tmp/codex-L12-build-final/assets/workbox-window.prod.es5-Bd17z0YL.js     5.65 kB │ gzip:   2.20 kB
+../../../../../../tmp/codex-L12-build-final/assets/insights-CPISPyCr.js                    5.80 kB │ gzip:   2.34 kB
+../../../../../../tmp/codex-L12-build-final/assets/PayoutReconciliation-Cd7_ivOA.js        5.91 kB │ gzip:   2.23 kB
+../../../../../../tmp/codex-L12-build-final/assets/Reports-BGvUmEDM.js                     5.98 kB │ gzip:   2.67 kB
+../../../../../../tmp/codex-L12-build-final/assets/Factory-BQ3SenYY.js                     6.00 kB │ gzip:   1.92 kB
+../../../../../../tmp/codex-L12-build-final/assets/interactions-Plx2cLmo.js                6.13 kB │ gzip:   2.54 kB
+../../../../../../tmp/codex-L12-build-final/assets/p3-0JnEsIxh.js                          6.20 kB │ gzip:   2.59 kB
+../../../../../../tmp/codex-L12-build-final/assets/SavedViews-BgSpGikD.js                  6.31 kB │ gzip:   2.70 kB
+../../../../../../tmp/codex-L12-build-final/assets/inputCopy-D7N5mex_.js                   7.02 kB │ gzip:   3.04 kB
+../../../../../../tmp/codex-L12-build-final/assets/Commands-dq1ZZlLW.js                    7.26 kB │ gzip:   2.78 kB
+../../../../../../tmp/codex-L12-build-final/assets/SupplierPaymentsAdvanced-Z2aUe3GY.js    7.35 kB │ gzip:   2.50 kB
+../../../../../../tmp/codex-L12-build-final/assets/PriceScatter-BPLkJaUt.js                7.74 kB │ gzip:   3.11 kB
+../../../../../../tmp/codex-L12-build-final/assets/MarketplaceFinance-Dub_F67m.js          7.82 kB │ gzip:   2.89 kB
+../../../../../../tmp/codex-L12-build-final/assets/Analyses-mjRbsLIj.js                    8.12 kB │ gzip:   3.53 kB
+../../../../../../tmp/codex-L12-build-final/assets/Images-C9qlpkRM.js                      8.16 kB │ gzip:   2.65 kB
+../../../../../../tmp/codex-L12-build-final/assets/copy-CgNKqLDS.js                        8.43 kB │ gzip:   3.01 kB
+../../../../../../tmp/codex-L12-build-final/assets/ScreenLayout-Bh1uExOR.js                8.45 kB │ gzip:   2.91 kB
+../../../../../../tmp/codex-L12-build-final/assets/iteration2-uGO-GLIN.js                  8.69 kB │ gzip:   3.07 kB
+../../../../../../tmp/codex-L12-build-final/assets/react-BqBvWGiZ.js                       8.71 kB │ gzip:   3.36 kB
+../../../../../../tmp/codex-L12-build-final/assets/ReportResult-j4RKopU-.js                8.82 kB │ gzip:   3.20 kB
+../../../../../../tmp/codex-L12-build-final/assets/chart-model-B2e5tsmy.js                 8.82 kB │ gzip:   3.39 kB
+../../../../../../tmp/codex-L12-build-final/assets/shared-D_iKa_20.js                      8.91 kB │ gzip:   3.86 kB
+../../../../../../tmp/codex-L12-build-final/assets/p18-DmsSF5Ob.js                         9.02 kB │ gzip:   3.60 kB
+../../../../../../tmp/codex-L12-build-final/assets/supply-CgN_lDsV.js                      9.17 kB │ gzip:   3.78 kB
+../../../../../../tmp/codex-L12-build-final/assets/Tables-B7jSHtwX.js                      9.24 kB │ gzip:   3.93 kB
+../../../../../../tmp/codex-L12-build-final/assets/LotFinance-0qI1jbxg.js                  9.49 kB │ gzip:   3.06 kB
+../../../../../../tmp/codex-L12-build-final/assets/Readouts-Cz3VRO9L.js                    9.79 kB │ gzip:   3.19 kB
+../../../../../../tmp/codex-L12-build-final/assets/QuickExpense-_dITD72U.js                9.81 kB │ gzip:   4.02 kB
+../../../../../../tmp/codex-L12-build-final/assets/LiveGrid-DUQeBnO9.js                   10.22 kB │ gzip:   4.34 kB
+../../../../../../tmp/codex-L12-build-final/assets/tasks-BiPLar7L.js                      10.66 kB │ gzip:   4.72 kB
+../../../../../../tmp/codex-L12-build-final/assets/model-a6osHFIJ.js                      10.92 kB │ gzip:   4.58 kB
+../../../../../../tmp/codex-L12-build-final/assets/Gallery-B_-7vRAS.js                    11.19 kB │ gzip:   4.02 kB
+../../../../../../tmp/codex-L12-build-final/assets/Costs-BjAbNuKN.js                      11.21 kB │ gzip:   3.52 kB
+../../../../../../tmp/codex-L12-build-final/assets/RequestWorkflow-BReKDcw_.js            11.26 kB │ gzip:   3.45 kB
+../../../../../../tmp/codex-L12-build-final/assets/Attachments-CY8YhSHU.js                11.38 kB │ gzip:   4.87 kB
+../../../../../../tmp/codex-L12-build-final/assets/Dashboards-D0f5jYiM.js                 11.63 kB │ gzip:   4.15 kB
+../../../../../../tmp/codex-L12-build-final/assets/PhotoEditor-B7E7HaF-.js                12.19 kB │ gzip:   4.15 kB
+../../../../../../tmp/codex-L12-build-final/assets/table-preferences-BFLKwpFq.js          12.76 kB │ gzip:   5.20 kB
+../../../../../../tmp/codex-L12-build-final/assets/model-CBs_ne94.js                      13.57 kB │ gzip:   5.08 kB
+../../../../../../tmp/codex-L12-build-final/assets/CalculationHub-B73jn60P.js             13.94 kB │ gzip:   4.14 kB
+../../../../../../tmp/codex-L12-build-final/assets/App-_LuNd726.js                        13.97 kB │ gzip:   5.09 kB
+../../../../../../tmp/codex-L12-build-final/assets/Insights-DaNq6rfV.js                   14.83 kB │ gzip:   4.85 kB
+../../../../../../tmp/codex-L12-build-final/assets/A7Analytics-DqtPB4b6.js                14.87 kB │ gzip:   5.45 kB
+../../../../../../tmp/codex-L12-build-final/assets/number-overlay-editor-D63ijuvx.js      16.04 kB │ gzip:   6.07 kB
+../../../../../../tmp/codex-L12-build-final/assets/TaskDetails-DdGguECW.js                17.15 kB │ gzip:   5.46 kB
+../../../../../../tmp/codex-L12-build-final/assets/WorkbookExport-BXF-0hmS.js             18.07 kB │ gzip:   7.44 kB
+../../../../../../tmp/codex-L12-build-final/assets/Explanation-CYsoJUUj.js                21.21 kB │ gzip:   8.24 kB
+../../../../../../tmp/codex-L12-build-final/assets/Builder-CON6y7Ro.js                    24.17 kB │ gzip:   7.63 kB
+../../../../../../tmp/codex-L12-build-final/assets/Day-Cma9KtcX.js                        25.55 kB │ gzip:   8.17 kB
+../../../../../../tmp/codex-L12-build-final/assets/Feedback-xDTYvTuB.js                   25.56 kB │ gzip:   8.08 kB
+../../../../../../tmp/codex-L12-build-final/assets/Factory-DmrqZuMg.js                    33.64 kB │ gzip:  10.19 kB
+../../../../../../tmp/codex-L12-build-final/assets/Tasks-dRa3HC0Y.js                      33.86 kB │ gzip:  10.95 kB
+../../../../../../tmp/codex-L12-build-final/assets/Products-BQdK5hXG.js                   34.73 kB │ gzip:  10.16 kB
+../../../../../../tmp/codex-L12-build-final/assets/Packaging-B0SskyIL.js                  35.69 kB │ gzip:  11.03 kB
+../../../../../../tmp/codex-L12-build-final/assets/TableScreen-CVXsI1Q9.js                40.01 kB │ gzip:  12.72 kB
+../../../../../../tmp/codex-L12-build-final/assets/Autopilot-CiqwF6mh.js                  40.09 kB │ gzip:  11.12 kB
+../../../../../../tmp/codex-L12-build-final/assets/NewProducts-CitTwpV9.js                41.89 kB │ gzip:  10.51 kB
+../../../../../../tmp/codex-L12-build-final/assets/Finance-Bly738rs.js                    42.22 kB │ gzip:  14.42 kB
+../../../../../../tmp/codex-L12-build-final/assets/Team-vgkOBpuO.js                       43.52 kB │ gzip:  12.29 kB
+../../../../../../tmp/codex-L12-build-final/assets/Editor-DBm1eR2D.js                     46.24 kB │ gzip:  15.58 kB
+../../../../../../tmp/codex-L12-build-final/assets/Expenses-CuK2grhm.js                   48.73 kB │ gzip:  12.31 kB
+../../../../../../tmp/codex-L12-build-final/assets/Sales-BNAGUjLs.js                      53.21 kB │ gzip:  14.50 kB
+../../../../../../tmp/codex-L12-build-final/assets/Settings-mcOGHj41.js                   75.63 kB │ gzip:  18.15 kB
+../../../../../../tmp/codex-L12-build-final/assets/data-B_WKWFob.js                      112.52 kB │ gzip:  33.86 kB
+../../../../../../tmp/codex-L12-build-final/assets/Chart-BhRJBqcU.js                     119.72 kB │ gzip:  41.67 kB
+../../../../../../tmp/codex-L12-build-final/assets/Supply-DA38Ut9Q.js                    132.97 kB │ gzip:  34.97 kB
+../../../../../../tmp/codex-L12-build-final/assets/echarts-colors-Dt7hBD__.js            163.42 kB │ gzip:  56.37 kB
+../../../../../../tmp/codex-L12-build-final/assets/LiveApp-C9fK6qvj.js                   203.35 kB │ gzip:  61.62 kB
+../../../../../../tmp/codex-L12-build-final/assets/dist-DN-IpyCY.js                      296.23 kB │ gzip:  94.89 kB
+../../../../../../tmp/codex-L12-build-final/assets/echarts-rFqB2qaD.js                   327.74 kB │ gzip: 112.12 kB
+../../../../../../tmp/codex-L12-build-final/assets/ReactKonva-CRmvZ7x5.js                330.40 kB │ gzip: 100.83 kB
+../../../../../../tmp/codex-L12-build-final/assets/index-Bp8VrakE.js                     798.96 kB │ gzip: 261.61 kB
+
+✓ built in 1.86s
+
+PWA v2.0.0
+mode      generateSW
+precache  279 entries (6021.14 KiB)
+files generated
+  ../../../../../../tmp/codex-L12-build-final/sw.js
+  ../../../../../../tmp/codex-L12-build-final/workbox-9c191d2f.js

@@ -124,6 +124,20 @@
 .p23-dragging {
   opacity: 0.5;
 }
+.p23-mobile-move {
+  display: none;
+}
+@media (max-width: 600px) {
+  .p23-block-toolbar .p23-drag-handle {
+    display: none;
+  }
+  .p23-mobile-move {
+    display: inline;
+  }
+  .p23-width-control {
+    flex-basis: 100%;
+  }
+}
 .p23-drill {
   display: inline-flex;
   align-items: center;
@@ -267,7 +281,8 @@
     grid-column: 1 / -1;
   }
   .p23-width-control {
-    display: none;
+    flex-basis: 100%;
+    min-width: 0;
   }
   .p23-layout-settings,
   .p23-block-toolbar {

@@ -33,7 +33,7 @@ export function moveBlock(blocks: BlockPrefs[], id: string, target: number) {
   return next;
 }
 export function internalPath(path: string) {
-  return /^\/(?:home|tasks|products|sales|feedback|supply|finance|settings|new-products|team|autopilot|tables|reports|factory|editor|help)(?:[/?#]|$)/.test(
+  return /^\/(?:home|tasks|products|sales|insights|feedback|supply|finance|settings|new-products|team|autopilot|tables|reports|factory|editor|help)(?:[/?#]|$)/.test(
     path,
   ) && !path.includes("\\")
     ? path

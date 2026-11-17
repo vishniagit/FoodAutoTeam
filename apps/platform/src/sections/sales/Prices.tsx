@@ -1,3 +1,6 @@
+import { useScreenParams } from "../../experience/Navigation";
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import DecisionPreview from "../autopilot/DecisionPreview";
 import { decisionResult, DecisionError } from "../autopilot/decision-result";
 import { useState } from "react";
@@ -12,7 +15,9 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { result, type Me } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
-import { Badge, Button, Card, EmptyState, Input, MarketplaceTag } from "../../ui/primitives";
+import { Badge, Button, Card, EmptyState, Input,
+  MarketplaceTag,
+} from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
 import { DataTable } from "../../ui/data";
 import { date } from "../../lib/format";
@@ -26,7 +31,10 @@ import { p17 } from "./p17-copy";
 type Price = components["schemas"]["PriceItem"];
 type Action = components["schemas"]["Action-Output"];
 export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
-  const [tab, setTab] = useState(() => new URLSearchParams(location.search).get("priceTab") === "competition" ? "competition" : "own");
+  const params = useScreenParams();
+  const [tab, setTab] = useState(() =>
+    params.get("priceTab") === "competition" ? "competition" : "own",
+  );
   const [edit, setEdit] = useState<{
       row: Price;
       kind: "price" | "promo_join";
@@ -43,7 +51,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
     data = query.data;
   const canWrite = me.permissions.includes("mp_actions.write");
   return (
-    <div className="stack dashboard-gap">
+    <ScreenLayout page={`sales:prices:${tab}`} className="stack dashboard-gap">
       <Tabs
         label={t.prices}
         value={tab}
@@ -69,7 +77,11 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
           {data && (
             <>
               <p className="p5-note">{data.snapshot_reason}</p>
-              <Card title={t.prices}>
+              <ScreenBlock
+                id="details"
+                title={blockTitle(t.prices, layoutCopy.details)}
+              >
+                <Card title={t.prices}>
                 <Chart
                   id="sales.prices"
                   label={t.prices}
@@ -83,7 +95,8 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                   basis={data.snapshot_reason ?? undefined}
                 />
                 {data.items.length ? (
-                  <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="sales.prices.1"
+                  <DataTable
+                      defaultVisible={(ids) => ids.slice(0, 6)} tableId="sales.prices.1"
                     data={data.items}
                     caption={t.prices}
                     columns={[
@@ -91,8 +104,10 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                       {
                         accessorKey: "provider",
                         header: t.provider,
-                        cell: ({ row }) => <MarketplaceTag market={row.original.provider}/>,
-                      },
+                        cell: ({ row }) => (
+                            <MarketplaceTag market={row.original.provider} />
+                          ),
+                        },
                       {
                         id: "price",
                         header: t.price,
@@ -103,8 +118,8 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                       },
                       {
                         id: "buyer",
-                        meta: {numeric:true},
-                        header: t.buyer,
+                        meta: { numeric: true },
+                          header: t.buyer,
                         accessorFn: (r) => numeric(r.buyer_price),
                         cell: ({ row }) => (
                           <Value value={row.original.buyer_price} currency />
@@ -112,11 +127,13 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                       },
                       {
                         id: "index",
-                        meta: {numeric:true},
-                        header: t.index,
+                        meta: { numeric: true },
+                          header: t.index,
                         accessorFn: (r) => numeric(r.index),
-                        cell: ({ row }) => <Value value={row.original.index} />,
-                      },
+                        cell: ({ row }) => (
+                            <Value value={row.original.index} />
+                          ),
+                        },
                       {
                         id: "promotion",
                         header: t.promotion,
@@ -165,12 +182,23 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                   />
                 )}
               </Card>
-              <Card title={t.promotion}>
+              </ScreenBlock>
+              <ScreenBlock
+                id="details-1"
+                title={blockTitle(t.promotion, layoutCopy.details)}
+              >
+                <Card title={t.promotion}>
                 <p className="muted">{data.promotion_reason}</p>
               </Card>
-              <Card title={t.priceEffect}>
+              </ScreenBlock>
+              <ScreenBlock
+                id="details-2"
+                title={blockTitle(t.priceEffect, layoutCopy.details)}
+              >
+                <Card title={t.priceEffect}>
                 {data.effects.length ? (
-                  <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="sales.prices.2"
+                  <DataTable
+                      defaultVisible={(ids) => ids.slice(0, 6)} tableId="sales.prices.2"
                     caption={t.priceEffect}
                     data={data.effects}
                     columns={[
@@ -178,8 +206,10 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                       {
                         accessorKey: "provider",
                         header: t.provider,
-                        cell: ({ row }) => <MarketplaceTag market={row.original.provider}/>,
-                      },
+                        cell: ({ row }) => (
+                            <MarketplaceTag market={row.original.provider} />
+                          ),
+                        },
                       {
                         accessorKey: "day",
                         header: t.date,
@@ -227,6 +257,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                   />
                 )}
               </Card>
+              </ScreenBlock>
             </>
           )}
           {edit && (
@@ -241,7 +272,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
           )}
         </>
       )}
-    </div>
+    </ScreenLayout>
   );
 }
 export function Draft({

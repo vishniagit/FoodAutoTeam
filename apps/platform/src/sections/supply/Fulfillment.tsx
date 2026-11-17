@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -112,8 +114,12 @@ export default function Fulfillment({ me }: { me: Me }) {
     setSelected({});
   };
   return (
-    <div className="stack dashboard-gap ff-registry">
-      <Card title={t.title}>
+    <ScreenLayout
+      page="supply:fulfillment"
+      className="stack dashboard-gap ff-registry"
+    >
+      <ScreenBlock id="details" title={blockTitle(t.title, layoutCopy.details)}>
+        <Card title={t.title}>
         <p className="muted">{t.warning}</p>
         <Tabs
           label={t.title}
@@ -140,9 +146,13 @@ export default function Fulfillment({ me }: { me: Me }) {
               <Select
                 label={t.status}
                 value={status || "all"}
-                onChange={(v) => chooseFilter(setStatus, v === "all" ? "" : v)}
-                options={[{ value: "all", label: t.allStatuses }, ...statuses]}
-              />
+                onChange={(v) => chooseFilter(setStatus, v === "all" ? "" : v)
+                  }
+                  options={[
+                    { value: "all", label: t.allStatuses },
+                    ...statuses,
+                  ]}
+                />
               <Select
                 label={t.confidence}
                 value={confidence || "all"}
@@ -195,7 +205,8 @@ export default function Fulfillment({ me }: { me: Me }) {
                         onChange={(checked) =>
                           setSelected((old) =>
                             checked
-                              ? { ...old, [text(row.id)]: Number(row.version) }
+                              ? { ...old, [text(row.id)]: Number(row.version),
+                                  }
                               : Object.fromEntries(
                                   Object.entries(old).filter(
                                     ([id]) => id !== row.id,
@@ -275,6 +286,7 @@ export default function Fulfillment({ me }: { me: Me }) {
           </>
         )}
       </Card>
+      </ScreenBlock>
       <Dialog
         open={!!editing}
         onOpenChange={(open) => {
@@ -307,7 +319,7 @@ export default function Fulfillment({ me }: { me: Me }) {
       >
         {history && <History row={history} products={products} />}
       </Dialog>
-    </div>
+    </ScreenLayout>
   );
 }
 

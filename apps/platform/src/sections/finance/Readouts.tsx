@@ -1,3 +1,6 @@
+import { a7 } from "../insights/analyses-copy";
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { ChannelMargins } from "../sales/A7Analytics";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { DrillLink, useDrillDown } from "../../experience/Navigation";
@@ -38,7 +41,8 @@ export function Structure({ months }: { months: string[] }) {
   });
   const latest = queries.at(-1)?.data;
   return (
-    <>
+    <ScreenLayout page="finance:structure">
+      <>
       <Toolbar>
         <ExportButton body={{ kind: "structure", months: months.join(",") }} />
       </Toolbar>
@@ -47,7 +51,11 @@ export function Structure({ months }: { months: string[] }) {
       ))}
       {latest && (
         <>
-          <Card
+            <ScreenBlock
+              id="details"
+              title={blockTitle(f.tabs.structure, layoutCopy.details)}
+            >
+              <Card
             title={f.tabs.structure}
             aside={
               <Badge tone={latest.frozen ? "success" : "info"}>
@@ -94,8 +102,10 @@ export function Structure({ months }: { months: string[] }) {
                         />
                       </th>
                       {queries.map((q, j) => {
-                        const r = q.data?.rows.find((r) => r.key === row.key);
-                        return (
+                        const r = q.data?.rows.find(
+                              (r) => r.key === row.key,
+                            );
+                            return (
                           <td className="numeric" key={months[j]}>
                             <Value value={r?.amount} reason={text(r?.source)} />
                             {r && r.complete === false && (
@@ -120,8 +130,13 @@ export function Structure({ months }: { months: string[] }) {
               <NoData />
             )}
           </Card>
-          {latest.quality.length > 0 && (
-            <Card title={f.needsReview}>
+            </ScreenBlock>
+            {latest.quality.length > 0 && (
+              <ScreenBlock
+                id="details-1"
+                title={blockTitle(f.needsReview, layoutCopy.details)}
+              >
+                <Card title={f.needsReview}>
               <ul>
                 {latest.quality.map((q, i) => (
                   <li key={i}>
@@ -130,10 +145,12 @@ export function Structure({ months }: { months: string[] }) {
                 ))}
               </ul>
             </Card>
-          )}
+              </ScreenBlock>
+            )}
         </>
       )}
     </>
+    </ScreenLayout>
   );
 }
 export function Unit({ month }: { month: string }) {
@@ -163,13 +180,19 @@ export function Unit({ month }: { month: string }) {
       ? unlinked
       : record(record(unlinked.by_provider)[provider]);
   return (
-    <>
-      <ChannelMargins month={month}/>
-      {!!unlinkedScope.count && (
-        <Card title={f2.unlinked}>
+    <ScreenLayout page="finance:unit">
+      <>
+      <ScreenBlock id="channels" title={a7.channels}><ChannelMargins month={month} /></ScreenBlock>
+        {!!unlinkedScope.count && (
+          <ScreenBlock
+            id="details"
+            title={blockTitle(f2.unlinked, layoutCopy.details)}
+          >
+            <Card title={f2.unlinked}>
           <Value value={unlinkedScope.revenue} />
         </Card>
-      )}
+          </ScreenBlock>
+        )}
       <Toolbar>
         <ExportButton
           body={{
@@ -199,7 +222,11 @@ export function Unit({ month }: { month: string }) {
       </Toolbar>
       <State query={query} />
       {query.data && (
-        <Card title={unitSync.planTitle}>
+          <ScreenBlock
+            id="details-1"
+            title={blockTitle(unitSync.planTitle, layoutCopy.details)}
+          >
+            <Card title={unitSync.planTitle}>
           {comparisons.length ? (
             <Table
               tableId="finance.readouts.2"
@@ -271,9 +298,17 @@ export function Unit({ month }: { month: string }) {
             <NoData reason={unitSync.missing} />
           )}
         </Card>
-      )}
+          </ScreenBlock>
+        )}
       {query.data && (
-        <Card title={`${f.tabs.unit} · ${monthLabel(month)}`}>
+          <ScreenBlock
+            id="details-2"
+            title={blockTitle(
+              `${f.tabs.unit} · ${monthLabel(month)}`,
+              layoutCopy.details,
+            )}
+          >
+            <Card title={`${f.tabs.unit} · ${monthLabel(month)}`}>
           <Suspense fallback={<Skeleton rows={5} />}>
             <Chart
               id="finance.unit"
@@ -338,15 +373,19 @@ export function Unit({ month }: { month: string }) {
                     </th>
                     <td>{text(r.name)}</td>
                     <td>
-                      {f.providers[r.provider as keyof typeof f.providers] ||
+                          {f.providers[
+                            r.provider as keyof typeof f.providers
+                          ] ||
                         text(r.account)}
                     </td>
-                    {["price", "unit_cost", "expenses", "profit"].map((key) => (
+                    {["price", "unit_cost", "expenses", "profit"].map(
+                          (key) => (
                       <td className="numeric" key={key}>
                         <Value value={r[key]} reason={reason} />
                       </td>
-                    ))}
-                    <td>
+                          ),
+                        )}
+                        <td>
                       <Value value={r.margin} percent reason={reason} />
                     </td>
                     <td>
@@ -363,8 +402,10 @@ export function Unit({ month }: { month: string }) {
             <NoData />
           )}
         </Card>
-      )}
+          </ScreenBlock>
+        )}
     </>
+    </ScreenLayout>
   );
 }
 export function Payouts() {
@@ -377,7 +418,8 @@ export function Payouts() {
     (r) => provider === "all" || r.provider === provider,
   );
   return (
-    <>
+    <ScreenLayout page="finance:payouts">
+      <>
       <Toolbar>
         <Select
           label={f.provider}
@@ -395,7 +437,8 @@ export function Payouts() {
       <State query={query} />
       {query.data && (
         <>
-          <div className="kpi-grid">
+            <ScreenBlock id="summary" title={layoutCopy.summary}>
+              <div className="kpi-grid">
             <Kpi
               label={f.waiting}
               value={
@@ -424,7 +467,12 @@ export function Payouts() {
               hint={`${f.needsReview} · ${f.allProviders}`}
             />
           </div>
-          <Card title={f.tabs.payouts}>
+            </ScreenBlock>
+            <ScreenBlock
+              id="details"
+              title={blockTitle(f.tabs.payouts, layoutCopy.details)}
+            >
+              <Card title={f.tabs.payouts}>
             {rows?.length ? (
               <Table
                 tableId="finance.readouts.4"
@@ -489,8 +537,10 @@ export function Payouts() {
               <NoData reason={query.data.reason || f.emptyReason} />
             )}
           </Card>
-        </>
+            </ScreenBlock>
+          </>
       )}
     </>
+    </ScreenLayout>
   );
 }

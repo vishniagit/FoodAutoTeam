@@ -1,3 +1,5 @@
+import { layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -21,7 +23,9 @@ export default function BudgetPlan({ month, me }: { month: string; me: Me }) {
       ),
   });
   return (
-    <>
+    <ScreenLayout page="finance:budget">
+      <ScreenBlock id="content" title={layoutCopy.content}>
+        <>
       <h2>{a.tabs.budget}</h2>
       <p className="muted">{a.planHint}</p>
       <Select
@@ -33,8 +37,10 @@ export default function BudgetPlan({ month, me }: { month: string; me: Me }) {
       <State query={query} />
       {query.data && mode === "month" && (
         <Editor
-          key={month + ":" + text(record(record(query.data).budget).version)}
-          month={month}
+              key={
+                month + ":" + text(record(record(query.data).budget).version)
+              }
+              month={month}
           me={me}
           data={record(query.data)}
         />
@@ -43,12 +49,15 @@ export default function BudgetPlan({ month, me }: { month: string; me: Me }) {
         <PeriodTotals data={record(query.data)} />
       )}
     </>
+      </ScreenBlock>
+    </ScreenLayout>
   );
 }
 function PeriodTotals({ data }: { data: Data }) {
   const totals = record(record(data.total).totals);
   return (
-    <Table tableId="finance.budget-plan.1" caption={a.tabs.budget} headings={[a.article, a.plan, a.fact]}>
+    <Table tableId="finance.budget-plan.1" caption={a.tabs.budget} headings={[a.article, a.plan, a.fact]}
+    >
       {list(data.stages)
         .filter((r) =>
           ["net_revenue", "ebitda", "net_profit"].includes(text(r.key)),

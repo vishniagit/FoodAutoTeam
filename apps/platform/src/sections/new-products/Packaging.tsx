@@ -1,3 +1,5 @@
+import { layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { SectionCard as Card } from "./SectionCard";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -47,7 +49,9 @@ export default function Packaging({ me, skuId }: { me: Me; skuId?: string }) {
   });
   if (!me.permissions.includes("design.read")) return null;
   return (
-    <div className="stack dashboard-gap" data-p22-packaging>
+    <ScreenLayout page="new-products:packaging">
+      <ScreenBlock id="content" title={layoutCopy.content}>
+        <div className="stack dashboard-gap" data-p22-packaging>
       {!skuId && (
         <PageHeader
           level={2}
@@ -94,6 +98,8 @@ export default function Packaging({ me, skuId }: { me: Me; skuId?: string }) {
         />
       )}
     </div>
+      </ScreenBlock>
+    </ScreenLayout>
   );
 }
 function Studio({ sku, me }: { sku: string; me: Me }) {

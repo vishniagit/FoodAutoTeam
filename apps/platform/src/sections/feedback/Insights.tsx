@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { Suspense, useState } from "react";
 import { TableRows } from "../../ui/TableRows";
@@ -5,7 +7,9 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
-import { Card, EmptyState, Kpi, Select, Toolbar, Skeleton } from "../../ui/primitives";
+import { Card, EmptyState, Kpi, Select, Toolbar,
+  Skeleton,
+} from "../../ui/primitives";
 const Chart = lazy(() => import("../../ui/Chart"));
 import { Context } from "../../lab/context";
 import type { Me } from "../../shell/model";
@@ -34,7 +38,9 @@ export default function Insights({ me }: { me: Me }) {
 function InsightBody() {
   const [days, setDays] = useState("90");
   const params = new URLSearchParams(location.search);
-  const [period, setPeriod] = useState<string | undefined>(params.get("period") ?? undefined);
+  const [period, setPeriod] = useState<string | undefined>(
+    params.get("period") ?? undefined,
+  );
   const provider = (params.get("provider") ?? "all") as "all" | "wb" | "ozon" | "ym";
   const query = useQuery({
     queryKey: ["platform", "feedback", "insights", days, period, provider],
@@ -49,12 +55,15 @@ function InsightBody() {
   const data = query.data;
   const { days: dates, series } = ratingSeries(data?.providers ?? []);
   return (
-    <div className="stack p11-insights">
+    <ScreenLayout page="feedback:insights" className="stack p11-insights">
       <Toolbar>
         <Select
           label={f.period}
           value={days}
-          onChange={v=>{setDays(v);setPeriod(undefined);}}
+          onChange={(v) => {
+            setDays(v);
+            setPeriod(undefined);
+          }}
           options={[
             { value: "30", label: f.days30 },
             { value: "90", label: f.days90 },
@@ -70,7 +79,8 @@ function InsightBody() {
       />
       {data && (
         <>
-          <div className="kpi-grid">
+          <ScreenBlock id="summary" title={layoutCopy.summary}>
+            <div className="kpi-grid">
             {data.providers.map((p) => (
               <Kpi
                 aggregation="none"
@@ -95,28 +105,41 @@ function InsightBody() {
               />
             ))}
           </div>
-          <Card title={f.ratingTrend}>
+          </ScreenBlock>
+          <ScreenBlock
+            id="details"
+            title={blockTitle(f.ratingTrend, layoutCopy.details)}
+          >
+            <Card title={f.ratingTrend}>
             {dates.length ? (
-              <Suspense fallback={<Skeleton rows={5} />}><Chart
-                id="feedback.ratings"
+              <Suspense fallback={<Skeleton rows={5} />}>
+                  <Chart
+                    id="feedback.ratings"
                 aggregation="none"
                 label={f.ratingTrend}
                 values={series[0]?.values ?? []}
                 labels={dates.map(date)}
                 series={series}
                 unit={f.ratingUnit}
-              /></Suspense>
-            ) : (
+                  />
+                </Suspense>
+              ) : (
               <EmptyState
                 title={f.noData}
                 reason={data.reason ?? f.analyticsHint}
               />
             )}
           </Card>
-          <Card title={f.share}>
+          </ScreenBlock>
+          <ScreenBlock
+            id="details-1"
+            title={blockTitle(f.share, layoutCopy.details)}
+          >
+            <Card title={f.share}>
             {data.providers.some((p) => p.count > 0) ? (
-              <Suspense fallback={<Skeleton rows={5} />}><Chart
-                id="feedback.share"
+              <Suspense fallback={<Skeleton rows={5} />}>
+                  <Chart
+                    id="feedback.share"
                 aggregation="none"
                 label={f.share}
                 type="bar"
@@ -128,34 +151,62 @@ function InsightBody() {
                 labels={data.providers.map((p) => marketName(p.provider))}
                 categoryIds={data.providers.map((p) => p.provider)}
                 unit="%"
-              /></Suspense>
-            ) : (
+                  />
+                </Suspense>
+              ) : (
               <EmptyState
                 title={f.noData}
                 reason={data.reason ?? f.analyticsHint}
               />
             )}
           </Card>
-          <Card title={f.themes}>
-            <ul>{(data.top_themes ?? []).map((r,i)=><li key={i}>{String(r.title)}: {String(r.count)} ({Number(r.delta) > 0 ? "+" : ""}{String(r.delta)})</li>)}</ul>
-          </Card>
-          <Card title={f.complaints}>
-            {<div
-                className="table-scroll"
+          </ScreenBlock>
+          <ScreenBlock
+            id="details-2"
+            title={blockTitle(f.themes, layoutCopy.details)}
+          >
+            <Card title={f.themes}>
+              <ul>
+                {(data.top_themes ?? []).map((r, i) => (
+                  <li key={i}>
+                    {String(r.title)}: {String(r.count)} (
+                    {Number(r.delta) > 0 ? "+" : ""}
+                    {String(r.delta)})
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          </ScreenBlock>
+          <ScreenBlock
+            id="details-3"
+            title={blockTitle(f.complaints, layoutCopy.details)}
+          >
+            <Card title={f.complaints}>
+              {
+                <div
+                  className="table-scroll"
                 tabIndex={0}
                 role="region"
                 aria-label={f.complaints}
               >
-                <TableRows emptyState={<EmptyState
-                title={f.noData}
+                <TableRows
+                    emptyState={
+                      <EmptyState
+                        title={f.noData}
                 reason={data.reason ?? f.analyticsHint}
-              />} tableId="feedback.complaints" caption={f.complaints} headings={<>
-                    <tr>
+                      />
+                    }
+                    tableId="feedback.complaints" caption={f.complaints}
+                    headings={
+                      <>
+                        <tr>
                       <th scope="col">{f.product}</th>
                       <th scope="col">{f.count}</th>
                       <th scope="col">{f.themes}</th>
                     </tr>
-                  </>}>
+                      </>
+                    }
+                  >
                     {data.products.map((p, i) => (
                       <tr key={String(p.sku_id ?? i)}>
                         <th scope="row">{String(p.name ?? f.noData)}</th>
@@ -177,11 +228,13 @@ function InsightBody() {
                       </tr>
                     ))}
                   </TableRows>
-              </div>}
-          </Card>
+                </div>
+              }
+            </Card>
+          </ScreenBlock>
           {data.reason && <p className="section-note">{data.reason}</p>}
         </>
       )}
-    </div>
+    </ScreenLayout>
   );
 }

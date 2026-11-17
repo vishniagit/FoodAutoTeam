@@ -1,0 +1,27 @@
+.l12-pinned {
+  min-height: 12rem;
+  min-width: 0;
+}
+.l12-pinned-source {
+  min-width: 0;
+  margin-top: var(--s3);
+}
+/* Source shells keep their query/context providers; only the selected block is visible. */
+.l12-pinned-source
+  :not([data-pinned-content], [data-pinned-content] *):not(
+    :has([data-pinned-content])
+  ) {
+  display: none;
+}
+.l12-pinned-source :has([data-pinned-content]) {
+  display: contents;
+}
+.p23-hidden-blocks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+}

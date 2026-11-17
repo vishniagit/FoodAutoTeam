@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { responseEvidence } from "../../ui/BlockMenu-model";
 import { BlockMenu } from "../../ui/BlockMenu";
 import { SwitchOffCandidates } from "../products/SwitchOffCandidates";
@@ -138,9 +140,12 @@ function ChangeCard({
   canCreate: boolean;
 }) {
   return (
-    <BlockMenu title={item.name} evidence={responseEvidence(item)}><article className="insight-product" data-insight={item.id}>
-      <button className="insight-product-open" onClick={open} title={t.detail}>
-        {item.photo_url ? (
+    <BlockMenu title={item.name} evidence={responseEvidence(item)}>
+      <article className="insight-product" data-insight={item.id}>
+      <button className="insight-product-open" onClick={open}
+          title={t.detail}
+        >
+          {item.photo_url ? (
           <img src={item.photo_url} alt="" loading="lazy" />
         ) : (
           <span className="insight-photo">
@@ -160,15 +165,23 @@ function ChangeCard({
       <Factors item={item} unit={unit} />
       <SignalChips item={item} />
       <Actions item={item} go={go} create={create} canCreate={canCreate} />
-    </article></BlockMenu>
+      </article>
+    </BlockMenu>
   );
 }
-function Metrics({ items, title, tableId }: { items: Item[]; title: string; tableId: string }) {
+function Metrics({ items, title,
+  tableId,
+}: { items: Item[]; title: string; tableId: string;
+}) {
   return (
     <Card title={title} blockMenu={{ evidence: responseEvidence(items) }}>
-      <div className="insight-table-wrap" tabIndex={0} role="region" aria-label={title}>
-        <TableRows tableId={tableId} caption={title} headings={<>
-            <tr>
+      <div className="insight-table-wrap" tabIndex={0} role="region"
+        aria-label={title}
+      >
+        <TableRows tableId={tableId} caption={title}
+          headings={
+            <>
+              <tr>
               <th>{t.category}</th>
               <th>{t.metric}</th>
               <th>{t.before}</th>
@@ -176,8 +189,10 @@ function Metrics({ items, title, tableId }: { items: Item[]; title: string; tabl
               <th>{t.delta}</th>
               <th>{t.percent}</th>
             </tr>
-          </>}>
-            {items.flatMap((item) => {
+            </>
+          }
+        >
+          {items.flatMap((item) => {
               const entries = Object.entries(item.metrics).filter(([key]) =>
                 [
                   "revenue_operational",
@@ -198,8 +213,10 @@ function Metrics({ items, title, tableId }: { items: Item[]; title: string; tabl
                   )}
                   <th scope="row">{t.metrics[key] || key}</th>
                   {[m.previous, m.current, m.delta, m.delta_pct].map((v, i) => (
-                    <td key={i} className="numeric" data-sort-value={m.reason ? undefined : v ?? undefined} title={m.reason || undefined}>
-                      {m.reason
+                    <td key={i} className="numeric" data-sort-value={m.reason ? undefined : (v ?? undefined)}
+                    title={m.reason || undefined}
+                  >
+                    {m.reason
                         ? t.noData
                         : amount(v, i === 3 ? "%" : m.unit, i >= 2)}
                     </td>
@@ -410,20 +427,29 @@ function Detail({
             />
           </Suspense>
           <Card title={t.factors}>
-            <TableRows tableId="insights.factors" caption={t.factors} headings={<>
-                <tr>
+            <TableRows tableId="insights.factors" caption={t.factors}
+              headings={
+                <>
+                  <tr>
                   <th>{t.factor}</th>
                   <th>{t.contribution}</th>
                 </tr>
-              </>}>
-                {item.factors.map((f) => (
+                </>
+              }
+            >
+              {item.factors.map((f) => (
                   <tr key={f.key}>
                     <th title={f.formula}>
                       {f.label}
                       <small className="insight-formula">{f.formula}</small>
                     </th>
-                    <td className="numeric" data-sort-value={f.reason ? undefined : f.value ?? undefined} title={f.reason || undefined}>
-                      {amount(f.value, view.unit, true)}
+                    <td className="numeric"
+                    data-sort-value={
+                      f.reason ? undefined : (f.value ?? undefined)
+                    }
+                    title={f.reason || undefined}
+                  >
+                    {amount(f.value, view.unit, true)}
                     </td>
                   </tr>
                 ))}
@@ -477,10 +503,12 @@ export default function Insights({
     (params) => ({
       ...defaults,
       ...(params.get("period") ? { period: params.get("period")! } : {}),
-      ...(["all","wb","ozon","ym"].includes(params.get("provider") ?? "") ? {provider: params.get("provider") as Filters["provider"]} : {}),
+      ...(["all", "wb", "ozon", "ym"].includes(params.get("provider") ?? "") ? { provider: params.get("provider") as Filters["provider"] }
+        : {}),
     }),
   );
-  const [tab, setTab] = useScreenState("tab", (params) => params.get("tab") === "anomalies" ? "anomalies" : ["analyses", "proposals"].includes(params.get("tab") ?? "") ? "analyses" : "changes");
+  const [tab, setTab] = useScreenState("tab", (params) => params.get("tab") === "anomalies" ? "anomalies" : ["analyses", "proposals"].includes(params.get("tab") ?? "") ? "analyses" : "changes",
+  );
   const [sku, setSku] = useState<string | undefined>(
     () => new URLSearchParams(location.search).get("sku") || undefined,
   );
@@ -497,10 +525,17 @@ export default function Insights({
     "rating",
   ].filter((key) => view?.totals.metrics[key]);
   return (
-    <BlockMenu kind="table"><div className="stack insights-screen" data-testid="insights">
-      <PageHeader title={t.title} subtitle={t.subtitle} />
-      <SwitchOffCandidates me={me} />
-      <Tabs
+    <BlockMenu kind="table">
+      <ScreenLayout
+        page={`insights:${tab}`}
+        className="stack insights-screen"
+        data-testid="insights"
+      >
+        <PageHeader title={t.title} subtitle={t.subtitle} />
+        {tab !== "analyses" && <ScreenBlock id="signals" title={layoutCopy.signals}>
+          <SwitchOffCandidates me={me} />
+        </ScreenBlock>}
+        <Tabs
         value={tab}
         onChange={setTab}
         items={[
@@ -509,9 +544,13 @@ export default function Insights({
           { value: "anomalies", label: ai.anomalies },
         ]}
       />
-      {tab === "anomalies" ? <Anomalies me={me} go={go} /> : tab === "analyses" ? (
-        <Analyses filters={filters} set={set}/>
-      ) : (
+      {tab === "anomalies" ? (
+          <ScreenBlock id="signals-1" title={layoutCopy.signals}>
+            <Anomalies me={me} go={go} />
+          </ScreenBlock>
+        ) : tab === "analyses" ? (
+        <Analyses filters={filters} set={set} above={<SwitchOffCandidates me={me} />} />
+        ) : (
         <>
           <div className="insight-filters">
             <PeriodPicker
@@ -572,7 +611,8 @@ export default function Insights({
           {view && (
             <>
               {!view.monetary && <p className="muted">{t.noMoney}</p>}
-              <div className="insight-kpis">
+                <ScreenBlock id="summary" title={layoutCopy.summary}>
+                  <div className="insight-kpis">
                 {kpis.map((key) => {
                   const m = view.totals.metrics[key];
                   return (
@@ -598,7 +638,8 @@ export default function Insights({
                   );
                 })}
               </div>
-              <p className="muted">
+                </ScreenBlock>
+                <p className="muted">
                 {view.monetary ? t.threshold : t.thresholdUnits}
               </p>
               <div className="insight-columns">
@@ -608,7 +649,22 @@ export default function Insights({
                     [t.decline, view.top_decline],
                   ] as [string, Item[]][]
                 ).map(([title, items], index) => (
-                  <Card
+                    <ScreenBlock
+                      id={`details-${String(title).replace(/[^a-zA-Z0-9_:-]/g, "_")}`}
+                      key={title}
+                      title={blockTitle(
+                        <span className="insight-heading">
+                          {index === 0 ? (
+                            <ArrowUpRight size={18} />
+                          ) : (
+                            <ArrowDownRight size={18} />
+                          )}{" "}
+                          {title}
+                        </span>,
+                        layoutCopy.details,
+                      )}
+                    >
+                      <Card
                     key={title}
                     title={
                       <span className="insight-heading">
@@ -637,11 +693,22 @@ export default function Insights({
                       <EmptyState title={t.empty} reason={t.emptyReason} />
                     )}
                   </Card>
-                ))}
+                    </ScreenBlock>
+                  ))}
               </div>
-              <Metrics tableId="insights.by-provider" items={view.by_provider} title={t.byProvider} />
-              <Metrics tableId="insights.by-category" items={view.by_category} title={t.byCategory} />
-              {view.notes.map((n) => (
+                <ScreenBlock
+                  id="registry"
+                  title={blockTitle(t.byProvider, layoutCopy.registry)}
+                >
+                  <Metrics tableId="insights.by-provider" items={view.by_provider} title={t.byProvider} />
+                </ScreenBlock>
+                <ScreenBlock
+                  id="registry-1"
+                  title={blockTitle(t.byCategory, layoutCopy.registry)}
+                >
+                  <Metrics tableId="insights.by-category" items={view.by_category} title={t.byCategory} />
+                </ScreenBlock>
+                {view.notes.map((n) => (
                 <p key={n} className="muted">
                   {n}
                 </p>
@@ -661,7 +728,8 @@ export default function Insights({
           close={() => setSku(undefined)}
         />
       )}
-    </div></BlockMenu>
+      </ScreenLayout>
+    </BlockMenu>
   );
 }
 export function InsightsHome({

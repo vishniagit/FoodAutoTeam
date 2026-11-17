@@ -1,3 +1,5 @@
+import { layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { BlockMenu } from "../../ui/BlockMenu";
 import { SavedViews } from "../../ui/SavedViews";
 import { FormSection } from "../../ui/primitives";
@@ -152,8 +154,9 @@ export default function Products({
     ...linkedFilters,
     ...(linkedAttention === "true" ? { attention: true } : {}),
   };
+  const screenParams = useScreenParams();
   const [mode, setMode] = useState(() => {
-    const tab = new URLSearchParams(location.search).get("tab") || "registry";
+    const tab = screenParams.get("tab") || "registry";
     return [
       "registry",
       "matching",
@@ -458,8 +461,11 @@ export default function Products({
     onError: (error: Error) => toast.error(error.message),
   });
   return (
-    <BlockMenu kind="table" evidence={{ filters }} download={() => download.mutateAsync(selected)}><div
-      ref={root}
+    <BlockMenu kind="table" evidence={{ filters }} download={() => download.mutateAsync(selected)}
+    >
+      <ScreenLayout
+        page={`products:${mode}`}
+        ref={root}
       tabIndex={-1}
       className={`stack products-page p4-products ${["", "off"].includes(filters.status) ? "sku-registry-off" : ""}`}
     >
@@ -492,8 +498,10 @@ export default function Products({
         <CatalogImport me={me} />
       ) : (
         <>
-          <SwitchOffCandidates me={me} />
-          <Toolbar
+            <ScreenBlock id="signals" title={layoutCopy.signals}>
+              <SwitchOffCandidates me={me} />
+            </ScreenBlock>
+            <Toolbar
             count={activeFilters}
             search={
               <Input
@@ -504,8 +512,9 @@ export default function Products({
                 onChange={(e) => setQuery(e.target.value)}
               />
             }
-            actions={<>
-            <SavedViews
+              actions={
+                <>
+                  <SavedViews
               me={me}
               registry="products"
               tableIds={["products.registry"]}
@@ -594,8 +603,9 @@ export default function Products({
                   </label>
                 )}
               </OverflowActions>
-            </>}
-          >
+                </>
+              }
+            >
             <Select
               label={p.market}
               value={filters.provider}
@@ -777,14 +787,16 @@ export default function Products({
             error={listing.error}
             retry={() => void listing.refetch()}
           />
-          {!listing.isPending &&
+            <ScreenBlock id="registry" title={p.registry}>
+              {!listing.isPending &&
             !listing.isError &&
             (rows.length ? (
               prefs.layout === "table" ? (
                 <ProductTable
                   data={rows}
                   selected={selected}
-                  sorting={{ id: filters.sort, direction: filters.direction }}
+                  sorting={{ id: filters.sort, direction: filters.direction,
+                      }}
                   onOpen={(r) => openProduct(r)}
                   actions={actions}
                   initialColumns={[
@@ -808,8 +820,10 @@ export default function Products({
               ) : (
                 <div className="p4-tiles">
                   {rows.map((r) => (
-                    <ContextMenu key={r.id} label={r.name} actions={actions(r)}>
-                      <ProductTile
+                    <ContextMenu key={r.id} label={r.name}
+                          actions={actions(r)}
+                        >
+                          <ProductTile
                         product={r}
                         data-selected={selected.includes(r.id)}
                         data-sku-off={isOff(r.status)}
@@ -855,7 +869,8 @@ export default function Products({
             ) : (
               <EmptyState title={p.empty} reason={p.emptyReason} />
             ))}
-          {listing.hasNextPage && (
+            </ScreenBlock>
+            {listing.hasNextPage && (
             <Button
               disabled={listing.isFetchingNextPage}
               onClick={() => void listing.fetchNextPage()}
@@ -892,7 +907,8 @@ export default function Products({
         ids={selected}
         setIds={setSelected}
       />
-    </div></BlockMenu>
+      </ScreenLayout>
+    </BlockMenu>
   );
 }
 function ProductTile({

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { blockCatalog, catalogBlock, metricBlock } from "./block-catalog";
+import { blockCatalog, catalogBlock, metricBlock, analysisBlockIds } from "./block-catalog";
 const root = resolve(import.meta.dirname, "../sections");
 function files(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
@@ -44,7 +44,11 @@ describe("catalogue coverage", () => {
               ? ["summary-0", "summary-1"]
               : family === "reports" && raw.getText(source).includes("widgetId")
                 ? ["widget"]
-                : [];
+                : family === "insights" && raw.getText(source) === "{item.id}"
+                  ? analysisBlockIds
+                : raw.getText(source).includes("String(")
+                  ? [raw.getText(source).match(/`([a-z]+)-/)?.[1] ?? ""]
+                  : [];
           expect(ids.length, path + ": " + raw.getText(source)).toBeGreaterThan(
             0,
           );

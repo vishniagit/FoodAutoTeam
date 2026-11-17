@@ -1,3 +1,6 @@
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
+import { layoutCopy } from "../../experience/layout-copy";
+import type { ReactNode } from "react";
 import { BlockMenu } from "../../ui/BlockMenu";
 import { catalogBlock } from "../../experience/block-catalog";
 import { useQuery } from "@tanstack/react-query";
@@ -56,12 +59,16 @@ export function useAnalyses(
     staleTime: 60_000,
   });
 }
-export function AnalysisCards({ items }: { items: Analysis[] }) {
+export function AnalysisCards({ items, single = false }: { items: Analysis[]; single?: boolean }) {
   return (
-    <div className="analysis-grid">
+    <div className={single ? "analysis-single" : "analysis-grid"}>
       {items.map((item) => (
-        <BlockMenu key={item.id} block={catalogBlock("insights", item.id, item.title)} href={item.href} evidence={{ basis: item.basis, reason: item.reason, complete: item.status === "ok" }}><div className="block-analysis-host"><DrillLink
-          href={item.href}
+        <BlockMenu key={item.id} block={catalogBlock("insights", item.id, item.title)} href={item.href} evidence={{ basis: item.basis, reason: item.reason, complete: item.status === "ok",
+          }}
+        >
+          <div className="block-analysis-host">
+            <DrillLink
+              href={item.href}
           title={item.title}
           className={`analysis-card analysis-${item.status}`}
         >
@@ -87,7 +94,9 @@ export function AnalysisCards({ items }: { items: Analysis[] }) {
               ? a7.competition
               : a7.open}
           </span>
-        </DrillLink></div></BlockMenu>
+            </DrillLink>
+          </div>
+        </BlockMenu>
       ))}
     </div>
   );
@@ -121,14 +130,16 @@ function MiniTrend({ values }: { values: (string | null)[] }) {
 export default function Analyses({
   filters,
   set,
+  above,
 }: {
   filters: Filters;
   set: (patch: Partial<Filters>) => void;
+  above?: ReactNode;
 }) {
   const [threshold, changeThreshold] = useThreshold();
   const query = useAnalyses(filters, threshold);
   return (
-    <div className="stack dashboard-gap">
+    <ScreenLayout page="insights:analyses" className="stack dashboard-gap">
       <div className="insight-filters">
         <PeriodPicker
           label={t.period}
@@ -164,8 +175,14 @@ export default function Analyses({
         error={query.error}
         retry={() => void query.refetch()}
       />
-      {query.data && <AnalysisCards items={query.data.items} />}
-    </div>
+      {above && <ScreenBlock id="signals" title={layoutCopy.signals}>{above}</ScreenBlock>}
+      {query.data?.items.map(item => (
+        <ScreenBlock key={item.id} id={item.id} title={item.title} defaultWidth="third"
+          evidence={{basis: item.basis, reason: item.reason, complete: item.status === "ok"}}>
+          <AnalysisCards single items={[item]} />
+        </ScreenBlock>
+      ))}
+    </ScreenLayout>
   );
 }
 import { useScreenState } from "../../experience/Navigation";

@@ -1,3 +1,6 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
+import { useScreenParams } from "../../experience/Navigation";
 import { BlockMenu } from "../../ui/BlockMenu";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { TableRows } from "../../ui/TableRows";
@@ -65,15 +68,20 @@ export default function Feedback({
   update: (v: Partial<Prefs>) => void;
 }) {
   const client = useQueryClient();
-  const filters: Filters = { ...defaults, ...me.prefs.feedback, ...(new URLSearchParams(location.search).get("unanswered") === "true" ? {unanswered: true} : {}), ...(new URLSearchParams(location.search).get("kind") === "question" ? {kind: "question" as const} : {}) };
-  const [tab, setTab] = useState(() => new URLSearchParams(location.search).get("tab") || "feed");
+  const screenParams = useScreenParams();
+  const filters: Filters = { ...defaults, ...me.prefs.feedback,
+    ...(screenParams.get("unanswered") === "true" ? { unanswered: true } : {}),
+    ...(screenParams.get("kind") === "question" ? { kind: "question" as const }
+      : {}),
+  };
+  const [tab, setTab] = useState(() => screenParams.get("tab") || "feed");
   const [selected, setSelected] = useState<Item[]>([]);
   const [inspected, setInspected] = useState<Item | null>(null);
   const [replies, setReplies] = useState<Record<string, Reply>>({});
   const [prepared, setPrepared] = useState<Created | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const canWrite = me.permissions.includes("reviews.write");
-  const linkedId = new URLSearchParams(location.search).get("selected");
+  const linkedId = screenParams.get("selected");
   const linked = useQuery({
     queryKey: ["platform", "feedback", "linked", linkedId],
     enabled: !!linkedId,
@@ -149,13 +157,16 @@ export default function Feedback({
       ),
   });
   const nextUnanswered = () => {
-    const current = rows.findIndex(row => row.id === inspected?.id);
-    const remaining = [...rows.slice(current + 1), ...rows.slice(0, Math.max(0, current))];
-    setInspected(remaining.find(row => !row.answered) ?? null);
+    const current = rows.findIndex((row) => row.id === inspected?.id);
+    const remaining = [
+      ...rows.slice(current + 1), ...rows.slice(0, Math.max(0, current)),
+    ];
+    setInspected(remaining.find((row) => !row.answered) ?? null);
   };
   const selectedReady = readyReplies(selected, replies);
   return (
-    <BlockMenu kind="table"><div className="stack p11-feedback">
+    <BlockMenu kind="table">
+      <ScreenLayout page={`feedback:${tab}`} className="stack p11-feedback">
       <PageHeader title={f.title} subtitle={f.subtitle} />
       {linkedId && (
         <QueryState
@@ -180,13 +191,22 @@ export default function Feedback({
         <Templates canWrite={canWrite} />
       ) : (
         <>
-          <FilterBar search={<Input
-              label={f.product}
+          <FilterBar
+              search={
+                <Input
+                  label={f.product}
               maxLength={128}
               value={filters.product}
               onChange={(e) => change({ product: e.target.value })}
-            />} count={Object.entries(filters).filter(([key, value]) => value && value !== "all" && key !== "product").length}>
-<PeriodPicker
+                />
+              }
+              count={
+                Object.entries(filters).filter(
+                  ([key, value]) => value && value !== "all" && key !== "product",
+                ).length
+              }
+            >
+              <PeriodPicker
               mode="date" label={f.since}
               value={filters.since ?? ""}
               max={filters.until ?? undefined}
@@ -254,11 +274,29 @@ export default function Feedback({
           </FilterBar>
 
           {!canWrite && <p className="section-note">{f.readonly}</p>}
-          {canWrite && <Button disabled={queue.running || !rows.some(r => r.kind === "review" && !r.answered)}
-            onClick={() => void queue.start(rows.filter(r => r.kind === "review" && !r.answered).slice(0, 50))}>
-            {f.aiUnanswered(Math.min(50, rows.filter(r => r.kind === "review" && !r.answered).length))}
-          </Button>}
           {canWrite && (
+              <Button
+                disabled={
+                  queue.running ||
+                  !rows.some((r) => r.kind === "review" && !r.answered)
+                }
+                onClick={() => void queue.start(
+                    rows
+                      .filter((r) => r.kind === "review" && !r.answered)
+                      .slice(0, 50),
+                  )
+                }
+              >
+                {f.aiUnanswered(
+                  Math.min(
+                    50,
+                    rows.filter((r) => r.kind === "review" && !r.answered)
+                      .length,
+                  ),
+                )}
+              </Button>
+            )}
+            {canWrite && (
             <Toolbar>
               <Checkbox
                 label={f.selectAll}
@@ -287,8 +325,10 @@ export default function Feedback({
               </Button>
               <Button
                 icon={<Sparkles size={16} />}
-                disabled={!selected.length || selected.length > 50 || queue.running}
-                onClick={() => void queue.start(selected.slice(0, 50))}
+                  disabled={
+                    !selected.length || selected.length > 50 || queue.running
+                  }
+                  onClick={() => void queue.start(selected.slice(0, 50))}
               >
                 {f.aiBatch}
               </Button>
@@ -304,7 +344,11 @@ export default function Feedback({
             </Toolbar>
           )}
           {queue.entries.length > 0 && (
-            <Card
+              <ScreenBlock
+                id="details"
+                title={blockTitle(f.queue, layoutCopy.details)}
+              >
+                <Card
               title={f.queue}
               aside={
                 queue.running && (
@@ -327,7 +371,8 @@ export default function Feedback({
                 ))}
               </ul>
             </Card>
-          )}
+              </ScreenBlock>
+            )}
           <QueryState
             pending={feed.isPending}
             error={feed.error}
@@ -336,7 +381,8 @@ export default function Feedback({
           {!feed.isPending &&
             !feed.isError &&
             (rows.length ? (
-              <Feed
+                <ScreenBlock id="registry" title={layoutCopy.registry}>
+                  <Feed
                 canTask={me.permissions.includes("tasks.write")}
                 rows={rows}
                 selected={selected}
@@ -344,16 +390,17 @@ export default function Feedback({
                 toggle={(item, v) =>
                   setSelected((old) =>
                     v
-                      ? [...old.filter((r) => r.id !== item.id), item].slice(
-                          0,
-                          100,
-                        )
-                      : old.filter((r) => r.id !== item.id),
+                      ? [
+                              ...old.filter((r) => r.id !== item.id),
+                              item,
+                            ].slice(0, 100)
+                          : old.filter((r) => r.id !== item.id),
                   )
                 }
                 open={setInspected}
               />
-            ) : (
+                </ScreenBlock>
+              ) : (
               <EmptyState
                 title={f.empty}
                 reason={feed.data?.pages[0]?.reason ?? f.emptyHint}
@@ -389,8 +436,12 @@ export default function Feedback({
             : f.open
         }
       >
-        {inspected && <Button variant="ghost" onClick={nextUnanswered}>{system.nextUnanswered}</Button>}
         {inspected && (
+            <Button variant="ghost" onClick={nextUnanswered}>
+              {system.nextUnanswered}
+            </Button>
+          )}
+          {inspected && (
           <ReplyEditor
             key={inspected.id}
             item={inspected}
@@ -415,7 +466,8 @@ export default function Feedback({
           canConfirm={canConfirm}
         />
       )}
-    </div></BlockMenu>
+      </ScreenLayout>
+    </BlockMenu>
   );
 }
 
@@ -495,7 +547,7 @@ function Feed({
                       onChange={(checked) => toggle(item, checked)}
                     />
                   )}
-                  <MarketplaceTag market={item.provider}/>
+                  <MarketplaceTag market={item.provider} />
                   <span className="small">
                     {item.kind === "review" ? f.review : f.question}
                   </span>
@@ -526,8 +578,7 @@ function Feed({
                     </button>
                     <p
                       className="p11-excerpt"
-                      title={item.text || f.noText}
-                    >
+                      title={item.text || f.noText}>
                       {item.text || f.unknown}
                     </p>
                     <div className="row-between">
@@ -622,11 +673,18 @@ function ReplyEditor({
   return (
     <div className="stack p11-reply">
       <strong>{item.name}</strong>
-      {item.sku_id && <Button asChild variant="ghost"><a href={`/products/${encodeURIComponent(item.sku_id)}`}>{system.product}</a></Button>}
+      {item.sku_id && (
+        <Button asChild variant="ghost">
+          <a href={`/products/${encodeURIComponent(item.sku_id)}`}>
+            {system.product}
+          </a>
+        </Button>
+      )}
       <small className="muted">
         {date(item.created_at)} · {item.rating ?? f.unknown} ★
       </small>
-      <p className={expanded ? "p11-full-text" : "p11-inspector-excerpt"} title={item.text || f.noText}>
+      <p className={expanded ? "p11-full-text" : "p11-inspector-excerpt"} title={item.text || f.noText}
+      >
         {item.text || f.noText}
       </p>
       {item.text.length > 180 && (
@@ -820,7 +878,8 @@ function ActionPreview({
         aria-label={f.preview}
       >
         {created.items.map((a) => (
-          <Card key={a.id} title={`${marketName(a.provider)} · ${a.kind === "question_answer" ? f.question : f.review}`}>
+          <Card key={a.id} title={`${marketName(a.provider)} · ${a.kind === "question_answer" ? f.question : f.review}`}
+          >
             <dl>
               <dt>{f.before}</dt>
               <dd>
@@ -860,7 +919,10 @@ function ActionPreview({
     </Dialog>
   );
 }
-function Actions({ preview, feedback }: { preview: (created: Created) => void; feedback: Item[] }) {
+function Actions({ preview,
+  feedback,
+}: { preview: (created: Created) => void; feedback: Item[];
+}) {
   const resume = useMutation({
     mutationFn: async (action: Created["items"][number]) => {
       if (action.batch_id) {
@@ -925,21 +987,59 @@ function Actions({ preview, feedback }: { preview: (created: Created) => void; f
         retry={() => void actions.refetch()}
       />
       {actions.data ? (() => {
-          const headings = [f.actionProduct,f.market,f.status,f.date,system.actions];
-          const rows = actions.data.map(a => {
-            const item = feedback.find(item => item.provider === a.provider && item.source_id === a.subject);
-            const name = item?.name || (a.kind === "question_answer" ? f.question : f.review);
-            return <ContextTableRow key={a.id} label={name} actions={objectActions({open: a.status === "draft" ? () => resume.mutate(a) : undefined})}>
-              <td>{item?.sku_id ? <a href={`/products/${encodeURIComponent(item.sku_id)}`}>{name}</a> : name}</td>
-              <td><MarketplaceTag market={a.provider}/></td>
-              <td><Badge tone={a.status === "failed" || a.status === "verify_failed" ? "danger" : a.status === "done" || a.status === "dry_run_ok" ? "success" : "neutral"}>{a.status === "dry_run_ok" ? f.dryRun : statusName(a.status)}</Badge>{a.error && <small>{a.error}</small>}</td>
-              <td>{date(a.created_at)}</td>
-            </ContextTableRow>;
-          });
-          return <TableRows emptyState={<p className="muted">{f.noData}</p>} tableId="feedback.action-journal" caption={f.actionJournal} headings={headings}>{rows}</TableRows>;
-      })() : (
-        !actions.isPending && <p className="muted">{f.noData}</p>
-      )}
+          const headings = [
+              f.actionProduct,
+              f.market,
+              f.status,
+              f.date,
+              system.actions,
+            ];
+            const rows = actions.data.map((a) => {
+            const item = feedback.find(
+                (item) => item.provider === a.provider && item.source_id === a.subject,
+              );
+              const name = item?.name || (a.kind === "question_answer" ? f.question : f.review);
+            return (
+                <ContextTableRow key={a.id} label={name}
+                  actions={objectActions({
+                    open:
+                      a.status === "draft" ? () => resume.mutate(a) : undefined,
+                  })}
+                >
+                  <td>
+                    {item?.sku_id ? (
+                      <a href={`/products/${encodeURIComponent(item.sku_id)}`}>
+                        {name}
+                      </a>
+                    ) : (
+                      name
+                    )}
+                  </td>
+                  <td>
+                    <MarketplaceTag market={a.provider} />
+                  </td>
+                  <td>
+                    <Badge
+                      tone={
+                        a.status === "failed" || a.status === "verify_failed" ? "danger" : a.status === "done" || a.status === "dry_run_ok" ? "success" : "neutral"
+                      }
+                    >
+                      {a.status === "dry_run_ok" ? f.dryRun : statusName(a.status)}
+                    </Badge>
+                    {a.error && <small>{a.error}</small>}
+                  </td>
+                  <td>{date(a.created_at)}</td>
+                </ContextTableRow>
+              );
+            });
+          return (
+              <TableRows emptyState={<p className="muted">{f.noData}</p>} tableId="feedback.action-journal" caption={f.actionJournal}
+                headings={headings}
+              >
+                {rows}
+              </TableRows>
+            );
+          })() : !actions.isPending && <p className="muted">{f.noData}</p>}
     </Card>
   );
 }

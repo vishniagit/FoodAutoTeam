@@ -1,3 +1,5 @@
+import { layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { FormSection } from "../../ui/primitives";
 import { Textarea } from "../../ui/primitives";
 import { date } from "../../lib/format";
@@ -54,7 +56,9 @@ export default function RequestWorkflow({
     queryFn: () => response(api.GET("/v3/finance/advanced/requests/options")),
   });
   return (
-    <>
+    <ScreenLayout page="finance:requests">
+      <ScreenBlock id="content" title={layoutCopy.content}>
+        <>
       <h2>{a.tabs.requests}</h2>
       <Toolbar>
         <NativeSelect
@@ -114,8 +118,8 @@ export default function RequestWorkflow({
             <Badge>{stateName(r.status)}</Badge>
           </div>
           <p>
-            {text(r.counterparty)} · <Value value={r.amount} /> · {a.remaining}:{" "}
-            <Value value={r.remaining} />
+            {text(r.counterparty)} · <Value value={r.amount} /> ·{" "}
+                {a.remaining}: <Value value={r.remaining} />
           </p>
         </article>
       ))}
@@ -135,6 +139,8 @@ export default function RequestWorkflow({
         />
       )}
     </>
+      </ScreenBlock>
+    </ScreenLayout>
   );
 }
 type Allocation = { month: string; amount: string };

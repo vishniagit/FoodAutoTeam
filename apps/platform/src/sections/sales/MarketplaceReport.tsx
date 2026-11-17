@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -92,7 +94,7 @@ export default function MarketplaceReport({
     sync.isPending ||
     (!!jobId && (!job.data || ["queued", "running"].includes(job.data.status)));
   return (
-    <div className="stack p17-marketplace">
+    <ScreenLayout page="sales:marketplaces" className="stack p17-marketplace">
       <Toolbar>
         <Input
           label={t.search}
@@ -153,7 +155,15 @@ export default function MarketplaceReport({
         >
           <p className="muted small">{t.operational}</p>
           {query.data.sources.map((source) => (
-            <Card
+            <ScreenBlock
+              id={`details-${String(source.provider).replace(/[^a-zA-Z0-9_:-]/g, "_")}`}
+              key={source.provider}
+              title={blockTitle(
+                providerName(source.provider),
+                layoutCopy.details,
+              )}
+            >
+              <Card
               key={source.provider}
               title={providerName(source.provider)}
               aside={
@@ -170,8 +180,10 @@ export default function MarketplaceReport({
               )}
               {source.reason && <p role="status">{source.reason}</p>}
               {source.next_retry_at && (
-                <p>{new Date(source.next_retry_at).toLocaleString("ru-RU")}</p>
-              )}
+                  <p>
+                    {new Date(source.next_retry_at).toLocaleString("ru-RU")}
+                  </p>
+                )}
               {source.rows.length ? (
                 <Data tableId={`sales.marketplace.${source.provider}`}
                   caption={providerName(source.provider)}
@@ -190,8 +202,10 @@ export default function MarketplaceReport({
                     <tr key={row.key}>
                       <th scope="row">
                         {row.product_id ? (
-                          <a href={`/products/${row.product_id}`}>{row.name}</a>
-                        ) : breakdown === "day" ? (
+                          <a href={`/products/${row.product_id}`}>
+                              {row.name}
+                            </a>
+                          ) : breakdown === "day" ? (
                           date(row.key)
                         ) : (
                           row.name
@@ -202,9 +216,13 @@ export default function MarketplaceReport({
                           ? `${row.key} / ${row.article}`
                           : "—"}
                       </td>
-                      <td className="numeric">{number(row.sales_quantity)}</td>
-                      <td className="numeric">{number(row.returns_quantity)}</td>
-                      <td
+                      <td className="numeric">
+                          {number(row.sales_quantity)}
+                        </td>
+                        <td className="numeric">
+                          {number(row.returns_quantity)}
+                        </td>
+                        <td
                         className="numeric"
                         title={
                           row.returns_share == null ? t.noShare : undefined
@@ -230,8 +248,10 @@ export default function MarketplaceReport({
                         "returns_amount",
                         "net_amount",
                       ].map((key) => (
-                        <td className="numeric" key={key} data-metric={`${source.provider}:${key}`}>
-                          {key === "returns_share"
+                        <td className="numeric" key={key}
+                            data-metric={`${source.provider}:${key}`}
+                          >
+                            {key === "returns_share"
                             ? number(source.returns_share)
                             : key.endsWith("amount")
                               ? money(source.totals![key])
@@ -248,9 +268,10 @@ export default function MarketplaceReport({
               )}
               <p className="muted small">{source.notes}</p>
             </Card>
+            </ScreenBlock>
           ))}
         </PrintArea>
       )}
-    </div>
+    </ScreenLayout>
   );
 }

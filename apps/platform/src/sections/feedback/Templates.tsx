@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -56,7 +58,7 @@ export default function Templates({ canWrite }: { canWrite: boolean }) {
       ),
   });
   return (
-    <div className="stack p11-templates">
+    <ScreenLayout page="feedback:templates" className="stack p11-templates">
       {canWrite && (
         <Toolbar>
           <Button
@@ -77,7 +79,12 @@ export default function Templates({ canWrite }: { canWrite: boolean }) {
       {query.data &&
         (query.data.items.length ? (
           query.data.items.map((t) => (
-            <Card
+            <ScreenBlock
+              id={`details-${String(t.code).replace(/[^a-zA-Z0-9_:-]/g, "_")}`}
+              key={t.code}
+              title={blockTitle(t.title, layoutCopy.details)}
+            >
+              <Card
               key={t.code}
               title={t.title}
               aside={
@@ -104,6 +111,7 @@ export default function Templates({ canWrite }: { canWrite: boolean }) {
                 {t.code} · {t.active ? f.active : f.statuses.cancelled}
               </small>
             </Card>
+            </ScreenBlock>
           ))
         ) : (
           <EmptyState title={f.noTemplates} reason={f.templateHint} />
@@ -180,6 +188,6 @@ export default function Templates({ canWrite }: { canWrite: boolean }) {
           {f.remove}
         </Button>
       </Dialog>
-    </div>
+    </ScreenLayout>
   );
 }

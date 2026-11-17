@@ -221,13 +221,11 @@
 @media (pointer: coarse) {
   .p24-shortcuts,
   .p23-layout-toggle,
-  .p23-layout-toolbar,
   .desktop-only {
     display: none !important;
   }
 }
 @media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
-  .p23-layout-toolbar,
   .desktop-only {
     display: none !important;
   }

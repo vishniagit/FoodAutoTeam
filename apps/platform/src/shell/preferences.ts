@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { api } from "../api/client";
 import { shell as s } from "../i18n/shell";
 import { result, sessionKey, type Me, type Prefs } from "./model";
+export type PrefsPatch = Partial<Prefs> | ((prefs: Prefs) => Partial<Prefs>);
 
 type PrefQueue = {
   chain: Promise<void>;
@@ -65,8 +66,10 @@ export function usePrefs(me: Me) {
     () => queue.pending > 0,
   );
   const update = useCallback(
-    (patch: Partial<Prefs>) => {
+    (change: PrefsPatch) => {
       const current = client.getQueryData<Me>(sessionKey) || me;
+      const patch =
+        typeof change === "function" ? change(current.prefs) : change;
       if (patch.accent) acceptAccent(patch.accent, me.id);
       const prefs = {
         ...current.prefs,

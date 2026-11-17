@@ -1,0 +1,19 @@
+{
+  "checks": [
+    "sales-keyboard-reorder",
+    "block-width",
+    "hide-and-show",
+    "pin-sales-chart-and-pnl-kpis",
+    "pinned-widgets-reorder-on-home",
+    "pins-survive-reload",
+    "mobile-move-buttons",
+    "unpin",
+    "tab-layout-isolation",
+    "reset-preserves-other-tabs",
+    "one-layout-for-analysis-tab",
+    "pin-one-analysis-card",
+    "12-pin-limit",
+    "denied-pin-does-not-request-data"
+  ],
+  "errors": []
+}

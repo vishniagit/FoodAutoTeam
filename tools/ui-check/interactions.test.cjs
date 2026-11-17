@@ -82,3 +82,17 @@ test('a short populated collection is distinct from an unexplained empty screen'
     assert(!(await page.evaluate(detect)).some(d => d.type === 'near-empty'));
   } finally {await browser.close();}
 });
+
+test('entrance motion settles before hover while real hover movement remains detectable', async () => {
+  const browser = await chromium.launch({executablePath:process.env.CH,args:['--no-sandbox','--disable-dev-shm-usage']});
+  try {
+    const page = await browser.newPage({viewport:{width:390,height:844}});
+    await page.setContent(`<style>
+      body{margin:24px}.card{height:80px;background:#eee;animation:enter 320ms linear}
+      @keyframes enter{from{transform:translateY(12px)}to{transform:none}}
+    </style><section class="card">Карточка появилась</section>`);
+    assert.deepEqual(await hoverDefects(page), []);
+    await page.addStyleTag({content:'.card{animation:none}.card:hover{transform:translateY(-4px)}'});
+    assert((await hoverDefects(page)).some(defect => defect.type === 'hover-clipped' && defect.detail.includes('"moved":true')));
+  } finally {await browser.close();}
+});

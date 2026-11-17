@@ -2,6 +2,7 @@
 import re
 from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, AfterValidator
+from datetime import datetime
 from urllib.parse import urlsplit, parse_qs
 
 Key = Annotated[str, Field(min_length=1, max_length=100, pattern=r'^[a-zA-Z0-9_:-]+$')]
@@ -41,3 +42,30 @@ def object_path(value):
 
 
 ObjectPaths = Annotated[dict[Key, Annotated[str, Field(max_length=400), AfterValidator(object_path)]], Field(max_length=20)]
+
+
+class PinnedBlock(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    block_id: str = Field(min_length=1, max_length=200, pattern=r'^[a-zA-Z0-9_.:-]+$')
+    route: str = Field(pattern=r'^/(sales|products|supply|finance|insights|feedback|team|new-products|reports)(/[a-zA-Z0-9_:-]+)?$')
+    tab: Key | None = None
+    filters: dict[str, str] = Field(default_factory=dict, max_length=12)
+    added_at: datetime
+
+    @field_validator('filters')
+    @classmethod
+    def bounded_filters(cls, value):
+        allowed = {'period', 'month', 'months', 'provider', 'category', 'sku', 'sku_id', 'compare', 'dashboard', 'priceTab'}
+        if any(key not in allowed or len(item) > 200 for key, item in value.items()):
+            raise ValueError('Некорректные фильтры блока')
+        return value
+
+
+def unique_pins(value):
+    identities = [(item.block_id, item.route, item.tab) for item in value]
+    if len(set(identities)) != len(identities):
+        raise ValueError('Блок уже закреплён')
+    return value
+
+
+PinnedBlocks = Annotated[list[PinnedBlock], Field(max_length=12), AfterValidator(unique_pins)]

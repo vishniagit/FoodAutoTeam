@@ -7,6 +7,7 @@ import { Button, IconButton } from "../ui/primitives";
 import { p23 as t } from "../i18n/p23";
 import { useExperience } from "./context";
 import { internalPath } from "./model";
+import { useBlockProjection } from "./block-context";
 type Crumb = { path: string; title: string };
 const EMPTY_TRAIL: Crumb[] = [];
 export function useDrillDown() {
@@ -209,6 +210,7 @@ export function useScreenState<T>(
   initial: T | ((params: URLSearchParams) => T),
   preferTabAddress = name === "tab" || name.endsWith(":tab"),
 ) {
+  const projection = useBlockProjection();
   const context = useExperience();
   const address = useScreenAddress();
   const params = useScreenParams();
@@ -217,6 +219,8 @@ export function useScreenState<T>(
   const storageAddress = storage.pathname + storage.search + storage.hash;
   const key = `slimteam:p23:${context?.me.tenant_id ?? "lab"}:${context?.me.id ?? "lab"}:${storageAddress}:${name}`;
   const [value, set] = useState<T>(() => {
+    if (projection)
+      return initial instanceof Function ? initial(params) : initial;
     if (preferTabAddress && params.has("tab"))
       return initial instanceof Function ? initial(params) : initial;
     try {
@@ -231,7 +235,7 @@ export function useScreenState<T>(
     set((prev) => {
       const v = next instanceof Function ? next(prev) : next;
       try {
-        sessionStorage.setItem(key, JSON.stringify(v));
+        if (!projection) sessionStorage.setItem(key, JSON.stringify(v));
       } catch {
         /* In-memory navigation still works. */
       }

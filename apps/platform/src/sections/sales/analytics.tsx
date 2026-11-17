@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useState } from "react";
 import { a7 } from "../insights/analyses-copy";
 import { Seasonality, Buyouts } from "./A7Analytics";
@@ -30,7 +32,7 @@ export function Trends({
   const query = useTrends(filters),
     data = query.data;
   return (
-    <div className="stack dashboard-gap">
+    <ScreenLayout page="sales:trends" className="stack dashboard-gap">
       <QueryState
         pending={query.isPending}
         error={query.error}
@@ -47,7 +49,12 @@ export function Trends({
                   : "category";
             const chart = breakdownSeries(data[key] ?? [], dim);
             return (
-              <Card key={key} title={t[key]}>
+              <ScreenBlock
+                id={`details-${String(key).replace(/[^a-zA-Z0-9_:-]/g, "_")}`}
+                key={key}
+                title={blockTitle(t[key], layoutCopy.details)}
+              >
+                <Card key={key} title={t[key]}>
                 <Chart
                   ranked={key === "categories"}
                   id={`sales.trends.${key}`}
@@ -55,8 +62,11 @@ export function Trends({
                   period={[data.period.since, data.period.until]}
                   previousPeriod={
                     data.previous_period
-                      ? [data.previous_period.since, data.previous_period.until]
-                      : undefined
+                      ? [
+                            data.previous_period.since,
+                            data.previous_period.until,
+                          ]
+                        : undefined
                   }
                   pointIds={dim === "category" ? chart.labels : undefined}
                   onPointClick={(point) =>
@@ -101,15 +111,21 @@ export function Trends({
                   </div>
                 )}
               </Card>
+              </ScreenBlock>
             );
           })}
-          <Seasonality filters={filters}/>
-          <Card title={t.movers}>
+          <ScreenBlock id="seasonality" title={a7.index}><Seasonality filters={filters} /></ScreenBlock>
+          <ScreenBlock
+            id="details-1"
+            title={blockTitle(t.movers, layoutCopy.details)}
+          >
+            <Card title={t.movers}>
             <Movers data={data} select={select} filters={filters} />
           </Card>
+          </ScreenBlock>
         </>
       )}
-    </div>
+    </ScreenLayout>
   );
 }
 export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
@@ -121,9 +137,11 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
   });
   const data = query.data;
   const [cell, setCell] = useState("");
-  const items = (data?.items ?? []).filter(r=> !cell || `${r.abc}${r.xyz}` === cell);
+  const items = (data?.items ?? []).filter(
+    (r) => !cell || `${r.abc}${r.xyz}` === cell,
+  );
   return (
-    <div className="stack dashboard-gap">
+    <ScreenLayout page="sales:abc" className="stack dashboard-gap">
       <QueryState
         pending={query.isPending}
         error={query.error}
@@ -131,12 +149,37 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
       />
       {data && (
         <>
-          <Card title={a7.matrix}>
+          <ScreenBlock
+            id="details"
+            title={blockTitle(a7.matrix, layoutCopy.details)}
+          >
+            <Card title={a7.matrix}>
             <p className="muted">{a7.xyzReason}</p>
-            <div className="analysis-matrix">{(data.xyz_matrix ?? []).map(c=><button key={`${c.abc}${c.xyz}`} aria-pressed={cell === `${c.abc}${c.xyz}`} onClick={()=>setCell(cell === `${c.abc}${c.xyz}` ? "" : `${c.abc}${c.xyz}`)}>{c.abc}{c.xyz} · {c.count} · {c.share ?? "—"} %</button>)}</div>
-            {cell && <Button onClick={()=>setCell("")}>{a7.allProducts}</Button>}
-          </Card>
-          <Card title={t.revenueClass}>
+            <div className="analysis-matrix">
+                {(data.xyz_matrix ?? []).map((c) => (
+                  <button
+                    key={`${c.abc}${c.xyz}`} aria-pressed={cell === `${c.abc}${c.xyz}`}
+                    onClick={() =>
+                      setCell(
+                        cell === `${c.abc}${c.xyz}` ? "" : `${c.abc}${c.xyz}`,
+                      )
+                    }
+                  >
+                    {c.abc}
+                    {c.xyz} · {c.count} · {c.share ?? "—"} %
+                  </button>
+                ))}
+              </div>
+              {cell && (
+                <Button onClick={() => setCell("")}>{a7.allProducts}</Button>
+              )}
+            </Card>
+          </ScreenBlock>
+          <ScreenBlock
+            id="details-1"
+            title={blockTitle(t.revenueClass, layoutCopy.details)}
+          >
+            <Card title={t.revenueClass}>
             <Chart
               id="sales.abc"
               period={[data.period.since, data.period.until]}
@@ -147,7 +190,8 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
               values={items.map((r) => numeric(r.revenue))}
               unit={t.rubles}
             />
-            <DataTable defaultVisible={ids => ids.slice(0, 7)} tableId="sales.abc"
+            <DataTable
+                defaultVisible={(ids) => ids.slice(0, 7)} tableId="sales.abc"
               caption={t.revenueClass}
               data={items}
               columns={[
@@ -193,7 +237,8 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
                       <Missing reason={data.reason || t.noClass} />
                     ),
                 },
-                { accessorKey: "xyz", header: a7.xyz, cell: ({row}) => row.original.xyz ?? <Missing reason={a7.xyzReason}/> },
+                { accessorKey: "xyz", header: a7.xyz, cell: ({ row }) => row.original.xyz ?? <Missing reason={a7.xyzReason} />,
+                  },
                 {
                   id: "profit",
                   header: t.profit,
@@ -214,10 +259,18 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
                 },
               ]}
             />
-            <p className="p5-note">{data.profit_reason || t.positiveProfit}</p>
-          </Card>
-          <Card title={t.matrix}>
-            <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="sales.abc-matrix"
+            <p className="p5-note">
+                {data.profit_reason || t.positiveProfit}
+              </p>
+            </Card>
+          </ScreenBlock>
+          <ScreenBlock
+            id="details-2"
+            title={blockTitle(t.matrix, layoutCopy.details)}
+          >
+            <Card title={t.matrix}>
+            <DataTable
+                defaultVisible={(ids) => ids.slice(0, 6)} tableId="sales.abc-matrix"
               caption={t.matrix}
               data={data.matrix}
               columns={[
@@ -236,9 +289,10 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
               ]}
             />
           </Card>
+          </ScreenBlock>
         </>
       )}
-    </div>
+    </ScreenLayout>
   );
 }
 export function Geo({ filters }: { filters: Filters }) {
@@ -250,7 +304,7 @@ export function Geo({ filters }: { filters: Filters }) {
   });
   const data = query.data;
   return (
-    <div className="stack dashboard-gap">
+    <ScreenLayout page="sales:geo" className="stack dashboard-gap">
       <QueryState
         pending={query.isPending}
         error={query.error}
@@ -263,7 +317,12 @@ export function Geo({ filters }: { filters: Filters }) {
             {date(data.period.until)}
           </p>
           {(["regions", "countries", "warehouses"] as const).map((key) => (
-            <Card title={t[key]} key={key}>
+            <ScreenBlock
+              id={`details-${String(key).replace(/[^a-zA-Z0-9_:-]/g, "_")}`}
+              key={key}
+              title={blockTitle(t[key], layoutCopy.details)}
+            >
+              <Card title={t[key]} key={key}>
               <Chart
                 id={`sales.geo.${key}`}
                 period={[data.period.since, data.period.until]}
@@ -276,7 +335,8 @@ export function Geo({ filters }: { filters: Filters }) {
                 reason={data.reason ?? undefined}
               />
               {(data[key] ?? []).length ? (
-                <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId={`sales.geo.${key}`}
+                <DataTable
+                    defaultVisible={(ids) => ids.slice(0, 6)} tableId={`sales.geo.${key}`}
                   caption={t[key]}
                   data={data[key] ?? []}
                   columns={[
@@ -294,8 +354,10 @@ export function Geo({ filters }: { filters: Filters }) {
                       id: "returns",
                       header: t.returns,
                       accessorFn: (r) => numeric(r.returns),
-                      cell: ({ row }) => <Value value={row.original.returns} />,
-                    },
+                      cell: ({ row }) => (
+                          <Value value={row.original.returns} />
+                        ),
+                      },
                     {
                       id: "share",
                       header: t.share,
@@ -315,10 +377,11 @@ export function Geo({ filters }: { filters: Filters }) {
                 />
               )}
             </Card>
+            </ScreenBlock>
           ))}
         </>
       )}
-    </div>
+    </ScreenLayout>
   );
 }
 export function Funnel({ filters }: { filters: Filters }) {
@@ -343,8 +406,8 @@ export function Funnel({ filters }: { filters: Filters }) {
     })),
   });
   return (
-    <div className="stack dashboard-gap">
-      <Buyouts filters={filters}/>
+    <ScreenLayout page="sales:funnel" className="stack dashboard-gap">
+      <ScreenBlock id="buyouts" title={a7.buyouts}><Buyouts filters={filters} /></ScreenBlock>
       {queries.map((query, i) => {
         const data = query.data;
         const stages = data
@@ -356,7 +419,15 @@ export function Funnel({ filters }: { filters: Filters }) {
             }))
           : [];
         return (
-          <Card
+          <ScreenBlock
+            id={`details-${String(providers[i]).replace(/[^a-zA-Z0-9_:-]/g, "_")}`}
+            key={providers[i]}
+            title={blockTitle(
+              `${t.funnel} · ${providerName(providers[i])}`,
+              layoutCopy.details,
+            )}
+          >
+            <Card
             key={providers[i]}
             title={`${t.funnel} · ${providerName(providers[i])}`}
           >
@@ -413,7 +484,8 @@ export function Funnel({ filters }: { filters: Filters }) {
                       values={stages.map((r) => numeric(r.current))}
                       unit={t.units}
                     />
-                    <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId={`sales.funnel.${providers[i]}`}
+                    <DataTable
+                        defaultVisible={(ids) => ids.slice(0, 6)} tableId={`sales.funnel.${providers[i]}`}
                       caption={t.funnel}
                       data={stages}
                       columns={[
@@ -460,9 +532,10 @@ export function Funnel({ filters }: { filters: Filters }) {
               </>
             )}
           </Card>
+          </ScreenBlock>
         );
       })}
-    </div>
+    </ScreenLayout>
   );
 }
 export function Ads({
@@ -483,7 +556,7 @@ export function Ads({
     }),
     data = query.data;
   return (
-    <div className="stack dashboard-gap">
+    <ScreenLayout page="sales:ads" className="stack dashboard-gap">
       <QueryState
         pending={query.isPending}
         error={query.error}
@@ -493,8 +566,13 @@ export function Ads({
         <>
           <Badge>{t.readOnly}</Badge>
           <p className="muted">{a7.romiReason}</p>
-          <Button aria-pressed={unprofitable} onClick={()=>setUnprofitable(v=>!v)}>{a7.unprofitable}</Button>
-          <div className="kpi-grid">
+          <Button aria-pressed={unprofitable}
+            onClick={() => setUnprofitable((v) => !v)}
+          >
+            {a7.unprofitable}
+          </Button>
+          <ScreenBlock id="summary" title={layoutCopy.summary}>
+            <div className="kpi-grid">
             {["spend", "drr", "orders"].map((key) => (
               <Kpi
                 key={key}
@@ -512,10 +590,19 @@ export function Ads({
               />
             ))}
           </div>
+          </ScreenBlock>
           {data.reason && <p className="p5-note">{data.reason}</p>}
           <p className="p5-note">{t.otherProviders}</p>
           {(["campaigns", "items"] as const).map((key) => (
-            <Card
+            <ScreenBlock
+              id={`details-${String(key).replace(/[^a-zA-Z0-9_:-]/g, "_")}`}
+              key={key}
+              title={blockTitle(
+                key === "campaigns" ? t.campaigns : t.products,
+                layoutCopy.details,
+              )}
+            >
+              <Card
               title={key === "campaigns" ? t.campaigns : t.products}
               key={key}
             >
@@ -548,10 +635,15 @@ export function Ads({
                 }))}
               />
               {(data[key] ?? []).length ? (
-                <DataTable defaultVisible={ids => ids.slice(0, 7)} tableId={`sales.ads.${key}`}
+                <DataTable
+                    defaultVisible={(ids) => ids.slice(0, 7)} tableId={`sales.ads.${key}`}
                   caption={key === "campaigns" ? t.campaigns : t.products}
-                  data={(data[key] ?? []).filter(r=>!unprofitable || r.romi?.value != null && Number(r.romi.value) < 0)}
-                  columns={[
+                  data={(data[key] ?? []).filter(
+                      (r) =>
+                        !unprofitable ||
+                        (r.romi?.value != null && Number(r.romi.value) < 0),
+                    )}
+                    columns={[
                     {
                       accessorKey: "name",
                       header: key === "campaigns" ? t.campaign : t.product,
@@ -597,22 +689,32 @@ export function Ads({
                         <Value value={row.original.drr} percent />
                       ),
                     },
-                    {id: "romi", header: a7.romi, meta: {numeric: true}, cell: ({row}) => row.original.romi?.value == null ? <Missing reason={a7.noMargin}/> : <Value value={row.original.romi} percent/>},
-                    {
+                      {
+                        id: "romi", header: a7.romi, meta: { numeric: true },
+                        cell: ({ row }) => row.original.romi?.value == null ? (
+                            <Missing reason={a7.noMargin} />
+                          ) : (
+                            <Value value={row.original.romi} percent />
+                          ),
+                      },
+                      {
                       id: "orders",
                       header: t.metrics.orders,
                       accessorFn: (r) => numeric(r.orders),
-                      cell: ({ row }) => <Value value={row.original.orders} />,
-                    },
+                      cell: ({ row }) => (
+                          <Value value={row.original.orders} />
+                        ),
+                      },
                   ]}
                 />
               ) : (
                 <EmptyState title={t.noData} reason={t.adsMissing} />
               )}
             </Card>
+            </ScreenBlock>
           ))}
         </>
       )}
-    </div>
+    </ScreenLayout>
   );
 }

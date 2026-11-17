@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -72,7 +74,8 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
     setAmount(text(row.amount, ""));
   };
   return (
-    <>
+    <ScreenLayout page="finance:calendar">
+      <>
       <Toolbar>
         {me.permissions.includes("finance.write") && (
           <Button variant="primary" onClick={() => open({})}>
@@ -84,15 +87,19 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
       <State query={query} />
       {query.data && (
         <>
-          <Card title={f2.cashflow}>
+            <ScreenBlock
+              id="details"
+              title={blockTitle(f2.cashflow, layoutCopy.details)}
+            >
+              <Card title={f2.cashflow}>
             <p className="muted">{f2.forecastHint}</p>
             {list(query.data.cashflow).length === 0 && <NoData />}
             {list(query.data.cashflow).map((account) => (
               <section key={text(account.code)}>
                 <h3>{text(account.name)}</h3>
                 <p>
-                  {f2.opening}: <Value value={account.opening} /> · {f2.closing}
-                  : <Value value={account.closing} />
+                  {f2.opening}: <Value value={account.opening} /> ·{" "}
+                      {f2.closing}: <Value value={account.closing} />
                 </p>
                 {!account.movement_coverage_complete && (
                   <p className="muted">{f2.missingBalance}</p>
@@ -121,7 +128,12 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
               </section>
             ))}
           </Card>
-          <Card title={t.calendar}>
+            </ScreenBlock>
+            <ScreenBlock
+              id="details-1"
+              title={blockTitle(t.calendar, layoutCopy.details)}
+            >
+              <Card title={t.calendar}>
             <p className="muted">{t.planHint}</p>
             {list(query.data.matrix).length ? (
               <Table tableId="finance.calendar.2"
@@ -145,7 +157,12 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
               <NoData />
             )}
           </Card>
-          <Card title={t.plan}>
+            </ScreenBlock>
+            <ScreenBlock
+              id="details-2"
+              title={blockTitle(t.plan, layoutCopy.details)}
+            >
+              <Card title={t.plan}>
             {list(query.data.items).length === 0 && <NoData />}
             {list(query.data.items).map((r) => (
               <div key={text(r.id)} className="row-between">
@@ -159,7 +176,12 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
               </div>
             ))}
           </Card>
-          <Card title={t.weeks}>
+            </ScreenBlock>
+            <ScreenBlock
+              id="details-3"
+              title={blockTitle(t.weeks, layoutCopy.details)}
+            >
+              <Card title={t.weeks}>
             {list(query.data.weeks).length ? (
               list(query.data.weeks).map((w) => (
                 <div key={text(w.since)}>
@@ -196,7 +218,8 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
               <NoData />
             )}
           </Card>
-        </>
+            </ScreenBlock>
+          </>
       )}
       <Dialog
         open={!!edit}
@@ -243,5 +266,6 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
         </div>
       </Dialog>
     </>
+    </ScreenLayout>
   );
 }

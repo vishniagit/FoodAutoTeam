@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { DrillLink } from "../../experience/Navigation";
 import { MarketplaceTag } from "../../ui/primitives";
 import { useEffect, useState } from "react";
@@ -34,7 +36,10 @@ type Create =
   components["schemas"]["apps__api__services__sales_decisions__CreateInput"];
 const key = ["platform", "sales", "signals"];
 const today = () => new Date().toISOString().slice(0, 10);
-export default function Signals({ filters, me, onDefaultPeriod }: { filters: Filters; me: Me; onDefaultPeriod?: (period: string) => void }) {
+export default function Signals({ filters, me,
+  onDefaultPeriod,
+}: { filters: Filters; me: Me; onDefaultPeriod?: (period: string) => void;
+}) {
   const [edit, setEdit] = useState<Observation | null>(null),
     [draftOffer, setDraftOffer] = useState("");
   const query = useQuery({
@@ -64,12 +69,18 @@ export default function Signals({ filters, me, onDefaultPeriod }: { filters: Fil
   });
   const weekly = record(query.data?.weekly);
   const since = text(record(weekly.period).since, ""), until = text(record(weekly.period).until, "");
-  useEffect(() => {if (onDefaultPeriod && /^\d{4}-\d{2}-\d{2}$/.test(since) && /^\d{4}-\d{2}-\d{2}$/.test(until)) onDefaultPeriod(`${since}:${until}`);}, [since, until, onDefaultPeriod]);
+  useEffect(() => {
+    if (
+      onDefaultPeriod && /^\d{4}-\d{2}-\d{2}$/.test(since) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(until)
+    )
+      onDefaultPeriod(`${since}:${until}`);
+  }, [since, until, onDefaultPeriod]);
   const draft = draftOffer
     ? prices.data?.items.find((p) => p.offer_id === draftOffer)
     : undefined;
   return (
-    <div className="stack">
+    <ScreenLayout page="sales:signals" className="stack">
       <ExportButton
         run={() =>
           response(
@@ -93,10 +104,14 @@ export default function Signals({ filters, me, onDefaultPeriod }: { filters: Fil
       {query.data && (
         <>
           <Focus />
-          <Card title={t.weekly}>
+          <ScreenBlock
+            id="details"
+            title={blockTitle(t.weekly, layoutCopy.details)}
+          >
+            <Card title={t.weekly}>
             <p className="muted">
-              {t.weeklySource}: {date(text(record(weekly.period).since, ""))} —{" "}
-              {date(text(record(weekly.period).until, ""))}
+              {t.weeklySource}: {date(text(record(weekly.period).since, ""))}{" "}
+                — {date(text(record(weekly.period).until, ""))}
             </p>
             {Object.entries(t.weeklyKinds).map(([kind, title]) => {
               const rows = Array.isArray(weekly[kind])
@@ -120,8 +135,16 @@ export default function Signals({ filters, me, onDefaultPeriod }: { filters: Fil
                         const r = record(raw);
                         return (
                           <tr key={i}>
-                            <th scope="row">{typeof (r.sku_id ?? r.id) === "string" ? <DrillLink href={`/products/${encodeURIComponent(String(r.sku_id ?? r.id))}`} title={text(r.name)}/> : text(r.name)}</th>
-                            <td>{number(r.before)}</td>
+                            <th scope="row">
+                                {typeof (r.sku_id ?? r.id) === "string" ? (
+                                  <DrillLink href={`/products/${encodeURIComponent(String(r.sku_id ?? r.id))}`}
+                                    title={text(r.name)}
+                                  />
+                                ) : (
+                                  text(r.name)
+                                )}
+                              </th>
+                              <td>{number(r.before)}</td>
                             <td>{number(r.after ?? r.available)}</td>
                             <td>
                               {Array.isArray(r.causes)
@@ -137,23 +160,41 @@ export default function Signals({ filters, me, onDefaultPeriod }: { filters: Fil
               );
             })}
           </Card>
-          <Card title={`${t.observation} · ${periodLabel(filters.period)}`}>
+          </ScreenBlock>
+          <ScreenBlock
+            id="details-1"
+            title={blockTitle(
+              `${t.observation} · ${periodLabel(filters.period)}`,
+              layoutCopy.details,
+            )}
+          >
+            <Card title={`${t.observation} · ${periodLabel(filters.period)}`}>
             <div className="p17-grid p17-observations-grid">
               {query.data.items.length === 0 && (
                 <EmptyState reason={t.noRows} />
               )}
-              <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="sales.decisions"
+              <DataTable
+                  defaultVisible={(ids) => ids.slice(0, 6)} tableId="sales.decisions"
                 caption={t.observation}
                 data={query.data.items}
                 virtual
                 columns={[
-                  { accessorKey: "name", header: t.name, cell: ({row}) => <DrillLink href={`/products/${encodeURIComponent(String(row.original.sku_id ?? row.original.id))}`} title={row.original.name}/> },
+                  { accessorKey: "name", header: t.name, cell: ({ row }) => (
+                        <DrillLink href={`/products/${encodeURIComponent(String(row.original.sku_id ?? row.original.id))}`}
+                          title={row.original.name}
+                        />
+                      ),
+                    },
                   {
                     accessorKey: "provider",
                     header: t.sku,
-                    cell: ({ row: { original: r } }) =>
-                      <span><MarketplaceTag market={r.provider}/> · {r.external_sku}</span>,
-                  },
+                    cell: ({ row: { original: r } }) => (
+                        <span>
+                          <MarketplaceTag market={r.provider} /> ·{" "}
+                          {r.external_sku}
+                        </span>
+                      ),
+                    },
                   {
                     id: "revenue",
                     header: t.netShort,
@@ -212,9 +253,14 @@ export default function Signals({ filters, me, onDefaultPeriod }: { filters: Fil
               />
             </div>
           </Card>
+          </ScreenBlock>
         </>
       )}
-      <Card title={t.decisions}>
+      <ScreenBlock
+        id="details-2"
+        title={blockTitle(t.decisions, layoutCopy.details)}
+      >
+        <Card title={t.decisions}>
         <QueryState
           pending={decisions.isPending}
           error={decisions.error}
@@ -234,6 +280,7 @@ export default function Signals({ filters, me, onDefaultPeriod }: { filters: Fil
           </Button>
         )}
       </Card>
+      </ScreenBlock>
       {edit && query.data && (
         <CreateDecision
           item={edit}
@@ -264,7 +311,7 @@ export default function Signals({ filters, me, onDefaultPeriod }: { filters: Fil
           done={() => setDraftOffer("")}
         />
       )}
-    </div>
+    </ScreenLayout>
   );
 }
 function CreateDecision({

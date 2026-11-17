@@ -1,3 +1,4 @@
+import { useBlockProjection } from "../../experience/block-context";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { OverflowActions } from "../../ui/OverflowActions";
 import { FilterBar as Toolbar } from "../../ui/FilterBar";
@@ -56,17 +57,18 @@ const groups: Record<keyof typeof f2.groups, Tab[]> = {
 };
 export default function Finance({ me }: { me: Me }) {
   const active=useScreenActive();
+  const projection = useBlockProjection();
   const navigationKey=`slimteam:finance-navigation:${me.tenant_id}:${me.id}`;
   const [navigation,setNavigation]=useScreenState("navigation", (params)=>{
     let saved=null;
-    try{saved=sessionStorage.getItem(navigationKey);}catch{/* Storage may be unavailable. */}
+    try{if (!projection) saved=sessionStorage.getItem(navigationKey);}catch{/* Storage may be unavailable. */}
     return restoreFinanceNavigation(saved,params,Object.keys(tabs));
   });
   const tab=navigation.tab as Tab, months=navigation.months;
   const setTab=(tab:Tab)=>setNavigation(current=>({...current,tab}));
   const setMonths=(months:string[])=>setNavigation(current=>({...current,months}));
   useEffect(()=>{
-    if (!active) return;
+    if (!active || projection) return;
     try{sessionStorage.setItem(navigationKey,JSON.stringify(navigation));}catch{/* In-memory navigation still works. */}
     if (location.pathname === "/finance") {
       const url = new URL(location.href);
@@ -75,7 +77,7 @@ export default function Finance({ me }: { me: Me }) {
       url.searchParams.delete("month");
       history.replaceState(history.state, "", url);
     }
-  },[navigation,navigationKey,active]);
+  },[navigation,navigationKey,active,projection]);
   const [fresh, setFresh] = useState(false);
   const client = useQueryClient();
   if (!me.permissions.includes("finance.read"))

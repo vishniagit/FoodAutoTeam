@@ -1,3 +1,5 @@
+import { layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { SavedViews } from "../../ui/SavedViews";
 import { CustomFields } from "../../ui/CustomFields";
 import { FormSection } from "../../ui/primitives";
@@ -114,7 +116,9 @@ export default function Expenses({ month, me }: { month: string; me: Me }) {
     queryFn: () => response(api.GET("/v3/finance/dictionary")),
   });
   return (
-    <>
+    <ScreenLayout page="finance:expenses">
+      <ScreenBlock id="content" title={layoutCopy.content}>
+        <>
       <div className="p6-tabs" role="group" aria-label={f.tabs.expenses}>
         {Object.entries(x7.tabs).map(([id, title]) => (
           <Button
@@ -192,6 +196,8 @@ export default function Expenses({ month, me }: { month: string; me: Me }) {
         </>
       )}
     </>
+      </ScreenBlock>
+    </ScreenLayout>
   );
 }
 const Journal = memo(function Journal({
@@ -329,8 +335,24 @@ const Journal = memo(function Journal({
     <>
       <Toolbar>
         <SavedViews me={me} registry="expenses" tableIds={["finance.expenses.1"]}
-          state={{direction,pnlSource,category,search,review}} defaults={{direction:"out",pnlSource:"",category:"all",search:"",review:"all"}}
-          onChange={state=>{setDirection((state.direction??"out") as typeof direction);setPnlSource(String(state.pnlSource??""));setCategory(String(state.category??"all"));setSearch(String(state.search??""));setReview(String(state.review??"all"));setOffset(0);setChecked([]);}}/>
+          state={{ direction, pnlSource, category, search, review }}
+          defaults={{
+            direction: "out",
+            pnlSource: "",
+            category: "all",
+            search: "",
+            review: "all",
+          }}
+          onChange={(state) => {
+            setDirection((state.direction ?? "out") as typeof direction);
+            setPnlSource(String(state.pnlSource ?? ""));
+            setCategory(String(state.category ?? "all"));
+            setSearch(String(state.search ?? ""));
+            setReview(String(state.review ?? "all"));
+            setOffset(0);
+            setChecked([]);
+          }}
+        />
 
         {pnlSource && (
           <Button
@@ -503,7 +525,8 @@ const Journal = memo(function Journal({
       {query.data && (
         <Card title={`${f.expensesTabs.journal} · ${monthLabel(month)}`}>
           {query.data.items.length ? (
-            <Table tableId="finance.expenses.1" defaultVisible={[0,1,3,4,7,8,11]}
+            <Table tableId="finance.expenses.1"
+              defaultVisible={[0, 1, 3, 4, 7, 8, 11]}
               caption={f.expensesTabs.journal}
               headings={[
                 t.select,
@@ -661,7 +684,9 @@ const Journal = memo(function Journal({
       >
         {selected && (
           <>
-            <CustomFields entity="expense" objectId={selected.id} canWrite={me.permissions.includes("finance.write")}/>
+            <CustomFields entity="expense" objectId={selected.id}
+              canWrite={me.permissions.includes("finance.write")}
+            />
             <ExpenseDestinations row={selected} />
             {me.permissions.includes("finance.write") &&
               selected.direction === "out" && (
@@ -1033,7 +1058,8 @@ function Sources() {
       <Card title={f.sheets}>
         {sources.data &&
           (sources.data.items.length ? (
-            <Table tableId="finance.expenses.3" caption={f.sheets} headings={[f.name, f.date, f.loads]}>
+            <Table tableId="finance.expenses.3" caption={f.sheets} headings={[f.name, f.date, f.loads]}
+            >
               {sources.data.items.map((s, i) => (
                 <tr key={text(s.id, String(i))}>
                   <th scope="row">{text(s.name)}</th>
@@ -1068,7 +1094,8 @@ function Sources() {
                     {f.operations}: {text(file.operations)} · {f.needsReview}:{" "}
                     {text(file.invalid_rows)}
                   </p>
-                  <Table tableId="finance.expenses.4" caption={f.loads} headings={[f.source, f.result]}>
+                  <Table tableId="finance.expenses.4" caption={f.loads} headings={[f.source, f.result]}
+                  >
                     {list(file.issues).map((issue, j) => (
                       <tr key={j}>
                         <td>

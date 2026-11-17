@@ -4,7 +4,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, f
 from .product_schemas import ProductPrefs
 from .sales_schemas import SalesPrefs
 from .feedback_schemas import FeedbackPrefs
-from .experience_schemas import Layouts, HelpProgress, ObjectPaths
+from .experience_schemas import Layouts, HelpProgress, ObjectPaths, PinnedBlocks, PinnedBlock
 from .table_schemas import TableSettings
 
 PlatformRole = Literal['head', 'marketplace_manager', 'designer', 'admin', 'viewer']
@@ -46,6 +46,7 @@ class Prefs(BaseModel):
     feedback: FeedbackPrefs = Field(default_factory=FeedbackPrefs)
     reduced_motion: bool = False
     screen_layouts: Layouts = Field(default_factory=dict)
+    pinned_blocks: PinnedBlocks = Field(default_factory=list)
     help_progress: HelpProgress = Field(default_factory=dict)
     object_paths: ObjectPaths = Field(default_factory=dict)
     tables: TableSettings = Field(default_factory=dict)
@@ -157,6 +158,18 @@ def readable_prefs(stored):
     allowed = set(get_args(Section))
     pinned = value.get('pinned_sections')
     value['pinned_sections'] = [item for item in pinned if item in allowed][:10] if isinstance(pinned, list) else []
+    # A malformed/retired widget must not prevent login or discard other pins.
+    pins, seen = [], set()
+    for item in value.get('pinned_blocks', []) if isinstance(value.get('pinned_blocks'), list) else []:
+        try:
+            pin = PinnedBlock.model_validate(item)
+        except ValidationError:
+            continue
+        identity = (pin.block_id, pin.route, pin.tab)
+        if identity not in seen:
+            pins.append(pin.model_dump(mode='json'))
+            seen.add(identity)
+    value['pinned_blocks'] = pins[:12]
     for key in ('reduced_motion', 'screen_layouts', 'help_progress', 'object_paths', 'tables'):
         if key in value:
             try: value[key] = Prefs.model_validate({key: value[key]}).model_dump(mode='json')[key]

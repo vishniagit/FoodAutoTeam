@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -109,7 +111,8 @@ export default function Knowledge({ id, me }: { id?: string; me: Me }) {
     onSuccess: refresh,
   });
   return (
-    <>
+    <ScreenLayout page="team:knowledge">
+      <>
       <Toolbar>
         <Input
           label={t.articleSearch}
@@ -138,7 +141,11 @@ export default function Knowledge({ id, me }: { id?: string; me: Me }) {
       </Toolbar>
       <State query={list} />
       <div className="p13b-knowledge">
-        <Card title={t.knowledge}>
+          <ScreenBlock
+            id="details"
+            title={blockTitle(t.knowledge, layoutCopy.details)}
+          >
+            <Card title={t.knowledge}>
           {list.data?.length
             ? list.data
                 .filter(
@@ -171,14 +178,17 @@ export default function Knowledge({ id, me }: { id?: string; me: Me }) {
                 <EmptyState title={t.empty} reason={t.noRows} />
               )}
         </Card>
-        {identity && (
-          <Card>
+          </ScreenBlock>
+          {identity && (
+            <ScreenBlock id="details-1" title={layoutCopy.details}>
+              <Card>
             <State query={detail} />
             {detail.data && (
               <article className="stack">
                 <h2>{text(content.title)}</h2>
                 <p className="muted">
-                  {t.version} {text(content.revision)} · {text(content.owner)} ·{" "}
+                  {t.version} {text(content.revision)} ·{" "}
+                      {text(content.owner)} ·{" "}
                   <DateValue value={content.review_on} />
                 </p>
                 {canWrite && (
@@ -237,7 +247,8 @@ export default function Knowledge({ id, me }: { id?: string; me: Me }) {
               </article>
             )}
           </Card>
-        )}
+            </ScreenBlock>
+          )}
       </div>
       <Dialog
         open={!!editor}
@@ -261,6 +272,7 @@ export default function Knowledge({ id, me }: { id?: string; me: Me }) {
         )}
       </Dialog>
     </>
+    </ScreenLayout>
   );
 }
 function ArticleForm({

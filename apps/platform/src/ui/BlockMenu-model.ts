@@ -1,5 +1,6 @@
 import { createContext } from "react";
 import type { BlockDescription } from "../experience/block-catalog";
+import type { PinnedBlock } from "../experience/blocks";
 export type BlockEvidence = {
   filters?: Record<string, unknown>;
   complete?: boolean;
@@ -15,6 +16,7 @@ export type BlockContext = {
   block?: BlockDescription;
   evidence?: BlockEvidence;
   hide?: () => void;
+  pin?: PinnedBlock;
 };
 export const BlockScope = createContext<BlockContext>({});
 export const blockCopy = {

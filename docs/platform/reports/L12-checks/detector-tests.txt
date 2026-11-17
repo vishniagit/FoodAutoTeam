@@ -1,0 +1,12 @@
+✔ interaction detectors reject broken geometry and accept accessible replacements (1078.715604ms)
+✔ hover checks paint beyond the nearest scroller and focus follows repeated controls (1330.540685ms)
+✔ a short populated collection is distinct from an unexplained empty screen (320.259351ms)
+✔ entrance motion settles before hover while real hover movement remains detectable (1050.46004ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4166.847117

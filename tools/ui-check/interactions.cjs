@@ -131,6 +131,14 @@ async function hoverDefects(page, {limit = 24, onDefect} = {}) {
     // Scrolling a virtual list can recycle rows and change spacer heights on
     // the next frame. Finish that layout before comparing hover geometry.
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    // Entering cards can still be translating after those frames. Measure
+    // their resting geometry, then test the actual hover transition below.
+    // Infinite loading animations must never delay an inspection.
+    await page.evaluate(async () => {
+      const entering = document.getAnimations().filter(animation =>
+        animation.playState === 'running' && animation.effect?.getComputedTiming().endTime <= 500);
+      await Promise.all(entering.map(animation => animation.finished.catch(() => {})));
+    });
     const before = await page.evaluate(interactionGeometry, args);
     if (!before?.visible) continue;
     const point = before.rect;

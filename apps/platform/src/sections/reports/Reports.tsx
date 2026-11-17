@@ -1,3 +1,5 @@
+import { layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { starterReports } from "./starters";
 import { Toolbar } from "../../ui/primitives";
@@ -11,9 +13,7 @@ import { defaults } from "../../lib/preferences";
 import {
   Button,
   Card,
-  Skeleton,
-  EmptyState,
-} from "../../ui/primitives";
+  Skeleton, EmptyState } from "../../ui/primitives";
 import { Tabs } from "../../ui/ContentTabs";
 import { State, response, useAction } from "../tables/shared";
 import { canEdit, reportKey } from "./model";
@@ -67,7 +67,11 @@ export default function Reports({
         inspect: () => {},
       }}
     >
-      <div className="stack p89-reports" data-testid="reports-screen">
+      <ScreenLayout
+        page="reports:saved"
+        className="stack p89-reports"
+        data-testid="reports-screen"
+      >
         <Toolbar>
           {id ? (
             <Button onClick={() => go("/reports")}>{r.back}</Button>
@@ -94,16 +98,42 @@ export default function Reports({
             <ChartTransfer owner={`${me.tenant_id}:${me.id}`} />
           )}
           {id || tab === "builder" ? (
-            <Builder key={id ?? `new:${params.get("answer") ?? params.get("ask") ?? ""}`} me={me} id={id} open={open} go={go} />
+            <Builder
+              key={
+                id ?? `new:${params.get("answer") ?? params.get("ask") ?? ""}`
+              }
+              me={me} id={id} open={open} go={go} />
           ) : tab === "dashboards" ? (
             <Dashboards me={me} reports={reports.data?.items ?? []} go={go} />
           ) : (
             <>
               <State query={reports} />
               {reports.data?.items.length === 0 && (
-                <EmptyState reason={r.noReports} action={<div className="row p24-wrap">{starterReports.map(starter=><Button key={starter.id} onClick={()=>go(`/reports?tab=builder&template=${starter.id}`)}>{starter.label}</Button>)}<Button variant="primary" onClick={()=>setTab("builder")}>{r.new}</Button></div>}/>
+                <EmptyState reason={r.noReports}
+                  action={
+                    <div className="row p24-wrap">
+                      {starterReports.map((starter) => (
+                        <Button
+                          key={starter.id}
+                          onClick={() =>
+                            go(`/reports?tab=builder&template=${starter.id}`)
+                          }
+                        >
+                          {starter.label}
+                        </Button>
+                      ))}
+                      <Button
+                        variant="primary"
+                        onClick={() => setTab("builder")}
+                      >
+                        {r.new}
+                      </Button>
+                    </div>
+                  }
+                />
               )}
-              <div className="p89-report-list">
+              <ScreenBlock id="registry" title={layoutCopy.registry}>
+                <div className="p89-report-list">
                 {reports.data?.items.map((doc) => (
                   <ContextMenu
                     key={doc.id}
@@ -163,7 +193,8 @@ export default function Reports({
                                   void action.run(() =>
                                     response(
                                       api.DELETE("/v3/reports/{identity}", {
-                                        params: { path: { identity: doc.id } },
+                                        params: { path: { identity: doc.id },
+                                          },
                                         body: { version: doc.version },
                                       }),
                                     ),
@@ -179,10 +210,11 @@ export default function Reports({
                   </ContextMenu>
                 ))}
               </div>
+              </ScreenBlock>
             </>
           )}
         </Suspense>
-      </div>
+      </ScreenLayout>
     </Context.Provider>
   );
 }

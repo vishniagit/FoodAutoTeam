@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -161,7 +163,7 @@ export default function Workbench({
   ];
   if (!allowed) return <EmptyState title={t.noData} reason={t.noRights} />;
   return (
-    <div className="stack dashboard-gap">
+    <ScreenLayout page={`new-products:${tab}`} className="stack dashboard-gap">
       <div className="row-between np-wrap">
         {tab === "samples" && (
           <Select
@@ -194,7 +196,17 @@ export default function Workbench({
       {data && (
         <>
           <p className="muted">{str(data.source)}</p>
-          <Card
+          <ScreenBlock
+            id="details"
+            title={blockTitle(
+              tab === "launch"
+                ? t.checks
+                : (permitted.find((c) => c.value === resource)?.label ??
+                    t.samples),
+              layoutCopy.details,
+            )}
+          >
+            <Card
             title={
               tab === "launch"
                 ? t.checks
@@ -203,7 +215,8 @@ export default function Workbench({
             }
           >
             {rows(data.items).length ? (
-              <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="new-products.workbench.1"
+              <DataTable
+                  defaultVisible={(ids) => ids.slice(0, 6)} tableId="new-products.workbench.1"
                 data={rows(data.items)}
                 columns={columns}
                 caption={tab === "launch" ? t.checks : t.samples}
@@ -212,6 +225,7 @@ export default function Workbench({
               <EmptyState title={t.noData} reason={str(data.reason)} />
             )}
           </Card>
+          </ScreenBlock>
           <div className="row">
             <Button
               disabled={!offset}
@@ -230,6 +244,6 @@ export default function Workbench({
       )}
       {form && <Forms mode={form} close={() => setForm(null)} />}{" "}
       {action && <RecordAction {...action} done={() => setAction(null)} />}
-    </div>
+    </ScreenLayout>
   );
 }

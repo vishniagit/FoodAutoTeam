@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { CustomFields } from "../../ui/CustomFields";
 import { TableRows } from "../../ui/TableRows";
 import { useScreenParams } from "../../experience/Navigation";
@@ -86,7 +88,11 @@ export function ProcurementSuppliers({
         .includes(search.toLocaleLowerCase("ru")),
     );
   return (
-    <div className="stack dashboard-gap" data-p20-tab="suppliers">
+    <ScreenLayout
+      page="supply:suppliers"
+      className="stack dashboard-gap"
+      data-p20-tab="suppliers"
+    >
       <State query={query} />
       {query.data && (
         <>
@@ -98,13 +104,24 @@ export function ProcurementSuppliers({
             )}
             <Button onClick={() => void query.refetch()}>{p20.copy036}</Button>
           </Toolbar>
-          {<Card title={p20.copy122}>
+          {
+            <ScreenBlock
+              id="details"
+              title={blockTitle(p20.copy122, layoutCopy.details)}
+            >
+              <Card title={p20.copy122}>
               <div className="p20-table">
-                <TableRows emptyState={<EmptyState
-              title={p20.copy125}
+                <TableRows
+                    emptyState={
+                      <EmptyState
+                        title={p20.copy125}
               reason={search ? p20.copy126 : p20.copy127}
-            />} tableId="supply.procurement.suppliers" caption={p20.copy122} headings={<>
-                    <tr>
+                      />
+                    }
+                    tableId="supply.procurement.suppliers" caption={p20.copy122}
+                    headings={
+                      <>
+                        <tr>
                       {[
                         p20.copy014,
                         p20.copy039,
@@ -119,7 +136,9 @@ export function ProcurementSuppliers({
                         </th>
                       ))}
                     </tr>
-                  </>}>
+                      </>
+                    }
+                  >
                     {items.map((r) => (
                       <ContextTableRow
                         key={text(r.id)}
@@ -173,7 +192,9 @@ export function ProcurementSuppliers({
                     ))}
                   </TableRows>
               </div>
-            </Card>}
+              </Card>
+            </ScreenBlock>
+          }
         </>
       )}
       <Dialog
@@ -192,7 +213,7 @@ export function ProcurementSuppliers({
       >
         {focus && <SupplierDetail identity={focus} me={me} />}
       </SidePanel>
-    </div>
+    </ScreenLayout>
   );
 }
 function SupplierForm({
@@ -314,7 +335,9 @@ function SupplierDetail({
               ))}
             </dl>
           )}
-          <CustomFields entity="supplier" objectId={identity} canWrite={canWrite}/>
+          <CustomFields entity="supplier" objectId={identity}
+            canWrite={canWrite}
+          />
           {canWrite && <ProfileForm supplier={data} />}
           {canWrite && (
             <div className="p20-actions">

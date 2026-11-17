@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -34,7 +36,7 @@ export default function Competition({ filters }: { filters: Filters }) {
     enabled: !!watch,
   });
   return (
-    <div className="stack">
+    <ScreenLayout page="sales:prices:competition" className="stack">
       <p className="muted">{t.snapshot}</p>
       <ExportButton
         run={() =>
@@ -61,7 +63,12 @@ export default function Competition({ filters }: { filters: Filters }) {
       )}
       {query.data && (
         <div className="p17-grid p17-competition-grid">
-          <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="sales.competition.1"
+          <ScreenBlock
+            id="registry"
+            title={blockTitle(t.competitors, layoutCopy.registry)}
+          >
+            <DataTable
+              defaultVisible={(ids) => ids.slice(0, 6)} tableId="sales.competition.1"
             caption={t.competitors}
             data={query.data.items}
             virtual
@@ -101,12 +108,21 @@ export default function Competition({ filters }: { filters: Filters }) {
               },
             ]}
           />
+          </ScreenBlock>
         </div>
       )}
       {query.data?.items
         .filter((r) => r.offer_id === selected)
         .map((row) => (
-          <Card
+          <ScreenBlock
+            id={`details-${String(row.offer_id).replace(/[^a-zA-Z0-9_:-]/g, "_")}`}
+            key={row.offer_id}
+            title={blockTitle(
+              `${row.name} · ${providerName(row.provider)}`,
+              layoutCopy.details,
+            )}
+          >
+            <Card
             key={row.offer_id}
             title={`${row.name} · ${providerName(row.provider)}`}
           >
@@ -149,9 +165,14 @@ export default function Competition({ filters }: { filters: Filters }) {
               <EmptyState reason={t.noRows} />
             )}
           </Card>
+          </ScreenBlock>
         ))}
       {watch && (
-        <Card title={t.history}>
+        <ScreenBlock
+          id="details-1"
+          title={blockTitle(t.history, layoutCopy.details)}
+        >
+          <Card title={t.history}>
           <Button onClick={() => setWatch("")}>{t.close}</Button>
           <QueryState
             pending={history.isPending}
@@ -178,7 +199,8 @@ export default function Competition({ filters }: { filters: Filters }) {
             </Data>
           )}
         </Card>
+        </ScreenBlock>
       )}
-    </div>
+    </ScreenLayout>
   );
 }

@@ -1,3 +1,5 @@
+import { layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { FormSection } from "../../ui/primitives";
 import { date } from "../../lib/format";
 import { useState } from "react";
@@ -43,7 +45,9 @@ export default function LotFinance({ me }: { me: Me }) {
     rows = list(costs.data);
   const [selected, setSelected] = useState("");
   return (
-    <>
+    <ScreenLayout page="finance:lots">
+      <ScreenBlock id="content" title={layoutCopy.content}>
+        <>
       <h2>{a.tabs.lots}</h2>
       <p className="muted">
         {a.lotHint}{" "}
@@ -73,8 +77,8 @@ export default function LotFinance({ me }: { me: Me }) {
               <Badge>{cost ? stateName(cost.status) : a.empty}</Badge>
             </div>
             <p>
-              {a.lotCost}: <Value value={cost?.total_cost} /> · {a.unitCost}:{" "}
-              <Value value={cost?.unit_cost} />
+              {a.lotCost}: <Value value={cost?.total_cost} /> · {a.unitCost}
+                  : <Value value={cost?.unit_cost} />
             </p>
             {cost?.basis_current === false && (
               <Badge tone="warning">{a.changed}</Badge>
@@ -103,6 +107,8 @@ export default function LotFinance({ me }: { me: Me }) {
         <AllocationHistory key={text(r.id)} row={r} />
       ))}
     </>
+      </ScreenBlock>
+    </ScreenLayout>
   );
 }
 type Charge = {

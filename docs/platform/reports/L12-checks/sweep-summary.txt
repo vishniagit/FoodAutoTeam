@@ -1,0 +1,6 @@
+Main sweep: head 472 states; manager 348 states.
+Final analysis-card / supply-forecast changes: 16 states.
+Total: 836 states; defects: 0; axe violations: 0.
+Roles: head,manager; widths: 1440,390; themes: light,dark.
+Checks: legacy,content,hover,focus,axe,layout-rhythm.
+Hover limit: 8; focus limit: 12; motion: no-preference.

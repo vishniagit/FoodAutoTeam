@@ -8,6 +8,7 @@ import { designIssue } from "../factory/queue-view";
 import { system } from "../../i18n/system";
 import { MarketplaceTag } from "../../ui/primitives";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
+import { pinnedDayBlocks } from "../../experience/PinnedWidgets";
 import { chartDestination } from "../../experience/chart-destination";
 import { DrillLink, useDrillDown } from "../../experience/Navigation";
 import { p23 as motionCopy } from "../../i18n/p23";
@@ -603,6 +604,7 @@ export default function Day({
           )
           .join(" · ") || t.syncMissing}
       </div>
+      {pinnedDayBlocks(me)}
     </ScreenLayout>
     </>
   );

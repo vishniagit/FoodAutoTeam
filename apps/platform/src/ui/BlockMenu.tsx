@@ -21,6 +21,8 @@ import {
   Sparkles,
   EyeOff,
   MoreHorizontal,
+  Pin,
+  PinOff,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useExperience } from "../experience/context";
@@ -41,6 +43,7 @@ import {
 } from "./BlockMenu-model";
 import { BlockMenuPanel } from "./BlockMenuPanel";
 import "./BlockMenu.css";
+import { blockText, PIN_LIMIT, samePin, togglePin } from "../experience/blocks";
 const Task = lazy(() => import("./BlockMenuTask"));
 const BlockAI = lazy(() => import("../sections/ai/BlockAI"));
 import type { BlockContext } from "../sections/ai/draft";
@@ -98,6 +101,18 @@ export function BlockMenu({
       }
     : parent.evidence;
   const hide = suppliedHide ?? parent.hide;
+  const pins = experience?.me.prefs?.pinned_blocks ?? [];
+  const pinned = !!parent.pin && pins.some((pin) => samePin(pin, parent.pin!));
+  const pin = () => {
+    if (!experience || !parent.pin) return;
+    if (!pinned && pins.length >= PIN_LIMIT) {
+      toast.error(blockText.limit);
+      return;
+    }
+    experience.update((current) => ({
+      pinned_blocks: togglePin(current.pinned_blocks ?? [], parent.pin!),
+    }));
+  };
   const [open, setOpen] = useState(false),
     [panel, setPanel] = useState<"how" | "what">(),
     [task, setTask] = useState(false);
@@ -161,14 +176,16 @@ export function BlockMenu({
       detailAddress(address, address, evidence?.filters),
       location.origin,
     );
-    const filters = Object.fromEntries([...url.searchParams]
-      .filter(([key]) =>
+    const filters = Object.fromEntries(
+      [...url.searchParams].filter(([key]) =>
         /^(provider|category|sku|sku_id|compare|q|brand|status|warehouse|stock_level|abc)$/.test(
           key,
         ),
-      ));
+      ),
+    );
     setAIContext({ block_id: block.id, title: block.title, period, filters,
-      values: root.current ? shownText(root.current).slice(0, 6000) : "" });
+      values: root.current ? shownText(root.current).slice(0, 6000) : "",
+    });
   };
   const groups = [
     [
@@ -222,7 +239,18 @@ export function BlockMenu({
         : []),
       ...(experience?.me.permissions.includes("reports.read") ? [{ label: t.ai, icon: Sparkles, run: ai }] : []),
     ],
-    [...(hide ? [{ label: t.hide, icon: EyeOff, run: hide }] : [])],
+    [
+      ...(parent.pin && experience
+        ? [
+            {
+              label: pinned ? blockText.unpin : blockText.pin,
+              icon: pinned ? PinOff : Pin,
+              run: pin,
+            },
+          ]
+        : []),
+      ...(hide ? [{ label: t.hide, icon: EyeOff, run: hide }] : []),
+    ],
   ].filter((group) => group.length);
   return (
     <Menu.Root
@@ -441,8 +469,14 @@ export function BlockMenu({
           />
         </Suspense>
       )}
-      {aiContext && active && experience && <Suspense><BlockAI context={aiContext} me={experience.me}
-        href={detailAddress(address, address, evidence?.filters)} close={() => setAIContext(undefined)} /></Suspense>}
+      {aiContext && active && experience && (
+        <Suspense>
+          <BlockAI
+            context={aiContext} me={experience.me}
+        href={detailAddress(address, address, evidence?.filters)} close={() => setAIContext(undefined)}
+          />
+        </Suspense>
+      )}
     </Menu.Root>
   );
 }

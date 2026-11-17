@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -84,10 +86,17 @@ export default function SourceDrill({ month }: { month: string }) {
       : sourceDestination(text(part.href, ""), month, code);
   };
   return (
-    <div className="stack">
+    <ScreenLayout page="finance:source" className="stack">
       <State query={structure ? costs : pnl} />
       {waterfall && (
-        <Card title={`${waterfall.label} · ${monthLabel(month)}`}>
+        <ScreenBlock
+          id="details"
+          title={blockTitle(
+            `${waterfall.label} · ${monthLabel(month)}`,
+            layoutCopy.details,
+          )}
+        >
+          <Card title={`${waterfall.label} · ${monthLabel(month)}`}>
           <Value value={waterfall.amount} />
           <Table tableId="finance.source-drill.1"
             caption={t.sourceDetails}
@@ -109,10 +118,18 @@ export default function SourceDrill({ month }: { month: string }) {
           </Table>
           {!groupRows?.length && <NoData reason={t.noBreakdown} />}
         </Card>
+        </ScreenBlock>
       )}
       {row && (
         <>
-          <Card
+          <ScreenBlock
+            id="details-1"
+            title={blockTitle(
+              `${text(record(row).label)} · ${monthLabel(month)}`,
+              layoutCopy.details,
+            )}
+          >
+            <Card
             title={`${text(record(row).label)} · ${monthLabel(month)}`}
             aside={
               <Badge tone={record(row).complete ? "success" : "warning"}>
@@ -137,8 +154,13 @@ export default function SourceDrill({ month }: { month: string }) {
               <DrillLink href={destination} title={t.openSource} />
             )}
           </Card>
+          </ScreenBlock>
           {parts.length ? (
-            <Table tableId="finance.source-drill.2"
+            <ScreenBlock
+              id="registry"
+              title={blockTitle(t.sourceDetails, layoutCopy.registry)}
+            >
+              <Table tableId="finance.source-drill.2"
               caption={t.sourceDetails}
               headings={[
                 t.sourceArticle,
@@ -166,6 +188,7 @@ export default function SourceDrill({ month }: { month: string }) {
                 </tr>
               ))}
             </Table>
+            </ScreenBlock>
           ) : (
             <NoData reason={text(source.details_note, t.noBreakdown)} />
           )}
@@ -195,6 +218,6 @@ export default function SourceDrill({ month }: { month: string }) {
           </div>
         )}
       </Inspector>
-    </div>
+    </ScreenLayout>
   );
 }

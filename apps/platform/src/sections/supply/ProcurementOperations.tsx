@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { TableRows } from "../../ui/TableRows";
 import { flushTablePreferences } from "../../ui/table-preferences";
 import { p20 } from "../../i18n/p20";
@@ -155,7 +157,11 @@ export default function ProcurementOperations({
     }
   }
   return (
-    <div className="stack dashboard-gap" data-p20-tab={tab}>
+    <ScreenLayout
+      page={`supply:${tab}`}
+      className="stack dashboard-gap"
+      data-p20-tab={tab}
+    >
       <State query={query} />
       <State query={capability} />
       {query.data && capability.data && (
@@ -189,13 +195,24 @@ export default function ProcurementOperations({
             <p className="muted">{p20.copy222}</p>
           )}
           <Failure error={error} />
-          {<Card title={procurementTabs[tab]}>
+          {
+            <ScreenBlock
+              id="details"
+              title={blockTitle(procurementTabs[tab], layoutCopy.details)}
+            >
+              <Card title={procurementTabs[tab]}>
               <div className="p20-table">
-                <TableRows emptyState={<EmptyState
-              title={p20.copy249}
+                <TableRows
+                    emptyState={
+                      <EmptyState
+                        title={p20.copy249}
               reason={search ? p20.copy126 : p20.copy250}
-            />} tableId={`supply.procurement.${tab}`} caption={procurementTabs[tab]} headings={<>
-                    <tr>
+                      />
+                    }
+                    tableId={`supply.procurement.${tab}`} caption={procurementTabs[tab]}
+                    headings={
+                      <>
+                        <tr>
                       {[
                         p20.copy223,
                         p20.copy224,
@@ -208,11 +225,15 @@ export default function ProcurementOperations({
                         </th>
                       ))}
                     </tr>
-                  </>}>
+                      </>
+                    }
+                  >
                     {items.map((r, i) => (
                       <tr key={text(r.id ?? r.sku_id, String(i))}>
                         <td>
-                          <strong title={text(r.sku_name ?? r.name)}>{text(r.sku_name ?? r.name)}</strong>
+                          <strong title={text(r.sku_name ?? r.name)}>
+                            {text(r.sku_name ?? r.name)}
+                          </strong>
                           <small>{text(r.sku_code ?? r.code, "")}</small>
                           {Boolean(r.lot) && <div>{text(r.lot)}</div>}
                         </td>
@@ -381,7 +402,9 @@ export default function ProcurementOperations({
                     ))}
                   </TableRows>
               </div>
-            </Card>}
+              </Card>
+            </ScreenBlock>
+          }
           {Boolean(data.next_cursor || cursor) && (
             <Toolbar>
               {cursor && (
@@ -400,7 +423,12 @@ export default function ProcurementOperations({
             <>
               <h3>{p20.copy253}</h3>
               {rows(data.disposals).map((r) => (
-                <Card key={text(r.id)} title={text(r.reference)}>
+                <ScreenBlock
+                  id={`details-1-${String(text(r.id)).replace(/[^a-zA-Z0-9_:-]/g, "_")}`}
+                  key={text(r.id)}
+                  title={blockTitle(text(r.reference), layoutCopy.details)}
+                >
+                  <Card key={text(r.id)} title={text(r.reference)}>
                   <p>
                     <Value value={r.quantity} /> {p20.copy020}
                     {procurementStatus(r.status)} · {text(r.reason)}
@@ -428,6 +456,7 @@ export default function ProcurementOperations({
                       </div>
                     )}
                 </Card>
+                </ScreenBlock>
               ))}
               {!rows(data.disposals).length && (
                 <p className="muted">{p20.copy255}</p>
@@ -455,7 +484,7 @@ export default function ProcurementOperations({
           />
         )}
       </Dialog>
-    </div>
+    </ScreenLayout>
   );
 }
 function Operation({

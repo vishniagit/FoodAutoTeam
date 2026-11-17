@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -43,7 +45,8 @@ export default function Costs({ me }: { me: Me }) {
       .includes(search.toLocaleLowerCase("ru")),
   );
   return (
-    <>
+    <ScreenLayout page="finance:costs">
+      <>
       <Toolbar>
         <Input
           label={f.search}
@@ -59,7 +62,11 @@ export default function Costs({ me }: { me: Me }) {
       </Toolbar>
       <State query={query} />
       {query.data && (
-        <Card title={f.cost}>
+          <ScreenBlock
+            id="details"
+            title={blockTitle(f.cost, layoutCopy.details)}
+          >
+            <Card title={f.cost}>
           {rows?.length ? (
             <Table tableId="finance.costs.1"
               caption={f.cost}
@@ -108,10 +115,12 @@ export default function Costs({ me }: { me: Me }) {
             <NoData />
           )}
         </Card>
-      )}
+          </ScreenBlock>
+        )}
       <CostImport me={me} />
       <Binding me={me} />
     </>
+    </ScreenLayout>
   );
 }
 function Binding({ me }: { me: Me }) {

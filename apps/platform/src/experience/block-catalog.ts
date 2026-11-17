@@ -139,6 +139,65 @@ const screens: Record<BlockFamily, string[]> = {
   tables: [],
   feedback: [],
 };
+// L12: named layout slots supplement the original C11 declarations.
+const layoutSlots: Partial<Record<BlockFamily, string[]>> = {
+  sales: [
+    "details",
+    "details-1",
+    "details-2",
+    "registry",
+    "summary",
+    "channels",
+  ],
+  finance: [
+    "channels",
+    "content",
+    "details",
+    "details-1",
+    "details-2",
+    "details-3",
+    "registry",
+    "registry-1",
+    "summary",
+  ],
+  products: [
+    "details",
+    "details-1",
+    "details-2",
+    "details-3",
+    "details-4",
+    "details-5",
+    "details-6",
+    "details-7",
+    "registry",
+    "signals",
+    "summary",
+  ],
+  supply: ["details", "details-1"],
+  feedback: [
+    "details",
+    "details-1",
+    "details-2",
+    "details-3",
+    "registry",
+    "summary",
+  ],
+  insights: [
+    "details",
+    "registry",
+    "registry-1",
+    "signals",
+    "signals-1",
+    "summary",
+  ],
+  team: ["details", "details-1"],
+  "new-products": ["content", "details", "details-1", "details-2", "details-3"],
+  reports: ["registry", "chart", "registry", "summary"],
+};
+for (const [family, ids] of Object.entries(layoutSlots))
+  screens[family as BlockFamily].push(...ids);
+screens.sales.push("seasonality", "buyouts");
+screens.supply.push("forecast");
 for (const [family, ids] of Object.entries(screens))
   for (const id of ids) {
     blockCatalog[`${family}.${id}`] = {
@@ -238,6 +297,57 @@ export function catalogBlock(
   const entry =
     blockCatalog[`${family}.${id}`] ?? blockCatalog[`${family}.${kind}`];
   return { ...entry, title: title || entry.title };
+}
+
+/** Layout ids include the tab, while preserving the original C11 default ids. */
+export function layoutBlockDescription(
+  page: string,
+  id: string,
+  title?: string,
+): BlockDescription | undefined {
+  const family = blockFamily(page);
+  if (!family) return;
+  const base = catalogBlock(page, id, title)!;
+  const tab = page.startsWith("supply-")
+    ? page.slice(7)
+    : page.split(":").slice(1).join(":");
+  const defaults: Record<string, string> = {
+    sales: "overview",
+    finance: "pnl",
+    supply: "replenishment",
+    team: "people",
+    "new-products": "funnel",
+  };
+  const legacy =
+    (!tab || defaults[family] === tab) && blockCatalog[`${family}.${id}`];
+  const stableId = legacy
+    ? legacy.id
+    : `${family}.${page.startsWith("dashboard:") ? `${page}.` : tab ? `${tab}.` : ""}${id}`;
+  return {
+    ...base,
+    id: stableId,
+    title: title ?? layoutBlockTitle(id) ?? base.title,
+  };
+}
+export function layoutBlockTitle(id: string) {
+  const titles: Record<string, string> = {
+    summary: "Показатели",
+    "summary-0": "Показатели",
+    "summary-1": "Дополнительные показатели",
+    trend: "Динамика",
+    chart: "График",
+    providers: "Площадки",
+    movers: "Изменения товаров",
+    registry: "Реестр",
+    totals: "Итоги",
+    people: "Сотрудники",
+    warehouse: "Склад 1С",
+    signals: "Сигналы",
+    content: "Данные раздела",
+    details: "Подробности",
+    table: "Таблица",
+  };
+  return titles[id.replace(/-\d+$/, "")] ?? titles[id];
 }
 
 /** Shared metric names are resolved separately from their screen container. */
@@ -384,6 +494,7 @@ const analyses: Record<string, [string, string]> = {
     "Цены сравниваются с медианой сопоставимых наблюдений покупателей не старше 48 часов. Регион и упаковка должны совпадать. Счётчик показывает товары дороже медианы более чем на 10 %.",
   ],
 };
+export const analysisBlockIds = Object.keys(analyses);
 for (const [id, [title, how]] of Object.entries(analyses)) {
   blockCatalog[`insights.${id}`] = {
     ...blockCatalog["insights.card"],

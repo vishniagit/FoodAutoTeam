@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { layoutCopy as l1 } from "../../i18n/layout";
 import { TableRows } from "../../ui/TableRows";
 import { useState } from "react";
@@ -233,9 +235,13 @@ export function CatalogImport({ me }: { me: Me }) {
     record.error ||
     decision.error;
   return (
-    <div className="stack p15-catalog">
+    <ScreenLayout page="products:import" className="stack p15-catalog">
       {write && (
-        <Card title={c.imports}>
+        <ScreenBlock
+          id="details"
+          title={blockTitle(c.imports, layoutCopy.details)}
+        >
+          <Card title={c.imports}>
           <Toolbar>
             <Button
               onClick={() => template.mutate()}
@@ -388,15 +394,19 @@ export function CatalogImport({ me }: { me: Me }) {
                 </Button>
               </Toolbar>
               <div className="table-scroll" tabIndex={0}>
-                <TableRows tableId="products.import-preview" caption={c.imports} headings={<>
-                    <tr>
+                <TableRows tableId="products.import-preview" caption={c.imports}
+                    headings={
+                      <>
+                        <tr>
                       <th>{c.row}</th>
                       <th>{c.target}</th>
                       <th>{c.mode}</th>
                       <th>{c.beforeAfter}</th>
                       <th>{c.errors}</th>
                     </tr>
-                  </>}>
+                      </>
+                    }
+                  >
                     {preview.rows
                       .filter(
                         (r) =>
@@ -509,8 +519,10 @@ export function CatalogImport({ me }: { me: Me }) {
                   reason.trim().length < 3 ||
                   apply.isPending ||
                   !!outcome ||
-                  Object.values(selections).every((row) => row.mode === "skip")
-                }
+                    Object.values(selections).every(
+                      (row) => row.mode === "skip",
+                    )
+                  }
                 onClick={() => apply.mutate()}
               >
                 {c.apply}
@@ -518,9 +530,14 @@ export function CatalogImport({ me }: { me: Me }) {
             </>
           )}
         </Card>
+        </ScreenBlock>
       )}
       {write && (
-        <Card title={c.importHistory}>
+        <ScreenBlock
+          id="details-1"
+          title={blockTitle(c.importHistory, layoutCopy.details)}
+        >
+          <Card title={c.importHistory}>
           <QueryState
             pending={history.isPending}
             error={history.error}
@@ -545,8 +562,13 @@ export function CatalogImport({ me }: { me: Me }) {
             />
           )}
         </Card>
+        </ScreenBlock>
       )}
-      <Card title={c.defects}>
+      <ScreenBlock
+        id="details-2"
+        title={blockTitle(c.defects, layoutCopy.details)}
+      >
+        <Card title={c.defects}>
         <QueryState
           pending={defects.isPending}
           error={defects.error}
@@ -592,7 +614,8 @@ export function CatalogImport({ me }: { me: Me }) {
           <Button onClick={() => setCursor(undefined)}>{c.previous}</Button>
         )}
       </Card>
-    </div>
+      </ScreenBlock>
+    </ScreenLayout>
   );
 }
 

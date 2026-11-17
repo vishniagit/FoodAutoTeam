@@ -1,3 +1,5 @@
+import { layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { p22 } from "../../i18n/p22";
 import Attachments, {
   FileAttachments,
@@ -63,7 +65,8 @@ export default function Chats({
       last.data.has_more ? offset + 50 : undefined,
   });
   return (
-    <>
+    <ScreenLayout page="team:chats">
+      <>
       <Toolbar>
         <Tabs
           value={mode}
@@ -86,7 +89,8 @@ export default function Chats({
         <>
           <State query={list} />
           <div className="p13b-chat-layout">
-            <Card>
+              <ScreenBlock id="details" title={layoutCopy.details}>
+                <Card>
               <h2>{t.groups}</h2>
               {list.data?.pages
                 .flatMap((page) => rows(page.data.items))
@@ -112,7 +116,8 @@ export default function Chats({
                 </Button>
               )}
             </Card>
-            {chat ? (
+              </ScreenBlock>
+              {chat ? (
               <GroupThread
                 me={me}
                 key={text(chat.id)}
@@ -148,6 +153,7 @@ export default function Chats({
         />
       )}
     </>
+    </ScreenLayout>
   );
 }
 

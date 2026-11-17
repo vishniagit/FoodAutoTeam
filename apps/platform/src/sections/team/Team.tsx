@@ -183,7 +183,7 @@ function People({
     },
   ];
   return (
-    <ScreenLayout page="team" evidence={responseEvidence(query.data)}>
+    <ScreenLayout page={workload ? "team:workload" : "team:people"} evidence={responseEvidence(query.data)}>
       <Toolbar search={<Input label={t.search} value={q} onChange={(e) => setQ(e.target.value)}/>}>
         <label className="check-label"><Checkbox label={system.activeOnly} checked={activeOnly} onChange={setActiveOnly}/>{system.activeOnly}</label>
         {workload && (

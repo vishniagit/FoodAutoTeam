@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -36,7 +38,8 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
   });
   const rows = list(record(query.data).items);
   return (
-    <>
+    <ScreenLayout page="finance:reconciliation">
+      <>
       <h2>{a.tabs.reconciliation}</h2>
       <p className="muted">{a.bankHint}</p>
       <State query={query} />
@@ -74,7 +77,11 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
             </p>
           )}
           {Array.isArray(row.receipts) && row.receipts.length > 0 && (
-            <Table tableId="finance.payout-reconciliation.1"
+              <ScreenBlock
+                id="registry"
+                title={blockTitle(a.receipt, layoutCopy.registry)}
+              >
+                <Table tableId="finance.payout-reconciliation.1"
               caption={a.receipt}
               headings={[a.receivedOn, a.amount, a.bank, a.document]}
             >
@@ -89,7 +96,8 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
                 </tr>
               ))}
             </Table>
-          )}
+              </ScreenBlock>
+            )}
           {writeAllowed(me) &&
             !["matched", "accepted"].includes(text(row.state)) && (
               <Matches row={row} />
@@ -106,7 +114,11 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
       <h3>{a.history}</h3>
       <State query={events} />
       {events.data && (
-        <Table tableId="finance.payout-reconciliation.2"
+          <ScreenBlock
+            id="registry-1"
+            title={blockTitle(a.history, layoutCopy.registry)}
+          >
+            <Table tableId="finance.payout-reconciliation.2"
           caption={a.history}
           headings={[a.headings.day, a.decision, a.amount, a.headings.id]}
         >
@@ -121,8 +133,10 @@ export default function PayoutReconciliation({ me }: { me: Me }) {
             </tr>
           ))}
         </Table>
-      )}
+          </ScreenBlock>
+        )}
     </>
+    </ScreenLayout>
   );
 }
 function Receipt({ row }: { row: Data }) {

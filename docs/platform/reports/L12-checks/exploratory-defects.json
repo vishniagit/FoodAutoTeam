@@ -1,0 +1,173 @@
+[
+  {
+    "type": "hover-clipped",
+    "detail": "{\"moved\":true,\"neighbor\":false,\"disappeared\":false,\"cut\":{}}",
+    "text": "Поставщики\nПоиск в таблице: Поставщики\nГруппировка\nБез группировки\nВид таблицы\nПоставщиков нет\n\nДоба",
+    "rect": {
+      "x": 272,
+      "y": 404.1875,
+      "w": 1144,
+      "h": 350
+    },
+    "path": "div#_r_6c_-details>section.card.block-menu-host",
+    "crop": "crops/0001-supply_tab_suppliers-hover-clipped.png",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/supply?tab=suppliers",
+    "tab": "",
+    "page": "pages/head-light-1440_supply_tab_suppliers.png"
+  },
+  {
+    "type": "hover-clipped",
+    "detail": "{\"moved\":true,\"neighbor\":false,\"disappeared\":false,\"cut\":{}}",
+    "text": "Карантин и списание\nПоиск в таблице: Карантин и списание\nГруппировка\nБез группировки\nВид таблицы\nНет",
+    "rect": {
+      "x": 272,
+      "y": 404.1875,
+      "w": 1144,
+      "h": 350
+    },
+    "path": "div#_r_5e_-details>section.card.block-menu-host",
+    "crop": "crops/0002-supply_tab_quarantine-hover-clipped.png",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/supply?tab=quarantine",
+    "tab": "",
+    "page": "pages/head-light-1440_supply_tab_quarantine.png"
+  },
+  {
+    "type": "hover-clipped",
+    "detail": "{\"moved\":true,\"neighbor\":false,\"disappeared\":false,\"cut\":{}}",
+    "text": "Выдача со склада\nПоиск в таблице: Выдача со склада\nГруппировка\nБез группировки\nВид таблицы\nНет данны",
+    "rect": {
+      "x": 272,
+      "y": 404.1875,
+      "w": 1144,
+      "h": 350
+    },
+    "path": "div#_r_4m_-details>section.card.block-menu-host",
+    "crop": "crops/0003-supply_tab_issues-hover-clipped.png",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/supply?tab=issues",
+    "tab": "",
+    "page": "pages/head-light-1440_supply_tab_issues.png"
+  },
+  {
+    "type": "hover-clipped",
+    "detail": "{\"moved\":true,\"neighbor\":false,\"disappeared\":false,\"cut\":{}}",
+    "text": "Образцы и поставщики\nнет данных\n\nнет данных: записи не добавлены командой",
+    "rect": {
+      "x": 272,
+      "y": 412.375,
+      "w": 1144,
+      "h": 302
+    },
+    "path": "div#_r_1p_-details>section.card.block-menu-host",
+    "crop": "crops/0004-new-products_tab_samples-hover-clipped.png",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/new-products?tab=samples",
+    "tab": "",
+    "page": "pages/head-light-1440_new-products_tab_samples.png"
+  },
+  {
+    "type": "hover-clipped",
+    "detail": "{\"moved\":true,\"neighbor\":false,\"disappeared\":false,\"cut\":{}}",
+    "text": "Выдача со склада\nПоиск в таблице: Выдача со склада\nГруппировка\nБез группировки\nВид таблицы\nНет данны",
+    "rect": {
+      "x": 16,
+      "y": 380.59375,
+      "w": 358,
+      "h": 458
+    },
+    "path": "div#_r_59_-details>section.card.block-menu-host",
+    "crop": "crops/0005-supply_tab_issues-hover-clipped.png",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/supply?tab=issues",
+    "tab": "",
+    "page": "pages/head-light-390_supply_tab_issues.png"
+  },
+  {
+    "type": "hover-clipped",
+    "detail": "{\"moved\":true,\"neighbor\":false,\"disappeared\":false,\"cut\":{}}",
+    "text": "Готовность к запуску\nПоиск в таблице: Готовность к запуску\nГруппировка\nБез группировки\nВид таблицы\nТ",
+    "rect": {
+      "x": 16,
+      "y": 547.578125,
+      "w": 358,
+      "h": 1097.03125
+    },
+    "path": "div#_r_33_-details>section.card.block-menu-host",
+    "crop": "crops/0006-new-products_tab_launch-hover-clipped.png",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/new-products?tab=launch",
+    "tab": "",
+    "page": "pages/head-light-390_new-products_tab_launch.png"
+  },
+  {
+    "type": "hover-clipped",
+    "detail": "{\"moved\":true,\"neighbor\":false,\"disappeared\":false,\"cut\":{}}",
+    "text": "Товары\nОбновляется автоматически из данных платформы\nСистемные источникиСкопировать в рабочую таблиц",
+    "rect": {
+      "x": 16,
+      "y": 248.59375,
+      "w": 358,
+      "h": 196.359375
+    },
+    "path": "div.p23-route>div.stack.p89-tables>ul.p89-table-list>li>section.card.block-menu-host",
+    "crop": "crops/0007-tables_tab_all-hover-clipped.png",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/tables?tab=all",
+    "tab": "",
+    "page": "pages/head-light-390_tables_tab_all.png"
+  },
+  {
+    "type": "hover-clipped",
+    "detail": "{\"moved\":true,\"neighbor\":true,\"disappeared\":false,\"cut\":{}}",
+    "text": "Позиций\n0\n0\nРасчёт на дату",
+    "rect": {
+      "x": 272,
+      "y": 421.78125,
+      "w": 370.65625,
+      "h": 162.1875
+    },
+    "path": "div#_r_48_-summary>div.kpi-grid>section.card.kpi",
+    "crop": "crops/0001-supply_tab_stuck-hover-clipped.png",
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/supply?tab=stuck",
+    "tab": "",
+    "page": "pages/manager-light-1440_supply_tab_stuck.png"
+  },
+  {
+    "type": "axe",
+    "text": "color-contrast",
+    "detail": "[[\"section[data-block-menu=\\\"sales.summary-0.revenue\\\"] > .kpi-label[data-state=\\\"closed\\\"]\"],[\"section[data-block-menu=\\\"sales.summary-0.revenue\\\"] > .kpi-bottom > .kpi-service > span\"],[\"section[data-block-menu=\\\"sales.summary-0.units\\\"] > .kpi-label[data-state=\\\"closed\\\"]\"],[\".delta\"],[\"section[data-block-menu=\\\"sales.summary-0.units\\\"] > .kpi-bottom > .kpi-service > span\"],[\"section[data-block-menu=\\\"sales.summary-0.average_price\\\"] > .kpi-label[data-state=\\\"closed\\\"]\"],[\"section[data-block-menu=\\\"sales.summary-0.average_price\\\"] > .kpi-bottom > .kpi-service > span\"],[\"section[data-block-menu=\\\"sales.summary-0.returns\\\"] > .kpi-label[data-state=\\\"closed\\\"]\"],[\"section[data-block-menu=\\\"sales.summary-0.returns\\\"] > .kpi-bottom > .kpi-service > span\"],[\"section[data-block-menu=\\\"sales.summary-1.orders\\\"] > .kpi-label[data-state=\\\"closed\\\"]\"],[\"section[data-block-menu=\\\"sales.summary-1.orders\\\"] > .kpi-bottom > .kpi-service > span\"],[\"section[data-block-menu=\\\"sales.summary-1.buyout_rate\\\"] > .kpi-label[data-state=\\\"closed\\\"]\"],[\"section[data-block-menu=\\\"sales.summary-1.buyout_rate\\\"] > .kpi-bottom > .kpi-service > span\"],[\"section[data-block-menu=\\\"sales.summary-1.drr\\\"] > .kpi-label[data-state=\\\"closed\\\"]\"],[\"section[data-block-menu=\\\"sales.summary-1.drr\\\"] > .kpi-bottom > .kpi-service > span\"],[\".badge\"],[\".market-wb > .kpi.card[data-block-menu=\\\"sales.providers.revenue\\\"] > .kpi-label[data-state=\\\"closed\\\"]\"],[\".market-wb > .kpi.card[data-block-menu=\\\"sales.providers.revenue\\\"] > .kpi-bottom > .kpi-service\"],[\".market-ozon > .kpi.card[data-block-menu=\\\"sales.providers.revenue\\\"] > .kpi-label[data-state=\\\"closed\\\"]\"],[\".market-ozon > .kpi.card[data-block-menu=\\\"sales.providers.revenue\\\"] > .kpi-bottom > .kpi-service\"],[\".market-ym > .kpi.card[data-block-menu=\\\"sales.providers.revenue\\\"] > .kpi-label[data-state=\\\"closed\\\"]\"],[\".market-ym > .kpi.card[data-block-menu=\\\"sales.providers.revenue\\\"] > .kpi-bottom > .kpi-service\"]]",
+    "path": "section[data-block-menu=\"sales.summary-0.revenue\"] > .kpi-label[data-state=\"closed\"]",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales?tab=elasticity",
+    "tab": "",
+    "crop": "crops/0002-sales_tab_elasticity-axe.png",
+    "page": "pages/manager-light-390_sales_tab_elasticity.png"
+  }
+]

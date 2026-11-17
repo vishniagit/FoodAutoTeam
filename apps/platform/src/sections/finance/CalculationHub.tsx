@@ -1,3 +1,5 @@
+import { layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { FormSection } from "../../ui/primitives";
 import { date } from "../../lib/format";
 import { useState } from "react";
@@ -44,7 +46,9 @@ export default function CalculationHub({ me }: { me: Me }) {
   });
   const products = list(record(query.data).items);
   return (
-    <>
+    <ScreenLayout page="finance:calculations">
+      <ScreenBlock id="content" title={layoutCopy.content}>
+        <>
       <h2>{a.tabs.calculations}</h2>
       <Toolbar>
         <NativeSelect
@@ -86,6 +90,8 @@ export default function CalculationHub({ me }: { me: Me }) {
         <NoData reason={a.choose} />
       )}
     </>
+      </ScreenBlock>
+    </ScreenLayout>
   );
 }
 function Scenario({

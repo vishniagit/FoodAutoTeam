@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { TableRows } from "../../ui/TableRows";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -20,8 +22,13 @@ export function Matching({
     staleTime: 60_000,
   });
   return (
-    <div className="stack p4-matching p15-catalog">
-      <OfferManager me={me} />
+    <ScreenLayout
+      page="products:matching"
+      className="stack p4-matching p15-catalog"
+    >
+      <ScreenBlock id="registry" title={layoutCopy.registry}>
+        <OfferManager me={me} />
+      </ScreenBlock>
       <QueryState
         pending={query.isPending}
         error={query.error}
@@ -30,15 +37,26 @@ export function Matching({
       {query.data && (
         <>
           {query.data.reason && <p>{query.data.reason}</p>}
-          <Card title={`${p.missing} · ${query.data.missing.length}`}>
+          <ScreenBlock
+            id="details"
+            title={blockTitle(
+              `${p.missing} · ${query.data.missing.length}`,
+              layoutCopy.details,
+            )}
+          >
+            <Card title={`${p.missing} · ${query.data.missing.length}`}>
             <div className="table-scroll" tabIndex={0}>
-              <TableRows tableId="products.matching.missing" caption={`${p.missing} · ${query.data.missing.length}`} headings={<>
-                  <tr>
+              <TableRows tableId="products.matching.missing" caption={`${p.missing} · ${query.data.missing.length}`}
+                  headings={
+                    <>
+                      <tr>
                     <th>{p.code}</th>
                     <th>{p.title}</th>
                     <th>{p.missingProviders}</th>
                   </tr>
-                </>}>
+                    </>
+                  }
+                >
                   {query.data.missing.map((r) => (
                     <tr key={r.id}>
                       <td>{r.code}</td>
@@ -59,39 +77,69 @@ export function Matching({
               {!query.data.missing.length && <p>{p.noIssues}</p>}
             </div>
           </Card>
-          <Card title={`${p.unlinked} · ${query.data.unlinked.length}`}>
+          </ScreenBlock>
+          <ScreenBlock
+            id="details-1"
+            title={blockTitle(
+              `${p.unlinked} · ${query.data.unlinked.length}`,
+              layoutCopy.details,
+            )}
+          >
+            <Card title={`${p.unlinked} · ${query.data.unlinked.length}`}>
             <div className="table-scroll" tabIndex={0}>
-              <TableRows tableId="products.matching.unlinked" caption={`${p.unlinked} · ${query.data.unlinked.length}`} headings={<>
-                  <tr>
+              <TableRows tableId="products.matching.unlinked" caption={`${p.unlinked} · ${query.data.unlinked.length}`}
+                  headings={
+                    <>
+                      <tr>
                     <th>{p.market}</th>
                     <th>{p.external}</th>
                     <th>{p.article}</th>
                     <th>{p.title}</th>
                   </tr>
-                </>}>
+                    </>
+                  }
+                >
                   {query.data.unlinked.map((r) => (
                     <tr key={r.id}>
                       <td>{providerName(r.provider)}</td>
                       <td>{r.external_id}</td>
                       <td>{r.article || p.noData}</td>
-                      <td><span className="p4-match-title" title={r.name || p.noData}>{r.name || p.noData}</span></td>
+                      <td>
+                        <span
+                          className="p4-match-title" title={r.name || p.noData}
+                        >
+                          {r.name || p.noData}
+                        </span>
+                      </td>
                     </tr>
                   ))}
                 </TableRows>
               {!query.data.unlinked.length && <p>{p.noIssues}</p>}
             </div>
           </Card>
-          <Card title={`${p.aliases} · ${query.data.aliases.length}`}>
+          </ScreenBlock>
+          <ScreenBlock
+            id="details-2"
+            title={blockTitle(
+              `${p.aliases} · ${query.data.aliases.length}`,
+              layoutCopy.details,
+            )}
+          >
+            <Card title={`${p.aliases} · ${query.data.aliases.length}`}>
             <p className="muted">{p.aliasHint}</p>
             <div className="table-scroll" tabIndex={0}>
-              <TableRows tableId="products.matching.aliases" caption={`${p.aliases} · ${query.data.aliases.length}`} headings={<>
-                  <tr>
+              <TableRows tableId="products.matching.aliases" caption={`${p.aliases} · ${query.data.aliases.length}`}
+                  headings={
+                    <>
+                      <tr>
                     <th>{p.code}</th>
                     <th>{p.article}</th>
                     <th>{p.market}</th>
                     <th>{p.title}</th>
                   </tr>
-                </>}>
+                    </>
+                  }
+                >
                   {query.data.aliases.map((r) => (
                     <tr key={`${r.provider}:${r.external_id}`}>
                       <td>{r.code}</td>
@@ -113,8 +161,9 @@ export function Matching({
               {!query.data.aliases.length && <p>{p.noIssues}</p>}
             </div>
           </Card>
+          </ScreenBlock>
         </>
       )}
-    </div>
+    </ScreenLayout>
   );
 }

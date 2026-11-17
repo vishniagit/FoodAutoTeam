@@ -1,3 +1,4 @@
+import { useBlockProjection } from "../../experience/block-context";
 import { responseEvidence } from "../../ui/BlockMenu-model";
 import { OverflowActions } from "../../ui/OverflowActions";
 import { FilterBar as Toolbar } from "../../ui/FilterBar";
@@ -62,6 +63,7 @@ export default function Sales({
   update: (patch: Partial<Prefs>) => void;
   select: SelectProduct;
 }) {
+  const projection = useBlockProjection();
   const [filters, setFilters] = useScreenState("filters", (params) => {
     return readFilters({
       ...me.prefs.sales,
@@ -162,7 +164,7 @@ export default function Sales({
                 ) : item.value === "marketplaces" ? (
                   <MarketplaceReport filters={filters} me={me} />
                 ) : item.value === "signals" ? (
-                  <Signals filters={filters} me={me} onDefaultPeriod={periodTouched ? undefined : period => change({period})}/>
+                  <Signals filters={filters} me={me} onDefaultPeriod={projection || periodTouched ? undefined : period => change({period})}/>
                 ) : (
                   <Ads filters={filters} select={select} />
                 )

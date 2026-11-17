@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { FormSection } from "../../ui/primitives";
 import { TableRows } from "../../ui/TableRows";
 import { useState } from "react";
@@ -39,7 +41,12 @@ export function OfferManager({ me }: { me: Me }) {
   });
   const write = me.permissions.includes("catalog.write");
   return (
-    <Card title={c.offers}>
+    <ScreenLayout page="products:matching">
+      <ScreenBlock
+        id="details"
+        title={blockTitle(c.offers, layoutCopy.details)}
+      >
+        <Card title={c.offers}>
       <Toolbar>
         <Input
           label={c.searchOffers}
@@ -57,8 +64,10 @@ export function OfferManager({ me }: { me: Me }) {
             onClick={() =>
               setEditing({
                 mode: "link",
-                rows: query.data!.items.filter((r) => selected.includes(r.id)),
-              })
+                rows: query.data!.items.filter((r) =>
+                      selected.includes(r.id),
+                    ),
+                  })
             }
           >
             {c.bulk} · {selected.length}
@@ -71,8 +80,10 @@ export function OfferManager({ me }: { me: Me }) {
           onClick={() =>
             setEditing({
               mode: "unlink",
-              rows: query.data!.items.filter((r) => selected.includes(r.id)),
-            })
+              rows: query.data!.items.filter((r) =>
+                    selected.includes(r.id),
+                  ),
+                })
           }
         >
           {c.bulkUnlink}
@@ -85,8 +96,10 @@ export function OfferManager({ me }: { me: Me }) {
         retry={() => void query.refetch()}
       />
       <div className="table-scroll" tabIndex={0}>
-        <TableRows tableId="products.offers" caption={c.offers} headings={<>
-            <tr>
+        <TableRows tableId="products.offers" caption={c.offers}
+              headings={
+                <>
+                  <tr>
               {write && <th>{c.selected}</th>}
               <th>{p.market}</th>
               <th>{p.article}</th>
@@ -94,8 +107,10 @@ export function OfferManager({ me }: { me: Me }) {
               <th>{c.target}</th>
               <th>{c.mode}</th>
             </tr>
-          </>}>
-            {query.data?.items.map((r) => (
+                </>
+              }
+            >
+              {query.data?.items.map((r) => (
               <tr key={r.id}>
                 {write && (
                   <td>
@@ -162,8 +177,9 @@ export function OfferManager({ me }: { me: Me }) {
                     <Button
                       size="compact"
                       variant="ghost"
-                      onClick={() => setEditing({ mode: "history", rows: [r] })}
-                    >
+                      onClick={() => setEditing({ mode: "history", rows: [r] })
+                        }
+                      >
                       {c.history}
                     </Button>
                   </div>
@@ -221,6 +237,8 @@ export function OfferManager({ me }: { me: Me }) {
         )}
       </Dialog>
     </Card>
+      </ScreenBlock>
+    </ScreenLayout>
   );
 }
 function OfferAction({

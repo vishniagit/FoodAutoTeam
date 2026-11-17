@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { FormSection } from "../../ui/primitives";
 import { TableRows } from "../../ui/TableRows";
 import { useState } from "react";
@@ -48,7 +50,7 @@ export function CatalogDocuments({ me, sku }: { me: Me; sku?: string }) {
   });
   if (!me.permissions.includes("compliance.read")) return null;
   return (
-    <div className="stack p15-catalog">
+    <ScreenLayout page="products:documents" className="stack p15-catalog">
       <Toolbar>
         <label className="inline">
           <Checkbox
@@ -70,10 +72,16 @@ export function CatalogDocuments({ me, sku }: { me: Me; sku?: string }) {
         error={query.error}
         retry={() => void query.refetch()}
       />
-      <Card title={c.documents}>
+      <ScreenBlock
+        id="details"
+        title={blockTitle(c.documents, layoutCopy.details)}
+      >
+        <Card title={c.documents}>
         <div className="table-scroll" tabIndex={0}>
-          <TableRows tableId="products.documents" caption={c.documents} headings={<>
-              <tr>
+          <TableRows tableId="products.documents" caption={c.documents}
+              headings={
+                <>
+                  <tr>
                 <th>{c.target}</th>
                 <th>{c.kind}</th>
                 <th>{c.number}</th>
@@ -81,7 +89,9 @@ export function CatalogDocuments({ me, sku }: { me: Me; sku?: string }) {
                 <th>{c.expires}</th>
                 <th>{c.mode}</th>
               </tr>
-            </>}>
+                </>
+              }
+            >
               {query.data?.items.map((r) => (
                 <tr key={r.id}>
                   <td>{r.sku_name}</td>
@@ -125,6 +135,7 @@ export function CatalogDocuments({ me, sku }: { me: Me; sku?: string }) {
         </div>
         {query.data?.items.length === 0 && <p>{c.noDocuments}</p>}
       </Card>
+      </ScreenBlock>
       <div className="inline">
         {offset > 0 && (
           <Button onClick={() => setOffset(offset - 100)}>{c.previous}</Button>
@@ -161,7 +172,7 @@ export function CatalogDocuments({ me, sku }: { me: Me; sku?: string }) {
       >
         {history && <DocumentHistory id={history.id} />}
       </Dialog>
-    </div>
+    </ScreenLayout>
   );
 }
 function DocumentHistory({ id }: { id: string }) {

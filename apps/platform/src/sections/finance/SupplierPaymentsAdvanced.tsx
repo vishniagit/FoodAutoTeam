@@ -1,3 +1,5 @@
+import { layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { FormSection } from "../../ui/primitives";
 import { date } from "../../lib/format";
 import { useState } from "react";
@@ -38,7 +40,9 @@ export default function SupplierPaymentsAdvanced({ me }: { me: Me }) {
   });
   const rows = list(record(query.data).items);
   return (
-    <>
+    <ScreenLayout page="finance:supplier">
+      <ScreenBlock id="content" title={layoutCopy.content}>
+        <>
       <h2>{a.tabs.supplier}</h2>
       <p className="muted">{a.internal}</p>
       <State query={query} />
@@ -78,8 +82,10 @@ export default function SupplierPaymentsAdvanced({ me }: { me: Me }) {
             {a.paid}: <Value value={r.paid} /> · {a.remaining}:{" "}
             <Value value={r.remaining} />
           </p>
-          {order === r.order_id && <OrderPlan me={me} order={order} row={r} />}
-        </article>
+          {order === r.order_id && (
+                <OrderPlan me={me} order={order} row={r} />
+              )}
+            </article>
       ))}
       <Pager
         offset={offset}
@@ -87,6 +93,8 @@ export default function SupplierPaymentsAdvanced({ me }: { me: Me }) {
         onChange={setOffset}
       />
     </>
+      </ScreenBlock>
+    </ScreenLayout>
   );
 }
 function OrderPlan({ order, me, row }: { order: string; me: Me; row: Data }) {

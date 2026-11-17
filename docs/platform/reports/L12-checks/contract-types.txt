@@ -1,0 +1,3 @@
+/tmp/codex-L12-work/openapi-final.json
+✨ openapi-typescript 7.13.0
+🚀 /tmp/codex-L12-work/openapi-final.json → /tmp/codex-L12-work/schema-final.d.ts [1.2s]

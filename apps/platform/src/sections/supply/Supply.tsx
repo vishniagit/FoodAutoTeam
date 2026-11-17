@@ -1,3 +1,4 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { responseEvidence } from "../../ui/BlockMenu-model";
 import { useRegistryTableState } from "../../ui/table-preferences";
 import { SavedViews } from "../../ui/SavedViews";
@@ -90,13 +91,21 @@ export default function Supply({
       ? ["conditions" as const]
       : [];
   const allTabs = [...new Set([...allowed, ...extra])];
-  const groupOf = (value: string) => ["orders", "suppliers", "quotes", "shipments", "risks"].includes(value) ? "buying" : ["conditions", "parameters", "allocations", "quarantine", "issues", "disposals", "lots"].includes(value) ? "setup" : "daily";
+  const groupOf = (value: string) => ["orders", "suppliers", "quotes", "shipments", "risks"].includes(value) ? "buying" : [
+            "conditions",
+            "parameters", "allocations", "quarantine", "issues", "disposals",
+            "lots",
+          ].includes(value)
+        ? "setup" : "daily";
   const [tab, setTab] = useScreenState<Tab | ProcurementTab>("tab", () => {
     const requested = params.get("tab") as Tab | ProcurementTab;
     return allTabs.includes(requested) ? requested : (allowed[0] ?? "stock");
   });
   const [search, setSearch] = useScreenState("search", ""),
-    [provider, setProvider] = useState<"all" | "wb" | "ozon" | "ym">(() => ["wb","ozon","ym"].includes(params.get("provider") ?? "") ? params.get("provider") as "wb" | "ozon" | "ym" : "all"),
+    [provider, setProvider] = useState<"all" | "wb" | "ozon" | "ym">(() =>
+      ["wb", "ozon", "ym"].includes(params.get("provider") ?? "") ? (params.get("provider") as "wb" | "ozon" | "ym")
+        : "all",
+    ),
     [days, setDays] = useState("28");
   return (
     <div className="p12-supply stack dashboard-gap">
@@ -107,14 +116,40 @@ export default function Supply({
         <SectionTabs
           groups={Object.entries(f1.groups).map(([value, label]) => ({
             label,
-            values: allTabs.filter(tab => groupOf(tab) === value),
+            values: allTabs.filter((tab) => groupOf(tab) === value),
           }))}
-          filters={tab !== "fulfillment" && <Toolbar>
-        {["suppliers","replenishment","stock"].includes(tab)&&<SavedViews key={tab==="suppliers"?"suppliers":"supply"} me={me} registry={tab==="suppliers"?"suppliers":"supply"} tableIds={tab==="suppliers"?["supply.procurement.suppliers"]:["supply.replenishment","supply.stock"]}
-          state={{tab,search,provider,days}} defaults={{tab:tab==="suppliers"?"suppliers":"replenishment",search:"",provider:"all",days:"28"}}
-          onChange={state=>{if(allTabs.includes(state.tab as Tab))setTab(state.tab as Tab);setSearch(String(state.search??""));setProvider((state.provider??"all") as typeof provider);setDays(String(state.days??"28"));setFocus("");}}/>}
+          filters={
+            tab !== "fulfillment" && (
+              <Toolbar>
+                {["suppliers", "replenishment", "stock"].includes(tab) && (
+                  <SavedViews
+                    key={tab === "suppliers" ? "suppliers" : "supply"}
+                    me={me}
+                    registry={tab === "suppliers" ? "suppliers" : "supply"}
+                    tableIds={
+                      tab === "suppliers"
+                        ? ["supply.procurement.suppliers"]
+                        : ["supply.replenishment", "supply.stock"]
+                    }
+                    state={{ tab, search, provider, days }}
+                    defaults={{
+                      tab: tab === "suppliers" ? "suppliers" : "replenishment",
+                      search: "",
+                      provider: "all",
+                      days: "28",
+                    }}
+                    onChange={(state) => {
+                      if (allTabs.includes(state.tab as Tab))
+                        setTab(state.tab as Tab);
+                      setSearch(String(state.search ?? ""));
+                      setProvider((state.provider ?? "all") as typeof provider);
+                      setDays(String(state.days ?? "28"));
+                      setFocus("");
+                    }}
+                  />
+                )}
 
-        <Input
+                <Input
           label={t.search}
           value={search}
           onChange={(e) => {
@@ -122,7 +157,7 @@ export default function Supply({
             setFocus("");
           }}
         />
-        {["stock","turnover","replenishment"].includes(tab) && (
+                {["stock", "turnover", "replenishment"].includes(tab) && (
           <Select
             label={t.provider}
             value={provider}
@@ -138,7 +173,9 @@ export default function Supply({
             onChange={setDays}
           />
         )}
-      </Toolbar>}
+              </Toolbar>
+            )
+          }
           label={t.supply}
           value={tab}
           onChange={(v) => {
@@ -203,10 +240,19 @@ function SupplyView({
 }) {
   const params = useScreenParams();
   const registryState = useRegistryTableState(`supply.${tab}`);
-  const threshold=registryState.state.supplyFilters?.threshold??Number(params.get("threshold")??90);
-  const ending=registryState.state.supplyFilters?.ending??(params.get("ending")==="1");
-  const setThreshold=(threshold:number)=>registryState.save({supplyFilters:{...registryState.state.supplyFilters,threshold}});
-  const setEnding=(ending:boolean)=>registryState.save({supplyFilters:{...registryState.state.supplyFilters,ending}});
+  const threshold =
+    registryState.state.supplyFilters?.threshold ??
+    Number(params.get("threshold") ?? 90);
+  const ending =
+    registryState.state.supplyFilters?.ending ?? params.get("ending") === "1";
+  const setThreshold = (threshold: number) =>
+    registryState.save({
+      supplyFilters: { ...registryState.state.supplyFilters, threshold },
+    });
+  const setEnding = (ending: boolean) =>
+    registryState.save({
+      supplyFilters: { ...registryState.state.supplyFilters, ending },
+    });
   const period = params.get("period") ?? "30d";
   const query = useQuery({
     queryKey: [...supplyKey, tab, provider, days, period, threshold],
@@ -214,16 +260,24 @@ function SupplyView({
     staleTime: 60_000,
     refetchInterval: tab === "replenishment" ? 60_000 : false,
   });
-  const sort=registryState.state.supplyFilters?.sort??"urgency";
-  const setSort=(sort:string)=>registryState.save({supplyFilters:{...registryState.state.supplyFilters,sort}});
+  const sort = registryState.state.supplyFilters?.sort ?? "urgency";
+  const setSort = (sort: string) =>
+    registryState.save({
+      supplyFilters: { ...registryState.state.supplyFilters, sort },
+    });
   const [selected, setSelected] = useState<string[]>([]),
     [dialog, setDialog] = useState(false);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const data = query.data?.data ?? {},
     sourceRows = rows(data.sources);
   const allRows = rows(data.items ?? data.products);
-  const scope = allRows.filter(r => provider === "all" || !r.provider || r.provider === provider);
-  const display = tab === "regions" ? regionRows(scope) : tab === "replenishment" && ending ? scope.filter(r => numeric(r.days_stock) !== null && numeric(r.days_stock)! <= 14) : scope;
+  const scope = allRows.filter(
+    (r) => provider === "all" || !r.provider || r.provider === provider,
+  );
+  const display = tab === "regions" ? regionRows(scope) : tab === "replenishment" && ending ? scope.filter(
+            (r) => numeric(r.days_stock) !== null && numeric(r.days_stock)! <= 14,
+          )
+        : scope;
   const filtered = filterRows(
     focus ? display.filter((row) => row.id === focus) : display,
     search,
@@ -244,7 +298,7 @@ function SupplyView({
           ? numeric(r[key])
           : text(r[key], ""),
       header: label,
-      meta: {numeric: kind === "number" || kind === "money"},
+      meta: { numeric: kind === "number" || kind === "money" },
       cell: ({ row: { original: r } }) =>
         kind === "date" ? (
           <DateValue value={r[key]} />
@@ -280,7 +334,9 @@ function SupplyView({
             })
           }
         >
-          <strong title={text(r.name ?? r.sku_name)}>{text(r.name ?? r.sku_name)}</strong>
+          <strong title={text(r.name ?? r.sku_name)}>
+            {text(r.name ?? r.sku_name)}
+          </strong>
           <small>{text(r.code ?? r.sku_code)}</small>
         </button>
       ),
@@ -299,7 +355,7 @@ function SupplyView({
               {
                 id: "select",
                 size: 48,
-                meta: {label: t.choose},
+                meta: { label: t.choose },
                 enableSorting: false,
                 header: () => (
                   <Checkbox
@@ -340,8 +396,17 @@ function SupplyView({
             ]
           : []),
         product,
-        {...col("available", t.tableStock), size:72},
-        {id:"incoming",header:t.incoming,size:72,meta:{numeric:true},accessorFn:r=>numeric(record(r.pipeline).incoming),cell:({row:{original:r}})=><Value value={record(r.pipeline).incoming} reason={r.reason}/>},
+        { ...col("available", t.tableStock), size: 72 },
+        {
+          id: "incoming",
+          header: t.incoming,
+          size: 72,
+          meta: { numeric: true },
+          accessorFn: (r) => numeric(record(r.pipeline).incoming),
+          cell: ({ row: { original: r } }) => (
+            <Value value={record(r.pipeline).incoming} reason={r.reason} />
+          ),
+        },
         ...["wb", "ozon", "ym"].map((p) => ({
           id: p,
           header: `${t[p as "wb" | "ozon" | "ym"]} ⓘ`,
@@ -393,26 +458,77 @@ function SupplyView({
         {
           id: "daily",
           size: 80,
-          meta: {numeric:true},
+          meta: { numeric: true },
           header: t.tableDaily,
           accessorFn: (r) => dailyDemand(r),
           cell: ({ row: { original: r } }) => (
-            <Value
-              value={
-                dailyDemand(r)
-              }
-              reason={r.reason}
+            <Value value={dailyDemand(r)} reason={r.reason}
             />
           ),
         },
-        {...col("days_stock", t.tableDays),size:80},
-        { id:"quantity", header:t.tableQuantity, size:88, meta:{numeric:true}, accessorFn:r=>numeric(quantities[text(r.id)] ?? r.quantity),
-          cell:({row:{original:r}})=>canTask ? <input type="number" min="0" step="1" aria-label={`${t.quantity}: ${text(r.name)}`} disabled={r.stock_fresh === false} value={quantities[text(r.id)] ?? (r.quantity == null ? "" : String(r.quantity))} onChange={event=>setQuantities(old=>({...old,[text(r.id)]:event.target.value}))}/> : <Value value={r.quantity} reason={r.reason}/>,
+        { ...col("days_stock", t.tableDays), size: 80 },
+        {
+          id: "quantity",
+          header: t.tableQuantity,
+          size: 88,
+          meta: { numeric: true },
+          accessorFn: (r) => numeric(quantities[text(r.id)] ?? r.quantity),
+          cell: ({ row: { original: r } }) =>
+            canTask ? (
+              <input type="number" min="0" step="1" aria-label={`${t.quantity}: ${text(r.name)}`} disabled={r.stock_fresh === false}
+                value={
+                  quantities[text(r.id)] ?? (r.quantity == null ? "" : String(r.quantity))
+                }
+                onChange={(event) =>
+                  setQuantities((old) => ({
+                    ...old,
+                    [text(r.id)]: event.target.value,
+                  }))
+                }
+              />
+            ) : (
+              <Value value={r.quantity} reason={r.reason} />
+            ),
         },
-        {id:"amount",header:t.amount,size:124,meta:{numeric:true},accessorFn:r=>quantities[text(r.id)] !== undefined && numeric(quantities[text(r.id)]) !== numeric(r.quantity) ? null : numeric(record(r.funding).amount),cell:({getValue})=><Value value={getValue()} currency reason={t.checkCalculation}/>},
-        {...col("supplier_name", t.supplier, "text"),size:112},
-        {id:"actions",header:t.tableAction,size:116,enableSorting:false,meta:{actions:true},cell:({row:{original:r}})=>canTask ? <Button size="compact" disabled={r.stock_fresh === false} onClick={()=>{setSelected([text(r.id)]);setDialog(true);}}>{t.orderAction}</Button> : <Missing reason={r.reason}/>},
-        {id:"pack",header:t.pack,meta:{numeric:true},accessorFn:r=>numeric(record(record(r.pipeline).rounding).pack_size)},
+        {
+          id: "amount",
+          header: t.amount,
+          size: 124,
+          meta: { numeric: true },
+          accessorFn: (r) =>
+            quantities[text(r.id)] !== undefined && numeric(quantities[text(r.id)]) !== numeric(r.quantity) ? null : numeric(record(r.funding).amount),
+          cell: ({ getValue }) => (
+            <Value value={getValue()} currency reason={t.checkCalculation} />
+          ),
+        },
+        { ...col("supplier_name", t.supplier, "text"), size: 112 },
+        {
+          id: "actions",
+          header: t.tableAction,
+          size: 116,
+          enableSorting: false,
+          meta: { actions: true },
+          cell: ({ row: { original: r } }) =>
+            canTask ? (
+              <Button size="compact" disabled={r.stock_fresh === false}
+                onClick={() => {
+                  setSelected([text(r.id)]);
+                  setDialog(true);
+                }}
+              >
+                {t.orderAction}
+              </Button>
+            ) : (
+              <Missing reason={r.reason} />
+            ),
+        },
+        {
+          id: "pack",
+          header: t.pack,
+          meta: { numeric: true },
+          accessorFn: (r) =>
+            numeric(record(record(r.pipeline).rounding).pack_size),
+        },
         {
           id: "reason",
           header: t.status,
@@ -542,7 +658,11 @@ function SupplyView({
       col("state", t.status, "status"),
       col("quarantine_reason", t.reason, "text"),
     ];
-  }, [tab, canTask, visible, selected, select, data.kinds, quantities, me.permissions]);
+  }, [
+    tab,
+    canTask, visible, selected, select, data.kinds, quantities,
+    me.permissions,
+  ]);
   return (
     <ScreenLayout
       page={`supply-${tab}`}
@@ -626,7 +746,11 @@ function SupplyView({
                   </a>
                 </p>
               )}
-              {record(data.warehouse_freshness).status === "warning" && <p role="status">{text(record(data.warehouse_freshness).reason)}</p>}
+              {record(data.warehouse_freshness).status === "warning" && (
+                <p role="status">
+                  {text(record(data.warehouse_freshness).reason)}
+                </p>
+              )}
               <StockReceipt value={data.warehouse_freshness} />
               <Toolbar>
                 <Select
@@ -665,11 +789,34 @@ function SupplyView({
             </p>
           )}
           {tab === "regions" && <p className="muted">{t.offerUnits}</p>}
-          {tab === "replenishment" && <><Button aria-pressed={ending} onClick={()=>setEnding(!ending)}>{a7.ending}</Button><p className="muted">{a7.endingHint}</p><ForecastSummary period={period} provider={provider}/></>}
-          {tab === "turnover" && <><Select label={a7.threshold} value={String(threshold)} onChange={v=>setThreshold(Number(v))} options={[60,90,120,180].map(n=>({value:String(n),label:String(n)}))}/><p className="muted">{text(data.reason)}</p>{me.permissions.includes("finance.read") && <Kpi label={a7.frozen} value={<Value value={data.frozen_value} currency/>} hint={text(data.reason)}/>}</>}
-          {tab === "stuck" && (
-            <p className="muted">{t.valueHint}</p>
+          {tab === "replenishment" && (
+            <>
+              <Button aria-pressed={ending} onClick={() => setEnding(!ending)}>
+                {a7.ending}
+              </Button>
+              <p className="muted">{a7.endingHint}</p>
+              <ScreenBlock id="forecast" title={layoutCopy.forecast}><ForecastSummary period={period} provider={provider} /></ScreenBlock>
+            </>
           )}
+          {tab === "turnover" && (
+            <>
+              <Select
+                label={a7.threshold} value={String(threshold)}
+                onChange={(v) => setThreshold(Number(v))}
+                options={[60, 90, 120, 180].map((n) => ({
+                  value: String(n),
+                  label: String(n),
+                }))}
+              />
+              <p className="muted">{text(data.reason)}</p>
+              {me.permissions.includes("finance.read") && (
+                <Kpi label={a7.frozen} value={<Value value={data.frozen_value} currency />}
+                  hint={text(data.reason)}
+                />
+              )}
+            </>
+          )}
+          {tab === "stuck" && <p className="muted">{t.valueHint}</p>}
           {data.has_more === true && <p role="status">{t.partialList}</p>}
           {["stock", "wb", "regions", "turnover"].includes(tab) && (
             <ScreenBlock id="chart" title={chartCopy.stock}>
@@ -694,7 +841,22 @@ function SupplyView({
           <ScreenBlock id="registry" title={t.tabs[tab]}>
             <Card title={t.tabs[tab]}>
               {visible.length ? (
-                <DataTable tableId={`supply.${tab}`} defaultWrap={2} defaultVisible={tab === "replenishment" ? ["select","name","available","incoming","daily","days_stock","quantity","amount","supplier_name","actions"] : undefined}
+                <DataTable tableId={`supply.${tab}`} defaultWrap={2}
+                  defaultVisible={
+                    tab === "replenishment" ? [
+                          "select",
+                          "name",
+                          "available",
+                          "incoming",
+                          "daily",
+                          "days_stock",
+                          "quantity",
+                          "amount",
+                          "supplier_name",
+                          "actions",
+                        ]
+                      : undefined
+                  }
                   caption={t.tabs[tab]}
                   data={visible}
                   columns={columns}
@@ -728,7 +890,12 @@ function SupplyView({
       >
         {dialog && (
           <OrderComposer
-            selected={allRows.filter((r) => selected.includes(text(r.id))).map(r=>({...r, quantity: quantities[text(r.id)] ?? r.quantity}))}
+            selected={allRows
+              .filter((r) => selected.includes(text(r.id)))
+              .map((r) => ({
+                ...r,
+                quantity: quantities[text(r.id)] ?? r.quantity,
+              }))}
             done={() => {
               setDialog(false);
               setSelected([]);
@@ -804,17 +971,28 @@ function Warehouse({
     },
   ];
   return (
-    <>
+    <ScreenLayout page="supply:warehouse">
+      <>
       <StockReceipt value={data.freshness} />
       {me.permissions.includes("integrations.read") && (
         <a className="p27-link" href="/settings/onec">
           {p27.openSettings}
         </a>
       )}
-      {me.permissions.includes("procurement.read") && <OnecMatching me={me} warehouse={data} />}
-      {me.permissions.includes("procurement.read") && <a className="p27-link" href="/supply?tab=fulfillment">{ff.open}</a>}
-      <WarehouseImport me={me} data={data} />
-      <Card
+      {me.permissions.includes("procurement.read") && (
+          <OnecMatching me={me} warehouse={data} />
+        )}
+        {me.permissions.includes("procurement.read") && (
+          <a className="p27-link" href="/supply?tab=fulfillment">
+            {ff.open}
+          </a>
+        )}
+        <WarehouseImport me={me} data={data} />
+        <ScreenBlock
+          id="details"
+          title={blockTitle(t.warehouse, layoutCopy.details)}
+        >
+          <Card
         title={t.warehouse}
         aside={
           <span>
@@ -826,7 +1004,8 @@ function Warehouse({
         <State query={query} />
         {query.data &&
           (products.length ? (
-            <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="supply.warehouse"
+            <DataTable
+                  defaultVisible={(ids) => ids.slice(0, 6)} tableId="supply.warehouse"
               caption={t.warehouse}
               data={products}
               columns={columns}
@@ -841,6 +1020,8 @@ function Warehouse({
             />
           ))}
       </Card>
-    </>
+        </ScreenBlock>
+      </>
+    </ScreenLayout>
   );
 }

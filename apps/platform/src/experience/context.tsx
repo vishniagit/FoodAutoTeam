@@ -1,13 +1,13 @@
 import { ScreenAddress } from "./address";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import type { Me, Prefs, SearchItem } from "../shell/model";
-import { usePrefs } from "../shell/preferences";
+import type { Me, SearchItem } from "../shell/model";
+import { usePrefs, type PrefsPatch } from "../shell/preferences";
 import { MotionPolicy } from "./Motion";
 import "./experience.css";
 type Experience = {
   dismiss: () => void;
   me: Me;
-  update: (patch: Partial<Prefs>) => void;
+  update: (patch: PrefsPatch) => void;
   go: (path: string) => void;
   inspect: (item: SearchItem) => void;
   open: (item: SearchItem, path?: string) => void;
@@ -27,8 +27,10 @@ export function ExperienceProvider({
 }: Omit<Experience, "update"> & { address: string; children: ReactNode }) {
   const { update } = usePrefs(me);
   // Address changes must not rerender every cell/link of kept-alive screens.
-  const value = useMemo(() => ({ me, dismiss, update, go, inspect, open }),
-    [me, dismiss, update, go, inspect, open]);
+  const value = useMemo(
+    () => ({ me, dismiss, update, go, inspect, open }),
+    [me, dismiss, update, go, inspect, open],
+  );
   return (
     <ScreenAddress.Provider value={address}>
       <Context.Provider value={value}>

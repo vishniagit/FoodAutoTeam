@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { CustomFields } from "../../ui/CustomFields";
 import PriceAdvice from "../ai/PriceAdvice";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
@@ -25,7 +27,9 @@ import {
 } from "../../ui/primitives";
 import { Tabs } from "../../ui/ContentTabs";
 import { date } from "../../lib/format";
-import { StatusActions, StatusBadge, StatusHistory, PauseBanner } from "./ProductStatus";
+import { StatusActions, StatusBadge, StatusHistory,
+  PauseBanner,
+} from "./ProductStatus";
 import { useStatusReasons } from "./status-api";
 import { p } from "./copy";
 import { charts as chartCopy } from "../../i18n/charts";
@@ -97,7 +101,11 @@ export default function ProductScreen({ id }: { id: string }) {
   const d = query.data;
   const finance = me.data?.permissions.includes("finance.read");
   return (
-    <div className="stack dashboard-gap p4-detail" {...files.handlers}>
+    <ScreenLayout
+      page={`products:${tab}:${id}`}
+      className="stack dashboard-gap p4-detail"
+      {...files.handlers}
+    >
       {files.state}
       <QueryState
         pending={query.isPending}
@@ -136,7 +144,9 @@ export default function ProductScreen({ id }: { id: string }) {
                     <MarketplaceTag key={market} market={market} />
                   ))}
                 </div>
-                {me.data && <ProductStatusHeader product={d.product} me={me.data} />}
+                {me.data && (
+                  <ProductStatusHeader product={d.product} me={me.data} />
+                )}
               </div>
               <dl className="product-summary-numbers">
                 {[
@@ -174,7 +184,7 @@ export default function ProductScreen({ id }: { id: string }) {
             </div>
           </div>
           {me.data && <ProductPauseBanner product={d.product} me={me.data} />}
-          <CustomFields entity="product" objectId={id}/>
+          <CustomFields entity="product" objectId={id} />
           <Tabs
             label={p.title}
             value={
@@ -218,7 +228,9 @@ export default function ProductScreen({ id }: { id: string }) {
                 ].map(([value, label]) => ({ value, label }))}
               />
             )}
-          {tab === "history" && me.data && <StatusHistory id={id} me={me.data} />}
+          {tab === "history" && me.data && (
+            <StatusHistory id={id} me={me.data} />
+          )}
           {tab === "data" && me.data && <CatalogData id={id} me={me.data} />}
           {tab === "media" && me.data?.permissions.includes("design.read") && (
             <ProductPhotos sku={id} />
@@ -228,7 +240,8 @@ export default function ProductScreen({ id }: { id: string }) {
           )}
           {tab === "overview" && (
             <>
-              <div className="kpi-grid">
+              <ScreenBlock id="summary" title={layoutCopy.summary}>
+                <div className="kpi-grid">
                 <Kpi
                   label={p.revenue}
                   value={<Value value={d.product.revenue} currency />}
@@ -267,12 +280,18 @@ export default function ProductScreen({ id }: { id: string }) {
                     .join(" · ")}
                 />
               </div>
-              <Card title={p.offers}>
+              </ScreenBlock>
+              <ScreenBlock
+                id="details"
+                title={blockTitle(p.offers, layoutCopy.details)}
+              >
+                <Card title={p.offers}>
                 <div className="stack">
                   {(["wb", "ozon", "ym"] as const).map((market) => (
                     <div key={market} className="p4-offer">
                       <MarketplaceTag market={market} />
-                      {d.offers.filter((o) => o.provider === market).length ? (
+                      {d.offers.filter((o) => o.provider === market)
+                          .length ? (
                         d.offers
                           .filter((o) => o.provider === market)
                           .map((o) => (
@@ -298,14 +317,23 @@ export default function ProductScreen({ id }: { id: string }) {
                   ))}
                 </div>
               </Card>
+              </ScreenBlock>
             </>
           )}
           {tab === "content" && (
             <>
-              {me.data?.permissions.includes("content.read") && <Button onClick={() => router.history.push(imagesHref(id))}>{imagesCopy.title}</Button>}
+              {me.data?.permissions.includes("content.read") && (
+                <Button onClick={() => router.history.push(imagesHref(id))}>
+                  {imagesCopy.title}
+                </Button>
+              )}
               <p className="section-note">{p.readOnly}</p>
               {d.differences.length > 0 && (
-                <Card title={p.differences}>
+                <ScreenBlock
+                  id="details-1"
+                  title={blockTitle(p.differences, layoutCopy.details)}
+                >
+                  <Card title={p.differences}>
                   <ul>
                     {d.differences.map((diff) => (
                       <li key={diff.field}>
@@ -315,10 +343,16 @@ export default function ProductScreen({ id }: { id: string }) {
                     ))}
                   </ul>
                 </Card>
+                </ScreenBlock>
               )}
               <div className="p4-content-grid">
                 {(["wb", "ozon", "ym"] as const).map((market) => (
-                  <Card key={market} title={providerName(market)}>
+                  <ScreenBlock
+                    id={`details-2-${String(market).replace(/[^a-zA-Z0-9_:-]/g, "_")}`}
+                    key={market}
+                    title={blockTitle(providerName(market), layoutCopy.details)}
+                  >
+                    <Card key={market} title={providerName(market)}>
                     {d.content.filter((c) => c.provider === market).length ? (
                       d.content
                         .filter((c) => c.provider === market)
@@ -377,12 +411,20 @@ export default function ProductScreen({ id }: { id: string }) {
                       <p className="muted">{p.noContent}</p>
                     )}
                   </Card>
+                  </ScreenBlock>
                 ))}
               </div>
             </>
           )}
           {tab === "sales" && (
-            <Card title={period ? p.sales : p.sales90}>
+            <ScreenBlock
+              id="details-3"
+              title={blockTitle(
+                period ? p.sales : p.sales90,
+                layoutCopy.details,
+              )}
+            >
+              <Card title={period ? p.sales : p.sales90}>
               <p className="muted">
                 {date(d.sales_period.since)}–{date(d.sales_period.until)}
               </p>
@@ -392,14 +434,18 @@ export default function ProductScreen({ id }: { id: string }) {
                 label={period ? p.sales : p.sales90}
               />
               <div className="table-scroll" tabIndex={0}>
-                <TableRows tableId="products.detail.sales" caption={period ? p.sales : p.sales90} headings={<>
-                    <tr>
+                <TableRows tableId="products.detail.sales" caption={period ? p.sales : p.sales90}
+                    headings={
+                      <>
+                        <tr>
                       <th>{p.week}</th>
                       <th>{p.market}</th>
                       <th>{p.revenue}</th>
                       <th>{p.units}</th>
                     </tr>
-                  </>}>
+                      </>
+                    }
+                  >
                     {d.weekly.map((w) => (
                       <tr key={`${w.day}:${w.provider}`}>
                         <td>{date(w.day)}</td>
@@ -416,9 +462,14 @@ export default function ProductScreen({ id }: { id: string }) {
                 {!d.weekly.length && <p>{p.noSales}</p>}
               </div>
             </Card>
+            </ScreenBlock>
           )}
           {tab === "stocks" && (
-            <Card title={p.stocks}>
+            <ScreenBlock
+              id="details-4"
+              title={blockTitle(p.stocks, layoutCopy.details)}
+            >
+              <Card title={p.stocks}>
               {d.stock_reason && <p>{d.stock_reason}</p>}
               <Suspense fallback={<Skeleton rows={4} />}>
                 <Chart
@@ -435,13 +486,17 @@ export default function ProductScreen({ id }: { id: string }) {
                 />
               </Suspense>
               <div className="table-scroll" tabIndex={0}>
-                <TableRows tableId="products.detail.stock" caption={p.stocks} headings={<>
-                    <tr>
+                <TableRows tableId="products.detail.stock" caption={p.stocks}
+                    headings={
+                      <>
+                        <tr>
                       <th>{p.market}</th>
                       <th>{p.warehouse}</th>
                       <th>{p.stock}</th>
                     </tr>
-                  </>}>
+                      </>
+                    }
+                  >
                     {d.stocks.map((s) => (
                       <tr key={`${s.provider}:${s.warehouse}`}>
                         <td>{providerName(s.provider)}</td>
@@ -461,23 +516,32 @@ export default function ProductScreen({ id }: { id: string }) {
                   </TableRows>
               </div>
             </Card>
+            </ScreenBlock>
           )}
           {tab === "economics" &&
             (finance ? <Economics data={d} /> : <p>{p.financeDenied}</p>)}
           {tab === "quality" && (
             <>
               {!me.data?.permissions.includes("compliance.read") && (
-                <Card title={p.documents}>
+                <ScreenBlock
+                  id="details-5"
+                  title={blockTitle(p.documents, layoutCopy.details)}
+                >
+                  <Card title={p.documents}>
                   {d.quality.reason && <p>{d.quality.reason}</p>}
                   <div className="table-scroll" tabIndex={0}>
-                    <TableRows tableId="products.detail.documents" caption={p.documents} headings={<>
-                        <tr>
+                    <TableRows tableId="products.detail.documents" caption={p.documents}
+                        headings={
+                          <>
+                            <tr>
                           <th>{p.documents}</th>
                           <th>{p.number}</th>
                           <th>{p.effective}</th>
                           <th>{p.valid}</th>
                         </tr>
-                      </>}>
+                          </>
+                        }
+                      >
                         {d.quality.documents.map((doc) => (
                           <tr key={doc.id}>
                             <td>{doc.kind_name}</td>
@@ -489,8 +553,13 @@ export default function ProductScreen({ id }: { id: string }) {
                       </TableRows>
                   </div>
                 </Card>
+                </ScreenBlock>
               )}
-              <Card title={p.checks}>
+              <ScreenBlock
+                id="details-6"
+                title={blockTitle(p.checks, layoutCopy.details)}
+              >
+                <Card title={p.checks}>
                 {d.quality.checks.length ? (
                   <ul className="live-list">
                     {d.quality.checks.map((c) => (
@@ -507,10 +576,15 @@ export default function ProductScreen({ id }: { id: string }) {
                   <p>{p.noChecks}</p>
                 )}
               </Card>
+              </ScreenBlock>
             </>
           )}
           {tab === "history" && (
-            <Card title={p.history}>
+            <ScreenBlock
+              id="details-7"
+              title={blockTitle(p.history, layoutCopy.details)}
+            >
+              <Card title={p.history}>
               <QueryState
                 pending={history.isPending}
                 error={history.error}
@@ -545,10 +619,11 @@ export default function ProductScreen({ id }: { id: string }) {
                 ))}
               {history.data?.more && <p>{p.moreHistory}</p>}
             </Card>
+            </ScreenBlock>
           )}
         </>
       )}
-    </div>
+    </ScreenLayout>
   );
 }
 
@@ -581,15 +656,19 @@ function Economics({ data: d }: { data: Detail }) {
       <Card title={p.costHistory}>
         {d.cost_reason && <p>{d.cost_reason}</p>}
         <div className="table-scroll" tabIndex={0}>
-          <TableRows tableId="products.detail.cost-history" caption={p.costHistory} headings={<>
-              <tr>
+          <TableRows tableId="products.detail.cost-history" caption={p.costHistory}
+            headings={
+              <>
+                <tr>
                 <th>{p.effective}</th>
                 <th>{p.version}</th>
                 <th>{p.cost}</th>
                 <th>{p.source}</th>
               </tr>
-            </>}>
-              {d.cost_history.map((c) => (
+              </>
+            }
+          >
+            {d.cost_history.map((c) => (
                 <tr key={c.version}>
                   <td>{date(c.effective_on)}</td>
                   <td>{c.version}</td>
@@ -605,8 +684,10 @@ function Economics({ data: d }: { data: Detail }) {
       <Card title={p.unitEconomics}>
         {!d.offer_economics.length && <p>{p.noEconomics}</p>}
         <div className="table-scroll" tabIndex={0}>
-          <TableRows tableId="products.detail.economics" caption={p.unitEconomics} headings={<>
-              <tr>
+          <TableRows tableId="products.detail.economics" caption={p.unitEconomics}
+            headings={
+              <>
+                <tr>
                 <th>{p.market}</th>
                 <th>{p.external}</th>
                 <th>{p.price}</th>
@@ -615,8 +696,10 @@ function Economics({ data: d }: { data: Detail }) {
                 <th>{p.profit}</th>
                 <th>{p.margin}</th>
               </tr>
-            </>}>
-              {d.offer_economics.map((o) => (
+              </>
+            }
+          >
+            {d.offer_economics.map((o) => (
                 <tr key={o.offer_id}>
                   <td>{providerName(o.provider)}</td>
                   <td>{o.offer_id}</td>

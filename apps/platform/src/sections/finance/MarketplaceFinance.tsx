@@ -1,3 +1,5 @@
+import { layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { ExportButton } from "../../ui/WorkbookExport";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -93,7 +95,8 @@ export default function MarketplaceFinance({
               .includes(q.toLowerCase()),
           );
   return (
-    <>
+    <ScreenLayout page="finance:marketplace">
+      <>
       <h2>{a.tabs.marketplace}</h2>
       <Toolbar>
         <NativeSelect
@@ -215,7 +218,8 @@ export default function MarketplaceFinance({
           {kind === "fees" ? (
             <>
               <p className="muted">{a.pnlScope}</p>
-              <div className="kpi-grid">
+                <ScreenBlock id="summary" title={layoutCopy.summary}>
+                  <div className="kpi-grid">
                 {[
                   [a.total, data.total],
                   [a.pnl, data.pnl_channel_amount],
@@ -229,15 +233,20 @@ export default function MarketplaceFinance({
                   </div>
                 ))}
               </div>
-              {!data.complete && (
-                <Badge tone="warning">{text(data.reason, a.preliminary)}</Badge>
-              )}
-              <Rows tableId={`finance.marketplace.${kind}`}
+                </ScreenBlock>
+                {!data.complete && (
+                <Badge tone="warning">
+                    {text(data.reason, a.preliminary)}
+                  </Badge>
+                )}
+                <ScreenBlock id="totals" title={a.fullTotal}>
+                  <Rows tableId={`finance.marketplace.${kind}`}
                 rows={list(data.lines)}
                 columns={["label", "amount"]}
                 caption={a.fullTotal}
               />
-            </>
+                </ScreenBlock>
+              </>
           ) : (
             !wbData.ready && (
               <NoData
@@ -249,7 +258,8 @@ export default function MarketplaceFinance({
               />
             )
           )}
-          {rows.length ? (
+            <ScreenBlock id="registry" title={a.tabs.marketplace}>
+              {rows.length ? (
             <Rows tableId={`finance.marketplace.${kind}.rows`}
               rows={rows}
               columns={
@@ -281,10 +291,12 @@ export default function MarketplaceFinance({
           ) : (
             <NoData />
           )}
-          {kind === "operations" && (
+            </ScreenBlock>
+            {kind === "operations" && (
             <div className="toolbar">
-              <Button disabled={!offset} onClick={() => setOffset(offset - 50)}>
-                {a.back}
+              <Button disabled={!offset} onClick={() => setOffset(offset - 50)}
+                >
+                  {a.back}
               </Button>
               <Button
                 disabled={!data.has_more}
@@ -297,5 +309,6 @@ export default function MarketplaceFinance({
         </>
       )}
     </>
+    </ScreenLayout>
   );
 }

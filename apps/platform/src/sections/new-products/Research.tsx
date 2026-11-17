@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { SectionCard as Card } from "./SectionCard";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -140,7 +142,11 @@ export default function Research({
     setRequestKey(crypto.randomUUID());
   }
   return (
-    <div className="stack dashboard-gap" data-p22-research>
+    <ScreenLayout
+      page="new-products:research"
+      className="stack dashboard-gap"
+      data-p22-research
+    >
       <PageHeader
         level={2}
         title={n11.research}
@@ -174,7 +180,11 @@ export default function Research({
         {query.data && (
           <>
             {write && (
-              <Card title={t.search}>
+              <ScreenBlock
+                id="details"
+                title={blockTitle(t.search, layoutCopy.details)}
+              >
+                <Card title={t.search}>
                 <form
                   className="stack"
                   onSubmit={(e) => {
@@ -248,8 +258,10 @@ export default function Research({
                     </Button>
                     <Button
                       type="button"
-                      disabled={save.isPending || brief.query.trim().length < 5}
-                      onClick={() => save.mutate()}
+                        disabled={
+                          save.isPending || brief.query.trim().length < 5
+                        }
+                        onClick={() => save.mutate()}
                     >
                       {t.saveQuery}
                     </Button>
@@ -261,6 +273,7 @@ export default function Research({
                   <Failure error={start.error ?? save.error} />
                 </form>
               </Card>
+              </ScreenBlock>
             )}
             {settings.can_configure === true && (
               <Policy
@@ -269,7 +282,11 @@ export default function Research({
                 done={refresh}
               />
             )}
-            <Card title={t.saved}>
+            <ScreenBlock
+              id="details-1"
+              title={blockTitle(t.saved, layoutCopy.details)}
+            >
+              <Card title={t.saved}>
               {rows(query.data.saved).map((row) => (
                 <div className="np-record" key={str(row.id)}>
                   <Button
@@ -291,7 +308,12 @@ export default function Research({
               ))}
               <Failure error={toggle.error} />
             </Card>
-            <Card title={t.history}>
+            </ScreenBlock>
+            <ScreenBlock
+              id="details-2"
+              title={blockTitle(t.history, layoutCopy.details)}
+            >
+              <Card title={t.history}>
               {rows(query.data.items).map((row) => (
                 <div className="np-record" key={str(row.id)}>
                   <Button
@@ -323,11 +345,19 @@ export default function Research({
                 </Button>
               </div>
             </Card>
+            </ScreenBlock>
           </>
         )}
         {selected && <State query={detail} />}
         {detail.data && (
-          <Card title={str(record(detail.data.brief).query)}>
+          <ScreenBlock
+            id="details-3"
+            title={blockTitle(
+              str(record(detail.data.brief).query),
+              layoutCopy.details,
+            )}
+          >
+            <Card title={str(record(detail.data.brief).query)}>
             <p role="status">
               {state(detail.data.status)} · {str(detail.data.progress)}
             </p>
@@ -336,8 +366,9 @@ export default function Research({
             </p>
             {write &&
               ["queued", "running"].includes(str(detail.data.status)) && (
-                <Button disabled={stop.isPending} onClick={() => stop.mutate()}>
-                  {t.stop}
+                <Button disabled={stop.isPending} onClick={() => stop.mutate()}
+                  >
+                    {t.stop}
                 </Button>
               )}
             <Failure error={stop.error} />
@@ -371,6 +402,7 @@ export default function Research({
               </article>
             ))}
           </Card>
+          </ScreenBlock>
         )}
       </details>
       <Dialog
@@ -390,7 +422,7 @@ export default function Research({
           />
         )}
       </Dialog>
-    </div>
+    </ScreenLayout>
   );
 }
 function Policy({

@@ -2,6 +2,7 @@ import { migrateAccent } from "../ui/safe-accents";
 import type { components } from "../api/schema";
 import { defaults as feedbackDefaults } from "../sections/feedback/model";
 import { api } from "../api/client";
+import { migrateLayouts } from "../experience/blocks";
 export type Prefs = Required<components["schemas"]["Prefs"]>;
 export type Me = Omit<components["schemas"]["Me"], "prefs"> & { prefs: Prefs };
 export type ObjectTab = components["schemas"]["ObjectTab"];
@@ -53,7 +54,8 @@ export const getMe = async (): Promise<Me> => {
       },
       feedback: { ...feedbackDefaults, ...me.prefs.feedback },
       reduced_motion: me.prefs.reduced_motion ?? false,
-      screen_layouts: me.prefs.screen_layouts ?? {},
+      screen_layouts: migrateLayouts(me.prefs.screen_layouts ?? {}),
+      pinned_blocks: me.prefs.pinned_blocks ?? [],
       help_progress: me.prefs.help_progress ?? {},
       object_paths: me.prefs.object_paths ?? {},
       tables: me.prefs.tables ?? {},

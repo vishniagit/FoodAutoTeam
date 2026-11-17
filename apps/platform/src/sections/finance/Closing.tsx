@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -58,10 +60,18 @@ export default function Closing({
     () => setConfirm(false),
   );
   return (
-    <>
+    <ScreenLayout page="finance:close">
+      <>
       <State query={query} />
       {query.data && (
-        <Card
+          <ScreenBlock
+            id="details"
+            title={blockTitle(
+              `${f.tabs.close} · ${monthLabel(month)}`,
+              layoutCopy.details,
+            )}
+          >
+            <Card
           title={`${f.tabs.close} · ${monthLabel(month)}`}
           aside={
             <Badge
@@ -82,8 +92,9 @@ export default function Closing({
                   >
                     {f.steps[step.state]}
                   </Badge>
-                  <Button onClick={() => go(destinations[step.code] || "pnl")}>
-                    {f.goSource}
+                  <Button onClick={() => go(destinations[step.code] || "pnl")}
+                      >
+                        {f.goSource}
                   </Button>
                 </div>
                 {step.issues.length > 0 && (
@@ -108,7 +119,8 @@ export default function Closing({
             {query.data.status === "closed" ? f2.reopen : f.close}
           </Button>
         </Card>
-      )}
+          </ScreenBlock>
+        )}
       <Dialog
         open={confirm}
         onOpenChange={setConfirm}
@@ -142,5 +154,6 @@ export default function Closing({
         </Button>
       </Dialog>
     </>
+    </ScreenLayout>
   );
 }

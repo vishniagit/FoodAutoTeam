@@ -102168,6 +102168,57 @@
         ],
         "title": "Photo"
       },
+      "PinnedBlock": {
+        "properties": {
+          "block_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_.:-]+$",
+            "title": "Block Id"
+          },
+          "route": {
+            "type": "string",
+            "pattern": "^/(sales|products|supply|finance|insights|feedback|team|new-products|reports)(/[a-zA-Z0-9_:-]+)?$",
+            "title": "Route"
+          },
+          "tab": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1,
+                "pattern": "^[a-zA-Z0-9_:-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tab"
+          },
+          "filters": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "maxProperties": 12,
+            "title": "Filters"
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Added At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "block_id",
+          "route",
+          "added_at"
+        ],
+        "title": "PinnedBlock"
+      },
       "PnlArticleCreate": {
         "properties": {
           "name": {
@@ -103349,6 +103400,14 @@
             "type": "object",
             "maxProperties": 80,
             "title": "Screen Layouts"
+          },
+          "pinned_blocks": {
+            "items": {
+              "$ref": "#/components/schemas/PinnedBlock"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Pinned Blocks"
           },
           "help_progress": {
             "patternProperties": {

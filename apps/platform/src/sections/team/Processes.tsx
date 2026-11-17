@@ -1,3 +1,5 @@
+import { layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { Choice } from "./Choice";
 import { ReorderList } from "../../ui/DragDrop";
 import { useState } from "react";
@@ -67,7 +69,8 @@ export default function Processes({
     label: text(label),
   }));
   return (
-    <>
+    <ScreenLayout page="team:processes">
+      <>
       <Toolbar>
         <h2>{t.tabs.processes}</h2>
         <span className="grow" />
@@ -79,7 +82,12 @@ export default function Processes({
       </Toolbar>
       <State query={query} />
       {rows(data?.items).map((process) => (
-        <Card key={text(process.id)}>
+          <ScreenBlock
+            id={`details-${String(text(process.id)).replace(/[^a-zA-Z0-9_:-]/g, "_")}`}
+            key={text(process.id)}
+            title={layoutCopy.details}
+          >
+            <Card key={text(process.id)}>
           <div className="row-between">
             <h3>{text(process.title)}</h3>
             {me.permissions.includes("team.write") && (
@@ -96,14 +104,16 @@ export default function Processes({
               <li key={text(s.key)}>
                 <strong>{text(s.title)}</strong>
                 <p className="small muted">
-                  {text(s.role_name)} · {text(s.days)} {t.days.toLowerCase()}
+                  {text(s.role_name)} · {text(s.days)}{" "}
+                      {t.days.toLowerCase()}
                 </p>
                 {!!s.note && <p>{text(s.note)}</p>}
               </li>
             ))}
           </ol>
           <h3>{t.results}</h3>
-          {[...rows(process.running), ...rows(process.finished)].map((run) => (
+          {[...rows(process.running), ...rows(process.finished)].map(
+                (run) => (
             <div className="stack p13b-step" key={text(run.id)}>
               <strong>{text(run.title)}</strong>
               {run.state === "running" &&
@@ -132,23 +142,28 @@ export default function Processes({
                       {t.task}
                     </Button>
                   )}
-                  {!!step.result && <p>{text(record(step.result).note)}</p>}
-                  {!!step.can_record_result && (
+                  {!!step.result && (
+                          <p>{text(record(step.result).note)}</p>
+                        )}
+                        {!!step.can_record_result && (
                     <ResultForm run={run} step={step} />
                   )}
                 </div>
               ))}
             </div>
-          ))}
-          {!rows(process.running).length && !rows(process.finished).length && (
+                ),
+              )}
+              {!rows(process.running).length && !rows(process.finished).length && (
             <p className="muted">{t.noRuns}</p>
           )}
         </Card>
-      ))}
+          </ScreenBlock>
+        ))}
       {data && !rows(data.items).length && (
         <EmptyState title={t.noData} reason={t.noProcesses} />
       )}
-      <Card>
+        <ScreenBlock id="details-1" title={layoutCopy.details}>
+          <Card>
         <h2>{t.maps}</h2>
         <State query={maps} />
         {rows(maps.data?.data.items).map((map) => (
@@ -160,7 +175,8 @@ export default function Processes({
           <p className="muted">{t.noMaps}</p>
         )}
       </Card>
-      {editing !== undefined && (
+        </ScreenBlock>
+        {editing !== undefined && (
         <ProcessForm
           key={text(editing?.id, "new")}
           process={editing}
@@ -172,6 +188,7 @@ export default function Processes({
         <MapDetail id={mapId} me={me} close={() => setMapId(undefined)} />
       )}
     </>
+    </ScreenLayout>
   );
 }
 

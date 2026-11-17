@@ -1,3 +1,5 @@
+import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { lazy, Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -29,7 +31,7 @@ export function Elasticity({ filters }: { filters: Filters }) {
     (a, b) => Number(a.price) - Number(b.price),
   );
   return (
-    <div className="stack dashboard-gap">
+    <ScreenLayout page="sales:elasticity" className="stack dashboard-gap">
       <QueryState
         pending={query.isPending}
         error={query.error}
@@ -50,7 +52,11 @@ export function Elasticity({ filters }: { filters: Filters }) {
                 : `${r.name} · ${providerName(r.provider)}`,
             }))}
           />
-          <Card title={a7.elasticity}>
+          <ScreenBlock
+            id="details"
+            title={blockTitle(a7.elasticity, layoutCopy.details)}
+          >
+            <Card title={a7.elasticity}>
             {rows.length ? (
               <DataTable
                 tableId="sales.elasticity"
@@ -96,8 +102,16 @@ export function Elasticity({ filters }: { filters: Filters }) {
               <EmptyState title={a7.unavailable} reason={query.data.reason} />
             )}
           </Card>
+          </ScreenBlock>
           {item && (
-            <Card title={`${a7.priceUnits} · ${item.name}`}>
+            <ScreenBlock
+              id="details-1"
+              title={blockTitle(
+                `${a7.priceUnits} · ${item.name}`,
+                layoutCopy.details,
+              )}
+            >
+              <Card title={`${a7.priceUnits} · ${item.name}`}>
               <Suspense fallback={<Skeleton rows={4} />}>
                 <PriceScatter points={points} />
               </Suspense>
@@ -128,10 +142,11 @@ export function Elasticity({ filters }: { filters: Filters }) {
                 ]}
               />
             </Card>
+            </ScreenBlock>
           )}
         </>
       )}
-    </div>
+    </ScreenLayout>
   );
 }
 export function Seasonality({ filters }: { filters: Filters }) {
@@ -145,8 +160,7 @@ export function Seasonality({ filters }: { filters: Filters }) {
         }),
       ),
   });
-  return (
-    <Card title={a7.index}>
+  return (<Card title={a7.index}>
       <QueryState
         pending={query.isPending}
         error={query.error}
@@ -168,8 +182,7 @@ export function Seasonality({ filters }: { filters: Filters }) {
           />
         </>
       )}
-    </Card>
-  );
+    </Card>);
 }
 export function Buyouts({ filters }: { filters: Filters }) {
   const query = useQuery({
@@ -179,8 +192,7 @@ export function Buyouts({ filters }: { filters: Filters }) {
         api.GET("/v3/sales/buyouts", { params: { query: filters }, signal }),
       ),
   });
-  return (
-    <Card title={a7.buyouts}>
+  return (<Card title={a7.buyouts}>
       <QueryState
         pending={query.isPending}
         error={query.error}
@@ -219,8 +231,7 @@ export function Buyouts({ filters }: { filters: Filters }) {
           />
         </>
       )}
-    </Card>
-  );
+    </Card>);
 }
 export function ChannelMargins({ month }: { month: string }) {
   const params = new URLSearchParams(location.search);
@@ -238,8 +249,7 @@ export function ChannelMargins({ month }: { month: string }) {
         }),
       ),
   });
-  return (
-    <Card title={a7.channels}>
+  return (<Card title={a7.channels}>
       <p className="muted">{a7.channelBasis}</p>
       <QueryState
         pending={query.isPending}
@@ -278,6 +288,5 @@ export function ChannelMargins({ month }: { month: string }) {
           ]}
         />
       )}
-    </Card>
-  );
+    </Card>);
 }
