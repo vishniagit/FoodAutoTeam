@@ -187,8 +187,10 @@
   min-width: 0;
   gap: var(--s1);
   align-items: center;
-  font-size: var(--density-caption);
+  font-size: var(--type-footnote-size);
   white-space: nowrap;
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 .p31-chip {
   border: 1px solid var(--border);
@@ -223,7 +225,9 @@
   border-radius: 50%;
   background: var(--surface);
   border: 1px solid var(--border);
-  font-size: var(--density-caption);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 .p31-priority,
 .p31-comments {
@@ -270,7 +274,9 @@
   text-align: left;
   margin: 0;
   font: inherit;
-  font-size: var(--text-lg);
+  font-size: var(--type-title2-size);
+  line-height: var(--type-title2-line);
+  letter-spacing: var(--type-title2-tracking);
 }
 .p31-detail-title .p24-inline {
   max-width: 100%;
@@ -363,8 +369,10 @@
     padding: var(--s2);
   }
   .p31-task-title {
-    font-size: var(--density-caption);
-  }
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
+}
   .p31-chip {
     max-width: 96px;
   }
@@ -560,11 +568,13 @@ main:has(.p23-route:not([hidden]) .p31-tasks) > .p23-help-trigger {
   color: var(--text);
   background: var(--accent-soft);
   font: inherit;
-  font-size: var(--density-caption);
+  font-size: var(--type-footnote-size);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   cursor: pointer;
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 .t1-calendar-more {
   color: var(--accent);

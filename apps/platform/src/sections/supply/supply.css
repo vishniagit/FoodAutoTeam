@@ -19,14 +19,18 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .p12-supply .kpi > strong {
-  font-size: var(--text-lg);
+  font-size: var(--type-title2-size);
+  line-height: var(--type-title2-line);
+  letter-spacing: var(--type-title2-tracking);
 }
 .p12-sources {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s3);
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .p12-product {
   display: flex;
@@ -137,7 +141,9 @@
   table-layout: auto;
   border-collapse: collapse;
   text-align: start;
-  font-size: var(--text-sm);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .p20-table th,
 .p20-table td {

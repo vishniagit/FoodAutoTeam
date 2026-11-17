@@ -60,7 +60,9 @@
 .p3-calendar-day h3 {
   display: flex;
   gap: var(--s1);
-  font-size: var(--density-caption);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 .p3-calendar-day .task-card {
   width: 100%;

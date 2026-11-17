@@ -68,8 +68,9 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  line-height: 1.4;
-  font-size: var(--text-sm);
+  line-height: var(--type-body-line);
+  font-size: var(--type-body-size);
+  letter-spacing: var(--type-body-tracking);
 }
 .insight-name small,
 .insight-amount small {
@@ -110,7 +111,9 @@
   gap: var(--s2) var(--s3);
   margin-top: var(--s2);
   color: var(--muted);
-  font-size: var(--text-caption);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-line);
+  letter-spacing: var(--type-subhead-tracking);
 }
 .insight-factor-labels b {
   color: var(--text);
@@ -131,7 +134,9 @@
 .insight-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-sm);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .insight-table th,
 .insight-table td {

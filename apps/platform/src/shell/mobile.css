@@ -18,7 +18,9 @@
   overscroll-behavior: contain;
 }
 .shell-side-panel h2 {
-  font-size: var(--text-lg);
+  font-size: var(--type-title2-size);
+  line-height: var(--type-title2-line);
+  letter-spacing: var(--type-title2-tracking);
 }
 .panel-heading {
   flex-shrink: 0;
@@ -37,7 +39,9 @@
   margin-top: 8px;
 }
 .notice-count {
-  font-size: var(--text-xs);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 .notice-list {
   list-style: none;
@@ -147,8 +151,10 @@ body:has([role="dialog"]) .notice-cards {
   padding-left: 24px;
 }
 .assistant-markdown h3 {
-  font-size: var(--text-base);
+  font-size: var(--type-body-size);
   margin: 12px 0 8px;
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .p13b-person-name {
   max-width: 260px;
@@ -234,7 +240,7 @@ body:has([role="dialog"]) .notice-cards {
   .live-shell .topbar .ai-toggle {
     display: inline-flex;
     width: 44px;
-    font-size: 0;
+    font-size: var(--type-hidden-size);
     padding: 8px;
   }
   .live-shell .topbar .ai-toggle svg {
@@ -293,8 +299,10 @@ body:has([role="dialog"]) .notice-cards {
     overflow-wrap: anywhere;
   }
   .live-shell .kpi > strong {
-    font-size: clamp(18px, 5vw, 24px);
-  }
+    font-size: var(--type-kpi-fluid-size);
+    line-height: var(--type-large-title-line);
+  letter-spacing: var(--type-large-title-tracking);
+}
   .live-shell .kpi .kpi-service {
     white-space: normal;
     overflow: visible;
@@ -342,8 +350,10 @@ body:has([role="dialog"]) .notice-cards {
   textarea,
   select,
   [cmdk-input] {
-    font-size: 16px !important;
-  }
+    font-size: var(--type-body-size) !important;
+    line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
+}
   .live-shell input,
   .live-shell textarea {
     max-width: 100%;

@@ -1,4 +1,5 @@
 import { writeFile } from "node:fs/promises";
+import { format } from "prettier";
 import {
   contrast,
   deltaE,
@@ -114,18 +115,19 @@ for (const [mode, ls] of Object.entries(levels)) {
       throw Error(`Accent text contrast: ${mode} ${name}`);
   }
 }
+// V6's quiet accent-11 links and neutral direction B belong in the generator.
 css += `:root[data-accent]{--accent:var(--accent-11);--accent-hover:var(--accent-10);--accent-soft:var(--accent-3);--on-accent:var(--accent-on);--focus:var(--accent-focus);--chart-selection:var(--accent-selection);--personalize:200ms;}\n`;
 for (const [name, entry] of Object.entries(audit.light))
   css += `.swatch-${name}{--swatch:${entry.primary};}\n`;
 const scales = {
   compact: {
-    text: "12.5px",
-    caption: "12.5px",
-    title: "18px",
-    kpi: "22px",
-    control: "28px",
-    row: "28px",
-    icon: "14px",
+    text: "var(--type-body-size)",
+    caption: "var(--type-footnote-size)",
+    title: "var(--type-title2-size)",
+    kpi: "var(--type-title1-size)",
+    control: "var(--control)",
+    row: "32px",
+    icon: "16px",
     card: "12px",
     gap: "8px",
     page: "12px",
@@ -134,8 +136,8 @@ const scales = {
     columns: "6",
     sixcols: "6",
     topbar: "40px",
-    heading: "16px",
-    hero: "20px",
+    heading: "var(--type-headline-size)",
+    hero: "var(--type-large-title-size)",
     thumbnail: "24px",
     tablepad: "4px",
     subtitle: "none",
@@ -146,12 +148,12 @@ const scales = {
     profile: "32px",
   },
   comfort: {
-    text: "14px",
-    caption: "12.5px",
-    title: "22px",
-    kpi: "30px",
-    control: "36px",
-    row: "40px",
+    text: "var(--type-body-size)",
+    caption: "var(--type-footnote-size)",
+    title: "var(--type-title2-size)",
+    kpi: "var(--type-large-title-size)",
+    control: "var(--control)",
+    row: "32px",
     icon: "16px",
     card: "20px",
     gap: "16px",
@@ -161,8 +163,8 @@ const scales = {
     columns: "4",
     sixcols: "3",
     topbar: "56px",
-    heading: "16px",
-    hero: "28px",
+    heading: "var(--type-headline-size)",
+    hero: "var(--type-large-title-size)",
     thumbnail: "32px",
     tablepad: "8px",
     subtitle: "block",
@@ -173,12 +175,12 @@ const scales = {
     profile: "40px",
   },
   spacious: {
-    text: "15.5px",
-    caption: "13px",
-    title: "28px",
-    kpi: "40px",
-    control: "44px",
-    row: "56px",
+    text: "var(--type-body-size)",
+    caption: "var(--type-footnote-size)",
+    title: "var(--type-title2-size)",
+    kpi: "var(--type-large-title-size)",
+    control: "var(--control)",
+    row: "44px",
     icon: "20px",
     card: "32px",
     gap: "28px",
@@ -188,8 +190,8 @@ const scales = {
     columns: "3",
     sixcols: "3",
     topbar: "64px",
-    heading: "20px",
-    hero: "36px",
+    heading: "var(--type-headline-size)",
+    hero: "var(--type-large-title-size)",
     thumbnail: "40px",
     tablepad: "12px",
     subtitle: "block",
@@ -205,14 +207,14 @@ for (const [name, roles] of Object.entries(scales))
     .map(([k, v]) => `--density-${k}:${v};`)
     .join(
       "",
-    )}--text-xs:var(--density-caption);--text-caption:var(--density-caption);--text-sm:var(--density-text);--control:var(--density-control);--row:var(--density-row);--kpi-number:var(--density-kpi);--chart-height:var(--density-chart);--direction-heading:var(--density-hero);}\n`;
+    )}--row:var(--density-row);--kpi-number:var(--density-kpi);--chart-height:var(--density-chart);--direction-heading:var(--density-hero);}\n`;
 css += `:root{--card-shadow:none;--hero-text:var(--text);--hero-muted:var(--muted);--hero-action-fill:var(--surface);--hero-action-text:var(--text);--hero-action-border:var(--border);--kpi-scale:1;--market-mix:8%;--spark-fill:transparent;--spark-fill-opacity:0;--chart-fill-opacity:.08;}
-:root[data-direction="b"]{--r2:10px;--r3:14px;--hero-fill:var(--surface);--hero-text:var(--text);--hero-muted:var(--muted);--hero-action-fill:var(--surface);--hero-action-text:var(--text);--hero-action-border:var(--border);--kpi-fill:var(--surface);--section-fill:var(--surface);--card-shadow:var(--shadow-card);--kpi-scale:1;}
+:root[data-direction="b"]{--hero-fill:var(--surface);--hero-text:var(--text);--hero-muted:var(--muted);--hero-action-fill:var(--surface);--hero-action-text:var(--text);--hero-action-border:var(--border);--kpi-fill:var(--surface);--section-fill:var(--surface);--card-shadow:none;--kpi-scale:1;}
 @media(prefers-reduced-motion:reduce){:root[data-accent]{--personalize:0ms;}}
 `;
 await writeFile(
   new URL("../src/ui/personalization.tokens.css", import.meta.url),
-  css,
+  await format(css, { parser: "css" }),
 );
 await writeFile(
   new URL("../src/ui/accents.tokens.json", import.meta.url),

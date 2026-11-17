@@ -240,7 +240,10 @@ export function Tabs({
 }) {
   return (
     <Tab.Root value={value} onValueChange={onChange}>
-      <Tab.List className="tabs" aria-label={label}>
+      <Tab.List
+        className={`tabs${items.length <= 4 ? " segmented" : ""}`}
+        aria-label={label}
+      >
         {items.map((i) => (
           <Tab.Trigger className="tab" key={i.value} value={i.value}>
             {i.label}

@@ -40,7 +40,9 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .p6-finance .kpi > strong {
-  font-size: var(--text-lg);
+  font-size: var(--type-title2-size);
+  line-height: var(--type-title2-line);
+  letter-spacing: var(--type-title2-tracking);
 }
 .p6-table table {
   min-width: 760px;
@@ -61,10 +63,12 @@
 .p6-cell-status {
   display: block;
   color: var(--muted);
-  font-size: var(--density-caption);
+  font-size: var(--type-footnote-size);
   font-weight: normal;
   margin-top: var(--s1);
   white-space: normal;
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 .p6-editor {
   display: grid;

@@ -10,10 +10,11 @@
   gap: 8px;
 }
 .chart-heading h2 {
-  font-size: var(--text-sm);
-  line-height: 20px;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
   margin: 0;
   font-weight: 600;
+  letter-spacing: var(--type-body-tracking);
 }
 .chart-heading p {
   margin: 4px 0 0;
@@ -28,8 +29,10 @@
 .chart-field {
   display: grid;
   gap: 4px;
-  font-size: var(--text-caption);
+  font-size: var(--type-subhead-size);
   min-width: 0;
+  line-height: var(--type-subhead-line);
+  letter-spacing: var(--type-subhead-tracking);
 }
 .chart-field > span {
   color: var(--muted);
@@ -49,19 +52,25 @@
   gap: 4px 8px;
   align-items: baseline;
   margin: 0 auto 0 0;
-  font-size: var(--text-caption);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-line);
+  letter-spacing: var(--type-subhead-tracking);
 }
 .chart-total strong {
-  font-size: var(--text-sm);
+  font-size: var(--type-body-size);
   font-variant-numeric: tabular-nums;
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .chart-total > span:first-child {
   color: var(--muted);
 }
 .chart-notice {
   margin: 8px 0;
-  font-size: var(--text-caption);
+  font-size: var(--type-subhead-size);
   color: var(--muted);
+  line-height: var(--type-subhead-line);
+  letter-spacing: var(--type-subhead-tracking);
 }
 .chart-settings-sheet {
   position: fixed;
@@ -77,8 +86,10 @@
   box-shadow: var(--shadow-overlay);
 }
 .chart-settings-sheet h2 {
-  font-size: var(--text-lg);
+  font-size: var(--type-title2-size);
   margin: 0;
+  line-height: var(--type-title2-line);
+  letter-spacing: var(--type-title2-tracking);
 }
 .chart-settings-sheet .period-trigger {
   width: 100%;
@@ -88,7 +99,9 @@
   align-items: center;
   gap: 8px;
   min-height: 32px;
-  font-size: var(--text-sm);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .chart-checkbox input {
   width: 20px;
@@ -102,7 +115,9 @@
 }
 .chart-series legend {
   padding: 0 4px;
-  font-size: var(--text-caption);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-line);
+  letter-spacing: var(--type-subhead-tracking);
 }
 .chart-export {
   position: relative;
@@ -113,9 +128,11 @@
   display: flex;
   align-items: center;
   padding: 4px 8px;
-  font-size: var(--text-caption);
+  font-size: var(--type-subhead-size);
   border: 1px solid var(--border);
   border-radius: var(--r1);
+  line-height: var(--type-subhead-line);
+  letter-spacing: var(--type-subhead-tracking);
 }
 .chart-export > div {
   position: absolute;
@@ -158,9 +175,11 @@
 .mp-marker {
   display: inline-block;
   min-width: 16px;
-  font-size: 16px;
+  font-size: var(--type-body-size);
   color: var(--series-4);
   text-align: center;
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .mp-wb {
   color: var(--mp-wb);
@@ -338,7 +357,9 @@
 }
 .chart-tooltip {
   max-width: min(440px, 75vw);
-  font-size: var(--text-caption);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-line);
+  letter-spacing: var(--type-subhead-tracking);
 }
 .chart-tooltip-row {
   display: flex;

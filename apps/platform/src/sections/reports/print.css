@@ -61,8 +61,10 @@
   .p17-print-area table {
     width: 100%;
     min-width: 0 !important;
-    font-size: 9pt;
-  }
+    font-size: var(--type-footnote-size);
+    line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
+}
   .p17-print-area th,
   .p17-print-area td {
     white-space: normal !important;

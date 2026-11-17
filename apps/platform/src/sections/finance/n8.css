@@ -61,9 +61,10 @@
 .n8-line-note {
   display: block;
   white-space: normal;
-  font-size: var(--text-xs);
+  font-size: var(--type-footnote-size);
   font-weight: 400;
-  line-height: 1.5;
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 .n8-catalog-item {
   padding-block: var(--s3);

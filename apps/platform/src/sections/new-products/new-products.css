@@ -22,8 +22,10 @@
   display: flex;
   justify-content: space-between;
   gap: var(--s2);
-  font-size: var(--text-sm);
+  font-size: var(--type-body-size);
   margin: 0 0 var(--s3);
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .np-tile {
   display: flex;

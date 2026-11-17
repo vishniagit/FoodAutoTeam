@@ -77,9 +77,10 @@
   min-width: 0;
 }
 .field > :is(label, span:first-child) {
-  font-size: var(--form-label);
+  font-size: var(--type-subhead-size);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: var(--type-subhead-line);
+  letter-spacing: var(--type-subhead-tracking);
 }
 .field > :is(input, select, textarea, .select) {
   width: 100%;
@@ -124,8 +125,10 @@
 .form-section > legend {
   padding: 0;
   margin-bottom: 16px;
-  font-size: var(--text-sm);
+  font-size: var(--type-body-size);
   font-weight: 600;
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .form-section > p {
   margin: 0 0 16px;
@@ -165,7 +168,9 @@
   min-width: 0;
   overflow-wrap: anywhere;
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .live-shell .field > input.file-native {
   width: 1px;
@@ -312,7 +317,9 @@
 }
 .product-summary-numbers dt {
   color: var(--muted);
-  font-size: var(--form-label);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-line);
+  letter-spacing: var(--type-subhead-tracking);
 }
 .product-summary-numbers dd {
   margin: 4px 0 0;
@@ -506,7 +513,9 @@
   container-type: inline-size;
 }
 .live-shell .card.kpi > strong {
-  font-size: clamp(13px, 10.5cqi, var(--density-kpi));
+  font-size: var(--type-kpi-fluid-size);
+  line-height: var(--type-large-title-line);
+  letter-spacing: var(--type-large-title-tracking);
 }
 /* Legacy field grids span the shared section, keeping exactly two columns. */
 form > .form-section {

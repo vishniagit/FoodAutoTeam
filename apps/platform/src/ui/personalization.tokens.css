@@ -593,13 +593,13 @@
   --swatch: #595e64;
 }
 :root[data-density="compact"] {
-  --density-text: 12.5px;
-  --density-caption: 12.5px;
-  --density-title: 18px;
-  --density-kpi: 22px;
-  --density-control: 28px;
-  --density-row: 28px;
-  --density-icon: 14px;
+  --density-text: var(--type-body-size);
+  --density-caption: var(--type-footnote-size);
+  --density-title: var(--type-title2-size);
+  --density-kpi: var(--type-title1-size);
+  --density-control: var(--control);
+  --density-row: 32px;
+  --density-icon: 16px;
   --density-card: 12px;
   --density-gap: 8px;
   --density-page: 12px;
@@ -608,8 +608,8 @@
   --density-columns: 6;
   --density-sixcols: 6;
   --density-topbar: 40px;
-  --density-heading: 16px;
-  --density-hero: 20px;
+  --density-heading: var(--type-headline-size);
+  --density-hero: var(--type-large-title-size);
   --density-thumbnail: 24px;
   --density-tablepad: 4px;
   --density-subtitle: none;
@@ -618,22 +618,18 @@
   --density-sectiongap: 8px;
   --density-spark: 28px;
   --density-profile: 32px;
-  --text-xs: var(--density-caption);
-  --text-caption: var(--density-caption);
-  --text-sm: var(--density-text);
-  --control: var(--density-control);
   --row: var(--density-row);
   --kpi-number: var(--density-kpi);
   --chart-height: var(--density-chart);
   --direction-heading: var(--density-hero);
 }
 :root[data-density="comfort"] {
-  --density-text: 14px;
-  --density-caption: 12.5px;
-  --density-title: 22px;
-  --density-kpi: 30px;
-  --density-control: 36px;
-  --density-row: 40px;
+  --density-text: var(--type-body-size);
+  --density-caption: var(--type-footnote-size);
+  --density-title: var(--type-title2-size);
+  --density-kpi: var(--type-large-title-size);
+  --density-control: var(--control);
+  --density-row: 32px;
   --density-icon: 16px;
   --density-card: 20px;
   --density-gap: 16px;
@@ -643,8 +639,8 @@
   --density-columns: 4;
   --density-sixcols: 3;
   --density-topbar: 56px;
-  --density-heading: 16px;
-  --density-hero: 28px;
+  --density-heading: var(--type-headline-size);
+  --density-hero: var(--type-large-title-size);
   --density-thumbnail: 32px;
   --density-tablepad: 8px;
   --density-subtitle: block;
@@ -653,22 +649,18 @@
   --density-sectiongap: 20px;
   --density-spark: 36px;
   --density-profile: 40px;
-  --text-xs: var(--density-caption);
-  --text-caption: var(--density-caption);
-  --text-sm: var(--density-text);
-  --control: var(--density-control);
   --row: var(--density-row);
   --kpi-number: var(--density-kpi);
   --chart-height: var(--density-chart);
   --direction-heading: var(--density-hero);
 }
 :root[data-density="spacious"] {
-  --density-text: 15.5px;
-  --density-caption: 13px;
-  --density-title: 28px;
-  --density-kpi: 40px;
-  --density-control: 44px;
-  --density-row: 56px;
+  --density-text: var(--type-body-size);
+  --density-caption: var(--type-footnote-size);
+  --density-title: var(--type-title2-size);
+  --density-kpi: var(--type-large-title-size);
+  --density-control: var(--control);
+  --density-row: 44px;
   --density-icon: 20px;
   --density-card: 32px;
   --density-gap: 28px;
@@ -678,8 +670,8 @@
   --density-columns: 3;
   --density-sixcols: 3;
   --density-topbar: 64px;
-  --density-heading: 20px;
-  --density-hero: 36px;
+  --density-heading: var(--type-headline-size);
+  --density-hero: var(--type-large-title-size);
   --density-thumbnail: 40px;
   --density-tablepad: 12px;
   --density-subtitle: block;
@@ -688,10 +680,6 @@
   --density-sectiongap: 28px;
   --density-spark: 44px;
   --density-profile: 48px;
-  --text-xs: var(--density-caption);
-  --text-caption: var(--density-caption);
-  --text-sm: var(--density-text);
-  --control: var(--density-control);
   --row: var(--density-row);
   --kpi-number: var(--density-kpi);
   --chart-height: var(--density-chart);
@@ -711,8 +699,6 @@
   --chart-fill-opacity: 0.08;
 }
 :root[data-direction="b"] {
-  --r2: 10px;
-  --r3: 14px;
   --hero-fill: var(--surface);
   --hero-text: var(--text);
   --hero-muted: var(--muted);
@@ -721,7 +707,7 @@
   --hero-action-border: var(--border);
   --kpi-fill: var(--surface);
   --section-fill: var(--surface);
-  --card-shadow: var(--shadow-card);
+  --card-shadow: none;
   --kpi-scale: 1;
 }
 @media (prefers-reduced-motion: reduce) {

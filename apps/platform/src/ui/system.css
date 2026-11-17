@@ -3,8 +3,9 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 .live-shell .page-header h1 {
-  font-size: 20px;
-  line-height: 28px;
+  font-size: var(--type-title2-size);
+  line-height: var(--type-title2-line);
+  letter-spacing: var(--type-title2-tracking);
 }
 .page-header > div {
   min-width: 0;
@@ -500,7 +501,9 @@
   padding: var(--density-card);
 }
 
-.live-shell .kpi > strong { font-size: clamp(20px, 1.7vw, 28px); }
+.live-shell .kpi > strong { font-size: var(--type-kpi-fluid-size);   line-height: var(--type-large-title-line);
+  letter-spacing: var(--type-large-title-tracking);
+}
 .live-shell .p4-product-cell .product-cell { min-width: 200px; }
 .live-shell .p4-product-cell .p23-drill { flex-shrink: 0; }
 
@@ -514,7 +517,9 @@
 .data-card dl > div { display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr); gap: 12px; align-items: start; }
 .data-card dl > div:not(:has(dt)), .data-card dl > div:has(.product-cell) { grid-template-columns: minmax(0, 1fr); }
 .data-card dl > div:has(.product-cell) > dt { display: none; }
-.data-card dt { color: var(--muted); font-size: var(--text-xs); text-align: left; }
+.data-card dt { color: var(--muted); font-size: var(--type-footnote-size); text-align: left;   line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
+}
 .data-card dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .data-card .button { height: auto; min-height: 44px; white-space: normal; }
 .data-card .badge { white-space: normal; max-width: 100%; }

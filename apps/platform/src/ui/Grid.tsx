@@ -48,7 +48,7 @@ const aiRenderer: CustomRenderer<AiCell> = {
       if (!reduced) args.requestAnimationFrame();
     }
     ctx.fillStyle = theme.textDark;
-    ctx.font = "14px Inter Variable";
+    ctx.font = `${theme.baseFontStyle} ${theme.fontFamily}`;
     ctx.textBaseline = "middle";
     ctx.fillText(cell.data.text, rect.x + 8, rect.y + rect.height / 2);
     ctx.restore();
@@ -182,7 +182,7 @@ export default function Grid({ stress = false }: { stress?: boolean }) {
     bgHeaderHasFocus: color("--accent-soft"),
     bgHeaderHovered: color("--surface-hover"),
     borderColor: color("--border"),
-    fontFamily: "Inter Variable, sans-serif",
+    fontFamily: styles.getPropertyValue("--font").trim(),
     baseFontStyle: styles.getPropertyValue("--density-text").trim(),
     headerFontStyle: `600 ${styles.getPropertyValue("--density-text").trim()}`,
   };
