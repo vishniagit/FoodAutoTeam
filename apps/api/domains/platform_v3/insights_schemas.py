@@ -51,6 +51,7 @@ class InsightItem(Strict):
     signals: list[InsightSignal]
     complete: bool
     notes: list[str]
+    status: str | None = None
     actions: list[InsightAction]
 
 

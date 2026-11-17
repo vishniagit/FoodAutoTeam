@@ -81,6 +81,9 @@ def internal(db, policy, action, user, at):
             Supplier.id == action.payload['supplier_id']).with_for_update())
         if not supplier or supplier.status in ('blocked', 'found'):
             return {'state': 'blocked', 'reason': 'supplier_terms_unconfirmed'}
+        product = db.get(SKU, action.sku_id)
+        if product is None or product.status in ('paused', 'archived'):
+            return {'state': 'blocked', 'reason': 'sku_switched_off'}
         quantity = action.payload['quantity']
         if not 1 <= quantity <= 10000000 or quantity < supplier.moq or quantity % supplier.pack_size or Decimal(action.payload['unit_cost']) <= 0:
             return {'state': 'blocked', 'reason': 'order_quantity_invalid'}

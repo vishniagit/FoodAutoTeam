@@ -207,7 +207,7 @@ def offer_state(db, tenant, sku, account, offer, settings, at=None, *, page=None
 
 
 def report(db, tenant, offset=0, limit=25, provider=None):
-    query = select(SKU).where(SKU.tenant_id == tenant, SKU.status != 'archived')
+    query = select(SKU).where(SKU.tenant_id == tenant, SKU.status.not_in(('paused', 'archived')))
     total = db.scalar(select(func.count()).select_from(query.subquery()))
     skus = list(db.scalars(query.order_by(SKU.code, SKU.id).offset(offset).limit(limit)))
     accounts = list(db.scalars(select(Account).where(Account.tenant_id == tenant)))

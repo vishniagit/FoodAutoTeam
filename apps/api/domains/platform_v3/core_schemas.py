@@ -222,6 +222,9 @@ class ProductItem(ProductRef):
     category: str
     brand: str
     status: str
+    status_reason: str | None = None
+    status_note: str | None = None
+    resume_on: date | None = None
     photo_url: str | None
     marketplaces: list[str]
     revenue: Measure

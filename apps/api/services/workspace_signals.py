@@ -133,8 +133,10 @@ def candidates(db,rule,instant):
             active={'supply':f'Заказать товары: {len(names)} поз. заканчиваются (запас меньше {rule.config["days"]+rule.config["lead_days"]} дн.)'} if names else {}
     elif code=='S6':
         names=dict(db.execute(select(SKU.id,SKU.name).where(SKU.tenant_id==tenant)).all())
+        off=switched_off(db,tenant)
         for r in db.scalars(select(Review).where(Review.tenant_id==tenant)):
             known.add(r.id)
+            if r.sku_id in off:continue
             if r.rating<=rule.config['rating'] and r.status not in ('answered','published','closed'):
                 product=names.get(r.sku_id,'товар не связан')
                 active[r.id]=(('Безопасность продукта! ' if r.safety_flag else '')+f'Ответить на отзыв {r.rating}★ {r.channel} · {product}: {r.text[:90]}','high' if r.safety_flag or r.rating<=2 else None)
@@ -245,7 +247,16 @@ def candidates(db,rule,instant):
     elif code=='S13':
         from .sync_noise import candidates as sync_candidates
         active,known=sync_candidates(db,tenant,instant)
+    if code in ('S5','S7','S16','S17'):
+        # Paused and archived products get no automatic tasks; their open ones close.
+        off=switched_off(db,tenant)
+        if off:active={k:v for k,v in active.items() if str(k).split(':')[0] not in off}
     return active,known
+
+
+def switched_off(db,tenant):
+    from .sku_lifecycle import OFF
+    return set(db.scalars(select(SKU.id).where(SKU.tenant_id==tenant,SKU.status.in_(OFF))))
 
 
 def weekly_changes(db,tenant,skus,today):

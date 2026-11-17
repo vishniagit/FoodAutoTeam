@@ -37,13 +37,13 @@ def listing(db, user):
     for p in plans:
         sku = skus.get(p.sku_id)
         key = status(p)
-        current = bool(sku) and sku.version == p.sku_version and sku.status != 'archived'
+        current = bool(sku) and sku.version == p.sku_version and sku.status not in ('paused', 'archived')
         late = key == 'planned' and p.planned_on < today
         gap = key == 'final' and p.accepted_units < p.sent_units
         actions = []
         if key == 'planned':
             next_ = 'Товар изменился после планирования — обновите план перед отправкой' if not current else 'Срок отгрузки прошёл — отправьте или перенесите' if late else 'Собрать и отправить, затем отметить отправку'
-            actions = (['sent'] if current else []) + (['revise'] if sku and sku.status != 'archived' else []) + ['cancel']
+            actions = (['sent'] if current else []) + (['revise'] if sku and sku.status not in ('paused', 'archived') else []) + ['cancel']
         elif key == 'sent':
             next_ = 'Отметить приёмку на складе площадки' if p.sent_units == p.planned_units else 'Отметить приёмку или досылку остатка'
             actions = (['sent'] if current and p.sent_units < p.planned_units else []) + ['accepted']
@@ -62,6 +62,6 @@ def listing(db, user):
     done = sorted((i for i in items if i['status'] not in ('planned', 'sent')), key=lambda i: i['planned_on'], reverse=True)
     accounts = [{'channel': CHANNELS[a.provider], 'label': a.label} for a in db.scalars(select(MarketplaceAccount).where(
         MarketplaceAccount.tenant_id == tenant, MarketplaceAccount.provider.in_(CHANNELS)).order_by(MarketplaceAccount.label))]
-    products = sorted(({'id': s.id, 'name': s.name, 'code': s.code, 'version': s.version} for s in skus.values() if s.status != 'archived'), key=lambda s: s['name'])
+    products = sorted(({'id': s.id, 'name': s.name, 'code': s.code, 'version': s.version} for s in skus.values() if s.status not in ('paused', 'archived')), key=lambda s: s['name'])
     return {'items': opened + done, 'statuses': [{'key': k, 'label': v, 'count': sum(i['status'] == k for i in items)} for k, v in STATUS.items()],
             'accounts': accounts, 'products': products, 'today': today.isoformat(), 'can': {'write': can_write}}

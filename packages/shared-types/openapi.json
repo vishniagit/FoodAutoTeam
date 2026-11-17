@@ -32,6 +32,7 @@
               "enum": [
                 "active",
                 "draft",
+                "paused",
                 "archived",
                 ""
               ],
@@ -174,6 +175,7 @@
               "enum": [
                 "active",
                 "draft",
+                "paused",
                 "archived",
                 ""
               ],
@@ -1149,6 +1151,7 @@
               "enum": [
                 "active",
                 "draft",
+                "paused",
                 "archived",
                 ""
               ],
@@ -40118,7 +40121,9 @@
               "enum": [
                 "active",
                 "draft",
+                "paused",
                 "archived",
+                "off",
                 "component",
                 ""
               ],
@@ -60642,6 +60647,153 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/status-reasons": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Status Reasons",
+        "operationId": "status_reasons_v3_products_catalog_status_reasons_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/status": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Change Status",
+        "description": "Switch products off (pause / archive with a reason) or back on, in bulk.",
+        "operationId": "change_status_v3_products_catalog_status_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/items/{identity}/status-history": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Status History",
+        "operationId": "status_history_v3_products_catalog_items__identity__status_history_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/switch-off-candidates": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Switch Off Candidates",
+        "description": "«Кандидаты на вывод»: no sales for N days and no stock; paused products due back.",
+        "operationId": "switch_off_candidates_v3_products_catalog_switch_off_candidates_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 14,
+              "default": 60,
+              "title": "Days"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -92874,6 +93026,17 @@
             "type": "array",
             "title": "Notes"
           },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
           "actions": {
             "items": {
               "$ref": "#/components/schemas/InsightAction"
@@ -100730,7 +100893,9 @@
             "enum": [
               "active",
               "draft",
+              "paused",
               "archived",
+              "off",
               "component",
               ""
             ],
@@ -100931,6 +101096,40 @@
           "status": {
             "type": "string",
             "title": "Status"
+          },
+          "status_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Reason"
+          },
+          "status_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Note"
+          },
+          "resume_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume On"
           },
           "photo_url": {
             "anyOf": [
@@ -109005,6 +109204,71 @@
           "items"
         ],
         "title": "Starters"
+      },
+      "StatusChange": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Ids"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "resume_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume On"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ids",
+          "status"
+        ],
+        "title": "StatusChange"
       },
       "Stock-Input": {
         "properties": {

@@ -10,7 +10,7 @@ router = APIRouter(prefix='/products', tags=['platform-products'])
 
 
 @router.get('', response_model=p.ProductPage)
-def listing(q: str = Query('', max_length=120), status: Literal['active', 'draft', 'archived', 'component', ''] = 'active',
+def listing(q: str = Query('', max_length=120), status: Literal['active', 'draft', 'paused', 'archived', 'off', 'component', ''] = 'active',
             period: str | None = Query(None, max_length=32), provider: s.Provider = 'all', no_sales: bool | None = None, has_cost: bool | None = None,
             abc: Literal['', 'A', 'B', 'C'] = '', sort: Literal['name', 'revenue', 'stock', 'price'] = 'name',
             category: str = Query('', max_length=100), stock_level: Literal['all', 'none', 'low', 'available'] = 'all',

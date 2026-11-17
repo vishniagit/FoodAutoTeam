@@ -39,7 +39,7 @@ def supplier_detail(db, user, identity):
     quotes = list(db.scalars(select(Quote).where(Quote.tenant_id == user['tenant_id'],
         Quote.supplier_id == identity).order_by(Quote.created_at.desc(), Quote.id.desc()).limit(100)))
     products = db.execute(select(SKU.id, SKU.name, SKU.code, SKU.version).where(
-        *sku_predicates(db, context_for_actor(user)), SKU.status != 'archived')
+        *sku_predicates(db, context_for_actor(user)), SKU.status.not_in(('paused', 'archived')))
         .order_by(SKU.name, SKU.id).limit(1001)).mappings().all() if 'suppliers.write' in permissions(user) else []
     return {**supplier_directory.present(db, user, [row])[0], **profile(db, user, identity),
             'orders': procurement_reads.orders(db, user, orders, True),

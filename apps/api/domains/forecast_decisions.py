@@ -115,7 +115,7 @@ def create(body: Create, user=Depends(require('procurement.order.write')), db=De
     db.refresh(sku)
     if not scoped:supplier = owned(db, Supplier, body.supplier_id, user['tenant_id']) if body.supplier_id else None
     if supplier is not None: db.refresh(supplier)
-    if sku.status == 'archived': raise HTTPException(409, 'Архивный товар: выберите действующий SKU')
+    if sku.status in ('paused', 'archived'): raise HTTPException(409, 'Товар отключён (пауза или выведен): выберите действующий SKU')
     if scoped:scoped_planning.calendar_zone(db,user['tenant_id'],lock=True)
     scenario = Scenario(**body.model_dump(exclude={'title'}))
     result = preview(scenario, user=user, db=db)

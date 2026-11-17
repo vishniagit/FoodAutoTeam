@@ -52,7 +52,7 @@ def merge(sku, supplier, sources, day):
         field_sources[field] = [kind for kind, _ in assertions]
     missing = [field for field in FIELDS if values[field] is None and field not in conflicts]
     source_issues = [s['state'] for s in sources if s['state'] != 'current']
-    state = 'blocked' if supplier.status == 'blocked' or sku.status == 'archived' else 'conflict' if conflicts else 'review' if source_issues else 'incomplete' if missing else 'ready'
+    state = 'blocked' if supplier.status == 'blocked' or sku.status in ('paused', 'archived') else 'conflict' if conflicts else 'review' if source_issues else 'incomplete' if missing else 'ready'
     if state == 'blocked': reason = 'Поставщик заблокирован или товар в архиве'
     elif conflicts: reason = 'Сверьте противоречащие условия: ' + ', '.join(LABELS[f] for f in conflicts)
     elif source_issues: reason = 'Обновите основания условий: есть устаревший, будущий, приостановленный или неподтверждённый источник'

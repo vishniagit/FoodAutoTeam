@@ -137,6 +137,7 @@ def order_create(body: OrderInput, user=Depends(require('procurement.order.write
     purchase_conditions.check_expected(basis, body.conditions_fingerprint)
     if body.expected_on < today(): raise HTTPException(422, 'Дата поступления не может быть в прошлом (МСК)')
     sku = owned(db, SKU, body.sku_id, user['tenant_id'])
+    if sku.status in ('paused', 'archived'): raise HTTPException(422, 'Товар отключён (пауза или выведен): закупка и изменение цены недоступны')
     from ..services.replenishment import is_kit
     if is_kit(db, user['tenant_id'], sku.id):
         raise HTTPException(422, 'Наборы не закупаются: закажите составляющие')

@@ -45,7 +45,7 @@ def present(row):
 def listing(response:Response,user=Depends(require('procurement.read')),db=Depends(db_session)):
     response.headers['Cache-Control']='no-store'
     tenant=user['tenant_id']
-    products=list(db.scalars(select(SKU).where(*sku_predicates(db,context_for_actor(user)),SKU.status!='archived').order_by(SKU.name).limit(1001)))
+    products=list(db.scalars(select(SKU).where(*sku_predicates(db,context_for_actor(user)),SKU.status.not_in(('paused', 'archived'))).order_by(SKU.name).limit(1001)))
     if len(products)>1000:raise HTTPException(422,'Разделите каталог на группы до 1000 товаров')
     rows={r.sku_id:r for r in db.scalars(select(Parameter).where(Parameter.tenant_id==tenant,Parameter.sku_id.in_([s.id for s in products])))}
     suppliers=[{'id':s.id,'name':s.name,'version':s.version} for s in db.scalars(select(Supplier).where(Supplier.tenant_id==tenant,Supplier.status!='blocked').order_by(Supplier.name))]
@@ -59,7 +59,7 @@ def save(body:BatchInput,response:Response,user=Depends(require('suppliers.write
     tenant=user['tenant_id'];ids=[r.sku_id for r in body.items]
     if len(ids)!=len(set(ids)):raise HTTPException(422,'Товар повторяется в пакете')
     try:
-        products=set(db.scalars(select(SKU.id).where(*sku_predicates(db,context_for_actor(user)),SKU.id.in_(ids),SKU.status!='archived').order_by(SKU.id).with_for_update()))
+        products=set(db.scalars(select(SKU.id).where(*sku_predicates(db,context_for_actor(user)),SKU.id.in_(ids),SKU.status.not_in(('paused', 'archived'))).order_by(SKU.id).with_for_update()))
         if set(ids)!=products:raise HTTPException(404,'Товар недоступен')
         suppliers=set(db.scalars(select(Supplier.id).where(Supplier.tenant_id==tenant,Supplier.status!='blocked',Supplier.id.in_([r.supplier_id for r in body.items if r.supplier_id])).with_for_update()))
         result=[]

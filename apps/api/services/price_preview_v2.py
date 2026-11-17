@@ -50,6 +50,9 @@ def change_task(db, user, sku_id, provider, price, note):
     """A task for the marketplace manager to set the price in the cabinet."""
     from .operations import exception_task
     from .audit import log
+    from ..models import SKU
+    product = db.scalar(select(SKU).where(SKU.tenant_id == user['tenant_id'], SKU.id == sku_id))
+    if product is not None and product.status in ('paused', 'archived'): raise HTTPException(422, 'Товар отключён (пауза или выведен): закупка и изменение цены недоступны')
     data = preview(db, user, sku_id)
     matches = [c for c in data['channels'] if c['provider'] == provider]
     if len(matches) > 1: raise HTTPException(422, 'У товара несколько предложений: выберите кабинет и комплектацию в экономике товаров')

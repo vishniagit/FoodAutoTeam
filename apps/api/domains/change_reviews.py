@@ -114,7 +114,7 @@ class AdvertisingSettings(BaseModel):
 @router.put('/policies/advertising')
 def advertising_policy_save(body:AdvertisingSettings,user=Depends(require('team.write')),db=Depends(db_session)):
     sku=owned(db,SKU,body.sku_id,user['tenant_id'])
-    if sku.status=='archived':raise HTTPException(422,'Товар архивный')
+    if sku.status in ('paused', 'archived'):raise HTTPException(422,'Товар отключён (пауза или выведен)')
     row=db.scalar(select(AdvertisingPolicy).where(AdvertisingPolicy.tenant_id==user['tenant_id'],
         AdvertisingPolicy.sku_id==body.sku_id,AdvertisingPolicy.system==body.system,AdvertisingPolicy.campaign==body.campaign))
     values=body.model_dump(exclude={'version'})
