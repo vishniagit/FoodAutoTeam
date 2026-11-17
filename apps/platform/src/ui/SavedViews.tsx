@@ -330,7 +330,8 @@ export function SavedViews({
             aria-label={`${t.views}: ${chosen?.name ?? t.all}${changed ? ` · ${t.changed}` : ""}`}
             title={!allowed ? t.viewsNoAccess : (chosen?.name ?? t.all)}
           >
-            {chosen?.name ?? t.all}
+            {/* «Вид: …» so the control reads as a saved view, not a filter */}
+            {`${t.viewShort}: ${chosen?.name ?? t.all}`}
             {changed ? ` · ${t.changed}` : ""}
           </Button>
         }

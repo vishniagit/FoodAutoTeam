@@ -1,5 +1,6 @@
 export const q9 = {
   views: "Представления",
+  viewShort: "Вид",
   all: "Все",
   team: "Команда",
   mine: "Мои представления",

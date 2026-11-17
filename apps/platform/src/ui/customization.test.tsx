@@ -212,7 +212,7 @@ it("saves a view, marks edits, saves changes and switches to defaults", async ()
   await waitFor(() =>
     expect(
       screen.getByRole("button", { name: /^Представления:/ }).textContent,
-    ).toBe("Мои WB"),
+    ).toBe("Вид: Мои WB"),
   );
   fireEvent.change(screen.getByLabelText("Поиск реестра"), {
     target: { value: "ozon" },
@@ -285,7 +285,7 @@ it("does not offer sharing and disables editing a shared view without rights", a
   await waitFor(() =>
     expect(
       screen.getByRole("button", { name: /^Представления:/ }).textContent,
-    ).toBe("Командный"),
+    ).toBe("Вид: Командный"),
   );
   await userEvent
     .setup()
