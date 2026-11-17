@@ -183,7 +183,7 @@ def test_archive_and_restore_ticked_products(client):
     assert next(s for s in client.get('/v2/tasks/schedules?sku_id='+ids[0]).json()['items'] if s['id']==schedule['id'])['active'] is False
     assert client.post('/v2/products/archive',json={'sku_ids':ids}).json()=={'changed':0}
     assert not {p['id'] for p in client.get('/v2/products?limit=1000').json()['items']} & set(ids)
-    assert client.get(f'/v2/products/{ids[0]}/changes').json()['items'][0]['text']=='Убран в архив'
+    assert client.get(f'/v2/products/{ids[0]}/changes').json()['items'][0]['text']=='Выведен'
     assert client.post('/v2/products/archive',json={'sku_ids':ids[:1],'restore':True}).json()=={'changed':1}
     with Session(app.state.engine) as db:
         assert [db.get(SKU,i).status for i in ids]==['draft','archived']

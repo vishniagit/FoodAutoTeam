@@ -41,7 +41,7 @@ def test_every_catalog_route_requires_identity_and_its_permission(client, monkey
     cases = [(method, re.sub(r'\{[^}]+\}', 'missing', path))
         for path, definition in app.openapi()['paths'].items() if path.startswith(ROOT+'/')
         for method in definition if method in {'get', 'put', 'post', 'patch', 'delete'}]
-    assert len(cases) == 32
+    assert len(cases) == 36  # + S7 status, status-reasons, status-history, switch-off-candidates
     for anonymous in (True, False):
         if anonymous: app.dependency_overrides.pop(actor)
         else:

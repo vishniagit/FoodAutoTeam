@@ -162,7 +162,9 @@ def test_upload_preserves_original_cost_formula_and_shows_legacy_cost(client):
         from apps.api.services.product_cost_history import DatedCosts
         dated=DatedCosts(db,'demo',[identity]);product=db.get(SKU,identity)
         assert dated.value(product,date(2025,12,31))==Decimal('390')
-        assert dated.value(product,date(2026,1,2),returned=True) is None
+        # Owner decision 17.11.2026: a return without a sale date is priced at the cost on the return date.
+        assert dated.value(product,date(2026,1,2),returned=True)==Decimal('376')
+        assert identity in dated.return_estimated
 
 
 def test_existing_quick_cost_register_keeps_legacy_price_before_the_first_dated_edit(client):
