@@ -570,8 +570,13 @@
   height: 28px;
 }
 .live-shell .p31-task .checkbox {
+  width: 24px;
+  min-width: 24px;
   height: 24px;
   min-height: 24px;
+}
+.live-shell .p31-task .checkbox::before {
+  inset: 4px;
 }
 .v6-task-priority {
   color: var(--muted);
