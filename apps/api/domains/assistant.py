@@ -23,9 +23,18 @@ logger = logging.getLogger('slimteam.assistant')
 LOST_AFTER = timedelta(minutes=10)
 
 
+USERS = {'admin', 'head'}  # owner decision 17.11.2026: open to the head as well
+
+
 def admin(user=Depends(require('team.write'))):
-    # The owner opened the assistant to administrators only; head keeps team.write without it.
-    if 'admin' not in user['roles']: raise HTTPException(403, 'Помощник доступен администратору')
+    # Using the assistant: administrators and the head. Its tools read with the user's own rights.
+    if not USERS & set(user['roles']): raise HTTPException(403, 'Помощник доступен руководителю и администратору')
+    return user
+
+
+def configure_admin(user=Depends(require('team.write'))):
+    # Assistant settings stay with administrators.
+    if 'admin' not in user['roles']: raise HTTPException(403, 'Настройки помощника меняет администратор')
     return user
 
 
@@ -77,7 +86,7 @@ def set_budget(db, tenant, scope, key, limit, create_only=False):
 
 
 @router.put('/settings')
-def configure(body: SettingsInput, user=Depends(admin), db=Depends(db_session)):
+def configure(body: SettingsInput, user=Depends(configure_admin), db=Depends(db_session)):
     tenant = user['tenant_id']
     if body.enabled and (problems := service.setup_problems()):
         raise HTTPException(409, ' '.join(problems))
