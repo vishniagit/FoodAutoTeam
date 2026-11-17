@@ -71,7 +71,9 @@ PLATFORM_TABLES = {'task_approval_templates', 'task_approvals', 'platform_user_p
                    'report_schedules_v3', 'report_deliveries_v3', 'platform_read_snapshots',
                    'published_media', 'workspace_task_templates', 'inventory_expected_movements',
                    'fulfillment_decisions', 'platform_read_cache', 'platform_data_versions', 'report_questions_v3',
-                   'unit_article_links', 'ff_norms', 'sku_status_events'}
+                   'unit_article_links', 'ff_norms', 'sku_status_events',
+                   'saved_views', 'custom_fields', 'custom_field_values',  # release 9
+                   'company_task_types', 'automations', 'automation_runs', 'automation_cursors'}  # release 10
 
 
 # Platform columns added to shared tables after the historical heads these tests pin.
