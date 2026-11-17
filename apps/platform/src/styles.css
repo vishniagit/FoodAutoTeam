@@ -146,9 +146,19 @@ kbd {
 }
 .row-between {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--s3);
+}
+/* On phones a long action wraps instead of widening the page. */
+@media (max-width: 600px) {
+  .row-between > .button {
+    white-space: normal;
+    height: auto;
+    min-height: var(--control);
+    max-width: 100%;
+  }
 }
 .app-shell {
   display: grid;

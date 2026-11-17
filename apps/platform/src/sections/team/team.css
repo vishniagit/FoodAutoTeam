@@ -142,3 +142,13 @@
   align-items: center;
   gap: var(--s2);
 }
+
+/* Long article titles wrap inside the button. */
+.p13b-article > .button {
+  white-space: normal;
+  height: auto;
+  min-height: var(--control);
+  max-width: 100%;
+  text-align: start;
+  justify-content: flex-start;
+}
