@@ -1,0 +1,249 @@
+{
+  "tool": "built-in image_gen",
+  "transparent_background": true,
+  "calls": 18,
+  "regenerations": [
+    {
+      "id": "reports",
+      "reason": "Белые столбики на белом документе терялись при уменьшении; заменены контрастными вырезами цвета плитки.",
+      "previous_generated_file": "exec-1ea1a6af-50a2-4e77-90a4-674f03f1b976.png"
+    }
+  ],
+  "prompt_template": "Use case: stylized-concept.\nAsset type: one premium desktop navigation icon for SlimTeam, a sugar-free confectionery business platform, in a consistent family of 17 icons.\nPrimary request: draw ONE centered squircle tile containing {symbol}.\nComposition: perfectly front-facing, square, no perspective on the tile, symmetrical outer silhouette. The tile spans exactly 88% of the square canvas, leaving an even 6% fully transparent margin on every side. Rounded-square corners of approximately 23% of tile width. The single large symbol occupies 62% of the tile width, centered optically, with thick, simple shapes and generous negative space.\nStyle/medium: restrained soft 3D app icon, smooth satin tile with a very subtle vertical color gradient, light ivory-white frosted glass symbol with gentle rounded bevels. The icon must remain immediately recognizable at 20 pixels. Refined, quiet, cohesive, softly dimensional, NOT photorealistic.\nColor palette: tile {palette}; symbol near-white ivory. Soft light from upper left. Strong light-on-dark contrast. No noisy texture.\nScene/backdrop: real alpha transparency around the tile; no surrounding objects, no cast shadow outside tile, no opaque canvas.\nConstraints: one tile, one simple symbol; no decorative details, no tiny marks, no text, no letters, no numbers, no brand logos, no green hues, no Wildberries magenta #A12BC4 or Ozon blue #2F6BF0.",
+  "processing": {
+    "library": "Pillow 12.3.0",
+    "master_size": 512,
+    "tile_size": 448,
+    "margin": 32,
+    "tile_radius": 112,
+    "resample": "LANCZOS",
+    "mask_supersampling": 4,
+    "webp_alpha_below_4": "set to zero to remove resampling ringing",
+    "webp_quality": 90,
+    "webp_method": 6,
+    "webp_exact": true
+  },
+  "assets": [
+    {
+      "id": "home",
+      "label": "Мой день",
+      "symbol": "a sunrise: one large half-sun rising above a single thick horizontal horizon, with just three broad short sunrays",
+      "palette": "muted graphite indigo-gray, top #626B87 to bottom #41495F",
+      "group": "Рабочее место",
+      "generated_file": "exec-77f53281-2900-4bd2-8fb5-5431df6de76f.png",
+      "generated_sha256": "babcf9ed871181b38c4ca8e6fc3df77ee92a6ee56a6b3b42b50dcbdf15874ed5",
+      "generated_size": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "id": "tasks",
+      "label": "Задачи",
+      "symbol": "one thick white checkmark inside one bold circular ring",
+      "palette": "muted graphite indigo-gray, top #626B87 to bottom #41495F",
+      "group": "Рабочее место",
+      "generated_file": "exec-b891a852-7259-456f-8a1f-84e5df58606c.png",
+      "generated_sha256": "04edbd0077ba82a8ba10fb38a1e1d7da7919976436afc09a1f153849f86a0bbe",
+      "generated_size": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "id": "products",
+      "label": "Товары",
+      "symbol": "one simple closed parcel box with a broad lid fold, a clean recognizable cube silhouette; no labels or markings",
+      "palette": "warm amber, top #E6AA53 to bottom #AE672C",
+      "group": "Каталог",
+      "generated_file": "exec-b78e6c26-1667-48ff-9fe4-ef9da59ac408.png",
+      "generated_sha256": "3d3831870f04e3713b2b110ef4adf9b56f1e2ec5d465d6354d675386aee7e8d6",
+      "generated_size": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "id": "supply",
+      "label": "Закупки и склад",
+      "symbol": "one simple delivery truck seen from the side, with a broad cargo box, a cab and two large wheels; no road or markings",
+      "palette": "warm amber, top #E6AA53 to bottom #AE672C",
+      "group": "Каталог",
+      "generated_file": "exec-d5e2ab66-987e-4144-baeb-2f698e6bb183.png",
+      "generated_sha256": "902d70a46add224bc27f38f8f4dd52ab5ebca67909a3f50edc689b4dcedf5016",
+      "generated_size": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "id": "new-products",
+      "label": "Новые продукты",
+      "symbol": "one large classic lightbulb with a simple rounded bulb and broad short base; no filament details",
+      "palette": "warm amber, top #E6AA53 to bottom #AE672C",
+      "group": "Каталог",
+      "generated_file": "exec-61951ba8-53bc-4837-b0a6-110e5f4a39b4.png",
+      "generated_sha256": "8c88d576861d36708b40de79e757038f63ada96fb654d6c5a1bc9ec244d3a8e3",
+      "generated_size": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "id": "factory",
+      "label": "Фабрика карточек",
+      "symbol": "one upright product card represented by a broad rounded rectangular frame with a single large four-point sparkle at its upper right; no writing or tiny details",
+      "palette": "muted coral rose, top #DE8B91 to bottom #B6576B",
+      "group": "Контент",
+      "generated_file": "exec-4dfdb900-4dfe-4616-8653-34eba1a8339b.png",
+      "generated_sha256": "becc339c667fdd47dc5018ff88f8b7105f6c16e1637b35fc91860a87277efbec",
+      "generated_size": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "id": "editor",
+      "label": "Редактор",
+      "symbol": "one broad artist paintbrush diagonally crossing two simple stacked sheet silhouettes, with very few broad shapes",
+      "palette": "muted coral rose, top #DE8B91 to bottom #B6576B",
+      "group": "Контент",
+      "generated_file": "exec-b4e61a1e-78cd-4667-92db-7317d013c33d.png",
+      "generated_sha256": "d1e4ea7f80ca6a19f3d6ee1bcfa4d1d16fdbe7a7e1ea70daa671b3449ea1622c",
+      "generated_size": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "id": "feedback",
+      "label": "Отзывы и вопросы",
+      "symbol": "one large rounded speech bubble with a broad short tail, an empty center and a thick silhouette",
+      "palette": "muted coral rose, top #DE8B91 to bottom #B6576B",
+      "group": "Контент",
+      "generated_file": "exec-8c178b65-03fb-4c28-9207-184b05685d47.png",
+      "generated_sha256": "da8bb9ae32747c7cec4ab4829ae426f3ddb89b9f5d15c096c32bd339b8d4e4ee",
+      "generated_size": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "id": "sales",
+      "label": "Продажи",
+      "symbol": "three broad vertical chart bars of increasing height from left to right and one simple rising arrow above them; very few broad shapes",
+      "palette": "muted turquoise cyan, top #459FAD to bottom #286477",
+      "group": "Аналитика",
+      "generated_file": "exec-04d27286-0d10-4700-90b6-1ae2daab907c.png",
+      "generated_sha256": "7ea8b0933c56ec2d362aa7d984bc194448a45ec46af5ecf43c6d03c6a74f0077",
+      "generated_size": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "id": "insights",
+      "label": "Подсказки",
+      "symbol": "one bold magnifying glass with one broad four-point sparkle inside the lens; thick ring and handle",
+      "palette": "muted turquoise cyan, top #459FAD to bottom #286477",
+      "group": "Аналитика",
+      "generated_file": "exec-4aac1df7-2afe-4043-b167-9b52e0e53932.png",
+      "generated_sha256": "0e4548c3a20be6e3d6a7764566e9ae543852166b7bdb269fe23dbcbf152a24d7",
+      "generated_size": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "id": "reports",
+      "label": "Отчёты",
+      "symbol": "one upright ivory-white report document with a folded top right corner, containing three very broad rising bar-chart CUTOUTS revealing the dark cyan tile through the page; the chart MUST be dark cyan negative space with strong contrast against the ivory page, recognizable at 20px; no writing, no white bars on a white page",
+      "palette": "muted turquoise cyan, top #459FAD to bottom #286477",
+      "group": "Аналитика",
+      "generated_file": "exec-1733f230-0f7d-4825-8ff2-3d609223f490.png",
+      "generated_sha256": "f3561b1f30c4a239c1fdf71afc7a751ac929a127dc9ecc74db0c0413ef3fcb21",
+      "generated_size": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "id": "tables",
+      "label": "ИИ-таблицы",
+      "symbol": "one bold 2-by-2 table grid inside a rounded rectangular frame and a single broad four-point AI sparkle overlapping its upper right corner; no writing",
+      "palette": "muted turquoise cyan, top #459FAD to bottom #286477",
+      "group": "Аналитика",
+      "generated_file": "exec-204e2373-18ec-43fd-aafc-8e105da06bf7.png",
+      "generated_sha256": "7f5a9f41d45914fdfd46f3ba544dab237d726f8d38a4a950eed3dca46e259d2b",
+      "generated_size": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "id": "finance",
+      "label": "Финансы / P&L",
+      "symbol": "one simple broad wallet with a rounded flap and one large blank coin partly visible behind its upper edge; NO currency signs or markings",
+      "palette": "muted turquoise cyan, top #459FAD to bottom #286477",
+      "group": "Аналитика",
+      "generated_file": "exec-2b9e6394-99f9-451d-8665-8d2b608d6972.png",
+      "generated_sha256": "5c7a643f7b210817df827ea4ebf34b00a341155e1b3b94364c19ed81b36bfead",
+      "generated_size": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "id": "team",
+      "label": "Команда",
+      "symbol": "two simple human bust silhouettes side by side, two round heads and two broad shoulders, one slightly forward; no faces",
+      "palette": "muted periwinkle blue-violet, top #7D83BE to bottom #565889",
+      "group": "Команда",
+      "generated_file": "exec-cb93c05d-c3dc-459a-8745-eaa917e65e15.png",
+      "generated_sha256": "d6785ec89613664a0cd80841333022cfb71dbfdffae0deefbb6541564fec6722",
+      "generated_size": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "id": "autopilot",
+      "label": "Автопилот",
+      "symbol": "one large bold lightning bolt with softly rounded edges, centered vertically; one clean silhouette",
+      "palette": "muted periwinkle blue-violet, top #7D83BE to bottom #565889",
+      "group": "Команда",
+      "generated_file": "exec-0953c479-279e-4296-bbdb-7585f49f1304.png",
+      "generated_sha256": "820c722cf46da8b7c763324cb99cc0fd47ea9f073be52e423b7c8d51dcefc415",
+      "generated_size": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "id": "settings",
+      "label": "Настройки",
+      "symbol": "one bold eight-tooth gear with a single large circular hole, thick simple teeth",
+      "palette": "neutral slate gray, top #8B919A to bottom #5A616B",
+      "group": "Служебное",
+      "generated_file": "exec-af9418fa-af1f-4963-b220-c1d0481dbc7b.png",
+      "generated_sha256": "b36fb4e7ddcb621e17fa5ceadd268704f5002cb366519e1927d158e71c76a456",
+      "generated_size": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "id": "help",
+      "label": "Справка",
+      "symbol": "one large question-mark pictogram inside one thick circular ring; the question mark is the only allowed typographic-shaped mark",
+      "palette": "neutral slate gray, top #8B919A to bottom #5A616B",
+      "group": "Служебное",
+      "generated_file": "exec-62fc50ac-9485-49c0-a83f-efd8f3c92f6a.png",
+      "generated_sha256": "6cc64ed4c472666268a08eb19384ccb2b94792fd01c0672b4cd33b9b0c0d57da",
+      "generated_size": [
+        1254,
+        1254
+      ]
+    }
+  ]
+}

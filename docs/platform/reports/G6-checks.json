@@ -1,0 +1,1039 @@
+{
+  "status": "passed",
+  "icons": 17,
+  "webp_files": 34,
+  "png_masters": 17,
+  "webp_total_bytes": 74516,
+  "webp_budget_bytes": 250000,
+  "contact_sheet_sizes": [
+    20,
+    40,
+    48
+  ],
+  "contact_sheet_themes": [
+    "light",
+    "dark"
+  ],
+  "files": [
+    {
+      "path": "apps/platform/public/nav-icons/home.webp",
+      "size": [
+        48,
+        48
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        3,
+        3,
+        45,
+        45
+      ],
+      "bytes": 1310,
+      "sha256": "a719cbb658c1ce976700111609300670585a312eee8f5a1ae1ba38a6636efd1f"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/home@2x.webp",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        6,
+        6,
+        90,
+        90
+      ],
+      "bytes": 2668,
+      "sha256": "0de77350140b9a1c7088bfb3f3c902f78777d8accab12f8f3fabb3dd720bd3ae"
+    },
+    {
+      "path": "docs/platform/reports/G6-icons/home-512.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        32,
+        32,
+        480,
+        480
+      ],
+      "bytes": 192696,
+      "sha256": "a0e28bdb24b43cc69610687d47e850e6ed64a92645f5a91125a843deb13167d4"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/tasks.webp",
+      "size": [
+        48,
+        48
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        253
+      ],
+      "visible_bounds_alpha_128": [
+        3,
+        3,
+        45,
+        45
+      ],
+      "bytes": 1486,
+      "sha256": "b09f4530d2dc321b97b6b4928d3cb0a6b3bbbe62d02fbca4822c73858854fbeb"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/tasks@2x.webp",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        6,
+        6,
+        90,
+        90
+      ],
+      "bytes": 3124,
+      "sha256": "c5e127f2cd9a04051ec85b926e0bef21f55b339235bd36dffe09367d4b61cb90"
+    },
+    {
+      "path": "docs/platform/reports/G6-icons/tasks-512.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        32,
+        32,
+        480,
+        480
+      ],
+      "bytes": 203882,
+      "sha256": "5ab56c05b997798412fb019253f71fcbe0a3c3addbe40fcd9381b0bbfb71b2d4"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/products.webp",
+      "size": [
+        48,
+        48
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        3,
+        3,
+        45,
+        45
+      ],
+      "bytes": 1400,
+      "sha256": "b8cc214d8f3728f624116d97349c9bbd8ac500247a42dc2c5a2dec3c25f8a974"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/products@2x.webp",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        6,
+        6,
+        90,
+        90
+      ],
+      "bytes": 3054,
+      "sha256": "8056a7f9e803a191b2ea00c3b4dd5f46660c2b4fb9f34df2111b354187fcd58e"
+    },
+    {
+      "path": "docs/platform/reports/G6-icons/products-512.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        32,
+        32,
+        480,
+        480
+      ],
+      "bytes": 192181,
+      "sha256": "7e2d05bc451a272bfd703cb4ddb706ff015b61cdb28c767569919bad98ea0ff4"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/supply.webp",
+      "size": [
+        48,
+        48
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        3,
+        3,
+        45,
+        45
+      ],
+      "bytes": 1492,
+      "sha256": "10e8a90ead3864273220548a8a5984788c74faa1209c2e79f3f06f38a0fdbeb1"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/supply@2x.webp",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        6,
+        6,
+        90,
+        90
+      ],
+      "bytes": 3234,
+      "sha256": "2c37c527ea30e03d1c2485e92afe93cd012a0be7f4068f7f9f500292950d466d"
+    },
+    {
+      "path": "docs/platform/reports/G6-icons/supply-512.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        32,
+        32,
+        480,
+        480
+      ],
+      "bytes": 196711,
+      "sha256": "637b9fe9deab67b748b0164cd212d69b3afd6ebb9d31624c2518cceb760a7aa7"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/new-products.webp",
+      "size": [
+        48,
+        48
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        3,
+        3,
+        45,
+        45
+      ],
+      "bytes": 1510,
+      "sha256": "5ab8b07243ea0bd713e1f3e6e333fc7ac02e93b35cc2216dc74a9ef1b0506ae0"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/new-products@2x.webp",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        6,
+        6,
+        90,
+        90
+      ],
+      "bytes": 3354,
+      "sha256": "b8914442d447b7b9312f71e3cf2600bf6f52f3220d611cbec5fc9b68f9211bec"
+    },
+    {
+      "path": "docs/platform/reports/G6-icons/new-products-512.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        32,
+        32,
+        480,
+        480
+      ],
+      "bytes": 195005,
+      "sha256": "787fc81232bba1f54275d0012ae3c5bcafe0f237af1f84c14f3dfdc78bbbaa68"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/factory.webp",
+      "size": [
+        48,
+        48
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        3,
+        3,
+        45,
+        45
+      ],
+      "bytes": 1432,
+      "sha256": "7f11730e2ee033af2cd2146b95a1f0ec37f9f6143bcf7c9b13a9cad5f57eab14"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/factory@2x.webp",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        6,
+        6,
+        90,
+        90
+      ],
+      "bytes": 3312,
+      "sha256": "799172b2cb7d685a6de5bfa3004a841001f4680177d43bc0bda3ba4a9250189f"
+    },
+    {
+      "path": "docs/platform/reports/G6-icons/factory-512.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        32,
+        32,
+        480,
+        480
+      ],
+      "bytes": 202910,
+      "sha256": "eb6af7e59c4d965109cdaf5c44442ed0eb1347b9c439caa08fe56dc44059dd33"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/editor.webp",
+      "size": [
+        48,
+        48
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        3,
+        3,
+        45,
+        45
+      ],
+      "bytes": 1434,
+      "sha256": "77fd2b88c5dfe05ec67bd861250efc356799b7975b0374a8a7184ed4521858ab"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/editor@2x.webp",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        6,
+        6,
+        90,
+        90
+      ],
+      "bytes": 3124,
+      "sha256": "2280b0cc0f40b34d8d729b46df4e5191cc658a2e8554e35517a3d065291f14de"
+    },
+    {
+      "path": "docs/platform/reports/G6-icons/editor-512.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        32,
+        32,
+        480,
+        480
+      ],
+      "bytes": 201549,
+      "sha256": "14ba1a7c72039c1e5a96854ad422c28f009fcdc756441a7418989d27d0678f59"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/feedback.webp",
+      "size": [
+        48,
+        48
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        3,
+        3,
+        45,
+        45
+      ],
+      "bytes": 1584,
+      "sha256": "770aa572cf46d3b59b7cc9933df679f9b73899b29f8724a2b2aabb2b28675533"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/feedback@2x.webp",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        6,
+        6,
+        90,
+        90
+      ],
+      "bytes": 3528,
+      "sha256": "655cd15fa9c9b5b57e56901fe3f14cb023acdbe2122f490b4b9c9d9e3abaa2cf"
+    },
+    {
+      "path": "docs/platform/reports/G6-icons/feedback-512.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        32,
+        32,
+        480,
+        480
+      ],
+      "bytes": 208507,
+      "sha256": "dab8de0f6502ca663ab65c926e64a04da231484f5462ff82e0d0762a2936c2bf"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/sales.webp",
+      "size": [
+        48,
+        48
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        253
+      ],
+      "visible_bounds_alpha_128": [
+        3,
+        3,
+        45,
+        45
+      ],
+      "bytes": 1384,
+      "sha256": "b87de1188ff314a104f433471d1cc58897c5dd967488d365aae52400a1eb6d53"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/sales@2x.webp",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        6,
+        6,
+        90,
+        90
+      ],
+      "bytes": 2710,
+      "sha256": "6ac7f9123a6a183f296a611bc881e13e6b5bef49d9f090bee38bd5ab069d06c1"
+    },
+    {
+      "path": "docs/platform/reports/G6-icons/sales-512.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        32,
+        32,
+        480,
+        480
+      ],
+      "bytes": 191217,
+      "sha256": "d98f64a58ac42f070a85eb54eb7b3fc1a7ebe92cab154191358a07e2a1d23773"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/insights.webp",
+      "size": [
+        48,
+        48
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        253
+      ],
+      "visible_bounds_alpha_128": [
+        3,
+        3,
+        45,
+        45
+      ],
+      "bytes": 1464,
+      "sha256": "96595304d65f0ab6f345b89129bf2f595de6b3c725a1cc73a5ceef1b2eb1903e"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/insights@2x.webp",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        6,
+        6,
+        90,
+        90
+      ],
+      "bytes": 3206,
+      "sha256": "8c98abad31ec37d26e749846b7415449886d3f3bba27bd0a01db0268014a5ad6"
+    },
+    {
+      "path": "docs/platform/reports/G6-icons/insights-512.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        32,
+        32,
+        480,
+        480
+      ],
+      "bytes": 212162,
+      "sha256": "e1c9599fe0d9f792e734abb46da2908e82700222cb953713f567b91196d1cd52"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/reports.webp",
+      "size": [
+        48,
+        48
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        253
+      ],
+      "visible_bounds_alpha_128": [
+        3,
+        3,
+        45,
+        45
+      ],
+      "bytes": 1354,
+      "sha256": "6aaba7f356960f1888cfcf92b06d6d601d2438b63c316b5ad3733bc33c2153b9"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/reports@2x.webp",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        6,
+        6,
+        90,
+        90
+      ],
+      "bytes": 2644,
+      "sha256": "672d5c2d86bb76746d244a42cbf8d57b5076292e5756642de2a88f6095268a86"
+    },
+    {
+      "path": "docs/platform/reports/G6-icons/reports-512.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        32,
+        32,
+        480,
+        480
+      ],
+      "bytes": 187199,
+      "sha256": "681414df30f727ff37383ab75f47b844ec2deb36420014c6e162cbda40f04bc6"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/tables.webp",
+      "size": [
+        48,
+        48
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        3,
+        3,
+        45,
+        45
+      ],
+      "bytes": 1494,
+      "sha256": "4a1281097595d635ca435a4edc9341f56409907df988204b850a186bb61159d8"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/tables@2x.webp",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        6,
+        6,
+        90,
+        90
+      ],
+      "bytes": 3212,
+      "sha256": "465f8e05420b50ca066e71cc3d98e5f9c61ea7072f44eac7d6acee75c3e0a6fa"
+    },
+    {
+      "path": "docs/platform/reports/G6-icons/tables-512.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        32,
+        32,
+        480,
+        480
+      ],
+      "bytes": 195615,
+      "sha256": "f6449fa7558d7f720ce5dcd80d057ec37f1def992d59093a18dced44900fcf1f"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/finance.webp",
+      "size": [
+        48,
+        48
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        253
+      ],
+      "visible_bounds_alpha_128": [
+        3,
+        3,
+        45,
+        45
+      ],
+      "bytes": 1240,
+      "sha256": "bcf8bd45489fbd45a2103449b4b47a66f04a506e296fb2aaafe32b07dd763771"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/finance@2x.webp",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        253
+      ],
+      "visible_bounds_alpha_128": [
+        6,
+        6,
+        90,
+        90
+      ],
+      "bytes": 2440,
+      "sha256": "7383b0ec113123f4031dff381ddd3807e16eed9b97e8b608544deab3a4442c0d"
+    },
+    {
+      "path": "docs/platform/reports/G6-icons/finance-512.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        32,
+        32,
+        480,
+        480
+      ],
+      "bytes": 183868,
+      "sha256": "a787a365c9ee94768f0982639027349c5ba347258b73545baea671beca7705a8"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/team.webp",
+      "size": [
+        48,
+        48
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        253
+      ],
+      "visible_bounds_alpha_128": [
+        3,
+        3,
+        45,
+        45
+      ],
+      "bytes": 1298,
+      "sha256": "ef5c47cd4047064087210f931f31234c0242b0e647fda61282dda73a7b028718"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/team@2x.webp",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        6,
+        6,
+        90,
+        90
+      ],
+      "bytes": 2736,
+      "sha256": "53f4072da5143fa808523b9467ac081baab20fe4050869d07f4007b88f2265c0"
+    },
+    {
+      "path": "docs/platform/reports/G6-icons/team-512.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        32,
+        32,
+        480,
+        480
+      ],
+      "bytes": 194198,
+      "sha256": "d39470cf82d967050c55e683b712a76e6bf1c5474e70111f6cf2dd92dbb84b08"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/autopilot.webp",
+      "size": [
+        48,
+        48
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        253
+      ],
+      "visible_bounds_alpha_128": [
+        3,
+        3,
+        45,
+        45
+      ],
+      "bytes": 1258,
+      "sha256": "09fc94db9b38783364cc7167db2002f34230ebaafc1968d535f85aa55f80c511"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/autopilot@2x.webp",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        253
+      ],
+      "visible_bounds_alpha_128": [
+        6,
+        6,
+        90,
+        90
+      ],
+      "bytes": 2496,
+      "sha256": "fe63835a80d1fa035a00de5ee68c118fc57fe3907a1579fde9eea383350f409a"
+    },
+    {
+      "path": "docs/platform/reports/G6-icons/autopilot-512.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        32,
+        32,
+        480,
+        480
+      ],
+      "bytes": 187282,
+      "sha256": "29d4748a5266200a00d870694d39ac53bd4fd06fc359fe9a9f0c3337ccac298a"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/settings.webp",
+      "size": [
+        48,
+        48
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        253
+      ],
+      "visible_bounds_alpha_128": [
+        3,
+        3,
+        45,
+        45
+      ],
+      "bytes": 1378,
+      "sha256": "3e57b002d17a1c2c88127944b6c003d98aed98fb3372876f9a7a590fd23ff992"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/settings@2x.webp",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        6,
+        6,
+        90,
+        90
+      ],
+      "bytes": 2628,
+      "sha256": "acf9dfb6d3ab38774e44a742914111ae52749c55d2f5c699e8cfac87f96dd01c"
+    },
+    {
+      "path": "docs/platform/reports/G6-icons/settings-512.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        32,
+        32,
+        480,
+        480
+      ],
+      "bytes": 201651,
+      "sha256": "d84811406facda44e1ec014c7d25c2a233f3c0dca2f7b1e5d2144ca72fdb8b9f"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/help.webp",
+      "size": [
+        48,
+        48
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        253,
+        253
+      ],
+      "visible_bounds_alpha_128": [
+        3,
+        3,
+        45,
+        45
+      ],
+      "bytes": 1464,
+      "sha256": "fc663e9285ee6d31f55e253ee6c6208faa9352ec8b9aba29556ffa3850b0edd2"
+    },
+    {
+      "path": "apps/platform/public/nav-icons/help@2x.webp",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        253
+      ],
+      "visible_bounds_alpha_128": [
+        6,
+        6,
+        90,
+        90
+      ],
+      "bytes": 3064,
+      "sha256": "23db7ff2b23cbd9f20bab52e1b1ab1a31d6639f68961fbb8d9c5282c75f4a039"
+    },
+    {
+      "path": "docs/platform/reports/G6-icons/help-512.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "central_alpha_range": [
+        252,
+        254
+      ],
+      "visible_bounds_alpha_128": [
+        32,
+        32,
+        480,
+        480
+      ],
+      "bytes": 213920,
+      "sha256": "8efa1fb275c0459ee838d0e2b14e25b8b5427f3214b0efc11f775ce16e2a61f5"
+    }
+  ]
+}

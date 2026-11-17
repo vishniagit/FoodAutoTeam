@@ -1,0 +1,87 @@
+{
+  "home": {
+    "src": "/nav-icons/home.webp",
+    "src2x": "/nav-icons/home@2x.webp",
+    "label": "Мой день"
+  },
+  "tasks": {
+    "src": "/nav-icons/tasks.webp",
+    "src2x": "/nav-icons/tasks@2x.webp",
+    "label": "Задачи"
+  },
+  "products": {
+    "src": "/nav-icons/products.webp",
+    "src2x": "/nav-icons/products@2x.webp",
+    "label": "Товары"
+  },
+  "supply": {
+    "src": "/nav-icons/supply.webp",
+    "src2x": "/nav-icons/supply@2x.webp",
+    "label": "Закупки и склад"
+  },
+  "new-products": {
+    "src": "/nav-icons/new-products.webp",
+    "src2x": "/nav-icons/new-products@2x.webp",
+    "label": "Новые продукты"
+  },
+  "factory": {
+    "src": "/nav-icons/factory.webp",
+    "src2x": "/nav-icons/factory@2x.webp",
+    "label": "Фабрика карточек"
+  },
+  "editor": {
+    "src": "/nav-icons/editor.webp",
+    "src2x": "/nav-icons/editor@2x.webp",
+    "label": "Редактор"
+  },
+  "feedback": {
+    "src": "/nav-icons/feedback.webp",
+    "src2x": "/nav-icons/feedback@2x.webp",
+    "label": "Отзывы и вопросы"
+  },
+  "sales": {
+    "src": "/nav-icons/sales.webp",
+    "src2x": "/nav-icons/sales@2x.webp",
+    "label": "Продажи"
+  },
+  "insights": {
+    "src": "/nav-icons/insights.webp",
+    "src2x": "/nav-icons/insights@2x.webp",
+    "label": "Подсказки"
+  },
+  "reports": {
+    "src": "/nav-icons/reports.webp",
+    "src2x": "/nav-icons/reports@2x.webp",
+    "label": "Отчёты"
+  },
+  "tables": {
+    "src": "/nav-icons/tables.webp",
+    "src2x": "/nav-icons/tables@2x.webp",
+    "label": "ИИ-таблицы"
+  },
+  "finance": {
+    "src": "/nav-icons/finance.webp",
+    "src2x": "/nav-icons/finance@2x.webp",
+    "label": "Финансы / P&L"
+  },
+  "team": {
+    "src": "/nav-icons/team.webp",
+    "src2x": "/nav-icons/team@2x.webp",
+    "label": "Команда"
+  },
+  "autopilot": {
+    "src": "/nav-icons/autopilot.webp",
+    "src2x": "/nav-icons/autopilot@2x.webp",
+    "label": "Автопилот"
+  },
+  "settings": {
+    "src": "/nav-icons/settings.webp",
+    "src2x": "/nav-icons/settings@2x.webp",
+    "label": "Настройки"
+  },
+  "help": {
+    "src": "/nav-icons/help.webp",
+    "src2x": "/nav-icons/help@2x.webp",
+    "label": "Справка"
+  }
+}
