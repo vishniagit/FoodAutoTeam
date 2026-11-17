@@ -69,7 +69,7 @@ def make_asset(db, user, sku_id, name, rights, image, kind='source'):
     return row, len(data), encoding
 
 
-PUBLISHABLE_ACTIONS = ('editor.exported', 'photocraft.saved')
+PUBLISHABLE_ACTIONS = ('editor.exported', 'photocraft.saved', 'editor.image_saved')
 
 
 def assets(db, user, sku_id, *, media=False):

@@ -1,3 +1,4 @@
+import { imagesCopy, imagesHref } from "../sections/editor/images-copy";
 import { NavIcon } from "../ui/NavIcon";
 import { commandQuestion } from "../sections/ai-data/model";
 import { a9 } from "../i18n/a9";
@@ -49,6 +50,15 @@ export function Commands({
   const question = commandQuestion(text);
   const commands = [
     ...helpCommands(sections, me.permissions, go),
+    ...(sections.includes("editor")
+      ? [
+          {
+            id: "editor-images",
+            label: imagesCopy.title,
+            action: () => go(imagesHref()),
+          },
+        ]
+      : []),
     ...sections.map((id) => ({
       id,
       label: `${s.go} ${s.sections[id as keyof typeof s.sections]}`,

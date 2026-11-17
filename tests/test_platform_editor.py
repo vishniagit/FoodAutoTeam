@@ -15,7 +15,7 @@ from apps.api.workspace_v2_models import WorkspaceProductDetail
 from apps.api.workspace_models import BrandPreset, DesignAsset, DesignProject, Employee
 from apps.api.design_revision_models import DesignProjectRevision as Revision
 from apps.api.ai_job_models import AIJob
-from apps.api.ai_models import AIRouteConfig, AIBudget
+from apps.api.ai_models import AIRouteConfig, AIBudget, AIMonthLedger
 from apps.api.published_media_models import PublishedMedia
 from apps.api.access_policy_models import AccessPolicy, AccessPolicyEvidence
 from apps.api.security import actor
@@ -36,7 +36,7 @@ DOC = {'schema_version': 1, 'format': 'wb', 'background': '#edf3eb', 'template':
 @pytest.fixture
 def setup(tmp_path, monkeypatch):
     engine = create_engine('sqlite:///' + str(tmp_path / 'editor.db'), connect_args={'check_same_thread': False})
-    Base.metadata.create_all(engine, tables=[m.__table__ for m in (SKU, Audit, BrandPreset, DesignAsset, DesignProject, Revision, Employee, AIJob, AIRouteConfig, AIBudget, AccessPolicy, AccessPolicyEvidence, PublishedMedia, WorkspaceProductDetail)])
+    Base.metadata.create_all(engine, tables=[m.__table__ for m in (SKU, Audit, BrandPreset, DesignAsset, DesignProject, Revision, Employee, AIJob, AIRouteConfig, AIBudget, AIMonthLedger, AccessPolicy, AccessPolicyEvidence, PublishedMedia, WorkspaceProductDetail)])
     with Session(engine) as db:
         for tenant in ('one', 'two'):
             db.add(SKU(id='sku-' + tenant, tenant_id=tenant, code=tenant, name='Тестовый продукт', category='Еда', brand='', price=0, cost=0, stock=0))
@@ -93,7 +93,7 @@ def test_roles_on_every_endpoint(setup, role, read, write):
         assert c.post(prefix+'/restore',json={'version':1,'revision_id':row['versions'][0]['id']}).status_code == 403
         assert c.post(prefix+'/export',json={'version':1,'format':'wb','encoding':'png','quality':1,'image':png()}).status_code == 403
         assert c.post(prefix+'/images',json={'version':1,'idempotency_key':str(uuid4())}).status_code == 403
-        assert c.get('/v3/editor/images/missing').status_code == 403
+        assert c.get('/v3/editor/images/missing').status_code == (404 if read == 200 else 403)
 
 
 def test_save_versions_restore_cas_and_atomic_audit(setup, monkeypatch):
@@ -175,7 +175,7 @@ def test_export_weight_limit_and_contract(setup):
     assert error.value.status_code == 422
     schema=c.get('/openapi.json').json()
     paths=schema['paths']
-    assert len([p for p in paths if p.startswith('/v3/editor/')]) == 15
+    assert len([p for p in paths if p.startswith('/v3/editor/')]) == 19
     assert paths['/v3/editor/projects']['post']['responses']['201']['content']['application/json']['schema']['$ref'].endswith('/ProjectView')
 
 

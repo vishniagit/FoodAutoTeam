@@ -105,6 +105,12 @@ const aliases: Record<
 
 export function canonicalSectionAddress(href: string): string | null {
   const url = new URL(href, "https://platform.invalid");
+  if (url.pathname === "/products/editor") {
+    url.pathname = "/editor";
+    url.searchParams.delete("tab");
+    url.searchParams.set("mode", "images");
+    return url.pathname + url.search + url.hash;
+  }
   const path = url.pathname.replace(/^\/|\/$/g, "");
   const [name, ...tail] = path.split("/");
   if (!Object.hasOwn(sectionTabs, name)) return null;

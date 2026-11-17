@@ -167,6 +167,46 @@ class ImageJob(Strict):
     error: str | None
 
 
+class StudioImageRequest(Strict):
+    sku_id: str = Field(min_length=1, max_length=100)
+    mode: Literal['create', 'edit'] = 'create'
+    prompt: str = Field(min_length=3, max_length=1600)
+    card_kind: Literal['hero', 'features', 'lifestyle'] = 'hero'
+    keep_logo: bool = False
+    source_asset_id: str | None = Field(default=None, min_length=1, max_length=100)
+    idempotency_key: str = Field(min_length=8, max_length=120)
+
+    @model_validator(mode='after')
+    def valid_prompt(self):
+        self.prompt = self.prompt.strip()
+        if len(self.prompt) < 3:
+            raise ValueError('Опишите изображение: минимум 3 символа')
+        if self.mode == 'edit' and not self.source_asset_id:
+            raise ValueError('Выберите исходное фото для изменения')
+        return self
+
+
+class StudioStatus(Strict):
+    can_write: bool
+    runner_ready: bool
+    reason: str | None
+
+
+class StudioImageJob(Strict):
+    id: str
+    sku_id: str
+    status: Literal['queued', 'running', 'done', 'failed']
+    message: str
+    asset_id: str | None
+    image_url: str | None
+    error: str | None
+
+
+class StudioHistory(Strict):
+    items: list[StudioImageJob]
+    reason: str | None
+
+
 class RecentProject(Strict):
     id: str
     sku_id: str

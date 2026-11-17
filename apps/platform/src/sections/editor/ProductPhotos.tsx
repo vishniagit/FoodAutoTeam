@@ -6,6 +6,7 @@ import { useDrillDown } from "../../experience/Navigation";
 import { Button, Skeleton } from "../../ui/primitives";
 import { photoCopy as t } from "./photo-copy";
 import { photoHref } from "./photo-image";
+import { imagesCopy, imagesHref } from "./images-copy";
 import "./photo.css";
 export default function ProductPhotos({ sku }: { sku: string }) {
   const go = useDrillDown();
@@ -26,6 +27,7 @@ export default function ProductPhotos({ sku }: { sku: string }) {
     <section className="photo-section" aria-label={t.library}>
       <div className="photo-toolbar">
         <h2>{t.library}</h2>
+        <Button onClick={() => go(imagesHref(sku))}>{imagesCopy.title}</Button>
         <Button onClick={() => go(photoHref(sku))}>{t.open}</Button>
       </div>
       {query.isPending && <Skeleton rows={3} />}

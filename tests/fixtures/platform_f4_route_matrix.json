@@ -225,11 +225,19 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.editor.image"
   },
+  "GET /v3/editor/images/history": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.editor.images_history"
+  },
+  "GET /v3/editor/images/status": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.editor.images_status"
+  },
   "GET /v3/editor/images/{job_id}": {
     "actor": true,
-    "permissions": [
-      "design.write"
-    ],
+    "permissions": [],
     "handler": "apps.api.domains.platform_v3.editor.image_status"
   },
   "GET /v3/editor/media/{sku_id}": {
@@ -2592,6 +2600,20 @@
       "design.write"
     ],
     "handler": "apps.api.domains.platform_v3.editor.publish"
+  },
+  "POST /v3/editor/images": {
+    "actor": true,
+    "permissions": [
+      "content.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.editor.create_image"
+  },
+  "POST /v3/editor/images/{job_id}/save": {
+    "actor": true,
+    "permissions": [
+      "content.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.editor.save_image"
   },
   "POST /v3/editor/projects": {
     "actor": true,

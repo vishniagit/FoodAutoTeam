@@ -1,4 +1,3 @@
-import { SearchSelect } from "../../ui/SearchSelect";
 import Start from "./Start";
 import { rememberProjects } from "./recent";
 import {
@@ -65,26 +64,20 @@ import TemplatePreview from "./TemplatePreview";
 import Publications from "./Publications";
 import "./editor.css";
 
-export default function Editor({ me, action }: { me: Me; action?: ReactNode }) {
-  const [search, setSearch] = useState(""),
-    [sku, setSku] = useState(
-      () => new URLSearchParams(location.search).get("sku") ?? "",
-    );
+export default function Editor({
+  me,
+  action,
+  sku,
+  onSkuChange,
+}: {
+  me: Me;
+  action?: ReactNode;
+  sku: string;
+  onSkuChange: (id: string) => void;
+}) {
   const back = factoryReturn(
     new URLSearchParams(location.search).get("return"),
   );
-  const products = useQuery({
-    queryKey: ["platform", "editor", "products", search],
-    enabled: !!sku,
-    queryFn: () =>
-      result(
-        api.GET("/v3/products", {
-          params: { query: { q: search, limit: 50 } },
-        }),
-      ),
-    staleTime: 60_000,
-  });
-  const selected = products.data?.items.find((p) => p.id === sku);
   const detail = useQuery({
     queryKey: ["platform", "factory", "product", sku],
     enabled: !!sku,
@@ -94,11 +87,10 @@ export default function Editor({ me, action }: { me: Me; action?: ReactNode }) {
       ),
     staleTime: 60_000,
   });
-  const [name, setName] = useState("");
   return (
     <section className="p10b-editor">
       <PageHeader title={e.title} subtitle={e.subtitle} action={action} />
-      {sku && <ProductDrop accept={setSku} />}
+      {sku && <ProductDrop accept={onSkuChange} />}
       <p className="mobile-editor-hint">{mobileCopy.editorHint}</p>
       {back && (
         <Button asChild variant="primary">
@@ -108,37 +100,13 @@ export default function Editor({ me, action }: { me: Me; action?: ReactNode }) {
           </a>
         </Button>
       )}
-      {sku && (
-        <div className="toolbar p10b-products">
-          <SearchSelect
-            label={e.product}
-            value={sku}
-            search={search}
-            onSearch={setSearch}
-            onChange={(id) => {
-              setSku(id);
-              setName(
-                products.data?.items.find((p) => p.id === id)?.name ?? "",
-              );
-            }}
-            options={[
-              ...(products.data?.items ?? []),
-              ...(detail.data && !products.data?.items.some((p) => p.id === sku)
-                ? [detail.data]
-                : []),
-            ].map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` }))}
-          />
-        </div>
-      )}
       {!sku ? (
         <Start me={me} />
-      ) : products.isError ? (
-        <EmptyState title={e.empty} reason={e.error} />
       ) : sku && detail.data ? (
         <Workspace
           key={sku}
           sku={sku}
-          name={selected?.name ?? detail.data.name ?? name}
+          name={detail.data.name}
           requestedTemplate={new URLSearchParams(location.search).get(
             "template",
           )}
@@ -149,8 +117,6 @@ export default function Editor({ me, action }: { me: Me; action?: ReactNode }) {
         <Skeleton rows={3} />
       ) : sku && detail.isError ? (
         <EmptyState title={e.empty} reason={e.error} />
-      ) : products.isPending ? (
-        <Skeleton rows={3} />
       ) : (
         <EmptyState title={e.empty} reason={e.emptyReason} />
       )}
@@ -212,12 +178,15 @@ function Workspace({
   });
   const job = useQuery({
     queryKey: ["platform", "editor", "job", jobId],
-    queryFn: () =>
-      result(
+    queryFn: async () => {
+      const value = await result(
         api.GET("/v3/editor/images/{job_id}", {
           params: { path: { job_id: jobId } },
         }),
-      ),
+      );
+      if (!("progress" in value)) throw Error(e.error);
+      return value;
+    },
     enabled: !!jobId,
     refetchInterval: (q) =>
       ["queued", "running"].includes(

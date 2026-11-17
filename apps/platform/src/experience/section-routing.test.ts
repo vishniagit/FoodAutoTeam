@@ -33,6 +33,8 @@ describe.each(Object.entries(sectionTabs))(
 );
 
 it.each([
+  ["/products/editor", "/editor?mode=images"],
+  ["/products/editor?sku=sku-1&tab=content", "/editor?sku=sku-1&mode=images"],
   ["/products/content", "/products?tab=registry"],
   ["/products/quality", "/products?tab=matching"],
   ["/team/workload", "/team?tab=workload"],

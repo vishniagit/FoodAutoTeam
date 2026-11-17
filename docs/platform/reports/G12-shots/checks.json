@@ -1,0 +1,31 @@
+{
+  "pytest_domains": {
+    "passed": 58,
+    "skipped": 1
+  },
+  "pytest_openapi_and_role_matrix": {
+    "passed": 6754
+  },
+  "vitest": {
+    "files": 128,
+    "passed": 717
+  },
+  "vitest_focused": {
+    "passed": 86
+  },
+  "typecheck": "passed",
+  "lint": "passed",
+  "alembic_check": "No new upgrade operations detected.",
+  "playwright": {
+    "passed": 5
+  },
+  "axe": {
+    "violations": 0
+  },
+  "sweep": {
+    "states": 24,
+    "defects": 0
+  },
+  "git_diff_check": "passed",
+  "runner": "mocked; no external I/O"
+}

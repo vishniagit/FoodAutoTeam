@@ -15,6 +15,33 @@ def reader(user=Depends(actor)):
     return user
 
 
+@router.get('/images/status', response_model=s.StudioStatus)
+def images_status(response: Response, user=Depends(reader)):
+    from ...services import editor_images
+    response.headers['Cache-Control'] = 'no-store'
+    return editor_images.status(user)
+
+
+@router.get('/images/history', response_model=s.StudioHistory)
+def images_history(response: Response, sku_id: str = Query(min_length=1, max_length=100),
+                   user=Depends(reader), db=Depends(db_session)):
+    from ...services import editor_images
+    response.headers['Cache-Control'] = 'no-store'
+    return editor_images.history(db, user, sku_id)
+
+
+@router.post('/images', response_model=s.StudioImageJob, status_code=202)
+def create_image(body: s.StudioImageRequest, user=Depends(require('content.write')), db=Depends(db_session)):
+    from ...services import editor_images
+    return editor_images.create(db, user, body)
+
+
+@router.post('/images/{job_id}/save', response_model=s.AssetView)
+def save_image(job_id: str, user=Depends(require('content.write')), db=Depends(db_session)):
+    from ...services import editor_images
+    return editor_images.save(db, user, job_id)
+
+
 @router.get('/projects', response_model=s.ProjectPage)
 def projects(q: str = Query('', max_length=120), sku_id: str | None = Query(None, max_length=100),
              limit: int = Query(8, ge=1, le=100), cursor: str | None = Query(None, max_length=2048),
@@ -130,9 +157,18 @@ def request_image(project_id: str, body: s.ImageRequest, user=Depends(require('d
     return card_images.present(db, job)
 
 
-@router.get('/images/{job_id}', response_model=s.ImageJob)
-def image_status(job_id: str, user=Depends(require('design.write')), db=Depends(db_session)):
+@router.get('/images/{job_id}', response_model=s.ImageJob | s.StudioImageJob)
+def image_status(job_id: str, response: Response, user=Depends(reader), db=Depends(db_session)):
     from ...services import card_images, ai_jobs
+    from ...services import editor_images
+    from ...ai_job_models import AIJob
+    from ...security import permissions
+    response.headers['Cache-Control'] = 'no-store'
+    if db.get(AIJob, job_id) is None:
+        return editor_images.present(db, user, editor_images.request(db, user, job_id))
+    if 'design.write' not in permissions(user):
+        from fastapi import HTTPException
+        raise HTTPException(403, 'Нет доступа к задаче макета')
     job = ai_jobs.visible(db, user, job_id)
     if job.task_code != 'card_images':
         from fastapi import HTTPException

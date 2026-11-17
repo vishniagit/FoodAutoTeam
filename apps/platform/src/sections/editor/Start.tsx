@@ -37,6 +37,7 @@ export default function Start({ me }: { me: Me }) {
   const writable = me.permissions.includes("design.write");
   const go = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
+    next.set("mode", "layout");
     for (const [key, value] of Object.entries(patch)) {
       if (value === null) next.delete(key);
       else next.set(key, value);
@@ -153,7 +154,9 @@ export default function Start({ me }: { me: Me }) {
         {all ? (
           projects.data &&
           !!projects.data.items.length && (
-            <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="editor.start.1"
+            <DataTable
+              defaultVisible={(ids) => ids.slice(0, 6)}
+              tableId="editor.start.1"
               caption={t.all}
               data={projects.data.items}
               onOpen={(p) => open(p.id, p.sku_id)}
@@ -331,7 +334,9 @@ export default function Start({ me }: { me: Me }) {
                 onClick={() => go({ template: key, product_cursor: null })}
               >
                 <TemplatePreview name={key} title={e.templateNames[key]} />
-                <strong title={e.templateNames[key]}>{e.templateNames[key]}</strong>
+                <strong title={e.templateNames[key]}>
+                  {e.templateNames[key]}
+                </strong>
                 <span>{t.descriptions[key][0]}</span>
                 <span className="small muted">{t.descriptions[key][1]}</span>
               </button>

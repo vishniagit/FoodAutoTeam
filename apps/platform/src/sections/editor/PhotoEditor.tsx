@@ -9,7 +9,6 @@ import { result, type Me } from "../../shell/model";
 import { useScreenParams, useDrillDown } from "../../experience/Navigation";
 import { useScreenActive } from "../../experience/address";
 import { Button, Input, PageHeader, Skeleton } from "../../ui/primitives";
-import { SearchSelect } from "../../ui/SearchSelect";
 import { photoCopy as t } from "./photo-copy";
 import {
   isEditorMessage,
@@ -34,8 +33,7 @@ export default function PhotoEditor({ me }: { me: Me }) {
   const canRead = me.permissions.includes("design.read"),
     writable = me.permissions.includes("design.write");
   const client = useQueryClient();
-  const [search, setSearch] = useState(""),
-    [cursor, setCursor] = useState<string | undefined>(),
+  const [cursor, setCursor] = useState<string | undefined>(),
     [previous, setPrevious] = useState<(string | undefined)[]>([]);
   const [selection, setSelection] = useState<Asset | Photo | null>(null);
   const [source, setSource] = useState<Photo | null>(null),
@@ -87,30 +85,6 @@ export default function PhotoEditor({ me }: { me: Me }) {
         return false;
       }
     },
-  });
-  const products = useQuery({
-    queryKey: ["platform", "photo", "products", search],
-    enabled: me.permissions.includes("catalog.read"),
-    queryFn: ({ signal }) =>
-      result(
-        api.GET("/v3/products/catalog/choices", {
-          params: { query: { q: search } },
-          signal,
-        }),
-      ),
-    staleTime: 60_000,
-  });
-  const product = useQuery({
-    queryKey: ["platform", "photo", "product", sku],
-    enabled: !!sku,
-    queryFn: ({ signal }) =>
-      result(
-        api.GET("/v3/factory/products/{sku}", {
-          params: { path: { sku } },
-          signal,
-        }),
-      ),
-    staleTime: 60_000,
   });
   const library = useQuery({
     queryKey: ["platform", "design", sku, cursor],
@@ -305,22 +279,6 @@ export default function PhotoEditor({ me }: { me: Me }) {
       {!canRead && <p>{t.forbidden}</p>}
       {!writable && <p>{t.readonly}</p>}
       {error && <p role="alert">{error}</p>}
-      {(products.error || product.error) && (
-        <p role="alert">{(products.error || product.error)?.message}</p>
-      )}
-      <SearchSelect
-        label={t.product}
-        value={sku}
-        search={search}
-        onSearch={setSearch}
-        onChange={(id) => go(photoHref(id))}
-        options={[
-          ...(products.data?.items ?? []),
-          ...(product.data && !products.data?.items.some((p) => p.id === sku)
-            ? [product.data]
-            : []),
-        ].map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` }))}
-      />
       <p className="muted">{t.choose}</p>
       <div className="photo-preparation">
         <section className="photo-library" aria-label={t.library}>

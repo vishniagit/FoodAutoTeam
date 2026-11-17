@@ -139,8 +139,9 @@ def main(tenant, request_id):
     from fastapi import HTTPException
     from sqlalchemy import create_engine
     from sqlalchemy.orm import Session
-    from ..domains.packaging_ai import GenerationInput, launch_prefix, save_generated, saved, prepare, codex_allowed
+    from ..domains.packaging_ai import GenerationInput, launch_prefix, save_generated, saved, prepare, codex_request_allowed
     from ..security import enabled_actor
+    from .report_summary import fresh_user
     from . import packaging_ai as provider
     run = read_run(tenant, request_id) or {}
     user = run.get('user')
@@ -156,8 +157,8 @@ def main(tenant, request_id):
             url = os.getenv('DATABASE_URL', 'sqlite:///./slimteam.db')
             engine = create_engine(url, connect_args={'check_same_thread': False} if url.startswith('sqlite') else {})
             with Session(engine) as db:
-                user = enabled_actor(db, user)
-                codex_allowed(user)
+                user = fresh_user(db, user) if value.get('platform_editor') is True else enabled_actor(db, user)
+                codex_request_allowed(user, value)
                 if saved(db, tenant, launch_prefix(body)):
                     write_run(tenant, request_id, {**run, 'state': 'done', 'pid': os.getpid(), 'finished_at': time.time()})
                     return
@@ -168,8 +169,8 @@ def main(tenant, request_id):
                 images = generate(value, references, workdir)
             pngs = [provider.normalize(base64.b64encode(data).decode()) for data in images]
             with Session(engine) as db:
-                user = enabled_actor(db, user)
-                codex_allowed(user)
+                user = fresh_user(db, user) if value.get('platform_editor') is True else enabled_actor(db, user)
+                codex_request_allowed(user, value)
                 save_generated(db, user, body, pngs, engine='Codex · запуск из интерфейса')
             engine.dispose()
             write_run(tenant, request_id, {**run, 'state': 'done', 'pid': os.getpid(), 'finished_at': time.time(), 'error': None})

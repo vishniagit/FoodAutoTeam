@@ -114,11 +114,16 @@ export function safeReturn(path: unknown) {
     if (
       url.pathname === "/editor" &&
       !url.hash &&
-      sku &&
-      sku.length <= 100 &&
+      (!sku || sku.length <= 100) &&
+      (["images", "photo", "layout"].includes(
+        url.searchParams.get("mode") ?? "",
+      ) ||
+        !url.searchParams.has("mode")) &&
       [...url.searchParams.keys()].every((k) =>
-        ["sku", "return"].includes(k),
+        ["sku", "return", "mode", "asset"].includes(k),
       ) &&
+      (!url.searchParams.has("asset") ||
+        (url.searchParams.get("asset")?.length ?? 0) <= 100) &&
       (!back || factoryReturn(back))
     )
       return url.pathname + url.search;

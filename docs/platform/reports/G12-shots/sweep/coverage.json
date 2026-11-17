@@ -1,0 +1,386 @@
+[
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/editor",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/editor?mode=images",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/editor?mode=photo",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/editor",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/editor?mode=images",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/editor?mode=photo",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/editor",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/editor?mode=images",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/editor?mode=photo",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/editor",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/editor?mode=images",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/editor?mode=photo",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "designer",
+  "theme": "light",
+  "width": 1440,
+  "route": "/editor",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "designer",
+  "theme": "light",
+  "width": 1440,
+  "route": "/editor?mode=images",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "designer",
+  "theme": "light",
+  "width": 1440,
+  "route": "/editor?mode=photo",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "designer",
+  "theme": "light",
+  "width": 390,
+  "route": "/editor",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "designer",
+  "theme": "light",
+  "width": 390,
+  "route": "/editor?mode=images",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "designer",
+  "theme": "light",
+  "width": 390,
+  "route": "/editor?mode=photo",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "designer",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/editor",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "designer",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/editor?mode=images",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "designer",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/editor?mode=photo",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "designer",
+  "theme": "dark",
+  "width": 390,
+  "route": "/editor",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "designer",
+  "theme": "dark",
+  "width": 390,
+  "route": "/editor?mode=images",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "designer",
+  "theme": "dark",
+  "width": 390,
+  "route": "/editor?mode=photo",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ }
+]

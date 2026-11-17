@@ -36,6 +36,7 @@ import { CatalogData } from "./CatalogData";
 import { CatalogDocuments } from "./CatalogDocuments";
 import ProductPhotos from "../editor/ProductPhotos";
 import { photoCopy } from "../editor/photo-copy";
+import { imagesCopy, imagesHref } from "../editor/images-copy";
 import { c } from "./catalog-copy";
 import { useObjectFileDrop } from "../../ui/DragDrop";
 const Chart = lazy(() => import("../../ui/LiveChart"));
@@ -301,6 +302,7 @@ export default function ProductScreen({ id }: { id: string }) {
           )}
           {tab === "content" && (
             <>
+              {me.data?.permissions.includes("content.read") && <Button onClick={() => router.history.push(imagesHref(id))}>{imagesCopy.title}</Button>}
               <p className="section-note">{p.readOnly}</p>
               {d.differences.length > 0 && (
                 <Card title={p.differences}>

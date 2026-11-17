@@ -60608,6 +60608,158 @@
         }
       }
     },
+    "/v3/editor/images/status": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-editor"
+        ],
+        "summary": "Images Status",
+        "operationId": "images_status_v3_editor_images_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/editor/images/history": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-editor"
+        ],
+        "summary": "Images History",
+        "operationId": "images_history_v3_editor_images_history_get",
+        "parameters": [
+          {
+            "name": "sku_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "title": "Sku Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioHistory"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/editor/images": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-editor"
+        ],
+        "summary": "Create Image",
+        "operationId": "create_image_v3_editor_images_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudioImageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioImageJob"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/editor/images/{job_id}/save": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-editor"
+        ],
+        "summary": "Save Image",
+        "operationId": "save_image_v3_editor_images__job_id__save_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/editor/projects": {
       "get": {
         "tags": [
@@ -61491,7 +61643,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImageJob"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ImageJob"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StudioImageJob"
+                    }
+                  ],
+                  "title": "Response Image Status V3 Editor Images  Job Id  Get"
                 }
               }
             }
@@ -112779,6 +112939,204 @@
           "previous"
         ],
         "title": "Structure"
+      },
+      "StudioHistory": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StudioImageJob"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "reason"
+        ],
+        "title": "StudioHistory"
+      },
+      "StudioImageJob": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "sku_id": {
+            "type": "string",
+            "title": "Sku Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "asset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Id"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "sku_id",
+          "status",
+          "message",
+          "asset_id",
+          "image_url",
+          "error"
+        ],
+        "title": "StudioImageJob"
+      },
+      "StudioImageRequest": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Sku Id"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "create",
+              "edit"
+            ],
+            "title": "Mode",
+            "default": "create"
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 1600,
+            "minLength": 3,
+            "title": "Prompt"
+          },
+          "card_kind": {
+            "type": "string",
+            "enum": [
+              "hero",
+              "features",
+              "lifestyle"
+            ],
+            "title": "Card Kind",
+            "default": "hero"
+          },
+          "keep_logo": {
+            "type": "boolean",
+            "title": "Keep Logo",
+            "default": false
+          },
+          "source_asset_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Asset Id"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 8,
+            "title": "Idempotency Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku_id",
+          "prompt",
+          "idempotency_key"
+        ],
+        "title": "StudioImageRequest"
+      },
+      "StudioStatus": {
+        "properties": {
+          "can_write": {
+            "type": "boolean",
+            "title": "Can Write"
+          },
+          "runner_ready": {
+            "type": "boolean",
+            "title": "Runner Ready"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "can_write",
+          "runner_ready",
+          "reason"
+        ],
+        "title": "StudioStatus"
       },
       "SuggestedExpense": {
         "properties": {

@@ -188,6 +188,16 @@ def codex_allowed(user):
         raise HTTPException(403, 'Генератор доступен личному администратору подключённой организации и демо-входу')
 
 
+def codex_request_allowed(user, value):
+    """Platform requests retain the tenant gate and recheck current content rights."""
+    from ..security import permissions
+    if value.get('platform_editor') is True and os.getenv('PLATFORM_MODE', 'false').lower() == 'true':
+        if user.get('demo') or user['tenant_id'] != os.getenv('PACKAGING_CODEX_TENANT_ID', 'demo') or 'content.write' not in permissions(user):
+            raise HTTPException(403, 'Нет доступа к генератору изображений организации')
+    else:
+        codex_allowed(user)
+
+
 @router.get('/base-card')
 def base_card(response: Response, sku_id: str = Query(min_length=1, max_length=100), user=Depends(require('design.read')), db=Depends(db_session)):
     response.headers['Cache-Control'] = 'no-store'
@@ -230,6 +240,11 @@ def codex_recent(response: Response, sku_id: str = Query(min_length=1, max_lengt
 @router.post('/codex/requests', status_code=201)
 def codex_request(body: GenerationInput, user=Depends(require('design.write')), db=Depends(db_session)):
     codex_allowed(user)
+    return create_codex_request(body, user, db)
+
+
+def create_codex_request(body, user, db, *, platform_editor=False):
+    """Shared immutable request/autorun pipeline; HTTP facades authorize callers."""
     _, assets, prompt, _ = prepare(db, user, body)
     brief_text(body, prompt)
     try:
@@ -243,6 +258,12 @@ def codex_request(body: GenerationInput, user=Depends(require('design.write')), 
         return codex_view(db, user, existing)
     # Repeated clicks/reloads reuse the same still-pending brief instead of queuing duplicates.
     for previous in codex_design.recent(user['tenant_id'], body.sku_id, limit=20):
+        # The platform uses a durable key per explicit attempt. Reusing a different
+        # key here would lose that key once the pending job completes.
+        if platform_editor:
+            break
+        if bool(previous.get('platform_editor')) != platform_editor:
+            continue
         if fingerprint(GenerationInput(**previous['input'])) == fingerprint(body):
             state = codex_view(db, user, previous)
             if state['status'] == 'waiting_for_codex':
@@ -251,7 +272,7 @@ def codex_request(body: GenerationInput, user=Depends(require('design.write')), 
                 return codex_view(db, user, previous)
     value = codex_design.create(user['tenant_id'], body.request_id, {
         'request_id': str(body.request_id), 'input': body.model_dump(mode='json'),
-        'fingerprint': fingerprint(body), 'prompt': prompt,
+        'fingerprint': fingerprint(body), 'prompt': prompt, 'platform_editor': platform_editor,
         'references': [{'id': a.id, 'name': a.name,
                         'image_url': '/api/design/assets/' + a.id + '/image'} for a in assets]})
     log(db, user, 'design.packaging_codex_requested', {'request_id': str(body.request_id), 'sku_id': body.sku_id})
