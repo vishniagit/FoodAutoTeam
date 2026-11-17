@@ -65,7 +65,7 @@ def table(db, user, identity, write=False, lock=False):
 def columns(db, obj):
     if obj.id.startswith('system:'):
         from .ai_table_sources import system_columns
-        return system_columns(obj)
+        return system_columns(obj, db)
     return list(db.scalars(select(Column).where(Column.tenant_id == obj.tenant_id, Column.table_id == obj.id,
                       Column.deleted_at.is_(None)).order_by(Column.position, Column.id)))
 

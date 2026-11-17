@@ -15,7 +15,7 @@ def copy_source(db, user, identity, name):
     source = tables.table(db, user, identity)
     key = identity.removeprefix('system:')
     until = today(); since = until - timedelta(days=89)
-    cols = sources.system_columns(source)
+    cols = sources.system_columns(source, db)
     # Do not materialize a financial field for a reader without that right.
     if key == 'products' and 'finance.read' not in sources.permissions(user):
         cols = [c for c in cols if c.key != 'cost']

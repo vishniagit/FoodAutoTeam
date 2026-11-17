@@ -35131,6 +35131,467 @@
         }
       }
     },
+    "/v3/views": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-customization"
+        ],
+        "summary": "List Views",
+        "description": "Personal and shared views of a registry (columns, filters, sort, grouping).",
+        "operationId": "list_views_v3_views_get",
+        "parameters": [
+          {
+            "name": "registry",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "products",
+                "tasks",
+                "expenses",
+                "suppliers",
+                "supply",
+                "feedback",
+                "sales",
+                "finance"
+              ],
+              "type": "string",
+              "title": "Registry"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-customization"
+        ],
+        "summary": "Create View",
+        "operationId": "create_view_v3_views_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__platform_v3__customization__ViewCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/views/{identity}": {
+      "patch": {
+        "tags": [
+          "platform-v3",
+          "platform-customization"
+        ],
+        "summary": "Update View",
+        "operationId": "update_view_v3_views__identity__patch",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "platform-v3",
+          "platform-customization"
+        ],
+        "summary": "Delete View",
+        "operationId": "delete_view_v3_views__identity__delete",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/custom-fields": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-customization"
+        ],
+        "summary": "List Fields",
+        "description": "Company fields of products, tasks, suppliers or expenses.",
+        "operationId": "list_fields_v3_custom_fields_get",
+        "parameters": [
+          {
+            "name": "entity",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "product",
+                "task",
+                "supplier",
+                "expense"
+              ],
+              "type": "string",
+              "title": "Entity"
+            }
+          },
+          {
+            "name": "all",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "All"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-customization"
+        ],
+        "summary": "Create Field",
+        "operationId": "create_field_v3_custom_fields_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/custom-fields/{identity}": {
+      "patch": {
+        "tags": [
+          "platform-v3",
+          "platform-customization"
+        ],
+        "summary": "Update Field",
+        "operationId": "update_field_v3_custom_fields__identity__patch",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/custom-fields/values": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-customization"
+        ],
+        "summary": "Field Values",
+        "description": "Values for up to 500 objects: {object_id: {field_key: {value, version}}}.",
+        "operationId": "field_values_v3_custom_fields_values_get",
+        "parameters": [
+          {
+            "name": "entity",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "product",
+                "task",
+                "supplier",
+                "expense"
+              ],
+              "type": "string",
+              "title": "Entity"
+            }
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 40000,
+              "title": "Ids"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/custom-fields/values/{entity}/{object_id}": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-customization"
+        ],
+        "summary": "Save Field Values",
+        "operationId": "save_field_values_v3_custom_fields_values__entity___object_id__put",
+        "parameters": [
+          {
+            "name": "entity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "product",
+                "task",
+                "supplier",
+                "expense"
+              ],
+              "type": "string",
+              "title": "Entity"
+            }
+          },
+          {
+            "name": "object_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Object Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValuesInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/events": {
       "get": {
         "tags": [
@@ -36199,7 +36660,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ViewCreate"
+                "$ref": "#/components/schemas/apps__api__ai_table_schemas__ViewCreate"
               }
             }
           }
@@ -91703,6 +92164,59 @@
         ],
         "title": "FeedbackProvider"
       },
+      "FieldCreate": {
+        "properties": {
+          "entity": {
+            "type": "string",
+            "enum": [
+              "product",
+              "task",
+              "supplier",
+              "expense"
+            ],
+            "title": "Entity"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "date",
+              "select",
+              "url",
+              "bool"
+            ],
+            "title": "Type"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Options"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "entity",
+          "label",
+          "type"
+        ],
+        "title": "FieldCreate"
+      },
       "FieldError": {
         "properties": {
           "field": {
@@ -91720,6 +92234,84 @@
           "message"
         ],
         "title": "FieldError"
+      },
+      "FieldUpdate": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options"
+          },
+          "required": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "FieldUpdate"
       },
       "FileItem": {
         "properties": {
@@ -115232,6 +115824,36 @@
         ],
         "title": "ValidationError"
       },
+      "ValuesInput": {
+        "properties": {
+          "values": {
+            "additionalProperties": true,
+            "type": "object",
+            "maxProperties": 50,
+            "title": "Values"
+          },
+          "versions": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "values"
+        ],
+        "title": "ValuesInput"
+      },
       "VersionView": {
         "properties": {
           "id": {
@@ -115272,80 +115894,6 @@
           "preview_url"
         ],
         "title": "VersionView"
-      },
-      "ViewCreate": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "grid",
-              "kanban",
-              "gallery",
-              "chart"
-            ],
-            "title": "Kind",
-            "default": "grid"
-          },
-          "filters": {
-            "items": {
-              "$ref": "#/components/schemas/Filter"
-            },
-            "type": "array",
-            "maxItems": 20,
-            "title": "Filters"
-          },
-          "sorts": {
-            "items": {
-              "$ref": "#/components/schemas/Sort"
-            },
-            "type": "array",
-            "maxItems": 5,
-            "title": "Sorts"
-          },
-          "group_by": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 64
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Group By"
-          },
-          "hidden_columns": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "maxItems": 200,
-            "title": "Hidden Columns"
-          },
-          "column_widths": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "type": "object",
-            "maxProperties": 200,
-            "title": "Column Widths"
-          },
-          "layout": {
-            "$ref": "#/components/schemas/ViewLayout"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "title": "ViewCreate"
       },
       "ViewEdit": {
         "properties": {
@@ -115609,6 +116157,70 @@
           "version"
         ],
         "title": "ViewOut"
+      },
+      "ViewUpdate": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "shared": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shared"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "ViewUpdate"
       },
       "ViewsOut": {
         "properties": {
@@ -116147,6 +116759,80 @@
           "version"
         ],
         "title": "Version"
+      },
+      "apps__api__ai_table_schemas__ViewCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "grid",
+              "kanban",
+              "gallery",
+              "chart"
+            ],
+            "title": "Kind",
+            "default": "grid"
+          },
+          "filters": {
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Filters"
+          },
+          "sorts": {
+            "items": {
+              "$ref": "#/components/schemas/Sort"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Sorts"
+          },
+          "group_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group By"
+          },
+          "hidden_columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Hidden Columns"
+          },
+          "column_widths": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "maxProperties": 200,
+            "title": "Column Widths"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/ViewLayout"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ViewCreate"
       },
       "apps__api__autopilot_schemas__DecisionInput": {
         "properties": {
@@ -120599,6 +121285,47 @@
           "falling"
         ],
         "title": "Trends"
+      },
+      "apps__api__domains__platform_v3__customization__ViewCreate": {
+        "properties": {
+          "registry": {
+            "type": "string",
+            "enum": [
+              "products",
+              "tasks",
+              "expenses",
+              "suppliers",
+              "supply",
+              "feedback",
+              "sales",
+              "finance"
+            ],
+            "title": "Registry"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "state": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "State"
+          },
+          "shared": {
+            "type": "boolean",
+            "title": "Shared",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "registry",
+          "name"
+        ],
+        "title": "ViewCreate"
       },
       "apps__api__domains__platform_v3__factory_schemas__Photo": {
         "properties": {

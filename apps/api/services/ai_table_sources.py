@@ -34,10 +34,30 @@ def system_table(user, identity):
                    owner='system', acl={'read': list(ROLES), 'write': []}, source_kind='system', version=1, binding=None)
 
 
-def system_columns(obj):
-    return [AITableColumn(id=obj.id + ':' + key, tenant_id=obj.tenant_id, table_id=obj.id, key=key, title=title, type=kind,
+CUSTOM_ENTITIES = {'products': 'product', 'expenses': 'expense'}
+CUSTOM_TYPES = {'number': 'number', 'date': 'date'}
+
+
+def system_columns(obj, db=None):
+    """Source columns; products and expenses also carry the company's own fields."""
+    key = obj.id.removeprefix('system:')
+    spec = list(SOURCES[key][2])
+    if db is not None and key in CUSTOM_ENTITIES:
+        from .customization import columns as custom_columns
+        spec += [('cf_' + k, title, CUSTOM_TYPES.get(kind, 'text')) for k, title, kind in custom_columns(db, obj.tenant_id, CUSTOM_ENTITIES[key])]
+    return [AITableColumn(id=obj.id + ':' + k, tenant_id=obj.tenant_id, table_id=obj.id, key=k, title=title, type=kind,
                          config={}, position=i, width=160, hidden=False, version=1)
-            for i, (key, title, kind) in enumerate(SOURCES[obj.id.removeprefix('system:')][2])]
+            for i, (k, title, kind) in enumerate(spec)]
+
+
+def with_custom(db, tenant, entity, rows):
+    """Add own field values as cf_<key> cells (yes/no as text)."""
+    from .customization import raw_values
+    found = raw_values(db, tenant, entity, [r['id'] for r in rows])
+    for row in rows:
+        for k, value in found.get(row['id'], {}).items():
+            row['cf_' + k] = ('да' if value else 'нет') if isinstance(value, bool) else value
+    return rows
 
 
 def kopecks(value):
@@ -64,8 +84,8 @@ def load(db, user, key, since, until):
         from .product_cost_history import DatedCosts
         skus = list(db.scalars(select(SKU).where(SKU.tenant_id == tenant).order_by(SKU.code)))
         costs = DatedCosts(db, tenant, [s.id for s in skus]) if 'finance.read' in permissions(user) else None
-        return [{'id': s.id, 'code': s.code, 'name': s.name, 'status': s.status,
-                 'cost': kopecks(costs.value(s, today())) if costs else None} for s in skus]
+        return with_custom(db, tenant, 'product', [{'id': s.id, 'code': s.code, 'name': s.name, 'status': s.status,
+                 'cost': kopecks(costs.value(s, today())) if costs else None} for s in skus])
     if key == 'sales':
         from ..marketplace_work_models import MarketplaceFact as Fact
         accounts = money_v2.accounts_of(db, tenant)
@@ -94,7 +114,8 @@ def load(db, user, key, since, until):
         from ..opex_models import OpexEntry
         rows = db.scalars(cash_ledger.visible_query(db, user).where(OpexEntry.direction == 'out', OpexEntry.day >= since,
                                OpexEntry.day <= until).order_by(OpexEntry.day, OpexEntry.id))
-        return [{'id': r.id, 'day': str(r.day), 'category': r.category, 'amount': kopecks(r.amount), 'note': r.note} for r in rows]
+        return with_custom(db, user['tenant_id'], 'expense',
+                           [{'id': r.id, 'day': str(r.day), 'category': r.category, 'amount': kopecks(r.amount), 'note': r.note} for r in rows])
     if key == 'reviews':
         result = reviews_v2.overview(db, user, start=since, end=until, include_items=True)
         # overview separates answered and open items for its screen.
@@ -162,7 +183,7 @@ def get_rows(db, user, obj, filters, sorts, limit, cursor, since=None, until=Non
         cached = (stamp, deepcopy(load(db, user, key, since, until)))
         CACHE[cache_key] = cached; CACHE.move_to_end(cache_key)
         while len(CACHE) > 64: CACHE.popitem(last=False)
-    cols = system_columns(obj)
+    cols = system_columns(obj, db)
     items = filtered(deepcopy(cached[1]), filters, sorts, cols)
     fingerprint = digest([obj.id, cached[0], [f.model_dump() for f in filters], [s.model_dump() for s in sorts]])
     offset = offset_cursor(cursor, fingerprint)
