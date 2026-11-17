@@ -59,11 +59,30 @@ it("uses one muted comparison, a single legend, and sign colours in waterfalls",
     }[];
   };
   expect(options.series[0].lineStyle.type).toBe("solid");
-  expect(options.series[2].lineStyle).toMatchObject({
+  expect(options.series).toHaveLength(2); // total and previous total
+  expect(options.series[1].lineStyle).toMatchObject({
     type: "dashed",
     opacity: 0.4,
   });
-  expect(options.series[2].itemStyle.opacity).toBe(0.4);
+  expect(options.series[1].itemStyle.opacity).toBe(0.4);
+  const stacked = chartOptions(
+    prepareChart(source, {
+      ...defaults,
+      view: "stacked",
+      compare: "previous",
+      compare_by: "series",
+    }),
+    { ...defaults, view: "stacked" },
+    1000,
+    false,
+  ) as { series: { id: string; stack?: string }[] };
+  // The previous period is never stacked on top of the current period.
+  expect(
+    stacked.series
+      .filter((s) => s.id.endsWith(":previous"))
+      .map((s) => s.stack),
+  ).toEqual([undefined, undefined]);
+  expect(stacked.series.find((s) => s.id === "ozon")?.stack).toBe("stack");
   expect(options.series.every((s) => !s.endLabel)).toBe(true);
   expect(options.series[0].labelLayout.moveOverlap).toBe("shiftY");
   expect(chartColor("total", getComputedStyle(document.documentElement))).toBe(
@@ -289,7 +308,11 @@ it("marks the last observed line value without drawing symbols across missing tr
   ]);
 });
 it("draws incomplete edge weeks as a dashed segment instead of a solid fall", () => {
-  const settings = { ...defaults, grain: "week" as const, period: "loaded" as const };
+  const settings = {
+    ...defaults,
+    grain: "week" as const,
+    period: "loaded" as const,
+  };
   const days = Array.from({ length: 26 }, (_, i) =>
     new Date(Date.UTC(2026, 9, 19 + i)).toISOString().slice(0, 10),
   );

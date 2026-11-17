@@ -235,7 +235,7 @@ it("keeps current completeness when only the previous series is incomplete", () 
   expect(result.incomplete).toBe(false);
   expect(result.missingPrevious).toBe(true);
 });
-it("starts multi-series charts without comparison and adds only one previous total when enabled", () => {
+it("compares like with like: total with total, or each marketplace with its own past", () => {
   const source = {
     labels: ["2026-10-01", "2026-10-02"],
     unit: "₽",
@@ -253,14 +253,33 @@ it("starts multi-series charts without comparison and adds only one previous tot
     "wb",
     "ozon",
   ]);
+  // Default: the current total against the previous total, not marketplaces
+  // against a summed past.
   const compared = prepareChart(source, { ...defaults, compare: "previous" });
-  expect(compared.series.map((s) => s.id)).toEqual([
+  expect(compared.series.map((s) => s.id)).toEqual(["total", "total:previous"]);
+  expect(compared.series[0].values).toEqual([40, 60]);
+  expect(compared.series[1].values).toEqual([20, null]);
+  expect(compared.total).toBe(100);
+  const bySeries = prepareChart(source, {
+    ...defaults,
+    compare: "previous",
+    compare_by: "series",
+  });
+  expect(bySeries.series.map((s) => s.id)).toEqual([
     "wb",
     "ozon",
-    "total:previous",
+    "wb:previous",
+    "ozon:previous",
   ]);
-  expect(compared.series[2].values).toEqual([20, null]);
-  expect(compared.total).toBe(100);
+  expect(bySeries.series[2].values).toEqual([5, 10]);
+  expect(bySeries.series[3].values).toEqual([15, null]);
+  expect(bySeries.total).toBe(100);
+  // Switched off by the section-level "off" value: nothing extra is drawn.
+  expect(
+    prepareChart(source, { ...defaults, compare: "off" }).series.map(
+      (s) => s.id,
+    ),
+  ).toEqual(["wb", "ozon"]);
 });
 it("preserves all categories when an automatic large-category fallback is a table", () => {
   const source = {

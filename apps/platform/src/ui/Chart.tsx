@@ -245,11 +245,12 @@ export default function Chart(props: ChartProps) {
         type === "waterfall"
           ? ("none" as const)
           : props.comparison
-            ? props.comparison === "none"
+            ? props.comparison === "none" || settings.compare === "off"
               ? ("none" as const)
               : ("previous" as const)
-            : dataset.series.some((s) => s.previousValues)
-              ? settings.compare
+            : dataset.series.some((s) => s.previousValues) &&
+                settings.compare === "previous"
+              ? ("previous" as const)
               : ("none" as const),
     }),
     [
@@ -262,6 +263,19 @@ export default function Chart(props: ChartProps) {
       props.comparison,
     ],
   );
+  // Comparison on/off: a section-driven comparison is switched off with
+  // "off"; a chart's own comparison with "previous" / "none".
+  const comparable =
+    type !== "waterfall" &&
+    (props.comparison
+      ? props.comparison !== "none"
+      : dataset.series.some((s) => s.previousValues));
+  const previousName =
+    props.comparison === "previous_year" ? t.year : t.comparisons.previous;
+  const setCompare = (on: boolean) =>
+    preferences.update({
+      compare: on ? "previous" : props.comparison ? "off" : "none",
+    });
   const data = useMemo(
     () => prepareChart(dataset, effective, type === "waterfall"),
     [dataset, effective, type],
@@ -333,9 +347,7 @@ export default function Chart(props: ChartProps) {
       const own = event.seriesId?.replace(/:partial$/, "");
       const found = own ? data.series.findIndex((s) => s.id === own) : -1;
       const index =
-        found >= 0
-          ? found
-          : event.seriesIndex - (view === "waterfall" ? 1 : 0);
+        found >= 0 ? found : event.seriesIndex - (view === "waterfall" ? 1 : 0);
       const point = chartPoint(
         data,
         event.componentType === "markPoint"
@@ -537,6 +549,33 @@ export default function Chart(props: ChartProps) {
               );
             })}
           </div>
+          {comparable && (
+            <div className="chart-compare" role="group" aria-label={t.compare}>
+              <Button
+                size="compact"
+                variant="ghost"
+                aria-pressed={effective.compare === "previous"}
+                onClick={() => setCompare(effective.compare !== "previous")}
+              >
+                {previousName}
+              </Button>
+              {effective.compare === "previous" &&
+                effective.mode === "absolute" &&
+                dataset.series.filter((s) => !settings.hidden.includes(s.id))
+                  .length > 1 &&
+                (["total", "series"] as const).map((by) => (
+                  <Button
+                    key={by}
+                    size="compact"
+                    variant="ghost"
+                    aria-pressed={settings.compare_by === by}
+                    onClick={() => preferences.update({ compare_by: by })}
+                  >
+                    {t.compareBy[by]}
+                  </Button>
+                ))}
+            </div>
+          )}
           {legendDisplay === "menu" && (
             <Button variant="ghost" onClick={() => setOpen(true)}>
               {t.seriesCount} · {identities.length}
@@ -660,22 +699,33 @@ export default function Chart(props: ChartProps) {
                       />
                       <Field
                         label={t.compare}
-                        value={props.comparison ?? effective.compare}
+                        value={
+                          props.comparison && !props.onComparisonChange
+                            ? effective.compare
+                            : (props.comparison ?? effective.compare)
+                        }
                         options={
-                          props.onComparisonChange
+                          props.comparison && !props.onComparisonChange
                             ? [
+                                { value: "previous", label: previousName },
                                 { value: "none", label: t.comparisons.none },
-                                {
-                                  value: "previous_period",
-                                  label: t.comparisons.previous,
-                                },
-                                { value: "previous_year", label: t.year },
                               ]
-                            : options(t.comparisons).filter(
-                                (v) =>
-                                  v.value === "none" ||
-                                  dataset.series.some((s) => s.previousValues),
-                              )
+                            : props.onComparisonChange
+                              ? [
+                                  { value: "none", label: t.comparisons.none },
+                                  {
+                                    value: "previous_period",
+                                    label: t.comparisons.previous,
+                                  },
+                                  { value: "previous_year", label: t.year },
+                                ]
+                              : options(t.comparisons).filter(
+                                  (v) =>
+                                    v.value === "none" ||
+                                    dataset.series.some(
+                                      (s) => s.previousValues,
+                                    ),
+                                )
                         }
                         onChange={(compare) =>
                           props.onComparisonChange
@@ -683,9 +733,7 @@ export default function Chart(props: ChartProps) {
                                 compare as
                                   "none" | "previous_period" | "previous_year",
                               )
-                            : preferences.update({
-                                compare: compare as ChartSettings["compare"],
-                              })
+                            : setCompare(compare === "previous")
                         }
                       />
                       <p className="small muted">{t.previousHint}</p>

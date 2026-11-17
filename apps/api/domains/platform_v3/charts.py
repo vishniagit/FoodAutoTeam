@@ -15,7 +15,10 @@ class ChartPreferences(BaseModel):
     view: Literal['line', 'area', 'bar', 'stacked', 'percent', 'waterfall', 'table'] = 'line'
     metric: str = Field('', max_length=120)
     period: str = Field('loaded', max_length=40)
-    compare: Literal['none', 'previous'] = 'none'
+    # 'off' hides a comparison the section asks for (sales summary); compare_by
+    # compares the total with the total or each series with its own past.
+    compare: Literal['none', 'previous', 'off'] = 'none'
+    compare_by: Literal['total', 'series'] = 'total'
     grain: Literal['day', 'week', 'month'] = 'day'
     hidden: list[str] = Field(default_factory=list, max_length=100)
     breakdown: str = Field('original', max_length=120)

@@ -17,7 +17,12 @@ export function chartFilename(
   extension: string,
 ) {
   const part = (value: string) =>
-    value.split("").filter(ch => ch.charCodeAt(0) >= 32).join("").replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 100);
+    value
+      .split("")
+      .filter((ch) => ch.charCodeAt(0) >= 32)
+      .join("")
+      .replace(/[\\/:*?"<>|\s]+/g, "-")
+      .slice(0, 100);
   return (
     [t.fileSection, label, data.range?.join("—") ?? t.loaded]
       .map(part)
@@ -46,7 +51,10 @@ export function exportConditions(
     [t.view]: t.views[settings.view],
     [t.grain]: t.grains[settings.grain],
     [t.mode]: t.modes[settings.mode],
-    [t.compare]: t.comparisons[settings.compare],
+    [t.compare]:
+      settings.compare === "previous"
+        ? t.comparisons.previous + " · " + t.compareBy[settings.compare_by]
+        : t.comparisons.none,
     [t.breakdown]:
       labels.breakdown ?? (settings.breakdown === "top" ? t.top : t.original),
     [t.platforms]: settings.hidden.length

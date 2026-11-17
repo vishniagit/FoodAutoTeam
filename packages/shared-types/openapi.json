@@ -83632,10 +83632,20 @@
             "type": "string",
             "enum": [
               "none",
-              "previous"
+              "previous",
+              "off"
             ],
             "title": "Compare",
             "default": "none"
+          },
+          "compare_by": {
+            "type": "string",
+            "enum": [
+              "total",
+              "series"
+            ],
+            "title": "Compare By",
+            "default": "total"
           },
           "grain": {
             "type": "string",

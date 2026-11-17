@@ -26161,7 +26161,13 @@ export interface components {
              * @default none
              * @enum {string}
              */
-            compare: "none" | "previous";
+            compare: "none" | "previous" | "off";
+            /**
+             * Compare By
+             * @default total
+             * @enum {string}
+             */
+            compare_by: "total" | "series";
             /**
              * Grain
              * @default day

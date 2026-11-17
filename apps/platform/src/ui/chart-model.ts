@@ -30,6 +30,7 @@ export const defaults: ChartSettings = {
   metric: "",
   period: "loaded",
   compare: "none",
+  compare_by: "total",
   grain: "day",
   hidden: [],
   breakdown: "original",
@@ -422,32 +423,48 @@ export function prepareChart(
     !share &&
     !waterfall
   ) {
-    // One comparison curve keeps three marketplaces readable. Filtering to one
-    // marketplace automatically compares that selected series instead.
-    const compared =
-      series.length === 1
-        ? series[0]
-        : {
-            id: "total",
-            label: t.comparisonTotal,
-            values: [],
-            previousValues: labels.map((_, i) =>
-              aggregate(
-                series.map((s) => s.previousValues[i]),
-                method,
-              ),
-            ),
-          };
-    if (compared)
+    // Like with like: the total against the previous total, or each
+    // marketplace against its own previous period. A single series (one
+    // marketplace selected) is compared with itself.
+    const across = method === "average" ? "average" : "sum";
+    const previousLabel = " · " + (data.previousLabel ?? t.previous);
+    if (series.length === 1 || settings.compare_by === "series")
       series = [
         ...series,
+        ...series.map((s) => ({
+          ...s,
+          id: s.id + ":previous",
+          label: s.label + previousLabel,
+          values: s.previousValues,
+        })),
+      ];
+    else if (series.length > 1) {
+      const total = {
+        id: "total",
+        label: t.comparisonTotal,
+        values: labels.map((_, i) =>
+          aggregate(
+            series.map((s) => s.values[i] ?? null),
+            across,
+          ),
+        ),
+        previousValues: labels.map((_, i) =>
+          aggregate(
+            series.map((s) => s.previousValues[i] ?? null),
+            across,
+          ),
+        ),
+      };
+      series = [
+        total,
         {
-          ...compared,
-          id: compared.id + ":previous",
-          label: compared.label + " · " + (data.previousLabel ?? t.previous),
-          values: compared.previousValues,
+          ...total,
+          id: "total:previous",
+          label: total.label + previousLabel,
+          values: total.previousValues,
         },
       ];
+    }
   }
   const detail = unitDetail(data.unit);
   const details = series.map((s) => ({

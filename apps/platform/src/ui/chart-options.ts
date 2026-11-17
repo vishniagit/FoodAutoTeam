@@ -114,7 +114,8 @@ export function chartOptions(
       id: s.id,
       name: s.label,
       type: line ? "line" : "bar",
-      stack: waterfall ? "flow" : stacked ? "stack" : undefined,
+      // The previous period is a reference line, never part of the stack.
+      stack: waterfall ? "flow" : stacked && !previous ? "stack" : undefined,
       data: s.values.map((v, index) => ({
         value: waterfall ? (v === null ? null : Math.abs(v)) : v,
         itemStyle: waterfall
@@ -325,8 +326,7 @@ export function chartOptions(
   // segment, so a partial sum does not read as a real rise or fall.
   if (line && !stacked && !waterfall && data.labels.length >= 3) {
     const n = data.labels.length;
-    const edge = (i: number) =>
-      (i === 0 || i === n - 1) && !!data.coverage[i];
+    const edge = (i: number) => (i === 0 || i === n - 1) && !!data.coverage[i];
     if (edge(0) || edge(n - 1)) {
       const dashed = (i: number) =>
         (edge(0) && i <= 1) || (edge(n - 1) && i >= n - 2);
