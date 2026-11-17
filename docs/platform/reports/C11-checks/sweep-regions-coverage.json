@@ -1,0 +1,18 @@
+[
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=regions",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ }
+]

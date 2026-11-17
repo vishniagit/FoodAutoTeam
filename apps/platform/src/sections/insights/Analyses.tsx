@@ -1,3 +1,5 @@
+import { BlockMenu } from "../../ui/BlockMenu";
+import { catalogBlock } from "../../experience/block-catalog";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, BarChart3 } from "lucide-react";
 import type { components } from "../../api/schema";
@@ -58,8 +60,7 @@ export function AnalysisCards({ items }: { items: Analysis[] }) {
   return (
     <div className="analysis-grid">
       {items.map((item) => (
-        <DrillLink
-          key={item.id}
+        <BlockMenu key={item.id} block={catalogBlock("insights", item.id, item.title)} href={item.href} evidence={{ basis: item.basis, reason: item.reason, complete: item.status === "ok" }}><div className="block-analysis-host"><DrillLink
           href={item.href}
           title={item.title}
           className={`analysis-card analysis-${item.status}`}
@@ -86,7 +87,7 @@ export function AnalysisCards({ items }: { items: Analysis[] }) {
               ? a7.competition
               : a7.open}
           </span>
-        </DrillLink>
+        </DrillLink></div></BlockMenu>
       ))}
     </div>
   );

@@ -1,3 +1,4 @@
+import { responseEvidence } from "../../ui/BlockMenu-model";
 import { useRegistryTableState } from "../../ui/table-preferences";
 import { SavedViews } from "../../ui/SavedViews";
 import { a7 } from "../insights/analyses-copy";
@@ -545,6 +546,7 @@ function SupplyView({
   return (
     <ScreenLayout
       page={`supply-${tab}`}
+      evidence={responseEvidence(query.data)}
       data-p12-tab={tab}
       className="stack dashboard-gap"
     >

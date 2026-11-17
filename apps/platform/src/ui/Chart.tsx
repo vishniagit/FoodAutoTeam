@@ -1,3 +1,5 @@
+import { BlockMenuHint } from "./BlockMenuHint";
+import { BlockMenu } from "./BlockMenu";
 import { useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import * as Modal from "@radix-ui/react-dialog";
 import { init, use as register, type EChartsType } from "echarts/core";
@@ -485,6 +487,7 @@ export default function Chart(props: ChartProps) {
       </div>
     );
   return (
+    <BlockMenu title={label} kind="chart" evidence={{ basis: props.basis, reason: props.reason, complete: data.incomplete ? false : props.partial === false ? true : undefined, period: props.period?.map(day => day.split("-").reverse().join(".")).join(" — ") }} download={!empty && view !== "table" ? () => action(() => downloadPNG(figure.current!, title, data)) : undefined}>
     <figure
       ref={figure}
       className="chart-figure chart-panel"
@@ -494,7 +497,7 @@ export default function Chart(props: ChartProps) {
     >
       <div className="chart-heading">
         <div>
-          <h2 id={titleId}>{title}</h2>
+          <BlockMenuHint title={label}><h2 id={titleId}>{title}</h2></BlockMenuHint>
           <p
             id={descriptionId}
             className={
@@ -1125,6 +1128,6 @@ export default function Chart(props: ChartProps) {
           {error && <span role="alert">{error}</span>}
         </div>
       </figcaption>
-    </figure>
+    </figure></BlockMenu>
   );
 }

@@ -1,0 +1,14 @@
+defects: 18
+by type:
+  console-error: 13
+  hover-clipped: 3
+  near-empty: 1
+  theme-mismatch: 1
+by screen:
+  /sales › Отчёт WB/Ozon: 8
+  /supply › Ozon по регионам: 3
+  /sales › Цены и акции: 2
+  /sales › Сигналы и фокус: 2
+  /insights: 1
+  /home: 1
+  /team › Люди: 1

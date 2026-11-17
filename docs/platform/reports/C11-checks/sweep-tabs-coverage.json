@@ -1,0 +1,7266 @@
+[
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/home",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/home",
+  "tab": "Ждут моего решения",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/home",
+  "tab": "Мои запросы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Сводка",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Тренды",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "ABC/XYZ",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Эластичность",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "География",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Воронка",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Цены и акции",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Реклама",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Отчёт WB/Ozon",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Сигналы и фокус",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/products",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/products",
+  "tab": "Реестр товаров",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/products",
+  "tab": "Качество сопоставления",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/products",
+  "tab": "Документы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/products",
+  "tab": "Импорт матрицы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Что заказать",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Остатки",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Склад фулфилмента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Подтверждение",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "WB по складам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Зависшие",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Оборачиваемость",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Ozon по регионам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/finance",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/finance",
+  "tab": "P&L по месяцам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/finance",
+  "tab": "Закрытие месяца",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/finance",
+  "tab": "Структура расходов",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/finance",
+  "tab": "Юнит-экономика",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/finance",
+  "tab": "Бюджет / план-факт",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/insights",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/insights",
+  "tab": "Изменения",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/insights",
+  "tab": "Анализы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/reports",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/reports",
+  "tab": "Сохранённые отчёты",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/reports",
+  "tab": "Конструктор отчёта",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/reports",
+  "tab": "Дашборды",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "Все таблицы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "Мои",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "Общие",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "Системные источники",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/team",
+  "tab": "Люди",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/team",
+  "tab": "Нагрузка и сроки",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/team",
+  "tab": "Процессы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/team",
+  "tab": "База знаний",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/team",
+  "tab": "Чаты",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/feedback",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/feedback",
+  "tab": "Лента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/feedback",
+  "tab": "Аналитика",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/feedback",
+  "tab": "Шаблоны",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/home",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/home",
+  "tab": "Ждут моего решения",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/home",
+  "tab": "Мои запросы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Сводка",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Тренды",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "ABC/XYZ",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Эластичность",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "География",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Воронка",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Цены и акции",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Реклама",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Отчёт WB/Ozon",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Сигналы и фокус",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/products",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/products",
+  "tab": "Реестр товаров",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/products",
+  "tab": "Качество сопоставления",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/products",
+  "tab": "Документы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/products",
+  "tab": "Импорт матрицы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Что заказать",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Остатки",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Склад фулфилмента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Подтверждение",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "WB по складам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Зависшие",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Оборачиваемость",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Ozon по регионам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 3
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Заказы поставщикам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Поставщики",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Лоты",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Планы поставок",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Условия по SKU",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Параметры закупок",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Риски поставок",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Карантин и списание",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Выдача со склада",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance",
+  "tab": "P&L по месяцам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Закрытие месяца",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Расходы и журнал",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Платёжный календарь",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Структура расходов",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Юнит-экономика",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Выплаты площадок",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Себестоимость",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Финансы площадок",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Сверка выплат",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Заявки на расходы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Оплаты поставщикам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Лоты и распределение",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Бюджет / план-факт",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Центр расчётов",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Источник статьи",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/insights",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/insights",
+  "tab": "Изменения",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/insights",
+  "tab": "Анализы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/reports",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/reports",
+  "tab": "Сохранённые отчёты",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/reports",
+  "tab": "Конструктор отчёта",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/reports",
+  "tab": "Дашборды",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/tables",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/tables",
+  "tab": "Все таблицы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/tables",
+  "tab": "Мои",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/tables",
+  "tab": "Общие",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/tables",
+  "tab": "Системные источники",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/team",
+  "tab": "Люди",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/team",
+  "tab": "Нагрузка и сроки",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/team",
+  "tab": "Процессы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/team",
+  "tab": "База знаний",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/team",
+  "tab": "Чаты",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/feedback",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/feedback",
+  "tab": "Лента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/feedback",
+  "tab": "Аналитика",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/feedback",
+  "tab": "Шаблоны",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/home",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/home",
+  "tab": "Ждут моего решения",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/home",
+  "tab": "Мои запросы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Сводка",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Тренды",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "ABC/XYZ",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Эластичность",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "География",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Воронка",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Цены и акции",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Реклама",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Отчёт WB/Ozon",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Сигналы и фокус",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/products",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/products",
+  "tab": "Реестр товаров",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/products",
+  "tab": "Качество сопоставления",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/products",
+  "tab": "Документы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/products",
+  "tab": "Импорт матрицы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Что заказать",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Остатки",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Склад фулфилмента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Подтверждение",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "WB по складам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Зависшие",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Оборачиваемость",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Ozon по регионам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/finance",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/finance",
+  "tab": "P&L по месяцам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/finance",
+  "tab": "Закрытие месяца",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/finance",
+  "tab": "Структура расходов",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/finance",
+  "tab": "Юнит-экономика",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/finance",
+  "tab": "Бюджет / план-факт",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/insights",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/insights",
+  "tab": "Изменения",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/insights",
+  "tab": "Анализы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/reports",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/reports",
+  "tab": "Сохранённые отчёты",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/reports",
+  "tab": "Конструктор отчёта",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/reports",
+  "tab": "Дашборды",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "Все таблицы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "Мои",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "Общие",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "Системные источники",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/team",
+  "tab": "Люди",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/team",
+  "tab": "Нагрузка и сроки",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/team",
+  "tab": "Процессы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/team",
+  "tab": "База знаний",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/team",
+  "tab": "Чаты",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/feedback",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/feedback",
+  "tab": "Лента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/feedback",
+  "tab": "Аналитика",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/feedback",
+  "tab": "Шаблоны",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/home",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/home",
+  "tab": "Ждут моего решения",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/home",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/home",
+  "tab": "Ждут моего решения",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/home",
+  "tab": "Мои запросы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Сводка",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Тренды",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "ABC/XYZ",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Эластичность",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "География",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Воронка",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Цены и акции",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Реклама",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Отчёт WB/Ozon",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Сигналы и фокус",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/products",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/products",
+  "tab": "Реестр товаров",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/products",
+  "tab": "Качество сопоставления",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/products",
+  "tab": "Документы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/products",
+  "tab": "Импорт матрицы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Что заказать",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Остатки",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Склад фулфилмента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Подтверждение",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "WB по складам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Зависшие",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Оборачиваемость",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Ozon по регионам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Заказы поставщикам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Поставщики",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Лоты",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Планы поставок",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Условия по SKU",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Параметры закупок",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Риски поставок",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Карантин и списание",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Выдача со склада",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance",
+  "tab": "P&L по месяцам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Закрытие месяца",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Расходы и журнал",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Платёжный календарь",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Структура расходов",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Юнит-экономика",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Выплаты площадок",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Себестоимость",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Финансы площадок",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Сверка выплат",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Заявки на расходы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Оплаты поставщикам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Лоты и распределение",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Бюджет / план-факт",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Центр расчётов",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance",
+  "tab": "Источник статьи",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/insights",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/insights",
+  "tab": "Изменения",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/insights",
+  "tab": "Анализы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/reports",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/reports",
+  "tab": "Сохранённые отчёты",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/reports",
+  "tab": "Конструктор отчёта",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/reports",
+  "tab": "Дашборды",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/tables",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/tables",
+  "tab": "Все таблицы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/tables",
+  "tab": "Мои",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/tables",
+  "tab": "Общие",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/tables",
+  "tab": "Системные источники",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/team",
+  "tab": "Люди",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/team",
+  "tab": "Нагрузка и сроки",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/team",
+  "tab": "Процессы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/team",
+  "tab": "База знаний",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/team",
+  "tab": "Чаты",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/feedback",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/feedback",
+  "tab": "Лента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/feedback",
+  "tab": "Аналитика",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/feedback",
+  "tab": "Шаблоны",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/home",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/home",
+  "tab": "Ждут моего решения",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/home",
+  "tab": "Мои запросы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Сводка",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Тренды",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "ABC/XYZ",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "География",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Воронка",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Цены и акции",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Реклама",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Отчёт WB/Ozon",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Сигналы и фокус",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/products",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/products",
+  "tab": "Реестр товаров",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/products",
+  "tab": "Качество сопоставления",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/products",
+  "tab": "Импорт матрицы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Остатки",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Склад фулфилмента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "WB по складам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Зависшие",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Оборачиваемость",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Ozon по регионам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/finance",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/insights",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/insights",
+  "tab": "Изменения",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/insights",
+  "tab": "Анализы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/reports",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/reports",
+  "tab": "Сохранённые отчёты",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/reports",
+  "tab": "Конструктор отчёта",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/reports",
+  "tab": "Дашборды",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "Все таблицы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "Мои",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "Общие",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "Системные источники",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/team",
+  "tab": "Люди",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/team",
+  "tab": "Нагрузка и сроки",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/team",
+  "tab": "Процессы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/team",
+  "tab": "База знаний",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/team",
+  "tab": "Чаты",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/feedback",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/feedback",
+  "tab": "Лента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/feedback",
+  "tab": "Аналитика",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/feedback",
+  "tab": "Шаблоны",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/home",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/home",
+  "tab": "Ждут моего решения",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/home",
+  "tab": "Мои запросы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Сводка",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Тренды",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "ABC/XYZ",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "География",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Воронка",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Цены и акции",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Реклама",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Отчёт WB/Ozon",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Сигналы и фокус",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/products",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/products",
+  "tab": "Реестр товаров",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/products",
+  "tab": "Качество сопоставления",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/products",
+  "tab": "Импорт матрицы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Остатки",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Склад фулфилмента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "WB по складам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Зависшие",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Оборачиваемость",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Ozon по регионам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/finance",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/insights",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/insights",
+  "tab": "Изменения",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/insights",
+  "tab": "Анализы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/reports",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/reports",
+  "tab": "Сохранённые отчёты",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/reports",
+  "tab": "Конструктор отчёта",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/reports",
+  "tab": "Дашборды",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/tables",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/tables",
+  "tab": "Все таблицы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/tables",
+  "tab": "Мои",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/tables",
+  "tab": "Общие",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/tables",
+  "tab": "Системные источники",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/team",
+  "tab": "Люди",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/team",
+  "tab": "Нагрузка и сроки",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/team",
+  "tab": "Процессы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/team",
+  "tab": "База знаний",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/team",
+  "tab": "Чаты",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/feedback",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/feedback",
+  "tab": "Лента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/feedback",
+  "tab": "Аналитика",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/feedback",
+  "tab": "Шаблоны",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/home",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/home",
+  "tab": "Ждут моего решения",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/home",
+  "tab": "Мои запросы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Сводка",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Тренды",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "ABC/XYZ",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "География",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Воронка",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Цены и акции",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Реклама",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Отчёт WB/Ozon",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales",
+  "tab": "Сигналы и фокус",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/products",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/products",
+  "tab": "Реестр товаров",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/products",
+  "tab": "Качество сопоставления",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/products",
+  "tab": "Импорт матрицы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Остатки",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Склад фулфилмента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "WB по складам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Зависшие",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Оборачиваемость",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply",
+  "tab": "Ozon по регионам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/finance",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/insights",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/insights",
+  "tab": "Изменения",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/insights",
+  "tab": "Анализы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/reports",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/reports",
+  "tab": "Сохранённые отчёты",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/reports",
+  "tab": "Конструктор отчёта",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/reports",
+  "tab": "Дашборды",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "Все таблицы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "Мои",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "Общие",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/tables",
+  "tab": "Системные источники",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/team",
+  "tab": "Люди",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/team",
+  "tab": "Нагрузка и сроки",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/team",
+  "tab": "Процессы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/team",
+  "tab": "База знаний",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/team",
+  "tab": "Чаты",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/feedback",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/feedback",
+  "tab": "Лента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/feedback",
+  "tab": "Аналитика",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/feedback",
+  "tab": "Шаблоны",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/home",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/home",
+  "tab": "Ждут моего решения",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/home",
+  "tab": "Мои запросы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Сводка",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Тренды",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "ABC/XYZ",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "География",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Воронка",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Цены и акции",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Реклама",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Отчёт WB/Ozon",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales",
+  "tab": "Сигналы и фокус",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/products",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/products",
+  "tab": "Реестр товаров",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/products",
+  "tab": "Качество сопоставления",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/products",
+  "tab": "Импорт матрицы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Остатки",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Склад фулфилмента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "WB по складам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Зависшие",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Оборачиваемость",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply",
+  "tab": "Ozon по регионам",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/finance",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/insights",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/insights",
+  "tab": "Изменения",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/insights",
+  "tab": "Анализы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/reports",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/reports",
+  "tab": "Сохранённые отчёты",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/reports",
+  "tab": "Конструктор отчёта",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/reports",
+  "tab": "Дашборды",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/tables",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/tables",
+  "tab": "Все таблицы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/tables",
+  "tab": "Мои",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/tables",
+  "tab": "Общие",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/tables",
+  "tab": "Системные источники",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/team",
+  "tab": "Люди",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/team",
+  "tab": "Нагрузка и сроки",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/team",
+  "tab": "Процессы",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/team",
+  "tab": "База знаний",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/team",
+  "tab": "Чаты",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/feedback",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/feedback",
+  "tab": "Лента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/feedback",
+  "tab": "Аналитика",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/feedback",
+  "tab": "Шаблоны",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ }
+]

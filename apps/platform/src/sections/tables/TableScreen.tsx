@@ -1,3 +1,6 @@
+import { responseEvidence } from "../../ui/BlockMenu-model";
+import { downloadBlockWorkbook } from "../../ui/BlockMenu-export";
+import { BlockMenu } from "../../ui/BlockMenu";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { FormSection } from "../../ui/primitives";
 import { a9 } from "../../i18n/a9";
@@ -79,7 +82,7 @@ export default function TableScreen({
     staleTime: 30_000,
   });
   return (
-    <div
+    <BlockMenu kind="table"><div
       ref={workspace.ref}
       className={`stack p89-tables p26-screen ${workspace.fullscreen ? "p26-fullscreen" : ""}`}
       data-testid="table-screen"
@@ -91,7 +94,7 @@ export default function TableScreen({
       {query.data && (
         <Content key={id} table={query.data} me={me} workspace={workspace} />
       )}
-    </div>
+    </div></BlockMenu>
   );
 }
 function Content({
@@ -419,7 +422,7 @@ function Content({
     />
   );
   return (
-    <>
+    <BlockMenu title={table.name} kind="table" evidence={responseEvidence({ columns })} download={() => downloadBlockWorkbook(id, table.name)} copyTable={() => [columns.map(column => column.title).join("\t"), ...rows.map(row => columns.map(column => display(column, row.cells[column.key]).replace(/[\t\r\n]+/g, " ")).join("\t"))].join("\n")}><div>
       <div className="toolbar p1089-table-toolbar">
         {!workspace.narrow && viewControls}
         <span className="grow" />
@@ -482,25 +485,7 @@ function Content({
             },
             {
               label: t.export,
-              action: () =>
-                void action.run(async () => {
-                  const {
-                    data,
-                    error,
-                    response: res,
-                  } = await api.GET("/v3/tables/{identity}/export.xlsx", {
-                    params: { path: { identity: id } },
-                    parseAs: "blob",
-                  });
-                  if (!res.ok || !data)
-                    throw new Error(String(error ?? t.failed));
-                  const url = URL.createObjectURL(data);
-                  const anchor = document.createElement("a");
-                  anchor.href = url;
-                  anchor.download = `${table.name}.xlsx`;
-                  anchor.click();
-                  setTimeout(() => URL.revokeObjectURL(url), 1000);
-                }),
+              action: () => void action.run(() => downloadBlockWorkbook(id, table.name)),
             },
           ]}
         />
@@ -1141,7 +1126,7 @@ function Content({
       {settings && (
         <TableSettings table={table} me={me} close={() => setSettings(false)} />
       )}
-    </>
+    </div></BlockMenu>
   );
 }
 function Filters({

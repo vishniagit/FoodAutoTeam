@@ -1,3 +1,5 @@
+import { responseEvidence } from "../../ui/BlockMenu-model";
+import { BlockMenu } from "../../ui/BlockMenu";
 import { SwitchOffCandidates } from "../products/SwitchOffCandidates";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { Suspense, useState } from "react";
@@ -134,7 +136,7 @@ function ChangeCard({
   canCreate: boolean;
 }) {
   return (
-    <article className="insight-product" data-insight={item.id}>
+    <BlockMenu title={item.name} evidence={responseEvidence(item)}><article className="insight-product" data-insight={item.id}>
       <button className="insight-product-open" onClick={open} title={t.detail}>
         {item.photo_url ? (
           <img src={item.photo_url} alt="" loading="lazy" />
@@ -156,12 +158,12 @@ function ChangeCard({
       <Factors item={item} unit={unit} />
       <SignalChips item={item} />
       <Actions item={item} go={go} create={create} canCreate={canCreate} />
-    </article>
+    </article></BlockMenu>
   );
 }
 function Metrics({ items, title, tableId }: { items: Item[]; title: string; tableId: string }) {
   return (
-    <Card title={title}>
+    <Card title={title} blockMenu={{ evidence: responseEvidence(items) }}>
       <div className="insight-table-wrap" tabIndex={0} role="region" aria-label={title}>
         <TableRows tableId={tableId} caption={title} headings={<>
             <tr>
@@ -493,7 +495,7 @@ export default function Insights({
     "rating",
   ].filter((key) => view?.totals.metrics[key]);
   return (
-    <div className="stack insights-screen" data-testid="insights">
+    <BlockMenu kind="table"><div className="stack insights-screen" data-testid="insights">
       <PageHeader title={t.title} subtitle={t.subtitle} />
       <SwitchOffCandidates me={me} />
       <Tabs
@@ -574,6 +576,7 @@ export default function Insights({
                     <Kpi
                       key={key}
                       label={t.metrics[key]}
+                      evidence={{ reason: m.reason }}
                       value={
                         <span title={m.reason || undefined}>
                           {m.reason ? t.noData : amount(m.current, m.unit)}
@@ -655,7 +658,7 @@ export default function Insights({
           close={() => setSku(undefined)}
         />
       )}
-    </div>
+    </div></BlockMenu>
   );
 }
 export function InsightsHome({

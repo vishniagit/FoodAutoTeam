@@ -1,3 +1,4 @@
+import { BlockMenu } from "../../ui/BlockMenu";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { FormSection } from "../../ui/primitives";
 import { a9 } from "../../i18n/a9";
@@ -68,7 +69,7 @@ export default function Tables({
           (scope === "own" ? table.owner === me.id : table.owner !== me.id)),
   );
   return (
-    <div className="stack p89-tables" data-testid="tables-list">
+    <BlockMenu kind="table"><div className="stack p89-tables" data-testid="tables-list">
       <Toolbar>
         <Tabs
           value={scope}
@@ -227,7 +228,7 @@ export default function Tables({
         </form>
       </Dialog>
       {importing && <Import open={open} close={() => setImporting(false)} />}
-    </div>
+    </div></BlockMenu>
   );
 }
 function Import({

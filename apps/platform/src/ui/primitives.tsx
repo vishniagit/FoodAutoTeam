@@ -1,3 +1,5 @@
+import { BlockMenuHint } from "./BlockMenuHint";
+import { BlockMenu, type BlockMenuProps } from "./BlockMenu";
 import { NavIcon } from "./NavIcon";
 import { c } from "../i18n/real";
 import { data, photoUrl } from "../lab/model";
@@ -603,22 +605,24 @@ export function Card({
   aside,
   children,
   className = "",
+  blockMenu,
 }: {
+  blockMenu?: Omit<BlockMenuProps, "children">;
   title?: ReactNode;
   aside?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <section className={`card ${className}`}>
+    <BlockMenu title={typeof title === "string" ? title : undefined} {...blockMenu}><section className={`card ${className}`}>
       {title && (
         <div className="card-heading">
-          <h2 title={typeof title === "string" ? title : undefined}>{title}</h2>
+          <BlockMenuHint title={typeof title === "string" ? title : undefined}><h2>{title}</h2></BlockMenuHint>
           {aside}
         </div>
       )}
       {children}
-    </section>
+    </section></BlockMenu>
   );
 }
 const DetailedChart = lazy(() => import("./Chart"));
@@ -792,7 +796,9 @@ export function Kpi({
   seriesId,
   href,
   navigate,
+  evidence,
 }: {
+  evidence?: import("./BlockMenu-model").BlockEvidence;
   aggregation?: import("./chart-model").ChartDataset["aggregation"];
   seriesId?: string;
   href?: string;
@@ -807,7 +813,7 @@ export function Kpi({
   unit?: string;
 }) {
   return (
-    <Card className="kpi">
+    <Card className="kpi" blockMenu={{ title: label, kind: "kpi", href, evidence }}>
       {href && (
         <a
           className="kpi-link"
@@ -828,7 +834,7 @@ export function Kpi({
           }}
         />
       )}
-      <span className="kpi-label">{label}</span>
+      <BlockMenuHint title={label}><span className="kpi-label">{label}</span></BlockMenuHint>
       <strong>
         <KpiNumberScope.Provider value>
           {typeof value === "number" ? (

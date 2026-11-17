@@ -1,0 +1,13 @@
+
+ RUN  v5.0.3 /home/vishnia/Foodautoteam-wt/C11/apps/platform
+
+
+ Test Files  7 passed (7)
+      Tests  48 passed (48)
+   Start at  19:46:32
+   Duration  17.84s (tests 40%, import 26%, environment 25%, transform 9%)
+
+     Import  168 modules were evaluated 512 times · 4.51s total, 26% of tracked time
+             ~3.03s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+

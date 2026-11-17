@@ -72,8 +72,9 @@ export function ContextMenu({
         "aria-label": children.props["aria-label"] ?? label,
         onContextMenu: (e) => {
           children.props.onContextMenu?.(e);
-          if (!e.defaultPrevented && !editingTarget(e.target)) {
+          if (!e.defaultPrevented && !e.shiftKey && !window.getSelection()?.toString().trim() && !editingTarget(e.target)) {
             e.preventDefault();
+            e.stopPropagation();
             show(e.currentTarget);
           }
         },

@@ -1,0 +1,209 @@
+[
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/prices: 503 || Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/sales",
+    "tab": "Цены и акции"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/sales",
+    "tab": "Отчёт WB/Ozon"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/signals: 503 || Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/sales",
+    "tab": "Сигналы и фокус"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales",
+    "tab": "Отчёт WB/Ozon"
+  },
+  {
+    "type": "near-empty",
+    "text": "",
+    "rect": {
+      "x": 8,
+      "y": 8,
+      "w": 374,
+      "h": 0
+    },
+    "detail": "0 words",
+    "path": "main",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/supply",
+    "tab": "Ozon по регионам",
+    "crop": "tabs-0001-supply-near-empty.png"
+  },
+  {
+    "type": "theme-mismatch",
+    "text": "Expected light, got undefined",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 10,
+      "h": 10
+    },
+    "detail": "",
+    "path": "html",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/supply",
+    "tab": "Ozon по регионам",
+    "crop": "tabs-0002-supply-theme-mismatch.png"
+  },
+  {
+    "type": "console-error",
+    "text": "You are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it. || Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node. || Fail",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/supply",
+    "tab": "Ozon по регионам"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/sales",
+    "tab": "Отчёт WB/Ozon"
+  },
+  {
+    "type": "hover-clipped",
+    "detail": "{\"moved\":false,\"neighbor\":true,\"disappeared\":false,\"cut\":{}}",
+    "text": "По площадкам\nГруппировка\nБез группировки\nПоиск в таблице: По площадкам\nВид таблицы\nПо площадкам\nКате",
+    "rect": {
+      "x": 272,
+      "y": 1075.3125,
+      "w": 1144,
+      "h": 1249.1875
+    },
+    "path": "main#content>div.p23-screen-cache>div.p23-route>div.stack.insights-screen>section.card.block-menu-host",
+    "crop": "tabs-0003-insights-hover-clipped.png",
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/insights",
+    "tab": ""
+  },
+  {
+    "type": "hover-clipped",
+    "detail": "{\"moved\":true,\"neighbor\":true,\"disappeared\":false,\"cut\":{}}",
+    "text": "Возвраты, шт.\n0\n0\nВозвраты, шт.\n15.10–13.11",
+    "rect": {
+      "x": 16,
+      "y": 2942.390625,
+      "w": 358,
+      "h": 191.5
+    },
+    "path": "div#home-summary>div.kpi-grid>section.card.kpi",
+    "crop": "tabs-0004-home-hover-clipped.png",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/home",
+    "tab": ""
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/sales",
+    "tab": "Отчёт WB/Ozon"
+  },
+  {
+    "type": "hover-clipped",
+    "detail": "element disappeared on hover",
+    "text": "В команде\n3\n3\nКоманда",
+    "rect": {
+      "x": 16,
+      "y": 285,
+      "w": 171,
+      "h": 127.75
+    },
+    "path": "div#team-summary>div.p13b-kpis>section.card.kpi",
+    "crop": "tabs-0005-team-hover-clipped.png",
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team",
+    "tab": "Люди"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/prices: 503 || Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/sales",
+    "tab": "Цены и акции"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/sales",
+    "tab": "Отчёт WB/Ozon"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/signals: 503 || Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/sales",
+    "tab": "Сигналы и фокус"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/sales",
+    "tab": "Отчёт WB/Ozon"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/sales",
+    "tab": "Отчёт WB/Ozon"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/sales/marketplaces: 403 || Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/sales",
+    "tab": "Отчёт WB/Ozon"
+  }
+]

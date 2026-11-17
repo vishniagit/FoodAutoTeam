@@ -1,3 +1,4 @@
+import { responseEvidence } from "../../ui/BlockMenu-model";
 import { OverflowActions } from "../../ui/OverflowActions";
 import { FilterBar as Toolbar } from "../../ui/FilterBar";
 import { useQuery } from "@tanstack/react-query";
@@ -194,7 +195,7 @@ function Overview({
   const daily = useMemo(() => (points ? seriesFor(points) : null), [points]);
   const dailyLabels = useMemo(() => daily?.labels.map(date) ?? [], [daily]);
   return (
-    <ScreenLayout page="sales" className="stack dashboard-gap p5-overview">
+    <ScreenLayout evidence={{ ...responseEvidence(data), filters }} page="sales" className="stack dashboard-gap p5-overview">
       <QueryState
         pending={query.isPending}
         error={query.error}
@@ -223,6 +224,7 @@ function Overview({
                   <Kpi
                     key={key}
                     label={t.metrics[key as keyof typeof t.metrics]}
+                    evidence={responseEvidence(data.current[key])}
                     value={
                       <Value
                         value={data.current[key]}
