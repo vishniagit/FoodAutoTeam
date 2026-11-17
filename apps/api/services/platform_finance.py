@@ -135,6 +135,14 @@ def manual(db, user, month, code, body):
     return monthly(db, user, saved['month'])
 
 
+def custom_articles(db, user, month, body):
+    """Replace the month's own P&L articles; other lines and settings stay as saved."""
+    current = pnl.report(db, user, month)
+    saved = pnl.save(db, user, month, PnlSave(version=body.version, source_hash=body.source_hash,
+        settings=current['settings'], lines=[], custom_articles=body.items))
+    return monthly(db, user, saved['month'])
+
+
 def closing(data):
     groups = [
         ('sources', 'Загрузка источников', {'sales', 'returns', 'other_income', 'normalization', 'reconciliation'}),

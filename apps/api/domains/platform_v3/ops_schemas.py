@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
-from ...pnl_schemas import PnlLineInput
+from ...pnl_schemas import PnlCustomInput, PnlLineInput
 from .snapshot_schemas import SnapshotState
 from .feedback_schemas import FeedbackProvider
 
@@ -43,6 +43,9 @@ class PnlRow(BaseModel):
     source_proof: str | None = None
     allocation: dict[str, str] | None = None
     manual_stale: bool = False
+    # Own P&L article (sub-line): name, effect, basis, verification; parent breakdown.
+    custom: Data | None = None
+    breakdown: Data | None = None
 
 
 class PnlTotal(BaseModel):
@@ -129,6 +132,13 @@ class ManualInput(PnlLineInput):
     code: str = ''
     version: int = Field(ge=0, strict=True)
     source_hash: str = Field(pattern=r'^[a-f0-9]{64}$')
+
+
+class CustomArticlesInput(BaseModel):
+    """A month's own P&L articles (sub-lines of a main line), saved as one list."""
+    version: int = Field(ge=0, strict=True)
+    source_hash: str = Field(pattern=r'^[a-f0-9]{64}$')
+    items: list[PnlCustomInput] = Field(default_factory=list, max_length=100)
 
 
 class CloseStep(BaseModel):

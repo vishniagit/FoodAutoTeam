@@ -695,6 +695,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.finance.rules"
   },
+  "GET /v3/finance/rules/unknown": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.unknown_articles"
+  },
   "GET /v3/finance/source-runs/{identity}": {
     "actor": true,
     "permissions": [
@@ -991,6 +998,13 @@
       "finance.read"
     ],
     "handler": "apps.api.domains.platform_v3.finance.screen"
+  },
+  "GET /v3/pnl/articles": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.pnl_articles_catalog"
   },
   "GET /v3/pnl/{month}/close": {
     "actor": true,
@@ -2227,6 +2241,13 @@
     ],
     "handler": "apps.api.domains.design.decision"
   },
+  "PATCH /v3/pnl/articles/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.pnl_article_update"
+  },
   "PATCH /v3/products/catalog/import/defects/{identity}": {
     "actor": true,
     "permissions": [
@@ -3159,6 +3180,13 @@
     ],
     "handler": "apps.api.domains.packaging_preview.preview_pdf"
   },
+  "POST /v3/pnl/articles": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.pnl_article_create"
+  },
   "POST /v3/pnl/{month}/close": {
     "actor": true,
     "permissions": [
@@ -4039,6 +4067,13 @@
       "design.write"
     ],
     "handler": "apps.api.domains.packaging.regenerate"
+  },
+  "PUT /v3/pnl/{month}/articles": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.month_articles"
   },
   "PUT /v3/pnl/{month}/manual/{code}": {
     "actor": true,

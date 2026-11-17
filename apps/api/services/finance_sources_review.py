@@ -339,6 +339,9 @@ def apply_rows(db, user, source, rows, selected, *, automatic=False):
         db.flush(); bind_item(db, source, row, target)
         if row['target_id']: changed += 1
         else: created += 1
+    # Article names the platform does not know yet get a «куда отнести?» task.
+    from .finance_new_articles import sync_tasks
+    sync_tasks(db, user)
     return {'created': created, 'changed': changed, 'unchanged': unchanged}
 
 

@@ -7,9 +7,9 @@ from fastapi.encoders import jsonable_encoder
 from sqlalchemy import select
 
 from ...security import db_session, require
-from ...pnl_schemas import PnlTransition
+from ...pnl_schemas import PnlTransition, PnlArticleCreate, PnlArticleUpdate
 from ...opex_models import CashImport
-from ...services import platform_finance as view, pnl, finance_sources, cash_rules, product_economics
+from ...services import platform_finance as view, pnl, finance_sources, cash_rules, product_economics, pnl_articles, finance_new_articles
 from ...domains import cash_ledger as ledger_api
 from ...domains.pnl import persist
 from ...services.platform_ops_cache import cached
@@ -56,6 +56,34 @@ def screen(months: str = Query(min_length=7, max_length=95), fresh: bool = False
 @router.put('/pnl/{month}/manual/{code}', response_model=s.PnlMonth)
 def manual(month: str, code: str, body: s.ManualInput, user=Depends(require('finance.write')), db=Depends(db_session)):
     return persist(db, lambda: view.manual(db, user, month, code, body))
+
+
+@router.put('/pnl/{month}/articles', response_model=s.PnlMonth)
+def month_articles(month: str, body: s.CustomArticlesInput, user=Depends(require('finance.write')), db=Depends(db_session)):
+    """Own P&L articles of a month: amount, «дополнительно» or «в том числе», basis."""
+    return persist(db, lambda: view.custom_articles(db, user, month, body))
+
+
+@router.get('/pnl/articles', response_model=s.Data)
+def pnl_articles_catalog(user=Depends(require('finance.read')), db=Depends(db_session)):
+    """Catalog of own P&L articles and the main lines they can belong to."""
+    return pnl_articles.catalog(db, user)
+
+
+@router.post('/pnl/articles', response_model=s.Data)
+def pnl_article_create(body: PnlArticleCreate, user=Depends(require('finance.write')), db=Depends(db_session)):
+    return persist(db, lambda: pnl_articles.create(db, user, body))
+
+
+@router.patch('/pnl/articles/{identity}', response_model=s.Data)
+def pnl_article_update(identity: str, body: PnlArticleUpdate, user=Depends(require('finance.write')), db=Depends(db_session)):
+    return persist(db, lambda: pnl_articles.update(db, user, identity, body))
+
+
+@router.get('/finance/rules/unknown', response_model=s.Items)
+def unknown_articles(source_id: str | None = Query(None, max_length=64), user=Depends(require('finance.read')), db=Depends(db_session)):
+    """Article names from linked workbooks the platform does not know yet, with a suggestion."""
+    return jsonable_encoder({'items': finance_new_articles.unknown(db, user, source_id)})
 
 
 @router.get('/pnl/{month}/close', response_model=s.CloseScreen)

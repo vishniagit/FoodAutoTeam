@@ -42159,6 +42159,240 @@
         }
       }
     },
+    "/v3/pnl/{month}/articles": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-finance"
+        ],
+        "summary": "Month Articles",
+        "description": "Own P&L articles of a month: amount, «дополнительно» or «в том числе», basis.",
+        "operationId": "month_articles_v3_pnl__month__articles_put",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Month"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomArticlesInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PnlMonth"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/pnl/articles": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-finance"
+        ],
+        "summary": "Pnl Articles Catalog",
+        "description": "Catalog of own P&L articles and the main lines they can belong to.",
+        "operationId": "pnl_articles_catalog_v3_pnl_articles_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/JsonValue"
+                  },
+                  "type": "object",
+                  "title": "Response Pnl Articles Catalog V3 Pnl Articles Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-finance"
+        ],
+        "summary": "Pnl Article Create",
+        "operationId": "pnl_article_create_v3_pnl_articles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PnlArticleCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/JsonValue"
+                  },
+                  "type": "object",
+                  "title": "Response Pnl Article Create V3 Pnl Articles Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/pnl/articles/{identity}": {
+      "patch": {
+        "tags": [
+          "platform-v3",
+          "platform-finance"
+        ],
+        "summary": "Pnl Article Update",
+        "operationId": "pnl_article_update_v3_pnl_articles__identity__patch",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PnlArticleUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/JsonValue"
+                  },
+                  "title": "Response Pnl Article Update V3 Pnl Articles  Identity  Patch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/finance/rules/unknown": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-finance"
+        ],
+        "summary": "Unknown Articles",
+        "description": "Article names from linked workbooks the platform does not know yet, with a suggestion.",
+        "operationId": "unknown_articles_v3_finance_rules_unknown_get",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Items"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/pnl/{month}/close": {
       "get": {
         "tags": [
@@ -86954,6 +87188,35 @@
         ],
         "title": "CsvImport"
       },
+      "CustomArticlesInput": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "source_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Source Hash"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PnlCustomInput"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "source_hash"
+        ],
+        "title": "CustomArticlesInput",
+        "description": "A month's own P&L articles (sub-lines of a main line), saved as one list."
+      },
       "CustomerEdit": {
         "properties": {
           "name": {
@@ -100653,6 +100916,34 @@
             "type": "boolean",
             "title": "Manual Stale",
             "default": false
+          },
+          "custom": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom"
+          },
+          "breakdown": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Breakdown"
           }
         },
         "type": "object",

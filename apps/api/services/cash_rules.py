@@ -145,6 +145,9 @@ def save(db,user,label,direction,category_code,kind,*,source_id=None,applies_to=
             save_revision(db,user,row);changed+=1
         else:plans+=1
     log(db,user,'cash.label_rule_saved',{'rule_id':rule.id,'version':rule.version,'reclassified':changed,'monthly_plans':plans})
+    db.flush()
+    from .finance_new_articles import sync_tasks
+    sync_tasks(db,user)  # the mapped name's «куда отнести?» task closes
     return {**decode(rule),'reclassified':changed,'monthly_plans':plans,'protected_count':observed['protected_count']}
 
 

@@ -12596,6 +12596,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/pnl/{month}/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Month Articles
+         * @description Own P&L articles of a month: amount, «дополнительно» or «в том числе», basis.
+         */
+        put: operations["month_articles_v3_pnl__month__articles_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/pnl/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pnl Articles Catalog
+         * @description Catalog of own P&L articles and the main lines they can belong to.
+         */
+        get: operations["pnl_articles_catalog_v3_pnl_articles_get"];
+        put?: never;
+        /** Pnl Article Create */
+        post: operations["pnl_article_create_v3_pnl_articles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/pnl/articles/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Pnl Article Update */
+        patch: operations["pnl_article_update_v3_pnl_articles__identity__patch"];
+        trace?: never;
+    };
+    "/v3/finance/rules/unknown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unknown Articles
+         * @description Article names from linked workbooks the platform does not know yet, with a suggestion.
+         */
+        get: operations["unknown_articles_v3_finance_rules_unknown_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/pnl/{month}/close": {
         parameters: {
             query?: never;
@@ -27326,6 +27404,18 @@ export interface components {
             /** Sales Control Total */
             sales_control_total?: number | string | null;
         };
+        /**
+         * CustomArticlesInput
+         * @description A month's own P&L articles (sub-lines of a main line), saved as one list.
+         */
+        CustomArticlesInput: {
+            /** Version */
+            version: number;
+            /** Source Hash */
+            source_hash: string;
+            /** Items */
+            items?: components["schemas"]["PnlCustomInput"][];
+        };
         /** CustomerEdit */
         CustomerEdit: {
             /** Name */
@@ -32012,6 +32102,14 @@ export interface components {
              * @default false
              */
             manual_stale: boolean;
+            /** Custom */
+            custom?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
+            /** Breakdown */
+            breakdown?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
         };
         /** PnlSave */
         PnlSave: {
@@ -66282,6 +66380,166 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PnlMonth"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    month_articles_v3_pnl__month__articles_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomArticlesInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PnlMonth"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pnl_articles_catalog_v3_pnl_articles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["JsonValue"];
+                    };
+                };
+            };
+        };
+    };
+    pnl_article_create_v3_pnl_articles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PnlArticleCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["JsonValue"];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pnl_article_update_v3_pnl_articles__identity__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PnlArticleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["JsonValue"];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unknown_articles_v3_finance_rules_unknown_get: {
+        parameters: {
+            query?: {
+                source_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Items"];
                 };
             };
             /** @description Validation Error */
