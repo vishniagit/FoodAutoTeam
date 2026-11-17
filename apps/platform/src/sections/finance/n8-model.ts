@@ -5,6 +5,8 @@ export type MonthArticle = components["schemas"]["PnlCustomInput"];
 export function unknownArticles(value: unknown) {
   return list(value).map((item) => ({
     label: text(item.label, ""),
+    // As written in the workbook; `label` stays the rule key.
+    display: text(item.display_label, text(item.label, "")),
     direction: item.direction === "in" ? ("in" as const) : ("out" as const),
     source_id: typeof item.source_id === "string" ? item.source_id : null,
     count: number(item.count) ?? 0,

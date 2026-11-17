@@ -90,7 +90,7 @@ export default function NewArticles({
               <article className="n8-unknown" key={key}>
                 {writable && !!suggestion.category_code && (
                   <Checkbox
-                    label={t.select(item.label)}
+                    label={t.select(item.display)}
                     checked={checked.includes(key)}
                     onChange={(value) =>
                       setChecked((old) =>
@@ -100,7 +100,7 @@ export default function NewArticles({
                   />
                 )}
                 <div className="stack n8-unknown-main">
-                  <strong>{item.label}</strong>
+                  <strong>{item.display}</strong>
                   <span className="small muted">
                     {text(
                       source?.name,
@@ -255,7 +255,7 @@ function Mapping({
           (item, index) =>
             !saved.includes(articleKey(item)) && (
               <div className="stack" key={articleKey(item)}>
-                <strong>{item.label}</strong>
+                <strong>{item.display}</strong>
                 <Select
                   label={t.chooseLabel}
                   value={categories[index]}
