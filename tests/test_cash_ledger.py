@@ -358,7 +358,7 @@ def test_label_rule_classifies_existing_and_future_operations_of_a_workbook_arti
     with Session(app.state.engine) as db:
         db.add(CashPayrollGrant(tenant_id='demo', subject_hash=sha256(b'private-owner').hexdigest(), source_ref='synthetic-owner-request')); db.commit()
     app.dependency_overrides[actor] = lambda: {'id': 'private-owner', 'tenant_id': 'demo', 'roles': ['admin'], 'demo': False}
-    assert client.get(URL+'/rules/labels').json()['items'] == [{'label': 'спец вб', 'direction': 'out', 'count': 2, 'amount': '21.00',
+    assert client.get(URL+'/rules/labels').json()['items'] == [{'label': 'спец вб', 'display_label': 'спец вб', 'direction': 'out', 'count': 2, 'amount': '21.00',
         'source_id': None, 'operations': 2, 'monthly_plans': 0, 'version': 0, 'rule_id': None}]
     r = client.post(URL+'/rules/label', json={'label': 'спец вб', 'category_code': 'services', 'kind': 'opex'})
     assert r.status_code == 200, r.text
