@@ -188,7 +188,9 @@
 .r3-metric-group legend {
   margin-bottom: var(--s2);
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .r3-period > .select,
 .r3-step .select {
@@ -205,8 +207,10 @@
   align-items: center;
   gap: var(--s2);
   cursor: pointer;
-  font-size: var(--text-sm);
+  font-size: var(--type-body-size);
   min-width: 0;
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .r3-dimension-options {
   display: grid;
@@ -277,8 +281,10 @@
   height: 100%;
 }
 .r3-dashboard h3 {
-  font-size: var(--text-base);
+  font-size: var(--type-body-size);
   overflow-wrap: anywhere;
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .r3-dashboard .table-scroll {
   overflow: visible;
@@ -292,8 +298,10 @@
   white-space: normal;
   overflow-wrap: anywhere;
   min-width: 0;
-  font-size: var(--text-xs);
+  font-size: var(--type-footnote-size);
   padding: var(--s2);
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 .r3-dashboard .numeric {
   white-space: normal;

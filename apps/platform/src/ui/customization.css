@@ -46,7 +46,9 @@
   flex-wrap: wrap;
   gap: var(--s2);
   padding-inline: var(--s4);
-  font-size: var(--text-xs);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 .q9-group-row th {
   background: var(--surface-hover);

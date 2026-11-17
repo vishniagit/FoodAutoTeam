@@ -44,7 +44,9 @@
   display: flex;
   gap: 8px;
   justify-content: space-between;
-  font-size: var(--text-sm);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .p10-factory .market-preview dd {
   margin: 0;
@@ -66,7 +68,9 @@
 .p10-diff pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: var(--text-sm);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .p10-diff-row {
   padding-block: 12px;

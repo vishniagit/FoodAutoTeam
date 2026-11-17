@@ -166,7 +166,9 @@
   gap: 16px;
   padding: 8px 12px;
   border-top: 1px solid var(--border);
-  font-size: var(--text-sm);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .photo-notice {
   padding: 8px 12px;

@@ -35,8 +35,10 @@
   gap: var(--s2);
 }
 .p5-note {
-  font-size: var(--density-caption);
+  font-size: var(--type-footnote-size);
   color: var(--muted);
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 .p5-queue-row {
   border-bottom: 1px solid var(--border);
@@ -54,7 +56,9 @@
 }
 .p5-preview dl {
   overflow-wrap: anywhere;
-  font-size: var(--density-caption);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 .p5-sales .table-scroll {
   max-width: 100%;
@@ -106,7 +110,9 @@
   padding: var(--s3) var(--density-card);
 }
 .p5-secondary-kpis .kpi > strong {
-  font-size: var(--text-lg);
+  font-size: var(--type-title2-size);
+  line-height: var(--type-title2-line);
+  letter-spacing: var(--type-title2-tracking);
 }
 .p5-sales .kpi-service {
   color: var(--muted);
@@ -168,10 +174,14 @@
 }
 .p5-mover-change {
   text-align: right;
-  font-size: var(--density-caption);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 .p5-mover-change .delta {
-  font-size: var(--density-caption);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 @media (max-width: 1200px) {
   .p5-movers {

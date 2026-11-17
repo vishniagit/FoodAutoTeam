@@ -291,7 +291,9 @@ body:has(.p26-fullscreen) {
 }
 .p26-row-card dt {
   color: var(--muted);
-  font-size: var(--density-caption);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 .p26-row-card dd {
   margin: 0;
@@ -321,8 +323,10 @@ body:has(.p26-fullscreen) {
   overflow: auto;
 }
 .p26-screen > .row-between {
-  font-size: var(--density-caption);
+  font-size: var(--type-footnote-size);
   gap: 8px;
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 @media (max-width: 600px) {
   .p26-column {

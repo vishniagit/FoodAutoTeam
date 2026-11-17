@@ -177,8 +177,10 @@
   align-items: center;
   flex: 0 0 auto;
   gap: 8px;
-  font-size: var(--text-caption);
+  font-size: var(--type-subhead-size);
   white-space: nowrap;
+  line-height: var(--type-subhead-line);
+  letter-spacing: var(--type-subhead-tracking);
 }
 .p3-day .p31-due {
   flex: 0 0 auto;
@@ -199,8 +201,10 @@
 }
 @container (max-width: 200px) {
   .p3-day .p3-profit-value {
-    font-size: var(--text-lg);
-  }
+    font-size: var(--type-title2-size);
+    line-height: var(--type-title2-line);
+  letter-spacing: var(--type-title2-tracking);
+}
 }
 @media (max-width: 760px) {
   .p3-day .mover {

@@ -351,7 +351,7 @@ export default function LiveGrid({
       bgHeaderHasFocus: color("--accent-soft"),
       bgHeaderHovered: color("--surface-hover"),
       borderColor: color("--border"),
-      fontFamily: "Inter Variable, sans-serif",
+      fontFamily: styles.getPropertyValue("--font").trim(),
       baseFontStyle: `${(parseFloat(styles.getPropertyValue("--density-text")) || 14) * scale}px`,
       headerFontStyle: `600 ${14 * scale}px`,
       checkboxMaxSize: 18,

@@ -24,12 +24,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--s2);
-  font-size: var(--text-sm);
+  font-size: var(--type-body-size);
   min-width: 0;
   border: 1px dashed var(--border);
   padding: var(--s2);
   border-radius: var(--r1);
   cursor: pointer;
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .x7-receipt:focus-within {
   outline: 2px solid var(--accent);

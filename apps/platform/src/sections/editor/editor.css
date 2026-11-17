@@ -152,8 +152,10 @@
   border-radius: var(--r1);
   padding: 8px;
   cursor: pointer;
-  font-size: var(--density-caption);
+  font-size: var(--type-footnote-size);
   text-align: left;
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 .p10b-templates button[aria-pressed="true"] {
   border-color: var(--accent);

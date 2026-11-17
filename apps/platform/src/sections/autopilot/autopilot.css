@@ -40,12 +40,14 @@
 .autopilot-snapshot {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: var(--text-sm);
+  font-size: var(--type-body-size);
   background: var(--surface-hover);
   padding: var(--s3);
   border-radius: var(--r2);
   max-height: 24rem;
   overflow: auto;
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .autopilot-candidate {
   border-bottom: 1px solid var(--border);

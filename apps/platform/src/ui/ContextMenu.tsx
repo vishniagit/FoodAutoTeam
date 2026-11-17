@@ -1,12 +1,13 @@
 import {
   cloneElement,
+  Fragment,
   useRef,
   useState,
   type HTMLAttributes,
   type ReactElement,
 } from "react";
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { MoreHorizontal } from "lucide-react";
+import { ChevronRight, MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { IconButton } from "./primitives";
 import { Dialog } from "./overlays";
@@ -128,16 +129,24 @@ export function ContextMenu({
             }
           }}
         >
-          {actions.map((action) => (
-            <Menu.Item
-              className="menu-item"
-              key={action.id}
-              disabled={action.disabled}
-              data-danger={action.danger || undefined}
-              onSelect={() => run(action)}
-            >
-              {action.label}
-            </Menu.Item>
+          {actions.map((action, index) => (
+            <Fragment key={action.id}>
+              {index > 0 && action.danger && !actions[index - 1].danger && (
+                <Menu.Separator className="menu-separator" />
+              )}
+              <Menu.Item
+                className="menu-item"
+                key={action.id}
+                disabled={action.disabled}
+                data-danger={action.danger || undefined}
+                onSelect={() => run(action)}
+              >
+                {action.label}
+                {action.id === "open" && (
+                  <ChevronRight size={16} aria-hidden="true" />
+                )}
+              </Menu.Item>
+            </Fragment>
           ))}
         </Menu.Content>
       </Menu.Portal>

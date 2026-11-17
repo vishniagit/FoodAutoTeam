@@ -425,7 +425,7 @@ export function chartOptions(
       confine: true,
       backgroundColor: color("--surface"),
       borderColor: color("--border"),
-      textStyle: { color: color("--text"), fontFamily: "Inter Variable" },
+      textStyle: { color: color("--text"), fontFamily: color("--font") },
       axisPointer: {
         type: line ? "cross" : "shadow",
         lineStyle: { color: color("--muted"), width: 1 },

@@ -14,8 +14,9 @@
   border-radius: var(--r3);
 }
 .auth-card h1 {
-  font-size: 24px;
-  line-height: 32px;
+  font-size: var(--type-title1-size);
+  line-height: var(--type-title1-line);
+  letter-spacing: var(--type-title1-tracking);
 }
 .live-shell .live-nav-row {
   display: flex;
@@ -55,8 +56,10 @@
 }
 .live-nav-group-label {
   margin: 8px 12px 4px;
-  font-size: var(--density-caption);
+  font-size: var(--type-footnote-size);
   color: var(--muted);
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 .live-shell .sidebar-bottom > .nav-item {
   margin-bottom: 4px;
@@ -69,9 +72,10 @@
   padding: var(--density-card);
 }
 .live-shell .panel > h2 {
-  font-size: var(--density-title);
-  line-height: 1.4;
+  font-size: var(--type-title2-size);
+  line-height: var(--type-title2-line);
   margin-bottom: 16px;
+  letter-spacing: var(--type-title2-tracking);
 }
 .live-home {
   display: grid;
@@ -134,9 +138,11 @@
   max-width: 400px;
 }
 .connection {
-  font-size: var(--density-caption);
+  font-size: var(--type-footnote-size);
   color: var(--muted);
   white-space: nowrap;
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 .connection-banner {
   padding: 12px 24px;

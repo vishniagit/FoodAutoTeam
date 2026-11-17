@@ -33,6 +33,7 @@ import "./ui/system.css";
 import "./ui/layout.tokens.css";
 import "./ui/layout.css";
 import "./ui/content-phone.css";
+import "./ui/apple.css";
 import { shell } from "./i18n/shell";
 
 function RootView() {

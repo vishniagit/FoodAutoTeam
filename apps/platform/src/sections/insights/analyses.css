@@ -29,8 +29,10 @@
   display: flex;
   align-items: start;
   gap: var(--s2);
-  font-size: var(--text-xs);
+  font-size: var(--type-footnote-size);
   color: var(--muted);
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 .analysis-card-top > span {
   flex: 1;
@@ -39,8 +41,9 @@
   flex-shrink: 0;
 }
 .analysis-question {
-  font-size: var(--text-md);
-  line-height: 1.5;
+  font-size: var(--type-title3-size);
+  line-height: var(--type-title3-line);
+  letter-spacing: var(--type-title3-tracking);
 }
 .analysis-answer {
   margin: 0;
@@ -55,8 +58,10 @@
   margin-top: auto;
 }
 .analysis-open {
-  font-size: var(--text-sm);
+  font-size: var(--type-body-size);
   font-weight: 500;
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .analysis-spark {
   width: 100%;

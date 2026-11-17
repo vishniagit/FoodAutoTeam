@@ -34,7 +34,9 @@
   gap: var(--s4);
   flex-wrap: wrap;
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  letter-spacing: var(--type-body-tracking);
 }
 .k10-meta span {
   min-width: 0;
@@ -104,8 +106,9 @@
   color: var(--text);
   border-radius: var(--r-pill);
   padding: var(--s1) var(--s2);
-  font-size: var(--text-xs);
-  line-height: 1.5;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 .k10-quick-fields {
   display: flex;
@@ -122,7 +125,9 @@
   width: 100%;
 }
 .k10-quick-fields .field label {
-  font-size: var(--text-xs);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
 }
 .k10-values {
   display: grid;

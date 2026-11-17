@@ -1,4 +1,5 @@
 import { readdir, readFile } from "node:fs/promises";
+import { typographyFailures } from "./typography-rules.mjs";
 const failures = [];
 async function walk(directory) {
   for (const file of await readdir(directory, { withFileTypes: true })) {
@@ -14,6 +15,10 @@ async function walk(directory) {
     )
       continue;
     const source = await readFile(path, "utf8");
+    if (path.endsWith(".css"))
+      failures.push(
+        ...typographyFailures(source).map((message) => `${path}: ${message}`),
+      );
     if (/#[\da-f]{3,8}\b/i.test(source))
       failures.push(`${path}: color literal outside tokens`);
     if (
@@ -42,5 +47,5 @@ if (failures.length) {
   process.exitCode = 1;
 } else
   console.log(
-    "PASS: no hex outside tokens, no arbitrary Tailwind geometry, CSS spacing follows 4px grid",
+    "PASS: semantic typography, no hex outside tokens, no arbitrary Tailwind geometry, CSS spacing follows 4px grid",
   );

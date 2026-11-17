@@ -1,4 +1,5 @@
 import { readFile, writeFile } from "node:fs/promises";
+import { format } from "prettier";
 const palettes = JSON.parse(
   await readFile(new URL("../src/ui/palette.tokens.json", import.meta.url)),
 );
@@ -17,60 +18,60 @@ function oklch(hex) {
   return `oklch(${(L * 100).toFixed(3)}% ${Math.hypot(a, c).toFixed(5)} ${(((Math.atan2(c, a) * 180) / Math.PI + 360) % 360).toFixed(3)})`;
 }
 const lightNeutral = [
-  "#fcfdfc",
-  "#f5f8f6",
-  "#edf3ef",
-  "#e4ece6",
-  "#d7e2d9",
-  "#c4d4c8",
-  "#a6bcad",
-  "#829d8b",
-  "#698572",
-  "#52705d",
-  "#425b4b",
-  "#1d3025",
+  "#fbfcfc",
+  "#f6f7f8",
+  "#edeef0",
+  "#e3e5e7",
+  "#d2d4d8",
+  "#bec1c6",
+  "#a1a5aa",
+  "#82878d",
+  "#595e64",
+  "#4b5056",
+  "#41454b",
+  "#27292c",
 ];
 const darkNeutral = [
-  "#101713",
-  "#151d19",
-  "#1d2821",
-  "#25332a",
-  "#304235",
-  "#3b4f41",
-  "#506a58",
-  "#718b78",
-  "#8fa697",
-  "#aabdaf",
-  "#c9d8cc",
-  "#edf5ee",
+  "#0f0f10",
+  "#171718",
+  "#212223",
+  "#2a2b2d",
+  "#36383b",
+  "#45484c",
+  "#5a5e63",
+  "#797e84",
+  "#b5bbc2",
+  "#c5cbd2",
+  "#d6dbe2",
+  "#eceff3",
 ];
 const lightAccent = [
-  "#f6fcf8",
-  "#edf9f2",
-  "#dff3e7",
-  "#ccebd8",
-  "#b2dfc5",
-  "#8bceb0",
-  "#5eb590",
-  "#329875",
-  "#187253",
-  "#135e45",
-  "#114d39",
-  "#0c3428",
+  "#fbfcfc",
+  "#f6f7f8",
+  "#edeef0",
+  "#e3e5e7",
+  "#d2d4d8",
+  "#bec1c6",
+  "#a1a5aa",
+  "#82878d",
+  "#595e64",
+  "#4b5056",
+  "#41454b",
+  "#27292c",
 ];
 const darkAccent = [
-  "#101e16",
-  "#142a1d",
-  "#193825",
-  "#1e472f",
-  "#27583b",
-  "#326c4b",
-  "#3f865f",
-  "#55a67b",
-  "#79cda0",
-  "#9ee3bb",
-  "#c1f0d1",
-  "#dff9e6",
+  "#0f0f10",
+  "#171718",
+  "#212223",
+  "#2a2b2d",
+  "#36383b",
+  "#45484c",
+  "#5a5e63",
+  "#797e84",
+  "#b5bbc2",
+  "#c5cbd2",
+  "#d6dbe2",
+  "#eceff3",
 ];
 const base = {
   bg: "#f5f8f6",
@@ -131,7 +132,52 @@ const dark = {
   "chart-grid": "#304235",
 };
 function modeTokens(mode) {
-  const colors = { ...(mode === "light" ? base : dark) };
+  const colors = {
+    ...(mode === "light" ? base : dark),
+    ...(mode === "light"
+      ? {
+          label: "#20242c",
+          "label-secondary": "#5d6470",
+          "label-tertiary": "#6b7079",
+          background: "#ffffff",
+          "background-grouped": "#f4f5f7",
+          "surface-elevated": "#ffffff",
+          fill: "rgb(120 120 128 / .20)",
+          "fill-secondary": "rgb(120 120 128 / .16)",
+          "fill-tertiary": "rgb(120 120 128 / .10)",
+          separator: "rgb(60 60 67 / .22)",
+          accent: "#344054",
+          "accent-hover": "#20242c",
+          "accent-soft": "#eceef2",
+          focus: "#344054",
+          "switch-thumb-fill": "#ffffff",
+        }
+      : {
+          label: "#eef0f5",
+          "label-secondary": "#aeb5c2",
+          "label-tertiary": "#9aA2b1",
+          background: "#1c1f26",
+          "background-grouped": "#14161b",
+          "surface-elevated": "#282d37",
+          fill: "rgb(120 120 128 / .40)",
+          "fill-secondary": "rgb(120 120 128 / .32)",
+          "fill-tertiary": "rgb(120 120 128 / .24)",
+          separator: "rgb(170 177 191 / .26)",
+          accent: "#d3deeb",
+          "accent-hover": "#eef0f5",
+          "accent-soft": "#282d37",
+          focus: "#d3deeb",
+          "switch-thumb-fill": "#ffffff",
+          "on-accent": "#14161b",
+        }),
+    bg: "var(--background-grouped)",
+    surface: "var(--background)",
+    sidebar: "var(--background-grouped)",
+    text: "var(--label)",
+    muted: "var(--label-secondary)",
+    border: "var(--separator)",
+    "surface-hover": "var(--fill-tertiary)",
+  };
   (mode === "light" ? lightNeutral : darkNeutral).forEach(
     (v, i) => (colors[`neutral-${i + 1}`] = v),
   );
@@ -159,32 +205,65 @@ function declarations(tokens, convert) {
     .join("\n");
 }
 const shared = `
-  --font: 'Inter Variable', sans-serif;
-  --text-xs: 12px; --text-caption: 13px; --text-sm: 14px; --text-md: 16px; --text-lg: 20px; --text-xl: 32px;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter Variable', 'Segoe UI', Roboto, sans-serif;
+  ${typography(false)}
+  --type-kpi-fluid-size: clamp(var(--type-subhead-size), 10.5cqi, var(--type-large-title-size));
+  --type-hidden-size: 0px;
+  --text-xs:var(--type-footnote-size); --text-caption:var(--type-subhead-size); --text-sm:var(--type-body-size); --text-md:var(--type-title3-size); --text-lg:var(--type-title2-size); --text-xl:var(--type-large-title-size);
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s20:20px; --s40:40px; --s64:64px;
-  --r1:6px; --r2:10px; --r3:14px; --r-pill:999px;
+  --radius-control:10px; --radius-compact:8px; --radius-card:16px; --radius-panel:20px; --radius-group:12px; --radius-menu:12px; --radius-pill:999px; --radius-checkbox:4px;
+  --r1:var(--radius-control); --r2:var(--radius-card); --r3:var(--radius-panel); --r-pill:var(--radius-pill);
   --fast:120ms; --normal:180ms; --panel:240ms; --screen:320ms; --ease:cubic-bezier(.2,0,0,1);
-  --control:32px; --row:40px; --panel-width:384px;
-  --shadow:0 2px 4px oklch(20% .02 150 / .03),0 6px 16px oklch(20% .02 150 / .04);
-  --shadow-card:0 1px 0 oklch(20% .01 260 / .06);
-  --shadow-raised:0 4px 8px oklch(20% .02 150 / .06),0 12px 24px oklch(20% .02 150 / .08);
-  --shadow-overlay:0 8px 16px oklch(20% .02 150 / .08),0 24px 64px oklch(20% .02 150 / .14);
-  --scrim:oklch(12% .02 150 / .28);
+  --control:32px; --control-compact:28px; --row:32px; --menu-row:32px; --panel-width:384px; --separator-width:1px;
+  --switch-width:38px; --switch-height:22px; --switch-thumb:18px; --switch-travel:16px;
+  --press-ease:linear(0, .52 12%, .89 28%, 1.04 45%, 1.01 70%, 1);
+  --accent-on:var(--on-accent); --chart-selection:var(--accent);
+  --focus-ring:color-mix(in srgb,var(--focus) 40%,transparent);
+  --material-background:color-mix(in srgb,var(--surface-elevated) 88%,transparent);
+  --material-filter:saturate(180%) blur(20px);
+  --shadow:0 2px 6px rgb(20 24 32 / .08),0 8px 24px rgb(20 24 32 / .08);
+  --shadow-segment:0 1px 3px rgb(20 24 32 / .14);
+  --shadow-card:none;
+  --shadow-raised:var(--shadow);
+  --shadow-overlay:0 8px 24px rgb(20 24 32 / .10),0 24px 64px rgb(20 24 32 / .14);
+  --scrim:rgb(12 16 24 / .28);
 `;
+function typography(phone) {
+  const styles = [
+    ["caption", 11, 12, 400],
+    ["footnote", 12, 13, 400],
+    ["subhead", 13, 15, 400],
+    ["body", 14, 17, 400],
+    ["headline", 14, 17, 600],
+    ["title3", 17, 20, 600],
+    ["title2", 20, 22, 600],
+    ["title1", 24, 28, 700],
+    ["large-title", 28, 34, 700],
+  ];
+  return styles
+    .map(([name, desktop, mobile, weight]) => {
+      const size = phone ? mobile : desktop;
+      return `--type-${name}-size:${size}px; --type-${name}-line:1.4; --type-${name}-weight:${weight}; --type-${name}-tracking:${size >= 24 ? "-.02em" : size >= 17 ? "-.01em" : "0"};`;
+    })
+    .join("\n");
+}
 const css = `/* Generated by scripts/design-tokens.mjs. sRGB fallbacks precede OKLCH roles. */
 @import 'tailwindcss';
 @font-face{font-family:'Inter Variable';src:url('/fonts/InterVariable-v2.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap;}
 :root{color-scheme:light;\n${declarations(modeTokens("light"), false)}\n${shared}}
-:root[data-theme='dark']{color-scheme:dark;\n${declarations(modeTokens("dark"), false)}\n--shadow:none;--shadow-card:none;--shadow-raised:none;--shadow-overlay:none;--scrim:oklch(5% .01 150 / .64);}
+:root[data-theme='dark']{color-scheme:dark;\n${declarations(modeTokens("dark"), false)}\n--shadow:0 4px 16px rgb(0 0 0 / .32);--shadow-segment:0 1px 4px rgb(0 0 0 / .36);--shadow-overlay:0 12px 48px rgb(0 0 0 / .40);--scrim:rgb(5 7 12 / .64);}
 @supports(color:oklch(50% .1 150)){
 :root{\n${declarations(modeTokens("light"), true)}\n}
 :root[data-theme='dark']{\n${declarations(modeTokens("dark"), true)}\n}}
-@media(color-gamut:p3){@supports(color:color(display-p3 0 1 0)){:root{--accent:oklch(48.75% .112 160.5);} :root[data-theme='dark']{--accent:oklch(85.9% .096 154.2);}}}
-:root[data-density='compact']{--control:28px;--row:32px;}
+@media(min-resolution:2dppx){:root{--separator-width:.5px;}}
+@media(max-width:767px),(max-height:500px) and (pointer:coarse){:root{${typography(true)}--control:44px;--control-compact:44px;--row:44px;--menu-row:44px;--switch-width:51px;--switch-height:31px;--switch-thumb:27px;--switch-travel:20px;}}
 @theme inline{--color-accent:var(--accent);--color-surface:var(--surface);--color-muted:var(--muted);--font-sans:var(--font);}
 @media(prefers-reduced-motion:reduce){:root{--fast:0ms;--normal:0ms;--panel:0ms;--screen:0ms;}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important;}::view-transition-group(*){animation:none!important;}}
 `;
-await writeFile(new URL("../src/ui/tokens.css", import.meta.url), css);
+await writeFile(
+  new URL("../src/ui/tokens.css", import.meta.url),
+  await format(css, { parser: "css" }),
+);
 
 // Both directions share component code and semantic roles; only values change.
 const directions = {
@@ -224,7 +303,7 @@ for (const [direction, modes] of Object.entries(directions))
         ([key]) =>
           !["accent", "accent-hover", "accent-soft", "on-accent"].includes(key),
       )
-      .map(([k, v]) => `--${k}:${v};`)
+      .map(([k, v]) => `--${semanticRole(k)}:${v};`)
       .join("")}}\n`;
     directionCSS += `@supports (color:oklch(50% .1 150)){${selector}{${Object.entries(
       roles,
@@ -233,14 +312,28 @@ for (const [direction, modes] of Object.entries(directions))
         ([key]) =>
           !["accent", "accent-hover", "accent-soft", "on-accent"].includes(key),
       )
-      .map(([k, v]) => `--${k}:${oklch(v)};`)
+      .map(([k, v]) => `--${semanticRole(k)}:${oklch(v)};`)
       .join("")}}}\n`;
   }
-directionCSS += `:root{--kpi-number:32px;--hero-fill:var(--surface);--kpi-fill:var(--surface);--section-fill:var(--surface);--chart-height:280px;--chart-fill-opacity:.1;--direction-heading:28px;}\n`;
-directionCSS += `:root[data-direction="b"]{--kpi-number:32px;--direction-heading:28px;--hero-fill:var(--surface);--kpi-fill:var(--surface);--section-fill:var(--surface);--chart-height:320px;--chart-fill-opacity:.14;}\n`;
+directionCSS += `:root{--kpi-number:var(--type-large-title-size);--hero-fill:var(--surface);--kpi-fill:var(--surface);--section-fill:var(--surface);--chart-height:280px;--chart-fill-opacity:.1;--direction-heading:var(--type-large-title-size);}\n`;
+directionCSS += `:root[data-direction="b"]{--kpi-number:var(--type-large-title-size);--direction-heading:var(--type-large-title-size);--hero-fill:var(--surface);--kpi-fill:var(--surface);--section-fill:var(--surface);--chart-height:320px;--chart-fill-opacity:.14;}\n`;
 await writeFile(
   new URL("../src/ui/directions.tokens.css", import.meta.url),
-  directionCSS,
+  await format(directionCSS, { parser: "css" }),
 );
 
 await import("./personalization-tokens.mjs");
+
+function semanticRole(key) {
+  return (
+    {
+      bg: "background-grouped",
+      surface: "background",
+      sidebar: "background-sidebar",
+      text: "label",
+      muted: "label-secondary",
+      border: "separator",
+      "surface-hover": "surface-hover",
+    }[key] || key
+  );
+}
