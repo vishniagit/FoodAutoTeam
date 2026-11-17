@@ -40,8 +40,10 @@ def today():
 
 def _previous(db, sku):
     """Status a paused product returns to (active or draft)."""
+    # Extending a pause records paused → paused; skip those to find the working status.
     last = db.scalar(select(SkuStatusEvent.from_status).where(SkuStatusEvent.tenant_id == sku.tenant_id,
-        SkuStatusEvent.sku_id == sku.id, SkuStatusEvent.to_status == "paused").order_by(SkuStatusEvent.created_at.desc()).limit(1))
+        SkuStatusEvent.sku_id == sku.id, SkuStatusEvent.to_status == "paused",
+        SkuStatusEvent.from_status.in_(("active", "draft"))).order_by(SkuStatusEvent.created_at.desc()).limit(1))
     return last if last in ("active", "draft") else "active"
 
 

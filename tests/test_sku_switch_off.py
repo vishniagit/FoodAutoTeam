@@ -83,3 +83,13 @@ def test_candidates_list_idle_products_and_due_pauses(client, populated, engine)
 def test_reasons_catalog(client, populated):
     body = client.get("/v3/products/catalog/status-reasons").json()
     assert {"id": "discontinued", "label": "Выведен из ассортимента"} in body["reasons"]
+
+
+def test_extended_pause_returns_draft_as_draft(client, populated, engine):
+    with Session(engine) as db:
+        db.get(SKU, "empty").status = "draft"; db.commit()
+    first = (sku_lifecycle.today() + timedelta(days=10)).isoformat()
+    later = (sku_lifecycle.today() + timedelta(days=40)).isoformat()
+    assert status(client, ["empty"], "paused", reason="season", resume_on=first).json()["changed"] == 1
+    assert status(client, ["empty"], "paused", reason="season", resume_on=later, note="продлили").json()["changed"] == 1
+    assert status(client, ["empty"], "active").json()["items"][0]["status"] == "draft"
