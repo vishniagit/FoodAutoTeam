@@ -176,7 +176,7 @@ export function TaskRow({
       >
         {task.title}
       </button>
-      <TaskCustomValues id={task.id} />
+      <TaskCustomValues id={task.id} typeCode={task.type_code} />
       <TaskChips
         task={task}
         assign={

@@ -30,6 +30,7 @@ export type SavedView = {
 export type CustomField = {
   id: string;
   entity: Entity;
+  scope?: string | null;
   key: string;
   label: string;
   type: FieldType;

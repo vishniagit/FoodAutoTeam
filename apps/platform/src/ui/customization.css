@@ -53,6 +53,9 @@
   text-align: left;
 }
 @media (max-width: 600px) {
+  .q9-field-list .grow {
+    flex-basis: 100%;
+  }
   .q9-field-list .row {
     flex-wrap: wrap;
   }

@@ -83,6 +83,9 @@ import AssignOverdue from "./AssignOverdue";
 import TaskTools from "./TaskTools";
 import "./tasks.css";
 import "./compact.css";
+import { useCompanyTypes, useTaskStage, stageGroups } from "../automation/data";
+import { k10 } from "../automation/copy";
+import { K10Failure } from "../automation/Failure";
 type Patch = Omit<components["schemas"]["TaskPatch"], "version">;
 export default function Tasks({
   me,
@@ -171,6 +174,10 @@ export default function Tasks({
     (params) => (params.get("view") === "team" ? "assignee" : "due"),
   );
   const [collapsed, setCollapsed] = useScreenState<string[]>("collapsed", []);
+  const [typeCode, setTypeCode] = useScreenState("task-type", "");
+  const types = useCompanyTypes(true),
+    stageMutation = useTaskStage();
+  const selectedType = types.data?.items.find((type) => type.code === typeCode);
   const [search, setSearch] = useScreenState("search", "");
   const [focused, setFocused] = useScreenState<string | undefined>(
     "focused",
@@ -195,6 +202,7 @@ export default function Tasks({
     Number(!!filters.source) +
     Number(!!filters.assignee_id) +
     Number(filters.overdue) +
+    Number(!!typeCode) +
     Number(filters.status !== "active");
   const effectiveFilters = {
     ...filters,
@@ -204,6 +212,7 @@ export default function Tasks({
   };
   const query = {
     ...taskQuery(effectiveFilters),
+    type_code: typeCode,
     q: search,
     preset: ["mine", "approvals_mine", "approvals_sent"].includes(preset)
       ? ("all" as const)
@@ -268,15 +277,22 @@ export default function Tasks({
       customPrefs.state.customFilters ?? [],
     ),
   );
+  const stageBoard =
+    filters.view === "kanban" &&
+    grouping === "stage" &&
+    !!selectedType?.stages.length;
   const effectiveGroup =
-    preset === "upcoming" && grouping === "status" ? "due" : grouping;
-  const groups = groupTasks(
-    items,
-    filters.view === "kanban" ? "status" : effectiveGroup,
-  );
+    grouping === "stage"
+      ? "status"
+      : preset === "upcoming" && grouping === "status"
+        ? "due"
+        : grouping;
+  const groups = stageBoard
+    ? stageGroups(items, selectedType!)
+    : groupTasks(items, filters.view === "kanban" ? "status" : effectiveGroup);
   const today = todayMoscow();
   // Keep empty destinations reachable; no drop can invent a past deadline.
-  if (filters.view === "kanban" || effectiveGroup === "status")
+  if (!stageBoard && (filters.view === "kanban" || effectiveGroup === "status"))
     for (const [key, label] of Object.entries(t.statuses))
       if (!groups.some((g) => g.key === key))
         groups.push({ key, label, items: [] });
@@ -360,6 +376,8 @@ export default function Tasks({
     }
     const task = items.find((t) => t.id === id);
     if (!task) return;
+    if (kind === "stage" && task.can_update && selectedType?.active)
+      stageMutation.mutate({ task, stage: key || null });
     if (kind === "status")
       request(
         task,
@@ -529,6 +547,7 @@ export default function Tasks({
                     scope: ["mine", "inbox"].includes(view) ? "mine" : "team",
                   });
                   setSearch("");
+                  setTypeCode("");
                   setSavedPreset(null);
                   navigate({ view, task: undefined });
                 }}
@@ -542,7 +561,15 @@ export default function Tasks({
               me={me}
               registry="tasks"
               tableIds={["tasks.registry"]}
-              state={{ filters, preset, search, sort, fields, grouping }}
+              state={{
+                filters,
+                preset,
+                search,
+                sort,
+                fields,
+                grouping,
+                typeCode,
+              }}
               defaults={{
                 filters: defaultFilters,
                 preset: "all",
@@ -550,12 +577,14 @@ export default function Tasks({
                 sort: "priority",
                 fields: ["labels", "product", "due", "assignee"],
                 grouping: "due",
+                typeCode: "",
               }}
               onChange={(state) => {
                 setFilters((state.filters ?? defaultFilters) as Filters);
                 setSavedPreset((state.preset ?? "all") as TaskView);
                 setSearch(String(state.search ?? ""));
                 setGrouping((state.grouping ?? "due") as Grouping);
+                setTypeCode(String(state.typeCode ?? ""));
                 setCollapsed([]);
                 update({
                   tasks: (state.filters ?? defaultFilters) as Filters,
@@ -619,7 +648,12 @@ export default function Tasks({
               <Button variant="ghost" onClick={() => setTools(true)}>
                 {t1.settings}
               </Button>
-              <ExportButton run={exportTasks} label={tt.export} />
+              <ExportButton
+                run={exportTasks}
+                label={tt.export}
+                disabled={!!typeCode}
+              />
+              {!!typeCode && <p className="muted">{k10.exportHint}</p>}
             </Popover>
           </div>
         </div>
@@ -637,12 +671,17 @@ export default function Tasks({
             />
             <Select
               label={c.group}
-              value={grouping}
+              value={grouping === "stage" && !stageBoard ? "status" : grouping}
               onChange={(value) => setGrouping(value as Grouping)}
-              options={Object.entries(c.groups).map(([value, label]) => ({
-                value,
-                label,
-              }))}
+              options={[
+                ...Object.entries(c.groups).map(([value, label]) => ({
+                  value,
+                  label,
+                })),
+                ...(filters.view === "kanban" && selectedType?.stages.length
+                  ? [{ value: "stage", label: k10.byStages }]
+                  : []),
+              ]}
             />
             <Select
               label={v6.sort}
@@ -714,6 +753,18 @@ export default function Tasks({
           <div className="stack">
             <AssignOverdue />
             <Select
+              label={k10.type}
+              value={typeCode || "any"}
+              onChange={(code) => setTypeCode(code === "any" ? "" : code)}
+              options={[
+                { value: "any", label: k10.allTypes },
+                ...(types.data?.items ?? []).map((type) => ({
+                  value: type.code,
+                  label: type.name,
+                })),
+              ]}
+            />
+            <Select
               label={t.assignee}
               value={filters.assignee_id || "any"}
               onChange={(value) =>
@@ -756,29 +807,38 @@ export default function Tasks({
             >
               {t.overdue}
             </Button>
-            <Button onClick={() => set(defaultFilters)}>{t.reset}</Button>
+            <Button
+              onClick={() => {
+                set(defaultFilters);
+                setTypeCode("");
+              }}
+            >
+              {t.reset}
+            </Button>
             <Button
               disabled={!ordered.length}
               onClick={() => selection.select(ordered)}
             >
               {c.selected}
             </Button>
-            <SelectAllTasks
-              filters={effectiveFilters}
-              q={search}
-              preset={query.preset}
-              view={query.view}
-              period={
-                calendar
-                  ? {
-                      due_from: month + "-01",
-                      due_until: monthDays(month).at(-1)!,
-                    }
-                  : undefined
-              }
-              select={selection.select}
-              count={data.data?.pages[0].total ?? 0}
-            />
+            {!typeCode && (
+              <SelectAllTasks
+                filters={effectiveFilters}
+                q={search}
+                preset={query.preset}
+                view={query.view}
+                period={
+                  calendar
+                    ? {
+                        due_from: month + "-01",
+                        due_until: monthDays(month).at(-1)!,
+                      }
+                    : undefined
+                }
+                select={selection.select}
+                count={data.data?.pages[0].total ?? 0}
+              />
+            )}
           </div>
         </SidePanel>
         <QueryState
@@ -789,6 +849,12 @@ export default function Tasks({
             void filterOptions.refetch();
           }}
         />
+        {filters.view === "kanban" &&
+        selectedType?.stages.length &&
+        !stageBoard ? (
+          <Button onClick={() => setGrouping("stage")}>{k10.byStages}</Button>
+        ) : null}
+        <K10Failure error={stageMutation.error || types.error} />
         {calendar && (
           <Toolbar>
             <IconButton
@@ -907,8 +973,11 @@ export default function Tasks({
                   ),
                 };
                 if (!group.items.length && filters.view === "list") return null;
-                const kind =
-                    filters.view === "kanban" ? "status" : effectiveGroup,
+                const kind = stageBoard
+                    ? "stage"
+                    : filters.view === "kanban"
+                      ? "status"
+                      : effectiveGroup,
                   collapseKey = `${kind}:${group.key}`,
                   folded = collapsed.includes(collapseKey);
                 return (
@@ -916,9 +985,9 @@ export default function Tasks({
                     key={group.key}
                     className="p31-group"
                     data-group={group.key}
-                    aria-label={group.label}
+                    aria-label={group.label || k10.noStage}
                     onDragOver={(e) => {
-                      if (["status", "assignee", "due"].includes(kind))
+                      if (["status", "assignee", "due", "stage"].includes(kind))
                         e.preventDefault();
                     }}
                     onDrop={(e) => drop(e, group.key, kind)}
@@ -939,7 +1008,7 @@ export default function Tasks({
                           size={14}
                           className={folded ? "p31-folded" : ""}
                         />
-                        {group.label}
+                        {group.label || k10.noStage}
                         <span className="muted">{group.items.length}</span>
                       </button>
                     )}
@@ -1000,6 +1069,7 @@ export default function Tasks({
               <Button
                 onClick={() => {
                   set(defaultFilters);
+                  setTypeCode("");
                   setSearch("");
                 }}
               >

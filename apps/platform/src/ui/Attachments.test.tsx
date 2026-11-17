@@ -60,7 +60,7 @@ it("enforces format and size, with office documents available only for chats", (
 it("uses the refreshed CAS version for every file in a single drop", async () => {
   let version = 1;
   const uploaded: string[] = [];
-  vi.mocked((api as unknown as {GET:(path:string,options?:unknown)=>Promise<unknown>}).GET).mockImplementation(
+  (api.GET as unknown as import("vitest").Mock).mockImplementation(
     async () =>
       ({
         data: {
@@ -73,7 +73,7 @@ it("uses the refreshed CAS version for every file in a single drop", async () =>
         response: new Response(),
       }) as never,
   );
-  vi.mocked(api.POST).mockImplementation(async (_path, options) => {
+  (api.POST as unknown as import("vitest").Mock).mockImplementation(async (_path, options) => {
     expect(
       (options as { body: { object_version: number } }).body.object_version,
     ).toBe(version);

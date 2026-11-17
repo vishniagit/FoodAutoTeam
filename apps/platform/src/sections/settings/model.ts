@@ -18,6 +18,7 @@ export type SettingsTab =
   | "ai"
   | "automation"
   | "calendar"
+  | "task-types"
   | "system";
 export function availableTabs(
   me: Pick<Me, "permissions" | "roles">,
@@ -29,13 +30,17 @@ export function availableTabs(
     me.permissions.includes("team.write")
       ? ["users"]
       : []),
-    ...(me.permissions.includes("integrations.read") ? ["integrations", "synchronizations", "onec"] : []),
+    ...(me.permissions.includes("integrations.read")
+      ? ["integrations", "synchronizations", "onec"]
+      : []),
     ...(me.permissions.includes("notifications.read")
       ? ["notifications", "ai"]
       : []),
     ...(me.permissions.includes("audit.read") ? ["audit", "system"] : []),
     "sessions",
-    ...(me.permissions.includes("tasks.read") ? ["calendar"] : []),
+    ...(me.permissions.includes("tasks.read")
+      ? ["calendar", "task-types"]
+      : []),
     ...(me.permissions.includes("automation.write") ? ["automation"] : []),
   ] as SettingsTab[];
 }

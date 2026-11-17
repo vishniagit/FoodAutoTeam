@@ -59,6 +59,7 @@ export const sectionTabs = {
   settings: [
     "profile",
     "fields",
+    "task-types",
     "users",
     "integrations",
     "onec",
@@ -70,7 +71,7 @@ export const sectionTabs = {
     "calendar",
     "system",
   ],
-  autopilot: ["rules", "queue", "journal", "task-rules"],
+  autopilot: ["rules", "queue", "journal", "task-rules", "automations"],
   feedback: ["feed", "insights", "templates"],
   factory: ["wizard", "queue"],
   editor: ["editor", "packaging"],

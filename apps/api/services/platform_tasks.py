@@ -66,9 +66,10 @@ def mine_condition(user):
 
 
 def listing(db, user, *, scope='team', role='', source='', status='active', q='', due_from=None, due_until=None,
-            assignee_id='', overdue=False, sort='due', cursor=None, limit=50, preset='all', view='all'):
+            assignee_id='', overdue=False, sort='due', cursor=None, limit=50, preset='all', view='all', type_code=''):
     core.authorize(user, 'tasks.read')
     query = query_visible_tasks(user)
+    if type_code: query = query.where(Task.type_code == type_code)
     if view == 'mine': scope = 'mine'
     if view in ('approvals_mine', 'approvals_sent'):
         conditions = [TaskApproval.tenant_id == user['tenant_id'], TaskApproval.task_id == Task.id]
@@ -102,7 +103,7 @@ def listing(db, user, *, scope='team', role='', source='', status='active', q=''
     last_due = datetime(9999, 12, 31, tzinfo=timezone.utc)
     due_field = func.coalesce(Task.due_at, last_due)
     field = Task.created_at if descending else Task.priority if sort == 'priority' else due_field
-    scope_key = core.cursor_scope(user, 'tasks', [scope, role, source, status, q, due_from, due_until, sort, assignee_id, overdue, preset, view])
+    scope_key = core.cursor_scope(user, 'tasks', [scope, role, source, status, q, due_from, due_until, sort, assignee_id, overdue, preset, view, type_code])
     key = core.decode_cursor(cursor, scope_key)
     if key is not None:
         try:
@@ -146,7 +147,7 @@ def listing(db, user, *, scope='team', role='', source='', status='active', q=''
     items = [present(user, {**summary(t), **tasks_v2.item(db, user, t, utc(now()), skus, refs, staff),
                            'photo_url': photos.get(tasks_v2.sku_of(t, skus, refs)),
                            'labels': (t.sla_snapshot or {}).get('platform', {}).get('labels', []),
-                           'comment_count': counts.get(t.id, 0),
+                           'comment_count': counts.get(t.id, 0), 'type_code': t.type_code, 'stage': t.stage,
                            'approval_required': t.status=='waiting' or t.id in waiting_ids}) for t in rows]
     def row_key(t):
         if sort == 'priority': return [t.priority, utc(t.due_at).isoformat() if t.due_at else last_due.isoformat(), t.id]
@@ -179,6 +180,7 @@ def detail(db, user, task):
     lines.extend(context.get('lines', []))
     metadata = (task.sla_snapshot or {}).get('platform', {})
     data['labels'] = metadata.get('labels', [])
+    data['type_code'], data['stage'] = task.type_code, task.stage
     data['comment_count'] = len(data['comments'])
     data['description'] = metadata.get('description') or '\n'.join(lines) or None
     data['description_reason'] = None if data['description'] else 'нет данных: у задачи нет описания в источнике'
@@ -222,9 +224,17 @@ def create(db, user, body):
         # No assignee given: the author takes it when they work in that role.
         chosen = next((e.id for e in db.scalars(select(Employee).where(Employee.tenant_id == user['tenant_id'],
             Employee.subject == user['id'], Employee.active.is_(True))) if body.role in (e.roles or [])), None)
+    from .company_task_types import defaults as company_type
+    kind = company_type(db, user['tenant_id'], getattr(body, 'type_code', None))
+    due_on = body.due_on
+    if due_on is None and 'due_on' not in body.model_fields_set and kind is not None and kind.due_days is not None:
+        due_on = now().astimezone(tasks_v2.ZONE).date() + timedelta(days=kind.due_days)
     task = Task(tenant_id=user['tenant_id'], title=body.title, role=body.role, source='manual', status='open',
-                priority=body.priority, assignee_id=chosen, object_ref=body.sku_id, due_at=due(body.due_on) if body.due_on else None,
+                priority=body.priority, assignee_id=chosen, object_ref=body.sku_id, due_at=due(due_on) if due_on else None,
                 sla_snapshot={'platform': {'labels': clean_labels(body.labels), 'description': body.description}})
+    if kind is not None:
+        task.type_code, task.stage = kind.code, (kind.stages[0] if kind.stages else None)
+        task.checklist = [{'key': f'step_{i+1}', 'label': text, 'done': False} for i, text in enumerate(kind.checklist)]
     db.add(task)
     task_transitions.record_created(db, task, mode='manual', source_kind='task.manual_creation', actor=user['id'])
     log(db, user, 'task.created', {'id': task.id, 'title': task.title, 'role': task.role, 'assignee_id': task.assignee_id})

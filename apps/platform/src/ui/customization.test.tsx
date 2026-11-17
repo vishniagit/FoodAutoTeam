@@ -107,7 +107,13 @@ beforeEach(() => {
           ? { items: fields, can_configure: true }
           : path === "/v3/custom-fields/values"
             ? { items: values }
-            : {},
+            : path === "/v3/task-types/company"
+              ? {
+                  items: [
+                    { code: "c_launch", name: "Запуск акции", active: true },
+                  ],
+                }
+              : {},
     ),
   );
   vi.spyOn(api, "PUT").mockImplementation(async () => ok({}));
@@ -180,7 +186,7 @@ async function menu(label: string) {
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   const user = userEvent.setup();
   await user.click(
-    await screen.findByRole("button", { name: "Представления" }),
+    await screen.findByRole("button", { name: /^Представления:/ }),
   );
   await user.click(await screen.findByRole("menuitem", { name: label }));
 }
@@ -189,7 +195,7 @@ it("saves a view, marks edits, saves changes and switches to defaults", async ()
   await waitFor(() =>
     expect(
       screen
-        .getByRole("button", { name: "Представления" })
+        .getByRole("button", { name: /^Представления:/ })
         .hasAttribute("disabled"),
     ).toBe(false),
   );
@@ -205,7 +211,7 @@ it("saves a view, marks edits, saves changes and switches to defaults", async ()
   );
   await waitFor(() =>
     expect(
-      screen.getByRole("button", { name: "Представления" }).textContent,
+      screen.getByRole("button", { name: /^Представления:/ }).textContent,
     ).toBe("Мои WB"),
   );
   fireEvent.change(screen.getByLabelText("Поиск реестра"), {
@@ -213,7 +219,7 @@ it("saves a view, marks edits, saves changes and switches to defaults", async ()
   });
   await waitFor(() =>
     expect(
-      screen.getByRole("button", { name: "Представления" }).textContent,
+      screen.getByRole("button", { name: /^Представления:/ }).textContent,
     ).toContain("изменено"),
   );
   await menu("Сохранить изменения");
@@ -278,12 +284,12 @@ it("does not offer sharing and disables editing a shared view without rights", a
   mount(<Harness />);
   await waitFor(() =>
     expect(
-      screen.getByRole("button", { name: "Представления" }).textContent,
+      screen.getByRole("button", { name: /^Представления:/ }).textContent,
     ).toBe("Командный"),
   );
   await userEvent
     .setup()
-    .click(screen.getByRole("button", { name: "Представления" }));
+    .click(screen.getByRole("button", { name: /^Представления:/ }));
   expect(
     screen.queryByRole("menuitem", { name: "Поделиться с командой" }),
   ).toBeNull();
@@ -373,7 +379,7 @@ it("saves a single value with its version and preserves the draft on conflict", 
   fireEvent.change(screen.getByLabelText("Проект"), {
     target: { value: "Новый" },
   });
-  vi.mocked(api.PUT).mockImplementation(
+  (api.PUT as unknown as import("vitest").Mock).mockImplementation(
     async () =>
       ({
         response: new Response(
@@ -512,14 +518,63 @@ it("keeps supply views disabled without the server's procurement permission", as
   );
   expect(
     screen
-      .getByRole("button", { name: "Представления" })
+      .getByRole("button", { name: /^Представления:/ })
       .hasAttribute("disabled"),
   ).toBe(true);
-  expect(screen.getByRole("button", { name: "Представления" }).title).toBe(
+  expect(screen.getByRole("button", { name: /^Представления:/ }).title).toBe(
     "Сохранённые представления недоступны для этой роли",
   );
   expect(api.GET).not.toHaveBeenCalledWith(
     "/v3/views",
     expect.objectContaining({ params: { query: { registry: "supply" } } }),
+  );
+});
+
+it("task inspector shares one Q9 field block and shows common plus matching scope", async () => {
+  fields = [
+    { ...field(), entity: "task", key: "common", label: "Общее поле" },
+    {
+      ...field(),
+      entity: "task",
+      key: "launch",
+      label: "Поле запуска",
+      scope: "c_launch",
+    },
+    {
+      ...field(),
+      entity: "task",
+      key: "design",
+      label: "Поле дизайна",
+      scope: "c_design",
+    },
+  ];
+  mount(<CustomFields entity="task" objectId="a" scope="c_launch" />);
+  expect(await screen.findByText("Поле запуска")).toBeTruthy();
+  expect(screen.getByText("Общее поле")).toBeTruthy();
+  expect(screen.queryByText("Поле дизайна")).toBeNull();
+  expect(screen.getAllByRole("region", { name: "Свои поля" })).toHaveLength(1);
+});
+it("Q9 task settings create a scoped field in the unified screen", async () => {
+  mount(<CustomFieldSettings me={me()} />);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("tab", { name: "Задачи" }));
+  await user.click(await screen.findByRole("combobox", { name: "Для типа" }));
+  await user.click(await screen.findByRole("option", { name: "Запуск акции" }));
+  await user.click(screen.getByRole("button", { name: "Создать поле" }));
+  fireEvent.change(screen.getByLabelText("Название"), {
+    target: { value: "Канал акции" },
+  });
+  fireEvent.submit(screen.getByLabelText("Название").closest("form")!);
+  await waitFor(() =>
+    expect(api.POST).toHaveBeenCalledWith(
+      "/v3/custom-fields",
+      expect.objectContaining({
+        body: expect.objectContaining({
+          entity: "task",
+          scope: "c_launch",
+          label: "Канал акции",
+        }),
+      }),
+    ),
   );
 });

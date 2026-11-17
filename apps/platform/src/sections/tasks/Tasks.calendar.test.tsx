@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
 import { api } from "../../api/client";
+// Keep Vitest mock inference bounded for the generated generic API client.
+const mockApi = api as unknown as Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", (...args: unknown[]) => Promise<unknown>>;
 import type { Me } from "../../shell/model";
 import Tasks from "./Tasks";
 vi.mock("../../experience/address", () => ({
@@ -21,7 +23,7 @@ vi.mock("../../experience/Navigation", () => ({
     ),
 }));
 it("renders calendar endpoint data even when the ordinary list is empty", async () => {
-  const get = vi.spyOn(api as unknown as {GET:(path:string,options?:unknown)=>Promise<unknown>}, "GET").mockImplementation(
+  const get = vi.spyOn(mockApi, "GET").mockImplementation(
     async (path) =>
       ({
         data:

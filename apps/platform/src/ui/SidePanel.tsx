@@ -173,7 +173,7 @@ export function SidePanel({
               onPointerCancel={() => setDragWidth(null)}
             />
           )}
-          <header className="unified-panel-header">
+          <div className="unified-panel-header">
             <div className="unified-panel-heading">
               {icon ?? <PanelRight size={20} aria-hidden="true" />}
               <Modal.Title title={title}>{title}</Modal.Title>
@@ -216,9 +216,9 @@ export function SidePanel({
               {description}
             </Modal.Description>
             {tabs && <div className="unified-panel-tabs">{tabs}</div>}
-          </header>
+          </div>
           <div className="unified-panel-body">{children}</div>
-          {footer && <footer className="unified-panel-footer">{footer}</footer>}
+          {footer && <div className="unified-panel-footer">{footer}</div>}
         </Modal.Content>
       </Modal.Portal>
     </Modal.Root>

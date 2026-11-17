@@ -1,3 +1,5 @@
+import { TaskTypeScope, useTaskScopeLabel } from "./TaskTypeScope";
+import { k10 } from "../automation/copy";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -47,12 +49,18 @@ export default function CustomFieldSettings({ me }: { me: Me }) {
 function Fields({ entity }: { entity: Entity }) {
   const query = useCustomFields(entity, true),
     client = useQueryClient();
+  const [scope, setScope] = useState("");
+  const scopeLabel = useTaskScopeLabel(entity === "task");
   const [edit, setEdit] = useState<CustomField | null | undefined>(),
     [drag, setDrag] = useState<string>(),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const canConfigure = query.data?.can_configure === true,
-    items = query.data?.items ?? [];
+    allItems = query.data?.items ?? [],
+    items = allItems.filter(
+      (field) =>
+        entity !== "task" || !scope || !field.scope || field.scope === scope,
+    );
   async function patch(
     field: CustomField,
     patch: { active?: boolean; position?: number },
@@ -65,9 +73,9 @@ function Fields({ entity }: { entity: Entity }) {
     );
   }
   async function move(id: string, target: number) {
-    const old = items.findIndex((f) => f.id === id);
+    const old = allItems.findIndex((f) => f.id === id);
     if (old < 0 || old === target) return;
-    const next = [...items],
+    const next = [...allItems],
       [field] = next.splice(old, 1);
     next.splice(target, 0, field);
     setBusy(true);
@@ -84,6 +92,7 @@ function Fields({ entity }: { entity: Entity }) {
   }
   return (
     <section className="stack">
+      {entity === "task" && <TaskTypeScope value={scope} change={setScope} />}
       {canConfigure ? (
         <>
           <Button onClick={() => setEdit(null)}>{t.create}</Button>
@@ -109,7 +118,8 @@ function Fields({ entity }: { entity: Entity }) {
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();
-              if (canConfigure && !busy && drag) void move(drag, i);
+              if (canConfigure && !busy && drag)
+                void move(drag, allItems.indexOf(field));
               setDrag(undefined);
             }}
           >
@@ -118,6 +128,8 @@ function Fields({ entity }: { entity: Entity }) {
               <span className="small muted">
                 {t.types[field.type]}
                 {field.active ? "" : ` · ${t.hidden}`}
+                {entity === "task" &&
+                  ` · ${k10.scope}: ${scopeLabel(field.scope)}`}
               </span>
             </div>
             {canConfigure && (
@@ -126,7 +138,9 @@ function Fields({ entity }: { entity: Entity }) {
                   size="compact"
                   aria-label={`${t.up}: ${field.label}`}
                   disabled={busy || i === 0}
-                  onClick={() => void move(field.id, i - 1)}
+                  onClick={() =>
+                    void move(field.id, allItems.indexOf(items[i - 1]))
+                  }
                 >
                   ↑
                 </Button>
@@ -134,7 +148,9 @@ function Fields({ entity }: { entity: Entity }) {
                   size="compact"
                   aria-label={`${t.down}: ${field.label}`}
                   disabled={busy || i === items.length - 1}
-                  onClick={() => void move(field.id, i + 1)}
+                  onClick={() =>
+                    void move(field.id, allItems.indexOf(items[i + 1]))
+                  }
                 >
                   ↓
                 </Button>
@@ -175,6 +191,7 @@ function Fields({ entity }: { entity: Entity }) {
             key={edit?.id ?? "new"}
             entity={entity}
             field={edit}
+            initialScope={scope}
             done={() => setEdit(undefined)}
           />
         )}
@@ -186,12 +203,15 @@ function FieldForm({
   entity,
   field,
   done,
+  initialScope,
 }: {
   entity: Entity;
   field: CustomField | null;
   done: () => void;
+  initialScope: string;
 }) {
   const client = useQueryClient(),
+    [scope, setScope] = useState(field ? (field.scope ?? "") : initialScope),
     [label, setLabel] = useState(field?.label ?? ""),
     [type, setType] = useState<FieldType>(field?.type ?? "text"),
     [options, setOptions] = useState(field?.options.join("\n") ?? ""),
@@ -220,7 +240,12 @@ function FieldForm({
                 body: { ...body, version: field.version },
               })
             : api.POST("/v3/custom-fields", {
-                body: { ...body, entity, type },
+                body: {
+                  ...body,
+                  entity,
+                  type,
+                  scope: entity === "task" ? scope || null : null,
+                },
               }),
         )
           .then(async () => {
@@ -238,6 +263,13 @@ function FieldForm({
         maxLength={80}
         onChange={(e) => setLabel(e.target.value)}
       />
+      {entity === "task" && (
+        <TaskTypeScope
+          value={scope}
+          change={setScope}
+          disabled={!!field || busy}
+        />
+      )}
       {field ? (
         <p>
           {t.type}: {t.types[type]}

@@ -14,11 +14,11 @@ afterEach(() => {
 });
 it("accepts the fragment invitation under StrictMode, removes it from history and never stores credentials", async () => {
   history.replaceState(null, "", "/login#setup=synthetic-invitation-token");
-  vi.mocked(api.POST).mockResolvedValue({
+  (api.POST as unknown as import("vitest").Mock).mockResolvedValue({
     data: { ok: true },
     response: new Response("{}", { status: 200 }),
   });
-  vi.mocked(api.GET<"/v3/me", undefined>).mockResolvedValue({
+  (api.GET as unknown as import("vitest").Mock).mockResolvedValue({
     data: {
       id: "person",
       tenant_id: "test",

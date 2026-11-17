@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../../api/client";
+const mockApi = api as unknown as Record<"GET" | "PUT" | "POST", (...args: unknown[]) => Promise<unknown>>;
 import DecisionPreview from "./DecisionPreview";
 import { decisionDiff, decisionName } from "./decision-preview";
 import { f3 } from "./f3-copy";
@@ -79,7 +80,7 @@ it("sends 200 selected tasks as one server batch with one undo receipt", async (
     defaultOptions: { queries: { retry: false } },
   });
   const post = vi
-    .spyOn(api, "POST")
+    .spyOn(mockApi, "POST")
     .mockResolvedValue({
       data: {
         items: [],
@@ -146,9 +147,12 @@ it("shows counters and warns before saving a rule without a matching trial", asy
     people: [],
     can_configure: true,
   };
-  vi.spyOn(api as unknown as { GET: (...args: unknown[]) => Promise<unknown> }, "GET").mockResolvedValue({data, response:new Response("{}")});
+  vi.spyOn(mockApi, "GET").mockImplementation(async () => ({
+    data,
+    response: new Response("{}"),
+  }) as never);
   const put = vi
-    .spyOn(api, "PUT")
+    .spyOn(mockApi, "PUT")
     .mockResolvedValue({ data, response: new Response("{}") } as never);
   render(
     <QueryClientProvider client={client}>

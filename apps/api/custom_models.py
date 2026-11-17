@@ -29,6 +29,8 @@ class CustomField(Entity, Base):
     type: Mapped[str] = mapped_column(String(12))
     options: Mapped[list] = mapped_column(JSON, default=list)
     required: Mapped[bool] = mapped_column(Boolean, default=False)
+    # For tasks: a company task type code, so the field shows only on that type.
+    scope: Mapped[str | None] = mapped_column(String(40), nullable=True)
     position: Mapped[int] = mapped_column(Integer, default=0)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     version: Mapped[int] = mapped_column(Integer, default=1)

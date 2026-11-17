@@ -84,6 +84,20 @@
     ],
     "handler": "apps.api.domains.platform_v3.users.users"
   },
+  "GET /v3/automations": {
+    "actor": true,
+    "permissions": [
+      "automation.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.automations.automations"
+  },
+  "GET /v3/automations/{identity}/runs": {
+    "actor": true,
+    "permissions": [
+      "automation.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.automations.automation_runs"
+  },
   "GET /v3/autopilot/decisions": {
     "actor": true,
     "permissions": [
@@ -1985,6 +1999,13 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.tables.get_views"
   },
+  "GET /v3/task-types/company": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.automations.company_types"
+  },
   "GET /v3/tasks": {
     "actor": true,
     "permissions": [
@@ -2190,6 +2211,13 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.customization.list_views"
   },
+  "PATCH /v3/automations/{identity}": {
+    "actor": true,
+    "permissions": [
+      "automation.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.automations.update_automation"
+  },
   "PATCH /v3/custom-fields/{identity}": {
     "actor": true,
     "permissions": [],
@@ -2340,6 +2368,13 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.tables.edit_view"
   },
+  "PATCH /v3/task-types/company/{code}": {
+    "actor": true,
+    "permissions": [
+      "automation.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.automations.update_type"
+  },
   "PATCH /v3/tasks/approval-templates": {
     "actor": true,
     "permissions": [
@@ -2416,6 +2451,20 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.users.password"
+  },
+  "POST /v3/automations": {
+    "actor": true,
+    "permissions": [
+      "automation.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.automations.create_automation"
+  },
+  "POST /v3/automations/trial": {
+    "actor": true,
+    "permissions": [
+      "automation.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.automations.trial_automation"
   },
   "POST /v3/autopilot/rules/{identity}/drafts": {
     "actor": true,
@@ -3798,6 +3847,13 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.tables.add_view"
   },
+  "POST /v3/task-types/company": {
+    "actor": true,
+    "permissions": [
+      "automation.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.automations.create_type"
+  },
   "POST /v3/tasks": {
     "actor": true,
     "permissions": [
@@ -4324,6 +4380,13 @@
       "team.write"
     ],
     "handler": "apps.api.domains.platform_v3.task_tools.save_template"
+  },
+  "PUT /v3/tasks/{identity}/stage": {
+    "actor": true,
+    "permissions": [
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.automations.task_stage"
   },
   "PUT /v3/team/processes/{identity}": {
     "actor": true,

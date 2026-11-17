@@ -4,6 +4,8 @@ import { t1 } from "./t1-copy";
 import { dueLabel, dueDay, sourceLabel } from "./compact-model";
 import { todayMoscow } from "./quick-parser";
 import type { Task } from "./model";
+import { useCompanyTypes } from "../automation/data";
+import "../automation/k10.css";
 export function TaskChips({
   task,
   assign,
@@ -11,11 +13,23 @@ export function TaskChips({
   task: Task;
   assign?: () => void;
 }) {
+  const types = useCompanyTypes(true);
+  const type = types.data?.items.find((type) => type.code === task.type_code);
   const day = dueDay(task),
     today = todayMoscow(),
     closed = ["done", "cancelled"].includes(task.status);
   return (
     <span className="p31-chips">
+      {type && (
+        <span className="k10-chip" title={type.name}>
+          {type.name}
+        </span>
+      )}
+      {task.stage && (
+        <span className="k10-chip" title={task.stage}>
+          {task.stage}
+        </span>
+      )}
       {(task.labels ?? []).slice(0, 2).map((label) => (
         <span className="p31-chip v6-task-label" key={label} title={label}>
           {label}

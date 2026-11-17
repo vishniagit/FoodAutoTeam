@@ -327,7 +327,7 @@ export function SavedViews({
           <Button
             size="compact"
             disabled={busy || query.isPending || !allowed}
-            aria-label={t.views}
+            aria-label={`${t.views}: ${chosen?.name ?? t.all}${changed ? ` · ${t.changed}` : ""}`}
             title={!allowed ? t.viewsNoAccess : (chosen?.name ?? t.all)}
           >
             {chosen?.name ?? t.all}

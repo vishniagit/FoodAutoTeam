@@ -427,10 +427,12 @@ export function Switch({
   label,
   checked,
   onChange,
+  disabled,
 }: {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
     <label className="switch-label">
@@ -439,6 +441,7 @@ export function Switch({
         aria-label={label}
         checked={checked}
         onCheckedChange={onChange}
+        disabled={disabled}
       >
         <Toggle.Thumb className="switch-thumb" />
       </Toggle.Root>

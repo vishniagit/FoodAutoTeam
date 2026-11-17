@@ -105,6 +105,8 @@ class TaskItem(BaseModel):
     approval_current: int = 0
     approval_total: int = 0
     photo_url: str | None = None
+    type_code: str | None = None
+    stage: str | None = None
 
 
 class TaskDetail(TaskItem):
@@ -172,6 +174,7 @@ class TaskCreate(Input):
     sku_id: str | None = Field(None, max_length=100)
     labels: list[str] = Field(default_factory=list, max_length=20)
     description: str | None = Field(None, max_length=10000)
+    type_code: str | None = Field(None, max_length=40)
 
 
 class TaskPatch(Input):

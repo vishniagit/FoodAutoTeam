@@ -1,0 +1,262 @@
+{
+  "states": 16,
+  "defects": [],
+  "coverage": [
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings?tab=fields",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings?tab=fields",
+      "tab": "Товары",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings?tab=fields",
+      "tab": "Задачи",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings?tab=fields",
+      "tab": "Поставщики",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings?tab=fields",
+      "tab": "Расходы",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings?tab=fields",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings?tab=fields",
+      "tab": "Товары",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings?tab=fields",
+      "tab": "Задачи",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings?tab=fields",
+      "tab": "Поставщики",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings?tab=fields",
+      "tab": "Расходы",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings?tab=fields",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings?tab=fields",
+      "tab": "Товары",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings?tab=fields",
+      "tab": "Задачи",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings?tab=fields",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings?tab=fields",
+      "tab": "Товары",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings?tab=fields",
+      "tab": "Задачи",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    }
+  ]
+}

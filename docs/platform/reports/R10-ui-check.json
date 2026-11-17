@@ -1,0 +1,1302 @@
+{
+  "roles": [
+    "head",
+    "marketplace_manager"
+  ],
+  "widths": [
+    1440,
+    390
+  ],
+  "themes": [
+    "light"
+  ],
+  "routes": [
+    "/tasks",
+    "/settings",
+    "/autopilot"
+  ],
+  "states": 80,
+  "defects": [],
+  "coverage": [
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/tasks",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Профиль",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Свои поля",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Пользователи и роли",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Интеграции",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Синхронизации",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Фулфилмент: остатки",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Уведомления и Telegram",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "ИИ",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Журнал действий",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Система и запросы",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Сессии",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Календарь",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Типы задач",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Автоматизация",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/autopilot",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/autopilot",
+      "tab": "Правила",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/autopilot",
+      "tab": "Очередь решений",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/autopilot",
+      "tab": "Журнал",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/autopilot",
+      "tab": "Правила задач",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 1440,
+      "route": "/autopilot",
+      "tab": "Автоматизации",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/tasks",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Профиль",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Свои поля",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Пользователи и роли",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Интеграции",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Синхронизации",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Фулфилмент: остатки",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Уведомления и Telegram",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "ИИ",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Журнал действий",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Система и запросы",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Сессии",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Календарь",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Типы задач",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Автоматизация",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/autopilot",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/autopilot",
+      "tab": "Правила",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/autopilot",
+      "tab": "Очередь решений",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/autopilot",
+      "tab": "Журнал",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/autopilot",
+      "tab": "Правила задач",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "head",
+      "theme": "light",
+      "width": 390,
+      "route": "/autopilot",
+      "tab": "Автоматизации",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/tasks",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Профиль",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Свои поля",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Интеграции",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Синхронизации",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Фулфилмент: остатки",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Уведомления и Telegram",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "ИИ",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Сессии",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Календарь",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/settings",
+      "tab": "Типы задач",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/autopilot",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/autopilot",
+      "tab": "Правила",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/autopilot",
+      "tab": "Очередь решений",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/autopilot",
+      "tab": "Журнал",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/autopilot",
+      "tab": "Правила задач",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 1440,
+      "route": "/autopilot",
+      "tab": "Автоматизации",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/tasks",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Профиль",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Свои поля",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Интеграции",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Синхронизации",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Фулфилмент: остатки",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Уведомления и Telegram",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "ИИ",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Сессии",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Календарь",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/settings",
+      "tab": "Типы задач",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/autopilot",
+      "tab": "",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/autopilot",
+      "tab": "Правила",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/autopilot",
+      "tab": "Очередь решений",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/autopilot",
+      "tab": "Журнал",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/autopilot",
+      "tab": "Правила задач",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    },
+    {
+      "role": "marketplace_manager",
+      "theme": "light",
+      "width": 390,
+      "route": "/autopilot",
+      "tab": "Автоматизации",
+      "checks": [
+        "legacy",
+        "content",
+        "hover",
+        "focus",
+        "axe",
+        "layout-rhythm"
+      ],
+      "defects": 0
+    }
+  ]
+}

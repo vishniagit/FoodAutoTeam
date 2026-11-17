@@ -86,6 +86,7 @@ PLATFORM_COLUMNS = {
     ('skus', 'is_component'), ('notifications', 'subject'),
     ('approval_policies', 'forbid_self_decision'), ('workspace_task_schedules', 'move_to_workday'),
     ('skus', 'status_reason'), ('skus', 'status_note'), ('skus', 'resume_on'),  # S7 switch-off
+    ('tasks', 'stage'), ('custom_fields', 'scope'),  # release 10
 }
 PLATFORM_INDEXES = {
     'ix_audit_business_version', 'ix_marketplace_jobs_tenant_updated',

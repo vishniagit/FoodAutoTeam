@@ -51,7 +51,7 @@ afterEach(() => {
 });
 it("serializes overlapping autosaves with the returned CAS version and restores the selected view", async () => {
   let finish!: (value: unknown) => void;
-  vi.mocked(api.PATCH)
+  (api.PATCH as unknown as import("vitest").Mock)
     .mockImplementationOnce(
       () =>
         new Promise((resolve) => {
@@ -81,7 +81,7 @@ it("serializes overlapping autosaves with the returned CAS version and restores 
   });
   expect(api.PATCH).toHaveBeenCalledTimes(2);
   expect(
-    (vi.mocked(api.PATCH).mock.calls[1][1] as unknown as { body: unknown })
+    ((api.PATCH as unknown as import("vitest").Mock).mock.calls[1][1] as unknown as { body: unknown })
       .body,
   ).toMatchObject({
     version: 2,
@@ -94,7 +94,7 @@ it("serializes overlapping autosaves with the returned CAS version and restores 
   unmount();
 });
 it("keeps local edits after 409 without overwriting the server or retrying indefinitely", async () => {
-  vi.mocked(api.PATCH).mockResolvedValue({
+  (api.PATCH as unknown as import("vitest").Mock).mockResolvedValue({
     error: { detail: "Conflict" },
     response: new Response(null, { status: 409 }),
   } as never);
@@ -112,7 +112,7 @@ it("keeps local edits after 409 without overwriting the server or retrying indef
   unmount();
 });
 it("does not write a read-only view and flushes writable changes on navigation", async () => {
-  vi.mocked(api.PATCH).mockResolvedValue({
+  (api.PATCH as unknown as import("vitest").Mock).mockResolvedValue({
     data: { ...view, version: 2 },
     response: new Response(null, { status: 200 }),
   } as never);

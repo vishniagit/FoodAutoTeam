@@ -142,7 +142,7 @@ beforeEach(() => {
             : { items: [] },
     ),
   );
-  vi.mocked(api.POST).mockResolvedValue(
+  (api.POST as unknown as import("vitest").Mock).mockResolvedValue(
     answer({
       preview_hash: "c".repeat(64),
       operations: 2,
@@ -151,8 +151,8 @@ beforeEach(() => {
       amounts: { combined: "1500.00" },
     }),
   );
-  vi.mocked(api.PUT).mockResolvedValue(answer(month()));
-  vi.mocked(api.PATCH).mockResolvedValue(answer(catalog.items[0]));
+  (api.PUT as unknown as import("vitest").Mock).mockResolvedValue(answer(month()));
+  (api.PATCH as unknown as import("vitest").Mock).mockResolvedValue(answer(catalog.items[0]));
 });
 afterEach(() => {
   cleanup();
@@ -208,8 +208,8 @@ it("previews every selected suggestion before saving the batch", async () => {
   fireEvent.click(await screen.findByRole("button", { name: t.saveRules }));
   await waitFor(() => expect(api.PUT).toHaveBeenCalledTimes(2));
   expect(api.POST).toHaveBeenCalledTimes(2);
-  expect(vi.mocked(api.POST).mock.invocationCallOrder.at(-1)).toBeLessThan(
-    vi.mocked(api.PUT).mock.invocationCallOrder[0],
+  expect((api.POST as unknown as import("vitest").Mock).mock.invocationCallOrder.at(-1)).toBeLessThan(
+    (api.PUT as unknown as import("vitest").Mock).mock.invocationCallOrder[0],
   );
 });
 it("hides mapping actions without finance.write and explains an empty result", async () => {
@@ -302,7 +302,7 @@ it("saves the whole monthly list with decimal money and the source proof", async
   );
 });
 it("keeps edits after 409 and requires explicit reload before resubmitting", async () => {
-  vi.mocked(api.PUT).mockResolvedValue({
+  (api.PUT as unknown as import("vitest").Mock).mockResolvedValue({
     error: { detail: "Версия устарела" },
     response: new Response(null, { status: 409 }),
   } as never);

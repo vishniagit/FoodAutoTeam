@@ -91,7 +91,7 @@ function month(known = true): PnlMonth {
   };
 }
 function show(data: PnlMonth) {
-  vi.mocked((api as unknown as {GET:()=>Promise<unknown>}).GET).mockResolvedValue({
+  (api.GET as unknown as import("vitest").Mock).mockResolvedValue({
     data: {
       months: [data],
       deviations: [],
@@ -136,7 +136,7 @@ describe("P&L cells", () => {
       target: { value: "Документ № 6" },
     });
     expect(save.disabled).toBe(false);
-    vi.mocked(api.PUT).mockResolvedValue({
+    (api.PUT as unknown as import("vitest").Mock).mockResolvedValue({
       data: { ...current, version: 8 },
       response: new Response(),
     } as never);

@@ -37,6 +37,7 @@ from apps.api import ai_table_models, report_models
 from apps.api import platform_snapshot_models
 from apps.api import published_media_models
 from apps.api import custom_models
+from apps.api import automation_models
 
 config = context.config
 target_metadata = Base.metadata

@@ -1,0 +1,142 @@
+.k10-page {
+  min-width: 0;
+}
+.k10-page h2,
+.k10-editor h3 {
+  margin: 0;
+}
+.k10-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.k10-rule {
+  padding: var(--s4);
+  border-bottom: 1px solid var(--border);
+  display: grid;
+  gap: var(--s3);
+}
+.k10-rule:last-child {
+  border-bottom: 0;
+}
+.k10-rule-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.k10-rule-title strong {
+  overflow-wrap: anywhere;
+}
+.k10-meta {
+  display: flex;
+  gap: var(--s4);
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.k10-meta span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.k10-error {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.k10-editor {
+  display: grid;
+  gap: var(--s20);
+  min-width: 0;
+}
+.k10-editor fieldset {
+  margin: 0;
+  min-width: 0;
+  padding: var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+}
+.k10-editor legend {
+  font-weight: 600;
+  padding-inline: var(--s2);
+}
+.k10-editor fieldset > .stack {
+  gap: var(--s3);
+}
+.k10-editor ol {
+  display: grid;
+  gap: var(--s3);
+  padding: 0;
+  list-style: none;
+}
+.k10-editor li {
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+}
+.k10-editor .field {
+  min-width: 0;
+}
+.k10-editor .field input,
+.k10-editor textarea {
+  width: 100%;
+  min-width: 0;
+}
+.k10-editor textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+.k10-example {
+  text-align: left;
+  white-space: normal;
+  height: auto;
+  padding: var(--s3);
+  justify-content: flex-start;
+}
+.k10-chip {
+  display: inline-flex;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid var(--border);
+  background: var(--surface-hover);
+  color: var(--text);
+  border-radius: var(--r-pill);
+  padding: var(--s1) var(--s2);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+.k10-quick-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s2);
+  padding: var(--s2);
+}
+.k10-quick-fields > .field {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+.k10-quick-fields .field input {
+  width: 100%;
+}
+.k10-quick-fields .field label {
+  font-size: var(--text-xs);
+}
+.k10-values {
+  display: grid;
+  gap: var(--s3);
+}
+.k10-values h3 {
+  margin: 0;
+}
+@media (max-width: 639px) {
+  .k10-rule-title {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .k10-quick-fields > .field {
+    flex-basis: 40%;
+  }
+}

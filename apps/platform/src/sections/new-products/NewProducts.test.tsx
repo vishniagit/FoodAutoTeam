@@ -16,11 +16,11 @@ vi.mock("../../api/client", () => ({
   api: { GET: vi.fn(), POST: vi.fn(), PUT: vi.fn() },
 }));
 beforeEach(() => {
-  vi.mocked((api as unknown as {GET:(path:string,options?:unknown)=>Promise<unknown>}).GET).mockResolvedValue({
+  (api.GET as unknown as import("vitest").Mock).mockResolvedValue({
     data: { data: { products: [], suppliers: [] } },
     response: new Response(),
   } as never);
-  vi.mocked(api.POST).mockResolvedValue({
+  (api.POST as unknown as import("vitest").Mock).mockResolvedValue({
     data: { data: { id: "created" } },
     response: new Response(),
   } as never);
@@ -58,7 +58,7 @@ it("creates an idea from entered prices and fees, leaving unknown market factors
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   fireEvent.click(screen.getByRole("button", { name: t.save }));
   await waitFor(() => expect(api.POST).toHaveBeenCalled());
-  expect(vi.mocked(api.POST).mock.calls[0]).toEqual([
+  expect((api.POST as unknown as import("vitest").Mock).mock.calls[0]).toEqual([
     "/v3/new-products/ideas",
     {
       body: expect.objectContaining({
@@ -73,7 +73,7 @@ it("creates an idea from entered prices and fees, leaving unknown market factors
   await waitFor(() => expect(close).toHaveBeenCalled());
 });
 it("keeps the form open and explains a core validation failure", async () => {
-  vi.mocked(api.POST).mockResolvedValue({
+  (api.POST as unknown as import("vitest").Mock).mockResolvedValue({
     error: { detail: "Версия идеи изменилась" },
     response: new Response(null, { status: 409 }),
   } as never);
@@ -109,7 +109,7 @@ it("shows validation messages without echoing input values", async () => {
 });
 
 it("preserves authored channel economics when editing a dossier without sending computed fields", async () => {
-  vi.mocked(api.PUT).mockResolvedValue({
+  (api.PUT as unknown as import("vitest").Mock).mockResolvedValue({
     data: { data: {} },
     response: new Response(),
   } as never);
@@ -168,7 +168,7 @@ it("preserves authored channel economics when editing a dossier without sending 
   );
   fireEvent.click(screen.getByRole("button", { name: t.save }));
   await waitFor(() => expect(api.PUT).toHaveBeenCalled());
-  const call = vi.mocked(api.PUT).mock.calls[0];
+  const call = (api.PUT as unknown as import("vitest").Mock).mock.calls[0];
   expect(call).toEqual([
     "/v3/new-products/dossiers/{identity}",
     expect.objectContaining({

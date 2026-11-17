@@ -242,14 +242,19 @@ export function CustomFields({
   entity,
   objectId,
   canWrite,
+  scope,
 }: {
   entity: Entity;
   objectId: string;
   canWrite?: boolean;
+  scope?: string | null;
 }) {
   const me = useCustomizationOwner(),
     fields = useCustomFields(entity),
     values = useCustomValues(entity, [objectId], !!fields.data?.items.length);
+  const visibleFields = (fields.data?.items ?? []).filter(
+    (field) => entity !== "task" || !field.scope || field.scope === scope,
+  );
   const permission = {
     product: "catalog.write",
     task: "tasks.write",
@@ -265,10 +270,10 @@ export function CustomFields({
       )}
       {fields.isPending || values.pending ? (
         <p role="status">{t.pending}</p>
-      ) : fields.data && !fields.data.items.length ? (
+      ) : fields.data && !visibleFields.length ? (
         <p className="muted small">{t.noFields}</p>
       ) : (
-        fields.data?.items.map((field) => (
+        visibleFields.map((field) => (
           <FieldEditor
             key={`${field.key}:${objectId}`}
             field={field}

@@ -80,7 +80,7 @@ beforeEach(() => {
     },
   );
   Element.prototype.scrollIntoView = vi.fn();
-  vi.mocked(api.POST).mockImplementation(async (path, options) =>
+  (api.POST as unknown as import("vitest").Mock).mockImplementation(async (path, options) =>
     path === "/v3/expenses"
       ? answer({ ...row, ...(options as { body: object }).body })
       : answer(null),
@@ -138,7 +138,7 @@ it("Ctrl+N focuses the amount, Tab advances, Enter saves three expenses and reta
     );
   }
   const calls = (
-    vi.mocked(api.POST).mock.calls as unknown as [
+    (api.POST as unknown as import("vitest").Mock).mock.calls as unknown as [
       string,
       { body: { id: string; account: string; amount: string } },
     ][]
@@ -171,8 +171,8 @@ it("reserves AI suggestions and accepts only confidence >= 0.9", () => {
 it.each(["chip", "picker"])(
   "keeps one expense after an upload failure and removes the rejected receipt using %s",
   async (control) => {
-    vi.mocked((api as unknown as {GET:(path:string,options?:unknown)=>Promise<unknown>}).GET).mockResolvedValue(answer({ object_version: 1 }));
-    vi.mocked(api.POST).mockImplementation(async (path, options) => {
+    (api.GET as unknown as import("vitest").Mock).mockResolvedValue(answer({ object_version: 1 }));
+    (api.POST as unknown as import("vitest").Mock).mockImplementation(async (path, options) => {
       if (path === "/v3/expenses")
         return answer({ ...row, ...(options as { body: object }).body });
       if (path === "/v3/files/{object_type}/{object_id}")
@@ -206,7 +206,7 @@ it.each(["chip", "picker"])(
     await waitFor(() =>
       expect(screen.getByLabelText(f.amount)).toHaveProperty("value", ""),
     );
-    const calls = vi.mocked(api.POST).mock.calls as unknown as [
+    const calls = (api.POST as unknown as import("vitest").Mock).mock.calls as unknown as [
       string,
       unknown,
     ][];
@@ -223,12 +223,12 @@ it("shows server count and amount before accepting confident suggestions", async
       explanation: "По истории",
     },
   }));
-  vi.mocked((api as unknown as {GET:(path:string,options?:unknown)=>Promise<unknown>}).GET).mockImplementation(async (path) =>
+  (api.GET as unknown as import("vitest").Mock).mockImplementation(async (path) =>
     path === "/v3/expenses/suggestions"
       ? answer({ items, has_more: false, count: 3 })
       : answer({ items: [] }),
   );
-  vi.mocked(api.POST).mockResolvedValue(
+  (api.POST as unknown as import("vitest").Mock).mockResolvedValue(
     answer({ count: 2, amount: "246.90", preview_hash: "a".repeat(64) }),
   );
   mount(
@@ -243,7 +243,7 @@ it("shows server count and amount before accepting confident suggestions", async
   );
   await screen.findByRole("dialog");
   expect(screen.getByRole("dialog").textContent).toContain("246");
-  expect(vi.mocked(api.POST).mock.calls[0]).toMatchObject([
+  expect((api.POST as unknown as import("vitest").Mock).mock.calls[0]).toMatchObject([
     "/v3/expenses/suggestions/preview",
     {
       body: {
@@ -256,7 +256,7 @@ it("shows server count and amount before accepting confident suggestions", async
   ]);
   fireEvent.click(screen.getByRole("button", { name: t.confirm }));
   await waitFor(() => expect(api.POST).toHaveBeenCalledTimes(2));
-  expect(vi.mocked(api.POST).mock.calls[1][0]).toBe(
+  expect((api.POST as unknown as import("vitest").Mock).mock.calls[1][0]).toBe(
     "/v3/expenses/suggestions/accept",
   );
 });

@@ -123,7 +123,7 @@ def entity_access(user, entity, write=False):
 
 def field_dict(row):
     return {'id': row.id, 'entity': row.entity, 'key': row.key, 'label': row.label, 'type': row.type, 'options': row.options,
-            'required': row.required, 'position': row.position, 'active': row.active, 'version': row.version}
+            'required': row.required, 'position': row.position, 'active': row.active, 'version': row.version, 'scope': row.scope}
 
 
 def fields(db, user, entity, include_inactive=False):
@@ -149,7 +149,12 @@ def create_field(db, user, body):
     if len(existing) >= MAX_FIELDS: raise HTTPException(422, f'Не больше {MAX_FIELDS} полей')
     if any(f.label.casefold() == body.label.casefold() and f.active for f in existing):
         raise HTTPException(422, 'Поле с таким названием уже есть')
-    row = CustomField(tenant_id=user['tenant_id'], entity=body.entity, key='f' + uuid4().hex[:10], label=body.label, type=body.type,
+    scope = getattr(body, 'scope', None)
+    if scope is not None:
+        if body.entity != 'task': raise HTTPException(422, 'Область поля задаётся только для задач')
+        from .company_task_types import defaults
+        defaults(db, user['tenant_id'], scope)
+    row = CustomField(tenant_id=user['tenant_id'], entity=body.entity, key='f' + uuid4().hex[:10], label=body.label, type=body.type, scope=scope,
                       options=clean_options(body.type, body.options), required=body.required, position=len(existing),
                       active=True, version=1, created_by=user['id'])
     db.add(row); db.flush()

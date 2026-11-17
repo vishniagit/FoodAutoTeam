@@ -1,6 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
+// Keep Vitest mock inference bounded for the generated generic API client.
+const mockApi = api as unknown as Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", (...args: unknown[]) => Promise<unknown>>;
 import {
   announceTaskCreated,
   createdTaskVisible,
@@ -11,7 +13,7 @@ const task = { id: "created", title: "Новая задача" } as Task;
 afterEach(() => vi.restoreAllMocks());
 it("checks the actual view including search, filters and calendar dates; pages until the created task is found", async () => {
   const get = vi
-    .spyOn(api as unknown as {GET:(path:string,options?:unknown)=>Promise<unknown>}, "GET")
+    .spyOn(mockApi, "GET")
     .mockResolvedValueOnce({
       data: { items: [], next_cursor: "page-2" },
       response: new Response(),
@@ -34,7 +36,7 @@ it("checks the actual view including search, filters and calendar dates; pages u
   });
 });
 it("detects a task outside the selected view instead of treating creation as a failed write", async () => {
-  vi.spyOn(api as unknown as {GET:(path:string,options?:unknown)=>Promise<unknown>}, "GET").mockResolvedValue({
+  vi.spyOn(mockApi, "GET").mockResolvedValue({
     data: { items: [], next_cursor: null },
     response: new Response(),
   } as never);

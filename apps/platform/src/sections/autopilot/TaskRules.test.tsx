@@ -8,6 +8,8 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../../api/client";
+// Keep Vitest mock inference bounded for the generated generic API client.
+const mockApi = api as unknown as Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", (...args: unknown[]) => Promise<unknown>>;
 import TaskRules from "./TaskRules";
 import { f3 } from "./f3-copy";
 import { tt as t } from "../tasks/tools-copy";
@@ -16,7 +18,7 @@ it("trial never submits the rule configuration form", async () => {
     defaultOptions: { queries: { retry: false } },
   });
   const get = (
-    vi.spyOn(api, "GET") as unknown as import("vitest").Mock
+    vi.spyOn(mockApi, "GET") as unknown as import("vitest").Mock
   ).mockResolvedValue({
     data: {
       items: [
@@ -49,7 +51,7 @@ it("trial never submits the rule configuration form", async () => {
     },
     response: new Response("{}"),
   });
-  const post = vi.spyOn(api, "POST").mockResolvedValue({
+  const post = vi.spyOn(mockApi, "POST").mockResolvedValue({
     data: {
       items: [],
       changes: [],
@@ -62,7 +64,7 @@ it("trial never submits the rule configuration form", async () => {
     },
     response: new Response("{}"),
   });
-  const put = vi.spyOn(api, "PUT");
+  const put = vi.spyOn(mockApi, "PUT");
   render(
     <QueryClientProvider client={client}>
       <TaskRules />

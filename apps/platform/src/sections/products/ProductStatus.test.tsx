@@ -69,7 +69,7 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 function reasons() {
-  vi.mocked((api as unknown as {GET:(path:string,options?:unknown)=>Promise<unknown>}).GET).mockResolvedValue({
+  (api.GET as unknown as import("vitest").Mock).mockResolvedValue({
     response: new Response(),
     data: {
       reasons: [
@@ -95,7 +95,7 @@ it("hides every status button without catalog.write", () => {
 });
 it("blocks an unknown reason and other without a comment, and preserves server 422 text", async () => {
   reasons();
-  vi.mocked(api.POST).mockResolvedValue({
+  (api.POST as unknown as import("vitest").Mock).mockResolvedValue({
     response: new Response(
       JSON.stringify({ detail: "Дата возврата уже прошла на сервере" }),
       { status: 422 },
@@ -139,7 +139,7 @@ it("blocks an unknown reason and other without a comment, and preserves server 4
 });
 it("quick dates never submit the form and archiving drops the resume date", async () => {
   reasons();
-  vi.mocked(api.POST).mockResolvedValue({
+  (api.POST as unknown as import("vitest").Mock).mockResolvedValue({
     response: new Response(),
     data: {
       changed: 1,
@@ -216,7 +216,7 @@ it("does not turn an invalid optional Russian date into an empty date on submit"
   );
 });
 it("undo restores only changed products and invalidates operational screens", async () => {
-  vi.mocked(api.POST)
+  (api.POST as unknown as import("vitest").Mock)
     .mockResolvedValueOnce({
       response: new Response(),
       data: {
@@ -269,7 +269,7 @@ it("undo restores only changed products and invalidates operational screens", as
   });
 });
 it("keeps validation array messages from the server", async () => {
-  vi.mocked(api.POST).mockResolvedValue({
+  (api.POST as unknown as import("vitest").Mock).mockResolvedValue({
     response: new Response(JSON.stringify({ detail: [{ msg: "Too long" }] }), {
       status: 422,
     }),

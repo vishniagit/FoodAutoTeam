@@ -1,0 +1,125 @@
+{
+  "package": "R10",
+  "brief": "M10",
+  "date": "2026-11-17",
+  "git_index_untouched": true,
+  "resolved_content_files": {
+    "apps/platform/src/experience/section-routing.ts": "473bc59c6c06b431fd3556ccc34bb956c4518004bda5ed73c41b3ffbdd609aed",
+    "apps/platform/src/sections/autopilot/f3.test.tsx": "73308e5e6553adfdcfd5741cf7583e5319c7b94467ff86a7f6a1e78d075fa2c0",
+    "apps/platform/src/sections/finance/F2.test.tsx": "b1e5ba688c2ae48afd3dc31d9522c38bea9237f09611d9dc89161074e5eda94b",
+    "apps/platform/src/sections/finance/Pnl.test.tsx": "6bd7034cbdaf6d8f88ca4f44fd875804022f6b552547ef4e17ef25710daceec3",
+    "apps/platform/src/sections/finance/X7.test.tsx": "8ea9c79ce3c9b5524bbcc5b85b80f72573f610da1432c4170e68f97b46a76ba0",
+    "apps/platform/src/sections/new-products/NewProducts.test.tsx": "9ea1e1a92b27f6db86026af357573811a69f5d4e3ba4b83f4df86583ffe55f89",
+    "apps/platform/src/sections/products/ProductStatus.test.tsx": "5846cdc51b31b99742ccd079cd267b33f118555d2ee1453da71e6091e79e235e",
+    "apps/platform/src/sections/settings/Settings.tsx": "0f39e408bb5625925d22eab8c2351235886c4ea8138c2796bfacec8698cc4141",
+    "apps/platform/src/sections/tasks/TaskDetails.test.tsx": "b01c8cd6a3880ad537692cd7168deadcf30ac4b1967de94f2077c8a18fe0c2d8",
+    "apps/platform/src/sections/tasks/TaskDetails.tsx": "83c0124b7167805dac5279b89d7a7eb7317dc51e78d89232ae60e65fbed9502c",
+    "apps/platform/src/sections/tasks/Tasks.calendar.test.tsx": "2092d2d61df2b7ba56655a9f8d8c873d04a6ce221ca6d49f9ed1e815fa48a5c4",
+    "apps/platform/src/sections/tasks/Tasks.tsx": "243b10eb27f974330626832b8a5f3076190a452126508c06aaf8f4198ac70064",
+    "apps/platform/src/sections/tasks/created.test.ts": "d90cd1aac3dfdf730ce859adcdd46e8dfff44dee06978783e73cbc479112b018",
+    "apps/platform/src/shell/appearance.test.ts": "318a895b22207679ba59884d5418af75da6d5acc33e273e639be6b23842e1c2f",
+    "apps/platform/src/ui/Attachments.test.tsx": "517135bb3764ef29b3a8c02a4cc9877c28b61b2149d82be4bce0838af3d1f0e2",
+    "apps/platform/src/ui/use-chart-settings.test.tsx": "1f124088fb065767d97a045f03178d3c61e6995d9a6f592b9e8f3c5db93c3be8"
+  },
+  "markers": 0,
+  "diff_check": 0,
+  "openapi_export": 0,
+  "generate_platform_api": 0,
+  "generate_core_api": 0,
+  "generated_contracts_match_prepared_merge": true,
+  "typecheck": 0,
+  "lint": 0,
+  "build": 0,
+  "vitest": {
+    "files": 123,
+    "passed": 685,
+    "duration_seconds": 171.68
+  },
+  "focused_vitest": {
+    "files": 5,
+    "passed": 35
+  },
+  "pytest": {
+    "passed": 6650,
+    "warnings": 1,
+    "duration_seconds": 20.76
+  },
+  "playwright": {
+    "startTime": "2026-11-17T17:45:12.030Z",
+    "duration": 101864.233,
+    "expected": 14,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0,
+    "axe_violations": 0
+  },
+  "sweep": {
+    "states": 80,
+    "defects": 0,
+    "details": "R10-ui-check.json"
+  },
+  "scoped_fields_browser": [
+    {
+      "role": "head",
+      "width": 1440,
+      "theme": "light",
+      "scope": "c_launch",
+      "commonFields": true,
+      "otherTypeHidden": true,
+      "canConfigure": true,
+      "axe": 0,
+      "overflow": false
+    },
+    {
+      "role": "head",
+      "width": 390,
+      "theme": "light",
+      "scope": "c_launch",
+      "commonFields": true,
+      "otherTypeHidden": true,
+      "canConfigure": true,
+      "axe": 0,
+      "overflow": false
+    },
+    {
+      "role": "marketplace_manager",
+      "width": 1440,
+      "theme": "light",
+      "scope": "c_launch",
+      "commonFields": true,
+      "otherTypeHidden": true,
+      "canConfigure": false,
+      "axe": 0,
+      "overflow": false
+    },
+    {
+      "role": "marketplace_manager",
+      "width": 390,
+      "theme": "light",
+      "scope": "c_launch",
+      "commonFields": true,
+      "otherTypeHidden": true,
+      "canConfigure": false,
+      "axe": 0,
+      "overflow": false
+    }
+  ],
+  "mobile_css_followup_sweep": {
+    "states": 16,
+    "defects": 0,
+    "details": "R10-fields-ui-check.json"
+  },
+  "cleanup": {
+    "temporary_roots_removed": [
+      "/tmp/codex-R10-work",
+      "/tmp/codex-R10-pytest",
+      "/tmp/codex-R10-build"
+    ],
+    "remaining_temporary_roots": [],
+    "stand_ports_closed": [
+      13190,
+      13191
+    ],
+    "local_bytecode_cache_directories_removed": 5
+  }
+}

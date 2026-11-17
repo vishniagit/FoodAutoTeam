@@ -11,6 +11,8 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 import { api } from "../api/client";
+// Keep Vitest mock inference bounded for the generated generic API client.
+const mockApi = api as unknown as Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", (...args: unknown[]) => Promise<unknown>>;
 import { sessionKey, type Me } from "../shell/model";
 import { DataTable } from "./data";
 import { TableRows } from "./TableRows";
@@ -83,7 +85,7 @@ function setup() {
     permissions: [],
   } as unknown as Me);
   const saves: Me["prefs"][] = [];
-  vi.spyOn(api, "PUT").mockImplementation(async (_url, options) => {
+  vi.spyOn(mockApi, "PUT").mockImplementation(async (_url, options) => {
     const prefs = (options as unknown as { body: Me["prefs"] }).body;
     saves.push(prefs);
     return { data: prefs, response: new Response("{}") } as never;

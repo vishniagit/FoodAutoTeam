@@ -7,7 +7,13 @@ export const CustomTaskFields = createContext<{
   values: FieldValues;
   visible: string[];
 } | null>(null);
-export function TaskCustomValues({ id }: { id: string }) {
+export function TaskCustomValues({
+  id,
+  typeCode,
+}: {
+  id: string;
+  typeCode?: string | null;
+}) {
   const context = useContext(CustomTaskFields);
   if (
     !context ||
@@ -17,7 +23,11 @@ export function TaskCustomValues({ id }: { id: string }) {
   return (
     <div className="q9-task-fields">
       {context.fields
-        .filter((f) => context.visible.includes(`cf_${f.key}`))
+        .filter(
+          (f) =>
+            context.visible.includes(`cf_${f.key}`) &&
+            (!f.scope || f.scope === typeCode),
+        )
         .map((field) => (
           <span
             key={field.key}

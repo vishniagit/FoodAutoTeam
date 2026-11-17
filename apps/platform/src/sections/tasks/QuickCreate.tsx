@@ -7,6 +7,11 @@ import { result, type Me } from "../../shell/model";
 import { compactCopy as t } from "./copy";
 import { parseQuick, type Person } from "./quick-parser";
 import { tasksKey } from "./queries";
+import { useCompanyTypes, typeDefaults } from "../automation/data";
+import { k10 } from "../automation/copy";
+import { Button, Input, Select } from "../../ui/primitives";
+import { State } from "../../ui/Operations";
+import "../automation/k10.css";
 export function QuickCreate({
   me,
   people,
@@ -20,6 +25,13 @@ export function QuickCreate({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const client = useQueryClient();
+  const types = useCompanyTypes();
+  const [typeCode, setTypeCode] = useState(""),
+    [overrides, setOverrides] = useState<{
+      role?: string;
+      priority?: "normal" | "high";
+      due_on?: string;
+    }>({});
   const code = value.match(/[#$]([^\s]+)/)?.[1] ?? "";
   const products = useQuery({
     queryKey: [...tasksKey, "quick-products", code],
@@ -30,6 +42,18 @@ export function QuickCreate({
       ),
   });
   const parsed = parseQuick(value, people, products.data?.items ?? []);
+  const type = types.data?.items.find((type) => type.code === typeCode),
+    defaults = typeDefaults(type);
+  const role =
+    overrides.role ??
+    parsed.assignee?.roles?.[0] ??
+    (defaults.role || me.roles[0]);
+  const priority =
+    overrides.priority ??
+    (parsed.tokens.some((token) => token.kind === "priority")
+      ? parsed.priority
+      : defaults.priority);
+  const due_on = overrides.due_on ?? parsed.due_on ?? defaults.due_on;
   return (
     <form
       className="p31-quick"
@@ -42,18 +66,20 @@ export function QuickCreate({
         }
         setBusy(true);
         setError("");
-        const own = people.find((p) => p.is_self);
-        const role =
-          parsed.assignee?.roles?.find((r) => me.roles.includes(r)) ??
-          parsed.assignee?.roles?.[0] ??
-          me.roles[0];
+        const own = people.find((p) => p.is_self && p.roles?.includes(role));
+        if (parsed.assignee && !parsed.assignee.roles?.includes(role)) {
+          setError(k10.invalidType);
+          setBusy(false);
+          return;
+        }
         void result(
           api.POST("/v3/tasks", {
             body: {
               title: parsed.title,
-              due_on: parsed.due_on,
+              due_on: due_on || null,
               role,
-              priority: parsed.priority,
+              priority,
+              type_code: typeCode || null,
               labels: parsed.labels,
               assignee_id: parsed.assignee?.id ?? own?.id ?? null,
               sku_id: parsed.product?.id ?? null,
@@ -86,6 +112,72 @@ export function QuickCreate({
         />
         <kbd>N</kbd>
       </div>
+      <div className="k10-quick-fields">
+        <Select
+          label={k10.type}
+          value={typeCode || "none"}
+          disabled={busy || !types.data}
+          options={[
+            { value: "none", label: k10.noType },
+            ...(types.data?.items ?? [])
+              .filter(
+                (type) =>
+                  me.permissions.includes("team.write") ||
+                  me.roles.includes(type.role),
+              )
+              .map((type) => ({ value: type.code, label: type.name })),
+          ]}
+          onChange={(code) => {
+            setTypeCode(code === "none" ? "" : code);
+            setOverrides({});
+          }}
+        />
+        {(typeCode || value) && (
+          <>
+            <Select
+              label={k10.role}
+              value={role}
+              disabled={busy}
+              options={(me.permissions.includes("team.write")
+                ? Object.keys(me.available_roles)
+                : me.roles
+              ).map((role) => ({
+                value: role,
+                label: me.available_roles[role] || role,
+              }))}
+              onChange={(role) => setOverrides({ ...overrides, role })}
+            />
+            <Select
+              label={k10.priority}
+              value={priority}
+              disabled={busy}
+              options={Object.entries(k10.priorities).map(([value, label]) => ({
+                value,
+                label,
+              }))}
+              onChange={(priority) =>
+                setOverrides({
+                  ...overrides,
+                  priority: priority as "normal" | "high",
+                })
+              }
+            />
+            <Input
+              label={k10.due}
+              type="date"
+              value={due_on}
+              disabled={busy}
+              onChange={(e) =>
+                setOverrides({ ...overrides, due_on: e.target.value })
+              }
+            />
+            <Button type="submit" disabled={busy || pending || !value.trim()}>
+              {k10.add}
+            </Button>
+          </>
+        )}
+      </div>
+      <State query={types} />
       <datalist id="p31-people">
         {people.map((p) => (
           <option

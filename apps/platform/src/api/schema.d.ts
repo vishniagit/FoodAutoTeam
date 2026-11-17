@@ -446,6 +446,136 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/task-types/company": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company Types
+         * @description Company task types with their checklist template and stages.
+         */
+        get: operations["company_types_v3_task_types_company_get"];
+        put?: never;
+        /** Create Type */
+        post: operations["create_type_v3_task_types_company_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/task-types/company/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Type */
+        patch: operations["update_type_v3_task_types_company__code__patch"];
+        trace?: never;
+    };
+    "/v3/tasks/{identity}/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Task Stage */
+        put: operations["task_stage_v3_tasks__identity__stage_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/automations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Automations
+         * @description Automations with the catalog of events, conditions and actions.
+         */
+        get: operations["automations_v3_automations_get"];
+        put?: never;
+        /** Create Automation */
+        post: operations["create_automation_v3_automations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/automations/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Automation */
+        patch: operations["update_automation_v3_automations__identity__patch"];
+        trace?: never;
+    };
+    "/v3/automations/trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trial Automation
+         * @description Dry run against the last 30 days of events: how often it would have fired.
+         */
+        post: operations["trial_automation_v3_automations_trial_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/automations/{identity}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Automation Runs */
+        get: operations["automation_runs_v3_automations__identity__runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/events": {
         parameters: {
             query?: never;
@@ -10613,6 +10743,8 @@ export interface components {
              * @default false
              */
             required: boolean;
+            /** Scope */
+            scope?: string | null;
         };
         /** FieldUpdate */
         FieldUpdate: {
@@ -10639,6 +10771,120 @@ export interface components {
             versions?: {
                 [key: string]: number;
             } | null;
+        };
+        /** TypeCreate */
+        TypeCreate: {
+            /** Name */
+            name: string;
+            /** Role */
+            role: string;
+            /**
+             * Priority
+             * @default normal
+             * @enum {string}
+             */
+            priority: "normal" | "high";
+            /** Due Days */
+            due_days?: number | null;
+            /** Checklist */
+            checklist?: string[];
+            /** Stages */
+            stages?: string[];
+        };
+        /** TypeUpdate */
+        TypeUpdate: {
+            /** Version */
+            version: number;
+            /** Name */
+            name?: string | null;
+            /** Role */
+            role?: string | null;
+            /** Priority */
+            priority?: ("normal" | "high") | null;
+            /** Due Days */
+            due_days?: number | null;
+            /** Checklist */
+            checklist?: string[] | null;
+            /** Stages */
+            stages?: string[] | null;
+            /** Active */
+            active?: boolean | null;
+        };
+        /** StageInput */
+        apps__api__domains__platform_v3__automations__StageInput: {
+            /** Version */
+            version: number;
+            /** Stage */
+            stage?: string | null;
+        };
+        /** AutomationInput */
+        apps__api__domains__platform_v3__automations__AutomationInput: {
+            /** Name */
+            name: string;
+            /** Trigger */
+            trigger: string;
+            /** Conditions */
+            conditions?: components["schemas"]["apps__api__domains__platform_v3__automations__Condition"][];
+            /** Actions */
+            actions: components["schemas"]["apps__api__domains__platform_v3__automations__Action"][];
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+        };
+        /** Condition */
+        apps__api__domains__platform_v3__automations__Condition: {
+            /** Field */
+            field: string;
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "eq" | "neq" | "contains" | "gt" | "lt" | "empty" | "not_empty";
+            /** Value */
+            value?: string | null;
+        };
+        /** Action */
+        apps__api__domains__platform_v3__automations__Action: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "create_task" | "notify" | "set_field";
+            /** Title */
+            title?: string | null;
+            /** Role */
+            role?: string | null;
+            /** Priority */
+            priority?: ("normal" | "high") | null;
+            /** Due Days */
+            due_days?: number | null;
+            /** Type Code */
+            type_code?: string | null;
+            /** Roles */
+            roles?: string[] | null;
+            /** Text */
+            text?: string | null;
+            /** Field Key */
+            field_key?: string | null;
+            /** Value */
+            value?: string | boolean | null;
+        };
+        /** AutomationUpdate */
+        AutomationUpdate: {
+            /** Version */
+            version: number;
+            /** Name */
+            name?: string | null;
+            /** Trigger */
+            trigger?: string | null;
+            /** Conditions */
+            conditions?: components["schemas"]["apps__api__domains__platform_v3__automations__Condition"][] | null;
+            /** Actions */
+            actions?: components["schemas"]["apps__api__domains__platform_v3__automations__Action"][] | null;
+            /** Active */
+            active?: boolean | null;
         };
         /** Draft */
         apps__api__domains__platform_v3__actions__Draft: {
@@ -12355,6 +12601,10 @@ export interface components {
             approval_total: number;
             /** Photo Url */
             photo_url?: string | null;
+            /** Type Code */
+            type_code?: string | null;
+            /** Stage */
+            stage?: string | null;
         };
         /** ProductRef */
         apps__api__domains__platform_v3__core_schemas__ProductRef: {
@@ -12577,6 +12827,10 @@ export interface components {
             approval_total: number;
             /** Photo Url */
             photo_url?: string | null;
+            /** Type Code */
+            type_code?: string | null;
+            /** Stage */
+            stage?: string | null;
             /** Approvals */
             approvals?: components["schemas"]["TaskApprovalStepView"][];
             /** Approval Templates */
@@ -12722,6 +12976,8 @@ export interface components {
             labels?: string[];
             /** Description */
             description?: string | null;
+            /** Type Code */
+            type_code?: string | null;
         };
         /** TaskBoard */
         TaskBoard: {
@@ -15809,10 +16065,10 @@ export interface components {
             /** Source Note */
             source_note: string;
             /** Stages */
-            stages: components["schemas"]["StageInput"][];
+            stages: components["schemas"]["apps__api__services__order_payments__StageInput"][];
         };
         /** StageInput */
-        StageInput: {
+        apps__api__services__order_payments__StageInput: {
             /** Stage Id */
             stage_id: string;
             /** Label */
@@ -23234,6 +23490,292 @@ export interface operations {
             };
         };
     };
+    company_types_v3_task_types_company_get: {
+        parameters: {
+            query?: {
+                all?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_type_v3_task_types_company_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TypeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_type_v3_task_types_company__code__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TypeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    task_stage_v3_tasks__identity__stage_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__platform_v3__automations__StageInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    automations_v3_automations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    create_automation_v3_automations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__platform_v3__automations__AutomationInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_automation_v3_automations__identity__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trial_automation_v3_automations_trial_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__platform_v3__automations__AutomationInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    automation_runs_v3_automations__identity__runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     stream_v3_events_get: {
         parameters: {
             query?: never;
@@ -25728,6 +26270,7 @@ export interface operations {
                 cursor?: string | null;
                 limit?: number;
                 view?: "all" | "mine" | "approvals_mine" | "approvals_sent";
+                type_code?: string;
             };
             header?: never;
             path?: never;
@@ -25805,6 +26348,7 @@ export interface operations {
                 cursor?: string | null;
                 limit?: number;
                 view?: "all" | "mine" | "approvals_mine" | "approvals_sent";
+                type_code?: string;
             };
             header?: never;
             path?: never;
@@ -25870,6 +26414,7 @@ export interface operations {
                 cursor?: string | null;
                 limit?: number;
                 view?: "all" | "mine" | "approvals_mine" | "approvals_sent";
+                type_code?: string;
             };
             header?: never;
             path?: never;
@@ -40746,6 +41291,7 @@ export interface operations {
                 cursor?: string | null;
                 limit?: number;
                 view?: "all" | "mine" | "approvals_mine" | "approvals_sent";
+                type_code?: string;
             };
             header?: never;
             path?: never;

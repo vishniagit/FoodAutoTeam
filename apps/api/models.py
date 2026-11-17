@@ -33,6 +33,8 @@ class Task(Entity, Base):
     version: Mapped[int] = mapped_column(Integer, default=1)
 
     approval_state: Mapped[str] = mapped_column(String(20), default='none', server_default='none')
+    # Stage within a company task type (release 10); None for built-in types.
+    stage: Mapped[str | None] = mapped_column(String(60), nullable=True)
 
 
 class TaskApprovalTemplate(Entity, Base):
