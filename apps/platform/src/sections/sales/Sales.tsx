@@ -21,6 +21,7 @@ import {
   Select,
   Badge,
   Sparkline,
+  EmptyState,
 } from "../../ui/primitives";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { periodCopy } from "../../ui/period-copy";
@@ -42,6 +43,8 @@ import { Value, Missing } from "./shared";
 import Chart from "./Chart";
 import { Trends, ABC, Geo, Funnel, Ads } from "./analytics";
 import Prices from "./Prices";
+import { Elasticity } from "./A7Analytics";
+import { a7 } from "../insights/analyses-copy";
 import MarketplaceReport from "./MarketplaceReport";
 import Signals from "./Signals";
 import { ExportButton } from "../reports/ExportPrint";
@@ -85,7 +88,7 @@ export default function Sales({
       <div className="p5-tabs">
         <Tabs
           afterList={<>
-      <Toolbar actions={<OverflowActions>      {!["marketplaces", "signals"].includes(tab) && (
+      <Toolbar actions={<OverflowActions>      {!["marketplaces", "signals", "elasticity"].includes(tab) && (
         <ExportButton
           run={() =>
             response(
@@ -137,7 +140,7 @@ export default function Sales({
           value={tab}
           onChange={setTab}
           label={t.title}
-          items={t.tabs.map((item) => ({
+          items={t.tabs.filter(item => item.value !== "elasticity" || me.permissions.includes("finance.read")).map((item) => ({
             ...item,
             content:
               tab === item.value ? (
@@ -147,6 +150,8 @@ export default function Sales({
                   <Trends filters={filters} select={select} />
                 ) : item.value === "abc" ? (
                   <ABC filters={filters} select={select} />
+                ) : item.value === "elasticity" ? (
+                  <Elasticity filters={filters}/>
                 ) : item.value === "geo" ? (
                   <Geo filters={filters} />
                 ) : item.value === "funnel" ? (
@@ -163,6 +168,7 @@ export default function Sales({
               ) : undefined,
           }))}
         />
+        {tab === "elasticity" && !me.permissions.includes("finance.read") && <EmptyState title={t.noData} reason={a7.financeRequired}/>}
       </div>
     </div>
   );

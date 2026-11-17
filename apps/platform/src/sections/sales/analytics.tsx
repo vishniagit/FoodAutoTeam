@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { a7 } from "../insights/analyses-copy";
+import { Seasonality, Buyouts } from "./A7Analytics";
+import "../insights/analyses.css";
 import { chartDestination } from "../../experience/chart-destination";
 import { DrillLink, useDrillDown } from "../../experience/Navigation";
 import { useQueries, useQuery } from "@tanstack/react-query";
@@ -99,9 +103,7 @@ export function Trends({
               </Card>
             );
           })}
-          <Card title={t.seasonality}>
-            <p className="muted">{data.seasonality_reason}</p>
-          </Card>
+          <Seasonality filters={filters}/>
           <Card title={t.movers}>
             <Movers data={data} select={select} filters={filters} />
           </Card>
@@ -118,6 +120,8 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
     staleTime: 60_000,
   });
   const data = query.data;
+  const [cell, setCell] = useState("");
+  const items = (data?.items ?? []).filter(r=> !cell || `${r.abc}${r.xyz}` === cell);
   return (
     <div className="stack dashboard-gap">
       <QueryState
@@ -127,6 +131,11 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
       />
       {data && (
         <>
+          <Card title={a7.matrix}>
+            <p className="muted">{a7.xyzReason}</p>
+            <div className="analysis-matrix">{(data.xyz_matrix ?? []).map(c=><button key={`${c.abc}${c.xyz}`} aria-pressed={cell === `${c.abc}${c.xyz}`} onClick={()=>setCell(cell === `${c.abc}${c.xyz}` ? "" : `${c.abc}${c.xyz}`)}>{c.abc}{c.xyz} · {c.count} · {c.share ?? "—"} %</button>)}</div>
+            {cell && <Button onClick={()=>setCell("")}>{a7.allProducts}</Button>}
+          </Card>
           <Card title={t.revenueClass}>
             <Chart
               id="sales.abc"
@@ -134,13 +143,13 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
               initialSettings={{ ...chartDefaults, view: "table" }}
               label={t.revenueClass}
               type="bar"
-              labels={data.items.map((r) => r.name)}
-              values={data.items.map((r) => numeric(r.revenue))}
+              labels={items.map((r) => r.name)}
+              values={items.map((r) => numeric(r.revenue))}
               unit={t.rubles}
             />
-            <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="sales.abc"
+            <DataTable defaultVisible={ids => ids.slice(0, 7)} tableId="sales.abc"
               caption={t.revenueClass}
-              data={data.items}
+              data={items}
               columns={[
                 {
                   accessorKey: "name",
@@ -184,6 +193,7 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
                       <Missing reason={data.reason || t.noClass} />
                     ),
                 },
+                { accessorKey: "xyz", header: a7.xyz, cell: ({row}) => row.original.xyz ?? <Missing reason={a7.xyzReason}/> },
                 {
                   id: "profit",
                   header: t.profit,
@@ -334,6 +344,7 @@ export function Funnel({ filters }: { filters: Filters }) {
   });
   return (
     <div className="stack dashboard-gap">
+      <Buyouts filters={filters}/>
       {queries.map((query, i) => {
         const data = query.data;
         const stages = data
@@ -461,6 +472,7 @@ export function Ads({
   filters: Filters;
   select: SelectProduct;
 }) {
+  const [unprofitable, setUnprofitable] = useState(false);
   const query = useQuery({
       queryKey: ["platform", "sales", "ads", filters],
       queryFn: ({ signal }) =>
@@ -480,6 +492,8 @@ export function Ads({
       {data && (
         <>
           <Badge>{t.readOnly}</Badge>
+          <p className="muted">{a7.romiReason}</p>
+          <Button aria-pressed={unprofitable} onClick={()=>setUnprofitable(v=>!v)}>{a7.unprofitable}</Button>
           <div className="kpi-grid">
             {["spend", "drr", "orders"].map((key) => (
               <Kpi
@@ -534,9 +548,9 @@ export function Ads({
                 }))}
               />
               {(data[key] ?? []).length ? (
-                <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId={`sales.ads.${key}`}
+                <DataTable defaultVisible={ids => ids.slice(0, 7)} tableId={`sales.ads.${key}`}
                   caption={key === "campaigns" ? t.campaigns : t.products}
-                  data={data[key] ?? []}
+                  data={(data[key] ?? []).filter(r=>!unprofitable || r.romi?.value != null && Number(r.romi.value) < 0)}
                   columns={[
                     {
                       accessorKey: "name",
@@ -583,6 +597,7 @@ export function Ads({
                         <Value value={row.original.drr} percent />
                       ),
                     },
+                    {id: "romi", header: a7.romi, meta: {numeric: true}, cell: ({row}) => row.original.romi?.value == null ? <Missing reason={a7.noMargin}/> : <Value value={row.original.romi} percent/>},
                     {
                       id: "orders",
                       header: t.metrics.orders,

@@ -341,6 +341,7 @@ class FeedbackInsights(BaseModel):
     rating_trend: list[Data]
     providers: list[FeedbackProvider]
     reason: str | None
+    top_themes: list[Data] = Field(default_factory=list)
 
 
 class SupplyScreen(BaseModel):

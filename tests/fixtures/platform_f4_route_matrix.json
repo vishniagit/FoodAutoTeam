@@ -639,6 +639,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.finance_input.calendar"
   },
+  "GET /v3/finance/channels": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.channels"
+  },
   "GET /v3/finance/dictionary": {
     "actor": true,
     "permissions": [
@@ -755,6 +762,13 @@
       "reports.read"
     ],
     "handler": "apps.api.domains.platform_v3.insights.overview"
+  },
+  "GET /v3/insights/analyses": {
+    "actor": true,
+    "permissions": [
+      "reports.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.insights.analyses"
   },
   "GET /v3/insights/explain/estimate": {
     "actor": true,
@@ -1206,6 +1220,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.sales.ads"
   },
+  "GET /v3/sales/buyouts": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales.buyouts"
+  },
   "GET /v3/sales/competition": {
     "actor": true,
     "permissions": [
@@ -1233,6 +1254,14 @@
       "sales.read"
     ],
     "handler": "apps.api.domains.platform_v3.sales_reports.detail"
+  },
+  "GET /v3/sales/elasticity": {
+    "actor": true,
+    "permissions": [
+      "finance.read",
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales.elasticity"
   },
   "GET /v3/sales/focus": {
     "actor": true,
@@ -1282,6 +1311,13 @@
       "sales.read"
     ],
     "handler": "apps.api.domains.platform_v3.sales.prices"
+  },
+  "GET /v3/sales/seasonality": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales.seasonality"
   },
   "GET /v3/sales/signals": {
     "actor": true,
@@ -1503,6 +1539,15 @@
       "team.write"
     ],
     "handler": "apps.api.domains.telegram_reports.presets"
+  },
+  "GET /v3/supply/forecast": {
+    "actor": true,
+    "permissions": [
+      "catalog.read",
+      "procurement.read",
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.supply.forecast"
   },
   "GET /v3/supply/fulfillment": {
     "actor": true,

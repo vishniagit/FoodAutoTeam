@@ -33,6 +33,7 @@ REFRESH_AFTER = timedelta(minutes=30)
 MIN_REFRESH = timedelta(seconds=60)
 LEASE = timedelta(minutes=5)
 PERMISSIONS = {'insights': 'reports.read', 'pnl_month': 'finance.read', 'myday': 'tasks.read', 'product_economics': 'finance.read',
+               'insight_analyses': 'reports.read',
                'expense_structure': 'finance.read', 'sales_focus': 'sales.read', 'sales_signals': 'sales.read', 'sales_prices': 'sales.read'}
 
 
@@ -62,7 +63,7 @@ def authorize(user, kind, params):
         role = params['role']
         if role not in user['roles'] and not set(user['roles']) & {'head', 'admin'}:
             raise HTTPException(403, 'Рабочая роль не назначена')
-    elif kind == 'insights':
+    elif kind in ('insights', 'insight_analyses'):
         from .reports_v3 import authorize as reports_authorize
         reports_authorize(user)
         from .platform_core import period
@@ -81,6 +82,8 @@ def authorize(user, kind, params):
 
 
 def watermark(db, tenant, kind=None):
+    if kind == 'insight_analyses':
+        return marks.version(db, tenant)
     if kind in ('sales_focus', 'sales_signals', 'sales_prices', 'insights'):
         return marks.version(db, tenant, domain='sales', prefixes=marks.SALES)
     if kind == 'myday':
@@ -99,7 +102,7 @@ def due(row, at, mark):
     # Financial/monthly views depend on source versions and the Moscow date
     # in their key. Rebuilding unchanged months by TTL consumed idle CPU.
     # Only views with time-of-day freshness need periodic recalculation.
-    interval = {'myday': timedelta(minutes=10), 'sales_signals': timedelta(minutes=5)}.get(row.kind)
+    interval = {'myday': timedelta(minutes=10), 'sales_signals': timedelta(minutes=5), 'insight_analyses': timedelta(minutes=30)}.get(row.kind)
     return interval is not None and age >= interval
 
 
@@ -149,7 +152,7 @@ def read(db, user, kind, params, compute):
     if payload is not None:
         # A queued request (or failed worker) is not an active calculation.
         return {**deepcopy(payload), 'computed_at': computed_at, 'refreshing': running}
-    if kind in ('sales_focus', 'sales_signals', 'sales_prices', 'insights'):
+    if kind in ('sales_focus', 'sales_signals', 'sales_prices', 'insights', 'insight_analyses'):
         raise HTTPException(503, 'Данные готовятся; повторите запрос через несколько секунд',
                             headers={'Retry-After': '2'})
     # Previously every cold read recalculated without persisting its result and
@@ -187,6 +190,9 @@ def current_actor(db, subject, tenant):
 
 def compute(db, user, kind, params):
     authorize(user, kind, params)
+    if kind == 'insight_analyses':
+        from .insight_analyses import compute as analyses_compute
+        return analyses_compute(db, user, **params)
     if kind == 'insights':
         from .insights_v3 import compute as insights_compute
         return insights_compute(db, user, **params)

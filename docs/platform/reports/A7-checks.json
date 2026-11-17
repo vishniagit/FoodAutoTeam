@@ -1,0 +1,1127 @@
+{
+  "package": "A7",
+  "data": "synthetic SQLite fixture; no marketplace or production connections",
+  "browser": {
+    "coverage": [
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1440,
+        "route": "/insights?tab=analyses",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1440,
+        "route": "/sales?tab=abc",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1440,
+        "route": "/sales?tab=elasticity",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1440,
+        "route": "/supply?tab=turnover",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1440,
+        "route": "/sales?tab=ads",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1440,
+        "route": "/home",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 390,
+        "route": "/insights?tab=analyses",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 390,
+        "route": "/sales?tab=abc",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 390,
+        "route": "/sales?tab=elasticity",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 390,
+        "route": "/supply?tab=turnover",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 390,
+        "route": "/sales?tab=ads",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 390,
+        "route": "/home",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/insights?tab=analyses",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/sales?tab=abc",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/sales?tab=elasticity",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/supply?tab=turnover",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/sales?tab=ads",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/home",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 390,
+        "route": "/insights?tab=analyses",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 390,
+        "route": "/sales?tab=abc",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 390,
+        "route": "/sales?tab=elasticity",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 390,
+        "route": "/supply?tab=turnover",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 390,
+        "route": "/sales?tab=ads",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 390,
+        "route": "/home",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 1440,
+        "route": "/insights?tab=analyses",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 1440,
+        "route": "/sales?tab=abc",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 1440,
+        "route": "/sales?tab=elasticity",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 1440,
+        "route": "/supply?tab=turnover",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 1440,
+        "route": "/sales?tab=ads",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 1440,
+        "route": "/home",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 390,
+        "route": "/insights?tab=analyses",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 390,
+        "route": "/sales?tab=abc",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 390,
+        "route": "/sales?tab=elasticity",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 390,
+        "route": "/supply?tab=turnover",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 390,
+        "route": "/sales?tab=ads",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 390,
+        "route": "/home",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/insights?tab=analyses",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/sales?tab=abc",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/sales?tab=elasticity",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/supply?tab=turnover",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/sales?tab=ads",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/home",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 390,
+        "route": "/insights?tab=analyses",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 390,
+        "route": "/sales?tab=abc",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 390,
+        "route": "/sales?tab=elasticity",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 390,
+        "route": "/supply?tab=turnover",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 390,
+        "route": "/sales?tab=ads",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 390,
+        "route": "/home",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1440,
+        "route": "/sales?tab=elasticity",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 390,
+        "route": "/sales?tab=elasticity",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/sales?tab=elasticity",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 390,
+        "route": "/sales?tab=elasticity",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 1440,
+        "route": "/sales?tab=elasticity",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 390,
+        "route": "/sales?tab=elasticity",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/sales?tab=elasticity",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 390,
+        "route": "/sales?tab=elasticity",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1440,
+        "route": "/insights?tab=analyses",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 390,
+        "route": "/insights?tab=analyses",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/insights?tab=analyses",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 390,
+        "route": "/insights?tab=analyses",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 1440,
+        "route": "/insights?tab=analyses",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 390,
+        "route": "/insights?tab=analyses",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/insights?tab=analyses",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 390,
+        "route": "/insights?tab=analyses",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      }
+    ],
+    "defects": []
+  },
+  "screenshots": [
+    {
+      "file": "abc-head-light-1440.png",
+      "bytes": 131567,
+      "sha256": "83299465cbe96a016607deac60652728bebbf426d7705f5eac98e92fa543830a"
+    },
+    {
+      "file": "ads-head-light-1440.png",
+      "bytes": 144707,
+      "sha256": "62ac3a3b3632791a08557ae6b390201d9eeba6b9e8ca5d923f1a95f3b11fdc12"
+    },
+    {
+      "file": "analyses-head-dark-1440.png",
+      "bytes": 197121,
+      "sha256": "ab9c58d86ff5e271e419320b0f5a3f7c0dd323fd8e55e272fcdf7fc28f2a871b"
+    },
+    {
+      "file": "analyses-head-dark-390.png",
+      "bytes": 54400,
+      "sha256": "734aa8d3eafc34191910de18b017149072eea81cf142ecb903b1dcd6238adf76"
+    },
+    {
+      "file": "analyses-head-light-1440.png",
+      "bytes": 193391,
+      "sha256": "c96af3fd9415e441065ad37257b957e4ef1caa68cb2b9c3078b95f59f5309cac"
+    },
+    {
+      "file": "analyses-head-light-390.png",
+      "bytes": 54139,
+      "sha256": "11824c1130ba633561bcdb8ab20251c9d600e0aafefd27213dbd7d8878359e87"
+    },
+    {
+      "file": "analyses-manager-dark-1440.png",
+      "bytes": 221094,
+      "sha256": "ff0192470fe5b368191f2c1a49a05cd1475b004c447f56474a0c79d750d66c3b"
+    },
+    {
+      "file": "analyses-manager-dark-390.png",
+      "bytes": 62698,
+      "sha256": "10a08b5cf3317782ddbfbabb4f873e9dc80851a7eaa0475fa027420bcefc8ec3"
+    },
+    {
+      "file": "analyses-manager-light-1440.png",
+      "bytes": 220107,
+      "sha256": "5bf9c0d0380b3ab776f36624dca1169a1dcc028216e90199dbee320c4f69f328"
+    },
+    {
+      "file": "analyses-manager-light-390.png",
+      "bytes": 62260,
+      "sha256": "ff6f8fa35bc7d048d62ed97e0c586073796038698d7e70f685f472de9d6a9d74"
+    },
+    {
+      "file": "elasticity-head-light-1440.png",
+      "bytes": 141356,
+      "sha256": "db8b7c7b422670fff96104b1f05f20153b4304a0fedf7a30ea3b15169df9b980"
+    },
+    {
+      "file": "home-head-dark-390.png",
+      "bytes": 56451,
+      "sha256": "be24767c5710ad01bafe3b96fa7f95d74e2a3b275260313128c335ed6167d5b9"
+    },
+    {
+      "file": "home-head-light-390.png",
+      "bytes": 56275,
+      "sha256": "9ba88cff3c1776da2b0ca9124c15e70db0b205bc8e1f8fa44992cfc52b0172af"
+    },
+    {
+      "file": "turnover-head-light-1440.png",
+      "bytes": 135094,
+      "sha256": "b993d8804216e9ca479219c9475396d5ef97d8e0bff06d8e0a54fabe08c091db"
+    }
+  ],
+  "checks": {
+    "pytest_regression": {
+      "passed": 6494
+    },
+    "pytest_final_contract_and_calculations": {
+      "passed": 6379,
+      "warnings": 1
+    },
+    "vitest_full": {
+      "files": 117,
+      "passed": 629
+    },
+    "vitest_final": {
+      "files": 3,
+      "passed": 80
+    },
+    "typecheck": "passed",
+    "lint": "passed",
+    "build": "passed",
+    "palette_light": "passed",
+    "palette_dark": "passed"
+  }
+}

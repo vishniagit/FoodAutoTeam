@@ -21,6 +21,17 @@ from .ops_common import private_response, whole_assortment
 router = APIRouter(tags=['platform-finance'], dependencies=[Depends(private_response), Depends(whole_assortment)])
 
 
+from .insights_schemas import ChannelMargins
+
+
+@router.get('/finance/channels', response_model=ChannelMargins)
+def channels(period: str = Query('30d', max_length=32), provider: Literal['all', 'wb', 'ozon', 'ym'] = 'all',
+             user=Depends(require('finance.read')), db=Depends(db_session)):
+    from ...services import insight_analyses, platform_core
+    window = platform_core.period(period, db, user)
+    return dict(period=window, items=insight_analyses.margins(db, user, window, provider))
+
+
 @router.get('/finance/dictionary', response_model=s.FinanceDictionary)
 def dictionary(user=Depends(require('finance.read')), db=Depends(db_session)):
     return ledger_api.dictionary(user, db)

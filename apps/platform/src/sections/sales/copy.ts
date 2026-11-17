@@ -34,7 +34,8 @@ export const sales = {
   tabs: [
     { value: "overview", label: "Сводка" },
     { value: "trends", label: "Тренды" },
-    { value: "abc", label: "ABC" },
+    { value: "abc", label: "ABC/XYZ" },
+    { value: "elasticity", label: "Эластичность" },
     { value: "geo", label: "География" },
     { value: "funnel", label: "Воронка" },
     { value: "prices", label: "Цены и акции" },

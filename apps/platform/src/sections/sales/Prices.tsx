@@ -26,7 +26,7 @@ import { p17 } from "./p17-copy";
 type Price = components["schemas"]["PriceItem"];
 type Action = components["schemas"]["Action-Output"];
 export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
-  const [tab, setTab] = useState("own");
+  const [tab, setTab] = useState(() => new URLSearchParams(location.search).get("priceTab") === "competition" ? "competition" : "own");
   const [edit, setEdit] = useState<{
       row: Price;
       kind: "price" | "promo_join";

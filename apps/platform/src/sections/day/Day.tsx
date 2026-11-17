@@ -42,6 +42,7 @@ import { ProductThumb } from "./ProductThumb";
 import "./day.css";
 import "../tasks/tasks.css";
 const InsightsHome = reactLazy(() => loadWithRetry(() => import("../insights/Insights")).then(m => ({ default: m.InsightsHome })));
+const AnalysesHome = reactLazy(() => loadWithRetry(() => import("../insights/Analyses")).then(m => ({ default: m.AnalysesHome })));
 const Chart = lazy(() => import("../../ui/LiveChart"));
 function Amount({
   measure,
@@ -170,6 +171,7 @@ export default function Day({
         error={query.error}
         retry={() => void query.refetch()}
       />
+      <Suspense fallback={<Skeleton rows={3}/>}><AnalysesHome enabled={me.permissions.includes("reports.read")}/></Suspense>
       <Suspense fallback={<Skeleton rows={3}/>}><InsightsHome me={me} go={go}/></Suspense>
       {day && (
         <>

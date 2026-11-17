@@ -10,6 +10,15 @@ from . import insights_schemas as s
 router = APIRouter(tags=['platform-insights'])
 
 
+@router.get('/insights/analyses', response_model=s.Analyses)
+def analyses(since: date | None = None, until: date | None = None,
+             relative: str = Query('30d', max_length=32), provider: Literal['all', 'wb', 'ozon', 'ym'] = 'all',
+             threshold: int = Query(90, ge=1, le=730),
+             user=Depends(require('reports.read')), db=Depends(read_session)):
+    from ...services import insight_analyses
+    return insight_analyses.read(db, user, since, until, relative, provider, threshold)
+
+
 def options(since: date | None = None, until: date | None = None, relative: str = Query('30d', max_length=32),
             compare: Literal['previous_period', 'previous_year'] = 'previous_period',
             provider: Literal['all', 'wb', 'ozon', 'ym'] = 'all', category: str | None = Query(None, max_length=200)):

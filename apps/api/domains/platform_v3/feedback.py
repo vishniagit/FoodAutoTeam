@@ -30,8 +30,12 @@ def feed(provider: s.Provider | None = None, kind: Literal['review', 'question']
 
 
 @router.get('/insights', response_model=s.FeedbackInsights)
-def insights(days: int = Query(90, ge=1, le=365), user=Depends(require('reviews.read')), db=Depends(db_session)):
-    return cached(db, user, 'feedback-insights', lambda: jsonable_encoder(view.insights(db, user, days)), days)
+def insights(days: int = Query(90, ge=1, le=365), period: str | None = Query(None, max_length=32),
+             provider: Literal['all', 'wb', 'ozon', 'ym'] = 'all', user=Depends(require('reviews.read')), db=Depends(db_session)):
+    from ...services import platform_core
+    window = platform_core.period(period, db, user) if period else None
+    return cached(db, user, 'feedback-insights-a7', lambda: jsonable_encoder(view.insights(db, user, days,
+        since=window.since if window else None, until=window.until if window else None, provider=provider)), days, period, provider)
 
 
 @router.get('/templates', response_model=s.Templates)

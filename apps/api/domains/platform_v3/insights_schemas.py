@@ -101,3 +101,108 @@ class ExplainHistory(Strict):
 
 class ExplainEstimate(AIEstimate):
     pass
+
+
+class AnalysisNumber(Strict):
+    label: str
+    value: str | None
+    unit: str = ''
+
+
+class AnalysisItem(Strict):
+    id: str
+    title: str
+    question: str
+    answer: str
+    numbers: list[AnalysisNumber]
+    spark: list[str | None] | None = None
+    href: str
+    status: Literal['ok', 'partial', 'unavailable']
+    basis: str
+    reason: str | None = None
+
+
+class Analyses(Strict):
+    period: ReportPeriod
+    items: list[AnalysisItem]
+    computed_at: datetime | None = None
+    refreshing: bool = False
+
+
+class ElasticityPoint(Strict):
+    day: str
+    price: str | None
+    units: str | None
+    market_change: str | None
+
+
+class ElasticityItem(Strict):
+    id: str
+    name: str
+    code: str
+    provider: str
+    steps: int
+    elasticity: str | None
+    confidence: str
+    points: list[ElasticityPoint]
+
+
+class Elasticity(Strict):
+    period: ReportPeriod
+    items: list[ElasticityItem]
+    reason: str
+
+
+class SeasonalityItem(Strict):
+    month: str
+    value: str | None
+    index: str | None
+
+
+class Seasonality(Strict):
+    period: ReportPeriod
+    items: list[SeasonalityItem]
+    monetary: bool
+    complete: bool
+    reason: str
+
+
+class ChannelMargin(Strict):
+    id: str
+    revenue: str | None
+    profit: str | None
+    margin: str | None
+
+
+class ChannelMargins(Strict):
+    items: list[ChannelMargin]
+    period: ReportPeriod
+
+
+class BuyoutItem(Strict):
+    id: str
+    name: str
+    buyout: str | None
+    returns_rate: str | None
+
+
+class BuyoutProvider(Strict):
+    provider: str
+    buyout: str | None
+    returns_rate: str | None
+
+
+class Buyouts(Strict):
+    period: ReportPeriod
+    items: list[BuyoutItem]
+    providers: list[BuyoutProvider]
+    reason: str
+
+
+class Forecast(Strict):
+    revenue: str | None
+    ending: int | None
+    at: str
+    tempo_days: int
+    formula: str
+    reason: str

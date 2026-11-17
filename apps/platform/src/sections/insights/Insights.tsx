@@ -34,6 +34,7 @@ import {
   type TaskContext,
 } from "./model";
 import { useInsights } from "./queries";
+import Analyses from "./Analyses";
 import "./insights.css";
 const Chart = lazy(() => import("../../ui/LiveChart"));
 
@@ -472,13 +473,14 @@ export default function Insights({
     (params) => ({
       ...defaults,
       ...(params.get("period") ? { period: params.get("period")! } : {}),
+      ...(["all","wb","ozon","ym"].includes(params.get("provider") ?? "") ? {provider: params.get("provider") as Filters["provider"]} : {}),
     }),
   );
-  const [tab, setTab] = useState("changes");
+  const [tab, setTab] = useScreenState("tab", (params) => ["analyses", "proposals"].includes(params.get("tab") ?? "") ? "analyses" : "changes");
   const [sku, setSku] = useState<string | undefined>(
     () => new URLSearchParams(location.search).get("sku") || undefined,
   );
-  const query = useInsights(filters);
+  const query = useInsights(filters, undefined, tab === "changes");
   const view = query.data;
   const set = (patch: Partial<Filters>) => setFilters({ ...filters, ...patch });
   const kpis = [
@@ -499,21 +501,11 @@ export default function Insights({
         onChange={setTab}
         items={[
           { value: "changes", label: t.overview },
-          { value: "proposals", label: t.proposals },
+          { value: "analyses", label: t.proposals },
         ]}
       />
-      {tab === "proposals" ? (
-        <Card title={t.proposals}>
-          <div className="insight-suggestions">
-            {t.suggestions.map(([name, benefit, available]) => (
-              <article key={name}>
-                <h3>{name}</h3>
-                <p>{benefit}</p>
-                <small className="muted">{available}</small>
-              </article>
-            ))}
-          </div>
-        </Card>
+      {tab === "analyses" ? (
+        <Analyses filters={filters} set={set}/>
       ) : (
         <>
           <div className="insight-filters">

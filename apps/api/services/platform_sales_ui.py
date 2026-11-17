@@ -66,6 +66,7 @@ def trends(db, user, window, provider='all', compare='previous_period'):
 
 
 def abc(db, user, window, provider='all'):
+    from .insight_analyses import add_xyz
     data = base.abc(db, user, window, provider)
     profits, profit_totals = core.aggregate(db, user, window, ['sku'], provider, metrics=['profit_known'])
     mapping = {r['dimensions']['sku']: r['metrics']['profit_known'] for r in profits}
@@ -85,7 +86,8 @@ def abc(db, user, window, provider='all'):
         rows = products.rankings(db, user, window, p)
         for cls in ('A', 'B', 'C'):
             matrix.append(dict(provider=p, abc=cls, count=core.measure(sum(r['abc'] == cls for r in rows), bool(rows) and all(r['revenue']['complete'] for r in rows))))
-    return {**data, 'matrix': matrix, 'profit_reason': None if usable else 'нет данных: прибыль неполна или недоступна; нулевая и отрицательная прибыль не образуют класс'}
+    xyz_matrix = add_xyz(db, user, window, provider, data['items'])
+    return {**data, 'matrix': matrix, 'xyz_matrix': xyz_matrix, 'profit_reason': None if usable else 'нет данных: прибыль неполна или недоступна; нулевая и отрицательная прибыль не образуют класс'}
 
 
 def geo(db, user, window, provider='all', sku_id=None):
@@ -185,6 +187,17 @@ def ads(db, user, window, provider='all'):
     from . import ads_v2
     data = base.ads(db, user, window, provider)
     raw = ads_v2.overview(db, user, provider, window.since, window.until)
+    if 'finance.read' in permissions(user):
+        from .insight_analyses import advertising
+        projection = {r['id']: r for r in advertising(db, user, window, provider)['items']}
+        for row in data['items']:
+            source = projection.get(row['id'], {})
+            row['revenue'] = core.measure(source.get('ads_revenue'))
+            row['drr'] = core.measure(Decimal(source['spend'])*100/Decimal(source['ads_revenue']) if source.get('ads_revenue') and Decimal(source['ads_revenue']) > 0 else None)
+            row['romi'] = core.measure(source.get('romi'), reason='нет маржи: юнит-экономика товара неполна либо расход отсутствует')
+        spend = sum((Decimal(r['spend']) for r in projection.values()), Decimal(0))
+        revenue = sum((Decimal(r['ads_revenue']) for r in projection.values()), Decimal(0))
+        data['summary']['drr'] = core.measure(spend*100/revenue if projection and revenue else None)
     for row, source in zip(data['campaigns'], raw['campaigns']):
         row['revenue'] = core.redact(user, core.measure(source.get('ads_revenue')))
         row['drr'] = core.redact(user, core.measure(source.get('drr_ads')))
