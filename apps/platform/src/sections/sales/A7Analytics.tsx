@@ -43,7 +43,9 @@ export function Elasticity({ filters }: { filters: Filters }) {
             onChange={setSelected}
             options={rows.map((r) => ({
               value: `${r.id}:${r.provider}`,
-              label: `${r.name} · ${providerName(r.provider)}`,
+              label: r.name.endsWith(providerName(r.provider))
+                ? r.name
+                : `${r.name} · ${providerName(r.provider)}`,
             }))}
           />
           <Card title={a7.elasticity}>
