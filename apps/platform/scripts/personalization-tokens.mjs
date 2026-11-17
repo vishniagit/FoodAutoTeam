@@ -207,7 +207,7 @@ for (const [name, roles] of Object.entries(scales))
       "",
     )}--text-xs:var(--density-caption);--text-caption:var(--density-caption);--text-sm:var(--density-text);--control:var(--density-control);--row:var(--density-row);--kpi-number:var(--density-kpi);--chart-height:var(--density-chart);--direction-heading:var(--density-hero);}\n`;
 css += `:root{--card-shadow:none;--hero-text:var(--text);--hero-muted:var(--muted);--hero-action-fill:var(--surface);--hero-action-text:var(--text);--hero-action-border:var(--border);--kpi-scale:1;--market-mix:8%;--spark-fill:transparent;--spark-fill-opacity:0;--chart-fill-opacity:.08;}
-:root[data-direction="b"]{--r2:10px;--r3:14px;--hero-fill:var(--surface);--hero-text:var(--text);--hero-muted:var(--muted);--hero-action-fill:var(--surface);--hero-action-text:var(--text);--hero-action-border:var(--border);--kpi-fill:var(--surface);--section-fill:var(--surface);--card-shadow:var(--shadow);--kpi-scale:1;}
+:root[data-direction="b"]{--r2:10px;--r3:14px;--hero-fill:var(--surface);--hero-text:var(--text);--hero-muted:var(--muted);--hero-action-fill:var(--surface);--hero-action-text:var(--text);--hero-action-border:var(--border);--kpi-fill:var(--surface);--section-fill:var(--surface);--card-shadow:var(--shadow-card);--kpi-scale:1;}
 @media(prefers-reduced-motion:reduce){:root[data-accent]{--personalize:0ms;}}
 `;
 await writeFile(

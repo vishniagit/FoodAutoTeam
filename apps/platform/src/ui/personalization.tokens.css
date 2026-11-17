@@ -721,7 +721,7 @@
   --hero-action-border: var(--border);
   --kpi-fill: var(--surface);
   --section-fill: var(--surface);
-  --card-shadow: var(--shadow);
+  --card-shadow: var(--shadow-card);
   --kpi-scale: 1;
 }
 @media (prefers-reduced-motion: reduce) {

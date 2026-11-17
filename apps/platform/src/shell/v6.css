@@ -689,7 +689,8 @@
     max-width: 104px;
     flex-wrap: nowrap;
   }
-  .live-shell .p31-task :is(.p31-product, .t1-source, .v6-task-label) {
+  /* Phone rows keep due date and avatar; assigning happens in the task panel. */
+  .live-shell .p31-task :is(.p31-product, .t1-source, .v6-task-label, .t1-assign) {
     display: none;
   }
   .v6-task-open {
@@ -747,13 +748,10 @@
   .live-shell .content-with-dock {
     min-height: 0;
   }
+  /* The page itself scrolls (address bar collapse, pull to refresh, focus
+     rings, scroll reset on navigation); content only clears the fixed tab bar. */
   .live-shell main#content {
-    height: calc(
-      100dvh - 56px - 72px - env(safe-area-inset-top) -
-        env(safe-area-inset-bottom)
-    );
-    overflow-y: auto;
-    padding-bottom: 24px;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
 }
 @media (max-width: 767px) {
