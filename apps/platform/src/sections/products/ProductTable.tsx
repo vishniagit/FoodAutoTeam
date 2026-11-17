@@ -1,5 +1,6 @@
 import { Children, cloneElement, isValidElement, type ReactNode } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
+import { isOff } from "./status-model";
 import { p } from "./copy";
 import type { Product } from "./model";
 import type { ContextAction } from "../../ui/ContextMenu";
@@ -72,7 +73,12 @@ function RegistryRow({
 }) {
   const files = useObjectFileDrop("product", product.id);
   return (
-    <tr {...rowProps} {...files.handlers} data-interaction-row>
+    <tr
+      {...rowProps}
+      {...files.handlers}
+      data-interaction-row
+      data-sku-off={isOff(product.status)}
+    >
       {Children.map(children, (cell, index) =>
         index === 0 && isValidElement<{ children: ReactNode }>(cell)
           ? cloneElement(

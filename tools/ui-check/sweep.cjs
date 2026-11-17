@@ -58,6 +58,18 @@ async function settle(page) {
 function detect() {
   const out = [];
   const vw = window.innerWidth;
+  // A fixed, opaque footer is the bottom edge of the visible document, just
+  // like a scrollport. Text underneath it is outside the current view and can
+  // be scrolled into view. Transparent footers and overlaps inside the footer
+  // still participate in the overlap check.
+  const footers = [...document.querySelectorAll('nav,footer,[role="navigation"],[role="contentinfo"]')].flatMap(el => {
+    const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+    const alpha = cs.backgroundColor.match(/^rgba\(.+,\s*([\d.]+)\)$/);
+    return cs.position === 'fixed' && cs.display !== 'none' && cs.visibility !== 'hidden'
+      && cs.opacity === '1' && cs.backgroundColor !== 'transparent' && (!alpha || Number(alpha[1]) === 1)
+      && r.width >= innerWidth - 1 && r.bottom >= innerHeight - 1 && r.height > 0 && r.height < innerHeight / 3
+      ? [{el, top:r.top, z:Number(cs.zIndex) || 0}] : [];
+  });
   const visible = el => {
     if (el.closest('[hidden],[inert]')) return false;
     if (el.checkVisibility && !el.checkVisibility({opacityProperty: true, visibilityProperty: true})) return false;
@@ -73,6 +85,15 @@ function detect() {
         const a = e.getBoundingClientRect();
         box = {left: Math.max(box.left, a.left), top: Math.max(box.top, a.top), right: Math.min(box.right, a.right), bottom: Math.min(box.bottom, a.bottom)};
       }
+    }
+    for (const footer of footers) {
+      if (footer.el.contains(el)) continue;
+      let above = false;
+      for (let e = el; e && e !== document.body; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.position !== 'static' && Number(cs.zIndex) > footer.z) { above = true; break; }
+      }
+      if (!above) box.bottom = Math.min(box.bottom, footer.top);
     }
     return box;
   };

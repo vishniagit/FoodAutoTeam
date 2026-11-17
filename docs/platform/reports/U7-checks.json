@@ -1,0 +1,722 @@
+{
+  "package": "U7",
+  "date": "2026-11-17",
+  "branch": "platform/U7",
+  "typecheck": "PASS",
+  "lint": "PASS (ESLint + token lint, 0 warnings)",
+  "vitest": {
+    "files": 118,
+    "passed": 631,
+    "new_tests": 10
+  },
+  "pytest": {
+    "file": "tests/test_sku_switch_off.py",
+    "passed": 7,
+    "warnings": 1,
+    "basetemp": "/tmp/codex-U7-pytest"
+  },
+  "playwright": {
+    "full_run_passed": 10,
+    "after_russian_date_field_passed": 9,
+    "axe_violations": 0
+  },
+  "sweep": {
+    "states": 32,
+    "defects": [],
+    "axe_violations": 0,
+    "axe_version": "4.14.0",
+    "max_tabs": 0,
+    "hover_limit": 12,
+    "focus_limit": 40,
+    "coverage": [
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1440,
+        "route": "/products",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1440,
+        "route": "/products?status=off",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1440,
+        "route": "/products/t1-paused",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1440,
+        "route": "/insights",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 390,
+        "route": "/products",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 390,
+        "route": "/products?status=off",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 390,
+        "route": "/products/t1-paused",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 390,
+        "route": "/insights",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/products",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/products?status=off",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/products/t1-paused",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/insights",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 390,
+        "route": "/products",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 390,
+        "route": "/products?status=off",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 390,
+        "route": "/products/t1-paused",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 390,
+        "route": "/insights",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 1440,
+        "route": "/products",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 1440,
+        "route": "/products?status=off",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 1440,
+        "route": "/products/t1-paused",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 1440,
+        "route": "/insights",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 390,
+        "route": "/products",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 390,
+        "route": "/products?status=off",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 390,
+        "route": "/products/t1-paused",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 390,
+        "route": "/insights",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/products",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/products?status=off",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/products/t1-paused",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/insights",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 390,
+        "route": "/products",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 390,
+        "route": "/products?status=off",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 390,
+        "route": "/products/t1-paused",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 390,
+        "route": "/insights",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      }
+    ]
+  },
+  "sweep_footer_regression": {
+    "passed": 1,
+    "cases": [
+      "opaque fixed footer",
+      "transparent footer",
+      "translucent footer",
+      "non-fixed footer",
+      "overlap inside footer",
+      "higher layer"
+    ]
+  },
+  "build": {
+    "status": "PASS",
+    "pwa": "generateSW, 273 entries",
+    "published": false
+  },
+  "shots": [
+    {
+      "file": "after-dialog-mobile.png",
+      "bytes": 48142,
+      "size": [
+        390,
+        960
+      ]
+    },
+    {
+      "file": "after-insights.png",
+      "bytes": 42993,
+      "size": [
+        390,
+        960
+      ]
+    },
+    {
+      "file": "after-off.png",
+      "bytes": 106612,
+      "size": [
+        1440,
+        960
+      ]
+    },
+    {
+      "file": "after-product.png",
+      "bytes": 42556,
+      "size": [
+        390,
+        960
+      ]
+    },
+    {
+      "file": "after-registry.png",
+      "bytes": 100956,
+      "size": [
+        1440,
+        960
+      ]
+    },
+    {
+      "file": "after-status-history.png",
+      "bytes": 115109,
+      "size": [
+        1440,
+        960
+      ]
+    },
+    {
+      "file": "before-insights.png",
+      "bytes": 40395,
+      "size": [
+        390,
+        960
+      ]
+    },
+    {
+      "file": "before-off.png",
+      "bytes": 96840,
+      "size": [
+        1440,
+        960
+      ]
+    },
+    {
+      "file": "before-product.png",
+      "bytes": 43105,
+      "size": [
+        390,
+        960
+      ]
+    },
+    {
+      "file": "before-registry.png",
+      "bytes": 96143,
+      "size": [
+        1440,
+        960
+      ]
+    }
+  ],
+  "s7_finding": {
+    "initial_status": "draft",
+    "steps": [
+      {
+        "request": {
+          "ids": [
+            "t1-draft"
+          ],
+          "status": "paused",
+          "reason": "season"
+        },
+        "response": {
+          "changed": 1,
+          "items": [
+            {
+              "id": "t1-draft",
+              "status": "paused",
+              "changed": true
+            }
+          ]
+        }
+      },
+      {
+        "request": {
+          "ids": [
+            "t1-draft"
+          ],
+          "status": "paused",
+          "reason": "season",
+          "note": "Продление",
+          "resume_on": "2026-12-17"
+        },
+        "response": {
+          "changed": 1,
+          "items": [
+            {
+              "id": "t1-draft",
+              "status": "paused",
+              "changed": true
+            }
+          ]
+        }
+      },
+      {
+        "request": {
+          "ids": [
+            "t1-draft"
+          ],
+          "status": "active"
+        },
+        "response": {
+          "changed": 1,
+          "items": [
+            {
+              "id": "t1-draft",
+              "status": "active",
+              "changed": true
+            }
+          ]
+        }
+      }
+    ],
+    "expected_restored_status": "draft",
+    "actual_restored_status": "active",
+    "production_backend_modified": false
+  },
+  "cleanup": {
+    "stand_ports": [
+      13174,
+      13175
+    ],
+    "ports_free": true,
+    "temporary_roots": [
+      "/tmp/codex-U7-work",
+      "/tmp/codex-U7-pytest"
+    ],
+    "removed": true
+  }
+}

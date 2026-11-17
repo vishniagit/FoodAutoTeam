@@ -69,6 +69,16 @@ import { CatalogImport } from "./CatalogImport";
 import { c } from "./catalog-copy";
 import { catalogResult, download as downloadCatalog } from "./catalog-model";
 import "./products.css";
+import { StatusBadge, SwitchOffDialog, RestoreDialog } from "./ProductStatus";
+import { SwitchOffCandidates } from "./SwitchOffCandidates";
+import { useStatusReasons } from "./status-api";
+import { s } from "./status-copy";
+import {
+  canChangeStatus,
+  isOff,
+  statusFilter,
+  type Target,
+} from "./status-model";
 import {
   ContextMenu,
   ContextMenuButton,
@@ -91,7 +101,7 @@ const COLUMN_SIZES: Record<string, number> = {
   stock: 88,
   trend: 128,
   channels: 140,
-  status: 124,
+  status: 184,
 };
 
 export default function Products({
@@ -106,6 +116,11 @@ export default function Products({
   const { update } = usePrefs(me);
   const client = useQueryClient();
   const prefs = registryPrefs(me.prefs.products);
+  const reasons = useStatusReasons(me);
+  const [offTargets, setOffTargets] = useState<Target[] | null>(null);
+  const [restoreTargets, setRestoreTargets] = useState<Target[] | null>(null);
+  const statusReason = (product: Product) =>
+    reasons.data?.find((r) => r.id === product.status_reason)?.label;
   const finance = me.permissions.includes("finance.read");
   const [linkedAttention, setLinkedAttention] = useScreenState(
     "attention",
@@ -116,6 +131,9 @@ export default function Products({
     (params) => {
       return {
         ...(params.has("attention") ? defaultFilters : {}),
+        ...(statusFilter(params.get("status")) !== undefined
+          ? { status: statusFilter(params.get("status")) as Filters["status"] }
+          : {}),
         ...(params.has("category")
           ? { category: params.get("category")! }
           : {}),
@@ -257,8 +275,8 @@ export default function Products({
     );
     anchor.current = id;
   }
-  const actions = (r: Product) =>
-    objectActions({
+  const actions = (r: Product) => [
+    ...objectActions({
       open: () => openProduct(r),
       tab: () => openProduct(r),
       preview: () => inspect(productRef(r)),
@@ -274,7 +292,18 @@ export default function Products({
       code: r.code,
       href: `/products/${encodeURIComponent(r.id)}`,
       export: () => download.mutate([r.id]),
-    });
+    }),
+    ...(canChangeStatus(me.permissions)
+      ? [
+          {
+            id: "sku-status",
+            label: isOff(r.status) ? s.restore : s.disable,
+            run: () =>
+              isOff(r.status) ? setRestoreTargets([r]) : setOffTargets([r]),
+          },
+        ]
+      : []),
+  ];
   const activeFilters = [
     filters.status !== "active",
     !!filters.category,
@@ -407,11 +436,7 @@ export default function Products({
         ) : id === "stock" ? (
           <Value value={r.stock} snapshotAt={r.stock_as_of} />
         ) : (
-          <Badge tone={r.status === "active" ? "success" : "warning"}>
-            {r.is_component
-              ? p.statuses.component
-              : (p.statuses[r.status as keyof typeof p.statuses] ?? r.status)}
-          </Badge>
+          <StatusBadge product={r} reason={statusReason(r)} />
         ),
     })),
   ];
@@ -468,7 +493,11 @@ export default function Products({
     update({ products: { ...prefs, current: value } });
   }
   return (
-    <div ref={root} tabIndex={-1} className="stack products-page p4-products">
+    <div
+      ref={root}
+      tabIndex={-1}
+      className={`stack products-page p4-products ${["", "off"].includes(filters.status) ? "sku-registry-off" : ""}`}
+    >
       <PageHeader
         title={p.title}
         subtitle={
@@ -498,6 +527,7 @@ export default function Products({
         <CatalogImport me={me} />
       ) : (
         <>
+          <SwitchOffCandidates me={me} />
           <Toolbar
             count={activeFilters}
             search={
@@ -575,6 +605,14 @@ export default function Products({
               }
               options={p.markets}
             />
+            <Select
+              label={p.status}
+              value={filters.status || "all"}
+              onChange={(value) =>
+                change({ status: statusFilter(value) as Filters["status"] })
+              }
+              options={s.filters}
+            />
             <FilterChip
               active={filters.attention}
               onClick={() => change({ attention: !filters.attention })}
@@ -616,23 +654,6 @@ export default function Products({
               }
             >
               <div className="stack p4-filter-popover">
-                <Select
-                  label={p.status}
-                  value={filters.status || "all"}
-                  onChange={(status) =>
-                    change({
-                      status:
-                        status === "all" ? "" : (status as Filters["status"]),
-                    })
-                  }
-                  options={[
-                    { value: "all", label: p.allStatuses },
-                    ...Object.entries(p.statuses).map(([value, label]) => ({
-                      value,
-                      label,
-                    })),
-                  ]}
-                />
                 <Select
                   label={p.category}
                   value={filters.category || "all"}
@@ -772,6 +793,34 @@ export default function Products({
           </div>
           {selected.length > 0 && (
             <BulkBar count={selected.length} clear={() => setSelected([])}>
+              {canChangeStatus(me.permissions) && (
+                <>
+                  <Button
+                    onClick={() =>
+                      setOffTargets(
+                        selected.map((id) => ({
+                          id,
+                          name: rows.find((r) => r.id === id)?.name ?? id,
+                        })),
+                      )
+                    }
+                  >
+                    {s.disable}
+                  </Button>
+                  <Button
+                    onClick={() =>
+                      setRestoreTargets(
+                        selected.map((id) => ({
+                          id,
+                          name: rows.find((r) => r.id === id)?.name ?? id,
+                        })),
+                      )
+                    }
+                  >
+                    {s.restore}
+                  </Button>
+                </>
+              )}
               {me.permissions.includes("tasks.write") && (
                 <Button onClick={() => setTasks(true)}>{p.task}</Button>
               )}
@@ -824,6 +873,7 @@ export default function Products({
                       <ProductTile
                         product={r}
                         data-selected={selected.includes(r.id)}
+                        data-sku-off={isOff(r.status)}
                         onClickCapture={(e) => {
                           shift.current = e.shiftKey;
                         }}
@@ -851,13 +901,7 @@ export default function Products({
                           {p.stock}:{" "}
                           <Value value={r.stock} snapshotAt={r.stock_as_of} />
                         </span>
-                        <Badge>
-                          {r.is_component
-                            ? p.statuses.component
-                            : (p.statuses[
-                                r.status as keyof typeof p.statuses
-                              ] ?? r.status)}
-                        </Badge>
+                        <StatusBadge product={r} reason={statusReason(r)} />
                         <Button
                           data-action="open"
                           onClick={() => openProduct(r)}
@@ -881,6 +925,26 @@ export default function Products({
             </Button>
           )}
         </>
+      )}
+      {offTargets && (
+        <SwitchOffDialog
+          targets={offTargets}
+          me={me}
+          close={() => {
+            setOffTargets(null);
+            setSelected([]);
+          }}
+        />
+      )}
+      {restoreTargets && (
+        <RestoreDialog
+          targets={restoreTargets}
+          me={me}
+          close={() => {
+            setRestoreTargets(null);
+            setSelected([]);
+          }}
+        />
       )}
       <Dialog
         open={save}

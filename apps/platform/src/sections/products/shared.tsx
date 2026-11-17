@@ -148,6 +148,9 @@ export function Channels({ product }: { product: Product }) {
   const known = product.channels
     .filter((c) => number(c.share) !== null)
     .sort((a, b) => number(b.share)! - number(a.share)!);
+  const leadingShare = known[0]
+    ? `${providerName(known[0].provider)} ${formatPct(number(known[0].share))}`
+    : "";
   const quiet =
     !known.length &&
     product.channels.every(
@@ -162,7 +165,7 @@ export function Channels({ product }: { product: Product }) {
           title={details}
           className="channel-shares p4-shares"
           tabIndex={0}
-          aria-label={details}
+          aria-label={`${leadingShare} · ${details}`}
         >
           <span className="share-track">{known.map((c) => (
             <span
@@ -171,7 +174,7 @@ export function Channels({ product }: { product: Product }) {
               style={{ width: `${number(c.share)}%` }}
             />
           ))}</span>
-          <small className="share-label">{providerName(known[0].provider)} {formatPct(number(known[0].share))}</small>
+          <small className="share-label">{leadingShare}</small>
         </button>
       </ChartPopover.Trigger>
       <ChartPopover.Portal>

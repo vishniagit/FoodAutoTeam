@@ -1,3 +1,4 @@
+import { SwitchOffCandidates } from "../products/SwitchOffCandidates";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { Suspense, useState } from "react";
 import { TableRows } from "../../ui/TableRows";
@@ -492,6 +493,7 @@ export default function Insights({
   return (
     <div className="stack insights-screen" data-testid="insights">
       <PageHeader title={t.title} subtitle={t.subtitle} />
+      <SwitchOffCandidates me={me} />
       <Tabs
         value={tab}
         onChange={setTab}

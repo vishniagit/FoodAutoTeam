@@ -13,6 +13,7 @@ import {
 import PeriodPicker from "../../ui/PeriodPicker";
 import { QueryState } from "../../shell/Screens";
 import { Dialog } from "../../ui/overlays";
+import { StatusActions } from "./ProductStatus";
 import { c } from "./catalog-copy";
 import { p } from "./copy";
 import {
@@ -72,15 +73,6 @@ function DataForms({ data, me }: { data: Data; me: Me }) {
       }),
     ),
   );
-  const status = useCatalogMutation(() =>
-    catalogResult(
-      api.POST("/v3/products/catalog/items/{identity}/status", {
-        params: { path: { identity: core.id } },
-        body: { version: core.version },
-      }),
-    ),
-  );
-  const [confirmStatus, setConfirmStatus] = useState(false);
   return (
     <>
       <Card title={c.base}>
@@ -129,36 +121,10 @@ function DataForms({ data, me }: { data: Data; me: Me }) {
                 {c.save}
               </Button>
             )}
-            {me.permissions.includes("catalog.write") && (
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setConfirmStatus(true)}
-              >
-                {core.status === "archived" ? c.restore : c.archive}
-              </Button>
-            )}
+            <StatusActions target={core} me={me} />
           </div>
         </form>
       </Card>
-      <Dialog
-        open={confirmStatus}
-        onOpenChange={setConfirmStatus}
-        title={c.confirmAction}
-        description={core.name}
-      >
-        <Button
-          disabled={status.isPending}
-          onClick={() =>
-            status.mutate(undefined, {
-              onSuccess: () => setConfirmStatus(false),
-            })
-          }
-        >
-          {core.status === "archived" ? c.restore : c.archive}
-        </Button>
-        {status.error && <p role="alert">{status.error.message}</p>}
-      </Dialog>
       <Card title={c.provenance}>
         <dl className="live-facts">
           {data.provenance.map((r) => (
