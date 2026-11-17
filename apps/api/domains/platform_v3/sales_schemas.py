@@ -47,6 +47,15 @@ class Trends(c.Trends):
 class ABCItem(c.ABCItem):
     profit: c.Measure
     profit_abc: Literal['A', 'B', 'C'] | None
+    xyz: Literal['X', 'Y', 'Z'] | None = None
+    variation: str | None = None
+
+
+class XYZCell(BaseModel):
+    abc: Literal['A', 'B', 'C']
+    xyz: Literal['X', 'Y', 'Z']
+    count: int
+    share: str | None
 
 
 class Matrix(BaseModel):
@@ -59,6 +68,7 @@ class ABC(c.ABC):
     items: list[ABCItem]
     matrix: list[Matrix]
     profit_reason: str | None
+    xyz_matrix: list[XYZCell] = Field(default_factory=list)
 
 
 class Geo(c.Geo):

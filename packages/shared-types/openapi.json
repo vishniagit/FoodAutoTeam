@@ -40529,6 +40529,189 @@
         }
       }
     },
+    "/v3/sales/elasticity": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales"
+        ],
+        "summary": "Elasticity",
+        "operationId": "elasticity_v3_sales_elasticity_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "default": "30d",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Elasticity"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/seasonality": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales"
+        ],
+        "summary": "Seasonality",
+        "operationId": "seasonality_v3_sales_seasonality_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "default": "30d",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Seasonality"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/buyouts": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales"
+        ],
+        "summary": "Buyouts",
+        "operationId": "buyouts_v3_sales_buyouts_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "default": "30d",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Buyouts"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/sales/overview": {
       "get": {
         "tags": [
@@ -41732,6 +41915,67 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Workbook"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/finance/channels": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-finance"
+        ],
+        "summary": "Channels",
+        "operationId": "channels_v3_finance_channels_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "default": "30d",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelMargins"
                 }
               }
             }
@@ -48797,6 +49041,39 @@
               "default": 90,
               "title": "Days"
             }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
           }
         ],
         "responses": {
@@ -49168,6 +49445,67 @@
         }
       }
     },
+    "/v3/supply/forecast": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-supply"
+        ],
+        "summary": "Forecast",
+        "operationId": "forecast_v3_supply_forecast_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "default": "30d",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forecast"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/supply/replenishment": {
       "get": {
         "tags": [
@@ -49378,6 +49716,47 @@
         ],
         "summary": "Turnover",
         "operationId": "turnover_v3_supply_turnover_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "default": "30d",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          },
+          {
+            "name": "threshold",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 730,
+              "minimum": 1,
+              "default": 90,
+              "title": "Threshold"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -49385,6 +49764,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SupplyScreen"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -66381,6 +66770,113 @@
         }
       }
     },
+    "/v3/insights/analyses": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-insights"
+        ],
+        "summary": "Analyses",
+        "operationId": "analyses_v3_insights_analyses_get",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          },
+          {
+            "name": "relative",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "default": "30d",
+              "title": "Relative"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          },
+          {
+            "name": "threshold",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 730,
+              "minimum": 1,
+              "default": 90,
+              "title": "Threshold"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Analyses"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/insights": {
       "get": {
         "tags": [
@@ -77505,6 +78001,13 @@
               }
             ],
             "title": "Profit Reason"
+          },
+          "xyz_matrix": {
+            "items": {
+              "$ref": "#/components/schemas/XYZCell"
+            },
+            "type": "array",
+            "title": "Xyz Matrix"
           }
         },
         "type": "object",
@@ -77574,6 +78077,33 @@
               }
             ],
             "title": "Profit Abc"
+          },
+          "xyz": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "X",
+                  "Y",
+                  "Z"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xyz"
+          },
+          "variation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variation"
           }
         },
         "type": "object",
@@ -78464,6 +78994,16 @@
           },
           "drr": {
             "$ref": "#/components/schemas/Measure"
+          },
+          "romi": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Measure"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -78802,6 +79342,164 @@
           "month"
         ],
         "title": "Allocation"
+      },
+      "Analyses": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/ReportPeriod"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AnalysisItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "computed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "refreshing": {
+            "type": "boolean",
+            "title": "Refreshing",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "period",
+          "items"
+        ],
+        "title": "Analyses"
+      },
+      "AnalysisItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "numbers": {
+            "items": {
+              "$ref": "#/components/schemas/AnalysisNumber"
+            },
+            "type": "array",
+            "title": "Numbers"
+          },
+          "spark": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spark"
+          },
+          "href": {
+            "type": "string",
+            "title": "Href"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "partial",
+              "unavailable"
+            ],
+            "title": "Status"
+          },
+          "basis": {
+            "type": "string",
+            "title": "Basis"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "question",
+          "answer",
+          "numbers",
+          "href",
+          "status",
+          "basis"
+        ],
+        "title": "AnalysisItem"
+      },
+      "AnalysisNumber": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "value"
+        ],
+        "title": "AnalysisNumber"
       },
       "Append": {
         "properties": {
@@ -81222,6 +81920,121 @@
         ],
         "title": "BundleInput"
       },
+      "BuyoutItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "buyout": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyout"
+          },
+          "returns_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returns Rate"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "buyout",
+          "returns_rate"
+        ],
+        "title": "BuyoutItem"
+      },
+      "BuyoutProvider": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "buyout": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyout"
+          },
+          "returns_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returns Rate"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "provider",
+          "buyout",
+          "returns_rate"
+        ],
+        "title": "BuyoutProvider"
+      },
+      "Buyouts": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/ReportPeriod"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BuyoutItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/BuyoutProvider"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "period",
+          "items",
+          "providers",
+          "reason"
+        ],
+        "title": "Buyouts"
+      },
       "CalculationCostInput": {
         "properties": {
           "expected_version": {
@@ -83312,6 +84125,77 @@
           "share"
         ],
         "title": "Channel"
+      },
+      "ChannelMargin": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "revenue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "revenue",
+          "profit",
+          "margin"
+        ],
+        "title": "ChannelMargin"
+      },
+      "ChannelMargins": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChannelMargin"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "period": {
+            "$ref": "#/components/schemas/ReportPeriod"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "period"
+        ],
+        "title": "ChannelMargins"
       },
       "ChannelView": {
         "properties": {
@@ -88249,6 +89133,141 @@
         ],
         "title": "Effect"
       },
+      "Elasticity": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/ReportPeriod"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ElasticityItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "period",
+          "items",
+          "reason"
+        ],
+        "title": "Elasticity"
+      },
+      "ElasticityItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "steps": {
+            "type": "integer",
+            "title": "Steps"
+          },
+          "elasticity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elasticity"
+          },
+          "confidence": {
+            "type": "string",
+            "title": "Confidence"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/ElasticityPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "code",
+          "provider",
+          "steps",
+          "elasticity",
+          "confidence",
+          "points"
+        ],
+        "title": "ElasticityItem"
+      },
+      "ElasticityPoint": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "title": "Day"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "market_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Change"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "day",
+          "price",
+          "units",
+          "market_change"
+        ],
+        "title": "ElasticityPoint"
+      },
       "EmployeeEdit": {
         "properties": {
           "name": {
@@ -89903,6 +90922,16 @@
               }
             ],
             "title": "Reason"
+          },
+          "top_themes": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Top Themes"
           }
         },
         "type": "object",
@@ -90894,6 +91923,59 @@
           "name"
         ],
         "title": "FocusProduct"
+      },
+      "Forecast": {
+        "properties": {
+          "revenue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue"
+          },
+          "ending": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ending"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
+          },
+          "tempo_days": {
+            "type": "integer",
+            "title": "Tempo Days"
+          },
+          "formula": {
+            "type": "string",
+            "title": "Formula"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revenue",
+          "ending",
+          "at",
+          "tempo_days",
+          "formula",
+          "reason"
+        ],
+        "title": "Forecast"
       },
       "ForecastInput": {
         "properties": {
@@ -107269,6 +108351,80 @@
         ],
         "title": "SearchResults"
       },
+      "Seasonality": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/ReportPeriod"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SeasonalityItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "monetary": {
+            "type": "boolean",
+            "title": "Monetary"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "period",
+          "items",
+          "monetary",
+          "complete",
+          "reason"
+        ],
+        "title": "Seasonality"
+      },
+      "SeasonalityItem": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "month",
+          "value",
+          "index"
+        ],
+        "title": "SeasonalityItem"
+      },
       "Section": {
         "properties": {
           "key": {
@@ -114289,6 +115445,51 @@
           "timezone"
         ],
         "title": "WorkingDeadlineResult"
+      },
+      "XYZCell": {
+        "properties": {
+          "abc": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C"
+            ],
+            "title": "Abc"
+          },
+          "xyz": {
+            "type": "string",
+            "enum": [
+              "X",
+              "Y",
+              "Z"
+            ],
+            "title": "Xyz"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "abc",
+          "xyz",
+          "count",
+          "share"
+        ],
+        "title": "XYZCell"
       },
       "apps__api__ai_table_schemas__ACL": {
         "properties": {

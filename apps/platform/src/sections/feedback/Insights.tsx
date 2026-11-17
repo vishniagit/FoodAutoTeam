@@ -33,12 +33,15 @@ export default function Insights({ me }: { me: Me }) {
 }
 function InsightBody() {
   const [days, setDays] = useState("90");
+  const params = new URLSearchParams(location.search);
+  const [period, setPeriod] = useState<string | undefined>(params.get("period") ?? undefined);
+  const provider = (params.get("provider") ?? "all") as "all" | "wb" | "ozon" | "ym";
   const query = useQuery({
-    queryKey: ["platform", "feedback", "insights", days],
+    queryKey: ["platform", "feedback", "insights", days, period, provider],
     queryFn: () =>
       result(
         api.GET("/v3/feedback/insights", {
-          params: { query: { days: Number(days) } },
+          params: { query: { days: Number(days), period, provider } },
         }),
       ),
     staleTime: 30_000,
@@ -51,7 +54,7 @@ function InsightBody() {
         <Select
           label={f.period}
           value={days}
-          onChange={setDays}
+          onChange={v=>{setDays(v);setPeriod(undefined);}}
           options={[
             { value: "30", label: f.days30 },
             { value: "90", label: f.days90 },
@@ -132,6 +135,9 @@ function InsightBody() {
                 reason={data.reason ?? f.analyticsHint}
               />
             )}
+          </Card>
+          <Card title={f.themes}>
+            <ul>{(data.top_themes ?? []).map((r,i)=><li key={i}>{String(r.title)}: {String(r.count)} ({Number(r.delta) > 0 ? "+" : ""}{String(r.delta)})</li>)}</ul>
           </Card>
           <Card title={f.complaints}>
             {<div

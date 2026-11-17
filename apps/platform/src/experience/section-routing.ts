@@ -4,10 +4,12 @@ export const sectionTabs = {
   tasks: ["list", "kanban", "calendar"],
   tables: ["all", "own", "shared", "system"],
   reports: ["saved", "builder", "dashboards"],
+  insights: ["changes", "analyses"],
   sales: [
     "overview",
     "trends",
     "abc",
+    "elasticity",
     "geo",
     "funnel",
     "prices",
@@ -77,6 +79,7 @@ const aliases: Record<
   string,
   { section?: string; tab: string; kind?: string }
 > = {
+  "insights/proposals": { tab: "analyses" },
   "products/content": { tab: "registry" },
   "products/quality": { tab: "matching" },
   "sales/reviews": { section: "feedback", tab: "feed" },

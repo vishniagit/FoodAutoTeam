@@ -303,13 +303,13 @@ def send(db, user, body):
     return mp_actions.create(db, user, drafts)
 
 
-def insights(db, user, days):
+def insights(db, user, days, *, since=None, until=None, provider='all'):
     allowed(user)
-    since = now().date() - timedelta(days=days - 1)
+    since = since or now().date() - timedelta(days=days - 1)
     # Use the same feed and normalizer, including Yandex, with a bounded history.
     rows, cursor = [], None
     for _ in range(100):
-        page = listing(db, user, kind='review', since=since, limit=100, cursor=cursor)
+        page = listing(db, user, kind='review', since=since, until=until, provider=None if provider == 'all' else provider, limit=100, cursor=cursor)
         rows.extend(page['items'])
         cursor = page['next_cursor']
         if not cursor:
@@ -329,17 +329,20 @@ def insights(db, user, days):
             totals[code] += 1
     average = lambda values: format(sum(values) / len(values), '.2f') if values else None
     providers = []
-    for provider, items in provider_rows.items():
+    for source_provider, items in provider_rows.items():
         daily = defaultdict(list)
         for item in items:
             if item['rating'] is not None:
                 daily[item['created_at'].date().isoformat()].append(item['rating'])
         unanswered = sum(not i['answered'] and i['status'] in OPEN for i in items)
-        providers.append({'provider': provider, 'count': len(items), 'unanswered': unanswered,
+        providers.append({'provider': source_provider, 'count': len(items), 'unanswered': unanswered,
             'unanswered_share': format(unanswered * 100 / len(items), '.2f') if items else None,
             'average': average([i['rating'] for i in items if i['rating'] is not None]),
             'rating_trend': [{'day': d, 'average': average(v), 'count': len(v)} for d, v in sorted(daily.items())]})
-    return {'days': days, 'products': [{'sku_id': p['sku_id'], 'name': p['name'], 'count': p['count'],
+    from .insight_analyses import feedback_themes
+    from ..report_schemas import ReportPeriod
+    top = feedback_themes(db, user, ReportPeriod(since=since, until=until or now().date()), provider)
+    return {'days': days, 'top_themes': top['items'], 'products': [{'sku_id': p['sku_id'], 'name': p['name'], 'count': p['count'],
             'average': average(p['ratings']), 'themes': dict(p['themes'])} for p in by_product.values()],
         'themes': [{'code': code, 'count': count} for code, count in totals.most_common()],
         'rating_trend': [{'day': day, 'average': average(values), 'count': len(values)} for day, values in sorted(trend.items())],

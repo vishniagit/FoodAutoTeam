@@ -1,3 +1,4 @@
+import { ChannelMargins } from "../sales/A7Analytics";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { DrillLink, useDrillDown } from "../../experience/Navigation";
 import { Suspense, useState } from "react";
@@ -163,6 +164,7 @@ export function Unit({ month }: { month: string }) {
       : record(record(unlinked.by_provider)[provider]);
   return (
     <>
+      <ChannelMargins month={month}/>
       {!!unlinkedScope.count && (
         <Card title={f2.unlinked}>
           <Value value={unlinkedScope.revenue} />

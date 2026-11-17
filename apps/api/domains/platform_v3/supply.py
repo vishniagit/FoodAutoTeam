@@ -13,8 +13,16 @@ from ...services.platform_ops_cache import cached
 from . import ops_schemas as s
 from .ops_common import private_response, whole_assortment
 from .core_schemas import TaskCreate, TaskDetail
+from .insights_schemas import Forecast
 
 router = APIRouter(prefix='/supply', tags=['platform-supply'], dependencies=[Depends(private_response), Depends(whole_assortment)])
+
+
+@router.get('/forecast', response_model=Forecast, dependencies=[Depends(require('sales.read')), Depends(require('catalog.read'))])
+def forecast(period: str = Query('30d', max_length=32), provider: Literal['all', 'wb', 'ozon', 'ym'] = 'all',
+             user=Depends(require('procurement.read')), db=Depends(db_session)):
+    from ...services import insight_analyses, platform_core
+    return insight_analyses.forecast(db, user, platform_core.period(period, db, user), provider)
 
 
 def screen(data):
@@ -89,8 +97,11 @@ def stuck(user=Depends(require('catalog.read')), db=Depends(db_session)):
 
 
 @router.get('/turnover', response_model=s.SupplyScreen)
-def turnover(user=Depends(require('catalog.read')), db=Depends(db_session)):
-    return cached(db, user, 'turnover', lambda: screen(turnover_v2.report(db, user)))
+def turnover(period: str = Query('30d', max_length=32), provider: Literal['all', 'wb', 'ozon', 'ym'] = 'all',
+             threshold: int = Query(90, ge=1, le=730), user=Depends(require('catalog.read')), db=Depends(db_session)):
+    from ...services import insight_analyses, platform_core
+    window = platform_core.period(period, db, user)
+    return cached(db, user, 'turnover-a7', lambda: screen(insight_analyses.turnover(db, user, window, provider, threshold)), period, provider, threshold)
 
 
 @router.get('/ozon-regions', response_model=s.SupplyScreen)

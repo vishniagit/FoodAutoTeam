@@ -17,6 +17,27 @@ def sales_user(user=Depends(require('sales.read'))):
     return user
 
 
+from . import insights_schemas as analyses_schemas
+
+
+@router.get('/elasticity', response_model=analyses_schemas.Elasticity)
+def elasticity(opts=Depends(options), user=Depends(require('finance.read')), sales=Depends(sales_user), db=Depends(db_session)):
+    from ...services import insight_analyses
+    return insight_analyses.elasticity(db, user, **opts)
+
+
+@router.get('/seasonality', response_model=analyses_schemas.Seasonality)
+def seasonality(opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):
+    from ...services import insight_analyses
+    return insight_analyses.seasonality(db, user, **opts)
+
+
+@router.get('/buyouts', response_model=analyses_schemas.Buyouts)
+def buyouts(opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):
+    from ...services import insight_analyses
+    return insight_analyses.buyouts(db, user, **opts)
+
+
 @router.get('/overview', response_model=ui.Overview)
 def overview(compare: Literal['previous_period', 'previous_year', 'none'] = 'previous_period',
              opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):

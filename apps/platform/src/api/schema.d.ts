@@ -1542,6 +1542,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/sales/elasticity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Elasticity */
+        get: operations["elasticity_v3_sales_elasticity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/sales/seasonality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Seasonality */
+        get: operations["seasonality_v3_sales_seasonality_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/sales/buyouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Buyouts */
+        get: operations["buyouts_v3_sales_buyouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/sales/overview": {
         parameters: {
             query?: never;
@@ -1877,6 +1928,23 @@ export interface paths {
         put?: never;
         /** Export */
         post: operations["export_v3_sales_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/finance/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Channels */
+        get: operations["channels_v3_finance_channels_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4041,6 +4109,23 @@ export interface paths {
         };
         /** Draft Status */
         get: operations["draft_status_v3_feedback_drafts__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supply/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Forecast */
+        get: operations["forecast_v3_supply_forecast_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9420,6 +9505,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/insights/analyses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Analyses */
+        get: operations["analyses_v3_insights_analyses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/insights": {
         parameters: {
             query?: never;
@@ -12703,6 +12805,95 @@ export interface components {
             /** Note */
             note: string;
         };
+        /** Elasticity */
+        Elasticity: {
+            period: components["schemas"]["ReportPeriod"];
+            /** Items */
+            items: components["schemas"]["ElasticityItem"][];
+            /** Reason */
+            reason: string;
+        };
+        /** ElasticityItem */
+        ElasticityItem: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+            /** Provider */
+            provider: string;
+            /** Steps */
+            steps: number;
+            /** Elasticity */
+            elasticity: string | null;
+            /** Confidence */
+            confidence: string;
+            /** Points */
+            points: components["schemas"]["ElasticityPoint"][];
+        };
+        /** ElasticityPoint */
+        ElasticityPoint: {
+            /** Day */
+            day: string;
+            /** Price */
+            price: string | null;
+            /** Units */
+            units: string | null;
+            /** Market Change */
+            market_change: string | null;
+        };
+        /** Seasonality */
+        Seasonality: {
+            period: components["schemas"]["ReportPeriod"];
+            /** Items */
+            items: components["schemas"]["SeasonalityItem"][];
+            /** Monetary */
+            monetary: boolean;
+            /** Complete */
+            complete: boolean;
+            /** Reason */
+            reason: string;
+        };
+        /** SeasonalityItem */
+        SeasonalityItem: {
+            /** Month */
+            month: string;
+            /** Value */
+            value: string | null;
+            /** Index */
+            index: string | null;
+        };
+        /** Buyouts */
+        Buyouts: {
+            period: components["schemas"]["ReportPeriod"];
+            /** Items */
+            items: components["schemas"]["BuyoutItem"][];
+            /** Providers */
+            providers: components["schemas"]["BuyoutProvider"][];
+            /** Reason */
+            reason: string;
+        };
+        /** BuyoutItem */
+        BuyoutItem: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Buyout */
+            buyout: string | null;
+            /** Returns Rate */
+            returns_rate: string | null;
+        };
+        /** BuyoutProvider */
+        BuyoutProvider: {
+            /** Provider */
+            provider: string;
+            /** Buyout */
+            buyout: string | null;
+            /** Returns Rate */
+            returns_rate: string | null;
+        };
         /** Overview */
         Overview: {
             /** Current */
@@ -12771,6 +12962,8 @@ export interface components {
             matrix: components["schemas"]["Matrix"][];
             /** Profit Reason */
             profit_reason: string | null;
+            /** Xyz Matrix */
+            xyz_matrix?: components["schemas"]["XYZCell"][];
         };
         /** ABCItem */
         ABCItem: {
@@ -12788,6 +12981,10 @@ export interface components {
             profit: components["schemas"]["Measure"];
             /** Profit Abc */
             profit_abc: ("A" | "B" | "C") | null;
+            /** Xyz */
+            xyz?: ("X" | "Y" | "Z") | null;
+            /** Variation */
+            variation?: string | null;
         };
         /** Matrix */
         Matrix: {
@@ -12799,6 +12996,23 @@ export interface components {
              */
             abc: "A" | "B" | "C";
             count: components["schemas"]["Measure"];
+        };
+        /** XYZCell */
+        XYZCell: {
+            /**
+             * Abc
+             * @enum {string}
+             */
+            abc: "A" | "B" | "C";
+            /**
+             * Xyz
+             * @enum {string}
+             */
+            xyz: "X" | "Y" | "Z";
+            /** Count */
+            count: number;
+            /** Share */
+            share: string | null;
         };
         /** Trends */
         apps__api__domains__platform_v3__sales_schemas__Trends: {
@@ -13006,6 +13220,7 @@ export interface components {
             views: components["schemas"]["Measure"];
             clicks: components["schemas"]["Measure"];
             drr: components["schemas"]["Measure"];
+            romi?: components["schemas"]["Measure"] | null;
         };
         /** MarketplaceReport */
         MarketplaceReport: {
@@ -13376,6 +13591,23 @@ export interface components {
              * @enum {string}
              */
             sort: "source" | "net_amount" | "sales_quantity" | "returns_quantity" | "returns_share" | "name";
+        };
+        /** ChannelMargins */
+        ChannelMargins: {
+            /** Items */
+            items: components["schemas"]["ChannelMargin"][];
+            period: components["schemas"]["ReportPeriod"];
+        };
+        /** ChannelMargin */
+        ChannelMargin: {
+            /** Id */
+            id: string;
+            /** Revenue */
+            revenue: string | null;
+            /** Profit */
+            profit: string | null;
+            /** Margin */
+            margin: string | null;
         };
         /** FinanceDictionary */
         FinanceDictionary: {
@@ -15345,6 +15577,10 @@ export interface components {
             providers: components["schemas"]["FeedbackProvider"][];
             /** Reason */
             reason: string | null;
+            /** Top Themes */
+            top_themes?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            }[];
         };
         /** FeedbackProvider */
         FeedbackProvider: {
@@ -15495,6 +15731,21 @@ export interface components {
         /** LatestDraft */
         LatestDraft: {
             job: components["schemas"]["DraftJob"] | null;
+        };
+        /** Forecast */
+        Forecast: {
+            /** Revenue */
+            revenue: string | null;
+            /** Ending */
+            ending: number | null;
+            /** At */
+            at: string;
+            /** Tempo Days */
+            tempo_days: number;
+            /** Formula */
+            formula: string;
+            /** Reason */
+            reason: string;
         };
         /**
          * SupplyScreen
@@ -21371,6 +21622,57 @@ export interface components {
              */
             factor: number | string;
         };
+        /** Analyses */
+        Analyses: {
+            period: components["schemas"]["ReportPeriod"];
+            /** Items */
+            items: components["schemas"]["AnalysisItem"][];
+            /** Computed At */
+            computed_at?: string | null;
+            /**
+             * Refreshing
+             * @default false
+             */
+            refreshing: boolean;
+        };
+        /** AnalysisItem */
+        AnalysisItem: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
+            /** Numbers */
+            numbers: components["schemas"]["AnalysisNumber"][];
+            /** Spark */
+            spark?: (string | null)[] | null;
+            /** Href */
+            href: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "partial" | "unavailable";
+            /** Basis */
+            basis: string;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** AnalysisNumber */
+        AnalysisNumber: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+        };
         /** Insights */
         Insights: {
             period: components["schemas"]["ReportPeriod"];
@@ -25160,6 +25462,102 @@ export interface operations {
             };
         };
     };
+    elasticity_v3_sales_elasticity_get: {
+        parameters: {
+            query?: {
+                period?: string;
+                provider?: "all" | "wb" | "ozon" | "ym";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Elasticity"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    seasonality_v3_sales_seasonality_get: {
+        parameters: {
+            query?: {
+                period?: string;
+                provider?: "all" | "wb" | "ozon" | "ym";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Seasonality"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    buyouts_v3_sales_buyouts_get: {
+        parameters: {
+            query?: {
+                period?: string;
+                provider?: "all" | "wb" | "ozon" | "ym";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Buyouts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     overview_v3_sales_overview_get: {
         parameters: {
             query?: {
@@ -25821,6 +26219,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Workbook"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    channels_v3_finance_channels_get: {
+        parameters: {
+            query?: {
+                period?: string;
+                provider?: "all" | "wb" | "ozon" | "ym";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelMargins"];
                 };
             };
             /** @description Validation Error */
@@ -30173,6 +30603,8 @@ export interface operations {
         parameters: {
             query?: {
                 days?: number;
+                period?: string | null;
+                provider?: "all" | "wb" | "ozon" | "ym";
             };
             header?: never;
             path?: never;
@@ -30453,6 +30885,38 @@ export interface operations {
             };
         };
     };
+    forecast_v3_supply_forecast_get: {
+        parameters: {
+            query?: {
+                period?: string;
+                provider?: "all" | "wb" | "ozon" | "ym";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Forecast"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     replenishment_v3_supply_replenishment_get: {
         parameters: {
             query?: never;
@@ -30610,7 +31074,11 @@ export interface operations {
     };
     turnover_v3_supply_turnover_get: {
         parameters: {
-            query?: never;
+            query?: {
+                period?: string;
+                provider?: "all" | "wb" | "ozon" | "ym";
+                threshold?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -30624,6 +31092,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplyScreen"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -41902,6 +42379,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analyses_v3_insights_analyses_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                until?: string | null;
+                relative?: string;
+                provider?: "all" | "wb" | "ozon" | "ym";
+                threshold?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Analyses"];
                 };
             };
             /** @description Validation Error */

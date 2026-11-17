@@ -8,6 +8,8 @@ export async function load(
   provider: "all" | "wb" | "ozon" | "ym",
   days: number,
   signal: AbortSignal,
+  period = "30d",
+  threshold = 90,
 ) {
   const path = {
     replenishment: "/v3/supply/replenishment",
@@ -30,7 +32,7 @@ export async function load(
       reason: null,
     };
   const data = await result(
-    api.GET(path[tab], { params: { query: { provider, days } }, signal }),
+    api.GET(path[tab], { params: { query: { provider, days, period, threshold } }, signal }),
   );
   return { data: record(data.data), reason: data.reason };
 }

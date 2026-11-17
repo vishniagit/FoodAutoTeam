@@ -1,0 +1,279 @@
+import { lazy, Suspense, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../../api/client";
+import { result } from "../../shell/model";
+import { QueryState } from "../../shell/Screens";
+import { Card, Select, EmptyState, Skeleton } from "../../ui/primitives";
+import { DataTable } from "../../ui/data";
+import { a7 } from "../insights/analyses-copy";
+import { sales as t } from "./copy";
+import { providerName, type Filters } from "./model";
+import Chart from "./Chart";
+import { amount } from "../insights/model";
+import "../insights/analyses.css";
+const PriceScatter = lazy(() => import("./PriceScatter"));
+export function Elasticity({ filters }: { filters: Filters }) {
+  const query = useQuery({
+    queryKey: ["platform", "sales", "elasticity", filters],
+    queryFn: ({ signal }) =>
+      result(
+        api.GET("/v3/sales/elasticity", { params: { query: filters }, signal }),
+      ),
+  });
+  const [selected, setSelected] = useState("");
+  const rows = query.data?.items ?? [];
+  const item =
+    rows.find((r) => `${r.id}:${r.provider}` === selected) ?? rows[0];
+  const points = [...(item?.points ?? [])].sort(
+    (a, b) => Number(a.price) - Number(b.price),
+  );
+  return (
+    <div className="stack dashboard-gap">
+      <QueryState
+        pending={query.isPending}
+        error={query.error}
+        retry={() => void query.refetch()}
+      />
+      {query.data && (
+        <>
+          <p className="muted">{query.data.reason}</p>
+          <Select
+            label={t.product}
+            value={item ? `${item.id}:${item.provider}` : ""}
+            onChange={setSelected}
+            options={rows.map((r) => ({
+              value: `${r.id}:${r.provider}`,
+              label: `${r.name} · ${providerName(r.provider)}`,
+            }))}
+          />
+          <Card title={a7.elasticity}>
+            {rows.length ? (
+              <DataTable
+                tableId="sales.elasticity"
+                caption={a7.elasticity}
+                data={rows}
+                columns={[
+                  {
+                    accessorKey: "name",
+                    header: t.product,
+                    cell: ({ row }) => (
+                      <button
+                        className="p5-link"
+                        onClick={() =>
+                          setSelected(
+                            `${row.original.id}:${row.original.provider}`,
+                          )
+                        }
+                      >
+                        {row.original.name}
+                      </button>
+                    ),
+                  },
+                  {
+                    accessorKey: "provider",
+                    header: t.provider,
+                    cell: ({ row }) => providerName(row.original.provider),
+                  },
+                  {
+                    accessorKey: "steps",
+                    header: a7.steps,
+                    meta: { numeric: true },
+                  },
+                  {
+                    accessorKey: "elasticity",
+                    header: a7.elasticity,
+                    meta: { numeric: true },
+                    cell: ({ row }) => amount(row.original.elasticity),
+                  },
+                  { accessorKey: "confidence", header: a7.confidence },
+                ]}
+              />
+            ) : (
+              <EmptyState title={a7.unavailable} reason={query.data.reason} />
+            )}
+          </Card>
+          {item && (
+            <Card title={`${a7.priceUnits} · ${item.name}`}>
+              <Suspense fallback={<Skeleton rows={4} />}>
+                <PriceScatter points={points} />
+              </Suspense>
+              <DataTable
+                tableId="sales.elasticity.points"
+                caption={a7.priceUnits}
+                data={points}
+                columns={[
+                  { accessorKey: "day", header: t.period },
+                  {
+                    accessorKey: "price",
+                    header: a7.buyerPrice,
+                    meta: { numeric: true },
+                    cell: ({ row }) => amount(row.original.price, "₽"),
+                  },
+                  {
+                    accessorKey: "units",
+                    header: a7.unitsWeek,
+                    meta: { numeric: true },
+                    cell: ({ row }) => amount(row.original.units),
+                  },
+                  {
+                    accessorKey: "market_change",
+                    header: a7.control,
+                    meta: { numeric: true },
+                    cell: ({ row }) => amount(row.original.market_change, "%"),
+                  },
+                ]}
+              />
+            </Card>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+export function Seasonality({ filters }: { filters: Filters }) {
+  const query = useQuery({
+    queryKey: ["platform", "sales", "seasonality", filters],
+    queryFn: ({ signal }) =>
+      result(
+        api.GET("/v3/sales/seasonality", {
+          params: { query: filters },
+          signal,
+        }),
+      ),
+  });
+  return (
+    <Card title={a7.index}>
+      <QueryState
+        pending={query.isPending}
+        error={query.error}
+        retry={() => void query.refetch()}
+      />
+      {query.data && (
+        <>
+          <p className="muted">{query.data.reason}</p>
+          <Chart
+            id="sales.seasonality"
+            label={a7.index}
+            type="line"
+            aggregation="none"
+            labels={query.data.items.map((r) => r.month)}
+            values={query.data.items.map((r) =>
+              r.index === null ? null : Number(r.index),
+            )}
+            unit="×"
+          />
+        </>
+      )}
+    </Card>
+  );
+}
+export function Buyouts({ filters }: { filters: Filters }) {
+  const query = useQuery({
+    queryKey: ["platform", "sales", "buyouts", filters],
+    queryFn: ({ signal }) =>
+      result(
+        api.GET("/v3/sales/buyouts", { params: { query: filters }, signal }),
+      ),
+  });
+  return (
+    <Card title={a7.buyouts}>
+      <QueryState
+        pending={query.isPending}
+        error={query.error}
+        retry={() => void query.refetch()}
+      />
+      {query.data && (
+        <>
+          <p className="muted">{query.data.reason}</p>
+          <div className="row">
+            {query.data.providers.map((p) => (
+              <span key={p.provider}>
+                {providerName(p.provider)} · {a7.buyout}:{" "}
+                {amount(p.buyout, "%")}
+              </span>
+            ))}
+          </div>
+          <DataTable
+            tableId="sales.buyouts"
+            caption={a7.buyouts}
+            data={query.data.items.slice(0, 5)}
+            columns={[
+              { accessorKey: "name", header: t.product },
+              {
+                accessorKey: "buyout",
+                header: a7.buyout,
+                meta: { numeric: true },
+                cell: ({ row }) => amount(row.original.buyout, "%"),
+              },
+              {
+                accessorKey: "returns_rate",
+                header: a7.returns,
+                meta: { numeric: true },
+                cell: ({ row }) => amount(row.original.returns_rate, "%"),
+              },
+            ]}
+          />
+        </>
+      )}
+    </Card>
+  );
+}
+export function ChannelMargins({ month }: { month: string }) {
+  const params = new URLSearchParams(location.search);
+  const incoming = params.get("period");
+  const period =
+    incoming?.split(":").at(-1)?.slice(0, 7) === month ? incoming : month;
+  const provider = (params.get("provider") ?? "all") as Filters["provider"];
+  const query = useQuery({
+    queryKey: ["platform", "finance", "channels", period, provider],
+    queryFn: ({ signal }) =>
+      result(
+        api.GET("/v3/finance/channels", {
+          params: { query: { period, provider } },
+          signal,
+        }),
+      ),
+  });
+  return (
+    <Card title={a7.channels}>
+      <p className="muted">{a7.channelBasis}</p>
+      <QueryState
+        pending={query.isPending}
+        error={query.error}
+        retry={() => void query.refetch()}
+      />
+      {query.data && (
+        <DataTable
+          tableId="finance.channel-margins"
+          caption={a7.channels}
+          data={query.data.items}
+          columns={[
+            {
+              accessorKey: "id",
+              header: t.provider,
+              cell: ({ row }) => providerName(row.original.id),
+            },
+            {
+              accessorKey: "revenue",
+              header: t.revenue,
+              meta: { numeric: true },
+              cell: ({ row }) => amount(row.original.revenue, "₽"),
+            },
+            {
+              accessorKey: "profit",
+              header: a7.contribution,
+              meta: { numeric: true },
+              cell: ({ row }) => amount(row.original.profit, "₽"),
+            },
+            {
+              accessorKey: "margin",
+              header: t.profit,
+              meta: { numeric: true },
+              cell: ({ row }) => amount(row.original.margin, "%"),
+            },
+          ]}
+        />
+      )}
+    </Card>
+  );
+}

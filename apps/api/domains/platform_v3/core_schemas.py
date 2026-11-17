@@ -396,6 +396,7 @@ class AdItem(BaseModel):
     views: Measure
     clicks: Measure
     drr: Measure
+    romi: Measure | None = None
 
 
 class Ads(BaseModel):

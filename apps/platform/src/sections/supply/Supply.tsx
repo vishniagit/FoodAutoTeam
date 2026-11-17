@@ -1,3 +1,5 @@
+import { a7 } from "../insights/analyses-copy";
+import { ForecastSummary } from "./ForecastSummary";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { dailyDemand } from "./model";
 import OnecMatching from "./OnecMatching";
@@ -91,7 +93,7 @@ export default function Supply({
     return allTabs.includes(requested) ? requested : (allowed[0] ?? "stock");
   });
   const [search, setSearch] = useScreenState("search", ""),
-    [provider, setProvider] = useState<"all" | "wb" | "ozon" | "ym">("all"),
+    [provider, setProvider] = useState<"all" | "wb" | "ozon" | "ym">(() => ["wb","ozon","ym"].includes(params.get("provider") ?? "") ? params.get("provider") as "wb" | "ozon" | "ym" : "all"),
     [days, setDays] = useState("28");
   return (
     <div className="p12-supply stack dashboard-gap">
@@ -113,7 +115,7 @@ export default function Supply({
             setFocus("");
           }}
         />
-        {tab === "stock" && (
+        {["stock","turnover","replenishment"].includes(tab) && (
           <Select
             label={t.provider}
             value={provider}
@@ -192,9 +194,13 @@ function SupplyView({
   select: (item: SearchItem) => void;
   focus: string;
 }) {
+  const params = useScreenParams();
+  const [threshold, setThreshold] = useScreenState("threshold", Number(params.get("threshold") ?? 90));
+  const [ending, setEnding] = useScreenState("ending", params.get("ending") === "1");
+  const period = params.get("period") ?? "30d";
   const query = useQuery({
-    queryKey: [...supplyKey, tab, provider, days],
-    queryFn: ({ signal }) => load(tab, provider, days, signal),
+    queryKey: [...supplyKey, tab, provider, days, period, threshold],
+    queryFn: ({ signal }) => load(tab, provider, days, signal, period, threshold),
     staleTime: 60_000,
     refetchInterval: tab === "replenishment" ? 60_000 : false,
   });
@@ -205,7 +211,8 @@ function SupplyView({
   const data = query.data?.data ?? {},
     sourceRows = rows(data.sources);
   const allRows = rows(data.items ?? data.products);
-  const display = tab === "regions" ? regionRows(allRows) : allRows;
+  const scope = allRows.filter(r => provider === "all" || !r.provider || r.provider === provider);
+  const display = tab === "regions" ? regionRows(scope) : tab === "replenishment" && ending ? scope.filter(r => numeric(r.days_stock) !== null && numeric(r.days_stock)! <= 14) : scope;
   const filtered = filterRows(
     focus ? display.filter((row) => row.id === focus) : display,
     search,
@@ -272,7 +279,7 @@ function SupplyView({
       accessorKey: "provider",
       header: t.provider,
       cell: ({ row: { original: r } }) =>
-        text(providers.find((p) => p.value === r.provider)?.label),
+        r.provider === "own" ? a7.ownWarehouse : text(providers.find((p) => p.value === r.provider)?.label),
     };
     if (tab === "replenishment")
       return [
@@ -463,7 +470,7 @@ function SupplyView({
               </div>
             )),
         },
-        col("value", t.value, "money"),
+        ...(me.permissions.includes("finance.read") ? [col("inventory_value", a7.inventory, "money")] : []),
         {
           id: "advice",
           header: t.advice,
@@ -479,7 +486,7 @@ function SupplyView({
         col("daily", t.daily),
         col("days", t.days),
         col("band", t.band, "status"),
-        col("value", t.value, "money"),
+        ...(me.permissions.includes("finance.read") ? [col("inventory_value", a7.inventory, "money")] : []),
       ];
     if (tab === "regions")
       return [
@@ -524,7 +531,7 @@ function SupplyView({
       col("state", t.status, "status"),
       col("quarantine_reason", t.reason, "text"),
     ];
-  }, [tab, canTask, visible, selected, select, data.kinds, quantities]);
+  }, [tab, canTask, visible, selected, select, data.kinds, quantities, me.permissions]);
   return (
     <ScreenLayout
       page={`supply-${tab}`}
@@ -646,7 +653,9 @@ function SupplyView({
             </p>
           )}
           {tab === "regions" && <p className="muted">{t.offerUnits}</p>}
-          {["stuck", "turnover"].includes(tab) && (
+          {tab === "replenishment" && <><Button aria-pressed={ending} onClick={()=>setEnding(v=>!v)}>{a7.ending}</Button><p className="muted">{a7.endingHint}</p><ForecastSummary period={period} provider={provider}/></>}
+          {tab === "turnover" && <><Select label={a7.threshold} value={String(threshold)} onChange={v=>setThreshold(Number(v))} options={[60,90,120,180].map(n=>({value:String(n),label:String(n)}))}/><p className="muted">{text(data.reason)}</p>{me.permissions.includes("finance.read") && <Kpi label={a7.frozen} value={<Value value={data.frozen_value} currency/>} hint={text(data.reason)}/>}</>}
+          {tab === "stuck" && (
             <p className="muted">{t.valueHint}</p>
           )}
           {data.has_more === true && <p role="status">{t.partialList}</p>}
