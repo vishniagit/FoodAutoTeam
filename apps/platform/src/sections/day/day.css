@@ -199,12 +199,12 @@
   display: flex;
   color: var(--muted);
 }
-@container (max-width: 200px) {
+@container (max-width: 220px) {
   .p3-day .p3-profit-value {
-    font-size: var(--type-title2-size);
-    line-height: var(--type-title2-line);
-  letter-spacing: var(--type-title2-tracking);
-}
+    font-size: var(--type-title3-size);
+    line-height: var(--type-title3-line);
+    letter-spacing: var(--type-title3-tracking);
+  }
 }
 @media (max-width: 760px) {
   .p3-day .mover {
