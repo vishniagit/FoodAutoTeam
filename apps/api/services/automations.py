@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from ..automation_models import Automation, AutomationCursor, AutomationRun
 from ..models import SKU, Audit, Notification, Task, now
 from ..security import ROLES, permissions
+from fastapi.encoders import jsonable_encoder
 from .audit import log
 
 CONFIGURE = 'automation.write'
@@ -40,6 +41,7 @@ TRIGGERS = {
                       'fields': {'entity': ('Объект', 'text'), 'key': ('Поле (ключ)', 'text'), 'label': ('Поле', 'text'), 'value': ('Новое значение', 'text')}},
 }
 OPERATORS = {'eq': 'равно', 'neq': 'не равно', 'contains': 'содержит', 'gt': 'больше', 'lt': 'меньше', 'empty': 'пусто', 'not_empty': 'не пусто'}
+EVENT_ROLE = '$role'  # notify the role of the event's task
 ACTIONS = {'create_task': 'Создать задачу', 'notify': 'Уведомить роли', 'set_field': 'Заполнить своё поле'}
 
 
@@ -48,7 +50,7 @@ def catalog():
                          for k, v in TRIGGERS.items()],
             'operators': [{'id': k, 'label': v} for k, v in OPERATORS.items()],
             'actions': [{'id': k, 'label': v} for k, v in ACTIONS.items()],
-            'roles': [{'id': k, 'label': v} for k, v in ROLES.items()], 'statuses': [{'id': k, 'label': v} for k, v in STATUS.items()]}
+            'roles': [{'id': k, 'label': v} for k, v in ROLES.items()], 'event_role': {'id': EVENT_ROLE, 'label': 'Роль задачи из события'}, 'statuses': [{'id': k, 'label': v} for k, v in STATUS.items()]}
 
 
 # ---------- validation ----------
@@ -70,7 +72,8 @@ def validate(db, user, trigger, conditions, actions):
                 from .company_task_types import defaults
                 defaults(db, user['tenant_id'], a['type_code'])
         if kind == 'notify':
-            if not a.get('roles') or any(r not in ROLES for r in a['roles']): raise HTTPException(422, 'Выберите роли для уведомления')
+            if not a.get('roles') or any(r not in ROLES and r != EVENT_ROLE for r in a['roles']): raise HTTPException(422, 'Выберите роли для уведомления')
+            if EVENT_ROLE in a['roles'] and 'role' not in fields: raise HTTPException(422, 'У события нет роли')
             if not (a.get('text') or '').strip(): raise HTTPException(422, 'Нужен текст уведомления')
         if kind == 'set_field':
             if TRIGGERS[trigger]['object'] not in ('product', 'task'): raise HTTPException(422, 'Своё поле можно заполнить только у товара или задачи')
@@ -109,7 +112,7 @@ def create(db, user, body):
                      actions=actions, version=1, created_by=user['id'], run_count=0)
     db.add(row); db.flush()
     start_cursor(db, user['tenant_id'], TRIGGERS[body.trigger]['source'])
-    log(db, user, 'automation.created', auto_dict(row))
+    log(db, user, 'automation.created', jsonable_encoder(auto_dict(row)))
     return auto_dict(row)
 
 
@@ -128,7 +131,7 @@ def update(db, user, identity, body):
     if body.active is not None: row.active = body.active
     row.version += 1
     if row.active: start_cursor(db, user['tenant_id'], TRIGGERS[trigger]['source'])
-    log(db, user, 'automation.updated', {'before': before, 'after': auto_dict(row)})
+    log(db, user, 'automation.updated', jsonable_encoder({'before': before, 'after': auto_dict(row)}))
     return auto_dict(row)
 
 
@@ -232,7 +235,8 @@ def act(db, tenant, automation, event):
             done.append({'type': kind, 'task_id': task.id})
         elif kind == 'notify':
             text = render(action['text'], event['fields'])[:250]
-            for role in action['roles']:
+            roles = {event['fields'].get('role') if r == EVENT_ROLE else r for r in action['roles']} - {None}
+            for role in sorted(roles):
                 db.add(Notification(tenant_id=tenant, kind='automation', object_ref=f'{automation.id}:{event["key"]}:{role}'[:250],
                                     role=role, title=text))
             done.append({'type': kind, 'roles': action['roles']})

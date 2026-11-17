@@ -74,3 +74,26 @@ def test_trial_counts_matching_events_and_product_trigger(client, populated, eng
     with Session(engine) as db:
         task = db.scalar(select(Task).where(Task.source == "condition.automation"))
         assert task.title.startswith("Вывезти остаток") and task.object_ref == "sku" and task.role == "logistician"
+
+
+def test_edit_after_run_role_recipient_list_filter_and_no_due(client, populated, engine):
+    as_role("head")
+    kind = client.post("/v3/task-types/company", json={"name": "Претензия", "role": "buyer", "due_days": 5}).json()
+    no_due = client.post("/v3/tasks", json={"title": "Без срока", "role": "buyer", "type_code": kind["code"], "due_on": None}).json()
+    assert no_due["due_at"] is None
+    listed = client.get("/v3/tasks", params={"type_code": kind["code"], "status": "all"}).json()["items"]
+    assert [t["id"] for t in listed] == [no_due["id"]] and listed[0]["type_code"] == kind["code"]
+    rule = client.post("/v3/automations", json={"name": "Готово → роли задачи", "trigger": "task.status",
+        "conditions": [{"field": "to_status", "op": "eq", "value": "in_progress"}],
+        "actions": [{"type": "notify", "roles": ["$role"], "text": "Выполнена: {title}"}]}).json()
+    task = client.post("/v3/tasks", json={"title": "Сверить остаток", "role": "logistician"}).json()
+    done = client.post(f"/v3/tasks/{task['id']}/status", json={"version": task["version"], "status": "in_progress"})
+    if done.status_code == 404:
+        done = client.post(f"/v3/interaction/tasks/{task['id']}", json={"version": task["version"], "status": "in_progress"})
+    assert done.status_code == 200, done.text
+    assert automations.tick(engine)["done"] == 1
+    with Session(engine) as db:
+        note = db.scalar(select(Notification).where(Notification.kind == "automation"))
+        assert note.role == "logistician" and note.title == "Выполнена: Сверить остаток"
+    edited = client.patch(f"/v3/automations/{rule['id']}", json={"version": 1, "active": False})
+    assert edited.status_code == 200, edited.text
