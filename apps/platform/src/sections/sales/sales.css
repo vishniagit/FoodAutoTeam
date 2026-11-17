@@ -12,8 +12,8 @@
 .p5-tabs {
   overflow-x: auto;
   /* Room for 2px focus rings of controls on the scrollport edge. */
-  padding: 2px;
-  margin: -2px;
+  padding: 4px;
+  margin: -4px;
 }
 .p5-sales .kpi-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
