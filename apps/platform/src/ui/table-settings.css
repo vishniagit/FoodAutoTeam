@@ -79,6 +79,7 @@
 .data-table-toolbar .field.select-field { display: flex; flex-direction: row; align-items: center; gap: var(--s2); margin: 0; min-width: 0; }
 .data-table-toolbar .field.select-field > label {
   margin: 0; white-space: nowrap; color: var(--muted);
+  flex: none; max-width: none; overflow: visible; text-overflow: clip;
   font-size: var(--type-footnote-size); line-height: var(--type-footnote-line); font-weight: var(--type-footnote-weight);
 }
 .data-table-toolbar :is(.table-search, .select, .button) { height: var(--control); min-height: var(--control); }
