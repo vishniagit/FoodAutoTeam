@@ -19237,7 +19237,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AutomationInput"
+                "$ref": "#/components/schemas/apps__api__domains__forecast_quality_automation__AutomationInput"
               }
             }
           }
@@ -35570,6 +35570,381 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/task-types/company": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-automations"
+        ],
+        "summary": "Company Types",
+        "description": "Company task types with their checklist template and stages.",
+        "operationId": "company_types_v3_task_types_company_get",
+        "parameters": [
+          {
+            "name": "all",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "All"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-automations"
+        ],
+        "summary": "Create Type",
+        "operationId": "create_type_v3_task_types_company_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TypeCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/task-types/company/{code}": {
+      "patch": {
+        "tags": [
+          "platform-v3",
+          "platform-automations"
+        ],
+        "summary": "Update Type",
+        "operationId": "update_type_v3_task_types_company__code__patch",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TypeUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/{identity}/stage": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-automations"
+        ],
+        "summary": "Task Stage",
+        "operationId": "task_stage_v3_tasks__identity__stage_put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__platform_v3__automations__StageInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/automations": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-automations"
+        ],
+        "summary": "Automations",
+        "description": "Automations with the catalog of events, conditions and actions.",
+        "operationId": "automations_v3_automations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-automations"
+        ],
+        "summary": "Create Automation",
+        "operationId": "create_automation_v3_automations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__platform_v3__automations__AutomationInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/automations/{identity}": {
+      "patch": {
+        "tags": [
+          "platform-v3",
+          "platform-automations"
+        ],
+        "summary": "Update Automation",
+        "operationId": "update_automation_v3_automations__identity__patch",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomationUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/automations/trial": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-automations"
+        ],
+        "summary": "Trial Automation",
+        "description": "Dry run against the last 30 days of events: how often it would have fired.",
+        "operationId": "trial_automation_v3_automations_trial_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__platform_v3__automations__AutomationInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/automations/{identity}/runs": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-automations"
+        ],
+        "summary": "Automation Runs",
+        "operationId": "automation_runs_v3_automations__identity__runs_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -81693,58 +82068,87 @@
         ],
         "title": "Automation"
       },
-      "AutomationInput": {
+      "AutomationUpdate": {
         "properties": {
           "version": {
             "type": "integer",
-            "maximum": 2147483646.0,
-            "minimum": 0.0,
+            "minimum": 1.0,
             "title": "Version"
           },
-          "manual_policy_version": {
-            "type": "integer",
-            "maximum": 2147483647.0,
-            "minimum": 1.0,
-            "title": "Manual Policy Version"
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
           },
-          "auto_enabled": {
-            "type": "boolean",
-            "title": "Auto Enabled",
-            "default": false
+          "trigger": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger"
           },
-          "weekday": {
-            "type": "integer",
-            "maximum": 6.0,
-            "minimum": 0.0,
-            "title": "Weekday",
-            "default": 0
+          "conditions": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/apps__api__domains__platform_v3__automations__Condition"
+                },
+                "type": "array",
+                "maxItems": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conditions"
           },
-          "minute": {
-            "type": "integer",
-            "maximum": 1439.0,
-            "minimum": 0.0,
-            "title": "Minute",
-            "default": 540
+          "actions": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/apps__api__domains__platform_v3__automations__Action"
+                },
+                "type": "array",
+                "maxItems": 5,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actions"
           },
-          "source_note": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 3,
-            "title": "Source Note"
-          },
-          "scope": {
-            "$ref": "#/components/schemas/DemandScope"
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "version",
-          "manual_policy_version",
-          "source_note",
-          "scope"
+          "version"
         ],
-        "title": "AutomationInput"
+        "title": "AutomationUpdate"
       },
       "AutopilotRule": {
         "properties": {
@@ -86309,65 +86713,6 @@
           "headline"
         ],
         "title": "Composition"
-      },
-      "Condition": {
-        "properties": {
-          "effective_on": {
-            "type": "string",
-            "format": "date",
-            "title": "Effective On"
-          },
-          "price": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1000000000.0,
-                "exclusiveMinimum": 0.0
-              },
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Price"
-          },
-          "unit_cost": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1000000000.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Unit Cost"
-          },
-          "expenses": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ExpenseBasis"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "effective_on"
-        ],
-        "title": "Condition"
       },
       "ConfigInput": {
         "properties": {
@@ -92206,6 +92551,18 @@
             "type": "boolean",
             "title": "Required",
             "default": false
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
           }
         },
         "additionalProperties": false,
@@ -99472,7 +99829,7 @@
           },
           "conditions": {
             "items": {
-              "$ref": "#/components/schemas/Condition"
+              "$ref": "#/components/schemas/apps__api__services__product_economics__Condition"
             },
             "type": "array",
             "maxItems": 31,
@@ -111142,72 +111499,6 @@
         ],
         "title": "SplitPart"
       },
-      "StageInput": {
-        "properties": {
-          "stage_id": {
-            "type": "string",
-            "pattern": "^[a-zA-Z0-9_.-]{1,60}$",
-            "title": "Stage Id"
-          },
-          "label": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 3,
-            "title": "Label"
-          },
-          "due_on": {
-            "type": "string",
-            "format": "date",
-            "title": "Due On"
-          },
-          "amount": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-              }
-            ],
-            "title": "Amount"
-          },
-          "cash_entry_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 128,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cash Entry Id"
-          },
-          "cash_source_hash": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^[0-9a-f]{64}$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cash Source Hash"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "stage_id",
-          "label",
-          "due_on",
-          "amount"
-        ],
-        "title": "StageInput"
-      },
       "Starter": {
         "properties": {
           "key": {
@@ -113465,6 +113756,18 @@
               }
             ],
             "title": "Description"
+          },
+          "type_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Code"
           }
         },
         "additionalProperties": false,
@@ -113657,6 +113960,28 @@
               }
             ],
             "title": "Photo Url"
+          },
+          "type_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Code"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
           },
           "approvals": {
             "items": {
@@ -113978,6 +114303,28 @@
               }
             ],
             "title": "Photo Url"
+          },
+          "type_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Code"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
           }
         },
         "type": "object",
@@ -114882,7 +115229,7 @@
           },
           "stages": {
             "items": {
-              "$ref": "#/components/schemas/StageInput"
+              "$ref": "#/components/schemas/apps__api__services__order_payments__StageInput"
             },
             "type": "array",
             "maxItems": 20,
@@ -115121,6 +115468,176 @@
           "version"
         ],
         "title": "TrialInput"
+      },
+      "TypeCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Role"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "high"
+            ],
+            "title": "Priority",
+            "default": "normal"
+          },
+          "due_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 365.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Days"
+          },
+          "checklist": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Checklist"
+          },
+          "stages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Stages"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "role"
+        ],
+        "title": "TypeCreate"
+      },
+      "TypeUpdate": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "normal",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          },
+          "due_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 365.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Days"
+          },
+          "checklist": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checklist"
+          },
+          "stages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 12
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stages"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "TypeUpdate"
       },
       "UnitCostApplyInput": {
         "properties": {
@@ -119516,6 +120033,59 @@
         ],
         "title": "RecordInput"
       },
+      "apps__api__domains__forecast_quality_automation__AutomationInput": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "maximum": 2147483646.0,
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "manual_policy_version": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Manual Policy Version"
+          },
+          "auto_enabled": {
+            "type": "boolean",
+            "title": "Auto Enabled",
+            "default": false
+          },
+          "weekday": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Weekday",
+            "default": 0
+          },
+          "minute": {
+            "type": "integer",
+            "maximum": 1439.0,
+            "minimum": 0.0,
+            "title": "Minute",
+            "default": 540
+          },
+          "source_note": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Source Note"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/DemandScope"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "manual_policy_version",
+          "source_note",
+          "scope"
+        ],
+        "title": "AutomationInput"
+      },
       "apps__api__domains__import_defects__Assignment": {
         "properties": {
           "version": {
@@ -121029,6 +121599,255 @@
           "version"
         ],
         "title": "Version"
+      },
+      "apps__api__domains__platform_v3__automations__Action": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "create_task",
+              "notify",
+              "set_field"
+            ],
+            "title": "Type"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "normal",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          },
+          "due_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 60.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Days"
+          },
+          "type_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Code"
+          },
+          "roles": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roles"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 250
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "field_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Key"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "title": "Action"
+      },
+      "apps__api__domains__platform_v3__automations__AutomationInput": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "trigger": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Trigger"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/apps__api__domains__platform_v3__automations__Condition"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Conditions"
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/apps__api__domains__platform_v3__automations__Action"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Actions"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "trigger",
+          "actions"
+        ],
+        "title": "AutomationInput"
+      },
+      "apps__api__domains__platform_v3__automations__Condition": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Field"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "eq",
+              "neq",
+              "contains",
+              "gt",
+              "lt",
+              "empty",
+              "not_empty"
+            ],
+            "title": "Op"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "op"
+        ],
+        "title": "Condition"
+      },
+      "apps__api__domains__platform_v3__automations__StageInput": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "StageInput"
       },
       "apps__api__domains__platform_v3__catalog_schemas__Document": {
         "properties": {
@@ -124959,6 +125778,72 @@
         ],
         "title": "ReadInput"
       },
+      "apps__api__services__order_payments__StageInput": {
+        "properties": {
+          "stage_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_.-]{1,60}$",
+            "title": "Stage Id"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Label"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Due On"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Amount"
+          },
+          "cash_entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cash Entry Id"
+          },
+          "cash_source_hash": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cash Source Hash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stage_id",
+          "label",
+          "due_on",
+          "amount"
+        ],
+        "title": "StageInput"
+      },
       "apps__api__services__personal_delivery__Configure": {
         "properties": {
           "version": {
@@ -125390,6 +126275,65 @@
           "days"
         ],
         "title": "StepInput"
+      },
+      "apps__api__services__product_economics__Condition": {
+        "properties": {
+          "effective_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective On"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Cost"
+          },
+          "expenses": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExpenseBasis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "effective_on"
+        ],
+        "title": "Condition"
       },
       "apps__api__services__product_economics__ScenarioInput": {
         "properties": {

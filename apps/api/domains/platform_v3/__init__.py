@@ -28,6 +28,7 @@ from .team import router as team_router
 from .autopilot import router as autopilot_router
 from .admin_knowledge import router as admin_knowledge_router
 from .customization import router as customization_router
+from .automations import router as automations_router
 
 router = APIRouter(prefix='/v3', tags=['platform-v3'])
 
@@ -49,6 +50,7 @@ def health(request: Request, user=Depends(actor), db=Depends(db_session)):
 
 router.include_router(users_router)
 router.include_router(customization_router)
+router.include_router(automations_router)
 router.include_router(events_router)
 router.include_router(actions_router)
 router.include_router(tables_router)

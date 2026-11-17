@@ -179,6 +179,7 @@ def detail(db, user, task):
     lines.extend(context.get('lines', []))
     metadata = (task.sla_snapshot or {}).get('platform', {})
     data['labels'] = metadata.get('labels', [])
+    data['type_code'], data['stage'] = task.type_code, task.stage
     data['comment_count'] = len(data['comments'])
     data['description'] = metadata.get('description') or '\n'.join(lines) or None
     data['description_reason'] = None if data['description'] else 'нет данных: у задачи нет описания в источнике'
@@ -222,9 +223,17 @@ def create(db, user, body):
         # No assignee given: the author takes it when they work in that role.
         chosen = next((e.id for e in db.scalars(select(Employee).where(Employee.tenant_id == user['tenant_id'],
             Employee.subject == user['id'], Employee.active.is_(True))) if body.role in (e.roles or [])), None)
+    from .company_task_types import defaults as company_type
+    kind = company_type(db, user['tenant_id'], getattr(body, 'type_code', None))
+    due_on = body.due_on
+    if due_on is None and kind is not None and kind.due_days is not None:
+        due_on = now().astimezone(tasks_v2.ZONE).date() + timedelta(days=kind.due_days)
     task = Task(tenant_id=user['tenant_id'], title=body.title, role=body.role, source='manual', status='open',
-                priority=body.priority, assignee_id=chosen, object_ref=body.sku_id, due_at=due(body.due_on) if body.due_on else None,
+                priority=body.priority, assignee_id=chosen, object_ref=body.sku_id, due_at=due(due_on) if due_on else None,
                 sla_snapshot={'platform': {'labels': clean_labels(body.labels), 'description': body.description}})
+    if kind is not None:
+        task.type_code, task.stage = kind.code, (kind.stages[0] if kind.stages else None)
+        task.checklist = [{'key': f'step_{i+1}', 'label': text, 'done': False} for i, text in enumerate(kind.checklist)]
     db.add(task)
     task_transitions.record_created(db, task, mode='manual', source_kind='task.manual_creation', actor=user['id'])
     log(db, user, 'task.created', {'id': task.id, 'title': task.title, 'role': task.role, 'assignee_id': task.assignee_id})

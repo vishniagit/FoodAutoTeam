@@ -46,6 +46,7 @@ class FieldCreate(Strict):
     type: Literal['text', 'number', 'date', 'select', 'url', 'bool']
     options: list[str] = Field(default_factory=list, max_length=50)
     required: bool = False
+    scope: str | None = Field(default=None, max_length=40)
     _label = field_validator('label')(trimmed)
 
 
