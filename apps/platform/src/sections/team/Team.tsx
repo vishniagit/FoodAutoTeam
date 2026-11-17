@@ -1,3 +1,4 @@
+import { responseEvidence } from "../../ui/BlockMenu-model";
 import { system } from "../../i18n/system";
 import { FilterBar as Toolbar } from "../../ui/FilterBar";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
@@ -182,7 +183,7 @@ function People({
     },
   ];
   return (
-    <ScreenLayout page="team">
+    <ScreenLayout page="team" evidence={responseEvidence(query.data)}>
       <Toolbar search={<Input label={t.search} value={q} onChange={(e) => setQ(e.target.value)}/>}>
         <label className="check-label"><Checkbox label={system.activeOnly} checked={activeOnly} onChange={setActiveOnly}/>{system.activeOnly}</label>
         {workload && (

@@ -1,3 +1,4 @@
+import { responseEvidence } from "../../ui/BlockMenu-model";
 import Select from "./ReportSelect";
 import { useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -571,7 +572,9 @@ export function Dashboard({
             const sourceIndex = sources.indexOf(result?.result?.source ?? "");
             const catalog = catalogs[sourceIndex];
             return (
-              <ScreenBlock key={widgetId(i)} id={widgetId(i)} title={title}>
+              <ScreenBlock key={widgetId(i)} id={widgetId(i)} title={title}
+                href={`/reports/${encodeURIComponent(widget.report_id)}`}
+                evidence={responseEvidence(result?.result, result?.period ? periodSummary(result.period) : periodSummary(period))}>
                 <article className="p89-widget stack" data-widget-index={i}>
                   <Toolbar>
                     <KindIcon kind={widget.kind ?? result?.kind} />

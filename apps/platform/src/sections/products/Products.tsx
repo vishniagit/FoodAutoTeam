@@ -1,3 +1,4 @@
+import { BlockMenu } from "../../ui/BlockMenu";
 import { SavedViews } from "../../ui/SavedViews";
 import { FormSection } from "../../ui/primitives";
 import { OverflowActions } from "../../ui/OverflowActions";
@@ -457,7 +458,7 @@ export default function Products({
     onError: (error: Error) => toast.error(error.message),
   });
   return (
-    <div
+    <BlockMenu kind="table" evidence={{ filters }} download={() => download.mutateAsync(selected)}><div
       ref={root}
       tabIndex={-1}
       className={`stack products-page p4-products ${["", "off"].includes(filters.status) ? "sku-registry-off" : ""}`}
@@ -891,7 +892,7 @@ export default function Products({
         ids={selected}
         setIds={setSelected}
       />
-    </div>
+    </div></BlockMenu>
   );
 }
 function ProductTile({

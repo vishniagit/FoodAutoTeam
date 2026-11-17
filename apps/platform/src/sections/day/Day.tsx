@@ -1,3 +1,4 @@
+import { responseEvidence } from "../../ui/BlockMenu-model";
 import { loadWithRetry, lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import AskData from "../ai-data/AskData";
 import { ff } from "../supply/fulfillment-copy";
@@ -165,7 +166,7 @@ export default function Day({
         {day.decisions.length > 0 && <Button onClick={() => document.querySelector('[data-block="decisions"]')?.scrollIntoView({behavior: "smooth"})}>{t.decisions} · {day.decisions.length}</Button>}
       </div>}/>
     {me.permissions.includes("reports.read") && <AskData key={me.id} me={me} go={go} compact />}
-    <ScreenLayout page="home" className="stack dashboard-gap p3-day">
+    <ScreenLayout evidence={responseEvidence(day)} page="home" className="stack dashboard-gap p3-day">
       <QueryState
         pending={query.isPending}
         error={query.error}
@@ -193,6 +194,7 @@ export default function Day({
                 <>
                   {financial && (
                     <Kpi
+                      evidence={responseEvidence(day.sales.current.revenue)}
                       label={t.revenue} navigate={go} href={salesHref}
                       value={
                         <Amount
@@ -219,7 +221,8 @@ export default function Day({
                     />
                   )}
                   <Kpi
-                    label={t.units} navigate={go} href={salesHref}
+                    evidence={responseEvidence(day.sales.current.units)}
+                      label={t.units} navigate={go} href={salesHref}
                     value={<Amount measure={day.sales.current.units} />}
                     change={number(day.sales.delta_pct.units?.value)}
                     values={daily("units")}
@@ -235,6 +238,7 @@ export default function Day({
                   />
                   {financial && (
                     <Kpi
+                      evidence={responseEvidence(day.sales.current.average_price)}
                       label={t.average} navigate={go} href={salesHref}
                       value={
                         <Amount
@@ -267,7 +271,8 @@ export default function Day({
                     />
                   )}
                   <Kpi
-                    label={t.returns} navigate={go} href={salesHref}
+                    evidence={responseEvidence(day.sales.current.returns)}
+                      label={t.returns} navigate={go} href={salesHref}
                     value={<Amount measure={day.sales.current.returns} />}
                     change={number(day.sales.delta_pct.returns?.value)}
                     hintTitle={day.sales.current.returns?.reason || period}
@@ -386,6 +391,7 @@ export default function Day({
             <>
               <ScreenBlock
                 id="trend"
+                href={trendHref}
                 title={motionCopy.blockTitles.trend}
                 defaultWidth="half"
               >
@@ -484,6 +490,7 @@ export default function Day({
               </ScreenBlock>
               <ScreenBlock
                 id="providers"
+                href={salesHref}
                 title={motionCopy.blockTitles.providers}
                 defaultWidth="half"
               >

@@ -1,3 +1,4 @@
+import { responseEvidence } from "../../ui/BlockMenu-model";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { FormSection } from "../../ui/primitives";
 import { FieldHelp } from "../../help/Help";
@@ -110,7 +111,7 @@ export default function Pnl({
           period={months.map(monthLabel).join("; ")}
           calculatedAt={data.computed_at ?? query.dataUpdatedAt}
         >
-          <ScreenLayout page="finance">
+          <ScreenLayout page="finance" evidence={responseEvidence(latest, latest?.month)}>
             {latest.status === "draft" &&
               (latest.excluded?.length ?? 0) > 0 && (
                 <details className="p6-excluded">
@@ -150,6 +151,7 @@ export default function Pnl({
                 {net && (
                   <Kpi
                     label={net.label}
+                    evidence={responseEvidence(net)}
                     value={<Value value={totalValue(net)} />}
                     hintTitle={totalHint(net)}
                     hint={
@@ -167,6 +169,7 @@ export default function Pnl({
                 {cogs && (
                   <Kpi
                     label={f.cost}
+                    evidence={responseEvidence(cogs)}
                     value={
                       <Value
                         value={cogs.amount}
@@ -183,6 +186,7 @@ export default function Pnl({
                       <Kpi
                         key={key}
                         label={t.label}
+                        evidence={responseEvidence(t)}
                         value={<Value value={totalValue(t)} />}
                         hint={totalHint(t)}
                         change={number(

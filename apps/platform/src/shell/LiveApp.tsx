@@ -262,6 +262,11 @@ function Workspace({
   const [queue, setQueue] = useState(false),
     [mobile, setMobile] = useState(false),
     [create, setCreate] = useState(false);
+  useEffect(() => {
+    const openBlockAssistant = () => setDock(true);
+    window.addEventListener("platform:block-assistant", openBlockAssistant);
+    return () => window.removeEventListener("platform:block-assistant", openBlockAssistant);
+  }, []);
   const [insightTask, setInsightTask] = useState<
     { sku_id: string; title: string } | undefined
   >();

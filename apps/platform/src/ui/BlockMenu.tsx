@@ -1,0 +1,447 @@
+import {
+  cloneElement,
+  lazy,
+  Suspense,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type HTMLAttributes,
+  type ReactElement,
+} from "react";
+import * as Menu from "@radix-ui/react-dropdown-menu";
+import * as Tooltip from "@radix-ui/react-tooltip";
+import {
+  ArrowUpRight,
+  Calculator,
+  Info,
+  Copy,
+  Download,
+  ListTodo,
+  Sparkles,
+  EyeOff,
+  MoreHorizontal,
+} from "lucide-react";
+import { toast } from "sonner";
+import { useExperience } from "../experience/context";
+import { useScreenActive, useScreenAddress } from "../experience/address";
+import {
+  catalogBlock,
+  metricBlock,
+  type BlockDescription,
+} from "../experience/block-catalog";
+import {
+  BlockScope,
+  blockCopy as t,
+  detailAddress,
+  periodLabel,
+  shownText,
+  tableTSV,
+  type BlockEvidence,
+} from "./BlockMenu-model";
+import { BlockMenuPanel } from "./BlockMenuPanel";
+import "./BlockMenu.css";
+const Task = lazy(() => import("./BlockMenuTask"));
+export type BlockMenuProps = {
+  children: ReactElement<HTMLAttributes<HTMLElement>>;
+  block?: BlockDescription;
+  title?: string;
+  kind?: "card" | "kpi" | "chart" | "table";
+  evidence?: BlockEvidence;
+  href?: string;
+  copyValue?: string;
+  download?: () => unknown;
+  copyTable?: () => string;
+  hide?: () => void;
+};
+function editable(target: EventTarget | null) {
+  return (
+    target instanceof Element &&
+    !!target.closest(
+      'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]',
+    )
+  );
+}
+export function BlockMenu({
+  children,
+  block: supplied,
+  title,
+  kind = "card",
+  evidence: suppliedEvidence,
+  href,
+  copyValue,
+  download,
+  copyTable,
+  hide: suppliedHide,
+}: BlockMenuProps) {
+  const parent = useContext(BlockScope),
+    experience = useExperience(),
+    address = useScreenAddress(),
+    active = useScreenActive();
+  const baseBlock =
+    supplied ??
+    (parent.block
+      ? { ...parent.block, title: title || parent.block.title }
+      : catalogBlock(address, kind, title, kind));
+  const block =
+    baseBlock && kind === "kpi"
+      ? metricBlock(baseBlock, title || baseBlock.title)
+      : baseBlock;
+  const evidence = suppliedEvidence
+    ? {
+        ...suppliedEvidence,
+        source: suppliedEvidence.source ?? parent.evidence?.source,
+        period: suppliedEvidence.period ?? parent.evidence?.period,
+        filters: suppliedEvidence.filters ?? parent.evidence?.filters,
+      }
+    : parent.evidence;
+  const hide = suppliedHide ?? parent.hide;
+  const [open, setOpen] = useState(false),
+    [panel, setPanel] = useState<"how" | "what">(),
+    [task, setTask] = useState(false);
+  const [point, setPoint] = useState<{ x: number; y: number }>();
+  const [hasTable, setHasTable] = useState(false);
+  const root = useRef<HTMLElement | null>(null),
+    trigger = useRef<HTMLButtonElement>(null),
+    origin = useRef<HTMLElement | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
+    start = useRef<{ x: number; y: number } | undefined>(undefined),
+    held = useRef(false);
+  const cancel = () => {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    if (!active) {
+      cancel();
+    }
+  }, [active]);
+  if (!block) return children;
+  const period = evidence?.period || periodLabel(address);
+  const detail = href || block.drill || block.href;
+  const destination = detail
+    ? detailAddress(detail, address, evidence?.filters)
+    : undefined;
+  const go = (path: string) => {
+    setPanel(undefined);
+    if (experience) experience.go(path);
+    else location.assign(path);
+  };
+  const selected = () => !!window.getSelection()?.toString().trim();
+  const own = (target: EventTarget | null) =>
+    target instanceof Element &&
+    target.closest("[data-block-menu]") ===
+      trigger.current?.closest("[data-block-menu]");
+  function show(element: HTMLElement, x?: number, y?: number) {
+    root.current = element;
+    origin.current =
+      document.activeElement instanceof HTMLElement &&
+      element.contains(document.activeElement)
+        ? document.activeElement
+        : trigger.current;
+    setHasTable(!!element.querySelector("table"));
+    setPoint(x === undefined ? undefined : { x, y: y! });
+    setOpen(true);
+  }
+  const run = (action: () => unknown) => {
+    Promise.resolve()
+      .then(action)
+      .catch(() => toast.error(t.failed));
+  };
+  const copy = async (value: string) => {
+    await navigator.clipboard.writeText(value);
+    toast.success(t.copied);
+  };
+  const ai = () => {
+    const url = new URL(
+      detailAddress(address, address, evidence?.filters),
+      location.origin,
+    );
+    const filters = [...url.searchParams]
+      .filter(([key]) =>
+        /^(provider|category|sku|sku_id|compare|q|brand|status|warehouse|stock_level|abc)$/.test(
+          key,
+        ),
+      )
+      .map(([key, value]) => `${key}: ${value}`)
+      .join(", ");
+    const question = `${t.discuss}: ${block.title}\n${t.period}: ${period}\n${t.filters}: ${filters || t.noFilters}\n${t.shown}: ${root.current ? shownText(root.current).slice(0, 6000) : ""}`;
+    window.dispatchEvent(
+      new CustomEvent("platform:block-assistant", { detail: question }),
+    );
+  };
+  const groups = [
+    [
+      ...(destination
+        ? [{ label: t.detail, icon: ArrowUpRight, run: () => go(destination) }]
+        : []),
+      ...(!destination
+        ? [{ label: t.what, icon: Info, run: () => setPanel("what") }]
+        : []),
+      { label: t.how, icon: Calculator, run: () => setPanel("how") },
+      ...(destination
+        ? [{ label: t.what, icon: Info, run: () => setPanel("what") }]
+        : []),
+    ],
+    [
+      ...(kind === "kpi"
+        ? [
+            {
+              label: t.copyValue,
+              icon: Copy,
+              run: () =>
+                copy(
+                  copyValue ??
+                    (root.current?.querySelector("strong")
+                      ? shownText(root.current.querySelector("strong")!)
+                      : ""),
+                ),
+            },
+          ]
+        : []),
+      ...(hasTable || copyTable
+        ? [
+            {
+              label: t.copyTable,
+              icon: Copy,
+              run: () => {
+                if (copyTable) return copy(copyTable());
+                const table = root.current?.querySelector("table");
+                if (table) return copy(tableTSV(table));
+              },
+            },
+          ]
+        : []),
+      ...(download
+        ? [{ label: t.download, icon: Download, run: download }]
+        : []),
+    ],
+    [
+      ...(experience?.me.permissions.includes("tasks.write")
+        ? [{ label: t.task, icon: ListTodo, run: () => setTask(true) }]
+        : []),
+      ...(experience ? [{ label: t.ai, icon: Sparkles, run: ai }] : []),
+    ],
+    [...(hide ? [{ label: t.hide, icon: EyeOff, run: hide }] : [])],
+  ].filter((group) => group.length);
+  return (
+    <Menu.Root
+      open={open && active}
+      onOpenChange={(value) => {
+        if (value) {
+          const host =
+            trigger.current?.closest<HTMLElement>("[data-block-menu]");
+          if (host) {
+            root.current = host;
+            origin.current = trigger.current;
+            setHasTable(!!host.querySelector("table"));
+          }
+        }
+        setOpen(value);
+        if (!value) setPoint(undefined);
+      }}
+      modal={false}
+    >
+      {cloneElement(children, {
+        ...({ "data-block-menu": block.id } as HTMLAttributes<HTMLElement>),
+        className: `${children.props.className || ""} block-menu-host`,
+        onContextMenu: (event) => {
+          children.props.onContextMenu?.(event);
+          if (
+            event.defaultPrevented ||
+            event.shiftKey ||
+            editable(event.target) ||
+            selected() ||
+            !own(event.target)
+          )
+            return;
+          event.preventDefault();
+          event.stopPropagation();
+          show(event.currentTarget, event.clientX, event.clientY);
+        },
+        onPointerDown: (event) => {
+          children.props.onPointerDown?.(event);
+          if (
+            event.pointerType !== "touch" ||
+            editable(event.target) ||
+            selected() ||
+            !own(event.target) ||
+            (event.target instanceof Element &&
+              event.target.closest("button,a,[role=button]"))
+          )
+            return;
+          cancel();
+          held.current = false;
+          start.current = { x: event.clientX, y: event.clientY };
+          const element = event.currentTarget;
+          timer.current = setTimeout(() => {
+            if (!selected()) {
+              held.current = true;
+              show(element, event.clientX, event.clientY);
+            }
+          }, 500);
+        },
+        onPointerMove: (event) => {
+          children.props.onPointerMove?.(event);
+          if (
+            start.current &&
+            Math.hypot(
+              event.clientX - start.current.x,
+              event.clientY - start.current.y,
+            ) > 10
+          )
+            cancel();
+        },
+        onPointerUp: (event) => {
+          children.props.onPointerUp?.(event);
+          cancel();
+          start.current = undefined;
+          if (held.current)
+            setTimeout(() => {
+              held.current = false;
+            }, 0);
+        },
+        onPointerCancel: (event) => {
+          children.props.onPointerCancel?.(event);
+          cancel();
+          start.current = undefined;
+          held.current = false;
+        },
+        onClickCapture: (event) => {
+          children.props.onClickCapture?.(event);
+          if (held.current) {
+            event.preventDefault();
+            event.stopPropagation();
+            held.current = false;
+          }
+        },
+        onKeyDown: (event) => {
+          children.props.onKeyDown?.(event);
+          if (
+            !event.defaultPrevented &&
+            own(event.target) &&
+            !editable(event.target) &&
+            !selected() &&
+            (event.key === "ContextMenu" ||
+              (event.shiftKey && event.key === "F10"))
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            show(event.currentTarget);
+          }
+        },
+        children: (
+          <>
+            {children.props.children}
+            <Tooltip.Provider delayDuration={600}>
+              <Tooltip.Root>
+                <Tooltip.Trigger asChild>
+                  <Menu.Trigger asChild>
+                    <button
+                      ref={trigger}
+                      type="button"
+                      className="block-menu-trigger"
+                      data-block-control
+                      style={
+                        point
+                          ? {
+                              position: "fixed",
+                              left: point.x,
+                              top: point.y,
+                              width: 0,
+                              height: 0,
+                              padding: 0,
+                              border: 0,
+                              opacity: 0,
+                            }
+                          : undefined
+                      }
+                      aria-label={`${t.menu}: ${block.title}`}
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        const host =
+                          event.currentTarget.closest<HTMLElement>(
+                            "[data-block-menu]",
+                          );
+                        if (host) {
+                          root.current = host;
+                          origin.current = event.currentTarget;
+                          setHasTable(!!host.querySelector("table"));
+                        }
+                      }}
+                    >
+                      <MoreHorizontal size={16} aria-hidden="true" />
+                    </button>
+                  </Menu.Trigger>
+                </Tooltip.Trigger>
+                <Tooltip.Portal>
+                  <Tooltip.Content
+                    className="tooltip block-menu-tooltip"
+                    sideOffset={6}
+                  >
+                    {block.what.split("\n")[0]}
+                  </Tooltip.Content>
+                </Tooltip.Portal>
+              </Tooltip.Root>
+            </Tooltip.Provider>
+          </>
+        ),
+      })}
+
+      <Menu.Portal>
+        <Menu.Content
+          className="menu block-menu-content"
+          aria-label={`${t.menu}: ${block.title}`}
+          align="start"
+          sideOffset={4}
+          collisionPadding={12}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            (origin.current?.isConnected
+              ? origin.current
+              : trigger.current
+            )?.focus();
+          }}
+        >
+          {groups.map((group, index) => (
+            <Menu.Group key={index}>
+              {index > 0 && <Menu.Separator className="block-menu-separator" />}
+              {group.map((action) => (
+                <Menu.Item
+                  className="menu-item"
+                  key={action.label}
+                  onSelect={() => run(action.run)}
+                >
+                  <action.icon size={16} aria-hidden="true" />
+                  <span>{action.label}</span>
+                </Menu.Item>
+              ))}
+            </Menu.Group>
+          ))}
+        </Menu.Content>
+      </Menu.Portal>
+      {panel && active && (
+        <BlockMenuPanel
+          block={block}
+          evidence={evidence}
+          period={period}
+          mode={panel}
+          close={() => setPanel(undefined)}
+          detail={destination}
+          go={go}
+        />
+      )}
+      {task && active && (
+        <Suspense>
+          <Task
+            title={`${t.taskPrefix} ${block.title} · ${period}`}
+            href={detailAddress(address, address, evidence?.filters)}
+            close={() => setTask(false)}
+          />
+        </Suspense>
+      )}
+    </Menu.Root>
+  );
+}

@@ -1,3 +1,6 @@
+import { BlockMenu } from "../ui/BlockMenu";
+import { BlockScope, type BlockEvidence } from "../ui/BlockMenu-model";
+import { catalogBlock } from "./block-catalog";
 import {
   Children,
   Fragment,
@@ -17,9 +20,11 @@ type Block = {
   title: string;
   children: ReactNode;
   defaultWidth?: BlockPrefs["width"];
+  evidence?: BlockEvidence;
+  href?: string;
 };
-export function ScreenBlock({ children }: Block) {
-  return <>{children}</>;
+export function ScreenBlock({ children, id, title }: Block) {
+  return <BlockMenu title={title}><div data-screen-block={id}>{children}</div></BlockMenu>;
 }
 function flatten(children: ReactNode): ReactNode[] {
   return Children.toArray(children).flatMap((child) =>
@@ -33,10 +38,12 @@ export function ScreenLayout({
   children,
   className = "",
   defaultGrid,
+  evidence,
   layout,
   ...attributes
 }: {
   page: string;
+  evidence?: BlockEvidence;
   children: ReactNode;
   className?: string;
   defaultGrid?: HTMLAttributes<HTMLDivElement>;
@@ -60,6 +67,10 @@ export function ScreenLayout({
     (n): n is ReactElement<Block> =>
       isValidElement<Block>(n) && n.type === ScreenBlock,
   );
+  const description = (block: ReactElement<Block>) => {
+    const entry = catalogBlock(page, page.startsWith("dashboard:") ? "widget" : block.props.id, block.props.title);
+    return entry ? { ...entry, href: block.props.href ?? entry.href } : undefined;
+  };
   const editing = layout?.editing ?? localEditing;
   const WidthSelect = layout?.SelectComponent ?? Select;
   const saved =
@@ -157,7 +168,9 @@ export function ScreenLayout({
       {!saved && !editing && defaultGrid ? (
         <div {...defaultGrid}>
           {blocks.map((block) => (
-            <Fragment key={block.props.id}>{block.props.children}</Fragment>
+            <BlockScope.Provider key={block.props.id} value={{ block: description(block), evidence: block.props.evidence ?? evidence, hide: () => patch(block.props.id, { hidden: true }) }}>
+              <BlockMenu hide={() => patch(block.props.id, { hidden: true })}><div>{block.props.children}</div></BlockMenu>
+            </BlockScope.Provider>
           ))}
         </div>
       ) : (
@@ -178,8 +191,8 @@ export function ScreenLayout({
               const block = blocks.find((block) => block.props.id === b.id)!;
               const index = prefs.findIndex((p) => p.id === b.id);
               return (
-                <section
-                  key={b.id}
+                <BlockScope.Provider key={b.id} value={{ block: description(block), evidence: block.props.evidence ?? evidence, hide: !layout ? () => patch(b.id, { hidden: true }) : undefined }}>
+                <BlockMenu href={block.props.href} hide={!layout ? () => patch(b.id, { hidden: true }) : undefined}><section
                   className={`p23-block p23-width-${b.width} ${drag === b.id ? "p23-dragging" : ""}`}
                   aria-label={block.props.title}
                   data-block={b.id}
@@ -319,7 +332,7 @@ export function ScreenLayout({
                       {block.props.children}
                     </div>
                   </div>
-                </section>
+                </section></BlockMenu></BlockScope.Provider>
               );
             })}
         </div>

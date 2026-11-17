@@ -129,6 +129,14 @@ function Chat({
   const client = useQueryClient();
   const [selected, setSelected] = useState("");
   const [question, setQuestion] = useState("");
+  useEffect(() => {
+    const prefill = (event: Event) => {
+      const text = (event as CustomEvent<unknown>).detail;
+      if (typeof text === "string") setQuestion(text);
+    };
+    window.addEventListener("platform:block-assistant", prefill);
+    return () => window.removeEventListener("platform:block-assistant", prefill);
+  }, []);
   const [pending, setPending] = useState<{
     call: string;
     question: string;

@@ -1,3 +1,4 @@
+import { BlockMenu } from "./BlockMenu";
 import { msg } from "../i18n/ru";
 import {
   Fragment,
@@ -367,6 +368,24 @@ function BaseDataTable<T>({
       widths: { ...settings.widths, [id]: width },
     });
   }
+  const downloadVisible = () => {
+  const csv = tableCsv(
+    visibleColumns.map(
+      (c) => descriptors.find((d) => d.id === c.id)?.label ?? c.id,
+    ),
+    rows.map((row) =>
+      visibleColumns.map((c) => row.getValue(c.id)),
+    ),
+  );
+  const url = URL.createObjectURL(
+    new Blob([csv], { type: "text/csv;charset=utf-8" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${tableId}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+  };
   const toolbarNode = (
     <div className="data-table-toolbar">
       {toolbar}
@@ -398,24 +417,7 @@ function BaseDataTable<T>({
           <Button
             type="button"
             size="compact"
-            onClick={() => {
-              const csv = tableCsv(
-                visibleColumns.map(
-                  (c) => descriptors.find((d) => d.id === c.id)?.label ?? c.id,
-                ),
-                rows.map((row) =>
-                  visibleColumns.map((c) => row.getValue(c.id)),
-                ),
-              );
-              const url = URL.createObjectURL(
-                new Blob([csv], { type: "text/csv;charset=utf-8" }),
-              );
-              const link = document.createElement("a");
-              link.href = url;
-              link.download = `${tableId}.csv`;
-              link.click();
-              URL.revokeObjectURL(url);
-            }}
+            onClick={downloadVisible}
           >
             {t.export}
           </Button>
@@ -452,7 +454,7 @@ function BaseDataTable<T>({
     });
   const hasActions = Boolean(actions || onOpen);
   const wrapper = (children: ReactNode) => (
-    <section
+    <BlockMenu title={caption} kind="table" download={exportable ? downloadVisible : undefined}><section
       className="data-table"
       data-table-id={tableId}
       data-table-density={density}
@@ -460,7 +462,7 @@ function BaseDataTable<T>({
     >
       {toolbarNode}
       {children}
-    </section>
+    </section></BlockMenu>
   );
   if (!rows.length && !data.length && emptyState) return wrapper(emptyState);
   if (!rows.length)

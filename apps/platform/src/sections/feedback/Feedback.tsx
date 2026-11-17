@@ -1,3 +1,4 @@
+import { BlockMenu } from "../../ui/BlockMenu";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { TableRows } from "../../ui/TableRows";
 import { Toolbar, MarketplaceTag } from "../../ui/primitives";
@@ -154,7 +155,7 @@ export default function Feedback({
   };
   const selectedReady = readyReplies(selected, replies);
   return (
-    <div className="stack p11-feedback">
+    <BlockMenu kind="table"><div className="stack p11-feedback">
       <PageHeader title={f.title} subtitle={f.subtitle} />
       {linkedId && (
         <QueryState
@@ -410,7 +411,7 @@ export default function Feedback({
           canConfirm={canConfirm}
         />
       )}
-    </div>
+    </div></BlockMenu>
   );
 }
 

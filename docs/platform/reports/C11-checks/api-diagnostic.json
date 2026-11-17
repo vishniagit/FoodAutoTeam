@@ -1,0 +1,17 @@
+[
+  {
+    "path": "/api/v3/sales/marketplaces",
+    "status": 403,
+    "detail": "API-ключи не привязаны к вашей организации."
+  },
+  {
+    "path": "/api/v3/sales/prices",
+    "status": 200,
+    "detail": null
+  },
+  {
+    "path": "/api/v3/sales/signals",
+    "status": 503,
+    "detail": "Данные готовятся; повторите запрос через несколько секунд"
+  }
+]
