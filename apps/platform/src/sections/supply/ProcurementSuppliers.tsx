@@ -1,3 +1,4 @@
+import { CustomFields } from "../../ui/CustomFields";
 import { TableRows } from "../../ui/TableRows";
 import { useScreenParams } from "../../experience/Navigation";
 import { procurementStatus, procurementText } from "../../i18n/procurement";
@@ -7,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result, type Me } from "../../shell/model";
 import { Badge, Button, Card, EmptyState, Toolbar } from "../../ui/primitives";
+import { SidePanel } from "../../ui/SidePanel";
 import { Dialog } from "../../ui/overlays";
 import {
   DateValue,
@@ -182,16 +184,14 @@ export function ProcurementSuppliers({
       >
         <SupplierForm done={() => setCreate(false)} />
       </Dialog>
-      <Dialog
+      <SidePanel
         open={!!focus}
-        onOpenChange={(open) => {
-          if (!open) setFocus(null);
-        }}
+        close={() => setFocus(null)}
         title={p20.copy129}
         description={p20.copy130}
       >
         {focus && <SupplierDetail identity={focus} me={me} />}
-      </Dialog>
+      </SidePanel>
     </div>
   );
 }
@@ -314,6 +314,7 @@ function SupplierDetail({
               ))}
             </dl>
           )}
+          <CustomFields entity="supplier" objectId={identity} canWrite={canWrite}/>
           {canWrite && <ProfileForm supplier={data} />}
           {canWrite && (
             <div className="p20-actions">

@@ -60,7 +60,7 @@ it("enforces format and size, with office documents available only for chats", (
 it("uses the refreshed CAS version for every file in a single drop", async () => {
   let version = 1;
   const uploaded: string[] = [];
-  vi.mocked(api.GET).mockImplementation(
+  vi.mocked((api as unknown as {GET:(path:string,options?:unknown)=>Promise<unknown>}).GET).mockImplementation(
     async () =>
       ({
         data: {

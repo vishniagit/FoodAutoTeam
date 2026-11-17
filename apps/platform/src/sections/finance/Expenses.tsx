@@ -1,3 +1,5 @@
+import { SavedViews } from "../../ui/SavedViews";
+import { CustomFields } from "../../ui/CustomFields";
 import { FormSection } from "../../ui/primitives";
 import { useScreenState } from "../../experience/Navigation";
 import PeriodPicker from "../../ui/PeriodPicker";
@@ -323,6 +325,10 @@ const Journal = memo(function Journal({
   return (
     <>
       <Toolbar>
+        <SavedViews me={me} registry="expenses" tableIds={["finance.expenses.1"]}
+          state={{direction,pnlSource,category,search,review}} defaults={{direction:"out",pnlSource:"",category:"all",search:"",review:"all"}}
+          onChange={state=>{setDirection((state.direction??"out") as typeof direction);setPnlSource(String(state.pnlSource??""));setCategory(String(state.category??"all"));setSearch(String(state.search??""));setReview(String(state.review??"all"));setOffset(0);setChecked([]);}}/>
+
         {pnlSource && (
           <Button
             onClick={() => {
@@ -652,6 +658,7 @@ const Journal = memo(function Journal({
       >
         {selected && (
           <>
+            <CustomFields entity="expense" objectId={selected.id} canWrite={me.permissions.includes("finance.write")}/>
             <ExpenseDestinations row={selected} />
             {me.permissions.includes("finance.write") &&
               selected.direction === "out" && (

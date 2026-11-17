@@ -1,3 +1,5 @@
+import { useRegistryTableState } from "../../ui/table-preferences";
+import { SavedViews } from "../../ui/SavedViews";
 import { a7 } from "../insights/analyses-copy";
 import { ForecastSummary } from "./ForecastSummary";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
@@ -107,6 +109,10 @@ export default function Supply({
             values: allTabs.filter(tab => groupOf(tab) === value),
           }))}
           filters={tab !== "fulfillment" && <Toolbar>
+        {["suppliers","replenishment","stock"].includes(tab)&&<SavedViews key={tab==="suppliers"?"suppliers":"supply"} me={me} registry={tab==="suppliers"?"suppliers":"supply"} tableIds={tab==="suppliers"?["supply.procurement.suppliers"]:["supply.replenishment","supply.stock"]}
+          state={{tab,search,provider,days}} defaults={{tab:tab==="suppliers"?"suppliers":"replenishment",search:"",provider:"all",days:"28"}}
+          onChange={state=>{if(allTabs.includes(state.tab as Tab))setTab(state.tab as Tab);setSearch(String(state.search??""));setProvider((state.provider??"all") as typeof provider);setDays(String(state.days??"28"));setFocus("");}}/>}
+
         <Input
           label={t.search}
           value={search}
@@ -195,8 +201,11 @@ function SupplyView({
   focus: string;
 }) {
   const params = useScreenParams();
-  const [threshold, setThreshold] = useScreenState("threshold", Number(params.get("threshold") ?? 90));
-  const [ending, setEnding] = useScreenState("ending", params.get("ending") === "1");
+  const registryState = useRegistryTableState(`supply.${tab}`);
+  const threshold=registryState.state.supplyFilters?.threshold??Number(params.get("threshold")??90);
+  const ending=registryState.state.supplyFilters?.ending??(params.get("ending")==="1");
+  const setThreshold=(threshold:number)=>registryState.save({supplyFilters:{...registryState.state.supplyFilters,threshold}});
+  const setEnding=(ending:boolean)=>registryState.save({supplyFilters:{...registryState.state.supplyFilters,ending}});
   const period = params.get("period") ?? "30d";
   const query = useQuery({
     queryKey: [...supplyKey, tab, provider, days, period, threshold],
@@ -204,8 +213,9 @@ function SupplyView({
     staleTime: 60_000,
     refetchInterval: tab === "replenishment" ? 60_000 : false,
   });
+  const sort=registryState.state.supplyFilters?.sort??"urgency";
+  const setSort=(sort:string)=>registryState.save({supplyFilters:{...registryState.state.supplyFilters,sort}});
   const [selected, setSelected] = useState<string[]>([]),
-    [sort, setSort] = useState("urgency"),
     [dialog, setDialog] = useState(false);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const data = query.data?.data ?? {},
@@ -653,7 +663,7 @@ function SupplyView({
             </p>
           )}
           {tab === "regions" && <p className="muted">{t.offerUnits}</p>}
-          {tab === "replenishment" && <><Button aria-pressed={ending} onClick={()=>setEnding(v=>!v)}>{a7.ending}</Button><p className="muted">{a7.endingHint}</p><ForecastSummary period={period} provider={provider}/></>}
+          {tab === "replenishment" && <><Button aria-pressed={ending} onClick={()=>setEnding(!ending)}>{a7.ending}</Button><p className="muted">{a7.endingHint}</p><ForecastSummary period={period} provider={provider}/></>}
           {tab === "turnover" && <><Select label={a7.threshold} value={String(threshold)} onChange={v=>setThreshold(Number(v))} options={[60,90,120,180].map(n=>({value:String(n),label:String(n)}))}/><p className="muted">{text(data.reason)}</p>{me.permissions.includes("finance.read") && <Kpi label={a7.frozen} value={<Value value={data.frozen_value} currency/>} hint={text(data.reason)}/>}</>}
           {tab === "stuck" && (
             <p className="muted">{t.valueHint}</p>

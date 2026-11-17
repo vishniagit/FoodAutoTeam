@@ -6,6 +6,7 @@ export type Invitation = components["schemas"]["Invitation"];
 export type NotificationPrefs =
   components["schemas"]["apps__api__domains__notification_settings__Settings"];
 export type SettingsTab =
+  | "fields"
   | "profile"
   | "users"
   | "integrations"
@@ -23,6 +24,7 @@ export function availableTabs(
 ): SettingsTab[] {
   return [
     "profile",
+    "fields",
     ...(me.roles.some((r) => ["head", "admin"].includes(r)) &&
     me.permissions.includes("team.write")
       ? ["users"]

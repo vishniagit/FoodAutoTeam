@@ -163,16 +163,22 @@ export function Popover({
   trigger,
   title,
   children,
+  contentClassName = "",
 }: {
   trigger: ReactNode;
   title: string;
   children: ReactNode;
+  contentClassName?: string;
 }) {
   return (
     <Pops.Root>
       <Pops.Trigger asChild>{trigger}</Pops.Trigger>
       <Pops.Portal>
-        <Pops.Content className="popover" sideOffset={6} aria-label={title}>
+        <Pops.Content
+          className={`popover ${contentClassName}`}
+          sideOffset={6}
+          aria-label={title}
+        >
           <strong>{title}</strong>
           {children}
           <Pops.Close asChild>
@@ -186,8 +192,12 @@ export function Popover({
 export function Menu({
   trigger,
   items,
+  modal = true,
+  contentClassName = "",
 }: {
   trigger: ReactNode;
+  modal?: boolean;
+  contentClassName?: string;
   items: {
     id?: string;
     label: string;
@@ -196,10 +206,10 @@ export function Menu({
   }[];
 }) {
   return (
-    <Menus.Root>
+    <Menus.Root modal={modal}>
       <Menus.Trigger asChild>{trigger}</Menus.Trigger>
       <Menus.Portal>
-        <Menus.Content className="menu" sideOffset={6}>
+        <Menus.Content className={`menu ${contentClassName}`} sideOffset={6}>
           {items.map((i) => (
             <Menus.Item
               className="menu-item"

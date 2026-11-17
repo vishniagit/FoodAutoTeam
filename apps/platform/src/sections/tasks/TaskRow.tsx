@@ -1,3 +1,4 @@
+import { TaskCustomValues } from "./CustomTaskFields";
 import { v6 } from "../../i18n/v6";
 import { useEffect, useRef, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
@@ -175,6 +176,7 @@ export function TaskRow({
       >
         {task.title}
       </button>
+      <TaskCustomValues id={task.id} />
       <TaskChips
         task={task}
         assign={

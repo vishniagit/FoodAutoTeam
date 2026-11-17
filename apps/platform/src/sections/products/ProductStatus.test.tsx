@@ -69,7 +69,7 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 function reasons() {
-  vi.mocked(api.GET).mockResolvedValue({
+  vi.mocked((api as unknown as {GET:(path:string,options?:unknown)=>Promise<unknown>}).GET).mockResolvedValue({
     response: new Response(),
     data: {
       reasons: [

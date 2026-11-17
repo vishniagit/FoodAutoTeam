@@ -123,6 +123,31 @@ export function safeReturn(path: unknown) {
     )
       return url.pathname + url.search;
   }
+  if (
+    typeof path === "string" &&
+    /^\/(products|tasks|supply|finance)\?/.test(path)
+  ) {
+    const url = new URL(path, "https://platform.invalid");
+    const view = url.searchParams.get("view");
+    const tabs: Record<string, string[]> = {
+      "/products": ["registry"],
+      "/tasks": ["list", "kanban", "calendar"],
+      "/supply": ["replenishment", "stock", "suppliers"],
+      "/finance": ["expenses"],
+    };
+    if (
+      view &&
+      /^[a-f0-9-]{32,36}$/i.test(view) &&
+      !url.hash &&
+      [...url.searchParams].every(
+        ([key, value]) =>
+          (key === "view" ||
+            (key === "tab" && tabs[url.pathname]?.includes(value))) &&
+          url.searchParams.getAll(key).length === 1,
+      )
+    )
+      return url.pathname + url.search;
+  }
   if (typeof path === "string" && path.startsWith("/tasks?")) {
     const url = new URL(path, "https://platform.invalid");
     const valid: Record<string, (value: string) => boolean> = {

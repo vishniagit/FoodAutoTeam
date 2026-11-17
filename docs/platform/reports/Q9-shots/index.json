@@ -1,0 +1,128 @@
+[
+  {
+    "file": "products-head-light-1440.png",
+    "route": "/products",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "bytes": 104542,
+    "axe": 0
+  },
+  {
+    "file": "tasks-head-light-1440.png",
+    "route": "/tasks",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "bytes": 89962,
+    "axe": 0
+  },
+  {
+    "file": "fields-head-light-1440.png",
+    "route": "/settings?tab=fields",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "bytes": 121719,
+    "axe": 0
+  },
+  {
+    "file": "expenses-head-light-1440.png",
+    "route": "/finance?tab=expenses",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "bytes": 105992,
+    "axe": 0
+  },
+  {
+    "file": "supply-head-light-1440.png",
+    "route": "/supply",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "bytes": 122951,
+    "axe": 0
+  },
+  {
+    "file": "products-head-dark-1440.png",
+    "route": "/products",
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "bytes": 102714,
+    "axe": 0
+  },
+  {
+    "file": "tasks-head-dark-1440.png",
+    "route": "/tasks",
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "bytes": 88770,
+    "axe": 0
+  },
+  {
+    "file": "fields-head-dark-1440.png",
+    "route": "/settings?tab=fields",
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "bytes": 118873,
+    "axe": 0
+  },
+  {
+    "file": "expenses-head-dark-1440.png",
+    "route": "/finance?tab=expenses",
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "bytes": 104035,
+    "axe": 0
+  },
+  {
+    "file": "supply-head-dark-1440.png",
+    "route": "/supply",
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "bytes": 121046,
+    "axe": 0
+  },
+  {
+    "file": "products-manager-dark-390.png",
+    "route": "/products",
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "bytes": 45353,
+    "axe": 0
+  },
+  {
+    "file": "tasks-manager-light-390.png",
+    "route": "/tasks",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "bytes": 38737,
+    "axe": 0
+  },
+  {
+    "file": "fields-manager-light-390.png",
+    "route": "/settings?tab=fields",
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "bytes": 43709,
+    "axe": 0
+  },
+  {
+    "file": "supplier-head-light-1440.png",
+    "route": "/supply?tab=suppliers&selected=q9-supplier",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "bytes": 137137,
+    "axe": 0
+  }
+]

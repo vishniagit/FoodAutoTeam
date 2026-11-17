@@ -16,7 +16,7 @@ vi.mock("../../api/client", () => ({
   api: { GET: vi.fn(), POST: vi.fn(), PUT: vi.fn() },
 }));
 beforeEach(() => {
-  vi.mocked(api.GET).mockResolvedValue({
+  vi.mocked((api as unknown as {GET:(path:string,options?:unknown)=>Promise<unknown>}).GET).mockResolvedValue({
     data: { data: { products: [], suppliers: [] } },
     response: new Response(),
   } as never);

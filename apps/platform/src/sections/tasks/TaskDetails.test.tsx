@@ -51,7 +51,7 @@ it("keeps a native checkbox checked during the request and restores it on reject
         reject = fail;
       }),
   );
-  const get = vi.spyOn(api, "GET").mockImplementation(
+  const get = vi.spyOn(api as unknown as {GET:(path:string,options?:unknown)=>Promise<unknown>}, "GET").mockImplementation(
     async (path) =>
       ({
         data:

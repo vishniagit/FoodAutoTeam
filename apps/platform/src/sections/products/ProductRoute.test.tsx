@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   cleanup,
@@ -31,7 +32,9 @@ vi.mock("@tanstack/react-query", async (original) => ({
     isPending: false,
     error: null,
     refetch: vi.fn(),
-    data: queryKey.includes("detail")
+    data: queryKey.includes("customization")
+      ? {items: [], can_configure: false}
+      : queryKey.includes("detail")
       ? {
           product: {
             id: "sku-1",
@@ -111,7 +114,7 @@ it("opens /products/:id as a page and Back restores list filters and scroll", as
     history: memory,
     scrollRestoration: () => false,
   });
-  render(<RouterProvider router={router} />);
+  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><RouterProvider router={router} /></QueryClientProvider>);
   fireEvent.change(await screen.findByLabelText("Поиск товара"), {
     target: { value: "Миндаль" },
   });

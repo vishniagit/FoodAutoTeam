@@ -75,3 +75,17 @@ it("only action errors and confirmations qualify for system notifications", () =
 it("refreshes sales queries when a worker publishes a sales snapshot", () => {
   expect(eventKeys.snapshot_updated).toContain("sales");
 });
+
+it("preserves saved registry links through sign-in and rejects redirect parameters", () => {
+  const id = "01234567-89ab-cdef-0123-456789abcdef";
+  for (const route of [
+    "/products",
+    "/tasks",
+    "/supply?tab=stock",
+    "/finance?tab=expenses",
+  ]) {
+    const path = `${route}${route.includes("?") ? "&" : "?"}view=${id}`;
+    expect(safeReturn(path)).toBe(path);
+    expect(safeReturn(`${path}&redirect=evil`)).toBe("/home");
+  }
+});

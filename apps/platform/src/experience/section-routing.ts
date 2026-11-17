@@ -58,6 +58,7 @@ export const sectionTabs = {
   "new-products": ["funnel", "research", "packaging", "samples", "launch"],
   settings: [
     "profile",
+    "fields",
     "users",
     "integrations",
     "onec",

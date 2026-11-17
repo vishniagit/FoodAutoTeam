@@ -91,7 +91,7 @@ function month(known = true): PnlMonth {
   };
 }
 function show(data: PnlMonth) {
-  vi.mocked(api.GET).mockResolvedValue({
+  vi.mocked((api as unknown as {GET:()=>Promise<unknown>}).GET).mockResolvedValue({
     data: {
       months: [data],
       deviations: [],

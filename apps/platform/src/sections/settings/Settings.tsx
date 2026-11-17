@@ -1,4 +1,6 @@
 import { FormSection } from "../../ui/primitives";
+import CustomFieldSettings from "./CustomFieldSettings";
+import { q9 } from "../../i18n/q9";
 import BusinessCalendar from "./BusinessCalendar";
 import Synchronizations from "./Synchronizations";
 import OnecStock from "./OnecStock";
@@ -82,11 +84,13 @@ export default function Settings({
           onChange={(v) => setTab(v as SettingsTab)}
           items={availableTabs(me).map((value) => ({
             value,
-            label: value === "system" ? p18.system : t.settingsTabs[value],
+            label: value === "fields" ? q9.fields : value === "system" ? p18.system : t.settingsTabs[value],
             content:
               tab === value ? (
                 <div className="stack dashboard-gap" data-p12-settings={value}>
-                  {value === "profile" ? (
+                  {value === "fields" ? (
+                    <CustomFieldSettings me={me}/>
+                  ) : value === "profile" ? (
                     <Card title={t.settingsTabs.profile}>{profile}</Card>
                   ) : value === "calendar" ? (
                     <BusinessCalendar />

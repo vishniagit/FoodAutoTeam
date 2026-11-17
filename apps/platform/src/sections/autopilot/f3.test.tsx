@@ -146,10 +146,7 @@ it("shows counters and warns before saving a rule without a matching trial", asy
     people: [],
     can_configure: true,
   };
-  vi.spyOn(api, "GET").mockResolvedValue({
-    data,
-    response: new Response("{}"),
-  } as never);
+  vi.spyOn(api as unknown as { GET: (...args: unknown[]) => Promise<unknown> }, "GET").mockResolvedValue({data, response:new Response("{}")});
   const put = vi
     .spyOn(api, "PUT")
     .mockResolvedValue({ data, response: new Response("{}") } as never);

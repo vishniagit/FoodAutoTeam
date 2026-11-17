@@ -44,7 +44,7 @@ describe("F2: период и денежные решения", () => {
     );
   });
   it("показывает открытие корректировки руководителю в закрытом месяце", async () => {
-    vi.mocked(api.GET).mockResolvedValue({
+    vi.mocked((api as unknown as {GET:()=>Promise<unknown>}).GET).mockResolvedValue({
       response: new Response(),
       data: {
         month: "2026-10",
