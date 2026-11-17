@@ -271,3 +271,13 @@ def test_real_http_projection_load_and_pool_measurements(engine, tmp_path):
     finally:
         event.remove(target, 'checkout', checkout); event.remove(target, 'checkin', checkin)
         target.dispose()
+
+
+def test_projection_reads_approval_policy_without_row_lock(engine):
+    """Cold «Мой день» checks approval policies inside a projection: no FOR UPDATE there."""
+    from types import SimpleNamespace
+    from apps.api.services import approval_gates
+    with ProjectionSession(engine) as db:
+        tenant = db.scalar(select(SKU.tenant_id).limit(1)) or "t1"
+        required = approval_gates.requirements(db, tenant, "price_change", SimpleNamespace(amount=110, baseline_amount=100))
+    assert "required_roles" in required

@@ -22,8 +22,11 @@ def policy_dict(policy, kind=None):
 
 def requirements(db, tenant, kind, row):
     # Lock order: domain object -> policy -> approval. Policy updates don't lock objects.
-    policy = db.scalar(select(ApprovalPolicy).where(ApprovalPolicy.tenant_id == tenant,
-        ApprovalPolicy.object_type == kind).with_for_update().execution_options(populate_existing=True))
+    # Read-only projections (snapshots of «Мой день», approvals lists) may not lock rows.
+    query = select(ApprovalPolicy).where(ApprovalPolicy.tenant_id == tenant, ApprovalPolicy.object_type == kind)
+    if "projection-request" not in db.info:
+        query = query.with_for_update()
+    policy = db.scalar(query.execution_options(populate_existing=True))
     config = policy_dict(policy, kind)
     if kind=='expense_request':
         config={**config,'enabled':True}
