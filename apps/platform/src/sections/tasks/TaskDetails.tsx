@@ -1,3 +1,4 @@
+import { CustomFields } from "../../ui/CustomFields";
 import { ApprovalChain } from "./ApprovalChain";
 import { TaskStatusConfirm } from "./TaskRow";
 import { f3 } from "../autopilot/f3-copy";
@@ -74,6 +75,7 @@ export default function TaskDetails({
             <>
               <ApprovalChain task={task} />
               <TaskFields task={task} />
+              <CustomFields entity="task" objectId={id} canWrite={task.can_update}/>
               <p className="muted small">{readable(task.source_name)}</p>
               {task.source === "finance.new_article" && (
                 <DrillLink

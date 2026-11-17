@@ -1,15 +1,17 @@
 import { msg } from "../i18n/ru";
 import {
+  Fragment,
+  useContext,
   useCallback,
   useEffect,
   useMemo,
   useRef,
-  useState,
   type CSSProperties,
   type HTMLAttributes,
   type ReactNode,
   type ReactElement,
   type Ref,
+  type ComponentProps,
 } from "react";
 import {
   flexRender,
@@ -22,6 +24,7 @@ import {
 import { useVirtualizer } from "@tanstack/react-virtual";
 
 const VIRTUAL_MIN_ROWS = 200;
+const EMPTY_SORTING: SortingState = [];
 import { ArrowUpDown } from "lucide-react";
 import { EmptyState, Badge, Button } from "./primitives";
 import {
@@ -41,7 +44,23 @@ import {
   tableCsv,
   type TableSettings,
 } from "./table-settings";
-import { useTablePreferences } from "./table-preferences";
+import {
+  useRegistryTableState,
+  useTablePreferences,
+} from "./table-preferences";
+import { QueryClientContext } from "@tanstack/react-query";
+import {
+  CustomFieldFilters,
+  CustomFieldValue,
+  useCustomFields,
+  useCustomValues,
+  matchesCustomFilters,
+} from "./CustomFields";
+import { entityForTable, objectId } from "./custom-field-model";
+import type { Entity } from "./customization-api";
+import { q9 } from "../i18n/q9";
+import { Select } from "./primitives";
+import "./customization.css";
 import { tableCopy as t } from "./table-copy";
 import "./table-settings.css";
 
@@ -52,7 +71,7 @@ const cellClasses = (source: string | undefined, kind: string | undefined) =>
   [...new Set([...(source?.split(/\s+/) ?? []), ...(kind ? [kind] : [])])]
     .filter(Boolean)
     .join(" ") || undefined;
-export function DataTable<T>({
+function BaseDataTable<T>({
   data,
   columns,
   caption,
@@ -99,9 +118,18 @@ export function DataTable<T>({
   // only long lists get a virtual window (which then fills the viewport).
   virtual = virtual && !phone && data.length > VIRTUAL_MIN_ROWS;
   const preferences = useTablePreferences(tableId);
-  const [localSorting, setSorting] = useState<SortingState>([]);
-  const [search, setSearch] = useState("");
-  const sorting = controlledSorting ?? localSorting;
+  const viewPrefs = useRegistryTableState(tableId);
+  const search = viewPrefs.state.search ?? "";
+  const setSearch = (search: string) => viewPrefs.save({ search });
+  const sorting = controlledSorting ?? viewPrefs.state.sorting ?? EMPTY_SORTING;
+  const setSorting = (
+    value: SortingState | ((old: SortingState) => SortingState),
+  ) =>
+    viewPrefs.save({
+      sorting: typeof value === "function" ? value(sorting) : value,
+    });
+  const groupBy = viewPrefs.state.groupBy ?? "";
+  if (groupBy) virtual = false;
   const definitions = useMemo<ColumnDef<T>[]>(() => {
     const result: ColumnDef<T>[] = columns.map((column, index) => {
       const id =
@@ -171,6 +199,13 @@ export function DataTable<T>({
     initialVisible,
   );
   if (!preferences.stored) settings.wrap = defaultWrap;
+  for (const column of descriptors)
+    if (
+      column.id.startsWith("cf_") &&
+      preferences.stored?.visible?.[column.id] === undefined &&
+      !initialVisible.includes(column.id)
+    )
+      settings.visible[column.id] = false;
   const density = settings.density ?? preferences.globalDensity;
   const pinnedAction = settings.pinned.actions
     ? definitions.find(
@@ -178,7 +213,8 @@ export function DataTable<T>({
       )?.id
     : undefined;
   const pinnedSelection =
-    settings.pinned.first && definitions.some((column) => column.id === "select")
+    settings.pinned.first &&
+    definitions.some((column) => column.id === "select")
       ? "select"
       : undefined;
   const displayOrder = settings.order.filter(
@@ -239,7 +275,7 @@ export function DataTable<T>({
   );
   const rows = useMemo(() => {
     const ids = JSON.parse(visibleColumnKey) as string[];
-    return modelRows.filter(
+    const filtered = modelRows.filter(
       (row) =>
         !search ||
         ids.some((id) =>
@@ -248,7 +284,15 @@ export function DataTable<T>({
             .includes(search.toLocaleLowerCase("ru")),
         ),
     );
-  }, [modelRows, search, visibleColumnKey]);
+    return groupBy && ids.includes(groupBy)
+      ? [...filtered].sort((a, b) =>
+          String(a.getValue(groupBy) ?? "").localeCompare(
+            String(b.getValue(groupBy) ?? ""),
+            "ru",
+          ),
+        )
+      : filtered;
+  }, [modelRows, search, visibleColumnKey, groupBy]);
   const itemKey = useCallback((index: number) => rows[index].id, [rows]);
   const estimate =
     (density === "compact" ? 40 : density === "spacious" ? 64 : 48) +
@@ -326,6 +370,19 @@ export function DataTable<T>({
   const toolbarNode = (
     <div className="data-table-toolbar">
       {toolbar}
+      <Select
+        label={q9.group}
+        value={groupBy || "__none"}
+        onChange={(groupBy) =>
+          viewPrefs.save({ groupBy: groupBy === "__none" ? "" : groupBy })
+        }
+        options={[
+          { value: "__none", label: q9.noGroup },
+          ...descriptors
+            .filter((c) => !["select", "actions"].includes(c.id))
+            .map((c) => ({ value: c.id, label: c.label })),
+        ]}
+      />
       <label className="sr-only" htmlFor={`${tableId}-search`}>
         {t.search}: {caption}
       </label>
@@ -693,7 +750,7 @@ export function DataTable<T>({
                 {cells}
               </tr>
             );
-            return hasActions ? (
+            const rendered = hasActions ? (
               <ContextMenu
                 key={row.id}
                 label={caption}
@@ -703,6 +760,24 @@ export function DataTable<T>({
               </ContextMenu>
             ) : (
               <RowKey key={row.id}>{element}</RowKey>
+            );
+            const firstInGroup =
+              groupBy &&
+              (!index ||
+                String(rows[index - 1]?.getValue(groupBy)) !==
+                  String(row.getValue(groupBy)));
+            return (
+              <Fragment key={row.id}>
+                {firstInGroup && (
+                  <tr className="q9-group-row">
+                    <th scope="rowgroup" colSpan={visibleColumns.length}>
+                      {descriptors.find((c) => c.id === groupBy)?.label}:{" "}
+                      {String(row.getValue(groupBy) ?? q9.empty)}
+                    </th>
+                  </tr>
+                )}
+                {rendered}
+              </Fragment>
             );
           })}
           {virtual && virtualItems.length > 0 && (
@@ -822,5 +897,89 @@ export function VirtualTaskList<T extends { id: string }>({
         ))}
       </div>
     </div>
+  );
+}
+
+export function DataTable<T>(props: ComponentProps<typeof BaseDataTable<T>>) {
+  const client = useContext(QueryClientContext),
+    entity = entityForTable(props.tableId ?? "");
+  return client && entity ? (
+    <CustomRegistryTable {...props} entity={entity} />
+  ) : (
+    <BaseDataTable {...props} />
+  );
+}
+function CustomRegistryTable<T>({
+  entity,
+  ...props
+}: ComponentProps<typeof BaseDataTable<T>> & { entity: Entity }) {
+  const fields = useCustomFields(entity),
+    values = useCustomValues(
+      entity,
+      props.data.map(objectId),
+      !!fields.data?.items.length,
+    ),
+    prefs = useRegistryTableState(props.tableId!);
+  const filters = prefs.state.customFilters ?? [];
+  const columns: ColumnDef<T>[] = [
+    ...props.columns,
+    ...(fields.data?.items ?? []).map((field) => ({
+      id: `cf_${field.key}`,
+      header: field.label,
+      size: 160,
+      meta: { numeric: field.type === "number" },
+      accessorFn: (row: T) => {
+        const value = values.items[objectId(row)]?.[field.key]?.value;
+        return field.type === "number" && value != null ? Number(value) : value;
+      },
+      cell: ({ row }: { row: { original: T } }) => (
+        <CustomFieldValue
+          field={field}
+          entry={values.items[objectId(row.original)]?.[field.key]}
+        />
+      ),
+    })),
+  ];
+  const data = props.data.filter((row) =>
+    matchesCustomFilters(
+      values.items[objectId(row)] ?? {},
+      fields.data?.items ?? [],
+      filters,
+    ),
+  );
+  return (
+    <BaseDataTable
+      {...props}
+      data={data}
+      columns={columns}
+      defaultVisible={
+        props.defaultVisible ??
+        props.columns
+          .slice(0, 7)
+          .map(
+            (column, index) =>
+              column.id ??
+              ("accessorKey" in column
+                ? String(column.accessorKey)
+                : typeof column.header === "string"
+                  ? column.header
+                  : `column-${index}`),
+          )
+      }
+      toolbar={
+        <>
+          {props.toolbar}
+          <CustomFieldFilters
+            fields={fields.data?.items ?? []}
+            filters={filters}
+            change={(customFilters) => prefs.save({ customFilters })}
+          />
+          {(fields.error || values.error) && (
+            <span role="alert">{(fields.error || values.error)?.message}</span>
+          )}
+          {values.pending && <span role="status">{q9.pending}</span>}
+        </>
+      }
+    />
   );
 }

@@ -867,6 +867,7 @@ function Workspace({
                         <EmptyState
                           title={s.unavailable}
                           reason={s.forbidden}
+                          action={<Button onClick={() => go("/home")}>{s.sections.home}</Button>}
                         />
                       ) : sectionName === "help" ? (
                         <HelpCenter />

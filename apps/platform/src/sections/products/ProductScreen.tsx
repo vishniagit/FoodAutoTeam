@@ -1,3 +1,4 @@
+import { CustomFields } from "../../ui/CustomFields";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { useRouter } from "@tanstack/react-router";
 import { layoutCopy as l1 } from "../../i18n/layout";
@@ -171,6 +172,7 @@ export default function ProductScreen({ id }: { id: string }) {
             </div>
           </div>
           {me.data && <ProductPauseBanner product={d.product} me={me.data} />}
+          <CustomFields entity="product" objectId={id}/>
           <Tabs
             label={p.title}
             value={

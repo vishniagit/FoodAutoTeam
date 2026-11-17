@@ -62,6 +62,11 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.tables.delete_view"
   },
+  "DELETE /v3/views/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.customization.delete_view"
+  },
   "GET /v3/actions": {
     "actor": true,
     "permissions": [],
@@ -139,6 +144,16 @@
       "finance.read"
     ],
     "handler": "apps.api.domains.platform_v3.finance_input.cost_history"
+  },
+  "GET /v3/custom-fields": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.customization.list_fields"
+  },
+  "GET /v3/custom-fields/values": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.customization.field_values"
   },
   "GET /v3/dashboards": {
     "actor": true,
@@ -2170,6 +2185,16 @@
     ],
     "handler": "apps.api.domains.platform_v3.team.process_list"
   },
+  "GET /v3/views": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.customization.list_views"
+  },
+  "PATCH /v3/custom-fields/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.customization.update_field"
+  },
   "PATCH /v3/expenses/{identity}": {
     "actor": true,
     "permissions": [
@@ -2343,6 +2368,11 @@
     ],
     "handler": "apps.api.domains.knowledge.archive"
   },
+  "PATCH /v3/views/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.customization.update_view"
+  },
   "POST /v3/actions": {
     "actor": true,
     "permissions": [],
@@ -2426,6 +2456,11 @@
       "finance.write"
     ],
     "handler": "apps.api.domains.platform_v3.finance_input.save_cost"
+  },
+  "POST /v3/custom-fields": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.customization.create_field"
   },
   "POST /v3/dashboards": {
     "actor": true,
@@ -3933,6 +3968,11 @@
     ],
     "handler": "apps.api.domains.platform_v3.team.launch_process"
   },
+  "POST /v3/views": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.customization.create_view"
+  },
   "PUT /v3/admin/users/{identity}": {
     "actor": true,
     "permissions": [
@@ -3965,6 +4005,11 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.charts.save_preferences"
+  },
+  "PUT /v3/custom-fields/values/{entity}/{object_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.customization.save_field_values"
   },
   "PUT /v3/dashboards/{identity}": {
     "actor": true,

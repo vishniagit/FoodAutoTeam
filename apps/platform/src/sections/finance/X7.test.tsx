@@ -171,7 +171,7 @@ it("reserves AI suggestions and accepts only confidence >= 0.9", () => {
 it.each(["chip", "picker"])(
   "keeps one expense after an upload failure and removes the rejected receipt using %s",
   async (control) => {
-    vi.mocked(api.GET).mockResolvedValue(answer({ object_version: 1 }));
+    vi.mocked((api as unknown as {GET:(path:string,options?:unknown)=>Promise<unknown>}).GET).mockResolvedValue(answer({ object_version: 1 }));
     vi.mocked(api.POST).mockImplementation(async (path, options) => {
       if (path === "/v3/expenses")
         return answer({ ...row, ...(options as { body: object }).body });
@@ -223,7 +223,7 @@ it("shows server count and amount before accepting confident suggestions", async
       explanation: "По истории",
     },
   }));
-  vi.mocked(api.GET).mockImplementation(async (path) =>
+  vi.mocked((api as unknown as {GET:(path:string,options?:unknown)=>Promise<unknown>}).GET).mockImplementation(async (path) =>
     path === "/v3/expenses/suggestions"
       ? answer({ items, has_more: false, count: 3 })
       : answer({ items: [] }),

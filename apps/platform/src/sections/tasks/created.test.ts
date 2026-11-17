@@ -11,7 +11,7 @@ const task = { id: "created", title: "Новая задача" } as Task;
 afterEach(() => vi.restoreAllMocks());
 it("checks the actual view including search, filters and calendar dates; pages until the created task is found", async () => {
   const get = vi
-    .spyOn(api, "GET")
+    .spyOn(api as unknown as {GET:(path:string,options?:unknown)=>Promise<unknown>}, "GET")
     .mockResolvedValueOnce({
       data: { items: [], next_cursor: "page-2" },
       response: new Response(),
@@ -34,7 +34,7 @@ it("checks the actual view including search, filters and calendar dates; pages u
   });
 });
 it("detects a task outside the selected view instead of treating creation as a failed write", async () => {
-  vi.spyOn(api, "GET").mockResolvedValue({
+  vi.spyOn(api as unknown as {GET:(path:string,options?:unknown)=>Promise<unknown>}, "GET").mockResolvedValue({
     data: { items: [], next_cursor: null },
     response: new Response(),
   } as never);

@@ -67,7 +67,16 @@ export async function flushTablePreferences(client?: QueryClient) {
 export function useTablePreferences(id: string) {
   const client = useContext(QueryClientContext);
   const me = useSyncExternalStore(
-    (fn) => (client ? client.getQueryCache().subscribe(fn) : () => {}),
+    (fn) =>
+      client
+        ? client.getQueryCache().subscribe((event) => {
+            if (
+              event.type === "updated" &&
+              event.query.queryKey[0] === sessionKey[0]
+            )
+              fn();
+          })
+        : () => {},
     () => client?.getQueryData<Me>(sessionKey),
   );
   const owner = me ? `${me.tenant_id}:${me.id}` : "preview";
@@ -114,4 +123,69 @@ export function useTablePreferences(id: string) {
       if (client && me) schedule(client, owner);
     },
   };
+}
+
+export type RegistryTableState = {
+  supplyFilters?: { threshold?: number; ending?: boolean; sort?: string };
+  sorting?: { id: string; desc: boolean }[];
+  search?: string;
+  groupBy?: string;
+  customFilters?: import("./custom-field-model").CustomFilter[];
+};
+export function useRegistryTableState(id: string) {
+  const client = useContext(QueryClientContext);
+  const me = useSyncExternalStore(
+    (fn) =>
+      client
+        ? client.getQueryCache().subscribe((event) => {
+            if (
+              event.type === "updated" &&
+              event.query.queryKey[0] === sessionKey[0]
+            )
+              fn();
+          })
+        : () => {},
+    () => client?.getQueryData<Me>(sessionKey),
+  );
+  const [preview, setPreview] = useState<RegistryTableState>({});
+  const states = (me?.prefs.registry_tables ?? {}) as Record<
+    string,
+    RegistryTableState
+  >;
+  return {
+    state: states[id] ?? preview,
+    save: (patch: RegistryTableState) => {
+      if (!client || !me) {
+        setPreview((old) => ({ ...old, ...patch }));
+        return;
+      }
+      const latest = client.getQueryData<Me>(sessionKey);
+      if (!latest) return;
+      const all = (latest.prefs.registry_tables ?? {}) as Record<
+        string,
+        RegistryTableState
+      >;
+      client.setQueryData<Me>(sessionKey, {
+        ...latest,
+        prefs: {
+          ...latest.prefs,
+          registry_tables: { ...all, [id]: { ...all[id], ...patch } },
+        },
+      } as Me);
+      schedule(client, `${me.tenant_id}:${me.id}`);
+    },
+  };
+}
+
+export function updateRegistryPreferences(
+  client: QueryClient,
+  patch: Partial<Me["prefs"]>,
+) {
+  const current = client.getQueryData<Me>(sessionKey);
+  if (!current) return;
+  client.setQueryData<Me>(sessionKey, {
+    ...current,
+    prefs: { ...current.prefs, ...patch },
+  });
+  schedule(client, `${current.tenant_id}:${current.id}`);
 }

@@ -21,7 +21,7 @@ vi.mock("../../experience/Navigation", () => ({
     ),
 }));
 it("renders calendar endpoint data even when the ordinary list is empty", async () => {
-  const get = vi.spyOn(api, "GET").mockImplementation(
+  const get = vi.spyOn(api as unknown as {GET:(path:string,options?:unknown)=>Promise<unknown>}, "GET").mockImplementation(
     async (path) =>
       ({
         data:

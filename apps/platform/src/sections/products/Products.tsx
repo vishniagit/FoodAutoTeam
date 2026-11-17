@@ -1,10 +1,7 @@
+import { SavedViews } from "../../ui/SavedViews";
 import { FormSection } from "../../ui/primitives";
 import { OverflowActions } from "../../ui/OverflowActions";
-import {
-  flushTablePreferences,
-  useTablePreferences,
-} from "../../ui/table-preferences";
-import { resolveTableSettings } from "../../ui/table-settings";
+import { flushTablePreferences } from "../../ui/table-preferences";
 import { FilterBar as Toolbar } from "../../ui/FilterBar";
 import {
   DrillLink,
@@ -56,7 +53,6 @@ import {
   filtersFor,
   productRef,
   registryPrefs,
-  saveView,
   type Column,
   type Filters,
   type Product,
@@ -169,8 +165,7 @@ export default function Products({
   const [query, setQuery] = useScreenState("search", filters.q);
   const [selected, setSelected] = useState<string[]>([]);
   const [includeCost, setIncludeCost] = useState(false);
-  const [save, setSave] = useState(false),
-    [viewName, setViewName] = useState("");
+
   const [tasks, setTasks] = useState(false);
   const root = useRef<HTMLDivElement>(null),
     anchor = useRef<string | undefined>(undefined),
@@ -249,18 +244,8 @@ export default function Products({
     [pages],
   );
   const chosenColumns = prefs.current.columns ?? defaultView.columns!;
-  const tablePreferences = useTablePreferences("products.registry");
   const availableColumns = (Object.keys(columnNames) as Column[]).filter(
     (c) => finance || !["revenue", "change", "channels"].includes(c),
-  );
-  const tableSettings = resolveTableSettings(
-    ["select", "name", ...availableColumns, "actions"].map((id) => ({
-      id,
-      label: id,
-      required: id === "select",
-    })),
-    tablePreferences.stored,
-    ["select", "name", ...chosenColumns, "actions"],
   );
   function toggle(id: string, checked: boolean) {
     setSelected((old) =>
@@ -471,27 +456,6 @@ export default function Products({
       ),
     onError: (error: Error) => toast.error(error.message),
   });
-  function applyView(value: View) {
-    setQuery(value.filters?.q ?? "");
-    setSelected([]);
-    const preset = [
-      "select",
-      "name",
-      ...(value.columns ?? defaultView.columns!),
-      "actions",
-    ];
-    tablePreferences.save({
-      ...tableSettings,
-      visible: Object.fromEntries(
-        tableSettings.order.map((id) => [id, preset.includes(id)]),
-      ),
-      order: [
-        ...preset,
-        ...tableSettings.order.filter((id) => !preset.includes(id)),
-      ],
-    });
-    update({ products: { ...prefs, current: value } });
-  }
   return (
     <div
       ref={root}
@@ -539,7 +503,41 @@ export default function Products({
                 onChange={(e) => setQuery(e.target.value)}
               />
             }
-            actions={
+            actions={<>
+            <SavedViews
+              me={me}
+              registry="products"
+              tableIds={["products.registry"]}
+              state={{
+                filters,
+                layout: prefs.layout,
+                columns: prefs.current.columns,
+              }}
+              defaults={{
+                filters: defaultFilters,
+                layout: "table",
+                columns: defaultView.columns,
+              }}
+              onChange={(state) => {
+                setQuery(
+                  String((state.filters as Filters | undefined)?.q ?? ""),
+                );
+                setLinkedFilters({});
+                setLinkedAttention("");
+                setSelected([]);
+                update({
+                  products: {
+                    ...prefs,
+                    layout: (state.layout ?? "table") as "table" | "tiles",
+                    current: {
+                      name: p.all,
+                      filters: state.filters as View["filters"],
+                      columns: state.columns as View["columns"],
+                    },
+                  },
+                });
+              }}
+            />
               <OverflowActions>
                 {" "}
                 {keyboard}
@@ -595,7 +593,7 @@ export default function Products({
                   </label>
                 )}
               </OverflowActions>
-            }
+            </>}
           >
             <Select
               label={p.market}
@@ -720,67 +718,7 @@ export default function Products({
                 )}
               </div>
             </Popover>
-            <Popover
-              title={p.view}
-              trigger={
-                <Button size="compact" variant="ghost">
-                  {p.saveView}
-                </Button>
-              }
-            >
-              <div className="stack">
-                <Select
-                  label={p.view}
-                  value={
-                    prefs.views.some((v) => v.name === prefs.current.name)
-                      ? prefs.current.name
-                      : "__all"
-                  }
-                  onChange={(name) =>
-                    applyView(
-                      prefs.views.find((v) => v.name === name) ?? defaultView,
-                    )
-                  }
-                  options={[
-                    { value: "__all", label: p.all },
-                    ...prefs.views.map((v) => ({
-                      value: v.name,
-                      label: v.name,
-                    })),
-                  ]}
-                />
-                <Button
-                  size="compact"
-                  variant="ghost"
-                  onClick={() => {
-                    setViewName(
-                      prefs.current.name === p.all ? "" : prefs.current.name,
-                    );
-                    setSave(true);
-                  }}
-                >
-                  {p.saveView}
-                </Button>
-                {prefs.views.some((v) => v.name === prefs.current.name) && (
-                  <Button
-                    onClick={() => {
-                      applyView(defaultView);
-                      update({
-                        products: {
-                          ...prefs,
-                          current: defaultView,
-                          views: prefs.views.filter(
-                            (v) => v.name !== prefs.current.name,
-                          ),
-                        },
-                      });
-                    }}
-                  >
-                    {p.deleteView}
-                  </Button>
-                )}
-              </div>
-            </Popover>
+
           </Toolbar>
           <div className="row-between">
             <small className="muted">
@@ -946,56 +884,7 @@ export default function Products({
           }}
         />
       )}
-      <Dialog
-        open={save}
-        onOpenChange={setSave}
-        title={p.saveView}
-        description={p.saveHint}
-      >
-        <form
-          className="stack"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const name = viewName.trim();
-            if (!name) return;
-            if (
-              prefs.views.length >= 20 &&
-              !prefs.views.some((v) => v.name === name)
-            ) {
-              toast.error(p.viewLimit);
-              return;
-            }
-            const value = {
-              ...prefs.current,
-              name,
-              columns: tableSettings.order.filter(
-                (id) =>
-                  availableColumns.includes(id as Column) &&
-                  tableSettings.visible[id],
-              ) as Column[],
-            };
-            update({
-              products: {
-                ...prefs,
-                current: value,
-                views: saveView(prefs.views, value),
-              },
-            });
-            setSave(false);
-          }}
-        >
-          <FormSection>
-            <Input
-              label={p.viewName}
-              value={viewName}
-              maxLength={80}
-              required
-              onChange={(e) => setViewName(e.target.value)}
-            />
-            <Button type="submit">{p.save}</Button>
-          </FormSection>
-        </form>
-      </Dialog>
+
       <TaskDialog
         open={tasks}
         close={() => setTasks(false)}

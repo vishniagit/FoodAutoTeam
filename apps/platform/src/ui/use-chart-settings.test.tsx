@@ -17,12 +17,12 @@ it("preserves a rapid view + axis edit before React renders, and sends both to t
     permissions: ["reports.read"],
     prefs: {},
   });
-  vi.spyOn(api, "GET").mockResolvedValue({
+  vi.spyOn(api as unknown as {GET:(path:string,options?:unknown)=>Promise<unknown>}, "GET").mockResolvedValue({
     data: null,
     response: new Response("null"),
   } as never);
   const saved: ChartSettings[] = [];
-  vi.spyOn(api, "PUT").mockImplementation(async (_url, options) => {
+  vi.spyOn(api as unknown as {PUT:(path:string,options?:unknown)=>Promise<unknown>}, "PUT").mockImplementation(async (_url, options) => {
     const value = (options as unknown as { body: ChartSettings }).body;
     saved.push(value);
     return {

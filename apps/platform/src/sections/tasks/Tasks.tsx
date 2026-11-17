@@ -1,3 +1,12 @@
+import { SavedViews } from "../../ui/SavedViews";
+import {
+  CustomFieldFilters,
+  useCustomFields,
+  useCustomValues,
+  matchesCustomFilters,
+} from "../../ui/CustomFields";
+import { CustomTaskFields } from "./CustomTaskFields";
+import { useRegistryTableState } from "../../ui/table-preferences";
 import { SidePanel } from "../../ui/SidePanel";
 import { copy3 } from "../../i18n/iteration3";
 import { toast } from "sonner";
@@ -93,7 +102,7 @@ export default function Tasks({
     address = useScreenAddress(),
     router = useRouter({ warn: false });
   const params = new URL(address, "https://platform.invalid").searchParams;
-  const preset = (
+  const requestedPreset = (
     Object.keys(c.views).includes(params.get("view") || "")
       ? params.get("view")
       : params.get("scope") === "mine" ||
@@ -104,6 +113,13 @@ export default function Tasks({
         ? "mine"
         : "all"
   ) as TaskView;
+  const [savedPreset, setSavedPreset] = useScreenState<TaskView | null>(
+    "saved-preset",
+    null,
+  );
+  const preset = savedPreset ?? requestedPreset;
+  const customFields = useCustomFields("task");
+  const customPrefs = useRegistryTableState("tasks.registry");
   const panelId = params.get("task") || undefined;
   const [viewOptions, setViewOptions] = useState(false);
   const sort: "due" | "newest" | "priority" = ["due", "newest"].includes(
@@ -239,7 +255,19 @@ export default function Tasks({
     window.addEventListener("platform:task-created", created);
     return () => window.removeEventListener("platform:task-created", created);
   });
-  const items = data.data?.pages.flatMap((p) => p.items) ?? [];
+  const loadedItems = data.data?.pages.flatMap((p) => p.items) ?? [];
+  const customValues = useCustomValues(
+    "task",
+    loadedItems.map((t) => t.id),
+    !!customFields.data?.items.length,
+  );
+  const items = loadedItems.filter((task) =>
+    matchesCustomFilters(
+      customValues.items[task.id] ?? {},
+      customFields.data?.items ?? [],
+      customPrefs.state.customFilters ?? [],
+    ),
+  );
   const effectiveGroup =
     preset === "upcoming" && grouping === "status" ? "due" : grouping;
   const groups = groupTasks(
@@ -464,415 +492,489 @@ export default function Tasks({
       </div>
     );
   return (
-    <div
-      className="p3-tasks p31-tasks"
-      ref={root}
-      onDragStartCapture={() => setDragging(true)}
-      onDragEndCapture={() => setDragging(false)}
-      data-fields={fields.join(" ")}
-      data-reduced-motion={reduced}
+    <CustomTaskFields.Provider
+      value={{
+        fields: customFields.data?.items ?? [],
+        values: customValues.items,
+        visible: fields,
+      }}
     >
-      <div className="v6-task-toolbar">
-        <div className="v6-task-views" role="group" aria-label={t1.savedView}>
-          {(
-            [
-              "inbox",
-              "mine",
-              "today",
-              "upcoming",
-              "all",
-              "approvals_mine",
-            ] as const
-          ).map((view) => (
-            <button
-              key={view}
-              aria-pressed={preset === view}
-              onClick={() => {
-                set({
-                  ...defaultFilters,
-                  view: filters.view,
-                  scope: ["mine", "inbox"].includes(view) ? "mine" : "team",
-                });
-                setSearch("");
-                navigate({ view, task: undefined });
-              }}
-            >
-              {view === "approvals_mine" ? v6.approvals : c.views[view]}
-            </button>
-          ))}
-        </div>
-        <div className="v6-task-actions">
-          <input
-            type="search"
-            className="input v6-task-search"
-            aria-label={c.search}
-            placeholder={c.search}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          <Button
-            variant="ghost"
-            aria-expanded={advanced}
-            onClick={() => setAdvanced(!advanced)}
-          >
-            {c.filters}
-            {filterCount > 0 ? ` · ${filterCount}` : ""}
-          </Button>
-          <Button
-            variant="ghost"
-            aria-expanded={viewOptions}
-            onClick={() => setViewOptions(!viewOptions)}
-          >
-            {v6.view}
-          </Button>
-          {me.permissions.includes("tasks.write") && (
-            <Button variant="primary" onClick={create}>
-              <Plus size={16} />
-              {v6.newTask}
-            </Button>
-          )}
-          <Popover
-            title={c.more}
-            trigger={
-              <IconButton label={c.more}>
-                <Ellipsis size={16} />
-              </IconButton>
-            }
-          >
-            <Button variant="ghost" onClick={() => setTools(true)}>
-              {t1.settings}
-            </Button>
-            <ExportButton run={exportTasks} label={tt.export} />
-          </Popover>
-        </div>
-      </div>
-      {viewOptions && (
-        <div className="v6-task-view-options">
-          <Tabs
-            label={t1.layout}
-            value={filters.view}
-            onChange={(view) => set({ view: view as Filters["view"] })}
-            items={[
-              { value: "list", label: t.list },
-              { value: "kanban", label: t1.board },
-              { value: "calendar", label: t.calendar },
-            ]}
-          />
-          <Select
-            label={c.group}
-            value={grouping}
-            onChange={(value) => setGrouping(value as Grouping)}
-            options={Object.entries(c.groups).map(([value, label]) => ({
-              value,
-              label,
-            }))}
-          />
-          <Select
-            label={v6.sort}
-            value={sort}
-            onChange={(value) => update({ task_sort: value })}
-            options={[
-              { value: "priority", label: v6.sorts.priority },
-              { value: "due", label: v6.sorts.due },
-              { value: "newest", label: v6.sorts.created },
-            ]}
-          />
-          <Select
-            label={v6.fields}
-            value="fields"
-            onChange={(value) =>
-              update({
-                task_fields: fields.includes(value)
-                  ? fields.filter((f) => f !== value)
-                  : [...fields, value],
-              })
-            }
-            options={[
-              { value: "fields", label: v6.fields },
-              ...(["labels", "product", "due", "assignee"] as const).map(
-                (value) => ({
-                  value,
-                  label: `${fields.includes(value) ? "✓ " : ""}${v6[value]}`,
-                }),
-              ),
-            ]}
-          />
-          <Select
-            label={copy3.density}
-            value={me.prefs.density || "comfort"}
-            onChange={(density) =>
-              update({ density: density as Prefs["density"] })
-            }
-            options={[
-              { value: "compact", label: copy3.densities.compact },
-              { value: "comfort", label: copy3.densities.comfort },
-              { value: "spacious", label: copy3.densities.spacious },
-            ]}
-          />
-        </div>
-      )}
-      {me.permissions.includes("tasks.write") && (
-        <QuickCreate
-          me={me}
-          people={filterOptions.data?.people ?? []}
-          pending={filterOptions.isPending || filterOptions.isError}
-        />
-      )}
-      <SidePanel
-        open={advanced}
-        close={() => setAdvanced(false)}
-        title={c.filters}
-        description={c.noMatchHint}
-        className="task-filters"
-        footer={
-          <Button variant="primary" onClick={() => setAdvanced(false)}>
-            {v6.apply}
-          </Button>
-        }
+      <div
+        className="p3-tasks p31-tasks"
+        ref={root}
+        onDragStartCapture={() => setDragging(true)}
+        onDragEndCapture={() => setDragging(false)}
+        data-fields={fields.join(" ")}
+        data-reduced-motion={reduced}
       >
-        <div className="stack">
-          <AssignOverdue />
-          <Select
-            label={t.assignee}
-            value={filters.assignee_id || "any"}
-            onChange={(value) =>
-              set({ assignee_id: value === "any" ? "" : value })
-            }
-            options={[
-              { value: "any", label: t.allAssignees },
-              ...(filterOptions.data?.assignees ?? []),
-            ]}
-          />
-          <Select
-            label={t.type}
-            value={filters.source || "any"}
-            onChange={(value) => set({ source: value === "any" ? "" : value })}
-            options={[
-              { value: "any", label: t.allTypes },
-              ...(filterOptions.data?.sources ?? []),
-            ]}
-          />
-          <Select
-            label={t.status}
-            value={filters.status}
-            onChange={(status) => set({ status: status as Filters["status"] })}
-            options={[
-              { value: "active", label: t.active },
-              { value: "all", label: t.all },
-              ...Object.entries(t.statuses).map(([value, label]) => ({
+        <div className="v6-task-toolbar">
+          <div className="v6-task-views" role="group" aria-label={t1.savedView}>
+            {(
+              [
+                "inbox",
+                "mine",
+                "today",
+                "upcoming",
+                "all",
+                "approvals_mine",
+              ] as const
+            ).map((view) => (
+              <button
+                key={view}
+                aria-pressed={preset === view}
+                onClick={() => {
+                  set({
+                    ...defaultFilters,
+                    view: filters.view,
+                    scope: ["mine", "inbox"].includes(view) ? "mine" : "team",
+                  });
+                  setSearch("");
+                  setSavedPreset(null);
+                  navigate({ view, task: undefined });
+                }}
+              >
+                {view === "approvals_mine" ? v6.approvals : c.views[view]}
+              </button>
+            ))}
+          </div>
+          <div className="v6-task-actions">
+            <SavedViews
+              me={me}
+              registry="tasks"
+              tableIds={["tasks.registry"]}
+              state={{ filters, preset, search, sort, fields, grouping }}
+              defaults={{
+                filters: defaultFilters,
+                preset: "all",
+                search: "",
+                sort: "priority",
+                fields: ["labels", "product", "due", "assignee"],
+                grouping: "due",
+              }}
+              onChange={(state) => {
+                setFilters((state.filters ?? defaultFilters) as Filters);
+                setSavedPreset((state.preset ?? "all") as TaskView);
+                setSearch(String(state.search ?? ""));
+                setGrouping((state.grouping ?? "due") as Grouping);
+                setCollapsed([]);
+                update({
+                  tasks: (state.filters ?? defaultFilters) as Filters,
+                  task_sort: state.sort ?? "priority",
+                  task_fields: state.fields ?? [
+                    "labels",
+                    "product",
+                    "due",
+                    "assignee",
+                  ],
+                } as Partial<Prefs>);
+              }}
+            />
+            <CustomFieldFilters
+              fields={customFields.data?.items ?? []}
+              filters={customPrefs.state.customFilters ?? []}
+              change={(customFilters) => customPrefs.save({ customFilters })}
+            />
+            {(customFields.error || customValues.error) && (
+              <span role="alert">
+                {(customFields.error || customValues.error)?.message}
+              </span>
+            )}
+            <input
+              type="search"
+              className="input v6-task-search"
+              aria-label={c.search}
+              placeholder={c.search}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+            <Button
+              variant="ghost"
+              aria-expanded={advanced}
+              onClick={() => setAdvanced(!advanced)}
+            >
+              {c.filters}
+              {filterCount > 0 ? ` · ${filterCount}` : ""}
+            </Button>
+            <Button
+              variant="ghost"
+              aria-expanded={viewOptions}
+              onClick={() => setViewOptions(!viewOptions)}
+            >
+              {v6.view}
+            </Button>
+            {me.permissions.includes("tasks.write") && (
+              <Button variant="primary" onClick={create}>
+                <Plus size={16} />
+                {v6.newTask}
+              </Button>
+            )}
+            <Popover
+              title={c.more}
+              trigger={
+                <IconButton label={c.more}>
+                  <Ellipsis size={16} />
+                </IconButton>
+              }
+            >
+              <Button variant="ghost" onClick={() => setTools(true)}>
+                {t1.settings}
+              </Button>
+              <ExportButton run={exportTasks} label={tt.export} />
+            </Popover>
+          </div>
+        </div>
+        {viewOptions && (
+          <div className="v6-task-view-options">
+            <Tabs
+              label={t1.layout}
+              value={filters.view}
+              onChange={(view) => set({ view: view as Filters["view"] })}
+              items={[
+                { value: "list", label: t.list },
+                { value: "kanban", label: t1.board },
+                { value: "calendar", label: t.calendar },
+              ]}
+            />
+            <Select
+              label={c.group}
+              value={grouping}
+              onChange={(value) => setGrouping(value as Grouping)}
+              options={Object.entries(c.groups).map(([value, label]) => ({
                 value,
                 label,
-              })),
-            ]}
-          />
-          <Button
-            onClick={() => set({ overdue: !filters.overdue })}
-            aria-pressed={filters.overdue}
-          >
-            {t.overdue}
-          </Button>
-          <Button onClick={() => set(defaultFilters)}>{t.reset}</Button>
-          <Button
-            disabled={!ordered.length}
-            onClick={() => selection.select(ordered)}
-          >
-            {c.selected}
-          </Button>
-          <SelectAllTasks
-            filters={effectiveFilters}
-            q={search}
-            preset={query.preset}
-            view={query.view}
-            period={
-              calendar
-                ? {
-                    due_from: month + "-01",
-                    due_until: monthDays(month).at(-1)!,
-                  }
-                : undefined
-            }
-            select={selection.select}
-            count={data.data?.pages[0].total ?? 0}
-          />
-        </div>
-      </SidePanel>
-      <QueryState
-        pending={data.isPending}
-        error={data.error || filterOptions.error}
-        retry={() => {
-          void data.refetch();
-          void filterOptions.refetch();
-        }}
-      />
-      {calendar && (
-        <Toolbar>
-          <IconButton
-            label={t.previous}
-            onClick={() => setMonth(shiftMonth(month, -1))}
-          >
-            <ChevronLeft size={16} />
-          </IconButton>
-          <strong>
-            {new Intl.DateTimeFormat("ru-RU", {
-              month: "long",
-              year: "numeric",
-              timeZone: "UTC",
-            }).format(new Date(month + "-01"))}
-          </strong>
-          <IconButton
-            label={t.next}
-            onClick={() => setMonth(shiftMonth(month, 1))}
-          >
-            <ChevronRight size={16} />
-          </IconButton>
-        </Toolbar>
-      )}
-      {data.data && !items.length && !["all", "team"].includes(preset) && (
-        <p className="t1-empty-view" role="status">
-          {t1.emptyView(c.views[preset as keyof typeof c.views] ?? preset)}{" "}
-          <Button
-            size="compact"
-            onClick={() => {
-              set({ ...defaultFilters, view: filters.view, scope: "team" });
-              navigate({ view: "all", task: undefined });
-            }}
-          >
-            {t1.showAll}
-          </Button>
-        </p>
-      )}
-      {data.data &&
-        (calendar ? (
-          <div className="p3-calendar">
-            {monthDays(month).map((day) => {
-              const tasks = items.filter((task) => dueDay(task) === day);
-              const expanded = expandedDays.includes(day);
-              return (
-                <section
-                  className="p3-calendar-day"
-                  style={
-                    day.endsWith("-01")
-                      ? {
-                          gridColumnStart:
-                            ((new Date(month + "-01T12:00:00Z").getUTCDay() +
-                              6) %
-                              7) +
-                            1,
-                        }
-                      : undefined
-                  }
-                  key={day}
-                  aria-label={day}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => drop(e, day, "due")}
-                >
-                  <h3>
-                    {day.slice(8)} ·{" "}
-                    {new Intl.DateTimeFormat("ru-RU", {
-                      weekday: "short",
-                      timeZone: "UTC",
-                    }).format(new Date(day + "T12:00:00Z"))}
-                  </h3>
-                  {(expanded ? tasks : tasks.slice(0, 3)).map((task) => (
-                    <button
-                      key={task.id}
-                      className="t1-calendar-chip"
-                      data-priority={task.priority}
-                      title={task.title}
-                      draggable={task.can_update}
-                      onDragStart={(e) => taskDrag(e, task)}
-                      onClick={() => open(task)}
-                    >
-                      {task.title}
-                    </button>
-                  ))}
-                  {!expanded && tasks.length > 3 && (
-                    <button
-                      className="t1-calendar-more"
-                      aria-label={`${t1.moreDays}: ${day}`}
-                      onClick={() => setExpandedDays([...expandedDays, day])}
-                    >
-                      {v6.moreTasks(tasks.length - 3)}
-                    </button>
-                  )}
-                </section>
-              );
-            })}
-          </div>
-        ) : (
-          <div
-            className={filters.view === "kanban" ? "p31-board" : "p31-list"}
-            role="group"
-            aria-label={t.tasks}
-          >
-            {rules.map((group) => (
-              <RuleGroup
-                key={group.key}
-                name={group.key}
-                tasks={group.items}
-                open={open}
-                select={select}
-              />
-            ))}
-            {groups.map((originalGroup) => {
-              const group = {
-                ...originalGroup,
-                items: originalGroup.items.filter(
-                  (task) => !ruleIds.has(task.id),
+              }))}
+            />
+            <Select
+              label={v6.sort}
+              value={sort}
+              onChange={(value) => update({ task_sort: value })}
+              options={[
+                { value: "priority", label: v6.sorts.priority },
+                { value: "due", label: v6.sorts.due },
+                { value: "newest", label: v6.sorts.created },
+              ]}
+            />
+            <Select
+              label={v6.fields}
+              value="fields"
+              onChange={(value) =>
+                update({
+                  task_fields: fields.includes(value)
+                    ? fields.filter((f) => f !== value)
+                    : [...fields, value],
+                })
+              }
+              options={[
+                { value: "fields", label: v6.fields },
+                ...(customFields.data?.items ?? []).map((field) => ({
+                  value: `cf_${field.key}`,
+                  label: `${fields.includes(`cf_${field.key}`) ? "✓ " : ""}${field.label}`,
+                })),
+                ...(["labels", "product", "due", "assignee"] as const).map(
+                  (value) => ({
+                    value,
+                    label: `${fields.includes(value) ? "✓ " : ""}${v6[value]}`,
+                  }),
                 ),
-              };
-              if (!group.items.length && filters.view === "list") return null;
-              const kind =
-                  filters.view === "kanban" ? "status" : effectiveGroup,
-                collapseKey = `${kind}:${group.key}`,
-                folded = collapsed.includes(collapseKey);
-              return (
-                <section
-                  key={group.key}
-                  className="p31-group"
-                  data-group={group.key}
-                  aria-label={group.label}
-                  onDragOver={(e) => {
-                    if (["status", "assignee", "due"].includes(kind))
-                      e.preventDefault();
-                  }}
-                  onDrop={(e) => drop(e, group.key, kind)}
-                >
-                  {kind !== "none" && (
-                    <button
-                      className="p31-group-heading"
-                      aria-expanded={!folded}
-                      onClick={() =>
-                        setCollapsed(
-                          folded
-                            ? collapsed.filter((k) => k !== collapseKey)
-                            : [...collapsed, collapseKey],
-                        )
-                      }
-                    >
-                      <ChevronDown
-                        size={14}
-                        className={folded ? "p31-folded" : ""}
-                      />
-                      {group.label}
-                      <span className="muted">{group.items.length}</span>
-                    </button>
-                  )}
-                  {filters.view === "kanban" &&
-                    me.permissions.includes("tasks.write") && (
-                      <IconButton
-                        label={`${v6.add}: ${group.label}`}
-                        className="v6-board-add"
-                        onClick={create}
+              ]}
+            />
+            <Select
+              label={copy3.density}
+              value={me.prefs.density || "comfort"}
+              onChange={(density) =>
+                update({ density: density as Prefs["density"] })
+              }
+              options={[
+                { value: "compact", label: copy3.densities.compact },
+                { value: "comfort", label: copy3.densities.comfort },
+                { value: "spacious", label: copy3.densities.spacious },
+              ]}
+            />
+          </div>
+        )}
+        {me.permissions.includes("tasks.write") && (
+          <QuickCreate
+            me={me}
+            people={filterOptions.data?.people ?? []}
+            pending={filterOptions.isPending || filterOptions.isError}
+          />
+        )}
+        <SidePanel
+          open={advanced}
+          close={() => setAdvanced(false)}
+          title={c.filters}
+          description={c.noMatchHint}
+          className="task-filters"
+          footer={
+            <Button variant="primary" onClick={() => setAdvanced(false)}>
+              {v6.apply}
+            </Button>
+          }
+        >
+          <div className="stack">
+            <AssignOverdue />
+            <Select
+              label={t.assignee}
+              value={filters.assignee_id || "any"}
+              onChange={(value) =>
+                set({ assignee_id: value === "any" ? "" : value })
+              }
+              options={[
+                { value: "any", label: t.allAssignees },
+                ...(filterOptions.data?.assignees ?? []),
+              ]}
+            />
+            <Select
+              label={t.type}
+              value={filters.source || "any"}
+              onChange={(value) =>
+                set({ source: value === "any" ? "" : value })
+              }
+              options={[
+                { value: "any", label: t.allTypes },
+                ...(filterOptions.data?.sources ?? []),
+              ]}
+            />
+            <Select
+              label={t.status}
+              value={filters.status}
+              onChange={(status) =>
+                set({ status: status as Filters["status"] })
+              }
+              options={[
+                { value: "active", label: t.active },
+                { value: "all", label: t.all },
+                ...Object.entries(t.statuses).map(([value, label]) => ({
+                  value,
+                  label,
+                })),
+              ]}
+            />
+            <Button
+              onClick={() => set({ overdue: !filters.overdue })}
+              aria-pressed={filters.overdue}
+            >
+              {t.overdue}
+            </Button>
+            <Button onClick={() => set(defaultFilters)}>{t.reset}</Button>
+            <Button
+              disabled={!ordered.length}
+              onClick={() => selection.select(ordered)}
+            >
+              {c.selected}
+            </Button>
+            <SelectAllTasks
+              filters={effectiveFilters}
+              q={search}
+              preset={query.preset}
+              view={query.view}
+              period={
+                calendar
+                  ? {
+                      due_from: month + "-01",
+                      due_until: monthDays(month).at(-1)!,
+                    }
+                  : undefined
+              }
+              select={selection.select}
+              count={data.data?.pages[0].total ?? 0}
+            />
+          </div>
+        </SidePanel>
+        <QueryState
+          pending={data.isPending}
+          error={data.error || filterOptions.error}
+          retry={() => {
+            void data.refetch();
+            void filterOptions.refetch();
+          }}
+        />
+        {calendar && (
+          <Toolbar>
+            <IconButton
+              label={t.previous}
+              onClick={() => setMonth(shiftMonth(month, -1))}
+            >
+              <ChevronLeft size={16} />
+            </IconButton>
+            <strong>
+              {new Intl.DateTimeFormat("ru-RU", {
+                month: "long",
+                year: "numeric",
+                timeZone: "UTC",
+              }).format(new Date(month + "-01"))}
+            </strong>
+            <IconButton
+              label={t.next}
+              onClick={() => setMonth(shiftMonth(month, 1))}
+            >
+              <ChevronRight size={16} />
+            </IconButton>
+          </Toolbar>
+        )}
+        {data.data && !items.length && !["all", "team"].includes(preset) && (
+          <p className="t1-empty-view" role="status">
+            {t1.emptyView(c.views[preset as keyof typeof c.views] ?? preset)}{" "}
+            <Button
+              size="compact"
+              onClick={() => {
+                set({ ...defaultFilters, view: filters.view, scope: "team" });
+                navigate({ view: "all", task: undefined });
+              }}
+            >
+              {t1.showAll}
+            </Button>
+          </p>
+        )}
+        {data.data &&
+          (calendar ? (
+            <div className="p3-calendar">
+              {monthDays(month).map((day) => {
+                const tasks = items.filter((task) => dueDay(task) === day);
+                const expanded = expandedDays.includes(day);
+                return (
+                  <section
+                    className="p3-calendar-day"
+                    style={
+                      day.endsWith("-01")
+                        ? {
+                            gridColumnStart:
+                              ((new Date(month + "-01T12:00:00Z").getUTCDay() +
+                                6) %
+                                7) +
+                              1,
+                          }
+                        : undefined
+                    }
+                    key={day}
+                    aria-label={day}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => drop(e, day, "due")}
+                  >
+                    <h3>
+                      {day.slice(8)} ·{" "}
+                      {new Intl.DateTimeFormat("ru-RU", {
+                        weekday: "short",
+                        timeZone: "UTC",
+                      }).format(new Date(day + "T12:00:00Z"))}
+                    </h3>
+                    {(expanded ? tasks : tasks.slice(0, 3)).map((task) => (
+                      <button
+                        key={task.id}
+                        className="t1-calendar-chip"
+                        data-priority={task.priority}
+                        title={task.title}
+                        draggable={task.can_update}
+                        onDragStart={(e) => taskDrag(e, task)}
+                        onClick={() => open(task)}
                       >
-                        <Plus size={14} />
-                      </IconButton>
+                        {task.title}
+                      </button>
+                    ))}
+                    {!expanded && tasks.length > 3 && (
+                      <button
+                        className="t1-calendar-more"
+                        aria-label={`${t1.moreDays}: ${day}`}
+                        onClick={() => setExpandedDays([...expandedDays, day])}
+                      >
+                        {v6.moreTasks(tasks.length - 3)}
+                      </button>
                     )}
-                  {!folded &&
-                    group.items.map((task) =>
-                      filters.view === "kanban" ? (
-                        <div className="p31-board-card" key={task.id}>
+                  </section>
+                );
+              })}
+            </div>
+          ) : (
+            <div
+              className={filters.view === "kanban" ? "p31-board" : "p31-list"}
+              role="group"
+              aria-label={t.tasks}
+            >
+              {rules.map((group) => (
+                <RuleGroup
+                  key={group.key}
+                  name={group.key}
+                  tasks={group.items}
+                  open={open}
+                  select={select}
+                />
+              ))}
+              {groups.map((originalGroup) => {
+                const group = {
+                  ...originalGroup,
+                  items: originalGroup.items.filter(
+                    (task) => !ruleIds.has(task.id),
+                  ),
+                };
+                if (!group.items.length && filters.view === "list") return null;
+                const kind =
+                    filters.view === "kanban" ? "status" : effectiveGroup,
+                  collapseKey = `${kind}:${group.key}`,
+                  folded = collapsed.includes(collapseKey);
+                return (
+                  <section
+                    key={group.key}
+                    className="p31-group"
+                    data-group={group.key}
+                    aria-label={group.label}
+                    onDragOver={(e) => {
+                      if (["status", "assignee", "due"].includes(kind))
+                        e.preventDefault();
+                    }}
+                    onDrop={(e) => drop(e, group.key, kind)}
+                  >
+                    {kind !== "none" && (
+                      <button
+                        className="p31-group-heading"
+                        aria-expanded={!folded}
+                        onClick={() =>
+                          setCollapsed(
+                            folded
+                              ? collapsed.filter((k) => k !== collapseKey)
+                              : [...collapsed, collapseKey],
+                          )
+                        }
+                      >
+                        <ChevronDown
+                          size={14}
+                          className={folded ? "p31-folded" : ""}
+                        />
+                        {group.label}
+                        <span className="muted">{group.items.length}</span>
+                      </button>
+                    )}
+                    {filters.view === "kanban" &&
+                      me.permissions.includes("tasks.write") && (
+                        <IconButton
+                          label={`${v6.add}: ${group.label}`}
+                          className="v6-board-add"
+                          onClick={create}
+                        >
+                          <Plus size={14} />
+                        </IconButton>
+                      )}
+                    {!folded &&
+                      group.items.map((task) =>
+                        filters.view === "kanban" ? (
+                          <div className="p31-board-card" key={task.id}>
+                            <TaskRow
+                              task={task}
+                              select={select}
+                              inspect={() => open(task)}
+                              selectionMode={selection.ids.length > 0}
+                              checked={selection.ids.includes(task.id)}
+                              toggle={(v, shift) =>
+                                selection.toggle(task.id, v, shift)
+                              }
+                              focused={focused === task.id}
+                              onFocus={() => setFocused(task.id)}
+                            />
+                            <TaskChips task={task} />
+                          </div>
+                        ) : (
                           <TaskRow
+                            key={task.id}
+                            assign={() => open(task, "assign")}
                             task={task}
                             select={select}
                             inspect={() => open(task)}
@@ -884,144 +986,128 @@ export default function Tasks({
                             focused={focused === task.id}
                             onFocus={() => setFocused(task.id)}
                           />
-                          <TaskChips task={task} />
-                        </div>
-                      ) : (
-                        <TaskRow
-                          key={task.id}
-                          assign={() => open(task, "assign")}
-                          task={task}
-                          select={select}
-                          inspect={() => open(task)}
-                          selectionMode={selection.ids.length > 0}
-                          checked={selection.ids.includes(task.id)}
-                          toggle={(v, shift) =>
-                            selection.toggle(task.id, v, shift)
-                          }
-                          focused={focused === task.id}
-                          onFocus={() => setFocused(task.id)}
-                        />
-                      ),
-                    )}
-                </section>
-              );
-            })}
-          </div>
-        ))}
-      {data.data && !items.length && (
-        <div>
-          <EmptyState title={c.noMatch} reason={c.noMatchHint} />
-          {(filterCount > 0 || !!search) && (
-            <Button
-              onClick={() => {
-                set(defaultFilters);
-                setSearch("");
-              }}
-            >
-              {t.reset}
-            </Button>
-          )}
-        </div>
-      )}
-      {data.data && (
-        <div className="row-between p31-pagination">
-          <span className="muted small">
-            {t.loaded}: {items.length} / {data.data.pages[0].total}
-          </span>
-          {data.hasNextPage && (
-            <Button
-              disabled={data.isFetchingNextPage}
-              onClick={() => void data.fetchNextPage()}
-            >
-              {t.loadMore}
-            </Button>
-          )}
-        </div>
-      )}
-      <TaskBulkActions selected={selection.items} clear={selection.clear} />
-      <TaskInspector
-        id={panelId}
-        title={items.find((task) => task.id === panelId)?.title || t.tasks}
-        close={close}
-        select={select}
-        actions={
-          <>
-            <IconButton
-              label={c.previous}
-              disabled={
-                !panelId || ordered[0]?.id === panelId || !ordered.length
-              }
-              onClick={() =>
-                navigate(
-                  {
-                    task: nextTask(
-                      ordered.map((t) => t.id),
-                      panelId,
-                      -1,
-                    ),
-                  },
-                  true,
-                )
-              }
-            >
-              <ChevronLeft size={16} />
-            </IconButton>
-            <IconButton
-              label={c.next}
-              disabled={
-                !panelId || ordered.at(-1)?.id === panelId || !ordered.length
-              }
-              onClick={() =>
-                navigate(
-                  {
-                    task: nextTask(
-                      ordered.map((t) => t.id),
-                      panelId,
-                      1,
-                    ),
-                  },
-                  true,
-                )
-              }
-            >
-              <ChevronRight size={16} />
-            </IconButton>
-          </>
-        }
-      />
-      <TaskStatusConfirm
-        value={confirm?.patch.status || undefined}
-        close={() => {
-          if (!busy) setConfirm(undefined);
-        }}
-        save={async () => {
-          if (!confirm) return;
-          setBusy(true);
-          try {
-            await actions.save(confirm.task, confirm.patch);
-            setConfirm(undefined);
-          } finally {
-            setBusy(false);
-          }
-        }}
-      />
-      <Dialog
-        open={help}
-        onOpenChange={setHelp}
-        title={c.help}
-        description={c.quickHint}
-      >
-        <dl className="p24-shortcuts">
-          {c.shortcuts.map(([key, label]) => (
-            <div key={key}>
-              <dt>
-                <kbd>{key}</kbd>
-              </dt>
-              <dd>{label}</dd>
+                        ),
+                      )}
+                  </section>
+                );
+              })}
             </div>
           ))}
-        </dl>
-      </Dialog>
-    </div>
+        {data.data && !items.length && (
+          <div>
+            <EmptyState title={c.noMatch} reason={c.noMatchHint} />
+            {(filterCount > 0 || !!search) && (
+              <Button
+                onClick={() => {
+                  set(defaultFilters);
+                  setSearch("");
+                }}
+              >
+                {t.reset}
+              </Button>
+            )}
+          </div>
+        )}
+        {data.data && (
+          <div className="row-between p31-pagination">
+            <span className="muted small">
+              {t.loaded}: {items.length} / {data.data.pages[0].total}
+            </span>
+            {data.hasNextPage && (
+              <Button
+                disabled={data.isFetchingNextPage}
+                onClick={() => void data.fetchNextPage()}
+              >
+                {t.loadMore}
+              </Button>
+            )}
+          </div>
+        )}
+        <TaskBulkActions selected={selection.items} clear={selection.clear} />
+        <TaskInspector
+          id={panelId}
+          title={items.find((task) => task.id === panelId)?.title || t.tasks}
+          close={close}
+          select={select}
+          actions={
+            <>
+              <IconButton
+                label={c.previous}
+                disabled={
+                  !panelId || ordered[0]?.id === panelId || !ordered.length
+                }
+                onClick={() =>
+                  navigate(
+                    {
+                      task: nextTask(
+                        ordered.map((t) => t.id),
+                        panelId,
+                        -1,
+                      ),
+                    },
+                    true,
+                  )
+                }
+              >
+                <ChevronLeft size={16} />
+              </IconButton>
+              <IconButton
+                label={c.next}
+                disabled={
+                  !panelId || ordered.at(-1)?.id === panelId || !ordered.length
+                }
+                onClick={() =>
+                  navigate(
+                    {
+                      task: nextTask(
+                        ordered.map((t) => t.id),
+                        panelId,
+                        1,
+                      ),
+                    },
+                    true,
+                  )
+                }
+              >
+                <ChevronRight size={16} />
+              </IconButton>
+            </>
+          }
+        />
+        <TaskStatusConfirm
+          value={confirm?.patch.status || undefined}
+          close={() => {
+            if (!busy) setConfirm(undefined);
+          }}
+          save={async () => {
+            if (!confirm) return;
+            setBusy(true);
+            try {
+              await actions.save(confirm.task, confirm.patch);
+              setConfirm(undefined);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+        <Dialog
+          open={help}
+          onOpenChange={setHelp}
+          title={c.help}
+          description={c.quickHint}
+        >
+          <dl className="p24-shortcuts">
+            {c.shortcuts.map(([key, label]) => (
+              <div key={key}>
+                <dt>
+                  <kbd>{key}</kbd>
+                </dt>
+                <dd>{label}</dd>
+              </div>
+            ))}
+          </dl>
+        </Dialog>
+      </div>
+    </CustomTaskFields.Provider>
   );
 }

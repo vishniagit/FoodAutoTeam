@@ -1,0 +1,112 @@
+.q9-saved-views {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.q9-field-filters {
+  width: min(100%, 20rem);
+  max-height: 60vh;
+  overflow: auto;
+}
+.q9-field-read {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-width: 0;
+}
+.q9-field-read > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.q9-field-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  list-style: none;
+  padding: 0;
+}
+.q9-field-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3);
+  border-bottom: 1px solid var(--border);
+}
+.q9-field-list .grow {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.q9-task-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  padding-inline: var(--s4);
+  font-size: var(--text-xs);
+}
+.q9-group-row th {
+  background: var(--surface-hover);
+  text-align: left;
+}
+@media (max-width: 600px) {
+  .q9-field-list .row {
+    flex-wrap: wrap;
+  }
+  .q9-saved-views {
+    max-width: 100%;
+  }
+}
+
+.q9-saved-views > button {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.q9-task-fields {
+  min-width: 0;
+  max-width: 40%;
+  flex-wrap: nowrap;
+  padding-inline: 0;
+}
+.q9-task-fields > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select-content {
+  max-height: var(--radix-select-content-available-height);
+  overflow: hidden;
+}
+.select-content [data-radix-select-viewport] {
+  max-height: calc(var(--radix-select-content-available-height) - var(--s4));
+}
+
+.q9-filter-popover {
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+}
+.q9-views-menu {
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+}
+
+.q9-field-list strong {
+  overflow-wrap: anywhere;
+}
+.q9-field-read .button {
+  max-width: 65%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .p31-task:has(> .q9-task-fields) { flex-wrap: wrap; }
+  .p31-task > .q9-task-fields { order: 1; flex-basis: 100%; max-width: 100%; }
+}
