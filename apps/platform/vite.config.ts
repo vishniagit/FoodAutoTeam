@@ -26,15 +26,15 @@ export default defineConfig({
       globIgnores: ['vendor/photocraft/**'],
       maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       navigateFallback: '/index.html',
-      navigateFallbackDenylist: [/^\/api\//, /^\/media\//, /^\/vendor\/photocraft\//],
+      navigateFallbackDenylist: [/^\/api\//, /^\/media\//, /^\/go\//, /^\/vendor\/photocraft\//],
       // No API responses, credentials, or customer data in service-worker caches.
     },
     devOptions: { enabled: false },
   })],
   cacheDir: process.env.P4_CACHE_DIR || 'node_modules/.vite',
-  server: { proxy: { '/api': { target: process.env.P4_API_ORIGIN || 'http://127.0.0.1:13110', changeOrigin: false,
+  server: { proxy: { '/go': { target: process.env.P4_API_ORIGIN || 'http://127.0.0.1:13110' }, '/api': { target: process.env.P4_API_ORIGIN || 'http://127.0.0.1:13110', changeOrigin: false,
     ...(process.env.P4_API_ORIGIN ? { rewrite: (url: string) => url.replace(/^\/api/, '') } : {}) } } },
-  preview: { proxy: { '/api': { target: process.env.P4_API_ORIGIN || process.env.P2_API_ORIGIN || 'http://127.0.0.1:13110', changeOrigin: false,
+  preview: { proxy: { '/go': { target: process.env.P4_API_ORIGIN || process.env.P2_API_ORIGIN || 'http://127.0.0.1:13110' }, '/api': { target: process.env.P4_API_ORIGIN || process.env.P2_API_ORIGIN || 'http://127.0.0.1:13110', changeOrigin: false,
     ...(process.env.P4_API_ORIGIN ? { rewrite: (url: string) => url.replace(/^\/api/, '') } : {}) } } },
   build: { outDir: process.env.P2_DIST_DIR || 'dist', chunkSizeWarningLimit: 1200, manifest: true },
 });

@@ -46,7 +46,7 @@ def preview(client, code='logistician', version=0, **options):
 
 def test_catalog_detail_empty_history_and_read_only_head(admin):
     data = admin.get('/v3/settings/roles').json()
-    assert data['can_write'] and len(data['roles']) == 10 and len(data['areas']) == 18
+    assert data['can_write'] and len(data['roles']) == 10 and len(data['areas']) == 19  # M19 adds «Маркетинг»
     assert all(row['version'] == 0 for row in data['roles'])
     assert all(row['label'] for row in data['extra_permissions'])
     assert admin.get('/v3/settings/roles/history').json() == {'items': []}

@@ -10845,6 +10845,405 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/marketing/creators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Creators */
+        get: operations["creators_v3_marketing_creators_get"];
+        put?: never;
+        /** Create Creator */
+        post: operations["create_creator_v3_marketing_creators_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/creators/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Creator */
+        get: operations["creator_v3_marketing_creators__identity__get"];
+        /** Update Creator */
+        put: operations["update_creator_v3_marketing_creators__identity__put"];
+        post?: never;
+        /** Archive Creator */
+        delete: operations["archive_creator_v3_marketing_creators__identity__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Products */
+        get: operations["products_v3_marketing_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/placements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Placements */
+        get: operations["placements_v3_marketing_placements_get"];
+        put?: never;
+        /** Create Placement */
+        post: operations["create_placement_v3_marketing_placements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/placements/bulk-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bulk Status */
+        post: operations["bulk_status_v3_marketing_placements_bulk_status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/placements/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Placement */
+        get: operations["placement_v3_marketing_placements__identity__get"];
+        /** Update Placement */
+        put: operations["update_placement_v3_marketing_placements__identity__put"];
+        post?: never;
+        /** Cancel Placement */
+        delete: operations["cancel_placement_v3_marketing_placements__identity__delete"];
+        options?: never;
+        head?: never;
+        /** Change Placement */
+        patch: operations["change_placement_v3_marketing_placements__identity__patch"];
+        trace?: never;
+    };
+    "/v3/marketing/placements/{identity}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Items */
+        put: operations["update_items_v3_marketing_placements__identity__items_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calendar */
+        get: operations["calendar_v3_marketing_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Week */
+        get: operations["week_v3_marketing_week_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/markers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Markers */
+        get: operations["markers_v3_marketing_markers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Expense Search */
+        get: operations["expense_search_v3_marketing_expenses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/expenses/attach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach */
+        post: operations["attach_v3_marketing_expenses_attach_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/expenses/detach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Detach */
+        post: operations["detach_v3_marketing_expenses_detach_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/expenses/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss */
+        post: operations["dismiss_v3_marketing_expenses_dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Import Preview */
+        get: operations["import_preview_v3_marketing_import_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/import/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Apply */
+        post: operations["import_apply_v3_marketing_import_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Links */
+        get: operations["list_links_v3_marketing_links_get"];
+        put?: never;
+        /** Create Link */
+        post: operations["create_link_v3_marketing_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/links/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Click Days */
+        get: operations["click_days_v3_marketing_links_days_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/links/xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xlsx */
+        get: operations["xlsx_v3_marketing_links_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/links/{identity}/qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qr */
+        get: operations["qr_v3_marketing_links__identity__qr_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/links/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate Catalog */
+        post: operations["generate_catalog_v3_marketing_links_catalog_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/links/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Deactivate Link */
+        delete: operations["deactivate_link_v3_marketing_links__identity__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/marketing/expenses/associations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Expense Associations */
+        get: operations["expense_associations_v3_marketing_expenses_associations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notification-settings/digest": {
         parameters: {
             query?: never;
@@ -15255,6 +15654,7 @@ export interface components {
             calculated_at: string;
             /** Sources */
             sources: components["schemas"]["MarketplaceSource"][];
+            previous?: components["schemas"]["MarketplacePrevious"] | null;
         };
         /** MarketplaceSource */
         MarketplaceSource: {
@@ -15281,6 +15681,11 @@ export interface components {
             returns_share?: string | null;
             /** Rows */
             rows: components["schemas"]["MarketplaceRow"][];
+            /**
+             * Daily
+             * @default []
+             */
+            daily: components["schemas"]["MarketplaceDay"][];
         };
         /** MarketplaceRow */
         MarketplaceRow: {
@@ -15307,6 +15712,53 @@ export interface components {
             net_amount: string;
             /** Returns Share */
             returns_share?: string | null;
+        };
+        /**
+         * MarketplaceDay
+         * @description H18: one day of a marketplace's operational sales (always present, whatever the breakdown).
+         */
+        MarketplaceDay: {
+            /** Day */
+            day: string;
+            /** Sales Quantity */
+            sales_quantity: number;
+            /** Returns Quantity */
+            returns_quantity: number;
+            /** Sales Amount */
+            sales_amount: string;
+            /** Returns Amount */
+            returns_amount: string;
+            /** Net Amount */
+            net_amount: string;
+        };
+        /**
+         * MarketplacePrevious
+         * @description H18: the comparison period of the report: totals and days only, no product rows.
+         */
+        MarketplacePrevious: {
+            period: components["schemas"]["Period-Output"];
+            /** Sources */
+            sources: components["schemas"]["MarketplacePreviousSource"][];
+        };
+        /** MarketplacePreviousSource */
+        MarketplacePreviousSource: {
+            /** Provider */
+            provider: string;
+            /** Complete */
+            complete: boolean;
+            /** Reason */
+            reason?: string | null;
+            /** Totals */
+            totals?: {
+                [key: string]: string | number;
+            } | null;
+            /** Returns Share */
+            returns_share?: string | null;
+            /**
+             * Daily
+             * @default []
+             */
+            daily: components["schemas"]["MarketplaceDay"][];
         };
         /** SyncRequest */
         SyncRequest: {
@@ -24755,6 +25207,634 @@ export interface components {
              */
             expires_at: string;
         };
+        /** MarketingCreatorView */
+        MarketingCreatorView: {
+            /** Version */
+            version: number;
+            /** Name */
+            name: string;
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "instagram" | "telegram" | "youtube" | "vk" | "dzen" | "tiktok" | "seeding" | "other";
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+            /** Audience */
+            audience?: number | null;
+            /**
+             * Contact
+             * @default
+             */
+            contact: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Aliases */
+            aliases?: string[];
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
+            /** Id */
+            id: string;
+            /** Placements */
+            placements: number;
+            /** Clicks */
+            clicks: number;
+            /** Planned Cost */
+            planned_cost: string | null;
+            /** Last Day */
+            last_day: string | null;
+        };
+        /** MarketingCreatorInput */
+        MarketingCreatorInput: {
+            /** Name */
+            name: string;
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "instagram" | "telegram" | "youtube" | "vk" | "dzen" | "tiktok" | "seeding" | "other";
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+            /** Audience */
+            audience?: number | null;
+            /**
+             * Contact
+             * @default
+             */
+            contact: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Aliases */
+            aliases?: string[];
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
+        };
+        /** MarketingCreatorUpdate */
+        MarketingCreatorUpdate: {
+            /** Version */
+            version: number;
+            /** Name */
+            name: string;
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "instagram" | "telegram" | "youtube" | "vk" | "dzen" | "tiktok" | "seeding" | "other";
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+            /** Audience */
+            audience?: number | null;
+            /**
+             * Contact
+             * @default
+             */
+            contact: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Aliases */
+            aliases?: string[];
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
+        };
+        /** MarketingSku */
+        MarketingSku: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+            /** Providers */
+            providers: ("wb" | "ozon")[];
+        };
+        /** MarketingPlacementView */
+        MarketingPlacementView: {
+            /** Version */
+            version: number;
+            /** Items */
+            items: components["schemas"]["MarketingItemView"][];
+            /** Creator Id */
+            creator_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "story" | "post" | "video" | "integration" | "reels" | "seeding" | "other";
+            /**
+             * Planned On
+             * Format: date
+             */
+            planned_on: string;
+            /** Published At */
+            published_at?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planned" | "agreed" | "published" | "cancelled";
+            /** Planned Cost */
+            planned_cost?: string | null;
+            /** Erid */
+            erid?: string | null;
+            /** Reach */
+            reach?: number | null;
+            /** Views */
+            views?: number | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Id */
+            id: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Creator Name */
+            creator_name: string;
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "instagram" | "telegram" | "youtube" | "vk" | "dzen" | "tiktok" | "seeding" | "other";
+            /** Paid */
+            paid: string | null;
+            /** Clicks */
+            clicks: number;
+            /** Links */
+            links: components["schemas"]["MarketingLinkView"][];
+            /** Expenses */
+            expenses: components["schemas"]["MarketingAttachedExpense"][];
+            /** Needs Review */
+            needs_review: boolean;
+        };
+        /** MarketingItemView */
+        MarketingItemView: {
+            /** Sku Id */
+            sku_id: string;
+            /** Providers */
+            providers: ("wb" | "ozon")[];
+            /** Sku Name */
+            sku_name: string | null;
+            /** Missing */
+            missing: components["schemas"]["MarketingMissing"][];
+        };
+        /** MarketingMissing */
+        MarketingMissing: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon";
+            /** Reason */
+            reason: string;
+        };
+        /** MarketingLinkView */
+        MarketingLinkView: {
+            /** Version */
+            version: number;
+            /** Sku Id */
+            sku_id: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon";
+            /** Placement Id */
+            placement_id?: string | null;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Url */
+            url: string;
+            /** Sku Name */
+            sku_name: string | null;
+            /** Auto */
+            auto: boolean;
+            /** Active */
+            active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Clicks */
+            clicks: number;
+            /** Clicks 7 */
+            clicks_7: number;
+            /** Clicks 30 */
+            clicks_30: number;
+            /** Unique Visitors */
+            unique_visitors: number;
+            /** Unique 30 */
+            unique_30: number;
+            /** Last Click At */
+            last_click_at: string | null;
+        };
+        /** MarketingAttachedExpense */
+        MarketingAttachedExpense: {
+            /** Id */
+            id: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Counterparty */
+            counterparty: string;
+            /** Note */
+            note: string;
+            /** Amount */
+            amount: string | null;
+            /** Planned */
+            planned: boolean;
+            /** Journal Href */
+            journal_href: string | null;
+            /** Amount Share */
+            amount_share: string;
+            /**
+             * Matched By
+             * @enum {string}
+             */
+            matched_by: "manual" | "auto_confirmed";
+        };
+        /** MarketingPlacementInput */
+        MarketingPlacementInput: {
+            /** Items */
+            items?: components["schemas"]["MarketingItemInput"][];
+            /** Creator Id */
+            creator_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "story" | "post" | "video" | "integration" | "reels" | "seeding" | "other";
+            /**
+             * Planned On
+             * Format: date
+             */
+            planned_on: string;
+            /** Published At */
+            published_at?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planned" | "agreed" | "published" | "cancelled";
+            /** Planned Cost */
+            planned_cost?: number | string | null;
+            /** Erid */
+            erid?: string | null;
+            /** Reach */
+            reach?: number | null;
+            /** Views */
+            views?: number | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** MarketingItemInput */
+        MarketingItemInput: {
+            /** Sku Id */
+            sku_id: string;
+            /** Providers */
+            providers: ("wb" | "ozon")[];
+        };
+        /** MarketingBulkStatus */
+        MarketingBulkStatus: {
+            /** Items */
+            items: components["schemas"]["MarketingBulkRow"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planned" | "agreed" | "published" | "cancelled";
+        };
+        /** MarketingBulkRow */
+        MarketingBulkRow: {
+            /** Version */
+            version: number;
+            /** Id */
+            id: string;
+        };
+        /** MarketingPlacementUpdate */
+        MarketingPlacementUpdate: {
+            /** Version */
+            version: number;
+            /** Items */
+            items?: components["schemas"]["MarketingItemInput"][];
+            /** Creator Id */
+            creator_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "story" | "post" | "video" | "integration" | "reels" | "seeding" | "other";
+            /**
+             * Planned On
+             * Format: date
+             */
+            planned_on: string;
+            /** Published At */
+            published_at?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planned" | "agreed" | "published" | "cancelled";
+            /** Planned Cost */
+            planned_cost?: number | string | null;
+            /** Erid */
+            erid?: string | null;
+            /** Reach */
+            reach?: number | null;
+            /** Views */
+            views?: number | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** MarketingPlacementChange */
+        MarketingPlacementChange: {
+            /** Version */
+            version: number;
+            /** Planned On */
+            planned_on?: string | null;
+            /** Status */
+            status?: ("planned" | "agreed" | "published" | "cancelled") | null;
+        };
+        /** MarketingItemsUpdate */
+        MarketingItemsUpdate: {
+            /** Version */
+            version: number;
+            /** Items */
+            items?: components["schemas"]["MarketingItemInput"][];
+        };
+        /** MarketingCalendarView */
+        MarketingCalendarView: {
+            /** Items */
+            items: components["schemas"]["MarketingPlacementView"][];
+            budget: components["schemas"]["MarketingBudget"];
+        };
+        /** MarketingBudget */
+        MarketingBudget: {
+            /** Plan */
+            plan: string | null;
+            /** Actual */
+            actual: string | null;
+            /** Linked */
+            linked: string | null;
+            /** Unlinked */
+            unlinked: string | null;
+        };
+        /** MarketingWeekView */
+        MarketingWeekView: {
+            /** Upcoming */
+            upcoming: components["schemas"]["MarketingPlacementView"][];
+            /** Yesterday */
+            yesterday: components["schemas"]["MarketingPlacementView"][];
+        };
+        /** MarketingMarkers */
+        MarketingMarkers: {
+            /** Items */
+            items: components["schemas"]["MarketingMarker"][];
+            /** Days */
+            days: components["schemas"]["MarketingClickDay"][];
+        };
+        /** MarketingMarker */
+        MarketingMarker: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Placement Id */
+            placement_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "instagram" | "telegram" | "youtube" | "vk" | "dzen" | "tiktok" | "seeding" | "other";
+        };
+        /** MarketingClickDay */
+        MarketingClickDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Clicks */
+            clicks: number;
+            /** Unique Visitors */
+            unique_visitors: number;
+            /** Bot Clicks */
+            bot_clicks: number;
+        };
+        /** MarketingExpensePage */
+        MarketingExpensePage: {
+            /** Items */
+            items: components["schemas"]["MarketingExpenseView"][];
+            /** Has More */
+            has_more: boolean;
+        };
+        /** MarketingExpenseView */
+        MarketingExpenseView: {
+            /** Id */
+            id: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Counterparty */
+            counterparty: string;
+            /** Note */
+            note: string;
+            /** Amount */
+            amount: string | null;
+            /** Planned */
+            planned: boolean;
+            /** Journal Href */
+            journal_href: string | null;
+            /** Remaining */
+            remaining: string | null;
+            /** Placements */
+            placements: components["schemas"]["MarketingAssociation"][];
+            /** Suggestions */
+            suggestions: components["schemas"]["MarketingSuggestion"][];
+        };
+        /** MarketingAssociation */
+        MarketingAssociation: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Amount Share */
+            amount_share: string | null;
+        };
+        /** MarketingSuggestion */
+        MarketingSuggestion: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Amount Share */
+            amount_share: string | null;
+            /** Days */
+            days: number;
+        };
+        /** MarketingAttachExpense */
+        MarketingAttachExpense: {
+            /** Opex Entry Id */
+            opex_entry_id: string;
+            /** Placement Id */
+            placement_id: string;
+            /** Amount Share */
+            amount_share?: number | string | null;
+            /**
+             * Matched By
+             * @default manual
+             * @enum {string}
+             */
+            matched_by: "manual" | "auto_confirmed";
+        };
+        /** MarketingConfirmed */
+        MarketingConfirmed: {
+            /**
+             * Ok
+             * @constant
+             */
+            ok: true;
+        };
+        /** MarketingExpensePair */
+        MarketingExpensePair: {
+            /** Opex Entry Id */
+            opex_entry_id: string;
+            /** Placement Id */
+            placement_id: string;
+        };
+        /** MarketingImportPreview */
+        MarketingImportPreview: {
+            /** Preview Hash */
+            preview_hash: string;
+            /** Creators */
+            creators: string[];
+            /** Items */
+            items: components["schemas"]["MarketingImportRow"][];
+            /** Skipped */
+            skipped: number;
+        };
+        /** MarketingImportRow */
+        MarketingImportRow: {
+            /** Expense Id */
+            expense_id: string;
+            /** Creator Name */
+            creator_name: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Amount */
+            amount: string;
+            /** Amount Share */
+            amount_share: string;
+        };
+        /** MarketingImportRequest */
+        MarketingImportRequest: {
+            /** Preview Hash */
+            preview_hash: string;
+        };
+        /** MarketingImportResult */
+        MarketingImportResult: {
+            /** Created */
+            created: number;
+            /** Creators */
+            creators: number;
+        };
+        /** MarketingLinkInput */
+        MarketingLinkInput: {
+            /** Sku Id */
+            sku_id: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon";
+            /** Placement Id */
+            placement_id?: string | null;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+        };
+        /** MarketingCatalogResult */
+        MarketingCatalogResult: {
+            /** Created */
+            created: number;
+            /** Missing */
+            missing: components["schemas"]["MarketingMissingCatalog"][];
+        };
+        /** MarketingMissingCatalog */
+        MarketingMissingCatalog: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon";
+            /** Reason */
+            reason: string;
+            /** Sku Id */
+            sku_id: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -29704,6 +30784,7 @@ export interface operations {
                 breakdown?: "sku" | "category" | "day";
                 q?: string;
                 sort?: "source" | "net_amount" | "sales_quantity" | "returns_quantity" | "returns_share" | "name";
+                compare?: "previous_period" | "previous_year" | "none";
                 period?: string;
                 provider?: "all" | "wb" | "ozon" | "ym";
             };
@@ -48049,6 +49130,962 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    creators_v3_marketing_creators_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingCreatorView"][];
+                };
+            };
+        };
+    };
+    create_creator_v3_marketing_creators_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketingCreatorInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingCreatorView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    creator_v3_marketing_creators__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingCreatorView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_creator_v3_marketing_creators__identity__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketingCreatorUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingCreatorView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_creator_v3_marketing_creators__identity__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingCreatorView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    products_v3_marketing_products_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingSku"][];
+                };
+            };
+        };
+    };
+    placements_v3_marketing_placements_get: {
+        parameters: {
+            query?: {
+                creator_id?: string | null;
+                channel?: ("instagram" | "telegram" | "youtube" | "vk" | "dzen" | "tiktok" | "seeding" | "other") | null;
+                sku_id?: string | null;
+                status?: ("planned" | "agreed" | "published" | "cancelled") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingPlacementView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_placement_v3_marketing_placements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketingPlacementInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingPlacementView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_status_v3_marketing_placements_bulk_status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketingBulkStatus"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingPlacementView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    placement_v3_marketing_placements__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingPlacementView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_placement_v3_marketing_placements__identity__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketingPlacementUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingPlacementView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_placement_v3_marketing_placements__identity__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingPlacementView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_placement_v3_marketing_placements__identity__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketingPlacementChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingPlacementView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_items_v3_marketing_placements__identity__items_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketingItemsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingPlacementView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calendar_v3_marketing_calendar_get: {
+        parameters: {
+            query: {
+                since: string;
+                until: string;
+                month: string;
+                creator_id?: string | null;
+                channel?: ("instagram" | "telegram" | "youtube" | "vk" | "dzen" | "tiktok" | "seeding" | "other") | null;
+                sku_id?: string | null;
+                status?: ("planned" | "agreed" | "published" | "cancelled") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingCalendarView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    week_v3_marketing_week_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingWeekView"];
+                };
+            };
+        };
+    };
+    markers_v3_marketing_markers_get: {
+        parameters: {
+            query: {
+                sku_id: string;
+                since: string;
+                until: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingMarkers"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    expense_search_v3_marketing_expenses_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                since?: string | null;
+                until?: string | null;
+                placement_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingExpensePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attach_v3_marketing_expenses_attach_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketingAttachExpense"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingConfirmed"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detach_v3_marketing_expenses_detach_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketingExpensePair"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingConfirmed"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_v3_marketing_expenses_dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketingExpensePair"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingConfirmed"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_preview_v3_marketing_import_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingImportPreview"];
+                };
+            };
+        };
+    };
+    import_apply_v3_marketing_import_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketingImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_links_v3_marketing_links_get: {
+        parameters: {
+            query?: {
+                sku_id?: string | null;
+                placement_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingLinkView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_link_v3_marketing_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketingLinkInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingLinkView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    click_days_v3_marketing_links_days_get: {
+        parameters: {
+            query: {
+                since: string;
+                until: string;
+                link_id?: string | null;
+                sku_id?: string | null;
+                placement_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingClickDay"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    xlsx_v3_marketing_links_xlsx_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+        };
+    };
+    qr_v3_marketing_links__identity__qr_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/svg+xml": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_catalog_v3_marketing_links_catalog_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingCatalogResult"];
+                };
+            };
+        };
+    };
+    deactivate_link_v3_marketing_links__identity__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingLinkView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    expense_associations_v3_marketing_expenses_associations_get: {
+        parameters: {
+            query: {
+                ids: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["MarketingAssociation"][];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

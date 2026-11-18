@@ -529,6 +529,8 @@ function MarketplaceTable({
         caption={title}
         tableId={`a16.${id}${phone ? ".phone" : ""}`}
         columnGroups={groupNames}
+        // H18: 20+ analytical columns scroll inside the table; the product column stays.
+        wide
         cellProps={(row, key) =>
           (key === "actual" || key === "expected") &&
           (typeof row[key] === "number" ||

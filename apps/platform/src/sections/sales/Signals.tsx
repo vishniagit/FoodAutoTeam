@@ -1,6 +1,6 @@
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
-import { DrillLink } from "../../experience/Navigation";
+import { DrillLink, useDrillDown } from "../../experience/Navigation";
 import { MarketplaceTag } from "../../ui/primitives";
 import { useEffect, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -20,6 +20,7 @@ import {
   Toolbar,
 } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
+import { TableActions } from "../../ui/OverflowMenu";
 import PeriodPicker, { periodLabel } from "../../ui/PeriodPicker";
 import { Data, response, useAction } from "../tables/shared";
 import { record, text } from "../finance/model";
@@ -40,6 +41,7 @@ export default function Signals({ filters, me,
   onDefaultPeriod,
 }: { filters: Filters; me: Me; onDefaultPeriod?: (period: string) => void;
 }) {
+  const drill = useDrillDown();
   const [edit, setEdit] = useState<Observation | null>(null),
     [draftOffer, setDraftOffer] = useState("");
   const query = useQuery({
@@ -179,7 +181,7 @@ export default function Signals({ filters, me,
                 data={query.data.items}
                 virtual
                 columns={[
-                  { accessorKey: "name", header: t.name, cell: ({ row }) => (
+                  { accessorKey: "name", header: t.name, meta: { kind: "longtext" }, cell: ({ row }) => (
                         <DrillLink href={`/products/${encodeURIComponent(String(row.original.sku_id ?? row.original.id))}`}
                           title={row.original.name}
                         />
@@ -188,6 +190,7 @@ export default function Signals({ filters, me,
                   {
                     accessorKey: "provider",
                     header: t.sku,
+                    meta: { kind: "code" },
                     cell: ({ row: { original: r } }) => (
                         <span>
                           <MarketplaceTag market={r.provider} /> ·{" "}
@@ -198,6 +201,7 @@ export default function Signals({ filters, me,
                   {
                     id: "revenue",
                     header: t.netShort,
+                    meta: { kind: "money" },
                     cell: ({ row: { original: r } }) => (
                       <span title={r.gaps.join(" · ")}>
                         {r.observation.sales_complete
@@ -209,6 +213,7 @@ export default function Signals({ filters, me,
                   {
                     id: "units",
                     header: t.unitsShort,
+                    meta: { kind: "number" },
                     cell: ({ row: { original: r } }) =>
                       r.observation.sales_complete
                         ? number(r.observation.net_units)
@@ -217,6 +222,7 @@ export default function Signals({ filters, me,
                   {
                     id: "suggestion",
                     header: t.kind,
+                    meta: { kind: "longtext" },
                     cell: ({ row: { original: r } }) => (
                       <span title={r.gaps.join(" · ")}>
                         {r.suggestions.map((s) => s.reason).join(" · ") ||
@@ -228,26 +234,48 @@ export default function Signals({ filters, me,
                   {
                     id: "action",
                     header: t.actions,
-                    cell: ({ row: { original: item } }) => {
-                      return (
-                        <div className="stack">
+                    enableSorting: false,
+                    meta: { kind: "actions", actions: true },
+                    // H18: one compact primary action, the rest in «⋯».
+                    cell: ({ row: { original: item } }) => (
+                      <TableActions
+                        label={`${t.moreActions}: ${item.name}`}
+                        primary={
                           <Button
+                            size="compact"
                             disabled={!item.can_create}
+                            title={`${t.accept} / ${t.task}`}
+                            aria-label={`${t.accept} / ${t.task}: ${item.name}`}
                             onClick={() => setEdit(item)}
                           >
-                            {t.accept} / {t.task}
+                            {t.accept}
                           </Button>
-                          {me.permissions.includes("mp_actions.write") && (
-                            <Button
-
-                              onClick={() => setDraftOffer(item.offer_id)}
-                            >
-                              {t.draft}
-                            </Button>
-                          )}
-                        </div>
-                      );
-                    },
+                        }
+                        more={[
+                          ...(me.permissions.includes("mp_actions.write")
+                            ? [
+                                {
+                                  id: "price",
+                                  label: t.draft,
+                                  run: () => setDraftOffer(item.offer_id),
+                                },
+                              ]
+                            : []),
+                          ...(item.sku_id
+                            ? [
+                                {
+                                  id: "product",
+                                  label: t.openProduct,
+                                  run: () =>
+                                    drill(
+                                      `/products/${encodeURIComponent(item.sku_id!)}`,
+                                    ),
+                                },
+                              ]
+                            : []),
+                        ]}
+                      />
+                    ),
                   },
                 ]}
               />

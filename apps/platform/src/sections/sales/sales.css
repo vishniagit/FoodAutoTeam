@@ -204,58 +204,13 @@
   padding-block: 16px;
   border-bottom: 1px solid var(--border);
 }
-.p17-grid table {
-  table-layout: fixed;
-  min-width: 960px;
-}
-.p17-grid th,
-.p17-grid td {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.p17-grid .sort-button {
-  white-space: normal;
-  text-align: left;
-}
-.p17-grid th:first-child {
-  width: 26%;
-}
-.p17-grid th:nth-child(2) {
-  width: 13%;
-}
-.p17-observations-grid th:nth-child(3) {
-  width: 13%;
-}
-.p17-observations-grid th:nth-child(4) {
-  width: 8%;
-}
-.p17-observations-grid th:nth-child(5),
-.p17-observations-grid th:nth-child(6) {
-  width: 20%;
-}
-.p17-grid .button {
-  white-space: normal;
-}
+/* H18: the decision and weekly tables size their columns by kind in the shared DataTable. */
 .p17-weekly {
   padding: 12px 20px;
 }
 .p17-weekly summary {
   cursor: pointer;
   font-weight: 600;
-}
-.p17-weekly table {
-  table-layout: fixed;
-  min-width: 900px;
-}
-.p17-weekly th {
-  white-space: normal;
-}
-.p17-weekly th:first-child {
-  width: 40%;
-}
-.p17-weekly th:nth-child(2),
-.p17-weekly th:nth-child(3) {
-  width: 12%;
 }
 .p17-focus-cards {
   display: grid;

@@ -66,6 +66,7 @@ register([
   LabelLayout,
 ]);
 export type { ChartSeries } from "./chart-model";
+import { fitDetailsMenu } from "./details-menu";
 export type ChartProps = {
   values: (number | null)[];
   label: string;
@@ -96,7 +97,10 @@ export type ChartProps = {
   reason?: string;
   partial?: boolean;
   ranked?: boolean;
+  /** H18: direct labels at the line ends, in addition to the legend. */
+  endLabels?: boolean;
   guidance?: import("./use-chart-guidance").Guidance;
+  annotations?: import("./use-chart-guidance").Guidance["annotations"];
   aggregation?: ChartDataset["aggregation"];
   metrics?: {
     id: string;
@@ -311,6 +315,15 @@ export default function Chart(props: ChartProps) {
   const basis = props.basis ?? t.defaultBasis,
     empty = !data.series.some((s) => s.values.some((v) => v !== null));
   const selected = Math.min(active, Math.max(0, data.labels.length - 1));
+  const guidance = useMemo(() => {
+    const financial = /₽|руб/.test(data.unit) ? props.guidance : undefined;
+    if (!props.annotations?.length) return financial;
+    return {
+      metric: financial?.metric ?? "",
+      plans: financial?.plans ?? [],
+      annotations: [...(financial?.annotations ?? []), ...props.annotations],
+    };
+  }, [data.unit, props.annotations, props.guidance]);
   useEffect(() => {
     if (!plot.current || view === "table" || empty) return;
     const chart = init(plot.current, undefined, { renderer: "svg" });
@@ -323,7 +336,8 @@ export default function Chart(props: ChartProps) {
             effective,
             chart.getWidth(),
             context?.chartPatterns ?? false,
-            /₽|руб/.test(data.unit) ? props.guidance : undefined,
+            guidance,
+            { endLabels: props.endLabels },
           ),
         ),
         true,
@@ -389,7 +403,7 @@ export default function Chart(props: ChartProps) {
       chart.dispose();
       instance.current = null;
     };
-  }, [data, effective, view, empty, context?.chartPatterns, props.guidance]);
+  }, [data, effective, view, empty, context?.chartPatterns, guidance, props.endLabels]);
   async function action(task: () => void | Promise<void>) {
     setError("");
     setBusy(true);
@@ -450,13 +464,20 @@ export default function Chart(props: ChartProps) {
             </button>
           );
         })}
+        {/* H18: one «previous period» key for all dashed lines; its colour only when there is one. */}
         {data.series
           .filter((s) => s.id.endsWith(":previous"))
+          .slice(0, 1)
           .map((s) => (
             <span key={s.id} className="chart-previous-legend">
               <span
                 aria-hidden="true"
-                className={`mp-marker mp-${s.id.replace(/:previous$/, "")}`}
+                className={`mp-marker mp-${
+                  data.series.filter((x) => x.id.endsWith(":previous"))
+                    .length > 1
+                    ? "previous"
+                    : s.id.replace(/:previous$/, "")
+                }`}
               >
                 ┄
               </span>
@@ -849,7 +870,10 @@ export default function Chart(props: ChartProps) {
               </Modal.Content>
             </Modal.Portal>
           </Modal.Root>
-          <details className="chart-export chart-menu">
+          <details
+            className="chart-export chart-menu"
+            onToggle={(event) => fitDetailsMenu(event.currentTarget)}
+          >
             <summary aria-label={t.actions}>
               <SlidersHorizontal size={18} />
             </summary>
@@ -1084,31 +1108,31 @@ export default function Chart(props: ChartProps) {
           </table>
         </div>
       )}
-      {props.guidance && /₽|руб/.test(data.unit) && (
+      {guidance && (
         <div className="chart-guidance small muted">
-          {props.guidance.plans.some((p) => p.plan !== null) && (
+          {guidance.plans.some((p) => p.plan !== null) && (
             <span>
               {t.plan}:{" "}
-              {props.guidance.plans
+              {guidance.plans
                 .filter((p) => p.plan !== null)
                 .map((p) => `${p.month} · ${number(Number(p.plan))} ₽`)
                 .join("; ")}
             </span>
           )}
-          {props.guidance.plans
+          {guidance.plans
             .filter((p) => p.forecast !== null)
             .map((p) => (
               <span key={p.month} title={p.reason ?? undefined}>
                 {t.forecast}: {number(Number(p.forecast))} ₽
               </span>
             ))}
-          {props.guidance.annotations.length > 0 && (
+          {guidance.annotations.length > 0 && (
             <details>
               <summary>
-                {t.annotations} · {props.guidance.annotations.length}
+                {t.annotations} · {guidance.annotations.length}
               </summary>
               <ul>
-                {props.guidance.annotations.map((a, i) => (
+                {guidance.annotations.map((a, i) => (
                   <li key={i}>
                     {a.day.split("-").reverse().join(".")} · {a.label}
                   </li>

@@ -4,7 +4,7 @@ The inbox never changes the legacy role read marker or business resolution.
 SQL predicates are shared by pagination, bulk receipts and the full count.
 """
 from ..security import effective_roles
-from datetime import datetime
+from datetime import datetime, timedelta
 from hashlib import sha256
 from typing import Literal
 from urllib.parse import quote
@@ -15,6 +15,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import String, and_, cast, exists, false, func, or_, select
 from sqlalchemy.orm import load_only
 
+from ..marketing_models import MarketingPlacement
+from .marketing_links import today as marketing_today
 from ..models import Approval, Notification as Notice, NotificationRead as Receipt, SKU, Task, now
 from ..security import ROLES, permissions
 from ..workspace_models import Employee, ImportBatch, OutboxEvent, PurchaseOrder, QualityDocument, Review
@@ -34,7 +36,7 @@ Category=Literal['all','tasks','approvals','events']
 State=Literal['unread','all']
 TASK_KINDS=('task.mention','task.unblocked','task.halfway','task.overdue','task.escalation','task.discussion','task.assigned','task.approval_waiting','task.approval_result')
 APPROVAL_KINDS=('approval.waiting','approval.result','approval.discussion')
-OTHER_KINDS=('discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event')
+OTHER_KINDS=('discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event','marketing.tomorrow','marketing.overdue')
 SUPPORTED_KINDS=TASK_KINDS+APPROVAL_KINDS+OTHER_KINDS
 EVENTS={
     'payout.mismatch':('finance.read','Обнаружено расхождение выплаты','/finance','Проверить выплаты'),
@@ -134,6 +136,14 @@ def visible_predicate(user):
         else:ownership=or_(ownership,*(cast(Approval.route,String).contains('"'+role+'"') for role in user['roles']))
         allowed.append(and_(Notice.kind.in_(APPROVAL_KINDS),exists(select(Approval.id).where(
             Approval.tenant_id==user['tenant_id'],approval_identity(),ownership,or_(*kinds)))))
+    if 'marketing.read' in grants:
+        day = marketing_today()
+        allowed.append(and_(Notice.kind.in_(('marketing.tomorrow', 'marketing.overdue')), Notice.subject == user['id'],
+            source_exists(MarketingPlacement, user, Notice.object_ref, MarketingPlacement.published_at.is_(None),
+                or_(and_(Notice.kind == 'marketing.tomorrow', MarketingPlacement.planned_on == day + timedelta(days=1),
+                        MarketingPlacement.status.in_(('planned', 'agreed'))),
+                    and_(Notice.kind == 'marketing.overdue', MarketingPlacement.planned_on < day,
+                         MarketingPlacement.status == 'agreed')))))
     if 'ideas.read' in grants:
         allowed.append(and_(Notice.kind=='discovery.completed',source_exists(DiscoverySearch,user,Notice.object_ref)))
     if 'compliance.read' in grants or 'tasks.read' in grants:
@@ -291,6 +301,9 @@ def item(row,user,context):
         evidence=context['evidence'].get(n.object_ref)
         if evidence is None:return None
         result.update(description='Недельный срез от '+str(evidence.week_start),href='/tools/forecast-quality',action_label='Проверить прогноз')
+    elif n.kind in ('marketing.tomorrow', 'marketing.overdue'):
+        result.update(href='/sales?tab=ads&marketing=placements&placement='+quote(n.object_ref,safe=''),
+                      action_label='Открыть размещение', priority='warning' if n.kind.endswith('overdue') else 'normal')
     elif n.kind=='ai.budget80':
         result.update(href='/tools/ai-gateway',action_label='Проверить AI-бюджет',priority='warning',
             description='Проверьте использование месячного бюджета и действующие ограничения.')

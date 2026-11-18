@@ -14,7 +14,7 @@
 //   HOVER_LIMIT     max hover candidates per state (default 24)
 //   FOCUS_LIMIT     max real Tab presses per state (default 40)
 //   REDUCED_MOTION  reduce or no-preference (default no-preference)
-//   CHECKS          legacy,content,hover,focus,axe,layout-rhythm,block-rules (all enabled by default)
+//   CHECKS          legacy,content,hover,focus,axe,layout-rhythm,block-rules,table-text-cut,menu-offscreen (all enabled by default)
 //   AXE             local axe.min.js to enable WCAG checks in every state
 // Output: OUT/defects.json, OUT/summary.txt, OUT/crops/*.png, OUT/pages/*.png
 const {chromium} = require(process.env.PW);
@@ -23,6 +23,8 @@ const path = require('path');
 const {shadowView} = require('./view-shadow.cjs');
 const {layoutRhythm, compareHeading} = require('./layout-rhythm.cjs');
 const {blockRules} = require('./block-rules.cjs');
+const {tableTextCut} = require('./table-text-cut.cjs');
+const {menuOffscreen} = require('./menu-offscreen.cjs');
 const headingBaselines = new Map();
 const {interactionGeometry, hoverDefects, focusDefects} = require('./interactions.cjs');
 
@@ -34,7 +36,7 @@ const OUT = process.env.OUT || path.join('artifacts', 'ui-sweep', new Date().toI
 const MAX_TABS = Number(process.env.MAX_TABS || 20);
 const HOVER_LIMIT = Number(process.env.HOVER_LIMIT || 24);
 const FOCUS_LIMIT = Number(process.env.FOCUS_LIMIT || 40);
-const CHECKS = new Set((process.env.CHECKS || 'legacy,content,hover,focus,axe,layout-rhythm,block-rules').split(','));
+const CHECKS = new Set((process.env.CHECKS || 'legacy,content,hover,focus,axe,layout-rhythm,block-rules,table-text-cut,menu-offscreen').split(','));
 const coverage = [];
 const sessions = new Map();
 
@@ -379,6 +381,9 @@ async function sweepCombo(role, theme, width) {
           }
           // H17 block rules (docs/platform/design/block-rules.md §9).
           if (CHECKS.has('block-rules')) found.push(...await page.evaluate(blockRules));
+          // H18 readable tables and popover menus inside the viewport.
+          if (CHECKS.has('table-text-cut')) found.push(...await page.evaluate(tableTextCut));
+          if (CHECKS.has('menu-offscreen')) found.push(...await menuOffscreen(page));
           if (CHECKS.has('content')) found.push(...await page.evaluate(interactionGeometry));
           const onDefect = d => crop(page, d.rect, slug(`${route}-${d.type}`));
           if (CHECKS.has('hover')) found.push(...await hoverDefects(page, {limit:HOVER_LIMIT, onDefect}));

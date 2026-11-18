@@ -112,3 +112,5 @@ from .imports import router as imports_router
 router.include_router(imports_router)
 from .task_telegram import router as task_telegram_router
 router.include_router(task_telegram_router)
+from .marketing import router as marketing_router
+router.include_router(marketing_router)

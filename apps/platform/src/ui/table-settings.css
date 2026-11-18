@@ -86,3 +86,49 @@
 @media (max-width: 600px) {
   .data-table-toolbar .table-search { flex-basis: 100%; max-width: none; }
 }
+
+/* H18: columns sized by kind (ui/table-meta.ts). Numbers, money, percents,
+   dates, codes and row actions take the width of their content and never wrap;
+   text shares the rest; long text (comment, basis, reason, decision, product
+   name) wraps fully without a line clamp from a readable minimum width. */
+.data-table table[data-layout="auto"] { table-layout: auto; width: 100%; }
+.data-table table[data-layout="auto"] :is(.data-table-heading, .sort-button) { overflow-wrap: break-word; word-break: normal; hyphens: none; }
+.data-table .table-scroll :is(th, td).col-fit { width: 1%; }
+/* A fitted header wraps by words, from a width that keeps it to two or three lines. */
+.data-table .table-scroll th.col-fit:not(.col-actions) .data-table-heading { min-width: 4.5rem; }
+.data-table .table-scroll td.col-fit > .data-table-cell {
+  display: block; overflow: visible; white-space: nowrap; overflow-wrap: normal; -webkit-line-clamp: none; text-overflow: clip;
+}
+.data-table .table-scroll td.col-fit > .data-table-cell :is(span, a, strong, small, time) { white-space: nowrap; }
+.data-table .table-scroll td.col-fit > .data-table-cell .muted { white-space: normal; }
+.data-table .table-scroll :is(td, th).numeric { text-align: right; font-variant-numeric: tabular-nums; }
+.data-table table[data-layout="auto"] td:is(.col-text, .col-longtext) > .data-table-cell { overflow-wrap: break-word; }
+.data-table .table-scroll td.col-longtext > .data-table-cell {
+  display: block; min-width: 240px; overflow: visible; white-space: normal; -webkit-line-clamp: none; text-overflow: clip;
+}
+.data-table .table-scroll td.col-longtext .data-table-cell :is(.product-cell, .p12-product, .p4-match-name) :is(strong, span, a) {
+  display: block; overflow: visible; white-space: normal; -webkit-line-clamp: none; text-overflow: clip;
+}
+.data-table .table-scroll td.col-actions > .data-table-cell { white-space: nowrap; }
+.data-table .table-scroll td.col-actions .button { white-space: nowrap; height: var(--control); min-height: var(--control); }
+.data-cards-more { margin-top: var(--s3); width: 100%; }
+.data-card dl > div.col-longtext { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.data-card dl > div.col-longtext dd { overflow-wrap: break-word; }
+/* One compact primary action and the «⋯» menu with the rest (H18). */
+.table-actions { display: inline-flex; align-items: center; gap: var(--s2); white-space: nowrap; }
+.table-actions .button { white-space: nowrap; }
+@media (max-width: 600px) {
+  .data-card .table-actions .button { height: var(--control); }
+}
+/* H18 phone cards: short values (numbers, money, codes, dates) share a line with their label;
+   long text sits under its label at full width; actions need no label. */
+.live-shell .data-card dl > div.col-fit:not(.col-actions) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--s3);
+}
+.live-shell .data-card dl > div.col-fit:not(.col-actions) > dd { text-align: end; white-space: nowrap; }
+.live-shell .data-card dl > div.col-actions > dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Inside a long-text cell no descendant clamps its lines (screen classes such as .pnl-issue included). */
+.data-table .table-scroll td.col-longtext .data-table-cell * { -webkit-line-clamp: none; max-height: none; }
+.data-card dl > div.col-longtext dd * { -webkit-line-clamp: none; max-height: none; }

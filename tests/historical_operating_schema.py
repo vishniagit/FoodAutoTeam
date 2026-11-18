@@ -3,6 +3,10 @@
 Current-head drift is checked separately without this filter. Older tests keep
 checking every table, column and index belonging to their frozen revision.
 """
+M19_TABLES = {'marketing_creators', 'marketing_placements', 'marketing_placement_items',
+              'marketing_expense_links', 'marketing_dismissals', 'marketing_daily_runs',
+              'short_links', 'short_link_clicks', 'short_link_days'}
+
 POST_V60_TABLES = {
     'marketplace_stock_days', 'marketplace_analytics_snapshots', 'marketplace_analytics_controls',
     'task_dependencies', 'task_mentions', 'task_telegram_deliveries',
@@ -65,7 +69,7 @@ def _created_after_v60():
     return names
 
 
-POST_V60_TABLES = POST_V60_TABLES | _created_after_v60()
+POST_V60_TABLES = POST_V60_TABLES | _created_after_v60() | M19_TABLES
 
 # Tables of the new platform; frozen head-pinned comparisons ignore them.
 A16_TABLES = {'marketplace_stock_days', 'marketplace_analytics_snapshots', 'marketplace_analytics_controls'}
@@ -78,7 +82,7 @@ PLATFORM_TABLES = {'task_dependencies', 'task_mentions', 'task_telegram_deliveri
                    'unit_article_links', 'ff_norms', 'sku_status_events', 'role_policies',
                    'saved_views', 'custom_fields', 'custom_field_values',  # release 9
                    'company_task_types', 'automations', 'automation_runs', 'automation_cursors',
-                   'import_templates', 'import_mapping_contexts', 'dictionary_entries'} | A16_TABLES
+                   'import_templates', 'import_mapping_contexts', 'dictionary_entries'} | A16_TABLES | M19_TABLES
 
 
 # Platform columns added to shared tables after the historical heads these tests pin.
@@ -98,6 +102,10 @@ PLATFORM_COLUMNS = {
     ('ai_table_cell_history', 'change_id'),  # T21 undo
 }
 PLATFORM_INDEXES = {
+    'ix_marketing_creators_tenant_id', 'ix_marketing_placements_tenant_id', 'ix_marketing_placement_plan',
+    'ix_marketing_expense_placement', 'ix_short_links_tenant_id', 'ix_short_link_placement',
+    'ix_short_link_clicks_tenant_id', 'ix_short_click_day', 'ix_short_click_link_day',
+    'uq_short_link_auto_catalog', 'uq_short_link_auto_placement',
     'ix_marketplace_stock_days_period', 'ix_marketplace_stock_days_tenant_id',
     'ix_marketplace_analytics_snapshots_tenant_id', 'ix_marketplace_analytics_controls_tenant_id',
     'ix_tasks_parent', 'uq_tasks_schedule_day',

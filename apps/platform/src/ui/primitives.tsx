@@ -525,12 +525,19 @@ export function Money({
     </span>
   );
 }
-export function Delta({ value }: { value: number | null }) {
+export function Delta({
+  value,
+  inverse = false,
+}: {
+  value: number | null;
+  /** H18: growth is bad (returns, return rate): the colour flips, the arrow does not. */
+  inverse?: boolean;
+}) {
   return (
     <span
       title={value === null ? c.noBaseline : undefined}
       key={value ?? "missing"}
-      className={`delta ${value === null ? "muted" : value >= 0 ? "positive" : "negative"}`}
+      className={`delta ${value === null ? "muted" : inverse ? (value > 0 ? "negative" : "positive") : value >= 0 ? "positive" : "negative"}`}
     >
       {value !== null &&
         (value >= 0 ? (
@@ -874,6 +881,7 @@ export function Sparkline({
         <SparkPopover.Content
           className="popover sparkline-data"
           sideOffset={8}
+          collisionPadding={8}
           aria-label={label ?? msg("chart_data")}
         >
           <Suspense fallback={<Skeleton rows={4} />}>
@@ -917,7 +925,10 @@ export function Kpi({
   href,
   navigate,
   evidence,
+  inverse,
 }: {
+  /** H18: a rise is bad for this measure (returns). */
+  inverse?: boolean;
   evidence?: import("./BlockMenu-model").BlockEvidence;
   aggregation?: import("./chart-model").ChartDataset["aggregation"];
   seriesId?: string;
@@ -977,7 +988,7 @@ export function Kpi({
       <div className="kpi-bottom kpi-trend">
         {(change != null || values) && (
           <div className="kpi-comparison">
-            {change != null ? <Delta value={change} /> : <span />}
+            {change != null ? <Delta value={change} inverse={inverse} /> : <span />}
             {values && (
               <Sparkline
                 aggregation={aggregation}

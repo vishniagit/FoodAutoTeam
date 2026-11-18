@@ -9,6 +9,8 @@ import { ff } from "../supply/fulfillment-copy";
 import { designIssue } from "../factory/queue-view";
 import { system } from "../../i18n/system";
 import { MarketplaceTag } from "../../ui/primitives";
+import MarketingWeek from "../marketing/MarketingWeek";
+import { m as marketingCopy } from "../marketing/copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { pinnedDayBlocks } from "../../experience/PinnedWidgets";
 import { chartDestination } from "../../experience/chart-destination";
@@ -579,6 +581,11 @@ export default function Day({
             </ScreenBlock>
           )}
         </>
+      )}
+      {me.permissions.includes("marketing.read") && (
+        <ScreenBlock id="marketing-week" title={marketingCopy.weekTitle} defaultWidth="half">
+          <MarketingWeek />
+        </ScreenBlock>
       )}
       {me.permissions.includes("marketplace_reports.read") && !me.prefs.pinned_blocks?.some((pin) => pin.block_id === "reports.marketplaces.urgent-replenishment") && (
         <ScreenBlock id="urgent-replenishment" title={marketplaceCopy.urgent} href="/reports?tab=marketplaces&view=replenishment" defaultWidth="half">

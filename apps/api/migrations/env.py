@@ -5,6 +5,7 @@ from apps.api.models import Base
 from apps.api import workspace_v2_models
 from apps.api import module_visibility_models
 from apps.api import marketplace_work_models
+from apps.api import marketing_models
 from apps.api import discussion_models
 from apps.api import workspace_models  # register domain tables in migration metadata
 from apps.api import sample_models, radar_models, contract_models, notification_models, disposal_models, calendar_models, food_models, approval_policy_models, norm_models, attachment_models, packaging_models, content_quality_models, forecast_models, cost_models, experiment_models, change_models, review_analysis_models, analytics_models, stream_models, onboarding_models, effort_models, ai_models, prompt_models, queue_models, knowledge_models, retention_models, rfq_models, quality_expiry_models

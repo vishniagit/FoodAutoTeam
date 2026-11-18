@@ -39,6 +39,7 @@ DOMAIN_ROLES = {
     'integrations': set(),
     'finance': {'finance'},
     'sales': {'marketplace_manager', 'product_manager'},
+    'marketing': {'marketplace_manager'},
     'tables': set(ROLES) - {'viewer'},
     'reports': set(ROLES) - {'viewer'},
 }
@@ -53,6 +54,7 @@ for role in ROLES:
     PERMISSIONS[role] |= {'quality.read', 'integrations.read'}
 for role in ('head', 'admin', 'buyer'):
     PERMISSIONS[role].add('procurement.order.write')
+PERMISSIONS['product_manager'].add('marketing.read')
 
 for role in ('head', 'admin', 'finance', 'analyst', 'marketplace_manager', 'product_manager'):
     PERMISSIONS[role].add('marketplace_reports.read')

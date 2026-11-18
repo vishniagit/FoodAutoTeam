@@ -4726,5 +4726,227 @@
       "team.write"
     ],
     "handler": "apps.api.domains.platform_v3.team.edit_process"
+  },
+  "GET /v3/marketing/creators": {
+    "actor": true,
+    "permissions": [
+      "marketing.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.creators"
+  },
+  "GET /v3/marketing/creators/{identity}": {
+    "actor": true,
+    "permissions": [
+      "marketing.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.creator"
+  },
+  "POST /v3/marketing/creators": {
+    "actor": true,
+    "permissions": [
+      "marketing.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.create_creator"
+  },
+  "PUT /v3/marketing/creators/{identity}": {
+    "actor": true,
+    "permissions": [
+      "marketing.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.update_creator"
+  },
+  "DELETE /v3/marketing/creators/{identity}": {
+    "actor": true,
+    "permissions": [
+      "marketing.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.archive_creator"
+  },
+  "GET /v3/marketing/products": {
+    "actor": true,
+    "permissions": [
+      "marketing.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.products"
+  },
+  "GET /v3/marketing/placements": {
+    "actor": true,
+    "permissions": [
+      "marketing.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.placements"
+  },
+  "POST /v3/marketing/placements": {
+    "actor": true,
+    "permissions": [
+      "marketing.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.create_placement"
+  },
+  "POST /v3/marketing/placements/bulk-status": {
+    "actor": true,
+    "permissions": [
+      "marketing.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.bulk_status"
+  },
+  "GET /v3/marketing/placements/{identity}": {
+    "actor": true,
+    "permissions": [
+      "marketing.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.placement"
+  },
+  "PUT /v3/marketing/placements/{identity}": {
+    "actor": true,
+    "permissions": [
+      "marketing.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.update_placement"
+  },
+  "PATCH /v3/marketing/placements/{identity}": {
+    "actor": true,
+    "permissions": [
+      "marketing.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.change_placement"
+  },
+  "DELETE /v3/marketing/placements/{identity}": {
+    "actor": true,
+    "permissions": [
+      "marketing.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.cancel_placement"
+  },
+  "PUT /v3/marketing/placements/{identity}/items": {
+    "actor": true,
+    "permissions": [
+      "marketing.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.update_items"
+  },
+  "GET /v3/marketing/calendar": {
+    "actor": true,
+    "permissions": [
+      "marketing.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.calendar"
+  },
+  "GET /v3/marketing/week": {
+    "actor": true,
+    "permissions": [
+      "marketing.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.week"
+  },
+  "GET /v3/marketing/markers": {
+    "actor": true,
+    "permissions": [
+      "marketing.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.markers"
+  },
+  "GET /v3/marketing/expenses": {
+    "actor": true,
+    "permissions": [
+      "marketing.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.expense_search"
+  },
+  "POST /v3/marketing/expenses/attach": {
+    "actor": true,
+    "permissions": [
+      "finance.read",
+      "marketing.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.attach"
+  },
+  "POST /v3/marketing/expenses/detach": {
+    "actor": true,
+    "permissions": [
+      "finance.read",
+      "marketing.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.detach"
+  },
+  "POST /v3/marketing/expenses/dismiss": {
+    "actor": true,
+    "permissions": [
+      "marketing.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.dismiss"
+  },
+  "GET /v3/marketing/import/preview": {
+    "actor": true,
+    "permissions": [
+      "finance.read",
+      "marketing.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.import_preview"
+  },
+  "POST /v3/marketing/import/apply": {
+    "actor": true,
+    "permissions": [
+      "finance.read",
+      "marketing.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.import_apply"
+  },
+  "GET /v3/marketing/links": {
+    "actor": true,
+    "permissions": [
+      "marketing.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.list_links"
+  },
+  "GET /v3/marketing/links/days": {
+    "actor": true,
+    "permissions": [
+      "marketing.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.click_days"
+  },
+  "GET /v3/marketing/links/xlsx": {
+    "actor": true,
+    "permissions": [
+      "marketing.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.xlsx"
+  },
+  "POST /v3/marketing/links": {
+    "actor": true,
+    "permissions": [
+      "marketing.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.create_link"
+  },
+  "POST /v3/marketing/links/catalog": {
+    "actor": true,
+    "permissions": [
+      "marketing.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.generate_catalog"
+  },
+  "DELETE /v3/marketing/links/{identity}": {
+    "actor": true,
+    "permissions": [
+      "marketing.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.deactivate_link"
+  },
+  "GET /v3/marketing/expenses/associations": {
+    "actor": true,
+    "permissions": [
+      "finance.read",
+      "marketing.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.expense_associations"
+  },
+  "GET /v3/marketing/links/{identity}/qr": {
+    "actor": true,
+    "permissions": [
+      "marketing.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketing.qr"
   }
 }

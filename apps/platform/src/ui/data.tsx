@@ -7,6 +7,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   type CSSProperties,
   type HTMLAttributes,
   type ReactNode,
@@ -35,7 +36,12 @@ import {
   type ContextAction,
 } from "./ContextMenu";
 import { p24 } from "../i18n/p24";
-import { isNumericColumn } from "./table-meta";
+import {
+  FIT_KINDS,
+  NUMERIC_KINDS,
+  columnKind,
+  type ColumnKind,
+} from "./table-meta";
 import { usePhoneLayout } from "./usePhoneLayout";
 import { tableRowKeys } from "./table-row-keys";
 import { TableView } from "./TableView";
@@ -69,9 +75,35 @@ export type DataRowProps = HTMLAttributes<HTMLTableRowElement> & {
   ref?: Ref<HTMLTableRowElement>;
 };
 const cellClasses = (source: string | undefined, kind: string | undefined) =>
-  [...new Set([...(source?.split(/\s+/) ?? []), ...(kind ? [kind] : [])])]
+  [...new Set([...(source?.split(/\s+/) ?? []), ...(kind?.split(" ") ?? [])])]
     .filter(Boolean)
     .join(" ") || undefined;
+/** H18: classes that size and align a column by its kind. */
+const kindClasses = (kind: ColumnKind | "select") =>
+  kind === "select"
+    ? "selection-cell"
+    : [
+        `col-${kind}`,
+        FIT_KINDS.has(kind) ? "col-fit" : "",
+        NUMERIC_KINDS.has(kind) ? "numeric" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+// Fixed-layout (virtual) tables need a width per fitted kind; text kinds share the rest.
+const KIND_WIDTH: Partial<Record<ColumnKind, number>> = {
+  number: 104,
+  money: 136,
+  percent: 88,
+  date: 112,
+  code: 148,
+  actions: 168,
+};
+const KIND_MIN: Partial<Record<ColumnKind, number>> = {
+  text: 140,
+  longtext: 260,
+};
+/** Phone cards: the first page, then «Показать ещё (N)». */
+const CARD_PAGE = 10;
 function BaseDataTable<T>({
   data,
   columns,
@@ -92,6 +124,7 @@ function BaseDataTable<T>({
   cellProps,
   emptyState,
   columnGroups,
+  wide = false,
 }: {
   data: T[];
   columns: ColumnDef<T>[];
@@ -115,8 +148,11 @@ function BaseDataTable<T>({
   ) => HTMLAttributes<HTMLTableCellElement>;
   emptyState?: ReactNode;
   columnGroups?: Record<string, string>;
+  /** A genuinely wide analytical table: scrolls inside itself, product column sticky. */
+  wide?: boolean;
 }) {
   const phone = usePhoneLayout();
+  const [cardCount, setCardCount] = useState(CARD_PAGE);
   // Up to a few hundred rows render in full and scroll with the page;
   // only long lists get a virtual window (which then fills the viewport).
   virtual = virtual && !phone && data.length > VIRTUAL_MIN_ROWS;
@@ -306,6 +342,32 @@ function BaseDataTable<T>({
       : filtered;
   }, [modelRows, search, visibleColumnKey, groupBy]);
   const itemKey = useCallback((index: number) => rows[index].id, [rows]);
+  const kinds = new Map<string, ColumnKind | "select">(
+    visibleColumns.map((column) => [
+      column.id,
+      column.id === "select"
+        ? "select"
+        : columnKind(
+            column.columnDef,
+            column.id,
+            descriptors.find((c) => c.id === column.id)?.label,
+            rows
+              .find((row) => row.getValue(column.id) != null)
+              ?.getValue(column.id),
+          ),
+    ]),
+  );
+  const kindOf = (id: string) => kinds.get(id) ?? "text";
+  // Virtual tables keep a fixed layout: saved width, then the column's own size, then the kind's.
+  const fixedWidth = (id: string) => {
+    if (settings.widths[id]) return settings.widths[id];
+    if (id === "select") return 48;
+    // 120 is the shared default, not a width the screen asked for.
+    const size = definitions.find((c) => c.id === id)?.size;
+    const own = size && size !== 120 ? size : undefined;
+    const kind = kindOf(id);
+    return own ?? (kind === "select" ? 48 : KIND_WIDTH[kind]);
+  };
   const estimate =
     (density === "compact" ? 40 : density === "spacious" ? 64 : 48) +
     (settings.wrap === 2 ? 20 : 0);
@@ -469,6 +531,7 @@ function BaseDataTable<T>({
         data-table-id={tableId}
         data-table-density={density}
         data-table-wrap={settings.wrap}
+        data-table-wide={wide || undefined}
       >
         {toolbarNode}
         {children}
@@ -485,8 +548,9 @@ function BaseDataTable<T>({
     );
   if (phone)
     return wrapper(
+      <>
       <div className="data-cards" role="list" aria-label={caption}>
-        {rows.map((row) => {
+        {rows.slice(0, cardCount).map((row) => {
           const card = (
             <div
               className="data-card"
@@ -515,15 +579,7 @@ function BaseDataTable<T>({
                 {row.getVisibleCells().map((cell) => (
                   <div
                     key={cell.id}
-                    className={
-                      isNumericColumn(
-                        cell.column.columnDef,
-                        cell.column.id,
-                        cell.getValue(),
-                      )
-                        ? "numeric"
-                        : undefined
-                    }
+                    className={kindClasses(kindOf(cell.column.id))}
                   >
                     <dt>
                       {descriptors.find((c) => c.id === cell.column.id)?.label}
@@ -551,7 +607,17 @@ function BaseDataTable<T>({
             <div key={row.id}>{card}</div>
           );
         })}
-      </div>,
+      </div>
+      {rows.length > cardCount && (
+        <Button
+          type="button"
+          className="data-cards-more"
+          onClick={() => setCardCount((count) => count + CARD_PAGE * 2)}
+        >
+          {t.more(rows.length - cardCount)}
+        </Button>
+      )}
+      </>,
     );
   const items = virtual
     ? window
@@ -567,15 +633,37 @@ function BaseDataTable<T>({
       aria-label={caption}
     >
       <table
-        style={{
-          tableLayout: "fixed",
-          minWidth: visibleColumns.reduce((sum, c) => sum + c.getSize(), 0),
-        }}
+        data-layout={virtual ? "fixed" : "auto"}
+        style={
+          virtual
+            ? {
+                tableLayout: "fixed",
+                minWidth: visibleColumns.reduce(
+                  (sum, c) =>
+                    sum +
+                    (fixedWidth(c.id) ??
+                      KIND_MIN[kindOf(c.id) as ColumnKind] ??
+                      120),
+                  0,
+                ),
+              }
+            : undefined
+        }
       >
         <caption className="sr-only">{caption}</caption>
         <colgroup>
           {visibleColumns.map((c) => (
-            <col key={c.id} style={{ width: c.getSize() }} />
+            <col
+              key={c.id}
+              data-column={c.id}
+              style={
+                virtual
+                  ? { width: fixedWidth(c.id) }
+                  : settings.widths[c.id] || c.id === "select"
+                    ? { width: c.getSize() }
+                    : undefined
+              }
+            />
           ))}
         </colgroup>
         <thead>
@@ -590,19 +678,7 @@ function BaseDataTable<T>({
                   scope="col"
                   data-column={h.column.id}
                   style={pinned(h.column.id)}
-                  className={
-                    h.column.id === "select"
-                      ? "selection-cell"
-                      : isNumericColumn(
-                            h.column.columnDef,
-                            h.column.id,
-                            rows
-                              .find((r) => r.getValue(h.column.id) != null)
-                              ?.getValue(h.column.id),
-                          )
-                        ? "numeric"
-                        : undefined
-                  }
+                  className={kindClasses(kindOf(h.column.id))}
                   aria-sort={
                     h.column.getIsSorted() === "asc"
                       ? "ascending"
@@ -725,15 +801,7 @@ function BaseDataTable<T>({
                 }}
                 className={cellClasses(
                   cellProps?.(row.original, cell.column.id)?.className,
-                  cell.column.id === "select"
-                    ? "selection-cell"
-                    : isNumericColumn(
-                          cell.column.columnDef,
-                          cell.column.id,
-                          cell.getValue(),
-                        )
-                      ? "numeric"
-                      : undefined,
+                  kindClasses(kindOf(cell.column.id)),
                 )}
               >
                 <div

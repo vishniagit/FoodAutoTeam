@@ -27,7 +27,8 @@ def me(db, user):
     row = db.get(PlatformUserPrefs, (user['tenant_id'], user['id']))
     return {'id': user['id'], 'tenant_id': user['tenant_id'], 'name': employee.name if employee else None,
             'roles': user['roles'], 'effective_roles': sorted(effective_roles(user)), 'permissions': sorted(grants),
-            'sections': [section for section, permission in SECTION_PERMISSIONS.items() if permission in grants],
+            'sections': [section for section, permission in SECTION_PERMISSIONS.items()
+                         if permission in grants or (section == 'sales' and 'marketing.read' in grants)],
             'domain_roles': {domain: sorted(roles | {'head', 'admin'}) for domain, roles in DOMAIN_ROLES.items()},
             'available_roles': {**{role: ROLES[role] for role in ROLES}, **{code: row['label'] for code, row in role_rows.items() if not row['archived']}}, 'prefs': readable_prefs(row.prefs) if row else {}}
 
