@@ -39,17 +39,29 @@ function blockRules() {
   const sameLine = (a, b) => { const top = Math.max(a.top, b.top), bottom = Math.min(a.bottom, b.bottom); return bottom - top > Math.min(a.height, b.height) / 2; };
 
   // button-tight / button-height: buttons on one line within one card or page header.
-  const buttons = controls(root);
-  for (let i = 0; i < buttons.length; i++) for (let j = i + 1; j < buttons.length; j++) {
-    const a = buttons[i], b = buttons[j];
-    if (host(a) !== host(b) || a.contains(b) || b.contains(a)) continue;
-    const ra = visibleRect(a), rb = visibleRect(b);
-    if (!ra || !rb || !sameLine(ra, rb)) continue;
-    const gap = Math.max(ra.left, rb.left) - Math.min(ra.right, rb.right);
-    if (gap < 6 && gap > -Math.min(ra.width, rb.width)) add('button-tight', ra.left < rb.left ? a : b, `${round(gap)} px between «${label(a)}» and «${label(b)}»; minimum 6`);
-    else if (gap < 6) add('button-tight', a, `«${label(a)}» overlaps «${label(b)}»`);
-    if (a.parentElement === b.parentElement && gap < 48 && Math.abs(ra.height - rb.height) > 4)
-      add('button-height', a, `heights ${round(ra.height)} and ${round(rb.height)} px in one group (tolerance 4)`);
+  const byHost = new Map();
+  for (const button of controls(root)) {
+    const rect = visibleRect(button);
+    if (!rect) continue;
+    const group = host(button);
+    if (!byHost.has(group)) byHost.set(group, []);
+    byHost.get(group).push({button, rect});
+  }
+  for (const buttons of byHost.values()) {
+    buttons.sort((a,b) => a.rect.top - b.rect.top);
+    for (let i = 0; i < buttons.length; i++) {
+      const {button:a, rect:ra} = buttons[i];
+      for (let j = i + 1; j < buttons.length; j++) {
+        const {button:b, rect:rb} = buttons[j];
+        if (rb.top >= ra.bottom) break;
+        if (!sameLine(ra, rb) || a.contains(b) || b.contains(a)) continue;
+        const gap = Math.max(ra.left, rb.left) - Math.min(ra.right, rb.right);
+        if (gap < 6 && gap > -Math.min(ra.width, rb.width)) add('button-tight', ra.left < rb.left ? a : b, `${round(gap)} px between «${label(a)}» and «${label(b)}»; minimum 6`);
+        else if (gap < 6) add('button-tight', a, `«${label(a)}» overlaps «${label(b)}»`);
+        if (a.parentElement === b.parentElement && gap < 48 && Math.abs(ra.height - rb.height) > 4)
+          add('button-height', a, `heights ${round(ra.height)} and ${round(rb.height)} px in one group (tolerance 4)`);
+      }
+    }
   }
 
   // Header rules: a block header always has a title; on a phone actions stay on its row.
