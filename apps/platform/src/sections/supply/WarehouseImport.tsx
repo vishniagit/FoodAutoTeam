@@ -1,5 +1,4 @@
 import { FormSection } from "../../ui/primitives";
-import { ImportLaunch } from "../imports/Wizard";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -10,7 +9,6 @@ import {
   Failure,
   Table,
   Value,
-  record,
   rows,
   text,
   type Row,
@@ -62,10 +60,15 @@ export default function WarehouseImport({ me, data }: { me: Me; data: Row }) {
     setError("");
     mutation.reset();
   };
-  const unmatched = rows(data.products).filter((v) => !record(v.sku).id);
+  const history = rows(data.history);
   return (
-    <Card className="p18-card" title={t.warehouse}>
-      {me.permissions.includes("procurement.write") && <ImportLaunch target="warehouse" />}
+    <Card className="p18-card" title={p27.backup}>
+      <div className="p27-body">
+        <p>{p27.backupHint}</p>
+        {!me.permissions.includes("procurement.write") && (
+          <p className="muted">{p27.backupReadOnly}</p>
+        )}
+      </div>
       {me.permissions.includes("procurement.write") && (
         <form
           className="p18-form"
@@ -182,55 +185,37 @@ export default function WarehouseImport({ me, data }: { me: Me; data: Row }) {
         </form>
       )}
       <h3>{t.snapshots}</h3>
-      <Table
-        label={t.snapshots}
-        headings={[t.asOf, t.file, t.count, t.lastSuccess]}
-      >
-        {rows(data.history).map((v) => (
-          <tr key={text(v.id)}>
-            <th scope="row">
-              <DateValue value={v.as_of} />
-            </th>
-            <td>{text(v.filename)}</td>
-            <td>
-              <Value value={v.rows} />
-            </td>
-            <td>
-              <DateValue value={v.loaded_at} time />
-            </td>
-          </tr>
-        ))}
-      </Table>
-      {!!unmatched.length && (
-        <>
-          <h3>{t.unmatched}</h3>
-          <p className="muted">{p27.matchHint}</p>
-          <Table
-            label={t.unmatched}
-            headings={[t.code, t.name, t.count, t.actions]}
-          >
-            {unmatched.map((v) => (
-              <tr key={text(v.code)}>
-                <th scope="row">{text(v.code)}</th>
-                <td>{text(v.name_1c)}</td>
-                <td>
-                  <Value value={v.total} />
-                </td>
-                <td>
-                  {me.permissions.includes("tasks.write") && (
-                    <MatchingTask code={text(v.code)} />
-                  )}
-                </td>
-              </tr>
-            ))}
-          </Table>
-        </>
+      {history.length ? (
+        <Table
+          label={t.snapshots}
+          headings={[t.asOf, t.file, t.count, t.lastSuccess]}
+        >
+          {history.map((v) => (
+            <tr key={text(v.id)}>
+              <th scope="row">
+                <DateValue value={v.as_of} />
+              </th>
+              <td>
+                {text(v.filename, "") ||
+                  p27.sources[v.source as keyof typeof p27.sources]}
+              </td>
+              <td>
+                <Value value={v.rows} />
+              </td>
+              <td>
+                <DateValue value={v.loaded_at} time />
+              </td>
+            </tr>
+          ))}
+        </Table>
+      ) : (
+        <p className="p27-body muted">{p27.noHistory}</p>
       )}
     </Card>
   );
 }
 
-function MatchingTask({ code }: { code: string }) {
+export function MatchingTask({ code }: { code: string }) {
   const client = useQueryClient();
   const task = useMutation({
     mutationFn: () =>
@@ -244,7 +229,7 @@ function MatchingTask({ code }: { code: string }) {
   return (
     <>
       <Button disabled={task.isPending} onClick={() => task.mutate()}>
-        {p27.match}
+        {p27.matchArticle}
       </Button>
       <Failure error={task.error} />
       {task.data && (

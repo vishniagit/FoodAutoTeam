@@ -31,7 +31,8 @@ SOURCES = {
 def business_audit(tenant):
     return select(Audit.created_at, Audit.id).where(
         Audit.tenant_id == tenant, ~Audit.action.like('platform.snapshot%'),
-        ~Audit.action.like('auth.%'), ~Audit.action.like('platform.prefs.%'))
+        ~Audit.action.like('auth.%'), ~Audit.action.like('platform.prefs.%'),
+        Audit.action != 'integration.onec_attempt')
 
 
 def version(db, tenant, *, domain='all', prefixes=()):

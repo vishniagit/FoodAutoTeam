@@ -2,7 +2,9 @@
 import re
 from typing import Mapping
 from starlette.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 from starlette.types import ASGIApp,Scope,Receive,Send,Message
+from . import onec_attempts
 from .request_path import app_path
 
 DEFAULT_LIMIT=12*1024*1024  # Includes base64 overhead for the existing 8 MiB PNG limit.
@@ -33,7 +35,7 @@ class RequestBodyLimitMiddleware:
             await self.reject(scope,receive,send,400,'Некорректная длина запроса');return
         declared=int(lengths[0]) if lengths else None
         if declared is not None and declared>limit:
-            await self.reject(scope,receive,send,413,'Размер запроса превышает допустимый предел');return
+            await self.reject(scope,receive,send,413,'Размер запроса превышает допустимый предел',declared);return
         data=bytearray()
         while True:
             message=await receive()
@@ -41,11 +43,11 @@ class RequestBodyLimitMiddleware:
             if message['type']!='http.request':continue
             chunk=message.get('body',b'')
             if len(data)+len(chunk)>limit:
-                await self.reject(scope,receive,send,413,'Размер запроса превышает допустимый предел');return
+                await self.reject(scope,receive,send,413,'Размер запроса превышает допустимый предел',declared or len(data)+len(chunk));return
             data.extend(chunk)
             if not message.get('more_body',False):break
         if declared is not None and len(data)!=declared:
-            await self.reject(scope,receive,send,400,'Длина запроса не совпадает с содержимым');return
+            await self.reject(scope,receive,send,400,'Длина запроса не совпадает с содержимым',len(data));return
         delivered=False
 
         async def replay()->Message:
@@ -58,6 +60,12 @@ class RequestBodyLimitMiddleware:
         await self.app(scope,replay,send)
 
     @staticmethod
-    async def reject(scope:Scope,receive:Receive,send:Send,status:int,detail:str)->None:
-        response=JSONResponse({'detail':detail},status_code=status,headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
+    async def reject(scope:Scope,receive:Receive,send:Send,status:int,detail:str,size_bytes:int|None=None)->None:
+        headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
+        if onec_attempts.is_push(scope):
+            code={400:'invalid_content_length', 413:'payload_too_large', 503:'body_limit_unavailable'}[status]
+            await run_in_threadpool(onec_attempts.transport_rejection, scope, status, code, detail, size_bytes)
+            response=onec_attempts.error(status,code,detail,headers)
+        else:
+            response=JSONResponse({'detail':detail},status_code=status,headers=headers)
         await response(scope,receive,send)

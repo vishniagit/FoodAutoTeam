@@ -68228,6 +68228,50 @@
         }
       }
     },
+    "/v3/settings/onec-stock/check-key": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-onec"
+        ],
+        "summary": "Check Key",
+        "operationId": "check_key_v3_settings_onec_stock_check_key_post",
+        "parameters": [
+          {
+            "name": "X-Integration-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Integration-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyCheck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/settings/onec-stock/freshness": {
       "put": {
         "tags": [
@@ -81543,32 +81587,194 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RowsInput"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response From Onec Integrations Onec Stock Post"
+                }
               }
             }
           },
-          "422": {
-            "description": "Validation Error",
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/PushError"
                 }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushError"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushError"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "as_of": {
+                    "format": "date",
+                    "title": "As Of",
+                    "type": "string"
+                  },
+                  "rows": {
+                    "items": {
+                      "properties": {
+                        "warehouse": {
+                          "default": "",
+                          "maxLength": 200,
+                          "pattern": "^[^\\x00]*$",
+                          "title": "Warehouse",
+                          "type": "string"
+                        },
+                        "code": {
+                          "maxLength": 64,
+                          "minLength": 1,
+                          "pattern": "^[^\\x00]*$",
+                          "title": "Code",
+                          "type": "string"
+                        },
+                        "name": {
+                          "default": "",
+                          "maxLength": 500,
+                          "pattern": "^[^\\x00]*$",
+                          "title": "Name",
+                          "type": "string"
+                        },
+                        "quantity": {
+                          "anyOf": [
+                            {
+                              "maximum": 1000000000.0,
+                              "minimum": -1000000000.0,
+                              "type": "number"
+                            },
+                            {
+                              "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,15}|(?=[\\d.]{1,19}0*$)\\d{0,15}\\.\\d{0,3}0*$)",
+                              "type": "string"
+                            }
+                          ],
+                          "title": "Quantity"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "quantity"
+                      ],
+                      "title": "RowInput",
+                      "type": "object"
+                    },
+                    "maxItems": 20000,
+                    "minItems": 1,
+                    "title": "Rows",
+                    "type": "array"
+                  },
+                  "dry_run": {
+                    "default": false,
+                    "title": "Dry Run",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "as_of",
+                  "rows"
+                ],
+                "title": "RowsInput",
+                "type": "object"
               }
             }
           }
@@ -101971,6 +102177,34 @@
         "title": "JournalEvent"
       },
       "JsonValue": {},
+      "KeyCheck": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "key_valid",
+              "invalid_key",
+              "revoked_key"
+            ],
+            "title": "Code"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "code",
+          "detail"
+        ],
+        "title": "KeyCheck"
+      },
       "LabelInput": {
         "properties": {
           "sku_id": {
@@ -106426,6 +106660,11 @@
             "type": "integer",
             "title": "Fulfillment Pending",
             "default": 0
+          },
+          "fulfillment_stock_stale": {
+            "type": "boolean",
+            "title": "Fulfillment Stock Stale",
+            "default": false
           },
           "role": {
             "type": "string",
@@ -113148,6 +113387,24 @@
         ],
         "title": "PublicationView"
       },
+      "PushError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "detail"
+        ],
+        "title": "PushError"
+      },
       "Quality": {
         "properties": {
           "documents": {
@@ -116575,6 +116832,7 @@
           "warehouse": {
             "type": "string",
             "maxLength": 200,
+            "pattern": "^[^\\x00]*$",
             "title": "Warehouse",
             "default": ""
           },
@@ -116582,11 +116840,13 @@
             "type": "string",
             "maxLength": 64,
             "minLength": 1,
+            "pattern": "^[^\\x00]*$",
             "title": "Code"
           },
           "name": {
             "type": "string",
             "maxLength": 500,
+            "pattern": "^[^\\x00]*$",
             "title": "Name",
             "default": ""
           },

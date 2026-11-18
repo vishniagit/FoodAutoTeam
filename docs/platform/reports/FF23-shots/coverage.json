@@ -1,0 +1,1978 @@
+[
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=replenishment",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=stock",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=warehouse",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=fulfillment",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=fulfillment",
+  "tab": "Артикулы фулфилмента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=fulfillment",
+  "tab": "Составы наборов",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=fulfillment",
+  "tab": "Артикулы юнит-экономики",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=wb",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=stuck",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=turnover",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=regions",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=orders",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=suppliers",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=lots",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=shipments",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=conditions",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=parameters",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=risks",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=quarantine",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=issues",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=replenishment",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=stock",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=warehouse",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=fulfillment",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=fulfillment",
+  "tab": "Артикулы фулфилмента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=fulfillment",
+  "tab": "Составы наборов",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=fulfillment",
+  "tab": "Артикулы юнит-экономики",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=wb",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=stuck",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=turnover",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=regions",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=orders",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=suppliers",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=lots",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=shipments",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=conditions",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=parameters",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=risks",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=quarantine",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=issues",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=replenishment",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=stock",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=warehouse",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=fulfillment",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=fulfillment",
+  "tab": "Артикулы фулфилмента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=fulfillment",
+  "tab": "Составы наборов",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=fulfillment",
+  "tab": "Артикулы юнит-экономики",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=wb",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=stuck",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=turnover",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=regions",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=orders",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=suppliers",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=lots",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=shipments",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=conditions",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=parameters",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=risks",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=quarantine",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=issues",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=replenishment",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=stock",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 1
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=warehouse",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=fulfillment",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=fulfillment",
+  "tab": "Артикулы фулфилмента",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=fulfillment",
+  "tab": "Составы наборов",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=fulfillment",
+  "tab": "Артикулы юнит-экономики",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=wb",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=stuck",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=turnover",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=regions",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=orders",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=suppliers",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=lots",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=shipments",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=conditions",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=parameters",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=risks",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=quarantine",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=issues",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=stock",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=warehouse",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=wb",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=stuck",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=turnover",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/supply?tab=regions",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=stock",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=warehouse",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=wb",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=stuck",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=turnover",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/supply?tab=regions",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=stock",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=warehouse",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=wb",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=stuck",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=turnover",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/supply?tab=regions",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=stock",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=warehouse",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=wb",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=stuck",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=turnover",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/supply?tab=regions",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen"
+  ],
+  "defects": 0
+ }
+]

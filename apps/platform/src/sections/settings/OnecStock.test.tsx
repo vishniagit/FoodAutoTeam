@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Me } from "../../shell/model";
 import { p27 as t } from "../../i18n/p27";
 import OnecStock from "./OnecStock";
-import { copyPrivateText } from "./onec-model";
+import { copyPrivateText, freshnessLabel } from "./onec-model";
 
 const api = vi.hoisted(() => ({
   GET: vi.fn(),
@@ -115,5 +115,33 @@ describe("1С: ключ и права", () => {
       undefined as unknown as Clipboard,
     );
     expect(await copyPrivateText(secret)).toBe(t.copyFailed);
+  });
+  it("проверяет ключ через dry-run и очищает поле после отправки", async () => {
+    api.GET.mockImplementation(() => ok({ ...data, key_active: true }));
+    api.POST.mockImplementation(() =>
+      ok({ ok: true, code: "key_valid", detail: "Ключ действует" }),
+    );
+    const { user, query } = setup();
+    await user.click(await screen.findByRole("button", { name: t.checkKey }));
+    const input = screen.getByLabelText(t.checkKeyInput);
+    await user.type(input, secret);
+    await user.click(
+      screen.getByRole("dialog").querySelector("button[type=submit]")!,
+    );
+    await screen.findByText("Ключ действует");
+    expect(input).toHaveProperty("value", "");
+    expect(api.POST).toHaveBeenCalledWith("/v3/settings/onec-stock/check-key", {
+      params: { header: { "X-Integration-Key": secret } },
+    });
+    expect(query.getMutationCache().getAll()).toHaveLength(0);
+  });
+  it("показывает длительность просрочки в часах и днях", () => {
+    expect(freshnessLabel({ status: "current" })).toBe("Свежие");
+    expect(freshnessLabel({ status: "warning", age_seconds: 7200 })).toBe(
+      "Устарели 2 часа",
+    );
+    expect(freshnessLabel({ status: "overdue", age_seconds: 259200 })).toBe(
+      "Устарели 3 дня",
+    );
   });
 });

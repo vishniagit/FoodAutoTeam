@@ -20481,6 +20481,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/settings/onec-stock/check-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Key */
+        post: operations["check_key_v3_settings_onec_stock_check_key_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/settings/onec-stock/freshness": {
         parameters: {
             query?: never;
@@ -32155,6 +32172,18 @@ export interface components {
             created_at: string;
         };
         JsonValue: unknown;
+        /** KeyCheck */
+        KeyCheck: {
+            /** Ok */
+            ok: boolean;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "key_valid" | "invalid_key" | "revoked_key";
+            /** Detail */
+            detail: string;
+        };
         /** LabelInput */
         LabelInput: {
             /** Sku Id */
@@ -33648,6 +33677,11 @@ export interface components {
              * @default 0
              */
             fulfillment_pending: number;
+            /**
+             * Fulfillment Stock Stale
+             * @default false
+             */
+            fulfillment_stock_stale: boolean;
             /** Role */
             role: string;
             /**
@@ -35968,6 +36002,13 @@ export interface components {
             published_at: string;
             /** Revoked At */
             revoked_at: string | null;
+        };
+        /** PushError */
+        PushError: {
+            /** Code */
+            code: string;
+            /** Detail */
+            detail: string;
         };
         /** Quality */
         Quality: {
@@ -86979,6 +87020,37 @@ export interface operations {
             };
         };
     };
+    check_key_v3_settings_onec_stock_check_key_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Integration-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     freshness_v3_settings_onec_stock_freshness_put: {
         parameters: {
             query?: never;
@@ -96738,7 +96810,35 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RowsInput"];
+                "application/json": {
+                    /**
+                     * As Of
+                     * Format: date
+                     */
+                    as_of: string;
+                    /** Rows */
+                    rows: {
+                        /**
+                         * Warehouse
+                         * @default
+                         */
+                        warehouse?: string;
+                        /** Code */
+                        code: string;
+                        /**
+                         * Name
+                         * @default
+                         */
+                        name?: string;
+                        /** Quantity */
+                        quantity: number | string;
+                    }[];
+                    /**
+                     * Dry Run
+                     * @default false
+                     */
+                    dry_run?: boolean;
+                };
             };
         };
         responses: {
@@ -96748,16 +96848,99 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
-            /** @description Validation Error */
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushError"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushError"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushError"];
+                };
+            };
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["PushError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushError"];
                 };
             };
         };

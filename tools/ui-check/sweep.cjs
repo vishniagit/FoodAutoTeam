@@ -220,13 +220,13 @@ if (require.main === module) for (const signal of ['SIGINT', 'SIGTERM']) process
   process.exit(signal === 'SIGINT' ? 130 : 143);
 });
 
-async function sweepRole(role) {
+async function sweepRole(role, onState, routesForRole) {
   for (const theme of THEMES) {
     for (const width of WIDTHS) {
       for (let attempt = 1; ; attempt++) {
         try {
           if (!browser || !browser.isConnected()) browser = await launch();
-          await sweepCombo(role, theme, width);
+          await sweepCombo(role, theme, width, onState, routesForRole);
           break;
         } catch (e) {
           process.stdout.write(`! ${role} ${theme} ${width} attempt ${attempt}: ${String(e.message || e).split('\n')[0]}\n`);
@@ -240,7 +240,7 @@ async function sweepRole(role) {
   }
 }
 
-async function sweepCombo(role, theme, width) {
+async function sweepCombo(role, theme, width, onState, routesForRole) {
   const login = process.env[role.toUpperCase() + '_LOGIN'], password = process.env[role.toUpperCase() + '_PASSWORD'];
   {
     {
@@ -332,7 +332,7 @@ async function sweepCombo(role, theme, width) {
           }
         }
       }
-      for (const route of routes) {
+      for (const route of routesForRole?.(role, routes) ?? routes) {
         try { await page.goto(BASE + route, {timeout: 45000, waitUntil:'domcontentloaded'}); } catch (e) { if (!browser.isConnected() || page.isClosed()) throw e; defects.push({type: 'navigation-error', text: String(e.message).split('\n')[0].slice(0, 160), role, theme, width, route, tab: ''}); continue; }
         try {
           await settle(page);
@@ -365,6 +365,7 @@ async function sweepCombo(role, theme, width) {
             }
           }
           await page.evaluate(async () => { const height = document.documentElement.scrollHeight; for (let y = 0; y < height; y += 900) { scrollTo(0, y); await new Promise(r => setTimeout(r, 16)); } scrollTo(0, 0); });
+          await onState?.({page, role, theme, width, route, tab: tab.name});
           const found = CHECKS.has('legacy') ? await page.evaluate(detect).catch(e => [{type: 'detector-error', text: String(e).slice(0, 120), rect: {x: 0, y: 0, w: 10, h: 10}, detail: '', path: ''}]) : [];
           const actualTheme = await page.evaluate(() => document.documentElement.dataset.theme);
           if (actualTheme !== theme) found.push({type:'theme-mismatch',text:`Expected ${theme}, got ${actualTheme}`,rect:{x:0,y:0,w:10,h:10},detail:'',path:'html'});
@@ -424,11 +425,15 @@ function writeResults() {
   fs.writeFileSync(path.join(OUT, 'coverage.json'), JSON.stringify(coverage, null, 1));
 }
 
-async function main() {
+async function main({onState, afterSweep, routesForRole} = {}) {
   fs.mkdirSync(path.join(OUT, 'crops'), {recursive: true});
   fs.mkdirSync(path.join(OUT, 'pages'), {recursive: true});
-  for (const role of ROLES) await sweepRole(role);
-  if (browser) await browser.close().catch(() => {});
+  try {
+    for (const role of ROLES) await sweepRole(role, onState, routesForRole);
+    await afterSweep?.(browser);
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+  }
   writeResults();
   const byType = {}, byRoute = {};
   for (const d of defects) { byType[d.type] = (byType[d.type] || 0) + 1; const k = d.route + (d.tab ? ' › ' + d.tab : ''); byRoute[k] = (byRoute[k] || 0) + 1; }
@@ -438,4 +443,4 @@ async function main() {
   console.log(summary);
 }
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
-module.exports = {detect};
+module.exports = {detect, main};

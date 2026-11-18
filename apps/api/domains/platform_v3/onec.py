@@ -3,18 +3,18 @@
     Delegates all key/freshness writes to core operations and their audit.
 """
 from ...security import effective_roles
-from typing import Any
+from typing import Any, Literal
 from datetime import timedelta
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from ...domains import warehouse_stock as core
 from ...models import Task, SKU, now
 from ...security import db_session, require
-from ...services import onec_stock, platform_tasks
+from ...services import onec_attempts, onec_stock, platform_tasks
 from ...services.catalog_code_reservation import writer_lease
 from .core_schemas import TaskCreate, TaskDetail
 from .ops_common import private_response, whole_assortment
@@ -190,7 +190,8 @@ def rollback_snapshot(body: RollbackInput, user=Depends(require('integrations.wr
 def movements(user=Depends(require('procurement.read')), db=Depends(db_session)):
     from ...services.inventory import pending
     return {'items': [{k: getattr(m, k) for k in ('id', 'sku_id', 'kind', 'reference', 'quantity', 'snapshot_id', 'created_at')}
-        for m in pending(db, user['tenant_id'])]}
+        for m in pending(db, user['tenant_id'])],
+        'shipments': onec_stock.fulfillment_totals(db, user['tenant_id'], onec_stock.latest(db, user['tenant_id']))}
 
 
 @router.post('/supply/warehouse/movements/{identity}/accounted', response_model=dict[str, Any], dependencies=[Depends(whole_assortment)])
@@ -220,10 +221,14 @@ def account_movement(identity: str, body: RollbackInput, user=Depends(require('p
 
 @router.get('/settings/onec-stock', response_model=dict[str, Any])
 def settings(user=Depends(require('integrations.read')), db=Depends(db_session)):
+    from ...services.queue_health import utc
     value = core.settings(user, db)
     warehouse = onec_stock.overview(db, user['tenant_id'])
     snapshot = onec_stock.latest(db, user['tenant_id'])
-    return {**value, 'snapshot': warehouse['snapshot'], 'history': warehouse['history'],
+    attempts = [{'created_at': utc(row.created_at),
+                 **{k: getattr(row, k) for k in ('id', 'status', 'code', 'reason', 'size_bytes', 'row_count', 'as_of', 'key_prefix')}}
+                for row in onec_attempts.history(db, user['tenant_id'])]
+    return {**value, 'snapshot': warehouse['snapshot'], 'history': warehouse['history'], 'attempts': attempts,
             'matched': sum(bool(row['sku']) for row in warehouse['products']) if snapshot else None,
             'unmatched': sum(not row['sku'] for row in warehouse['products']) if snapshot else None,
             'rows': snapshot.row_count if snapshot else None,
@@ -238,6 +243,25 @@ def issue(user=Depends(require('integrations.write')), db=Depends(db_session)):
 @router.delete('/settings/onec-stock/key', response_model=dict[str, bool])
 def revoke(user=Depends(require('integrations.write')), db=Depends(db_session)):
     return core.revoke(user, db)
+
+
+class KeyCheck(BaseModel):
+    ok: bool
+    code: Literal['key_valid', 'invalid_key', 'revoked_key']
+    detail: str
+
+
+@router.post('/settings/onec-stock/check-key', response_model=KeyCheck)
+def check_key(key: str = Header(default='', alias='X-Integration-Key'),
+              user=Depends(require('integrations.write')), db=Depends(db_session)):
+    credential = onec_attempts.find_key(db, key)
+    if not credential or credential.tenant_id != user['tenant_id']:
+        return KeyCheck(ok=False, code='invalid_key', detail='Неверный ключ интеграции')
+    onec_stock.integration_lock(db, user['tenant_id'])
+    db.refresh(credential)
+    if credential.revoked_at:
+        return KeyCheck(ok=False, code='revoked_key', detail='Ключ отозван')
+    return KeyCheck(ok=True, code='key_valid', detail='Ключ действует. Снимок не записан')
 
 
 @router.put('/settings/onec-stock/freshness', response_model=dict[str, Any])

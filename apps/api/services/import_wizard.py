@@ -123,7 +123,7 @@ def builtin_templates():
     return [dict(id='builtin:costs', target='costs', name='Себестоимость (таблица владельца)',
                  header_signature=signature(['SKU', 'Себестоимость']), mapping={'sku': 'sku', 'себестоимость': 'cost'}, transforms={},
                  created_by='system', version=1, archived=False),
-            dict(id='builtin:warehouse', target='warehouse', name='Остатки 1С',
+            dict(id='builtin:warehouse', target='warehouse', name='Склад фулфилмента',
                  header_signature=signature(['Артикул', 'Склад', 'Наименование', 'Остаток']),
                  mapping={normalize_header(k): v for k,v in [('Артикул','sku'), ('Склад','warehouse'), ('Наименование','name'), ('Остаток','quantity')]},
                  transforms={}, created_by='system', version=1, archived=False)]

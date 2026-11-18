@@ -24,3 +24,23 @@
   row-gap: var(--s2);
   align-items: center;
 }
+.p27-attempts {
+  list-style: none;
+  display: grid;
+  gap: var(--s3);
+  margin: 0;
+  padding: var(--density-card);
+}
+.p27-attempts li {
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.p27-attempts li + li {
+  border-top: 1px solid var(--border);
+  padding-top: var(--s3);
+}
+.p27-onec summary {
+  cursor: pointer;
+}
