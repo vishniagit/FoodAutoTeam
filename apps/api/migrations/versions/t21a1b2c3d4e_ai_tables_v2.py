@@ -7,7 +7,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision = 't21a1b2c3d4e'
-down_revision = 'a16a1b2c3d4e'
+down_revision = 'b19a1b2c3d4e'
 branch_labels = depends_on = None
 
 OLD = "status IN ('queued','running','done','failed','accepted','rejected')"

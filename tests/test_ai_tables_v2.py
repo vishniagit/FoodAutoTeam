@@ -362,7 +362,7 @@ def test_t21_migration_up_down_and_stuck_run_cleanup(tmp_path):
     from apps.api.models import Base
     path = Path('apps/api/migrations/versions/t21a1b2c3d4e_ai_tables_v2.py')
     spec = importlib.util.spec_from_file_location('t21migration', path); module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-    assert module.down_revision == 'a16a1b2c3d4e'
+    assert module.down_revision == 'b19a1b2c3d4e'  # release 20 follows M19
     engine = create_engine('sqlite:///' + str(tmp_path / 'm.db'))
     Base.metadata.create_all(engine)
     with engine.begin() as conn:
