@@ -1,5 +1,5 @@
 """Daily calculations, a durable per-marketplace recalc request and sheet sync."""
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -11,7 +11,7 @@ from .audit import log
 from .facts_v3 import lock
 from .finance_sources_download import SourceDownloadError
 from .insights_v3 import MOSCOW
-from .marketplace_analytics_data import inputs, load_offers, project_stock, provider_ready
+from .marketplace_analytics_data import inputs, load_offers, project_stock, provider_ready, stock_projection
 from .marketplace_analytics_reconciliation import owner_loader, reconcile
 from .marketplace_analytics import build_views, PARAMS, PARAMS_VERSION
 from .pagination import utc
@@ -74,6 +74,24 @@ def prune(db, tenant, provider, day):
     return db.execute(delete(Snapshot).where(*scope(Snapshot, tenant, provider), Snapshot.snapshot_date < cutoff)).rowcount
 
 
+def calculate_views(db, tenant, provider, accounts, offers, day, *, replay_stock=False):
+    p = PARAMS[provider]
+    previous = latest(db, tenant, provider, 'dashboard', until=day-timedelta(days=1))
+    projected = live_until = None
+    if replay_stock:
+        start = day - timedelta(days=p['trend_days'])
+        end = day if p.get('stock_capture_before_hour') is not None else day + timedelta(days=1)
+        projected = stock_projection(db, tenant, provider, list(accounts), offers, start, end, p)
+        live_until = datetime.combine(day + timedelta(days=2), time.min, MOSCOW)
+    rows, abc, stock_days = inputs(db, tenant, provider, accounts, offers, day, p,
+                                   projected_stock=projected, live_until=live_until)
+    views = build_views(provider, day, rows, abc, previous.summary if previous else None, p)
+    for _, summary in views.values():
+        summary['stock_history_days'] = stock_days
+        summary['parameters'] = p
+    return views, stock_days
+
+
 def refresh(db, tenant, provider, control_row, accounts, at):
     local = at.astimezone(MOSCOW)
     p = PARAMS[provider]
@@ -84,24 +102,24 @@ def refresh(db, tenant, provider, control_row, accounts, at):
     removed = prune(db, tenant, provider, day)
     # Re-read recent days when publishing so a late capture can replace the daily stock row.
     stock_due = control_row.last_stock_day != local.date()
-    due = requested or local.hour >= CALCULATE_HOUR and existing is None
-    ready = due and provider_ready(db, tenant, ids, day, p['revenue_field'])
+    due = requested or local.hour >= CALCULATE_HOUR and (existing is None or existing.params_version != PARAMS_VERSION)
+    sales_end = day - timedelta(days=not p['window_end_inclusive'])
+    ready = due and provider_ready(db, tenant, ids, sales_end, p['revenue_field'])
     offers = load_offers(db, tenant, ids) if stock_due or ready else {}
     projected = 0
     if stock_due or ready:
         start = None if control_row.last_stock_day is None else control_row.last_stock_day - timedelta(days=1)
-        projected = project_stock(db, tenant, provider, ids, offers, start, local.date())
+        published = existing or latest(db, tenant, provider, 'dashboard', until=day)
+        rebuild_stock = bool(ready and p.get('stock_categories') and published and published.params_version != PARAMS_VERSION)
+        if rebuild_stock:
+            start = day - timedelta(days=p['trend_days'])
+        projected = project_stock(db, tenant, provider, ids, offers, start, local.date(), replace_period=rebuild_stock)
         control_row.last_stock_day = local.date()
         if projected or stock_due:
             log(db, system(tenant), 'marketplace.analytics_stock_days',
                 {'provider': provider, 'account_days': projected, 'through': str(local.date())})
     if ready:
-        previous = latest(db, tenant, provider, 'dashboard', until=day-timedelta(days=1))
-        rows, abc, stock_days = inputs(db, tenant, provider, accounts, offers, day, p)
-        views = build_views(provider, day, rows, abc, previous.summary if previous else None, p)
-        for _, summary in views.values():
-            summary['stock_history_days'] = stock_days
-            summary['parameters'] = p
+        views, stock_days = calculate_views(db, tenant, provider, accounts, offers, day)
         checked = latest(db, tenant, provider, 'reconciliation', day) if existing else None
         evidence = checked.summary.get('owner_export') if checked else None
         if evidence:

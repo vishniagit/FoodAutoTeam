@@ -5,7 +5,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from math import ceil, floor
 from statistics import mean, median, pstdev
 
-PARAMS_VERSION = 2
+PARAMS_VERSION = 3
 COMMON = {
     'revenue_field': 'revenue_operational',  # §0, Q1: sales, net of returns
     'snapshot_lag_days': 1, 'window_end_inclusive': True,  # §0, Q2
@@ -22,6 +22,10 @@ PARAMS = {
         **COMMON, 'trend_cuts': (.75, 1.25), 'acceleration_min_units': 3,
         # Prod reconciliation 18.11: the owner WB sheet dated 17.11 sums sales through 16.11 (74/74 on 7/30/prev30).
         'window_end_inclusive': False,
+        'revenue_field': 'gross_sales',  # Seller price before WB discounts, excluding returns.
+        'stock_categories': ('quantity', 'inWayToClient', 'inWayFromClient'),
+        'stock_capture_before_hour': 5, 'stock_scope': 'offer',
+        'price_source': 'closing_snapshot',
         'slowing_week_weight': .5, 'accelerating_week_weight': .7,  # §1.1
         'replenishment_days': 30, 'safety_factor': 1.30, 'hard_overstock_days': 120,  # §1.2
         'price_band': .03, 'low_stock_days': 7, 'price_effect_units': 'now',  # §1.4

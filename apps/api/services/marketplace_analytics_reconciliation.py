@@ -208,8 +208,8 @@ def read_book(path, provider):
     return snapshot_date, tables, owner_blocks
 
 
-def owner_loader(sheet_id, provider):
-    with TemporaryDirectory(prefix='slimteam-team-view-') as folder:
+def owner_loader(sheet_id, provider, *, temp_prefix='slimteam-team-view-', temp_dir=None):
+    with TemporaryDirectory(prefix=temp_prefix, dir=temp_dir) as folder:
         path = Path(folder) / 'team-view.xlsx'
         finance_sources_download.download(sheet_id, path)
         return read_book(path, provider)
@@ -226,7 +226,8 @@ def compare_value(key, actual, expected, *, kind=None):
         }:
             tolerance = Decimal(1) if kind == 'money' else Decimal('.005')
         else:
-            tolerance = Decimal(0)
+            # XLSX writes binary floating-point values with fewer digits than Python.
+            tolerance = Decimal('1e-9') if isinstance(actual, float) or isinstance(expected, float) else Decimal(0)
         if a is not None and b is not None:
             difference = a - b
             return abs(difference) <= tolerance, float(difference)
