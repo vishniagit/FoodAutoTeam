@@ -645,17 +645,19 @@ const grounds: Field[] = [
   { key: "source_ref", label: p20.copy267 },
   { key: "source_note", label: p20.copy268, type: "textarea", required: true },
 ];
-function ShipmentForm({
+export function ShipmentForm({
   can,
   plan = {},
   done,
+  preview = false,
 }: {
   can: Row;
   plan?: Row;
   done: () => void;
+  preview?: boolean;
 }) {
   const skuOptions = options(can.skus).filter(
-    (option) => !plan.id || option.value === plan.sku_id,
+    (option) => !(plan.id || preview && plan.sku_id) || option.value === plan.sku_id,
   );
   const fields: Field[] = [
     { key: "sku_id", label: p20.copy024, options: skuOptions },
@@ -694,9 +696,10 @@ function ShipmentForm({
         planned_on: text(plan.planned_on, today()),
         planned_units: text(plan.planned_units, ""),
         declared_slot: text(plan.declared_slot, ""),
-        source_ref: "",
-        source_note: "",
+        source_ref: text(plan.source_ref, ""),
+        source_note: text(plan.source_note, ""),
       }}
+      preview={preview}
       submit={(v, key) => {
         const body = {
           sku_id: v.sku_id,

@@ -127,13 +127,14 @@ const screens: Record<BlockFamily, string[]> = {
     "pnl",
     "content",
     "attention",
+    "urgent-replenishment",
   ],
   sales: ["summary-0", "summary-1", "trend", "providers", "movers"],
   finance: ["summary", "trend", "registry", "totals"],
   supply: ["summary", "chart", "registry", "warehouse", "orders"],
   team: ["summary", "people"],
   "new-products": ["summary", "table", "registry"],
-  reports: ["widget"],
+  reports: ["widget", "urgent-replenishment"],
   products: [],
   insights: [],
   tables: [],
@@ -280,6 +281,21 @@ explain(
   "Метрики сохранённого виджета за его период и фильтры.",
   blockCatalog["reports.card"].how,
 );
+explain(
+  "reports.urgent-replenishment",
+  "Срочно пополнить",
+  "Рекомендации WB и Ozon из последних снимков, до пяти товаров.",
+  "Отбираются товары с решением срочно закупить и положительным количеством. Список сортируется по дням до нулевого остатка.",
+  "/reports?tab=marketplaces&view=replenishment",
+);
+blockCatalog["home.urgent-replenishment"] = {
+  ...blockCatalog["reports.urgent-replenishment"],
+  id: "home.urgent-replenishment",
+};
+blockCatalog["reports.marketplaces.urgent-replenishment"] = {
+  ...blockCatalog["reports.urgent-replenishment"],
+  id: "reports.marketplaces.urgent-replenishment",
+};
 export function blockFamily(page: string): BlockFamily | undefined {
   const key = page.replace(/^\//, "").split(/[/?#:]/)[0];
   if (key.startsWith("supply-")) return "supply";
@@ -295,7 +311,7 @@ export function catalogBlock(
   const family = blockFamily(page);
   if (!family) return;
   const entry =
-    blockCatalog[`${family}.${id}`] ?? blockCatalog[`${family}.${kind}`];
+    blockCatalog[`${page.replace(":", ".")}.${id}`] ?? blockCatalog[`${family}.${id}`] ?? blockCatalog[`${family}.${kind}`];
   return { ...entry, title: title || entry.title };
 }
 

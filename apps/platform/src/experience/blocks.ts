@@ -85,7 +85,7 @@ export function canReadPin(me: Me, pin: PinnedBlock) {
     return false;
   if (section === "sales" && pin.tab === "elasticity")
     return me.permissions.includes("finance.read");
-  if (section === "sales" && pin.tab === "marketplaces")
+  if (["sales", "reports"].includes(section) && pin.tab === "marketplaces")
     return me.permissions.includes("marketplace_reports.read");
   if (section === "supply") {
     if (pin.tab === "fulfillment")

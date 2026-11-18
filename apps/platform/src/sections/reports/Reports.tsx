@@ -19,12 +19,14 @@ import { Tabs } from "../../ui/ContentTabs";
 import { State, response, useAction } from "../tables/shared";
 import { canEdit, reportKey } from "./model";
 import { r } from "./copy";
+import { marketplaceAnalytics as marketplaceCopy } from "./marketplace-analytics-copy";
 import "./reports.css";
 import {
   ContextMenu,
   ContextMenuButton,
   objectActions,
 } from "../../ui/ContextMenu";
+const MarketplaceAnalytics = lazy(() => import("./MarketplaceAnalytics"));
 const Builder = lazy(() => import("./Builder"));
 const Dashboards = lazy(() => import("./Dashboards"));
 const ChartTransfer = lazy(() => import("../../ui/ChartTransfer"));
@@ -45,6 +47,7 @@ export default function Reports({
     (params) =>
       params.get("tab") || (params.has("chart") ? "builder" : "saved"),
   );
+  const marketplace = me.permissions.includes("marketplace_reports.read");
   const reports = useQuery({
     queryKey: [...reportKey, "list"],
     queryFn: () => response(api.GET("/v3/reports")),
@@ -84,6 +87,7 @@ export default function Reports({
                 { value: "saved", label: r.saved },
                 { value: "builder", label: r.builder },
                 { value: "dashboards", label: r.dashboards },
+                ...(marketplace ? [{ value: "marketplaces", label: marketplaceCopy.tab }] : []),
               ]}
             />
           )}
@@ -104,6 +108,8 @@ export default function Reports({
                 id ?? `new:${params.get("answer") ?? params.get("ask") ?? ""}`
               }
               me={me} id={id} open={open} go={go} />
+          ) : tab === "marketplaces" && marketplace ? (
+            <MarketplaceAnalytics me={me} select={select} go={go} />
           ) : tab === "dashboards" ? (
             <Dashboards me={me} reports={reports.data?.items ?? []} go={go} />
           ) : (

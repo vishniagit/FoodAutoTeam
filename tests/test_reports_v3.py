@@ -463,13 +463,17 @@ def test_report_types_cover_every_endpoint_and_response():
     from scripts.export_openapi import platform_schema
     schema=platform_schema(app.openapi()); types=Path('apps/platform/src/api/schema.d.ts').read_text()
     routes={k:v for k,v in schema['paths'].items() if k.startswith(('/v3/reports','/v3/dashboards'))}
-    assert len(routes)==26  # F6b catalogue, guidance, summary history and deliveries; R3B batch, dashboard data, starters.
+    assert len(routes)==32  # Includes the six A16 marketplace analytics routes.
     for path,route in routes.items():
         assert json.dumps(path)+': {' in types
         for method,operation in route.items():
             if method not in ('get','post','put','delete'): continue
             response=operation['responses'].get('200') or operation['responses'].get('201') or operation['responses'].get('202')
-            assert '$ref' in response['content']['application/json']['schema']
+            if path == '/v3/reports/marketplace-analytics/{provider}/xlsx':
+                media = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                assert response['content'][media]['schema']['format'] == 'binary'
+            else:
+                assert '$ref' in response['content']['application/json']['schema']
 
 
 @pytest.mark.parametrize('revocation',['report_changed','payroll_revoked','table_acl_revoked'])

@@ -12087,6 +12087,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/reports/marketplace-analytics/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Marketplace Analytics Sources */
+        get: operations["marketplace_analytics_sources_v3_reports_marketplace_analytics_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/reports/marketplace-analytics/urgent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Marketplace Analytics Urgent */
+        get: operations["marketplace_analytics_urgent_v3_reports_marketplace_analytics_urgent_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/reports/marketplace-analytics/{provider}/snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Marketplace Analytics Snapshot */
+        get: operations["marketplace_analytics_snapshot_v3_reports_marketplace_analytics__provider__snapshot_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/reports/marketplace-analytics/{provider}/xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Marketplace Analytics Xlsx */
+        get: operations["marketplace_analytics_xlsx_v3_reports_marketplace_analytics__provider__xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/reports/marketplace-analytics/{provider}/recompute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marketplace Analytics Recompute */
+        post: operations["marketplace_analytics_recompute_v3_reports_marketplace_analytics__provider__recompute_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/reports/marketplace-analytics/{provider}/control": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Marketplace Analytics Update Control */
+        put: operations["marketplace_analytics_update_control_v3_reports_marketplace_analytics__provider__control_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/myday": {
         parameters: {
             query?: never;
@@ -25842,7 +25944,7 @@ export interface components {
             /** Access Roles */
             access_roles: string[];
             /** Sections */
-            sections: components["schemas"]["Section"][];
+            sections: components["schemas"]["Section-Input"][];
             /** Version */
             version: number;
         };
@@ -27640,6 +27742,20 @@ export interface components {
             /** Images */
             images: string[];
         };
+        /** Column */
+        Column: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "number" | "money" | "percent" | "percent_per_day" | "date";
+            /** Group */
+            group: string;
+        };
         /** ColumnCreate */
         ColumnCreate: {
             /** Key */
@@ -27837,6 +27953,21 @@ export interface components {
             text: string;
             /** Created At */
             created_at: string;
+        };
+        /** ComparisonColumn */
+        ComparisonColumn: {
+            /** Sheet */
+            sheet: string;
+            /** Block */
+            block: string;
+            /** Column */
+            column: string;
+            /** Matched */
+            matched: number;
+            /** Checked */
+            checked: number;
+            /** Ratio */
+            ratio: number | null;
         };
         /** Competition */
         Competition: {
@@ -28111,6 +28242,28 @@ export interface components {
             terms: components["schemas"]["Terms"];
             /** Deviations */
             deviations?: components["schemas"]["Deviation-Input"][];
+        };
+        /** ControlInput */
+        ControlInput: {
+            /** Sheet Id */
+            sheet_id: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Version */
+            version: number;
+        };
+        /** ControlOutput */
+        ControlOutput: {
+            /** Sheet Id */
+            sheet_id: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Last Error */
+            last_error: string | null;
+            /** Version */
+            version: number;
         };
         /** Core */
         Core: {
@@ -28931,15 +29084,6 @@ export interface components {
              * @enum {string}
              */
             kind: "opex" | "other_income" | "financial_expense" | "cogs_payment";
-        };
-        /** Difference */
-        Difference: {
-            /** Field */
-            field: string;
-            /** Values */
-            values: {
-                [key: string]: string | null;
-            };
         };
         /** DimensionEntry */
         DimensionEntry: {
@@ -32141,6 +32285,34 @@ export interface components {
              */
             request_key: string;
         };
+        /** Metric */
+        Metric: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value: number | string | null;
+            /** Kind */
+            kind: string;
+            /** Delta */
+            delta?: number | null;
+            /**
+             * Delta Unit
+             * @default percent
+             * @enum {string}
+             */
+            delta_unit: "percent" | "points";
+        };
+        /** MetricGroup */
+        MetricGroup: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Items */
+            items: components["schemas"]["Metric"][];
+        };
         /** MetricValue */
         MetricValue: {
             /** Value */
@@ -32235,6 +32407,24 @@ export interface components {
             name: string;
             /** Providers */
             providers: string[];
+        };
+        /** MissingRow */
+        MissingRow: {
+            /** Sheet */
+            sheet: string;
+            /** Block */
+            block: string;
+            /** Sku */
+            sku: string;
+            /** Name */
+            name: string | null;
+            /**
+             * Missing In
+             * @enum {string}
+             */
+            missing_in: "sheet" | "platform";
+            /** Reason */
+            reason: string;
         };
         /** ModerationInput */
         ModerationInput: {
@@ -32937,6 +33127,13 @@ export interface components {
             effective_on: string | null;
             /** Source Current */
             source_current: boolean | null;
+        };
+        /** Option */
+        Option: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
         };
         /** OrderAction */
         OrderAction: {
@@ -34014,7 +34211,7 @@ export interface components {
             /** Content Reason */
             content_reason: string | null;
             /** Differences */
-            differences: components["schemas"]["Difference"][];
+            differences: components["schemas"]["apps__api__domains__platform_v3__core_schemas__Difference"][];
             /** Daily */
             daily: components["schemas"]["SeriesPoint"][];
             /** Economics */
@@ -34766,6 +34963,16 @@ export interface components {
              * @enum {string}
              */
             next_step: "content" | "photos" | "validation" | "confirmation" | "status";
+        };
+        /** Queued */
+        Queued: {
+            /** Queued */
+            queued: boolean;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
         };
         /** QuoteInput */
         QuoteInput: {
@@ -36697,13 +36904,26 @@ export interface components {
             index: string | null;
         };
         /** Section */
-        Section: {
+        "Section-Input": {
             /** Key */
             key: string;
             /** Title */
             title: string;
             /** Text */
             text: string;
+        };
+        /** Section */
+        "Section-Output": {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Columns */
+            columns: components["schemas"]["Column"][];
+            /** Rows */
+            rows: {
+                [key: string]: number | string | null;
+            }[];
         };
         /** SeenInput */
         SeenInput: {
@@ -37054,6 +37274,69 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** SnapshotOutput */
+        SnapshotOutput: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon";
+            /**
+             * View
+             * @enum {string}
+             */
+            view: "dashboard" | "drivers" | "replenishment" | "forecast" | "abcxyz" | "scenarios" | "reconciliation";
+            /** Dates */
+            dates: string[];
+            /** Snapshot Date */
+            snapshot_date: string | null;
+            /** Computed At */
+            computed_at: string | null;
+            /** Params Version */
+            params_version: number;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /** Stock History Days */
+            stock_history_days?: number | null;
+            /** Columns */
+            columns: components["schemas"]["Column"][];
+            /** Rows */
+            rows: {
+                [key: string]: number | string | null;
+            }[];
+            /** Sections */
+            sections: components["schemas"]["Section-Output"][];
+            /** Metric Groups */
+            metric_groups: components["schemas"]["MetricGroup"][];
+            /** Labels */
+            labels: {
+                [key: string]: string;
+            };
+            /** Reason */
+            reason: string | null;
+            /** Queued */
+            queued: boolean;
+            /** Views */
+            views: components["schemas"]["Option"][];
+            control?: components["schemas"]["ControlOutput"] | null;
+            /**
+             * Matches
+             * @default []
+             */
+            matches: components["schemas"]["ComparisonColumn"][];
+            /**
+             * Differences
+             * @default []
+             */
+            differences: components["schemas"]["apps__api__domains__platform_v3__marketplace_analytics__Difference"][];
+            /**
+             * Missing
+             * @default []
+             */
+            missing: components["schemas"]["MissingRow"][];
+        };
         /** Sort */
         Sort: {
             /** Key */
@@ -37133,6 +37416,11 @@ export interface components {
             idempotency_key: string;
             /** Reason */
             reason: string;
+        };
+        /** Sources */
+        Sources: {
+            /** Items */
+            items: components["schemas"]["Option"][];
         };
         /** SpecInput */
         "SpecInput-Input": {
@@ -39153,6 +39441,29 @@ export interface components {
              */
             request_key: string;
         };
+        /** Urgent */
+        Urgent: {
+            /** Items */
+            items: components["schemas"]["UrgentItem"][];
+        };
+        /** UrgentItem */
+        UrgentItem: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon";
+            /** Sku Id */
+            sku_id: string | null;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Days To Oos */
+            days_to_oos: number | null;
+            /** Identity */
+            identity: string;
+        };
         /** User */
         User: {
             /** Id */
@@ -40641,7 +40952,7 @@ export interface components {
             /** Access Roles */
             access_roles: string[];
             /** Sections */
-            sections: components["schemas"]["Section"][];
+            sections: components["schemas"]["Section-Input"][];
             /** Code */
             code: string;
         };
@@ -41228,6 +41539,15 @@ export interface components {
             /** Sku Label */
             sku_label?: string | null;
         };
+        /** Difference */
+        apps__api__domains__platform_v3__core_schemas__Difference: {
+            /** Field */
+            field: string;
+            /** Values */
+            values: {
+                [key: string]: string | null;
+            };
+        };
         /** HistoryItem */
         apps__api__domains__platform_v3__core_schemas__HistoryItem: {
             /**
@@ -41346,6 +41666,25 @@ export interface components {
         apps__api__domains__platform_v3__fulfillment__Review: {
             /** Items */
             items: components["schemas"]["apps__api__domains__platform_v3__fulfillment__Change"][];
+        };
+        /** Difference */
+        apps__api__domains__platform_v3__marketplace_analytics__Difference: {
+            /** Sheet */
+            sheet: string;
+            /** Block */
+            block: string;
+            /** Sku */
+            sku: string;
+            /** Sku Id */
+            sku_id: string | null;
+            /** Column */
+            column: string;
+            /** Actual */
+            actual: number | string | null;
+            /** Expected */
+            expected: number | string | null;
+            /** Difference */
+            difference: number | null;
         };
         /** Cost */
         apps__api__domains__platform_v3__ops_schemas__Cost: {
@@ -67539,6 +67878,180 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportVersion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    marketplace_analytics_sources_v3_reports_marketplace_analytics_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sources"];
+                };
+            };
+        };
+    };
+    marketplace_analytics_urgent_v3_reports_marketplace_analytics_urgent_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Urgent"];
+                };
+            };
+        };
+    };
+    marketplace_analytics_snapshot_v3_reports_marketplace_analytics__provider__snapshot_get: {
+        parameters: {
+            query?: {
+                view?: "dashboard" | "drivers" | "replenishment" | "forecast" | "abcxyz" | "scenarios" | "reconciliation";
+                snapshot_date?: string | null;
+            };
+            header?: never;
+            path: {
+                provider: "wb" | "ozon";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SnapshotOutput"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    marketplace_analytics_xlsx_v3_reports_marketplace_analytics__provider__xlsx_get: {
+        parameters: {
+            query?: {
+                view?: "dashboard" | "drivers" | "replenishment" | "forecast" | "abcxyz" | "scenarios" | "reconciliation";
+                snapshot_date?: string | null;
+            };
+            header?: never;
+            path: {
+                provider: "wb" | "ozon";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    marketplace_analytics_recompute_v3_reports_marketplace_analytics__provider__recompute_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "wb" | "ozon";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Queued"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    marketplace_analytics_update_control_v3_reports_marketplace_analytics__provider__control_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "wb" | "ozon";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ControlInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlOutput"];
                 };
             };
             /** @description Validation Error */

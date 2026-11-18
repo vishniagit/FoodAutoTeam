@@ -118,6 +118,22 @@ STARTERS = {
     ]),
 }
 
+for _provider, _label in (('wb', 'WB'), ('ozon', 'Ozon')):
+    STARTERS[f'marketplace_{_provider}_daily'] = (
+        f'{_label} — ежедневная сводка', 'Ключевые показатели и товары для пополнения из ежедневного снимка.',
+        'last_7_days', [
+            ('Ежедневные показатели', 'kpi', {
+                **_q(['revenue_7d', 'revenue_30d', 'sales_7d', 'sales_30d', 'urgent']),
+                'source': f'mp_analytics:{_provider}:dashboard',
+            }, 12, 2),
+            ('Пополнение', 'table', {
+                **_q(['stock_now', 'days_to_oos', 'recommended_qty' if _provider == 'wb' else 'final_recommended_qty'],
+                     ['name', 'risk_flag'], limit=10),
+                'source': f'mp_analytics:{_provider}:replenishment',
+                'filters': {'buy_decision': ['URGENT_BUY' if _provider == 'wb' else 'BUY NOW']},
+            }, 12, 6),
+        ])
+
 
 def _starter_queries(key):
     name, description, rule, widgets = STARTERS[key]

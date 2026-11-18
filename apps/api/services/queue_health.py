@@ -32,7 +32,7 @@ STAGE_LABELS={
     'recurring':'Регулярные задачи','discovery':'Исследования','lifecycle':'Сроки хранения',
     'autopilot':'Автоматические сценарии','telegram_reports':'Отчёты Telegram','telegram_menu':'Меню Telegram',
     'onec_freshness':'Актуальность склада 1С','financial_validation':'Проверка P&L',
-    'platform_snapshots':'Снимки экранов платформы'}
+    'platform_snapshots':'Снимки экранов платформы', 'marketplace_analytics':'Аналитика площадок'}
 
 
 def stage_observation(stage,result,started,finished,code=''):
@@ -43,7 +43,7 @@ def stage_observation(stage,result,started,finished,code=''):
         code=result.get('diagnostic_code') if result.get('diagnostic_code') in ERROR_CODES else 'HANDLER_ERROR'
     if not code and result.get('failed') and stage!='delivery':code='HANDLER_ERROR'
     state='failed' if code else 'disabled' if status=='disabled' else 'unconfigured' if status in {
-        'tenant_not_bound','bot_not_connected','not_configured'} else 'waiting' if status in {'leased','lease_expired','busy','cooldown'} else 'succeeded'
+        'tenant_not_bound','bot_not_connected','not_configured'} else 'waiting' if status in {'leased','lease_expired','busy','cooldown','waiting_for_sales'} else 'succeeded'
     output={'status':state,'started_at':utc(started).isoformat(),'finished_at':utc(finished).isoformat(),
         'duration_ms':max(0,int((utc(finished)-utc(started)).total_seconds()*1000)),
         'error_code':code if code in ERROR_CODES else ''}
