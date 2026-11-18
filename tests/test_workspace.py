@@ -341,3 +341,12 @@ def test_transport_retry_safe_errors_and_pagination():
         assert 'secret-token' not in str(error.value)
         await client.close()
     asyncio.run(scenario())
+
+
+def test_generated_numbers_ignore_sign_and_name_the_foreign_ones():
+    """Prod 19.11.2026: «Сводка дня» wrote «снизилась на 22 %» for the source «-22 %» and was rejected."""
+    from apps.api.services.ai_policy import foreign_numbers
+    source = {Decimal(-22), Decimal(155), Decimal(452)}
+    assert numbers_from_source('Выручка Ozon снизилась на 22 %, WB — 155 452 ₽', source)
+    assert foreign_numbers('Рост на 7 % и 155 шт.', source) == ['7']
+    with pytest.raises(ValueError): numbers_from_source('Рост на 7 %', source)
