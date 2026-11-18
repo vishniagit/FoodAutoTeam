@@ -128,19 +128,21 @@ export default function Sales({
               change({ provider: provider as Filters["provider"] })
             }
           />
-          <FieldHelp
-            title={t.compare}
-            text={motionCopy.compareHelp}
-            example={motionCopy.compareExample}
-          />
-          <Select
-            label={t.compare}
-            value={filters.compare}
-            options={t.comparisons}
-            onChange={(compare) =>
-              change({ compare: compare as Filters["compare"] })
-            }
-          />
+          <span className="field-with-help">
+            <Select
+              label={t.compare}
+              value={filters.compare}
+              options={t.comparisons}
+              onChange={(compare) =>
+                change({ compare: compare as Filters["compare"] })
+              }
+            />
+            <FieldHelp
+              title={t.compare}
+              text={motionCopy.compareHelp}
+              example={motionCopy.compareExample}
+            />
+          </span>
         </div>
       </Toolbar>
 

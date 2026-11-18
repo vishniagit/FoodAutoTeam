@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { money, total, delta, date } from "./format";
+import { money, total, delta, date, keepNumbers } from "./format";
 describe("financial presentation", () => {
   it("keeps unknown money distinct from real zero", () => {
     expect(money(null)).toBe("Нет данных");
@@ -26,4 +26,12 @@ it("uses Moscow calendar boundaries and fixed percentage precision", () => {
   expect(date("2026-11-14T22:00:00Z")).toBe("15.11.2026");
   expect(delta(-27.8)).toBe("−27,80 %");
   expect(delta(0)).toBe("0,00 %");
+});
+describe("F21 numbers in server texts", () => {
+  it("keeps digit groups and units of a number on one line", () => {
+    const text = keepNumbers("По известным остаткам 3 438 708,12 ₽; запас > 90 дней: 12 товаров");
+    expect(text).toBe("По известным остаткам 3\u00a0438\u00a0708,12\u00a0₽; запас > 90\u00a0дней: 12 товаров");
+    expect(keepNumbers("Рост 12,5 % за 7 дн. и 40 шт")).toBe("Рост 12,5\u00a0% за 7\u00a0дн. и 40\u00a0шт");
+    expect(keepNumbers(null)).toBeNull();
+  });
 });

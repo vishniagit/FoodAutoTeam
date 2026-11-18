@@ -16,6 +16,7 @@ import {
   Toolbar,
 } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
+import { SectionActions } from "../../ui/FilterBar";
 import PeriodPicker from "../../ui/PeriodPicker";
 import {
   DateValue,
@@ -166,6 +167,7 @@ export default function ProcurementOperations({
       <State query={capability} />
       {query.data && capability.data && (
         <>
+          <SectionActions>
           <Toolbar>
             {createAllowed === true && (
               <Button
@@ -191,6 +193,7 @@ export default function ProcurementOperations({
             )}
             <Button onClick={() => void query.refetch()}>{p20.copy036}</Button>
           </Toolbar>
+          </SectionActions>
           {can.options_truncated === true && (
             <p className="muted">{p20.copy222}</p>
           )}

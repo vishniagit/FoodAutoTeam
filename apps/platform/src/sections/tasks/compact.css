@@ -154,7 +154,7 @@
   font: inherit;
   text-align: left;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -680,13 +680,52 @@ main:has(.p23-route:not([hidden]) .p31-tasks) > .p23-help-trigger {
 }
 
 /* Chips use the room the card gives them (two lines) instead of truncating early. */
-.p31-board-card .t1-source,
 .t1-calendar-chip {
+  white-space: normal;
+}
+/* The clamp sits on the text, not on the padded chip: no sliver of a third line. */
+.live-shell .t1-calendar-chip > .t1-calendar-chip-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.p31-board-card .t1-source,
+.t1-calendar-chip-text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   white-space: normal;
-  overflow-wrap: anywhere;
+  /* F21 (V20 №07): words wrap whole; only a word longer than the line breaks. */
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+/* F21 (V20 №07): below 1280 px the month is a grid of day cards at least
+   168 px wide (weekday in the day heading), so task names stay readable. */
+@media (max-width: 1279px) {
+  .p31-tasks .p3-calendar {
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  }
+  .p31-tasks .p3-calendar-day {
+    grid-column-start: auto !important;
+  }
+}
+/* F21 (V20 №11): on the board the indicators take the first line and the title
+   the whole card width below them, wrapping by words. */
+.live-shell .p31-board .p31-board-card .p31-task.p24-task {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 0;
+  row-gap: var(--s1);
+}
+.live-shell .p31-board .p31-board-card .p31-task-title {
+  flex: 1 0 100%;
+  height: auto;
+  max-height: none;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow-wrap: break-word;
 }
 .p3-calendar-day {
   min-width: 0;

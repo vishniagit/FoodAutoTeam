@@ -75,6 +75,7 @@ export default function Roles() {
       ) : (
         data && (
           <div className="e13-layout">
+            <aside className="e13-nav">
             <Card title={t.title}>
               <nav aria-label={t.select} className="e13-list">
                 {(
@@ -111,6 +112,7 @@ export default function Roles() {
                 )}
               </nav>
             </Card>
+            </aside>
             {role && (
               <Editor
                 key={`${role.code}:${role.version}`}

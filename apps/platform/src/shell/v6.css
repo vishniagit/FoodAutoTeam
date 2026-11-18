@@ -572,8 +572,8 @@
   letter-spacing: var(--type-footnote-tracking);
 }
 .live-shell .p31-task.p24-task {
-  min-height: 36px;
-  height: 36px;
+  min-height: 40px;
+  height: 40px;
   padding: 0 12px;
   gap: 8px;
 }

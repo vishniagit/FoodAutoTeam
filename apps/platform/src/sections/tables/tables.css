@@ -34,6 +34,7 @@
   }
 }
 .p89-table-list {
+  align-items: start;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: var(--space-4, 16px);
@@ -45,7 +46,7 @@
   min-width: 0;
 }
 .p89-table-list .card {
-  height: 100%;
+  height: auto;
   padding: var(--s3);
 }
 .p89-open strong {

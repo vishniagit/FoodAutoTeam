@@ -39,8 +39,10 @@ function blockRules() {
   const sameLine = (a, b) => { const top = Math.max(a.top, b.top), bottom = Math.min(a.bottom, b.bottom); return bottom - top > Math.min(a.height, b.height) / 2; };
 
   // button-tight / button-height: buttons on one line within one card or page header.
+  // F21 field-tight: inputs, native selects and select triggers are checked the same way.
+  const FIELD = 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),select,textarea,[role="combobox"],.select';
   const byHost = new Map();
-  for (const button of controls(root)) {
+  for (const button of controls(root, ',' + FIELD)) {
     const rect = visibleRect(button);
     if (!rect) continue;
     const group = host(button);
@@ -55,10 +57,13 @@ function blockRules() {
         const {button:b, rect:rb} = buttons[j];
         if (rb.top >= ra.bottom) break;
         if (!sameLine(ra, rb) || a.contains(b) || b.contains(a)) continue;
+        // A pinned table column scrolls over its neighbours by design.
+        if (a.closest('td,th') !== b.closest('td,th') && [a, b].some(el => { const cell = el.closest('td,th'); return cell && getComputedStyle(cell).position === 'sticky'; })) continue;
         const gap = Math.max(ra.left, rb.left) - Math.min(ra.right, rb.right);
-        if (gap < 6 && gap > -Math.min(ra.width, rb.width)) add('button-tight', ra.left < rb.left ? a : b, `${round(gap)} px between «${label(a)}» and «${label(b)}»; minimum 6`);
-        else if (gap < 6) add('button-tight', a, `«${label(a)}» overlaps «${label(b)}»`);
-        if (a.parentElement === b.parentElement && gap < 48 && Math.abs(ra.height - rb.height) > 4)
+        const tight = a.matches(FIELD) || b.matches(FIELD) ? 'field-tight' : 'button-tight';
+        if (gap < 6 && gap > -Math.min(ra.width, rb.width)) add(tight, ra.left < rb.left ? a : b, `${round(gap)} px between «${label(a)}» and «${label(b)}»; minimum 6`);
+        else if (gap < 6) add(tight, a, `«${label(a)}» overlaps «${label(b)}»`);
+        if (tight === 'button-tight' && a.parentElement === b.parentElement && gap < 48 && Math.abs(ra.height - rb.height) > 4)
           add('button-height', a, `heights ${round(ra.height)} and ${round(rb.height)} px in one group (tolerance 4)`);
       }
     }

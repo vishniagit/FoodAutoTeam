@@ -4,6 +4,7 @@ import { queryDefaults } from "./api/resilience";
 import { msg } from "./i18n/ru";
 import { StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
+import { installNumberGlue } from "./lib/number-glue";
 import {
   createRootRoute,
   createRoute,
@@ -167,6 +168,7 @@ if (import.meta.env.PROD) {
       }),
   });
 }
+installNumberGlue(document.body);
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={client}>

@@ -49,7 +49,13 @@ export default function Anomalies({
       {query.data?.reason && <p className="muted">{query.data.reason}</p>}
       <ul className="block-list ai-anomalies">
         {query.data?.items.slice(0, compact ? 5 : 20).map((item, i) => {
-          const name = `${item.object} · ${ai.metrics[item.metric] || item.metric}`;
+          // F21 (V20 №03): «Товар · wb» → name (two lines) and «WB · Продажи, шт.» on its own line.
+          const cut = item.object.lastIndexOf(" · ");
+          const provider = cut > 0 ? ai.providers[item.object.slice(cut + 3)] : undefined;
+          const name = provider ? item.object.slice(0, cut) : item.object;
+          const what = [provider, ai.metrics[item.metric] || item.metric]
+            .filter(Boolean)
+            .join(" · ");
           const meta = `${date(item.day)} · ${ai.observed}: ${
             ["revenue", "expense"].includes(item.metric)
               ? money(Number(item.value))
@@ -62,8 +68,9 @@ export default function Anomalies({
           return (
             <li key={i} className="block-row ai-anomaly-item">
               <div className="block-row-text">
-                <strong title={name}>{name}</strong>
-                <small title={meta}>{meta}</small>
+                <strong className="ai-anomaly-name" title={name}>{name}</strong>
+                <span className="ai-anomaly-what">{what}</span>
+                <small>{meta}</small>
               </div>
               <RowActions>
                 <Button

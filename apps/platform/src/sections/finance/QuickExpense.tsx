@@ -217,7 +217,7 @@ export function QuickExpenseForm({
   return (
     <section
       ref={entry}
-      className="x7-quick stack"
+      className="card x7-quick stack"
       aria-label={t.quick}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {

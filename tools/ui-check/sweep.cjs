@@ -362,7 +362,7 @@ async function sweepCombo(role, theme, widths) {
         let res;
         try { res = await r.fetch({maxRedirects:0}); } catch { return r.fulfill({status:502, json:{detail:'Stand API unavailable'}}); }
         let body = await res.json().catch(() => null);
-        if (body && body.prefs) body = {...body, prefs: {...body.prefs, theme, ...(process.env.DENSITY ? {density: process.env.DENSITY} : {}), reduced_motion: process.env.REDUCED_MOTION === 'reduce', open_tabs: [], help_progress: Object.fromEntries(['shell','home','products','tasks','sales','reports','tables','supply','finance','team','factory','editor','settings','feedback','autopilot','new-products','insights'].map(s => [s+'-v1','skipped'])), onboarding: {...(body.prefs.onboarding || {}), dismissed: true}}};
+        if (body && body.prefs) body = {...body, prefs: {...body.prefs, theme, ...(process.env.DENSITY ? {density: process.env.DENSITY} : {}), reduced_motion: process.env.REDUCED_MOTION === 'reduce', open_tabs: [], help_progress: Object.fromEntries(['shell','home','products','tasks','sales','reports','tables','supply','finance','team','factory','editor','settings','feedback','autopilot','new-products','insights'].flatMap(s => [1,2,3].map(v => [s+'-v'+v,'skipped']))), onboarding: {...(body.prefs.onboarding || {}), dismissed: true}}};
         await r.fulfill({response: res, json: body});
       });
       if (V20) await page.routeWebSocket('**/*', socket => socket.close());

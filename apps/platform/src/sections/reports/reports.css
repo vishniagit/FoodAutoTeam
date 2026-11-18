@@ -368,3 +368,12 @@
     display: none;
   }
 }
+
+/* F21: an example label wraps inside its button (squeezed-control). */
+.r3-examples > .button {
+  height: auto;
+  min-height: var(--control);
+  white-space: normal;
+  text-align: start;
+  justify-content: flex-start;
+}

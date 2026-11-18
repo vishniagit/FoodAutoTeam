@@ -33,6 +33,10 @@ export const ai = {
     expense: "Расход",
     stock: "Остаток, шт.",
   } as Record<string, string>,
+  providers: { wb: "WB", ozon: "Ozon", ym: "Яндекс Маркет" } as Record<
+    string,
+    string
+  >,
   limit: "Месячный лимит",
   enabled: "Включено",
 };
