@@ -10,3 +10,34 @@
   flex-direction: column;
   gap: var(--s1);
 }
+
+/* F21 (V20 №03): the product name gets two lines; platform and metric, then the
+   date and values, each on their own line — nothing is lost on a phone. */
+:root .live-shell .ai-anomaly-item .block-row-text > .ai-anomaly-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+:root .live-shell .ai-anomaly-item .block-row-text > .ai-anomaly-what {
+  white-space: normal;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-line);
+  letter-spacing: var(--type-subhead-tracking);
+}
+:root .live-shell .ai-anomaly-item .block-row-text > small {
+  white-space: normal;
+}
+
+/* U22: on a touch screen the product name is shown in full (no mouse title there). */
+@media (max-width: 600px) {
+  :root .live-shell .ai-anomaly-item .block-row-text > .ai-anomaly-name {
+    display: block;
+    -webkit-line-clamp: unset;
+    line-clamp: none;
+    overflow: visible;
+  }
+}

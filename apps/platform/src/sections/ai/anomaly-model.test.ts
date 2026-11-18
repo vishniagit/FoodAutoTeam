@@ -14,6 +14,8 @@ describe("U22 anomaly rows say what happened and what to do", () => {
       href: "/supply?tab=stock&sku=abc",
     });
     expect(row.title).toBe("Остаток WB упал до 0 (накануне 83 шт.): Мармелад ассорти");
+    expect(row.name).toBe("Мармелад ассорти");
+    expect(row.event).toBe("Остаток WB упал до 0 (накануне 83 шт.)");
     expect(row.action).toContain("пополнить");
     expect(row.severity).toBe("срочно");
     expect(row.href).toBe("/supply?tab=replenishment&selected=abc");

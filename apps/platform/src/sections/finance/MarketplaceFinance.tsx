@@ -4,7 +4,7 @@ import { ExportButton } from "../../ui/WorkbookExport";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
-import { Button, Input, Toolbar, Badge } from "../../ui/primitives";
+import { Button, Input, Toolbar, Badge, Kpi } from "../../ui/primitives";
 import { response, list, record, text } from "./model";
 import { State, NoData, Value } from "./shared";
 import { a } from "./advanced-copy";
@@ -219,18 +219,18 @@ export default function MarketplaceFinance({
             <>
               <p className="muted">{a.pnlScope}</p>
                 <ScreenBlock id="summary" title={layoutCopy.summary}>
-                  <div className="kpi-grid">
+                  {/* F21 (V20 №15): shared KPI tiles; amounts that do not fit go one per line. */}
+                  <div className="kpi-grid" data-count={3}>
                 {[
                   [a.total, data.total],
                   [a.pnl, data.pnl_channel_amount],
                   [a.difference, data.difference],
                 ].map(([label, value]) => (
-                  <div className="kpi" key={text(label)}>
-                    <span>{text(label)}</span>
-                    <strong>
-                      <Value value={value} />
-                    </strong>
-                  </div>
+                  <Kpi
+                    key={text(label)}
+                    label={text(label)}
+                    value={<Value value={value} />}
+                  />
                 ))}
               </div>
                 </ScreenBlock>

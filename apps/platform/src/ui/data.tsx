@@ -102,6 +102,12 @@ const KIND_MIN: Partial<Record<ColumnKind, number>> = {
   text: 140,
   longtext: 260,
 };
+/** F21: room for the longest header word (≈9 px a letter plus cell padding), so headers never break inside a word. */
+function headingWordWidth(header: unknown) {
+  if (typeof header !== "string") return 0;
+  const longest = Math.max(0, ...header.split(/\s+/).map((word) => word.length));
+  return longest * 9 + 24;
+}
 /** Phone cards: the first page, then «Показать ещё (N)». */
 const CARD_PAGE = 10;
 function BaseDataTable<T>({
@@ -642,8 +648,10 @@ function BaseDataTable<T>({
                   (sum, c) =>
                     sum +
                     (fixedWidth(c.id) ??
-                      KIND_MIN[kindOf(c.id) as ColumnKind] ??
-                      120),
+                      Math.max(
+                        KIND_MIN[kindOf(c.id) as ColumnKind] ?? 120,
+                        headingWordWidth(c.columnDef.header),
+                      )),
                   0,
                 ),
               }

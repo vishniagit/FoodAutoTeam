@@ -6,7 +6,10 @@ import { u22 } from "../../i18n/u22";
 /** U22: what an AI table is, typical uses on SlimTeam data and how to start. Collapsed state is a user preference. */
 export default function TablesIntro({ go }: { go: (path: string) => void }) {
   const pref = useRegistryTableState("tables.intro");
-  const hidden = pref.state.introHidden === true;
+  // On a phone the explainer is long: collapsed until the user opens it.
+  const hidden =
+    pref.state.introHidden ??
+    (typeof window !== "undefined" && window.matchMedia?.("(max-width: 600px)").matches === true);
   const c = u22.tables;
   if (hidden)
     return (

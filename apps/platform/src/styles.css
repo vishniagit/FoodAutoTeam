@@ -1454,8 +1454,9 @@ figcaption {
   position: fixed;
   z-index: 90;
   top: 15vh;
-  left: 50%;
-  transform: translateX(-50%);
+  /* F21: centred without transform (the open animation owns `transform`). */
+  inset-inline: 0;
+  margin-inline: auto;
   width: min(580px, calc(100vw - 32px));
   max-height: 75dvh;
   overflow: auto;
@@ -4543,4 +4544,13 @@ input:is([type="checkbox"], [type="radio"]):disabled {
   text-overflow: clip;
   white-space: normal;
   line-height: 1.4;
+}
+
+/* F21: a P&L issue in a table cell is read in full; the clamp is for inline notes only. */
+.live-shell td.pnl-issue {
+  display: table-cell;
+  max-width: 300px;
+  overflow: visible;
+  -webkit-line-clamp: none;
+  line-clamp: none;
 }

@@ -14,6 +14,7 @@ import PeriodPicker from "../../ui/PeriodPicker";
 import { DrillLink } from "../../experience/Navigation";
 import { queryParams, defaults, type Filters } from "./model";
 import { a7, analysisCopy, analysisPlain } from "./analyses-copy";
+import { keepNumbers } from "../../lib/format";
 import { t } from "./copy";
 import "./analyses.css";
 export type Analysis = components["schemas"]["AnalysisItem"];
@@ -77,7 +78,7 @@ export function AnalysisCards({ items, single = false }: { items: Analysis[]; si
                 </span>
                 <strong className="analysis-question" title={plain?.question ?? item.question}>{plain?.question ?? item.question}</strong>
                 {plain?.why && <p className="analysis-why">{plain.why}</p>}
-                <p className="analysis-answer" title={item.answer}>{item.answer}</p>
+                <p className="analysis-answer" title={item.answer}>{keepNumbers(item.answer)}</p>
                 {item.spark && item.spark.length > 1 && (
                   <MiniTrend values={item.spark} />
                 )}

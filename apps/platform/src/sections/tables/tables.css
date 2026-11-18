@@ -34,6 +34,7 @@
   }
 }
 .p89-table-list {
+  align-items: start;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: var(--space-4, 16px);
@@ -45,7 +46,7 @@
   min-width: 0;
 }
 .p89-table-list .card {
-  height: 100%;
+  height: auto;
   padding: var(--s3);
 }
 .p89-open strong {
@@ -513,4 +514,25 @@ body:has(.p26-fullscreen) {
 .u22-steps li::marker {
   font-weight: 600;
   color: var(--accent);
+}
+/* U22: the hover «Действия блока» trigger sits in the card's top-right corner — keep the
+   table title clear of it (it overlapped the name on a phone). */
+.p89-table-list .block-menu-host > .p89-open {
+  padding-inline-end: 40px;
+}
+/* U22: the explainer is the first child of the page's block host; keep it clear of the
+   page «Действия блока» trigger in the top-right corner, and let the collapsed button wrap. */
+.p89-tables > .u22-intro-collapsed {
+  padding-inline-end: 48px;
+  min-width: 0;
+}
+.p89-tables > .u22-intro-collapsed > .button {
+  max-width: 100%;
+  height: auto;
+  min-height: 32px;
+  white-space: normal;
+  text-align: left;
+}
+.p89-tables > .u22-intro .u22-intro-head {
+  padding-inline-end: 40px;
 }

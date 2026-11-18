@@ -44,6 +44,8 @@ export function describeAnomaly(item: AnomalyItem) {
     expected = Number(item.expected);
   if (item.kind === "stockout" || item.metric === "stock")
     return {
+      name,
+      event: `Остаток ${provider} упал до 0 (накануне ${units(item.expected)} шт.)`,
       title: `Остаток ${provider} упал до 0 (накануне ${units(item.expected)} шт.): ${name}`,
       action: "пополнить поставку или проверить связь карточки",
       severity: anomalyCopy.urgent,
@@ -54,6 +56,8 @@ export function describeAnomaly(item: AnomalyItem) {
   if (item.metric === "expense") {
     const ratio = expected > 0 ? new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 }).format(value / expected) : null;
     return {
+      name: `Расход «${name}»`,
+      event: `За месяц ${money(value)} — ${ratio ? `в ${ratio} раза больше` : "больше"} обычных ${money(expected)}`,
       title: `Расход «${name}» за месяц ${money(value)} — ${ratio ? `в ${ratio} раза больше` : "больше"} обычных ${money(expected)}`,
       action: "проверить платежи и статью расхода",
       severity: expected > 0 && value / expected >= 3 ? anomalyCopy.strong : anomalyCopy.notable,
@@ -66,7 +70,10 @@ export function describeAnomaly(item: AnomalyItem) {
   const revenue = item.metric === "revenue";
   const amount = revenue ? money(value) : `${units(item.value)} шт.`,
     usual = revenue ? money(expected) : `${units(item.expected)} шт.`;
+  const event = `${revenue ? "Выручка" : "Продажи"} ${provider} ${up ? "выросли" : "упали"} до ${amount} за день при обычных ${usual}`;
   return {
+    name,
+    event,
     title: `${revenue ? "Выручка" : "Продажи"} ${provider} ${up ? "выросли" : "упали"} до ${amount} за день при обычных ${usual}: ${name}`,
     action: up
       ? "проверить остаток, чтобы хватило, и закрепить причину роста"

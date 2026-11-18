@@ -1,4 +1,5 @@
 import TaskTelegram from "./TaskTelegram";
+import { breakIdentifiers } from "../../lib/format";
 import { useRouterState } from "@tanstack/react-router";
 import { ImportSettings, Dictionaries } from "../imports/Settings";
 import { x14 } from "../../i18n/x14";
@@ -695,10 +696,10 @@ function Audit() {
                 </td>
                 <td>{text(r.who)}</td>
                 <td>
-                  {text(r.text)}
+                  {breakIdentifiers(text(r.text))}
                   <small>
                     {Array.isArray(r.facts)
-                      ? r.facts.map((f) => text(f)).join(" · ")
+                      ? breakIdentifiers(r.facts.map((f) => text(f)).join(" · "))
                       : ""}
                   </small>
                 </td>

@@ -1,5 +1,6 @@
 import { ImportLaunch } from "../imports/Wizard";
 import { FormSection } from "../../ui/primitives";
+import { breakIdentifiers } from "../../lib/format";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { paths } from "../../api/schema";
@@ -182,10 +183,10 @@ export default function OnecStock({ me }: { me: Me }) {
       <Card title={t.instruction}>
         <div className="p27-body">
           <p>
-            {t.address}: <code>{t.url}</code>
+            {t.address}: <code>{breakIdentifiers(t.url)}</code>
           </p>
           <p>
-            {t.oldAddress}: <code>{t.oldUrl}</code>
+            {t.oldAddress}: <code>{breakIdentifiers(t.oldUrl)}</code>
           </p>
           <p>{t.jsonHint}</p>
           <p>{t.semantics}</p>

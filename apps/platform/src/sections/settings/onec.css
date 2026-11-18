@@ -2,13 +2,19 @@
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }
-.p27-onec code,
-.p27-onec pre {
-  overflow-wrap: anywhere;
+/* F21: inline code wraps between words; a sample keeps its lines and scrolls. */
+.p27-onec code {
+  overflow-wrap: break-word;
   white-space: pre-wrap;
+}
+.p27-onec pre {
+  overflow-x: auto;
+  overflow-wrap: normal;
+  white-space: pre;
 }
 .p27-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s4);
   min-width: 0;
   padding: var(--density-card);
@@ -24,3 +30,4 @@
   row-gap: var(--s2);
   align-items: center;
 }
+

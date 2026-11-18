@@ -61,13 +61,16 @@ export default function Anomalies({
       {query.data?.reason && <p className="muted">{query.data.reason}</p>}
       <ul className="block-list ai-anomalies">
         {query.data?.items.slice(0, compact ? 5 : 20).map((item, i) => {
+          // U22 text + F21 (V20 №03) layout: product name on up to two lines, what happened
+          // on its own line, then date · severity · what to do.
           const story = describeAnomaly(item);
           const meta = `${date(item.day)} · ${story.severity} · ${story.action}`;
           return (
             <li key={i} className="block-row ai-anomaly-item">
               <div className="block-row-text">
-                <strong title={story.title}>{story.title}</strong>
-                <small title={`${meta}. ${story.basis}`}>{meta}</small>
+                <strong className="ai-anomaly-name" title={story.name}>{story.name}</strong>
+                <span className="ai-anomaly-what">{story.event}</span>
+                <small title={story.basis}>{meta}</small>
               </div>
               <RowActions>
                 <Button

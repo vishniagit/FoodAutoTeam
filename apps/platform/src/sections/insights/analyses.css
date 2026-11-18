@@ -172,3 +172,13 @@
 .analysis-practical {
   color: var(--muted);
 }
+
+/* U22: the key number is the point of the card — never cut it to three lines
+   (on a touch screen a mouse title is not available). */
+.analysis-grid .analysis-card .analysis-answer,
+.analysis-grid .analysis-card .analysis-status {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: none;
+  overflow: visible;
+}

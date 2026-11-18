@@ -21,12 +21,19 @@ export function SearchSelect({
   onSearch: (search: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const current = options.find((option) => option.value === value)?.label;
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
-        <Button aria-label={label} aria-expanded={open}>
-          {options.find((option) => option.value === value)?.label || label}
-          <ChevronDown size={16} />
+        {/* F21 (V20 №14): the trigger never grows past its field; the full name is in the list and the tooltip. */}
+        <Button
+          className="search-select-trigger"
+          aria-label={current ? `${label}: ${current}` : label}
+          aria-expanded={open}
+          title={current}
+        >
+          <span className="search-select-value">{current || label}</span>
+          <ChevronDown size={16} aria-hidden="true" />
         </Button>
       </Popover.Trigger>
       <Popover.Portal>

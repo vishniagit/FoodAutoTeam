@@ -934,7 +934,7 @@ export default function Tasks({
                         onDragStart={(e) => taskDrag(e, task)}
                         onClick={() => open(task)}
                       >
-                        {task.title}
+                        <span className="t1-calendar-chip-text">{task.title}</span>
                       </button>
                     ))}
                     {!expanded && tasks.length > 3 && (

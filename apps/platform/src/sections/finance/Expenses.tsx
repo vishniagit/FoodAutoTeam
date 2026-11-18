@@ -350,6 +350,8 @@ const Journal = memo(function Journal({
   });
   return (
     <>
+      {/* F21: journal filters and actions are framed as a card (block rules §9). */}
+      <div className="card x7-journal-tools">
       <Toolbar>
         <SavedViews me={me} registry="expenses" tableIds={["finance.expenses.1"]}
           state={{ direction, pnlSource, category, search, review }}
@@ -458,6 +460,7 @@ const Journal = memo(function Journal({
           <span className="small muted">{f.records(query.data.count)}</span>
         )}
       </Toolbar>
+      </div>
       <Failure error={selectAll.error} />
       {me.permissions.includes("finance.write") && checked.length > 0 && (
         <BulkBar count={checked.length} clear={() => setChecked([])}>

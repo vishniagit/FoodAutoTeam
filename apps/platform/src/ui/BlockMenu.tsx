@@ -458,7 +458,10 @@ export function BlockMenu({
           aria-label={`${t.menu}: ${block.title}`}
           align="start"
           sideOffset={4}
-          collisionPadding={12}
+          // F21 (R19 leftover a): the panel flips up or is capped and scrolls
+          // inside the visible area — above the fixed phone tab bar too.
+          collisionPadding={{ top: 12, right: 12, left: 12, bottom: 12 + fixedBottomBar() }}
+          avoidCollisions
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             (origin.current?.isConnected
@@ -514,4 +517,11 @@ export function BlockMenu({
       )}
     </Menu.Root>
   );
+}
+/** Height of the fixed phone tab bar that covers the bottom of the viewport (0 elsewhere). */
+function fixedBottomBar() {
+  if (typeof document === "undefined") return 0;
+  const bar = document.querySelector<HTMLElement>(".mobile-tabbar");
+  if (!bar || getComputedStyle(bar).position !== "fixed") return 0;
+  return Math.ceil(bar.getBoundingClientRect().height);
 }

@@ -31,6 +31,9 @@ test('block rules: each §9 detector catches its defect and accepts the repaired
     // Glued «Почему?» / «Открыть»: 0 px, then the shared 8 px gap.
     await check(`<section class="card"><div class="card-heading"><h2>Аномалии</h2></div><p>Строка</p><div class="row" style="display:flex"><button class="button">Почему?</button><button class="button">Открыть</button></div></section>`,
       'button-tight', '.row{gap:8px}');
+    // F21: a filter bar of glued fields — period trigger, select and search input.
+    await check(`<div class="filter-bar" style="display:flex"><button class="select" aria-haspopup="dialog">Октябрь 2026</button><button role="combobox" class="select">Все площадки</button><input aria-label="Поиск" style="height:32px"></div><section class="card"><div class="card-heading"><h2>Выручка</h2></div><p>Текст</p></section>`,
+      'field-tight', '.filter-bar{gap:12px}');
     // One group, two heights.
     await check(`<section class="card"><div class="card-heading"><h2>Сводка</h2><div class="actions"><button class="button">Обновить</button><button class="button tall" style="height:44px">Ещё</button></div></div><p>Текст</p></section>`,
       'button-height', '.actions .tall{height:32px!important}');

@@ -655,14 +655,20 @@ export function Card({
               </span>
             )}
           </div>
-          {aside && (
-            <div className="card-actions" data-overflow={overflow || undefined}>
+          {aside && overflow !== "body" && (
+            <div className="card-actions" data-overflow={overflow === "menu" || undefined}>
               {aside}
             </div>
           )}
         </div>
       )}
-      <CardTitleScope.Provider value={text}>{children}</CardTitleScope.Provider>
+      <CardTitleScope.Provider value={text}>
+        {/* F21: without a «⋯» menu, actions that would cut the title open the body as its toolbar. */}
+        {aside && overflow === "body" && (
+          <div className="card-actions card-actions-body">{aside}</div>
+        )}
+        {children}
+      </CardTitleScope.Provider>
       {footer && <div className="card-footer">{footer}</div>}
     </section></BlockMenu>
   );
@@ -671,12 +677,13 @@ export function Card({
  * Rule §1: header actions never wrap under the title. When the title would be
  * cut, the actions move into the block «⋯» menu (BlockMenu reads them from
  * `[data-overflow]`), and come back once the header is wide enough again.
+ * F21: a card without a «⋯» menu shows them as the first row of its body.
  */
 function useHeaderOverflow(
   heading: { current: HTMLDivElement | null },
   enabled: boolean,
 ) {
-  const [overflow, setOverflow] = useState(false);
+  const [overflow, setOverflow] = useState<false | "menu" | "body">(false);
   const width = useRef(0);
   useLayoutEffect(() => {
     const element = heading.current;
@@ -685,18 +692,20 @@ function useHeaderOverflow(
       const title = element.querySelector<HTMLElement>(".card-heading-text > h2");
       const current = element.clientWidth;
       if (!title || !current) return;
-      // Without a «⋯» menu there is nowhere to move actions to.
-      if (!element.parentElement?.querySelector(":scope > .block-menu-trigger")) return;
+      const mode = element.parentElement?.querySelector(":scope > .block-menu-trigger")
+        ? "menu"
+        : "body";
       setOverflow((hidden) => {
         if (hidden) {
           if (current > width.current + 48) return false;
-          return true;
+          return hidden;
         }
         const cut =
           title.scrollWidth > title.clientWidth + 1 ||
-          title.scrollHeight > title.clientHeight + 1;
+          title.scrollHeight > title.clientHeight + 1 ||
+          title.clientWidth < 48;
         if (cut) width.current = current;
-        return cut;
+        return cut ? mode : false;
       });
     };
     const observer = new ResizeObserver(check);
@@ -951,6 +960,8 @@ export function Kpi({
   // H17 §5: one anatomy for every tile — label, value, change + sparkline,
   // footnote. The change row is reserved even without data, so tiles line up.
   const footnote = hint ?? (change != null ? c.previous : null);
+  const valueRef = useRef<HTMLElement>(null);
+  useKpiFit(valueRef);
   return (
     <Card className="kpi" blockMenu={{ title: label, kind: "kpi", href, evidence }}>
       {href && (
@@ -974,7 +985,7 @@ export function Kpi({
         />
       )}
       <BlockMenuHint title={label}><span className="kpi-label" title={label}>{label}</span></BlockMenuHint>
-      <strong className="kpi-value">
+      <strong className="kpi-value" ref={valueRef}>
         <KpiNumberScope.Provider value>
           {typeof value === "number" ? (
             <AnimatedNumber
@@ -1015,6 +1026,44 @@ export function Kpi({
       </small>
     </Card>
   );
+}
+/**
+ * F21 (V20 №15): exact amounts are never cut. When a value does not fit its
+ * tile, the whole KPI row switches to one tile per line (`data-fit="single"`
+ * on `.kpi-grid`) and returns once the row is wider than where it overflowed.
+ */
+function useKpiFit(value: { current: HTMLElement | null }) {
+  useLayoutEffect(() => {
+    const element = value.current;
+    const grid = element?.closest<HTMLElement>(".kpi-grid");
+    if (!element || !grid || typeof ResizeObserver === "undefined") return;
+    const check = () => {
+      const width = grid.clientWidth;
+      if (!width) return;
+      if (grid.dataset.fit === "single") {
+        if (width > Number(grid.dataset.fitWidth || 0) + 48) {
+          delete grid.dataset.fit;
+          delete grid.dataset.fitWidth;
+        }
+        return;
+      }
+      if (element.scrollWidth > element.clientWidth + 1) {
+        grid.dataset.fit = "single";
+        grid.dataset.fitWidth = String(width);
+      }
+    };
+    const resize = new ResizeObserver(check);
+    resize.observe(grid);
+    resize.observe(element);
+    const text =
+      typeof MutationObserver === "undefined" ? undefined : new MutationObserver(check);
+    text?.observe(element, { childList: true, subtree: true, characterData: true });
+    check();
+    return () => {
+      resize.disconnect();
+      text?.disconnect();
+    };
+  }, [value]);
 }
 export function EmptyState({
   title = msg("poka_nichego_net"),

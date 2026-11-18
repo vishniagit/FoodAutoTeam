@@ -1,5 +1,6 @@
 import { SidePanel } from "./SidePanel";
-import { Children, useId, useState, type ReactNode } from "react";
+import { Children, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { SlidersHorizontal } from "lucide-react";
 import { Button } from "./primitives";
 import { Popover } from "./overlays";
@@ -64,6 +65,32 @@ export function FilterBar({
       )}
       {search && <div className="filter-bar-search">{search}</div>}
       {actions && <div className="filter-bar-actions">{actions}</div>}
+      {phone && <span className="filter-bar-slot" data-section-actions="" />}
     </div>
+  );
+}
+/**
+ * F21 (V20 №13): on a phone the actions of a tab (e.g. «Обновить») join the
+ * section «Фильтры» row — one toolbar with 8 px gaps instead of two stacked
+ * bars. Elsewhere, or without a section filter bar, they stay in place.
+ */
+export function SectionActions({ children }: { children: ReactNode }) {
+  const phone = usePhoneLayout();
+  const marker = useRef<HTMLSpanElement>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!phone) return;
+    const target = marker.current
+      ?.closest(".section-tabs")
+      ?.querySelector<HTMLElement>(".filter-bar [data-section-actions]");
+    if (!target || target.childElementCount) return;
+    setSlot(target);
+    return () => setSlot(null);
+  }, [phone]);
+  return (
+    <>
+      <span ref={marker} hidden />
+      {slot ? createPortal(children, slot) : children}
+    </>
   );
 }

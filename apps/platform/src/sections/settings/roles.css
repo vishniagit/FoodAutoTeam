@@ -84,3 +84,15 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* F21: the list stays in view while a long role editor scrolls. */
+.e13-nav {
+  position: sticky;
+  top: var(--s4);
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .e13-nav {
+    position: static;
+  }
+}

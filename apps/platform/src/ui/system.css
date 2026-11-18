@@ -312,6 +312,23 @@
 .search-select {
   width: min(440px, calc(100vw - 32px));
 }
+/* F21 (V20 №14): long product names are cut inside the trigger, the chevron stays visible. */
+.search-select-trigger {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.search-select-trigger > .search-select-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: start;
+}
+.search-select-trigger > svg {
+  flex: 0 0 auto;
+}
 .search-select [cmdk-list] {
   max-height: 320px;
   overflow-y: auto;
@@ -361,8 +378,13 @@
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
 }
 @media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
+  /* F21 (V20 №13): on a phone the tab row, filters and the tab's own toolbar
+     stack with the same 8 px gap as on a desktop, never glued together. */
   .section-tabs > :first-child {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
   }
   .live-shell .p3-day .kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -543,3 +565,16 @@
 .live-shell:not(.collapsed) { --density-sidebar: 240px; }
 .live-shell .sidebar .nav-item { height: 32px; min-height: 32px; }
 .live-shell .live-nav-group-label { line-height: 16px; margin-bottom: 0; }
+/* F21 (V20 №13): tab actions placed into the section filter row are its own items. */
+.filter-bar-slot {
+  display: contents;
+}
+/* F21: cells of the shared operations table wrap between words instead of running
+   into the next column (Settings → Журнал действий); numbers and dates stay whole. */
+.live-shell .p12-table td:not(.numeric) {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.live-shell .p12-table td time {
+  white-space: nowrap;
+}

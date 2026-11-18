@@ -219,6 +219,32 @@ it("opens anomalies and asks for an explanation without changing business data",
   expect(mocks.POST).toHaveBeenCalledTimes(1);
 });
 
+it("F21: keeps the product name apart from the platform and metric of an anomaly", async () => {
+  mocks.GET.mockResolvedValue(
+    ok({
+      items: [
+        {
+          kind: "sales",
+          object: "Хлебцы новое ассорти суперфудов · ozon",
+          metric: "units",
+          value: "0",
+          expected: "1",
+          z: 4,
+          day: "2026-10-28",
+          href: "/sales",
+        },
+      ],
+    }) as never,
+  );
+  mount(<Anomalies me={me} go={vi.fn()} />);
+  const name = await screen.findByText("Хлебцы новое ассорти суперфудов");
+  expect(name.className).toContain("ai-anomaly-name");
+  // U22: the second line says what happened against the usual level.
+  expect(
+    screen.getByText("Продажи Ozon упали до 0 шт. за день при обычных 1 шт.").className,
+  ).toContain("ai-anomaly-what");
+});
+
 it("shows names for budget users and task limit and spend together", async () => {
   mocks.GET.mockImplementation(
     async (path) =>

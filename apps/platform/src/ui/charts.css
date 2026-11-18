@@ -362,10 +362,11 @@
 .chart-panel > figcaption .small:not(:empty) {
   display: block;
 }
+/* F21 (V20 №05): the source status is read in full, on as many lines as it needs. */
 .chart-incomplete {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: break-word;
+  max-width: 72ch;
 }
 .chart-menu .chart-field {
   padding: 4px 8px;

@@ -64,6 +64,22 @@
   line-height: var(--type-footnote-line);
   letter-spacing: var(--type-footnote-tracking);
 }
+@media (max-width: 767px) {
+  /* F21 (V20 №04): the header stays one row with its actions; the subtitle goes
+     under the title and wraps, so the comparison base is never cut. */
+  :root .live-shell .card > .card-heading > .card-heading-text {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s1);
+  }
+  :root .live-shell .card > .card-heading > .card-heading-text > .card-subtitle {
+    max-width: 100%;
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+    overflow-wrap: break-word;
+  }
+}
 :root .live-shell .card > .card-heading > .card-actions {
   display: flex;
   flex: 0 0 auto;
@@ -75,6 +91,13 @@
 }
 :root .live-shell .card > .card-heading > .card-actions[data-overflow] {
   display: none;
+}
+:root .live-shell .card > .card-actions-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0 0 12px;
 }
 :root .live-shell .card-actions :is(.button, .badge) {
   white-space: nowrap;
@@ -266,10 +289,18 @@
   font-size: var(--type-footnote-size);
 }
 @media (max-width: 767px) {
-  :root .live-shell .block-row:has(> .row-actions > :nth-child(2)) {
+  :root .live-shell .block-row-text > :is(strong, span, button, small) {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  /* F21: a row with a thumbnail and an action, or with two actions, puts the actions
+     on their own line so the text keeps the width (no word split). */
+  :root .live-shell .block-row:has(> .row-actions > :nth-child(2)),
+  :root .live-shell .block-row:has(> :first-child:not(.block-row-text):not(svg)):has(> .row-actions) {
     flex-wrap: wrap;
   }
-  :root .live-shell .block-row:has(> .row-actions > :nth-child(2)) > .row-actions {
+  :root .live-shell .block-row:has(> .row-actions > :nth-child(2)) > .row-actions,
+  :root .live-shell .block-row:has(> :first-child:not(.block-row-text):not(svg)) > .row-actions {
     flex-basis: 100%;
     justify-content: flex-start;
   }
@@ -394,19 +425,22 @@
 }
 :root .live-shell .page-header-actions .p23-layout-toolbar {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--s2);
+  min-width: 0;
 }
 @media (max-width: 767px) {
   /* One row of page actions on a phone: the layout action keeps only its icon. */
   :root .live-shell .page-header-actions {
     justify-content: flex-start;
   }
-  :root .live-shell .page-header-actions .p23-layout-toolbar .button:not([aria-pressed="true"]) {
+  /* F21 (V20 №02): only the configure toggle shrinks; «Сбросить к стандартному» keeps its label. */
+  :root .live-shell .page-header-actions .p23-layout-toolbar > .button:first-child:not([aria-pressed="true"]) {
     width: var(--control);
     padding: 0;
     justify-content: center;
   }
-  :root .live-shell .page-header-actions .p23-layout-toolbar .button:not([aria-pressed="true"]) .p23-toolbar-label {
+  :root .live-shell .page-header-actions .p23-layout-toolbar > .button:first-child:not([aria-pressed="true"]) .p23-toolbar-label {
     display: none;
   }
 }
@@ -439,6 +473,11 @@
   :root .live-shell .kpi-grid[data-count="1"] {
     --kpi-columns: 1;
   }
+}
+/* F21 (V20 №15): set by Kpi when a value does not fit its tile. */
+:root .live-shell .kpi-grid.kpi-grid[data-fit="single"] {
+  --kpi-columns: 1;
+  grid-template-columns: minmax(0, 1fr);
 }
 :root .live-shell .card.kpi {
   display: grid;

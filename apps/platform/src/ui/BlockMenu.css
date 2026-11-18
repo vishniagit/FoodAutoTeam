@@ -33,8 +33,10 @@
 .block-menu-content {
   min-width: min(290px, calc(100vw - 24px));
   max-width: calc(100vw - 24px);
-  max-height: var(--radix-dropdown-menu-content-available-height);
+  /* F21: never taller than the free part of the viewport; the rest scrolls. */
+  max-height: min(var(--radix-dropdown-menu-content-available-height, 100dvh), calc(100dvh - 24px));
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 8px;
   z-index: 100;
   border-radius: var(--r2);
@@ -95,4 +97,9 @@
 }
 .p23-block.block-menu-host:not(:has([data-block-menu])) > .p23-block-toolbar {
   padding-inline-end: 40px;
+}
+
+/* F21: a block without a card header keeps its first toolbar clear of the «⋯» trigger. */
+.block-menu-host:not(.card):not(.p23-block):has(> .block-menu-trigger) > .toolbar:first-child {
+  padding-inline-end: 48px;
 }

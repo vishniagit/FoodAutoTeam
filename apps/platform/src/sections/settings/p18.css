@@ -37,7 +37,10 @@
   border-radius: var(--r2);
 }
 .p18-code {
-  overflow-wrap: anywhere;
+  /* F21: a code sample scrolls inside its frame instead of breaking words. */
+  white-space: pre;
+  overflow-x: auto;
+  overflow-wrap: normal;
   padding: var(--s3);
   background: var(--surface-hover);
   border-radius: var(--r2);
