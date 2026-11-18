@@ -97,3 +97,12 @@
     display: none;
   }
 }
+/* Dictionary table spans the whole form grid (was one grid track → names broke mid-word). */
+.t15-dictionary .form-section-grid > .data-table,
+.t15-dictionary .form-section-grid > :has(> .data-table) {
+  grid-column: 1 / -1;
+}
+.t15-dictionary-name {
+  overflow-wrap: normal;
+  word-break: normal;
+}
