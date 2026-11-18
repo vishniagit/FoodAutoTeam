@@ -61541,12 +61541,31 @@
           {
             "name": "sku_id",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 100,
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "Sku Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 24,
+              "minimum": 1,
+              "default": 4,
+              "title": "Limit"
             }
           }
         ],
@@ -61818,6 +61837,37 @@
               "type": "boolean",
               "default": false,
               "title": "Without Projects"
+            }
+          },
+          {
+            "name": "without_images",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Without Images"
+            }
+          },
+          {
+            "name": "recent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Recent"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Category"
             }
           },
           {
@@ -95317,6 +95367,33 @@
               }
             ],
             "title": "Photo Url"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "images": {
+            "type": "integer",
+            "title": "Images",
+            "default": 0
+          },
+          "last_image_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Image At"
           }
         },
         "additionalProperties": false,
@@ -95359,6 +95436,14 @@
               }
             ],
             "title": "Reason"
+          },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Categories",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -121177,6 +121262,71 @@
               }
             ],
             "title": "Error"
+          },
+          "sku_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Code"
+          },
+          "sku_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Name"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "card_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "hero",
+                  "features",
+                  "lifestyle"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Kind"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
+          },
+          "saved": {
+            "type": "boolean",
+            "title": "Saved",
+            "default": false
           }
         },
         "additionalProperties": false,

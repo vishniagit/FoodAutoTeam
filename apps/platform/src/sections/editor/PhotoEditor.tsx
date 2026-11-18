@@ -10,6 +10,8 @@ import { useScreenParams, useDrillDown } from "../../experience/Navigation";
 import { useScreenActive } from "../../experience/address";
 import { Button, Input, PageHeader, Skeleton } from "../../ui/primitives";
 import { photoCopy as t } from "./photo-copy";
+import ProductPicker from "./ProductPicker";
+import "./images.css";
 import {
   isEditorMessage,
   normalizePhoto,
@@ -279,7 +281,13 @@ export default function PhotoEditor({ me }: { me: Me }) {
       {!canRead && <p>{t.forbidden}</p>}
       {!writable && <p>{t.readonly}</p>}
       {error && <p role="alert">{error}</p>}
-      <p className="muted">{t.choose}</p>
+      {sku && <p className="muted">{t.choose}</p>}
+      {!sku ? (
+        <ProductPicker
+          subtitle={t.pick}
+          onPick={(product) => go(photoHref(product.id))}
+        />
+      ) : (
       <div className="photo-preparation">
         <section className="photo-library" aria-label={t.library}>
           <div className="photo-toolbar">
@@ -386,6 +394,7 @@ export default function PhotoEditor({ me }: { me: Me }) {
           <p className="muted">{t.immutable}</p>
         </section>
       </div>
+      )}
       <Dialog.Root
         open={!!source && active}
         onOpenChange={(open) => {

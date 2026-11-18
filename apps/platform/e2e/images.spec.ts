@@ -31,7 +31,7 @@ async function chooseSource(page: Page) {
     name: t.selected + "Исходное фото G12",
     exact: true,
   });
-  await expect(page.locator(".photo-thumbnail").first()).toBeVisible();
+  await expect(page.locator(".e26-source-item").first()).toBeVisible();
   for (let i = 0; i < 20 && !(await source.isVisible()); i++) {
     await page.getByRole("button", { name: t.next, exact: true }).click();
   }
@@ -66,13 +66,16 @@ for (const role of ["head", "designer"]) {
     await expect(
       page.getByRole("heading", { name: t.title, exact: true }),
     ).toBeVisible();
+    // E26: the product view names the product in the header and offers «Сменить товар».
     await expect(
-      page.getByRole("button", { name: t.product, exact: true }),
-    ).toContainText("sku");
+      page.getByRole("button", { name: t.change, exact: true }),
+    ).toBeVisible();
     await page
       .getByLabel(t.prompt, { exact: true })
       .fill("Товар на светлом фоне · " + role);
-    await page.getByLabel(t.kind, { exact: true }).selectOption("features");
+    await page
+      .getByRole("button", { name: t.kinds.features, exact: true })
+      .click();
     const created = page.waitForResponse(
       (r) =>
         r.url().endsWith("/v3/editor/images") &&
@@ -82,7 +85,7 @@ for (const role of ["head", "designer"]) {
     const response = await created;
     expect(response.status()).toBe(202);
     const first = await response.json();
-    const result = page.getByRole("region", { name: t.result, exact: true });
+    const result = page.locator(".e26-result");
     await expect(result.getByRole("img")).toBeVisible();
     await result.getByRole("button", { name: t.save, exact: true }).click();
     await expect(
@@ -101,7 +104,9 @@ for (const role of ["head", "designer"]) {
       data: original,
     });
     expect((await repeated.json()).id).toBe(first.id);
-    await result.getByRole("button", { name: t.variant, exact: true }).click();
+    await expect(
+      result.getByRole("button", { name: t.variant, exact: true }),
+    ).toBeVisible();
     await page.getByRole("button", { name: t.edit, exact: true }).click();
     await chooseSource(page);
     await page.getByLabel(t.logo, { exact: true }).check();
@@ -175,7 +180,7 @@ test("manager sees history without generation controls", async ({ page }) => {
   await page.goto("/editor?mode=images&sku=sku");
   await expect(page.getByText(t.readonly, { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("region", { name: t.history }).getByRole("img").first(),
+    page.locator(".e26-result img").first(),
   ).toBeVisible();
   await expect(page.getByLabel(t.prompt)).toHaveCount(0);
   await expect(

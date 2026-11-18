@@ -8,6 +8,7 @@ export const photoCopy = {
   result: "Результат",
   library: "Библиотека товара",
   choose: "Выберите товар, затем фото из библиотеки или файл с компьютера.",
+  pick: "Откроется библиотека фото товара для PhotoCraft.",
   upload: "Загрузить исходное фото",
   uploadHint: "PNG, JPEG или WebP до 32 МБ",
   open: "Открыть в PhotoCraft",

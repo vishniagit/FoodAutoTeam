@@ -277,25 +277,52 @@ def projects(db, user, *, q='', sku_id=None, limit=8, cursor=None):
         next_cursor=paging.bookmark(digest, as_of, last.updated_at, last.id) if len(rows) > limit else None)
 
 
-def products_page(db, user, *, q='', without_projects=False, limit=12, cursor=None):
+def products_page(db, user, *, q='', without_projects=False, without_images=False, recent=False, category='',
+                  limit=12, cursor=None):
+    from datetime import datetime, timedelta, timezone
     from sqlalchemy import and_, or_
     from ..workspace_v2_models import WorkspaceProductDetail as Detail
     from . import platform_products, editor_queue_paging as paging
     reader(user)
-    digest, mark, as_of = paging.scope(user, 'editor.products', {'q': q, 'without_projects': without_projects}, cursor)
+    filters = {'q': q, 'without_projects': without_projects}
+    # E26 picker filters join the cursor scope only when used, so older cursors stay valid.
+    filters.update({key: value for key, value in (('without_images', without_images), ('recent', recent),
+                                                   ('category', category)) if value})
+    digest, mark, as_of = paging.scope(user, 'editor.products', filters, cursor)
     tenant = user['tenant_id']
     skus = platform_products.catalog(db, user, '')
-    ids = [s.id for s in skus if not q or q.casefold() in (s.code + ' ' + s.name).casefold()]
-    query = select(SKU, Detail.photo_url).outerjoin(Detail, and_(Detail.tenant_id == tenant, Detail.sku_id == SKU.id)).where(
+    categories = sorted({s.category for s in skus if s.category})
+    ids = [s.id for s in skus if (not q or q.casefold() in (s.code + ' ' + s.name).casefold())
+           and (not category or s.category == category)]
+    # Images "in the product" are the publishable media (P10b rule); generation is the latest AI card run.
+    saved = select(Audit.detail['asset_id'].as_string()).where(Audit.tenant_id == tenant,
+        Audit.action.in_(PUBLISHABLE_ACTIONS))
+    images = select(DesignAsset.sku_id, func.count(DesignAsset.id).label('count')).where(
+        DesignAsset.tenant_id == tenant, DesignAsset.id.in_(saved)).group_by(DesignAsset.sku_id).subquery()
+    generated = select(DesignProject.sku_id, func.max(DesignProject.created_at).label('at')).where(
+        DesignProject.tenant_id == tenant, DesignProject.brief.startswith('AI карточка · запуск ')).group_by(
+        DesignProject.sku_id).subquery()
+    query = select(SKU, Detail.photo_url, images.c.count, generated.c.at).outerjoin(
+        Detail, and_(Detail.tenant_id == tenant, Detail.sku_id == SKU.id)).outerjoin(
+        images, images.c.sku_id == SKU.id).outerjoin(generated, generated.c.sku_id == SKU.id).where(
         SKU.tenant_id == tenant, SKU.id.in_(ids), SKU.created_at <= as_of)
     if without_projects:
         query = query.where(~select(DesignProject.id).where(DesignProject.tenant_id == tenant,
             DesignProject.sku_id == SKU.id, DesignProject.settings['editor']['schema_version'].as_integer() == 1).exists())
+    if without_images:
+        query = query.where(images.c.count.is_(None))
+    if recent:
+        # "Недавно изменённые": any image of the product (upload, render, export) in the last 30 days.
+        since = datetime.now(timezone.utc) - timedelta(days=30)
+        query = query.where(select(DesignAsset.id).where(DesignAsset.tenant_id == tenant,
+            DesignAsset.sku_id == SKU.id, DesignAsset.created_at >= since).exists())
     if mark:
         query = query.where(or_(SKU.created_at < mark.created_at, and_(SKU.created_at == mark.created_at, SKU.id < mark.identity)))
     rows = list(db.execute(query.order_by(SKU.created_at.desc(), SKU.id.desc()).limit(limit + 1)))
     selected = rows[:limit]
     last = selected[-1][0] if selected else None
-    return dict(items=[dict(id=r.id, code=r.code, name=r.name, photo_url=photo) for r, photo in selected],
+    return dict(items=[dict(id=r.id, code=r.code, name=r.name, photo_url=photo, category=r.category or None,
+                            images=count or 0, last_image_at=at.isoformat() if at else None)
+                       for r, photo, count, at in selected],
         next_cursor=paging.bookmark(digest, as_of, last.created_at, last.id) if len(rows) > limit else None,
-        reason=None if rows else 'нет данных: товары по выбранным условиям не найдены')
+        reason=None if rows else 'нет данных: товары по выбранным условиям не найдены', categories=categories)

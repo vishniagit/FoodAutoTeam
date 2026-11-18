@@ -36,6 +36,7 @@ export default function EditorModes({
   const [search, setSearch] = useState("");
   const products = useQuery({
     queryKey: ["platform", "editor", "choices", search],
+    enabled: mode !== "images",
     queryFn: ({ signal }) =>
       result(
         api.GET("/v3/editor/products", {
@@ -86,6 +87,8 @@ export default function EditorModes({
           {t.photo}
         </Button>
       </div>
+      {/* E26: «Изображения» picks the product from its own grid; the dropdown serves the other modes. */}
+      {mode !== "images" && (mode !== "photo" || !!sku) && (
       <div className="editor-product-picker">
       <SearchSelect
         label={imagesCopy.product}
@@ -101,6 +104,7 @@ export default function EditorModes({
         ].map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` }))}
       />
       </div>
+      )}
       </div>
       {(products.error || product.error) && (
         <p role="alert">{(products.error || product.error)?.message}</p>

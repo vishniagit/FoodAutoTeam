@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AiProgress, aiPhase } from "../../ui/AiProgress";
 import { u22 } from "../../i18n/u22";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -6,33 +6,75 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import type { Me } from "../../shell/model";
 import { imageResult as result } from "./images-api";
-import { useDrillDown } from "../../experience/Navigation";
-import { Button, Input, PageHeader, Skeleton } from "../../ui/primitives";
-import { imagesCopy as t } from "./images-copy";
+import { useDrillDown, useScreenParams } from "../../experience/Navigation";
+import {
+  Badge,
+  Button,
+  Card,
+  Input,
+  PageHeader,
+  Segmented,
+  Skeleton,
+  Textarea,
+} from "../../ui/primitives";
+import { imagesCopy as t, imagesHref, type CardKind } from "./images-copy";
+import {
+  KINDS,
+  activeJob,
+  isKind,
+  jobSince,
+  queuePosition,
+  type ImageJob,
+} from "./images-model";
+import ImagesHome, { HISTORY_ALL } from "./ImagesHome";
+import KindArt from "./KindArt";
 import { normalizePhoto, photoHref } from "./photo-image";
+import { projectAge } from "./project-age";
 import "./images.css";
 
 type Request = components["schemas"]["StudioImageRequest"];
-type Job = components["schemas"]["StudioImageJob"];
 
 export default function Images({ me, sku }: { me: Me; sku: string }) {
+  return sku ? <ProductImages me={me} sku={sku} /> : <ImagesHome me={me} />;
+}
+
+/** E26: one product — settings on the left, the result and its variants on the right. */
+function ProductImages({ me, sku }: { me: Me; sku: string }) {
   const go = useDrillDown(),
+    params = useScreenParams(),
     client = useQueryClient();
   const writable = me.permissions.includes("content.write");
+  const requested = params.get("kind");
   const [mode, setMode] = useState<Request["mode"]>("create"),
-    [prompt, setPrompt] = useState(""),
-    [kind, setKind] = useState<Request["card_kind"]>("hero"),
+    [prompt, setPrompt] = useState(() =>
+      (params.get("prompt") ?? "").slice(0, 1600),
+    ),
+    [kind, setKind] = useState<CardKind>(
+      isKind(requested) ? requested : "hero",
+    ),
     [keepLogo, setKeepLogo] = useState(false),
     [source, setSource] = useState(""),
     [rights, setRights] = useState(""),
-    [cursor, setCursor] = useState<string | undefined>(),
-    [previous, setPrevious] = useState<(string | undefined)[]>([]),
-    [selected, setSelected] = useState<Job | null>(null),
+    [page, setPage] = useState(0),
+    [selectedId, setSelectedId] = useState(params.get("job") ?? ""),
+    [selected, setSelected] = useState<ImageJob | null>(null),
     [saved, setSaved] = useState(""),
-    [busy, setBusy] = useState(false),
+    [task, setTask] = useState<"" | "generate" | "save" | "upload">(""),
     [error, setError] = useState("");
+  const busy = !!task;
   const pending = useRef(false),
     attempt = useRef<{ signature: string; key: string } | null>(null);
+  const product = useQuery({
+    queryKey: ["platform", "factory", "product", sku],
+    queryFn: ({ signal }) =>
+      result(
+        api.GET("/v3/factory/products/{sku}", {
+          params: { path: { sku } },
+          signal,
+        }),
+      ),
+    staleTime: 60_000,
+  });
   const availability = useQuery({
     queryKey: ["platform", "images", "status"],
     queryFn: ({ signal }) =>
@@ -41,24 +83,19 @@ export default function Images({ me, sku }: { me: Me; sku: string }) {
   });
   const history = useQuery({
     queryKey: ["platform", "images", "history", sku],
-    enabled: !!sku,
     queryFn: ({ signal }) =>
       result(
         api.GET("/v3/editor/images/history", {
-          params: { query: { sku_id: sku } },
+          params: { query: { sku_id: sku, limit: 8 } },
           signal,
         }),
       ),
     refetchInterval: (query) =>
-      query.state.data?.items.some((j) =>
-        ["queued", "running"].includes(j.status),
-      )
-        ? 2000
-        : false,
+      query.state.data?.items.some(activeJob) ? 2000 : false,
   });
   const library = useQuery({
     queryKey: ["platform", "editor", sku],
-    enabled: !!sku && writable && (mode === "edit" || keepLogo),
+    enabled: writable,
     queryFn: ({ signal }) =>
       result(
         api.GET("/v3/editor/workspace/{sku_id}", {
@@ -68,12 +105,12 @@ export default function Images({ me, sku }: { me: Me; sku: string }) {
       ),
   });
   const job = useQuery({
-    queryKey: ["platform", "images", "job", selected?.id],
-    enabled: !!selected && ["queued", "running"].includes(selected.status),
+    queryKey: ["platform", "images", "job", selectedId],
+    enabled: !!selectedId && (!selected || activeJob(selected)),
     queryFn: async ({ signal }) => {
       const value = await result(
         api.GET("/v3/editor/images/{job_id}", {
-          params: { path: { job_id: selected!.id } },
+          params: { path: { job_id: selectedId } },
           signal,
         }),
       );
@@ -81,23 +118,57 @@ export default function Images({ me, sku }: { me: Me; sku: string }) {
       return value;
     },
     refetchInterval: (q) =>
-      q.state.data && ["done", "failed"].includes(q.state.data.status)
-        ? false
-        : 1500,
+      q.state.data && !activeJob(q.state.data) ? false : 1500,
   });
-  const current = job.data ?? selected;
-  if (current && ["queued", "running"].includes(current.status)) jobStart(current.id);
+  const items = history.data?.items ?? [];
+  const current: ImageJob | null =
+    (job.data?.id === selectedId ? job.data : null) ??
+    selected ??
+    (!writable ? (items[0] ?? null) : null);
   const running =
-    (!!current && ["queued", "running"].includes(current.status)) ||
-    !!history.data?.items.some((item) =>
-      ["queued", "running"].includes(item.status),
-    );
-  const sources = library.data?.assets ?? [],
-    page = Number(cursor ?? 0);
+    (!!current && activeJob(current)) || items.some(activeJob);
+  // The shared queue tells a waiting job its position (one generation at a time).
+  const shared = useQuery({
+    queryKey: HISTORY_ALL,
+    enabled: !!current && current.status === "queued",
+    queryFn: ({ signal }) =>
+      result(
+        api.GET("/v3/editor/images/history", {
+          params: { query: { limit: 12 } },
+          signal,
+        }),
+      ),
+    refetchInterval: 3000,
+  });
+  const position =
+    current && current.status === "queued"
+      ? queuePosition(shared.data?.items ?? [], current.id)
+      : null;
+  const sources = library.data?.assets ?? [];
+  const needsSource = mode === "edit" || keepLogo;
+  const isSaved =
+    !!current && (current.saved || (!!saved && saved === current.asset_id));
+  // Settings of an opened job fill an empty form, so «Сделать ещё вариант» repeats it.
+  const adopt = (item: ImageJob) => {
+    if (!prompt.trim() && item.prompt) setPrompt(item.prompt.slice(0, 1600));
+    if (!prompt.trim() && isKind(item.card_kind)) setKind(item.card_kind);
+  };
+  const opened = job.data?.id === selectedId ? job.data : null;
+  useEffect(() => {
+    if (opened) adopt(opened);
+    // Only when a requested job arrives; later edits stay the user's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opened?.id]);
+  const select = (item: ImageJob | null) => {
+    setSelected(item);
+    setSelectedId(item?.id ?? "");
+    setSaved("");
+    if (item) adopt(item);
+  };
   async function generate() {
     if (!writable || pending.current || running) return;
     pending.current = true;
-    setBusy(true);
+    setTask("generate");
     setError("");
     const body = {
       sku_id: sku,
@@ -116,20 +187,22 @@ export default function Images({ me, sku }: { me: Me; sku: string }) {
           body: { ...body, idempotency_key: attempt.current!.key },
         }),
       );
-      setSelected(value);
-      setSaved("");
-      await history.refetch();
+      select(value);
+      await Promise.all([
+        history.refetch(),
+        client.invalidateQueries({ queryKey: HISTORY_ALL }),
+      ]);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.error);
     } finally {
       pending.current = false;
-      setBusy(false);
+      setTask("");
     }
   }
   async function save() {
     if (!current || pending.current) return;
     pending.current = true;
-    setBusy(true);
+    setTask("save");
     setError("");
     try {
       const asset = await result(
@@ -144,18 +217,20 @@ export default function Images({ me, sku }: { me: Me; sku: string }) {
         client.invalidateQueries({
           queryKey: ["platform", "editor", "media", sku],
         }),
+        client.invalidateQueries({ queryKey: ["platform", "images", "history"] }),
+        client.invalidateQueries({ queryKey: ["platform", "editor", "picker"] }),
       ]);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.error);
     } finally {
       pending.current = false;
-      setBusy(false);
+      setTask("");
     }
   }
   async function upload(file: File) {
     if (pending.current) return;
     pending.current = true;
-    setBusy(true);
+    setTask("upload");
     setError("");
     try {
       const photo = await normalizePhoto(file);
@@ -170,298 +245,367 @@ export default function Images({ me, sku }: { me: Me; sku: string }) {
         }),
       );
       setSource(asset.id);
-      setCursor(undefined);
-      setPrevious([]);
+      setPage(0);
       await library.refetch();
     } catch (err) {
       setError(err instanceof Error ? err.message : t.error);
     } finally {
       pending.current = false;
-      setBusy(false);
+      setTask("");
     }
   }
+  const variant = () => {
+    attempt.current = null;
+    void generate();
+  };
+  const label = product.data
+    ? `${product.data.code} · ${product.data.name}`
+    : t.subtitle;
+  const disabled =
+    !availability.data?.runner_ready ||
+    busy ||
+    running ||
+    prompt.trim().length < 3 ||
+    (needsSource && !source);
   return (
-    <section className="images-section">
-      <PageHeader title={t.title} subtitle={t.subtitle} />
-      {!sku ? (
-        <p role="status">{t.choose}</p>
-      ) : (
-        <>
-          {!writable && <p role="status">{t.readonly}</p>}
-          {writable && (
-            <div className="images-workspace">
-              <section className="photo-library" aria-label={t.create}>
-                <div
-                  className="photo-toolbar"
-                  role="group"
-                  aria-label={t.title}
-                >
-                  <Button
-                    aria-pressed={mode === "create"}
-                    onClick={() => setMode("create")}
-                  >
-                    {t.create}
-                  </Button>
-                  <Button
-                    aria-pressed={mode === "edit"}
-                    onClick={() => setMode("edit")}
-                  >
-                    {t.edit}
-                  </Button>
-                </div>
-                <label className="images-field">
-                  {t.prompt}
-                  <textarea
-                    aria-label={t.prompt}
-                    value={prompt}
-                    maxLength={1600}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    aria-describedby="images-prompt-hint"
-                  />
-                </label>
-                <p id="images-prompt-hint" className="muted">
-                  {t.promptHint}
-                </p>
-                <div className="photo-toolbar">
-                  {t.suggestions.map((suggestion) => (
-                    <Button
-                      key={suggestion}
-                      className="images-suggestion"
-                      onClick={() => setPrompt(suggestion)}
+    <section className="images-section e26-product-view">
+      <PageHeader
+        title={t.title}
+        subtitle={label}
+        action={<Button onClick={() => go(imagesHref())}>{t.change}</Button>}
+      />
+      {!writable && <p role="status">{t.readonly}</p>}
+      <div className={`e26-panels ${writable ? "" : "e26-panels-single"}`}>
+        {writable && (
+          <Card title={t.settings} className="e26-card e26-settings">
+            <div className="e26-body">
+              <Segmented
+                label={t.modeLabel}
+                value={mode}
+                onChange={setMode}
+                items={[
+                  { value: "create", label: t.create },
+                  { value: "edit", label: t.edit },
+                ]}
+              />
+              <fieldset className="e26-fieldset">
+                <legend>{t.kind}</legend>
+                <div className="e26-kinds">
+                  {KINDS.map((value) => (
+                    <button
+                      type="button"
+                      key={value}
+                      className="e26-kind"
+                      aria-pressed={kind === value}
+                      onClick={() => setKind(value)}
                     >
-                      {suggestion}
-                    </Button>
+                      <KindArt kind={value} />
+                      <span>{t.kinds[value]}</span>
+                    </button>
                   ))}
                 </div>
-                <label className="images-field">
-                  {t.kind}
-                  <select
-                    aria-label={t.kind}
-                    value={kind}
-                    onChange={(e) =>
-                      setKind(e.target.value as Request["card_kind"])
-                    }
+              </fieldset>
+              <Textarea
+                label={t.prompt}
+                hint={t.promptHint}
+                value={prompt}
+                maxLength={1600}
+                rows={4}
+                onChange={(e) => setPrompt(e.target.value)}
+              />
+              <div className="e26-prompts" role="group" aria-label={t.examples}>
+                {t.kindPrompts[kind].map((suggestion) => (
+                  <button
+                    type="button"
+                    key={suggestion}
+                    className="e26-prompt"
+                    aria-pressed={prompt === suggestion}
+                    onClick={() => setPrompt(suggestion)}
                   >
-                    {Object.entries(t.kinds).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="images-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={keepLogo}
-                    onChange={(e) => setKeepLogo(e.target.checked)}
-                  />
-                  {t.logo}
-                </label>
-                {keepLogo && <p className="muted">{t.logoHint}</p>}
-                {(mode === "edit" || keepLogo) && (
-                  <section className="images-section" aria-label={t.source}>
-                    <h2>{t.source}</h2>
-                    <p>{t.sourceHint}</p>
-                    {library.isPending && <Skeleton rows={2} />}
-                    {library.error && (
-                      <p role="alert">{library.error.message}</p>
-                    )}
-                    {library.data && !sources.length && <p>{t.emptySource}</p>}
-                    <div className="photo-gallery">
-                      {sources.slice(page * 8, page * 8 + 8).map((asset) => (
-                        <button
-                          type="button"
-                          className="photo-thumbnail"
-                          key={asset.id}
-                          aria-label={t.selected + asset.name}
-                          aria-pressed={source === asset.id}
-                          onClick={() => setSource(asset.id)}
-                        >
-                          <img src={asset.image_url} alt="" />
-                          <strong title={asset.name}>{asset.name}</strong>
-                        </button>
-                      ))}
-                    </div>
-                    {sources.length > 8 && (
-                      <div className="photo-toolbar">
-                        <Button
-                          disabled={!previous.length}
-                          onClick={() => {
-                            setCursor(previous.at(-1));
-                            setPrevious((p) => p.slice(0, -1));
-                          }}
-                        >
-                          {t.previous}
-                        </Button>
-                        <Button
-                          disabled={(page + 1) * 8 >= sources.length}
-                          onClick={() => {
-                            setPrevious((p) => [...p, cursor]);
-                            setCursor(String(page + 1));
-                          }}
-                        >
-                          {t.next}
-                        </Button>
-                      </div>
-                    )}
-                    <Input
-                      label={t.rights}
-                      value={rights}
-                      onChange={(e) => setRights(e.target.value)}
-                      hint={t.rightsHint}
-                      maxLength={2000}
-                    />
-                    <Input
-                      label={t.upload}
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      disabled={busy || rights.trim().length < 3}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) void upload(file);
-                        e.target.value = "";
-                      }}
-                    />
-                  </section>
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+              <label className="images-checkbox">
+                <input
+                  type="checkbox"
+                  checked={keepLogo}
+                  onChange={(e) => setKeepLogo(e.target.checked)}
+                />
+                {t.logo}
+              </label>
+              {keepLogo && <p className="e26-meta">{t.logoHint}</p>}
+              <section className="e26-source" aria-label={t.source}>
+                <h3>{needsSource ? t.source : t.sourceOptional}</h3>
+                <p className="e26-meta">
+                  {needsSource ? t.sourceHint : t.sourceCreateHint}
+                </p>
+                {library.isPending && <Skeleton rows={2} />}
+                {library.error && <p role="alert">{library.error.message}</p>}
+                {library.data && !sources.length && (
+                  <p className="e26-meta">{t.emptySource}</p>
                 )}
-                {availability.isPending && <Skeleton rows={1} />}
-                {availability.error && (
-                  <p role="alert">
-                    {t.unavailable}
-                    <Button onClick={() => void availability.refetch()}>
-                      {t.retry}
-                    </Button>
-                  </p>
-                )}
-                {availability.data?.reason && (
-                  <p role="status">
-                    {availability.data.reason}
-                    <Button onClick={() => void availability.refetch()}>
-                      {t.retry}
-                    </Button>
-                  </p>
-                )}
-                <Button
-                  variant="primary"
-                  busy={busy || running}
-                  disabled={
-                    !availability.data?.runner_ready ||
-                    busy ||
-                    running ||
-                    prompt.trim().length < 3 ||
-                    ((mode === "edit" || keepLogo) && !source)
-                  }
-                  onClick={() => void generate()}
-                >
-                  {busy ? t.busy : t.generate}
-                </Button>
-              </section>
-              <section className="photo-preview" aria-label={t.result}>
-                <h2>{t.result}</h2>
-                {current ? (
-                  <>
-                    {["queued", "running", "failed"].includes(current.status) ? (
-                      <AiProgress
-                        phase={aiPhase(current.status)}
-                        since={jobStart(current.id)}
-                        detail={current.message}
-                        error={current.error || current.message}
-                        expected={u22.ai.typicalImages}
-                        onRetry={writable ? () => void generate() : undefined}
-                      />
-                    ) : (
-                      <p role="status">{current.message}</p>
-                    )}
-                    {current.error && current.status !== "failed" && <p role="alert">{current.error}</p>}
-                    {current.image_url && (
-                      <img src={current.image_url} alt={t.result} />
-                    )}
-                    {current.status === "done" && (
-                      <div className="photo-toolbar">
-                        <Button
-                          disabled={busy || saved === current.asset_id}
-                          onClick={() => void save()}
-                        >
-                          {saved === current.asset_id ? t.saved : t.save}
-                        </Button>
-                        <Button
-                          onClick={() =>
-                            go(photoHref(sku, current.asset_id ?? ""))
-                          }
-                        >
-                          {t.photo}
-                        </Button>
-                      </div>
-                    )}
-                    {!running && (
-                      <Button
-                        disabled={busy}
-                        onClick={() => {
-                          attempt.current = null;
-                          setSelected(null);
-                          setSaved("");
-                        }}
+                {!!sources.length && (
+                  <div className="e26-sources">
+                    {!needsSource && (
+                      <button
+                        type="button"
+                        className="e26-source-item e26-source-none"
+                        aria-pressed={!source}
+                        onClick={() => setSource("")}
                       >
-                        {t.variant}
-                      </Button>
+                        <span>{t.noSource}</span>
+                      </button>
                     )}
-                  </>
-                ) : (
-                  <p>{t.promptHint}</p>
+                    {sources.slice(page * 8, page * 8 + 8).map((asset) => (
+                      <button
+                        type="button"
+                        className="e26-source-item"
+                        key={asset.id}
+                        aria-label={t.selected + asset.name}
+                        title={asset.name}
+                        aria-pressed={source === asset.id}
+                        onClick={() => setSource(asset.id)}
+                      >
+                        <img src={asset.image_url} alt="" loading="lazy" />
+                      </button>
+                    ))}
+                  </div>
                 )}
-                {job.error && (
-                  <p role="alert">
-                    {job.error.message}
-                    <Button onClick={() => void job.refetch()}>
-                      {t.retry}
+                {sources.length > 8 && (
+                  <div className="button-group">
+                    <Button
+                      size="compact"
+                      disabled={!page}
+                      onClick={() => setPage((p) => p - 1)}
+                    >
+                      {t.previous}
                     </Button>
-                  </p>
+                    <Button
+                      size="compact"
+                      disabled={(page + 1) * 8 >= sources.length}
+                      onClick={() => setPage((p) => p + 1)}
+                    >
+                      {t.next}
+                    </Button>
+                  </div>
                 )}
-                {error && <p role="alert">{error}</p>}
+                <Input
+                  label={t.rights}
+                  value={rights}
+                  onChange={(e) => setRights(e.target.value)}
+                  hint={t.rightsHint}
+                  maxLength={2000}
+                />
+                <Input
+                  label={t.upload}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  disabled={busy || rights.trim().length < 3}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void upload(file);
+                    e.target.value = "";
+                  }}
+                />
               </section>
-            </div>
-          )}
-          <section className="images-section" aria-label={t.history}>
-            <div className="photo-toolbar">
-              <h2>{t.history}</h2>
-              <Button onClick={() => void history.refetch()}>
-                {t.refresh}
+              {availability.isPending && <Skeleton rows={1} />}
+              {availability.error && (
+                <p role="alert" className="e26-line">
+                  <span>{t.unavailable}</span>
+                  <Button
+                    size="compact"
+                    onClick={() => void availability.refetch()}
+                  >
+                    {t.retry}
+                  </Button>
+                </p>
+              )}
+              {availability.data?.reason && (
+                <p role="status" className="e26-line">
+                  <span>{availability.data.reason}</span>
+                  <Button
+                    size="compact"
+                    onClick={() => void availability.refetch()}
+                  >
+                    {t.retry}
+                  </Button>
+                </p>
+              )}
+              <Button
+                variant="primary"
+                className="e26-generate"
+                busy={task === "generate" || running}
+                disabled={disabled}
+                title={running ? t.waitRunning : undefined}
+                onClick={() => void generate()}
+              >
+                {task === "generate" ? t.busy : t.generate}
               </Button>
             </div>
-            {history.isPending && <Skeleton rows={2} />}
-            {history.error && <p role="alert">{history.error.message}</p>}
-            {history.data?.reason && <p>{history.data.reason}</p>}
-            <div className="images-history">
-              {history.data?.items.map((item) => (
-                <article
-                  className="photo-preview"
-                  key={`${item.id}:${item.asset_id}`}
-                >
-                  {item.image_url && (
-                    <img src={item.image_url} alt={item.message} />
+          </Card>
+        )}
+        <Card
+          title={t.result}
+          className="e26-card e26-result"
+          aside={
+            current ? (
+              <Badge
+                tone={
+                  current.status === "failed"
+                    ? "danger"
+                    : current.status === "done"
+                      ? isSaved
+                        ? "success"
+                        : "neutral"
+                      : "info"
+                }
+              >
+                {current.status === "done" && isSaved
+                  ? t.savedShort
+                  : t.status[current.status]}
+              </Badge>
+            ) : undefined
+          }
+        >
+          <div className="e26-body">
+            {current && current.status !== "done" && (
+              <AiProgress
+                phase={aiPhase(current.status)}
+                label={
+                  position && position > 0
+                    ? t.queuePosition(position)
+                    : undefined
+                }
+                since={jobSince(current) ?? jobStart(current.id)}
+                detail={
+                  current.status === "queued" && position
+                    ? t.queueWait
+                    : current.message
+                }
+                error={current.error || current.message}
+                expected={u22.ai.typicalImages}
+                onRetry={writable ? variant : undefined}
+              />
+            )}
+            <div
+              className="e26-preview"
+              data-state={current?.status ?? "empty"}
+            >
+              {current?.image_url ? (
+                <img src={current.image_url} alt={t.result} />
+              ) : (
+                <div className="e26-preview-empty">
+                  <KindArt
+                    kind={
+                      current && isKind(current.card_kind)
+                        ? current.card_kind
+                        : kind
+                    }
+                  />
+                  {!current && (
+                    <>
+                      <strong>{t.resultEmpty}</strong>
+                      <span className="e26-meta">{t.resultEmptyHint}</span>
+                    </>
                   )}
-                  <p>{item.message}</p>
-                  {item.error && <p role="alert">{item.error}</p>}
-                  {writable && (
-                    <Button
-                      onClick={() => {
-                        setSelected(item);
-                        setSaved("");
-                      }}
-                    >
-                      {item.status === "done" ? t.result : t.retry}
-                    </Button>
-                  )}
-                </article>
-              ))}
+                </div>
+              )}
             </div>
-          </section>
-        </>
-      )}
+            {current?.status === "done" && (
+              <p role="status" className="e26-meta">
+                {current.message}
+              </p>
+            )}
+            {current?.error && current.status !== "failed" && (
+              <p role="alert">{current.error}</p>
+            )}
+            {current?.status === "done" && writable && (
+              <div className="button-group e26-result-actions">
+                <Button
+                  variant="primary"
+                  disabled={busy || isSaved}
+                  busy={task === "save"}
+                  onClick={() => void save()}
+                >
+                  {isSaved ? t.saved : t.save}
+                </Button>
+                <Button
+                  disabled={disabled}
+                  busy={task === "generate"}
+                  onClick={variant}
+                >
+                  {t.variant}
+                </Button>
+                <Button
+                  onClick={() => go(photoHref(sku, current.asset_id ?? ""))}
+                >
+                  {t.photo}
+                </Button>
+              </div>
+            )}
+            {job.error && (
+              <p role="alert" className="e26-line">
+                <span>{job.error.message}</span>
+                <Button size="compact" onClick={() => void job.refetch()}>
+                  {t.retry}
+                </Button>
+              </p>
+            )}
+            {error && <p role="alert">{error}</p>}
+            <section className="e26-variants" aria-label={t.variants}>
+              <div className="e26-subhead">
+                <h3>{t.variants}</h3>
+                <Button size="compact" onClick={() => void history.refetch()}>
+                  {t.refresh}
+                </Button>
+              </div>
+              {history.isPending && <Skeleton rows={1} />}
+              {history.error && (
+                <p role="alert">{history.error.message}</p>
+              )}
+              {history.data && !items.length && (
+                <p className="e26-meta">{t.noVariants}</p>
+              )}
+              {!!items.length && (
+                <ul className="e26-variant-list">
+                  {items.map((item) => (
+                    <li key={`${item.id}:${item.asset_id ?? ""}`}>
+                      <button
+                        type="button"
+                        className="e26-variant"
+                        aria-pressed={current?.id === item.id}
+                        aria-label={`${t.status[item.status]}: ${item.message}`}
+                        title={item.message}
+                        onClick={() => select(item)}
+                      >
+                        {item.image_url ? (
+                          <img src={item.image_url} alt="" loading="lazy" />
+                        ) : (
+                          <KindArt
+                            kind={isKind(item.card_kind) ? item.card_kind : "hero"}
+                          />
+                        )}
+                        <span className="e26-variant-meta">
+                          {item.status === "done"
+                            ? item.created_at
+                              ? projectAge(item.created_at)
+                              : t.status.done
+                            : t.status[item.status]}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        </Card>
+      </div>
     </section>
   );
 }
-/** The image status has no start time: remember when this browser first saw the job (survives tab switches). */
+/** Jobs without a server start time: remember when this browser first saw the job (survives tab switches). */
 const starts = new Map<string, number>();
 function jobStart(id: string) {
   if (!starts.has(id)) {

@@ -29960,6 +29960,15 @@ export interface components {
             name: string;
             /** Photo Url */
             photo_url: string | null;
+            /** Category */
+            category?: string | null;
+            /**
+             * Images
+             * @default 0
+             */
+            images: number;
+            /** Last Image At */
+            last_image_at?: string | null;
         };
         /** EditorProducts */
         EditorProducts: {
@@ -29969,6 +29978,11 @@ export interface components {
             next_cursor: string | null;
             /** Reason */
             reason: string | null;
+            /**
+             * Categories
+             * @default []
+             */
+            categories: string[];
         };
         /** EditorWorkspace */
         EditorWorkspace: {
@@ -38844,6 +38858,21 @@ export interface components {
             image_url: string | null;
             /** Error */
             error: string | null;
+            /** Sku Code */
+            sku_code?: string | null;
+            /** Sku Name */
+            sku_name?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Card Kind */
+            card_kind?: ("hero" | "features" | "lifestyle") | null;
+            /** Prompt */
+            prompt?: string | null;
+            /**
+             * Saved
+             * @default false
+             */
+            saved: boolean;
         };
         /** StudioImageRequest */
         StudioImageRequest: {
@@ -82446,8 +82475,9 @@ export interface operations {
     };
     images_history_v3_editor_images_history_get: {
         parameters: {
-            query: {
-                sku_id: string;
+            query?: {
+                sku_id?: string | null;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -82611,6 +82641,9 @@ export interface operations {
             query?: {
                 q?: string;
                 without_projects?: boolean;
+                without_images?: boolean;
+                recent?: boolean;
+                category?: string;
                 limit?: number;
                 cursor?: string | null;
             };
