@@ -13,7 +13,7 @@ router = APIRouter(tags=['platform-insights'])
 @router.get('/insights/anomalies', response_model=s.Anomalies)
 def anomalies(days: int = Query(28, ge=1, le=28), user=Depends(require('reports.read')), db=Depends(db_session)):
     from ...services import anomalies as service
-    return service.calculate(db, user, days)
+    return service.cached(db, user, days)
 
 
 @router.get('/insights/analyses', response_model=s.Analyses)

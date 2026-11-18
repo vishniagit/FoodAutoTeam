@@ -62,6 +62,7 @@ export default function EditorModes({
   const changeProduct = (id: string) => go(href(mode, id));
   return (
     <div className="photo-section">
+      <div className="editor-modes-bar">
       <div className="photo-modes" role="group" aria-label={t.title}>
         <Button
           aria-pressed={mode === "images"}
@@ -85,6 +86,7 @@ export default function EditorModes({
           {t.photo}
         </Button>
       </div>
+      <div className="editor-product-picker">
       <SearchSelect
         label={imagesCopy.product}
         value={sku}
@@ -98,6 +100,8 @@ export default function EditorModes({
             : []),
         ].map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` }))}
       />
+      </div>
+      </div>
       {(products.error || product.error) && (
         <p role="alert">{(products.error || product.error)?.message}</p>
       )}

@@ -134,3 +134,8 @@
     gap: 8px;
   }
 }
+
+/* R12b: one even row — checkbox label, counter and buttons share a centre line. */
+.p11-feedback .toolbar {
+  align-items: center;
+}

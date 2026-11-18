@@ -345,3 +345,24 @@ def test_empty_price_and_article_facts_and_salary_exclusion(client, seeded, monk
         assert not any('фот отдела' in r['label'] or 'зарплата' in r['label'] for r in facts['labels'])
         assert '99999' not in json.dumps(facts)
         assert article_suggest.source(db, WHO, 'unknown-source')['labels'] == []
+
+
+def test_anomalies_cache_reuses_until_inputs_change(client, seeded, monkeypatch):
+    anomalies._CACHE.clear()
+    calls = []
+    real = anomalies.calculate
+    monkeypatch.setattr(anomalies, 'calculate', lambda db, who, days=28: calls.append(days) or real(db, who, days))
+    assert client.get('/v3/insights/anomalies').status_code == 200
+    assert client.get('/v3/insights/anomalies').status_code == 200
+    assert calls == [28]
+    with Session(seeded) as db:
+        db.add(Fact(tenant_id='p9', day=anomalies.today()-timedelta(days=1), provider='wb', account_id='a', sku_id='sku',
+                    offer='offer', grain='offer', units=1, revenue_operational=100,
+                    complete_mask=BITS['units'] | BITS['revenue_operational']))
+        db.commit()
+    assert client.get('/v3/insights/anomalies').status_code == 200
+    assert calls == [28, 28]
+    # Money access is part of the key: a manager never gets the head's cached answer.
+    app.dependency_overrides[actor] = lambda: user(role='marketplace_manager', identity='local:i12-manager')
+    assert client.get('/v3/insights/anomalies').status_code == 200
+    assert calls == [28, 28, 28]

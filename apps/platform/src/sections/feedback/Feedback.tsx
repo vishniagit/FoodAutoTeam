@@ -195,6 +195,7 @@ export default function Feedback({
               search={
                 <Input
                   label={f.product}
+                  placeholder={f.product}
               maxLength={128}
               value={filters.product}
               onChange={(e) => change({ product: e.target.value })}
@@ -274,7 +275,8 @@ export default function Feedback({
           </FilterBar>
 
           {!canWrite && <p className="section-note">{f.readonly}</p>}
-          {canWrite && (
+            {canWrite && (
+            <Toolbar>
               <Button
                 disabled={
                   queue.running ||
@@ -295,9 +297,6 @@ export default function Feedback({
                   ),
                 )}
               </Button>
-            )}
-            {canWrite && (
-            <Toolbar>
               <Checkbox
                 label={f.selectAll}
                 showLabel

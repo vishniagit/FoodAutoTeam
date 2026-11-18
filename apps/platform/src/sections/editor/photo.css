@@ -221,3 +221,26 @@
   white-space: normal;
   height: auto;
 }
+
+/* R12b: modes and the product picker share one row; the picker is a normal control, not a full-width bar. */
+.editor-modes-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.editor-product-picker {
+  flex: 0 1 420px;
+  min-width: 0;
+}
+.editor-product-picker .button {
+  width: 100%;
+  justify-content: space-between;
+  text-align: start;
+}
+@media (max-width: 640px) {
+  .editor-product-picker {
+    flex-basis: 100%;
+  }
+}

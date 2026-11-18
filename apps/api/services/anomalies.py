@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from ..models import SKU, Audit
 from ..opex_models import OpexEntry
 from ..report_models import FactSKUDay as Fact, BITS
-from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer
+from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceSnapshot as Snapshot
 from ..security import permissions
 from .marketplace_reports import today
 
@@ -105,6 +105,36 @@ def calculate(db, user, days=28, end=None):
     found.sort(key=lambda r: (-r['_size'], r['day'], r['object'], r['metric']))
     return {'items': [{k: v for k, v in r.items() if k != '_size'} for r in found[:20]],
             'reason': None if found else 'нет данных: нет отклонений с достаточной историей наблюдений'}
+
+
+_CACHE = {}
+CACHE_SECONDS = 600
+
+
+def cached(db, user, days=28):
+    """«Мой день» asks on every visit and the calculation takes seconds on real data. Same answer while the
+    inputs are unchanged: keyed by tenant, money access, period, day and the newest input rows."""
+    import time as clock
+    from sqlalchemy import func
+    from .calculation_center import whole_workspace
+    whole_workspace(user)
+    allowed = permissions(user)
+    if 'reports.read' not in allowed:
+        raise HTTPException(403, 'Нет права на подсказки')
+    tenant = user['tenant_id']
+    version = (db.scalar(select(func.max(Fact.updated_at)).where(Fact.tenant_id == tenant)),
+               db.scalar(select(func.max(OpexEntry.updated_at)).where(OpexEntry.tenant_id == tenant)),
+               db.scalar(select(func.max(Snapshot.captured_at)).where(Snapshot.tenant_id == tenant, Snapshot.kind == 'stocks')),
+               db.scalar(select(func.max(SKU.updated_at)).where(SKU.tenant_id == tenant)))
+    key = (tenant, 'finance.read' in allowed, days, today(), version)
+    hit = _CACHE.get(key)
+    if hit and clock.monotonic() - hit[0] < CACHE_SECONDS:
+        return hit[1]
+    value = calculate(db, user, days)
+    if len(_CACHE) > 64:
+        _CACHE.clear()
+    _CACHE[key] = (clock.monotonic(), value)
+    return value
 
 
 def tick(engine):
