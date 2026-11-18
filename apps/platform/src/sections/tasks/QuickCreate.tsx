@@ -18,12 +18,18 @@ export function QuickCreate({
   me,
   people,
   pending = false,
+  initialTitle = "",
+  skuId,
+  onCreated,
 }: {
   me: Me;
   people: Person[];
   pending?: boolean;
+  initialTitle?: string;
+  skuId?: string;
+  onCreated?: () => void;
 }) {
-  const [value, setValue] = useState(""),
+  const [value, setValue] = useState(initialTitle),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const client = useQueryClient();
@@ -85,7 +91,7 @@ export function QuickCreate({
                     role,
                     priority,
                     assignee_id: parsed.assignee?.id ?? own?.id ?? null,
-                    sku_id: parsed.product?.id ?? null,
+                    sku_id: skuId ?? parsed.product?.id ?? null,
                     due_days: 0,
                     active: true,
                     move_to_workday: false,
@@ -102,7 +108,7 @@ export function QuickCreate({
               type_code: typeCode || null,
               labels: parsed.labels,
               assignee_id: parsed.assignee?.id ?? own?.id ?? null,
-              sku_id: parsed.product?.id ?? null,
+              sku_id: skuId ?? parsed.product?.id ?? null,
             },
           }),
         )
@@ -110,6 +116,7 @@ export function QuickCreate({
             setValue("");
             setRepeat(undefined);
             await announceTaskCreated(client, task);
+            onCreated?.();
           })
           .catch(() => setError(t.failed))
           .finally(() => setBusy(false));

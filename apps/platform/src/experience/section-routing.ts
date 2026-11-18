@@ -3,7 +3,7 @@ export const sectionTabs = {
   products: ["registry", "matching", "documents", "import"],
   tasks: ["list", "kanban", "calendar"],
   tables: ["all", "own", "shared", "system"],
-  reports: ["saved", "builder", "dashboards"],
+  reports: ["saved", "builder", "dashboards", "marketplaces"],
   insights: ["changes", "analyses", "anomalies"],
   sales: [
     "overview",

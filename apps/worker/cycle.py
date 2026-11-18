@@ -1,6 +1,7 @@
 """Independent committed stages; bounded metadata without exception payloads."""
 import os
 from apps.api.services.facts_v3 import tick as facts_tick
+from apps.api.services.marketplace_analytics_worker import tick as marketplace_analytics_tick
 from apps.api.services.report_schedules import tick as report_schedules_tick
 from apps.api.models import now
 from apps.api.services.automation import scheduler_tick
@@ -38,7 +39,8 @@ def run_cycle(engine):
         ('scheduler', scheduler_tick), ('delivery', operations_delivery_tick), ('scan', operations_scan_tick),
         ('digests', digest_tick), ('sales_signals', sales_signal_tick), ('forecast_quality', forecast_quality_tick),
         ('personal_delivery', personal_delivery_tick), ('automatic_capture', automatic_capture_tick),
-        ('marketplace', marketplace_tick), ('facts_v3', facts_tick), ('platform_snapshots', platform_snapshots_tick),
+        ('marketplace', marketplace_tick), ('facts_v3', facts_tick),
+        ('marketplace_analytics', marketplace_analytics_tick), ('platform_snapshots', platform_snapshots_tick),
         ('report_schedules', report_schedules_tick), ('workspace_signals', workspace_signals_tick),
         ('recurring', recurring_tick), ('discovery', discovery_tick), ('lifecycle', lifecycle_tick),
         ('autopilot', autopilot_tick), ('telegram_reports', telegram_report_tick),
@@ -52,7 +54,7 @@ def run_cycle(engine):
         if stage == 'telegram_menu' and os.getenv('TELEGRAM_POLL_IN_SHARED_WORKER', 'false').lower() != 'true':
             results[stage] = {'status': 'dedicated_service'}
             continue
-        if stage == 'anomalies' and any(source in errors for source in ('marketplace', 'facts_v3')):
+        if stage in ('anomalies', 'marketplace_analytics') and any(source in errors for source in ('marketplace', 'facts_v3')):
             results[stage] = {'status': 'waiting_for_sync'}
             continue
         started = now()
@@ -76,4 +78,4 @@ def run_cycle(engine):
     return {**{stage: results.get(stage, {}) for stage in (
         'scheduler', 'delivery', 'digests', 'sales_signals', 'forecast_quality', 'personal_delivery',
         'automatic_capture', 'marketplace', 'workspace_signals', 'discovery', 'lifecycle', 'autopilot', 'mp_actions', 'mp_catalog',
-        'telegram_reports', 'telegram_menu', 'onec_freshness', 'financial_validation', 'facts_v3', 'platform_snapshots', 'report_schedules', 'anomalies', 'automations')}, 'errors': errors}
+        'telegram_reports', 'telegram_menu', 'onec_freshness', 'financial_validation', 'facts_v3', 'marketplace_analytics', 'platform_snapshots', 'report_schedules', 'anomalies', 'automations')}, 'errors': errors}

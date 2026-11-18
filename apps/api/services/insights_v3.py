@@ -104,38 +104,56 @@ def decomposition(r0, q0, r1, q1, d0, d1, s0=None, s1=None, *, monetary=True, st
     return wire(delta), factors, note
 
 
+def daily_captures(db, tenant, accounts, kind, start, end):
+    """Yield one latest complete capture per account and Moscow calendar day."""
+    query = select(Snapshot).where(Snapshot.tenant_id == tenant, Snapshot.kind == kind,
+        Snapshot.account_id.in_(accounts),
+        Snapshot.captured_at < datetime.combine(end + timedelta(days=1), time.min, MOSCOW))
+    if start is not None:
+        query = query.where(Snapshot.captured_at >= datetime.combine(start, time.min, MOSCOW))
+    query = query.order_by(Snapshot.captured_at.desc(), Snapshot.id.desc()).execution_options(yield_per=20)
+    seen = set()
+    for snap in db.scalars(query):
+        if (snap.payload.get('result') or {}).get('coverage_scope') == 'partial':
+            continue
+        at = snap.captured_at
+        if at.tzinfo is None:
+            at = at.replace(tzinfo=ZoneInfo('UTC'))
+        day = at.astimezone(MOSCOW).date()
+        key = snap.account_id, day
+        if key not in seen:
+            seen.add(key)
+            yield snap.account_id, day, snap.payload
+
+
+def stock_quantities(payload):
+    """Available units per marketplace offer. Transit and reserve are separate."""
+    observed = {str(v): ZERO for v in payload.get('offers', [])}
+    for row in payload.get('rows', []):
+        if row.get('kind') != 'stocks' or row.get('category') not in (None, 'quantity', 'available_stock_count', 'ym_fit'):
+            continue
+        key = str(row.get('sku'))
+        quantity = row.get('quantity')
+        if quantity is None:
+            observed[key] = None
+        elif key not in observed or observed[key] is not None:
+            observed[key] = observed.get(key, ZERO) + decimal(quantity)
+    return observed
+
+
 def stock_series(db, tenant, accounts, offers, start, end):
     """Latest complete capture per account/day. Missing captures stay unknown."""
-    required = defaultdict(set)
-    for offer in offers.values():
-        required[offer.sku_id].add(offer.account_id)
-    query = select(Snapshot).where(Snapshot.tenant_id == tenant, Snapshot.kind == 'stocks', Snapshot.account_id.in_(accounts),
-        Snapshot.captured_at >= datetime.combine(start, time.min, MOSCOW),
-        Snapshot.captured_at < datetime.combine(end+timedelta(days=1), time.min, MOSCOW)).order_by(Snapshot.captured_at, Snapshot.id)
-    captures = {}
-    for snap in db.scalars(query):
-        at = snap.captured_at
-        if at.tzinfo is None: at = at.replace(tzinfo=ZoneInfo('UTC'))
-        captures[snap.account_id, at.astimezone(MOSCOW).date()] = snap.payload
+    required, linked = defaultdict(set), defaultdict(lambda: defaultdict(set))
+    for (account, external), offer in offers.items():
+        required[offer.sku_id].add(account)
+        linked[account][offer.sku_id].add(external)
     values = {}
-    for (account, day), payload in captures.items():
-        observed = {str(v) for v in payload.get('offers', [])}
-        totals = defaultdict(lambda: ZERO)
-        invalid = set()
-        for row in payload.get('rows', []):
-            if row.get('kind') != 'stocks': continue
-            external = str(row.get('sku'))
-            offer = offers.get((account, external))
-            if not offer: continue
-            observed.add(external)
-            if row.get('quantity') is None: invalid.add(offer.sku_id)
-            else: totals[offer.sku_id] += decimal(row['quantity'])
-        linked = defaultdict(set)
-        for (a, external), offer in offers.items():
-            if a == account: linked[offer.sku_id].add(external)
-        for sku, external_ids in linked.items():
-            if external_ids <= observed and sku not in invalid:
-                values[sku, account, day] = totals[sku]
+    for account, day, payload in daily_captures(db, tenant, accounts, 'stocks', start, end):
+        observed = stock_quantities(payload)
+        for sku, external_ids in linked[account].items():
+            amounts = [observed.get(external) for external in external_ids]
+            if all(value is not None for value in amounts):
+                values[sku, account, day] = sum(amounts, ZERO)
     return required, values
 
 

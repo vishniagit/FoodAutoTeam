@@ -1,3 +1,5 @@
+import { UrgentMarketplace } from "../reports/UrgentMarketplace";
+import { marketplaceAnalytics as marketplaceCopy } from "../reports/marketplace-analytics-copy";
 import { responseEvidence } from "../../ui/BlockMenu-model";
 import { loadWithRetry, lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import AskData from "../ai-data/AskData";
@@ -574,6 +576,11 @@ export default function Day({
             </ScreenBlock>
           )}
         </>
+      )}
+      {me.permissions.includes("marketplace_reports.read") && !me.prefs.pinned_blocks?.some((pin) => pin.block_id === "reports.marketplaces.urgent-replenishment") && (
+        <ScreenBlock id="urgent-replenishment" title={marketplaceCopy.urgent} href="/reports?tab=marketplaces&view=replenishment" defaultWidth="half">
+          <UrgentMarketplace me={me} go={go} select={select} />
+        </ScreenBlock>
       )}
       {pinnedDayBlocks(me)}
       <div className="p3-sync muted small" aria-label={t.sync}>

@@ -129,6 +129,12 @@ function Editor({
     queryFn: () => response(api.GET("/v3/tables")),
     staleTime: 30_000,
   });
+  const marketplaceSources = useQuery({
+    queryKey: [...reportKey, "marketplaces", me.tenant_id],
+    enabled: me.permissions.includes("marketplace_reports.read"),
+    staleTime: Infinity,
+    queryFn: () => response(api.GET("/v3/reports/marketplace-analytics/sources")),
+  });
   const catalog = useQuery({
     queryKey: [...reportKey, "catalog", draft.source],
     queryFn: () =>
@@ -319,6 +325,7 @@ function Editor({
                       }
                       options={[
                         { value: "system", label: r.system },
+                        ...(marketplaceSources.data?.items ?? []).map((source) => ({ value: source.key, label: source.label })),
                         ...(tables.data?.items ?? [])
                           .filter((t) => t.source_kind === "user")
                           .map((t) => ({

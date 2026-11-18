@@ -1,0 +1,133 @@
+.a16-report,
+.a16-table {
+  min-inline-size: 0;
+}
+.a16-metric-groups {
+  display: grid;
+  gap: var(--s3);
+}
+.a16-table .data-table .data-table-cell {
+  display: block;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  overflow: visible;
+}
+.a16-table
+  .data-table
+  .data-table-cell:not(
+    :has(button, input, select, textarea, [role="checkbox"])
+  ) {
+  display: block;
+  -webkit-line-clamp: unset;
+  white-space: normal;
+  overflow: visible;
+}
+.a16-report .toolbar,
+.a16-filters,
+.a16-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s2);
+}
+.a16-row-title {
+  display: grid;
+  gap: var(--s1);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.a16-product-link {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.a16-row-title .btn {
+  block-size: auto;
+  white-space: normal;
+  text-align: start;
+  justify-content: start;
+}
+.a16-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--s3);
+  margin: 0;
+}
+.a16-kpis > div {
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-group);
+}
+.a16-kpis dt,
+.a16-params dt {
+  color: var(--muted);
+}
+.a16-kpis dd,
+.a16-params dd {
+  margin: 0;
+}
+.a16-kpis dd:first-of-type {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.a16-report [data-sign="positive"] {
+  color: var(--success);
+}
+.a16-report [data-sign="negative"] {
+  color: var(--danger);
+}
+.a16-params > div,
+.a16-urgent-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin-block-end: var(--s2);
+}
+.a16-bars {
+  margin: 0 0 var(--s4);
+}
+.a16-bars ul {
+  list-style: none;
+  padding: 0;
+}
+.a16-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(4rem, 2fr) minmax(6rem, auto);
+  align-items: center;
+  gap: var(--s2);
+  margin-block: var(--s2);
+}
+.a16-bar-track {
+  position: relative;
+  block-size: var(--s3);
+  background: var(--surface-elevated);
+  border-radius: var(--radius-compact);
+}
+.a16-bar-track > span {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  background: currentColor;
+}
+.a16-bar-track > [data-sign="negative"] {
+  inset-inline-start: auto;
+  inset-inline-end: 50%;
+}
+@media (max-width: 600px) {
+  .a16-table .data-card dd {
+    overflow-wrap: anywhere;
+  }
+  .a16-bars li {
+    grid-template-columns: minmax(0, 1fr) minmax(4rem, 1fr);
+  }
+  .a16-bars li > span:first-child {
+    grid-column: 1 / -1;
+  }
+}

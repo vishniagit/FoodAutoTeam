@@ -91,6 +91,7 @@ function BaseDataTable<T>({
   exportable = false,
   cellProps,
   emptyState,
+  columnGroups,
 }: {
   data: T[];
   columns: ColumnDef<T>[];
@@ -113,6 +114,7 @@ function BaseDataTable<T>({
     columnId: string,
   ) => HTMLAttributes<HTMLTableCellElement>;
   emptyState?: ReactNode;
+  columnGroups?: Record<string, string>;
 }) {
   const phone = usePhoneLayout();
   // Up to a few hundred rows render in full and scroll with the page;
@@ -270,6 +272,15 @@ function BaseDataTable<T>({
   });
   const ref = useRef<HTMLDivElement>(null);
   const visibleColumns = table.getVisibleLeafColumns();
+  const groups: { label: string; span: number }[] = [];
+  if (columnGroups && visibleColumns.length) {
+    for (const column of visibleColumns) {
+      const label = columnGroups[column.id] || "";
+      const previous = groups.at(-1);
+      if (previous && previous.label === label) previous.span++;
+      else groups.push({ label, span: 1 });
+    }
+  }
   const modelRows = table.getRowModel().rows;
   const visibleColumnKey = JSON.stringify(
     visibleColumns.map((column) => column.id),
@@ -568,6 +579,9 @@ function BaseDataTable<T>({
           ))}
         </colgroup>
         <thead>
+          {groups.some((group) => group.label) && <tr>
+            {groups.map((group, index) => <th key={index} colSpan={group.span} className="small muted">{group.label}</th>)}
+          </tr>}
           {table.getHeaderGroups().map((group) => (
             <tr key={group.id}>
               {group.headers.map((h) => (

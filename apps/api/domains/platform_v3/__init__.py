@@ -7,6 +7,7 @@ from .events import router as events_router
 from .actions import router as actions_router
 from .tables import router as tables_router
 from .reports import router as reports_router
+from .marketplace_analytics import router as marketplace_analytics_router
 from .myday import router as myday_router
 from .tasks import router as tasks_router
 from .products import router as products_router
@@ -56,6 +57,7 @@ router.include_router(actions_router)
 router.include_router(tables_router)
 
 router.include_router(reports_router)
+router.include_router(marketplace_analytics_router)
 router.include_router(myday_router)
 router.include_router(tasks_router)
 router.include_router(products_router)

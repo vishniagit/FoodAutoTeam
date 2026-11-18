@@ -17,6 +17,7 @@ from ..marketplace_work_models import (
 from .marketplace_work import coverage
 from .money_v2 import PROVIDERS, GROUPS
 from .offer_units import confirmed_factor
+from .marketplace_analytics_rules import aggregate, build_views, PARAMS, PARAMS_VERSION
 
 ZERO = Decimal(0)
 SNAPSHOT_KINDS = ('stocks', 'prices')
@@ -343,3 +344,96 @@ def report(db, user, kind, since, until, provider='all', *, campaign=None, model
                         'warehouses': warehouses if provider == 'ym' and kind == 'stocks' else []},
             'scope_note': 'Данные бизнес-кабинета; по магазинам и моделям не распределяются.' if kind in ('prices', 'finance') else
                           'Остатки FBS общие для бизнес-кабинета; фильтр магазина не применяется.' if kind == 'stocks' else None}
+
+
+# Team View lives alongside the existing marketplace evidence reports above.
+SOURCE_LABELS = {'wb': 'WB', 'ozon': 'Ozon'}
+
+
+def analytics_access(user, permission, *, write=False):
+    from fastapi import HTTPException
+    from ..security import permissions
+    from .calculation_center import whole_workspace
+    rights = permissions(user)
+    if permission not in rights or (write and user.get('demo')):
+        raise HTTPException(403, 'Недостаточно прав на аналитику площадок')
+    whole_workspace(user)
+
+
+def analytics_views(provider):
+    from .marketplace_analytics_columns import VIEWS
+    return {key: label for key, label in VIEWS.items()
+            if key != 'reconciliation' and (key != 'scenarios' or provider == 'ozon')}
+
+
+def analytics_source(user, source):
+    from fastapi import HTTPException
+    analytics_access(user, 'marketplace_reports.read')
+    parts = source.split(':')
+    if len(parts) != 3 or parts[1] not in SOURCE_LABELS or parts[2] not in analytics_views(parts[1]):
+        raise HTTPException(422, 'Неизвестный отчёт площадки')
+    return parts[1], parts[2]
+
+
+def analytics_catalog(db, user, source):
+    from .marketplace_analytics_columns import columns, column, METRICS
+    provider, view = analytics_source(user, source)
+    specs = columns(provider, view)
+    if view in ('dashboard', 'scenarios'):
+        keys = (
+            ('revenue_7d', 'revenue_30d', 'sales_7d', 'sales_30d', 'active_sku', 'new_sku', 'urgent',
+             'soon', 'overstock', 'dormant', 'stop_buy', 'manual', 'sku_count') if view == 'dashboard' else
+            ('revenue_30d', 'observed_oos_impact', 'modeled_oos_recovery', 'modeled_lost_units',
+             'no_oos_revenue', 'observed_price_impact', 'modeled_price_upside', 'modeled_extra_units',
+             'healthy_revenue', 'healthy_count', 'healthy_share', 'healthy_average', 'capital_at_risk',
+             'capital_share', 'potential_revenue', 'potential_upside'))
+        specs = [column(provider, key, METRICS.get(key)) for key in keys]
+    specs.append(column(provider, 'snapshot_date', 'Дата данных'))
+    metrics, dims = [], []
+    for c in specs:
+        key, kind = c['key'], c['kind']
+        if kind in ('text', 'date'):
+            if key not in {d['key'] for d in dims}:
+                dims.append(dict(key=key, name=c['label']))
+        else:
+            aggregate = analytics_operator(key, kind)
+            metrics.append(dict(key=key, name=c['label'], formula=aggregate, source=source,
+                                unit='₽' if kind == 'money' else '%' if kind == 'percent' else 'число',
+                                higher_is_better=None, description='Вычисляется по последнему снимку в выбранном периоде.'))
+    return dict(source=source, metrics=metrics, dimensions=dims)
+
+
+def analytics_operator(key, kind):
+    nonadditive = ('price', 'avg_', 'cv_', 'std', 'days_to', 'days_until', 'priority_rank', 'trend', 'in_stock_ratio',
+                   'confidence', 'revenue_share', 'cumulative_share', 'cum_share', 'share', 'intensity')
+    return 'AVG' if kind in ('percent', 'percent_per_day') or key.startswith(nonadditive) else 'SUM'
+
+
+def analytics_aggregate(db, user, body, period):
+    from .marketplace_analytics_worker import latest
+    from .marketplace_analytics_columns import number_format
+    from .reports_v3 import cell
+    provider, view = analytics_source(user, body.source)
+    snap = latest(db, user['tenant_id'], provider, view, since=period.since, until=period.until)
+    data = ([{**snap.summary.get('kpi', {}), 'snapshot_date': str(snap.snapshot_date)}]
+            if snap and view in ('dashboard', 'scenarios') else snap.rows if snap else [])
+    selected, grouped = [], defaultdict(list)
+    for row in data:
+        if any(row.get(k) not in values for k, values in body.filters.items()):
+            continue
+        selected.append(row)
+        grouped[tuple(row.get(k) for k in body.dimensions)].append(row)
+
+    def result(rows, dims):
+        metrics = {}
+        for key in body.metrics:
+            values = [Decimal(str(row[key])) for row in rows if isinstance(row.get(key), (int, float))]
+            kind = number_format(key)
+            val = sum(values, ZERO) if values else None
+            if val is not None and analytics_operator(key, kind) == 'AVG':
+                val /= len(values)
+            if val is not None and kind == 'percent':
+                val *= 100
+            metrics[key] = cell(val, val is not None and len(values) == len(rows))
+        return dict(dimensions=dims, metrics=metrics, previous=None, delta=None)
+    return [result(rows, dict(zip(body.dimensions, key))) for key, rows in grouped.items()], result(selected, {})

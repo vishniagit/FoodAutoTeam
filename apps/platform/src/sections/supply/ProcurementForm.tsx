@@ -109,6 +109,7 @@ export function ProcurementForm({
   label = p20.copy001,
   validate,
   children,
+  preview = false,
 }: {
   fields: Field[];
   initial: Draft;
@@ -117,9 +118,11 @@ export function ProcurementForm({
   label?: string;
   validate?: (value: Draft) => string;
   children?: ReactNode;
+  preview?: boolean;
 }) {
   const [value, setValue] = useState(initial),
     [key, setKey] = useState(() => crypto.randomUUID());
+  const [confirming, setConfirming] = useState(false);
   const client = useQueryClient();
   const problem = validate?.(value);
   const mutation = useMutation({
@@ -141,10 +144,18 @@ export function ProcurementForm({
       className="stack p20-form"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!mutation.isPending && !problem) mutation.mutate();
+        if (mutation.isPending || problem) return;
+        if (preview && !confirming) setConfirming(true);
+        else mutation.mutate();
       }}
     >
-      <fieldset disabled={mutation.isPending}>
+      {confirming ? (
+        <dl className="a16-params">
+          {fields.filter((field) => value[field.key]).map((field) => (
+            <div key={field.key}><dt>{field.label}</dt><dd>{field.options?.find((option) => option.value === value[field.key])?.label ?? value[field.key]}</dd></div>
+          ))}
+        </dl>
+      ) : <fieldset disabled={mutation.isPending}>
         <FormSection>
           <Fields
             fields={fields}
@@ -157,7 +168,7 @@ export function ProcurementForm({
           />
           {children}
         </FormSection>
-      </fieldset>
+      </fieldset>}
       {problem && (
         <p role="status" className="muted">
           {problem}
@@ -169,8 +180,9 @@ export function ProcurementForm({
         type="submit"
         disabled={mutation.isPending || !!problem}
       >
-        {label}
+        {preview && !confirming ? p20.shipmentPreview : label}
       </Button>
+      {confirming && <Button onClick={() => setConfirming(false)} disabled={mutation.isPending}>{p20.shipmentEdit}</Button>}
     </form>
   );
 }

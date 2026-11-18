@@ -4,6 +4,7 @@ Current-head drift is checked separately without this filter. Older tests keep
 checking every table, column and index belonging to their frozen revision.
 """
 POST_V60_TABLES = {
+    'marketplace_stock_days', 'marketplace_analytics_snapshots', 'marketplace_analytics_controls',
     'task_dependencies', 'task_mentions', 'task_telegram_deliveries',
     'role_policies',
     'task_approval_templates', 'task_approvals',
@@ -67,6 +68,7 @@ def _created_after_v60():
 POST_V60_TABLES = POST_V60_TABLES | _created_after_v60()
 
 # Tables of the new platform; frozen head-pinned comparisons ignore them.
+A16_TABLES = {'marketplace_stock_days', 'marketplace_analytics_snapshots', 'marketplace_analytics_controls'}
 PLATFORM_TABLES = {'task_dependencies', 'task_mentions', 'task_telegram_deliveries', 'task_approval_templates', 'task_approvals', 'platform_user_prefs', 'platform_login_attempts', 'mp_actions', 'mp_action_lanes', 'mp_categories',
                    'mp_attributes', 'mp_attribute_values', 'ai_tables', 'ai_table_columns', 'ai_table_rows', 'ai_table_views',
                    'ai_cell_runs', 'ai_table_cell_history', 'fact_sku_day', 'saved_reports_v3', 'dashboards_v3',
@@ -76,7 +78,7 @@ PLATFORM_TABLES = {'task_dependencies', 'task_mentions', 'task_telegram_deliveri
                    'unit_article_links', 'ff_norms', 'sku_status_events', 'role_policies',
                    'saved_views', 'custom_fields', 'custom_field_values',  # release 9
                    'company_task_types', 'automations', 'automation_runs', 'automation_cursors',
-                   'import_templates', 'import_mapping_contexts', 'dictionary_entries'}  # X14
+                   'import_templates', 'import_mapping_contexts', 'dictionary_entries'} | A16_TABLES
 
 
 # Platform columns added to shared tables after the historical heads these tests pin.
@@ -95,6 +97,8 @@ PLATFORM_COLUMNS = {
     ('tasks', 'stage'), ('custom_fields', 'scope'),  # release 10
 }
 PLATFORM_INDEXES = {
+    'ix_marketplace_stock_days_period', 'ix_marketplace_stock_days_tenant_id',
+    'ix_marketplace_analytics_snapshots_tenant_id', 'ix_marketplace_analytics_controls_tenant_id',
     'ix_tasks_parent', 'uq_tasks_schedule_day',
     'ix_audit_business_version', 'ix_marketplace_jobs_tenant_updated',
     'ix_marketplace_facts_tenant_updated', 'ix_fact_sku_day_tenant_updated',

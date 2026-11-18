@@ -98,6 +98,9 @@ def ai_columns(db,user,source,seen=None):
 
 def catalog(db,user,source='system'):
     authorize(user)
+    if source.startswith('mp_analytics:'):
+        from .marketplace_analytics import analytics_catalog
+        return analytics_catalog(db, user, source)
     if source.startswith('ai_table:'):
         _,cols = ai_columns(db,user,source)
         return {'source':source,'metrics':[dict(key=c.key,name=c.title,formula='SUM',unit='₽' if column_type(c)=='money' else '%' if column_type(c)=='percent' else 'число',
@@ -275,7 +278,11 @@ def query(db,user,metrics,dimensions=(),filters=None,period=None,compare=None,li
     body=validate(db,user,Query(metrics=metrics,dimensions=list(dimensions),filters=filters or {},period=period,
         compare=compare,limit=limit,sort=list(sort),source=source,date_column=date_column))
     previous=previous_period(body.period,body.compare)
-    aggregate=system_aggregate if source=='system' else ai_aggregate
+    if source.startswith('mp_analytics:'):
+        from .marketplace_analytics import analytics_aggregate
+        aggregate = analytics_aggregate
+    else:
+        aggregate = system_aggregate if source == 'system' else ai_aggregate
     rows,totals=aggregate(db,user,body,body.period)
     if previous:
         before,before_total=aggregate(db,user,body,previous)
@@ -317,6 +324,8 @@ def query(db,user,metrics,dimensions=(),filters=None,period=None,compare=None,li
         present.sort(key=value,reverse=order.direction=='desc'); rows=present+missing
     notes=['Финансовые источники выбраны за календарный месяц. Штуки и возвраты — оперативные продажи.',
            'Категория, бренд и статус SKU — текущие значения справочника.'] if source=='system' else ['Числовые и денежные ячейки суммируются. Деньги переведены из копеек в рубли.']
+    if source.startswith('mp_analytics:'):
+        notes = ['Последний снимок площадки в выбранном периоде.']
     if source.startswith('ai_table:') and not body.date_column:
         notes.append('Таблица рассматривается как текущий снимок: колонка даты не выбрана, период не фильтрует строки.')
     if source=='system' and (set(body.dimensions)|set(body.filters)) & {'sku','category','brand','sku_status'}:

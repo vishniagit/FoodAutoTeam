@@ -1266,6 +1266,30 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.reports.filter_values"
   },
+  "GET /v3/reports/marketplace-analytics/sources": {
+    "actor": true,
+    "permissions": [
+      "marketplace_reports.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketplace_analytics.marketplace_analytics_sources"
+  },
+  "GET /v3/reports/marketplace-analytics/urgent": {
+    "actor": true,
+    "permissions": [
+      "marketplace_reports.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketplace_analytics.marketplace_analytics_urgent"
+  },
+  "GET /v3/reports/marketplace-analytics/{provider}/snapshot": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.marketplace_analytics.marketplace_analytics_snapshot"
+  },
+  "GET /v3/reports/marketplace-analytics/{provider}/xlsx": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.marketplace_analytics.marketplace_analytics_xlsx"
+  },
   "GET /v3/reports/schedule-options": {
     "actor": true,
     "permissions": [],
@@ -3606,6 +3630,13 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.reports.export_query"
   },
+  "POST /v3/reports/marketplace-analytics/{provider}/recompute": {
+    "actor": true,
+    "permissions": [
+      "marketplace_reports.sync"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketplace_analytics.marketplace_analytics_recompute"
+  },
   "POST /v3/reports/query": {
     "actor": true,
     "permissions": [],
@@ -4490,6 +4521,13 @@
       "catalog.write"
     ],
     "handler": "apps.api.domains.platform_v3.catalog.mapping"
+  },
+  "PUT /v3/reports/marketplace-analytics/{provider}/control": {
+    "actor": true,
+    "permissions": [
+      "integrations.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.marketplace_analytics.marketplace_analytics_update_control"
   },
   "PUT /v3/reports/{identity}": {
     "actor": true,
