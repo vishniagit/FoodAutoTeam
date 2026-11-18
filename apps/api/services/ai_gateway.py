@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field,field_validator
 from sqlalchemy import select, update
 from ..ai_models import AIRouteConfig,AIBudget,AIMonthLedger,AICall,AIBudgetAlert
 from ..models import Notification,now
-from .ai_policy import numbers_from_source,Route,permitted_route
+from .ai_policy import numbers_from_source, foreign_numbers,Route,permitted_route
 
 Q=Decimal('.0001')
 
@@ -236,10 +236,19 @@ class Gateway:
                 if result.cost>allowance:failure='provider_cost_limit_exceeded';break
                 try:
                     output=schema.model_validate(result.payload,strict=True)
-                    if request.operation in {'complete','chat','extract'}:
-                        numbers_from_source(json.dumps(output.model_dump(mode='json'),ensure_ascii=False),request.allowed_numbers)
                 except (ValueError,TypeError):
                     failure='output_validation_failed';break
+                if request.operation in {'complete','chat','extract'}:
+                    invented=foreign_numbers(json.dumps(output.model_dump(mode='json'),ensure_ascii=False),request.allowed_numbers)
+                    if invented:
+                        output=None;failure='output_validation_failed'
+                        # One corrective attempt: tell the model which numbers are not in the data.
+                        if index<config['retries'] and cost<request.estimated_cost:
+                            note=('\n\nПредыдущий ответ отклонён: в нём числа, которых нет в фактах: '+', '.join(invented[:12])+
+                                  '. Перепиши ответ, используя только числа из фактов в том же виде; новых чисел не добавляй.')
+                            request=request.model_copy(update={'input_text':(request.input_text[:20000-len(note)]+note)})
+                            continue
+                        break
                 status='completed';failure=None;break
             except ProviderFailure as error:
                 cost+=error.cost

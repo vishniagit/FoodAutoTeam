@@ -176,7 +176,10 @@ def capture(db, job, account, rows):
             if not isinstance(status, str): raise ResponseError('invalid_yandex_order')
             if not isinstance(raw.get('items'), list): raise ResponseError('invalid_yandex_order')
             for item in raw['items']:
-                sku, count = identity(item.get('offerId')), integer(item.get('count'))
+                # Market keeps lines removed from an order in its items with count 0 (seen 18.11.2026 on
+                # DELIVERY orders); they are not ordered units, so skip them instead of failing the page.
+                sku, count = identity(item.get('offerId')), integer(item.get('count'), zero=True)
+                if count == 0: continue
                 key = campaign+':'+order+':'+identity(item.get('id'))
                 value = (sku, when, 'cancelled' if status == 'CANCELLED' else 'ordered', count, raw)
                 if key in records and records[key] != value: raise ResponseError('conflicting_order_pages')

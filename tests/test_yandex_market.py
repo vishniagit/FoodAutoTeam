@@ -357,3 +357,4 @@ def test_missing_report_of_a_campaign_without_orders_in_a_closed_month_is_not_a_
     with Session(app.state.engine) as db:
         assert db.get(MarketplaceJob, second).result['coverage_scope'] == 'partial'
 
+

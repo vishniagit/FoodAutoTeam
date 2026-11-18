@@ -27,10 +27,22 @@ def permitted_route(route: Route, data_class: str) -> str:
     return route.provider
 
 
-def numbers_from_source(text: str, allowed: set[Decimal]) -> bool:
+def foreign_numbers(text: str, allowed: set[Decimal]) -> list[str]:
+    """Numbers in generated text that are absent from the source data.
+
+    The sign is ignored: a source change «-22 %» is often written as «снизилась на 22 %»
+    (prod 19.11.2026: «Сводка дня» was rejected for exactly that)."""
+    magnitudes = {abs(value) for value in allowed}
+    found = []
     for number in re.findall(r'(?<!\w)-?\d+(?:[.,]\d+)?', text):
-        if Decimal(number.replace(',', '.')) not in allowed:
-            raise ValueError('Generated number is absent from source data')
+        if abs(Decimal(number.replace(',', '.'))) not in magnitudes and number not in found:
+            found.append(number)
+    return found
+
+
+def numbers_from_source(text: str, allowed: set[Decimal]) -> bool:
+    if foreign_numbers(text, allowed):
+        raise ValueError('Generated number is absent from source data')
     return True
 
 
