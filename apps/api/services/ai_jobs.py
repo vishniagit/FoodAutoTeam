@@ -235,7 +235,11 @@ from . import block_ai, anomalies, article_suggest, price_advice
 FACT_CHECKS = {'block_explain': block_ai.validate, 'anomaly_explain': block_ai.validate,
                'article_suggest': article_suggest.validate, 'price_advice': price_advice.validate}
 
+from . import import_mapping
+
 TASKS = {
+    'import_mapping': TaskSpec('import_mapping', 'Сопоставление колонок импорта', '', 'import', 'internal',
+                               'import_mapping.v1', import_mapping.ImportMapping, import_mapping.source, import_mapping.prompt, import_mapping.check, personal=True),
     'block_explain': TaskSpec('block_explain', 'Спросить ИИ об этом блоке', 'reports.read', 'block', 'internal',
                               'block_explain.v1', block_ai.Explanation, block_ai.source, block_ai.prompt, personal=True),
     'anomaly_explain': TaskSpec('anomaly_explain', 'Объяснение аномалий', 'reports.read', 'day', 'internal',
@@ -278,6 +282,12 @@ TASKS = {
 }
 
 
+def authorized(task, user):
+    if task.code == 'import_mapping':
+        return any(p in permissions(user) for p in import_mapping.wizard.RIGHTS.values())
+    return task.permission in permissions(user)
+
+
 def spec(task_code):
     task = TASKS.get(task_code)
     if task is None: raise HTTPException(404, 'Неизвестная ИИ-задача')
@@ -304,7 +314,7 @@ def present(job):
 
 def enqueue(db, user, task_code, subject_id, key):
     task = spec(task_code)
-    if task.permission not in permissions(user): raise HTTPException(403, 'Недостаточно прав для этой ИИ-задачи')
+    if not authorized(task, user): raise HTTPException(403, 'Недостаточно прав для этой ИИ-задачи')
     config = route(db, user['tenant_id'], task)
     if task_code == 'card_images':
         from .codex_runner import enabled
@@ -337,8 +347,9 @@ def enqueue(db, user, task_code, subject_id, key):
 def visible(db, user, job_id):
     job = owned(db, AIJob, job_id, user['tenant_id'])
     task = spec(job.task_code)
-    if task.permission not in permissions(user): raise HTTPException(403, 'Недостаточно прав')
+    if not authorized(task, user): raise HTTPException(403, 'Недостаточно прав')
     if task.personal and job.requested_by != user['id']: raise HTTPException(404, 'Черновик не найден')
+    if job.task_code == 'import_mapping': task.source(db, user, job.subject_id)
     if job.task_code in ('anomaly_explain', 'day_summary'):
         from .report_summary import fresh_user
         user = fresh_user(db, user)
@@ -466,6 +477,10 @@ async def run(session_factory: sessionmaker, providers, job_id):
             if job.task_code in FACT_CHECKS and len(text) > 20000:
                 raise HTTPException(422, 'Слишком много фактов: сократите контекст ИИ')
             allowed_numbers = numbers_in(text)
+            if job.task_code == 'import_mapping':
+                # Confidence is a model score, not a financial fact. Keep the
+                # gateway's numeric guard for every other output number.
+                allowed_numbers |= {Decimal(n) / 100 for n in range(101)}
             if job.task_code in ('block_explain', 'anomaly_explain'):
                 allowed_numbers |= block_ai.tokens(facts)
             if len(allowed_numbers) > 500:
@@ -498,6 +513,9 @@ async def run(session_factory: sessionmaker, providers, job_id):
         else:
             try:
                 task.check(outcome.output)
+                if job.task_code == 'import_mapping':
+                    current = task.source(db, identity, job.subject_id)
+                    import_mapping.validate_output(current, outcome.output)
                 if job.task_code in FACT_CHECKS:
                     current_facts = task.source(db, identity, job.subject_id)
                     FACT_CHECKS[job.task_code](facts, outcome.output)

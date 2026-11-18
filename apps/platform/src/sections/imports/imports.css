@@ -1,0 +1,68 @@
+.x14-imports,
+.x14-imports > *,
+.x14-transforms > * {
+  min-width: 0;
+}
+.x14-steps,
+.x14-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  align-items: center;
+}
+.x14-steps {
+  padding-block: var(--s4);
+}
+.x14-steps > span {
+  color: var(--text-muted);
+}
+.x14-steps > [aria-current="step"] {
+  color: var(--text);
+  font-weight: 600;
+}
+.x14-transforms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s4);
+}
+.x14-samples {
+  overflow-wrap: anywhere;
+}
+.x14-values {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.x14-values div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.x14-values dt {
+  color: var(--text-muted);
+}
+.x14-values dd {
+  margin: 0;
+}
+.x14-confirm {
+  display: flex;
+  gap: var(--s3);
+  align-items: center;
+}
+.x14-review-link {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.x14-settings {
+  padding-top: var(--s4);
+}
+.x14-imports .form-section {
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .x14-transforms {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

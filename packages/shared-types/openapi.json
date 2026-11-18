@@ -63214,7 +63214,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImportInspect"
+                  "$ref": "#/components/schemas/ImportInspect-Output"
                 }
               }
             }
@@ -68967,7 +68967,8 @@
                 "article_suggest",
                 "price_advice",
                 "day_summary",
-                "weekly_comment"
+                "weekly_comment",
+                "import_mapping"
               ],
               "type": "string",
               "title": "Task Code"
@@ -69102,7 +69103,8 @@
                 "article_suggest",
                 "price_advice",
                 "day_summary",
-                "weekly_comment"
+                "weekly_comment",
+                "import_mapping"
               ],
               "type": "string",
               "title": "Task Code"
@@ -69646,6 +69648,673 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RoleDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/imports/catalog": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-imports"
+        ],
+        "summary": "Catalog",
+        "operationId": "catalog_v3_imports_catalog_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportCatalog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/imports/inspect": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-imports"
+        ],
+        "summary": "Inspect",
+        "operationId": "inspect_v3_imports_inspect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportInspect-Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportInspection"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/imports/preview": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-imports"
+        ],
+        "summary": "Preview",
+        "operationId": "preview_v3_imports_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportNormalize"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/imports/errors": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-imports"
+        ],
+        "summary": "Errors",
+        "operationId": "errors_v3_imports_errors_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportNormalize"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Errors V3 Imports Errors Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/imports/mapping": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-imports"
+        ],
+        "summary": "Mapping",
+        "operationId": "mapping_v3_imports_mapping_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingJob"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingJobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/imports/mapping/{identity}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-imports"
+        ],
+        "summary": "Mapping Status",
+        "operationId": "mapping_status_v3_imports_mapping__identity__get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingJobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/imports/templates": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-imports"
+        ],
+        "summary": "Templates",
+        "operationId": "templates_v3_imports_templates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-imports"
+        ],
+        "summary": "Create Template",
+        "operationId": "create_template_v3_imports_templates_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/imports/templates/{identity}": {
+      "patch": {
+        "tags": [
+          "platform-v3",
+          "platform-imports"
+        ],
+        "summary": "Edit Template",
+        "operationId": "edit_template_v3_imports_templates__identity__patch",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/dictionaries/{kind}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-imports"
+        ],
+        "summary": "Dictionary",
+        "operationId": "dictionary_v3_dictionaries__kind__get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "cash",
+                "brands",
+                "categories"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-imports"
+        ],
+        "summary": "Create Entry",
+        "operationId": "create_entry_v3_dictionaries__kind__post",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "cash",
+                "brands",
+                "categories"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DictionaryWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryItem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/dictionaries/{kind}/{identity}": {
+      "patch": {
+        "tags": [
+          "platform-v3",
+          "platform-imports"
+        ],
+        "summary": "Edit Entry",
+        "operationId": "edit_entry_v3_dictionaries__kind___identity__patch",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "cash",
+                "brands",
+                "categories"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DictionaryEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryItem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/dictionaries/{kind}/{identity}/merge-preview": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-imports"
+        ],
+        "summary": "Merge Preview",
+        "operationId": "merge_preview_v3_dictionaries__kind___identity__merge_preview_post",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "cash",
+                "brands",
+                "categories"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DictionaryMerge"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryImpact"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/dictionaries/{kind}/{identity}/merge": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-imports"
+        ],
+        "summary": "Merge",
+        "operationId": "merge_v3_dictionaries__kind___identity__merge_post",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "cash",
+                "brands",
+                "categories"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DictionaryMerge"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictionaryImpact"
                 }
               }
             }
@@ -87493,6 +88162,54 @@
         ],
         "title": "ColumnOut"
       },
+      "ColumnTransform": {
+        "properties": {
+          "date_format": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "%d.%m.%Y",
+              "%d/%m/%Y",
+              "%Y-%m-%d",
+              "excel"
+            ],
+            "title": "Date Format",
+            "default": "auto"
+          },
+          "decimal": {
+            "type": "string",
+            "enum": [
+              ",",
+              "."
+            ],
+            "title": "Decimal",
+            "default": ","
+          },
+          "multiplier": {
+            "enum": [
+              0.001,
+              1,
+              100,
+              1000,
+              1000000
+            ],
+            "title": "Multiplier",
+            "default": 1
+          },
+          "sign": {
+            "type": "integer",
+            "enum": [
+              1,
+              -1
+            ],
+            "title": "Sign",
+            "default": 1
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ColumnTransform"
+      },
       "ColumnsOut": {
         "properties": {
           "items": {
@@ -90379,6 +91096,184 @@
         ],
         "title": "Deviation"
       },
+      "DictionaryEdit": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "DictionaryEdit"
+      },
+      "DictionaryImpact": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "tables": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Tables"
+          },
+          "preview_hash": {
+            "type": "string",
+            "title": "Preview Hash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "count",
+          "tables",
+          "preview_hash"
+        ],
+        "title": "DictionaryImpact"
+      },
+      "DictionaryItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "builtin": {
+            "type": "boolean",
+            "title": "Builtin"
+          },
+          "references": {
+            "type": "integer",
+            "title": "References"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "key",
+          "name",
+          "version",
+          "archived",
+          "position",
+          "builtin",
+          "references"
+        ],
+        "title": "DictionaryItem"
+      },
+      "DictionaryList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DictionaryItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "can_write": {
+            "type": "boolean",
+            "title": "Can Write"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "can_write"
+        ],
+        "title": "DictionaryList"
+      },
+      "DictionaryMerge": {
+        "properties": {
+          "destination": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Destination"
+          },
+          "preview_hash": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Hash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "destination"
+        ],
+        "title": "DictionaryMerge"
+      },
       "DictionaryValue": {
         "properties": {
           "id": {
@@ -90396,6 +91291,33 @@
           "value"
         ],
         "title": "DictionaryValue"
+      },
+      "DictionaryWrite": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "opex",
+              "other_income",
+              "financial_expense",
+              "cogs_payment"
+            ],
+            "title": "Kind",
+            "default": "opex"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "DictionaryWrite"
       },
       "Difference": {
         "properties": {
@@ -95907,6 +96829,66 @@
         ],
         "title": "ImportCandidate"
       },
+      "ImportCatalog": {
+        "properties": {
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/ImportTarget"
+            },
+            "type": "array",
+            "title": "Targets"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "targets"
+        ],
+        "title": "ImportCatalog"
+      },
+      "ImportColumn": {
+        "properties": {
+          "column": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Column"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "transform": {
+            "$ref": "#/components/schemas/ColumnTransform"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "default": 0
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Why",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "column"
+        ],
+        "title": "ImportColumn"
+      },
       "ImportData": {
         "properties": {
           "filename": {
@@ -96031,6 +97013,58 @@
         ],
         "title": "ImportEntry"
       },
+      "ImportField": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "default": false
+          },
+          "examples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Examples"
+          },
+          "dictionary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "cash",
+                  "brands",
+                  "categories"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dictionary"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "type"
+        ],
+        "title": "ImportField"
+      },
       "ImportHistory": {
         "properties": {
           "items": {
@@ -96052,7 +97086,73 @@
         ],
         "title": "ImportHistory"
       },
-      "ImportInspect": {
+      "ImportInspect-Input": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Filename"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 14000000,
+            "minLength": 1,
+            "title": "Content"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          },
+          "header_row": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header Row"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "products",
+                  "costs",
+                  "cash",
+                  "warehouse",
+                  "tables"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "filename",
+          "content"
+        ],
+        "title": "ImportInspect"
+      },
+      "ImportInspect-Output": {
         "properties": {
           "sheets": {
             "items": {
@@ -96080,6 +97180,219 @@
           "source_sha256"
         ],
         "title": "ImportInspect"
+      },
+      "ImportInspection": {
+        "properties": {
+          "sheets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sheets"
+          },
+          "sheet": {
+            "type": "string",
+            "title": "Sheet"
+          },
+          "header_row": {
+            "type": "integer",
+            "title": "Header Row"
+          },
+          "encoding": {
+            "type": "string",
+            "title": "Encoding"
+          },
+          "delimiter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delimiter"
+          },
+          "signature": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Signature"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ImportSourceColumn"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "suggested_target": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "products",
+                  "costs",
+                  "cash",
+                  "warehouse",
+                  "tables"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Target"
+          },
+          "mapping": {
+            "items": {
+              "$ref": "#/components/schemas/ImportColumn"
+            },
+            "type": "array",
+            "title": "Mapping"
+          },
+          "template": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template"
+          },
+          "row_count": {
+            "type": "integer",
+            "title": "Row Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sheets",
+          "sheet",
+          "header_row",
+          "encoding",
+          "delimiter",
+          "signature",
+          "columns",
+          "suggested_target",
+          "mapping",
+          "template",
+          "row_count"
+        ],
+        "title": "ImportInspection"
+      },
+      "ImportMapping": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ImportColumn"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Columns"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "columns"
+        ],
+        "title": "ImportMapping"
+      },
+      "ImportNormalize": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ImportColumn"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Columns"
+          },
+          "filename": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Filename"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 14000000,
+            "minLength": 1,
+            "title": "Content"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          },
+          "header_row": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header Row"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "products",
+              "costs",
+              "cash",
+              "warehouse",
+              "tables"
+            ],
+            "title": "Target"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "resolutions": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Resolutions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "columns",
+          "filename",
+          "content",
+          "target"
+        ],
+        "title": "ImportNormalize"
       },
       "ImportPreview": {
         "properties": {
@@ -96148,6 +97461,86 @@
         ],
         "title": "ImportPreviewOut"
       },
+      "ImportReview": {
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "products",
+              "costs",
+              "cash",
+              "warehouse",
+              "tables"
+            ],
+            "title": "Target"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "destination": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Destination"
+          },
+          "preview": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Preview"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "errors": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "dictionary_values": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Dictionary Values"
+          },
+          "can_apply": {
+            "type": "boolean",
+            "title": "Can Apply"
+          },
+          "history": {
+            "type": "string",
+            "title": "History"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "target",
+          "filename",
+          "content",
+          "destination",
+          "preview",
+          "rows",
+          "errors",
+          "dictionary_values",
+          "can_apply",
+          "history"
+        ],
+        "title": "ImportReview"
+      },
       "ImportRow": {
         "properties": {
           "row": {
@@ -96209,6 +97602,72 @@
           "links"
         ],
         "title": "ImportRow"
+      },
+      "ImportSourceColumn": {
+        "properties": {
+          "column": {
+            "type": "string",
+            "title": "Column"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "samples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Samples"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "column",
+          "label",
+          "samples"
+        ],
+        "title": "ImportSourceColumn"
+      },
+      "ImportTarget": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "products",
+              "costs",
+              "cash",
+              "warehouse",
+              "tables"
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "permission": {
+            "type": "string",
+            "title": "Permission"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ImportField"
+            },
+            "type": "array",
+            "title": "Fields"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "permission",
+          "fields"
+        ],
+        "title": "ImportTarget"
       },
       "InboxItem": {
         "properties": {
@@ -98421,6 +99880,144 @@
           "offer_id"
         ],
         "title": "MapItem"
+      },
+      "MappingJob": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ImportColumn"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Columns"
+          },
+          "filename": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Filename"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 14000000,
+            "minLength": 1,
+            "title": "Content"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          },
+          "header_row": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header Row"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "products",
+              "costs",
+              "cash",
+              "warehouse",
+              "tables"
+            ],
+            "title": "Target"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "resolutions": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Resolutions"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 3,
+            "title": "Idempotency Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "columns",
+          "filename",
+          "content",
+          "target",
+          "idempotency_key"
+        ],
+        "title": "MappingJob"
+      },
+      "MappingJobOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImportMapping"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "MappingJobOut"
       },
       "MarketplaceReport": {
         "properties": {
@@ -108512,7 +110109,8 @@
               "article_suggest",
               "price_advice",
               "day_summary",
-              "weekly_comment"
+              "weekly_comment",
+              "import_mapping"
             ],
             "title": "Task Code"
           },
@@ -117359,6 +118957,192 @@
           "label"
         ],
         "title": "TemplateColumn"
+      },
+      "TemplateCreate": {
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "products",
+              "costs",
+              "cash",
+              "warehouse",
+              "tables"
+            ],
+            "title": "Target"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "header_signature": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Header Signature"
+          },
+          "mapping": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "maxProperties": 200,
+            "title": "Mapping"
+          },
+          "transforms": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ColumnTransform"
+            },
+            "type": "object",
+            "maxProperties": 200,
+            "title": "Transforms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "target",
+          "name",
+          "header_signature",
+          "mapping"
+        ],
+        "title": "TemplateCreate"
+      },
+      "TemplateEdit": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "TemplateEdit"
+      },
+      "TemplateList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "TemplateList"
+      },
+      "TemplateOut": {
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "products",
+              "costs",
+              "cash",
+              "warehouse",
+              "tables"
+            ],
+            "title": "Target"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "header_signature": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Header Signature"
+          },
+          "mapping": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "maxProperties": 200,
+            "title": "Mapping"
+          },
+          "transforms": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ColumnTransform"
+            },
+            "type": "object",
+            "maxProperties": 200,
+            "title": "Transforms"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "target",
+          "name",
+          "header_signature",
+          "mapping",
+          "id",
+          "version",
+          "archived",
+          "created_by"
+        ],
+        "title": "TemplateOut"
       },
       "Templates": {
         "properties": {

@@ -220,6 +220,11 @@
     ],
     "handler": "apps.api.domains.platform_v3.design.image"
   },
+  "GET /v3/dictionaries/{kind}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.imports.dictionary"
+  },
   "GET /v3/editor/assets/{asset_id}/image": {
     "actor": true,
     "permissions": [],
@@ -814,6 +819,21 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.health"
+  },
+  "GET /v3/imports/catalog": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.imports.catalog"
+  },
+  "GET /v3/imports/mapping/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.imports.mapping_status"
+  },
+  "GET /v3/imports/templates": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.imports.templates"
   },
   "GET /v3/insights": {
     "actor": true,
@@ -2274,6 +2294,11 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.customization.update_field"
   },
+  "PATCH /v3/dictionaries/{kind}/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.imports.edit_entry"
+  },
   "PATCH /v3/expenses/{identity}": {
     "actor": true,
     "permissions": [
@@ -2301,6 +2326,11 @@
       "finance.write"
     ],
     "handler": "apps.api.domains.platform_v3.unit_sync.review"
+  },
+  "PATCH /v3/imports/templates/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.imports.edit_template"
   },
   "PATCH /v3/new-products/competition/watches/{identity}": {
     "actor": true,
@@ -2614,6 +2644,21 @@
       "design.write"
     ],
     "handler": "apps.api.domains.platform_v3.design.create"
+  },
+  "POST /v3/dictionaries/{kind}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.imports.create_entry"
+  },
+  "POST /v3/dictionaries/{kind}/{identity}/merge": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.imports.merge"
+  },
+  "POST /v3/dictionaries/{kind}/{identity}/merge-preview": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.imports.merge_preview"
   },
   "POST /v3/editor/assets": {
     "actor": true,
@@ -3106,6 +3151,31 @@
       "finance.write"
     ],
     "handler": "apps.api.domains.platform_v3.finance_input.source_sync"
+  },
+  "POST /v3/imports/errors": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.imports.errors"
+  },
+  "POST /v3/imports/inspect": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.imports.inspect"
+  },
+  "POST /v3/imports/mapping": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.imports.mapping"
+  },
+  "POST /v3/imports/preview": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.imports.preview"
+  },
+  "POST /v3/imports/templates": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.imports.create_template"
   },
   "POST /v3/insights/explain": {
     "actor": true,

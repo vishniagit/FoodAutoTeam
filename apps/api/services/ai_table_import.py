@@ -23,7 +23,7 @@ def key_for(title, index):
     return 'col_' + reader.column_name(index).lower()
 
 
-def preview(content, filename, sheet=None):
+def preview(content, filename, sheet=None, header_row=None):
     try: book = reader.read_file(content, filename)
     except (ValueError, UnicodeError) as exc: raise HTTPException(422, str(exc)) from None
     available = [s['name'] for s in book['sheets']]
@@ -34,7 +34,7 @@ def preview(content, filename, sheet=None):
         values = [str(c.get('v') or '').strip().casefold() for c in row['cells']]
         known = sum(v in ('код', 'код sku', 'sku', 'артикул', 'code', 'name', 'товар', 'наименование') for v in values)
         return (known, len([v for v in values if v and not re.fullmatch(r'[\d.,]+', v)]), -row['r'])
-    header = max(candidates, key=score, default=None)
+    header = next((r for r in candidates if r['r'] == header_row), None) if header_row else max(candidates, key=score, default=None)
     if header is None or len(header['cells']) < 1: raise HTTPException(422, 'Не найдена шапка таблицы')
     cols, addresses, used = [], [], set()
     for i, cell in enumerate(header['cells']):

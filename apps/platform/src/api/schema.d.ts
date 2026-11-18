@@ -10362,6 +10362,212 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/imports/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalog */
+        get: operations["catalog_v3_imports_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/imports/inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Inspect */
+        post: operations["inspect_v3_imports_inspect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_v3_imports_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/imports/errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Errors */
+        post: operations["errors_v3_imports_errors_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/imports/mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mapping */
+        post: operations["mapping_v3_imports_mapping_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/imports/mapping/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mapping Status */
+        get: operations["mapping_status_v3_imports_mapping__identity__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/imports/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Templates */
+        get: operations["templates_v3_imports_templates_get"];
+        put?: never;
+        /** Create Template */
+        post: operations["create_template_v3_imports_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/imports/templates/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit Template */
+        patch: operations["edit_template_v3_imports_templates__identity__patch"];
+        trace?: never;
+    };
+    "/v3/dictionaries/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dictionary */
+        get: operations["dictionary_v3_dictionaries__kind__get"];
+        put?: never;
+        /** Create Entry */
+        post: operations["create_entry_v3_dictionaries__kind__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/dictionaries/{kind}/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit Entry */
+        patch: operations["edit_entry_v3_dictionaries__kind___identity__patch"];
+        trace?: never;
+    };
+    "/v3/dictionaries/{kind}/{identity}/merge-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge Preview */
+        post: operations["merge_preview_v3_dictionaries__kind___identity__merge_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/dictionaries/{kind}/{identity}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge */
+        post: operations["merge_v3_dictionaries__kind___identity__merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notification-settings/digest": {
         parameters: {
             query?: never;
@@ -20965,7 +21171,7 @@ export interface components {
             header_row: number;
         };
         /** ImportInspect */
-        ImportInspect: {
+        "ImportInspect-Output": {
             /** Sheets */
             sheets: string[];
             /** Headers */
@@ -23113,7 +23319,7 @@ export interface components {
              * Task Code
              * @enum {string}
              */
-            task_code: "block_explain" | "anomaly_explain" | "article_suggest" | "price_advice" | "day_summary" | "weekly_comment";
+            task_code: "block_explain" | "anomaly_explain" | "article_suggest" | "price_advice" | "day_summary" | "weekly_comment" | "import_mapping";
             /** Subject Id */
             subject_id: string;
             /** Idempotency Key */
@@ -23328,6 +23534,368 @@ export interface components {
         Revision: {
             /** Version */
             version: number;
+        };
+        /** ImportCatalog */
+        ImportCatalog: {
+            /** Targets */
+            targets: components["schemas"]["ImportTarget"][];
+        };
+        /** ImportTarget */
+        ImportTarget: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "products" | "costs" | "cash" | "warehouse" | "tables";
+            /** Label */
+            label: string;
+            /** Permission */
+            permission: string;
+            /** Fields */
+            fields: components["schemas"]["ImportField"][];
+        };
+        /** ImportField */
+        ImportField: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Type */
+            type: string;
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+            /** Examples */
+            examples?: string[];
+            /** Dictionary */
+            dictionary?: ("cash" | "brands" | "categories") | null;
+        };
+        /** ImportInspect */
+        "ImportInspect-Input": {
+            /** Filename */
+            filename: string;
+            /** Content */
+            content: string;
+            /** Sheet */
+            sheet?: string | null;
+            /** Header Row */
+            header_row?: number | null;
+            /** Target */
+            target?: ("products" | "costs" | "cash" | "warehouse" | "tables") | null;
+        };
+        /** ImportInspection */
+        ImportInspection: {
+            /** Sheets */
+            sheets: string[];
+            /** Sheet */
+            sheet: string;
+            /** Header Row */
+            header_row: number;
+            /** Encoding */
+            encoding: string;
+            /** Delimiter */
+            delimiter: string | null;
+            /** Signature */
+            signature: string[];
+            /** Columns */
+            columns: components["schemas"]["ImportSourceColumn"][];
+            /** Suggested Target */
+            suggested_target: ("products" | "costs" | "cash" | "warehouse" | "tables") | null;
+            /** Mapping */
+            mapping: components["schemas"]["ImportColumn"][];
+            /** Template */
+            template: string | null;
+            /** Row Count */
+            row_count: number;
+        };
+        /** ImportSourceColumn */
+        ImportSourceColumn: {
+            /** Column */
+            column: string;
+            /** Label */
+            label: string;
+            /** Samples */
+            samples: string[];
+        };
+        /** ImportColumn */
+        ImportColumn: {
+            /** Column */
+            column: string;
+            /** Field */
+            field?: string | null;
+            transform?: components["schemas"]["ColumnTransform"];
+            /**
+             * Confidence
+             * @default 0
+             */
+            confidence: number;
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+        };
+        /** ColumnTransform */
+        ColumnTransform: {
+            /**
+             * Date Format
+             * @default auto
+             * @enum {string}
+             */
+            date_format: "auto" | "%d.%m.%Y" | "%d/%m/%Y" | "%Y-%m-%d" | "excel";
+            /**
+             * Decimal
+             * @default ,
+             * @enum {string}
+             */
+            decimal: "," | ".";
+            /**
+             * Multiplier
+             * @default 1
+             * @enum {unknown}
+             */
+            multiplier: 0.001 | 1 | 100 | 1000 | 1000000;
+            /**
+             * Sign
+             * @default 1
+             * @enum {integer}
+             */
+            sign: 1 | -1;
+        };
+        /** ImportNormalize */
+        ImportNormalize: {
+            /** Columns */
+            columns: components["schemas"]["ImportColumn"][];
+            /** Filename */
+            filename: string;
+            /** Content */
+            content: string;
+            /** Sheet */
+            sheet?: string | null;
+            /** Header Row */
+            header_row?: number | null;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "products" | "costs" | "cash" | "warehouse" | "tables";
+            /** As Of */
+            as_of?: string | null;
+            /** Resolutions */
+            resolutions?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+        };
+        /** ImportReview */
+        ImportReview: {
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "products" | "costs" | "cash" | "warehouse" | "tables";
+            /** Filename */
+            filename: string;
+            /** Content */
+            content: string;
+            /** Destination */
+            destination: {
+                [key: string]: unknown;
+            };
+            /** Preview */
+            preview: {
+                [key: string]: unknown;
+            };
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+            /** Errors */
+            errors: {
+                [key: string]: unknown;
+            }[];
+            /** Dictionary Values */
+            dictionary_values: {
+                [key: string]: unknown;
+            }[];
+            /** Can Apply */
+            can_apply: boolean;
+            /** History */
+            history: string;
+        };
+        /** MappingJob */
+        MappingJob: {
+            /** Columns */
+            columns: components["schemas"]["ImportColumn"][];
+            /** Filename */
+            filename: string;
+            /** Content */
+            content: string;
+            /** Sheet */
+            sheet?: string | null;
+            /** Header Row */
+            header_row?: number | null;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "products" | "costs" | "cash" | "warehouse" | "tables";
+            /** As Of */
+            as_of?: string | null;
+            /** Resolutions */
+            resolutions?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /** Idempotency Key */
+            idempotency_key: string;
+        };
+        /** MappingJobOut */
+        MappingJobOut: {
+            /** Id */
+            id: string;
+            /** Status */
+            status: string;
+            result?: components["schemas"]["ImportMapping"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** ImportMapping */
+        ImportMapping: {
+            /** Columns */
+            columns: components["schemas"]["ImportColumn"][];
+        };
+        /** TemplateList */
+        TemplateList: {
+            /** Items */
+            items: components["schemas"]["TemplateOut"][];
+        };
+        /** TemplateOut */
+        TemplateOut: {
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "products" | "costs" | "cash" | "warehouse" | "tables";
+            /** Name */
+            name: string;
+            /** Header Signature */
+            header_signature: string[];
+            /** Mapping */
+            mapping: {
+                [key: string]: string;
+            };
+            /** Transforms */
+            transforms?: {
+                [key: string]: components["schemas"]["ColumnTransform"];
+            };
+            /** Id */
+            id: string;
+            /** Version */
+            version: number;
+            /** Archived */
+            archived: boolean;
+            /** Created By */
+            created_by: string;
+        };
+        /** TemplateCreate */
+        TemplateCreate: {
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "products" | "costs" | "cash" | "warehouse" | "tables";
+            /** Name */
+            name: string;
+            /** Header Signature */
+            header_signature: string[];
+            /** Mapping */
+            mapping: {
+                [key: string]: string;
+            };
+            /** Transforms */
+            transforms?: {
+                [key: string]: components["schemas"]["ColumnTransform"];
+            };
+        };
+        /** TemplateEdit */
+        TemplateEdit: {
+            /** Version */
+            version: number;
+            /** Name */
+            name?: string | null;
+            /** Archived */
+            archived?: boolean | null;
+        };
+        /** DictionaryList */
+        DictionaryList: {
+            /** Items */
+            items: components["schemas"]["DictionaryItem"][];
+            /** Can Write */
+            can_write: boolean;
+        };
+        /** DictionaryItem */
+        DictionaryItem: {
+            /** Id */
+            id: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Version */
+            version: number;
+            /** Archived */
+            archived: boolean;
+            /** Position */
+            position: number;
+            /** Builtin */
+            builtin: boolean;
+            /** References */
+            references: number;
+        };
+        /** DictionaryWrite */
+        DictionaryWrite: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @default opex
+             * @enum {string}
+             */
+            kind: "opex" | "other_income" | "financial_expense" | "cogs_payment";
+        };
+        /** DictionaryEdit */
+        DictionaryEdit: {
+            /** Version */
+            version: number;
+            /** Name */
+            name?: string | null;
+            /** Archived */
+            archived?: boolean | null;
+            /** Position */
+            position?: number | null;
+        };
+        /** DictionaryMerge */
+        DictionaryMerge: {
+            /** Destination */
+            destination: string;
+            /** Preview Hash */
+            preview_hash?: string | null;
+        };
+        /** DictionaryImpact */
+        DictionaryImpact: {
+            /** Count */
+            count: number;
+            /** Tables */
+            tables: {
+                [key: string]: number;
+            };
+            /** Preview Hash */
+            preview_hash: string;
         };
     };
     responses: never;
@@ -41373,7 +41941,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImportInspect"];
+                    "application/json": components["schemas"]["ImportInspect-Output"];
                 };
             };
             /** @description Validation Error */
@@ -45143,7 +45711,7 @@ export interface operations {
     availability_v3_ai_availability_get: {
         parameters: {
             query: {
-                task_code: "block_explain" | "anomaly_explain" | "article_suggest" | "price_advice" | "day_summary" | "weekly_comment";
+                task_code: "block_explain" | "anomaly_explain" | "article_suggest" | "price_advice" | "day_summary" | "weekly_comment" | "import_mapping";
             };
             header?: never;
             path?: never;
@@ -45240,7 +45808,7 @@ export interface operations {
     latest_v3_ai_jobs_latest_get: {
         parameters: {
             query: {
-                task_code: "block_explain" | "anomaly_explain" | "article_suggest" | "price_advice" | "day_summary" | "weekly_comment";
+                task_code: "block_explain" | "anomaly_explain" | "article_suggest" | "price_advice" | "day_summary" | "weekly_comment" | "import_mapping";
                 subject_id: string;
             };
             header?: never;
@@ -45614,6 +46182,455 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoleDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    catalog_v3_imports_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportCatalog"];
+                };
+            };
+        };
+    };
+    inspect_v3_imports_inspect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportInspect-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportInspection"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_v3_imports_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportNormalize"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportReview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    errors_v3_imports_errors_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportNormalize"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mapping_v3_imports_mapping_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingJob"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mapping_status_v3_imports_mapping__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    templates_v3_imports_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateList"];
+                };
+            };
+        };
+    };
+    create_template_v3_imports_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_template_v3_imports_templates__identity__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dictionary_v3_dictionaries__kind__get: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path: {
+                kind: "cash" | "brands" | "categories";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DictionaryList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_entry_v3_dictionaries__kind__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "cash" | "brands" | "categories";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DictionaryWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DictionaryItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_entry_v3_dictionaries__kind___identity__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "cash" | "brands" | "categories";
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DictionaryEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DictionaryItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_preview_v3_dictionaries__kind___identity__merge_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "cash" | "brands" | "categories";
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DictionaryMerge"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DictionaryImpact"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_v3_dictionaries__kind___identity__merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "cash" | "brands" | "categories";
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DictionaryMerge"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DictionaryImpact"];
                 };
             };
             /** @description Validation Error */

@@ -1,3 +1,4 @@
+import { x14 } from "../i18n/x14";
 import { imagesCopy, imagesHref } from "../sections/editor/images-copy";
 import { NavIcon } from "../ui/NavIcon";
 import { commandQuestion } from "../sections/ai-data/model";
@@ -50,6 +51,7 @@ export function Commands({
   const question = commandQuestion(text);
   const commands = [
     ...helpCommands(sections, me.permissions, go),
+    ...(["catalog.write", "finance.write", "procurement.write", "tables.write"].some((p) => me.permissions.includes(p)) ? [{ id: "import-data", label: x14.title, action: () => go("/settings?tab=import") }] : []),
     ...(sections.includes("editor")
       ? [
           {

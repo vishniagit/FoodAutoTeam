@@ -13,7 +13,7 @@ from ...services.audit import log
 from .ops_common import private_response
 
 router = APIRouter(tags=['platform-ai'], dependencies=[Depends(private_response)])
-TaskCode = Literal['block_explain', 'anomaly_explain', 'article_suggest', 'price_advice', 'day_summary', 'weekly_comment']
+TaskCode = Literal['block_explain', 'anomaly_explain', 'article_suggest', 'price_advice', 'day_summary', 'weekly_comment', 'import_mapping']
 
 
 class ContextResult(block_ai.Strict):
@@ -57,7 +57,7 @@ def availability(task_code: TaskCode, user=Depends(actor), db=Depends(db_session
     from ...services.ai_gateway import scopes, user_key, units
     from datetime import timedelta
     task = ai_jobs.spec(task_code)
-    if task.permission not in permissions(user): raise HTTPException(403, 'Нет права на ИИ-задачу')
+    if not ai_jobs.authorized(task, user): raise HTTPException(403, 'Нет права на ИИ-задачу')
     config = ai_jobs.route(db, user['tenant_id'], task)
     if config is None or not config.enabled:
         return {'enabled': False, 'available': False, 'reason': 'нет данных: ИИ-функция выключена в настройках ИИ'}
@@ -93,7 +93,7 @@ def request(body: Request, user=Depends(actor), db=Depends(db_session)):
 def latest(task_code: TaskCode, subject_id: str = Query(max_length=200), user=Depends(actor), db=Depends(db_session)):
     task = ai_jobs.spec(task_code)
     from ...security import permissions
-    if task.permission not in permissions(user): raise HTTPException(403, 'Нет права на ИИ-задачу')
+    if not ai_jobs.authorized(task, user): raise HTTPException(403, 'Нет права на ИИ-задачу')
     job = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.task_code == task_code,
         AIJob.subject_id == subject_id, *([AIJob.requested_by == user['id']] if task.personal else []))
         .order_by(AIJob.created_at.desc(), AIJob.id).limit(1))

@@ -64,6 +64,7 @@ import {
 import { Channels, Photo, Trend, Value } from "./shared";
 import { Matching } from "./Matching";
 import { CatalogDocuments } from "./CatalogDocuments";
+import Wizard from "../imports/Wizard";
 import { CatalogImport } from "./CatalogImport";
 import { c } from "./catalog-copy";
 import { catalogResult, download as downloadCatalog } from "./catalog-model";
@@ -495,7 +496,7 @@ export default function Products({
       ) : mode === "documents" ? (
         <CatalogDocuments me={me} />
       ) : mode === "import" ? (
-        <CatalogImport me={me} />
+        new URLSearchParams(location.search).get("advanced") === "1" ? <CatalogImport me={me} /> : <Wizard me={me} initialTarget="products" />
       ) : (
         <>
             <ScreenBlock id="signals" title={layoutCopy.signals}>

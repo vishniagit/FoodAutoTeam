@@ -1,3 +1,4 @@
+import { ImportLaunch } from "../imports/Wizard";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -208,6 +209,7 @@ export function CostImport({ me }: { me: Me }) {
   return (
     <Card title={t.costFile}>
       <p className="muted">{t.costHint}</p>
+      <ImportLaunch target="costs" />
       <Toolbar>
         <Input
           label={t.costFile}

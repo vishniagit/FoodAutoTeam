@@ -36,6 +36,19 @@ def import_preview(db, user, body):
                                             cash_import.digest({'filename': body.filename}))
     except (ValueError, UnicodeError) as exc:
         raise HTTPException(422, str(exc)) from None
+    # X14 normalization can name an active custom article by its stable key.
+    # Keep the established statement parser and posting validation unchanged.
+    from . import cash_categories
+    custom = {r.code: r for r in db.scalars(select(cash_categories.CashCategory).where(
+        cash_categories.CashCategory.tenant_id == user['tenant_id'], cash_categories.CashCategory.active.is_(True)))}
+    for operation in parsed['operations']:
+        key = operation.get('source', {}).get('label')
+        if operation['kind'] != 'unclassified' or key not in custom: continue
+        category = cash_categories.spec(db, user['tenant_id'], key)
+        if category['kind'] == 'salary': cash_ledger.payroll_required(db, user)
+        if cash_categories.allows_direction(category, operation['direction']):
+            operation.update(category_code=key, category=category['name'], kind=category['kind'],
+                             review=bool(operation.get('issues')) or not operation.get('period'))
     cash_ledger.ledger_lock(db, user['tenant_id'])
     row = cash_ledger.save_preview(db, user, body.filename, parsed)
     return import_detail(db, user, row.id)

@@ -1,3 +1,6 @@
+import { useRouterState } from "@tanstack/react-router";
+import { ImportSettings, Dictionaries } from "../imports/Settings";
+import { x14 } from "../../i18n/x14";
 import Roles from "./Roles";
 import { e13 } from "../../i18n/e13";
 import { FormSection } from "../../ui/primitives";
@@ -8,7 +11,7 @@ import { k10 } from "../automation/copy";
 import BusinessCalendar from "./BusinessCalendar";
 import Synchronizations from "./Synchronizations";
 import OnecStock from "./OnecStock";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   useInfiniteQuery,
   useMutation,
@@ -79,6 +82,11 @@ export default function Settings({
       location.pathname.split("/")[2]) as SettingsTab;
     return availableTabs(me).includes(tab) ? tab : "profile";
   });
+  const search = useRouterState({ select: (s) => s.location.searchStr });
+  useEffect(() => {
+    const value = new URLSearchParams(search).get("tab") as SettingsTab;
+    if (availableTabs(me).includes(value)) setTab(value);
+  }, [search, me]);
   return (
     <div className="p12-settings stack dashboard-gap">
       <div className="p12-tabs">
@@ -89,7 +97,7 @@ export default function Settings({
           items={availableTabs(me).map((value) => ({
             value,
             label:
-              value === "roles" ? e13.title : value === "task-types"
+              value === "import" ? x14.title : value === "dictionaries" ? x14.dictionaries : value === "roles" ? e13.title : value === "task-types"
                 ? k10.types
                 : value === "fields"
                   ? q9.fields
@@ -99,7 +107,7 @@ export default function Settings({
             content:
               tab === value ? (
                 <div className="stack dashboard-gap" data-p12-settings={value}>
-                  {value === "roles" ? (<Roles />) : value === "task-types" ? (
+                  {value === "import" ? <ImportSettings me={me} /> : value === "dictionaries" ? <Dictionaries me={me} /> : value === "roles" ? (<Roles />) : value === "task-types" ? (
                     <TaskTypes me={me} />
                   ) : value === "fields" ? (
                     <CustomFieldSettings me={me} />

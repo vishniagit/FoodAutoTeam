@@ -1,3 +1,4 @@
+import { ImportLaunch } from "../imports/Wizard";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -67,6 +68,7 @@ export default function Imports({
         <p className="muted">{t.importHint}</p>
         {write && (
           <Toolbar>
+        <ImportLaunch target="cash" />
             <Input
               label={t.file}
               type="file"

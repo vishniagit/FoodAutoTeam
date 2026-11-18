@@ -1,4 +1,5 @@
 import { FormSection } from "../../ui/primitives";
+import { ImportLaunch } from "../imports/Wizard";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -64,6 +65,7 @@ export default function WarehouseImport({ me, data }: { me: Me; data: Row }) {
   const unmatched = rows(data.products).filter((v) => !record(v.sku).id);
   return (
     <Card className="p18-card" title={t.warehouse}>
+      {me.permissions.includes("procurement.write") && <ImportLaunch target="warehouse" />}
       {me.permissions.includes("procurement.write") && (
         <form
           className="p18-form"

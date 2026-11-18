@@ -32,7 +32,7 @@ def status(response: Response, user=Depends(actor), db=Depends(db_session)):
         config = service.route(db, user['tenant_id'], task)
         from ..services.codex_runner import enabled as images_ready
         tasks.append({'code': task.code, 'label': task.label, 'enabled': images_ready() if task.code == 'card_images' else bool(config and config.enabled),
-                      'version': config.version if config else 0, 'can_request': task.permission in allowed})
+                      'version': config.version if config else 0, 'can_request': service.authorized(task, user)})
     return {'provider': 'codex', 'provider_ready': codex_cli.binary() is not None, 'daily_limit': service.daily_limit(),
             'used_today': used, 'configurable': 'admin' in effective_roles(user) and 'team.write' in allowed, 'tasks': tasks}
 
@@ -89,7 +89,7 @@ def request_job(body: JobRequest, user=Depends(actor), db=Depends(db_session)):
 def latest(task_code: str, subject_id: str, response: Response, user=Depends(actor), db=Depends(db_session)):
     response.headers['Cache-Control'] = 'no-store'
     task = service.spec(task_code)
-    if task.permission not in permissions(user): raise HTTPException(403, 'Недостаточно прав')
+    if not service.authorized(task, user): raise HTTPException(403, 'Недостаточно прав')
     job = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.task_code == task_code, AIJob.subject_id == subject_id,
                                         *([AIJob.requested_by == user['id']] if task.personal else []))
                     .order_by(AIJob.created_at.desc()).limit(1))

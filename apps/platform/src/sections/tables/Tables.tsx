@@ -84,7 +84,7 @@ export default function Tables({
         <span className="grow" />
         {me.permissions.includes("tables.write") && (
           <>
-            <Button onClick={() => setImporting(true)}>{t.import}</Button>
+            <Button onClick={() => go("/settings?tab=import&target=tables")}>{t.import}</Button>
             <Button variant="primary" onClick={() => setCreating(true)}>
               {t.create}
             </Button>

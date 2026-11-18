@@ -1,0 +1,540 @@
+{
+  "package": "X14",
+  "date": "2026-11-18",
+  "environment": {
+    "database": "disposable SQLite",
+    "vite_port": 13200,
+    "api_port": 13201,
+    "ai_provider": "injected local_fixture mock",
+    "outbound_connections": "blocked in X14 fixtures"
+  },
+  "pytest": {
+    "passed": 7176,
+    "warnings": 1,
+    "scope": [
+      "test_import_wizard_x14",
+      "test_sku_matrix",
+      "test_cash_import",
+      "test_platform_finance_input",
+      "test_onec_stock",
+      "test_ai_tables",
+      "test_ai_tables_contract",
+      "test_ai_jobs",
+      "test_platform_f4_route_matrix",
+      "test_request_body_limit"
+    ]
+  },
+  "typecheck": "passed",
+  "lint": "passed",
+  "vitest": {
+    "passed": 732,
+    "files": 134,
+    "focused_repeat_passed": 81
+  },
+  "alembic": {
+    "revision": "x14a1b2c3d4e",
+    "down_revision": "e13a1b2c3d4e",
+    "upgrade": "passed",
+    "downgrade": "passed",
+    "upgrade_again": "passed",
+    "check": "No new upgrade operations detected"
+  },
+  "generators": [
+    "scripts/export_openapi.py",
+    "pnpm --dir apps/platform generate:api",
+    "pnpm --dir tools/api-types run generate"
+  ],
+  "playwright": {
+    "passed": 5,
+    "updated_preview_capture_repeat_passed": 2,
+    "cases": [
+      "cash -> mocked AI -> preview -> existing apply -> save template -> reuse",
+      "merged-header XLSX -> thousand-ruble transform -> existing cost apply",
+      "category merge with reviewed reference count",
+      "head/manager x 1440/390 x light/dark with axe",
+      "Ctrl K from settings -> template rename/archive"
+    ]
+  },
+  "sweep": {
+    "states": 24,
+    "defects": [],
+    "coverage": [
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1440,
+        "route": "/settings?tab=import",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1440,
+        "route": "/settings?tab=dictionaries",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 1440,
+        "route": "/products?tab=import",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 390,
+        "route": "/settings?tab=import",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 390,
+        "route": "/settings?tab=dictionaries",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "light",
+        "width": 390,
+        "route": "/products?tab=import",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/settings?tab=import",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/settings?tab=dictionaries",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/products?tab=import",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 390,
+        "route": "/settings?tab=import",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 390,
+        "route": "/settings?tab=dictionaries",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "head",
+        "theme": "dark",
+        "width": 390,
+        "route": "/products?tab=import",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 1440,
+        "route": "/settings?tab=import",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 1440,
+        "route": "/settings?tab=dictionaries",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 1440,
+        "route": "/products?tab=import",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 390,
+        "route": "/settings?tab=import",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 390,
+        "route": "/settings?tab=dictionaries",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "light",
+        "width": 390,
+        "route": "/products?tab=import",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/settings?tab=import",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/settings?tab=dictionaries",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 1440,
+        "route": "/products?tab=import",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 390,
+        "route": "/settings?tab=import",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 390,
+        "route": "/settings?tab=dictionaries",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      },
+      {
+        "role": "manager",
+        "theme": "dark",
+        "width": 390,
+        "route": "/products?tab=import",
+        "tab": "",
+        "checks": [
+          "legacy",
+          "content",
+          "hover",
+          "focus",
+          "axe",
+          "layout-rhythm"
+        ],
+        "defects": 0
+      }
+    ]
+  },
+  "screenshots": [
+    {
+      "path": "docs/platform/reports/X14-shots/cash-mapping.png",
+      "bytes": 145664
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/cash-preview.png",
+      "bytes": 122416
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/cost-preview.png",
+      "bytes": 115197
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/head-1440-dark-dictionaries.png",
+      "bytes": 211197
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/head-1440-dark-import.png",
+      "bytes": 97978
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/head-1440-light-dictionaries.png",
+      "bytes": 210128
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/head-1440-light-import.png",
+      "bytes": 96884
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/head-390-dark-dictionaries.png",
+      "bytes": 164738
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/head-390-dark-import.png",
+      "bytes": 48989
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/head-390-light-dictionaries.png",
+      "bytes": 161441
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/head-390-light-import.png",
+      "bytes": 48440
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/manager-1440-dark-dictionaries.png",
+      "bytes": 83242
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/manager-1440-dark-import.png",
+      "bytes": 92890
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/manager-1440-light-dictionaries.png",
+      "bytes": 82782
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/manager-1440-light-import.png",
+      "bytes": 91816
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/manager-390-dark-dictionaries.png",
+      "bytes": 39531
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/manager-390-dark-import.png",
+      "bytes": 48989
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/manager-390-light-dictionaries.png",
+      "bytes": 39360
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/manager-390-light-import.png",
+      "bytes": 48440
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/merge-preview.png",
+      "bytes": 126957
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/products-import-history.png",
+      "bytes": 99534
+    },
+    {
+      "path": "docs/platform/reports/X14-shots/templates.png",
+      "bytes": 121014
+    }
+  ],
+  "production_changes": false,
+  "commits_created": false
+}

@@ -1,3 +1,4 @@
+import { ImportLaunch } from "../imports/Wizard";
 import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -198,6 +199,7 @@ export default function OnecStock({ me }: { me: Me }) {
           </pre>
           <p>{t.errors}</p>
           <p>{t.fileHint}</p>
+      {me.permissions.includes("procurement.write") && <ImportLaunch target="warehouse" />}
         </div>
       </Card>
       <Card title={t.history}>
