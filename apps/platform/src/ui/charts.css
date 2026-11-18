@@ -390,3 +390,20 @@
   min-height: 32px;
   height: max(32px, var(--density-spark));
 }
+/* R12b: compare switches (previous period, total vs total, by marketplace) wrap under the total on a
+   narrow chart instead of running past the card edge. */
+.chart-compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+}
+@container (max-width: 600px) {
+  .chart-heading .chart-toolbar {
+    flex-wrap: wrap;
+  }
+  .chart-toolbar .chart-compare {
+    flex: 1 1 100%;
+  }
+}
