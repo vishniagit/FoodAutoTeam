@@ -88,3 +88,11 @@
 .block-analysis-host > .analysis-card {
   height: 100%;
 }
+/* R12b: on layout blocks the trigger sits in the block toolbar row, beside «Свернуть», never over it. */
+.p23-block.block-menu-host > .block-menu-trigger {
+  inset-block-start: 0;
+  inset-inline-end: 0;
+}
+.p23-block.block-menu-host:not(:has([data-block-menu])) > .p23-block-toolbar {
+  padding-inline-end: 40px;
+}
