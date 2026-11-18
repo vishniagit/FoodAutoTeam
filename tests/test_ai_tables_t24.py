@@ -320,7 +320,7 @@ def test_t24_migration_up_down(tmp_path):
     from apps.api.models import Base
     path = Path('apps/api/migrations/versions/t24a1b2c3d4e_ai_table_source_views.py')
     spec = importlib.util.spec_from_file_location('t24migration', path); module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-    assert module.down_revision == 't21a1b2c3d4e'
+    assert module.down_revision == 'i23a1b2c3d4e'  # R24 chain: t21 → ff23 → i23 → t24
     engine = create_engine('sqlite:///' + str(tmp_path / 'm.db'))
     Base.metadata.create_all(engine)
     with engine.begin() as conn:
