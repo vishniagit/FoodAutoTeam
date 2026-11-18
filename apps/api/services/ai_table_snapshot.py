@@ -8,7 +8,37 @@ from .cash_ledger import can_payroll
 from .marketplace_reports import today
 
 
-def copy_source(db, user, identity, name):
+def refreshing_copy(db, user, identity, name, schedule='manual'):
+    """T24: a working table that keeps refreshing from any of the six sources (reviews included, text masked)."""
+    from ..ai_table_models import AITableView
+    from . import ai_table_sync as sync
+    tables.allowed(user, True)
+    key = identity.removeprefix('system:')
+    source = tables.table(db, user, identity)
+    cols = [(c.key, c.title, c.type, dict(sync.SYSTEM_EXTRA.get((key, c.key), {}))) for c in sources.system_columns(source, db)]
+    if key == 'reviews': cols = sync.spec('reviews')[5]
+    # Do not materialize a financial field for a reader without that right.
+    if key == 'products' and 'finance.read' not in sources.permissions(user): cols = [c for c in cols if c[0] != 'cost']
+    financial = key in ('expenses', 'finance') or any(c[0] == 'cost' for c in cols)
+    binding = sync.binding_for(db, user, key, schedule, extra_rights=['finance.read'] if financial else [])
+    obj = tables.create(db, user, TableCreate(name=name))
+    for col in sync.source_columns(key, [(k, t, kind, {**extra, **({'permission': 'finance.read'} if k == 'cost' else {})})
+                                         for k, t, kind, extra in cols]):
+        col.tenant_id, col.table_id = obj.tenant_id, obj.id
+        db.add(col)
+    db.flush()
+    obj.binding = binding
+    obj.description = f'Рабочая таблица из источника «{source.name}»; обновляется {"каждый день" if schedule == "daily" else "по кнопке"}'
+    if any(c[0] == 'day' for c in cols):
+        db.add(AITableView(tenant_id=obj.tenant_id, table_id=obj.id, name='Новые сверху', sorts=[{'key': 'day', 'direction': 'desc'}],
+                           hidden_columns=[sync.KEY]))
+    sync.sync(db, user, obj)
+    tables.changed(db, user, obj, kind='source_copied')
+    return obj
+
+
+def copy_source(db, user, identity, name, refresh=False):
+    if refresh: return refreshing_copy(db, user, identity, name)
     tables.allowed(user, True)
     if identity not in ('system:products', 'system:sales', 'system:expenses'):
         raise HTTPException(422, 'Можно скопировать товары, продажи или расходы')

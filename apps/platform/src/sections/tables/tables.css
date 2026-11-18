@@ -536,3 +536,370 @@ body:has(.p26-fullscreen) {
 .p89-tables > .u22-intro .u22-intro-head {
   padding-inline-end: 40px;
 }
+
+/* T24: two-line explainer, explainer by example, template gallery, source bar, coach marks, review panel. */
+.t24-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  background: var(--surface);
+}
+.t24-intro > svg {
+  flex: none;
+  margin-top: var(--s1);
+  color: var(--accent);
+}
+.t24-intro p {
+  margin: 0;
+  line-height: 1.5;
+}
+.t24-more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  color: var(--accent);
+  white-space: nowrap;
+}
+.t24-empty,
+.t24-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s5);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  background: var(--surface);
+}
+.t24-empty h2,
+.t24-gallery h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
+}
+.t24-empty-lead,
+.t24-gallery-head p {
+  margin: 0;
+  max-width: 80ch;
+  line-height: 1.5;
+}
+.t24-gallery-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.t24-how {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.t24-how-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  background: var(--surface-hover);
+}
+.t24-how-number {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.t24-how-sample {
+  padding: var(--s1) var(--s2);
+  border-radius: var(--r1);
+  background: var(--fill-tertiary, var(--accent-soft));
+  font-size: var(--type-footnote-size);
+}
+.t24-how-3 .t24-how-sample,
+.t24-ai-value {
+  color: var(--accent);
+  font-weight: 600;
+}
+.t24-how-arrow {
+  position: absolute;
+  right: calc(-1 * var(--s4) + 2px);
+  top: 50%;
+  color: var(--muted);
+}
+.t24-templates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.t24-template {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 0;
+  padding: var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  background: var(--surface);
+}
+.t24-template h3 {
+  margin: 0;
+  font-size: var(--type-headline-size);
+}
+.t24-outcome {
+  margin: 0;
+  line-height: 1.45;
+}
+.t24-preview ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.t24-preview-head,
+.t24-preview li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s2);
+  margin: 0;
+}
+.t24-preview li {
+  padding: var(--s1) 0;
+  border-top: 1px solid var(--border);
+  font-size: var(--type-footnote-size);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.t24-preview li > svg {
+  margin-top: var(--s1);
+  color: var(--muted);
+}
+.t24-template-action {
+  margin-top: auto;
+  padding-top: var(--s1);
+}
+.t24-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  background: var(--surface);
+}
+.t24-source p {
+  margin: 0;
+}
+.t24-source-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+}
+.t24-rule {
+  margin: 0;
+  line-height: 1.45;
+  max-width: 110ch;
+}
+.t24-coach {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s4);
+  border: 2px solid var(--accent);
+  border-radius: var(--r2);
+  background: var(--accent-soft);
+}
+.t24-coach h2 {
+  margin: 0;
+  font-size: var(--type-headline-size);
+}
+.t24-coach p {
+  margin: 0;
+  max-width: 80ch;
+  line-height: 1.45;
+}
+.t24-coach-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+[data-coach-active] {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--r1);
+}
+.t24-highlight {
+  box-shadow: 0 0 0 4px var(--accent-soft);
+  animation: t24-pulse 1.6s ease-in-out 3;
+}
+@keyframes t24-pulse {
+  50% {
+    box-shadow: 0 0 0 8px var(--accent-soft);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .t24-highlight {
+    animation: none;
+  }
+}
+.t24-stale {
+  padding: 0 var(--s1);
+  border-radius: var(--r1);
+  background: var(--warning-soft);
+  font-size: var(--type-footnote-size);
+}
+.t24-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  max-height: 560px;
+  overflow: auto;
+  padding: var(--s1);
+}
+.t24-review-list:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.t24-review-item {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.2fr) minmax(160px, 1.5fr) minmax(160px, 1.6fr) auto;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-inline-start: 4px solid var(--border);
+  border-radius: var(--r2);
+  background: var(--surface);
+  cursor: pointer;
+}
+.t24-review-item[aria-current="true"] {
+  border-inline-start-color: var(--accent);
+  background: var(--accent-soft);
+}
+.t24-review-what,
+.t24-review-why {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.t24-review-why {
+  align-items: flex-start;
+}
+.t24-review-change {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1);
+  overflow-wrap: anywhere;
+}
+.t24-review-bulk {
+  margin-top: var(--s2);
+}
+.t24-review-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.t24-review-phone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.t24-review-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  background: var(--surface);
+  touch-action: pan-y;
+  user-select: none;
+  transition: transform 0.15s ease;
+}
+.t24-review-card[data-swipe="accept"] {
+  border-color: var(--success);
+}
+.t24-review-card[data-swipe="reject"] {
+  border-color: var(--danger);
+}
+.t24-review-phone-buttons > * {
+  flex: 1 1 auto;
+}
+.t24-review-errors summary {
+  cursor: pointer;
+}
+@media (max-width: 900px) {
+  .t24-review-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .t24-how {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .t24-how-arrow {
+    display: none;
+  }
+  .t24-empty,
+  .t24-gallery {
+    padding: var(--s4);
+  }
+}
+/* T24: on a phone the AI controls stack, so «Проба на 5 строках» and «Заполнить ИИ» keep their full labels. */
+@media (max-width: 600px) {
+  .p26-screen .a9-ai-tools .p89-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .p26-screen .a9-ai-tools .p89-controls > *,
+  .t24-review .p89-controls > *,
+  .t24-review-bulk > * {
+    min-width: 0;
+    width: 100%;
+  }
+  .t24-review .p89-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .t24-review-bulk > * {
+    white-space: normal;
+    height: auto;
+    min-height: 40px;
+  }
+}
+.t24-review-card > .badge,
+.t24-review-why > .badge {
+  align-self: flex-start;
+}
+/* T24 + prod 390 sweep: the block «⋯» trigger (absolute, top-right) never sits on the card title or the page explainer. */
+.p89-table-list .card.block-menu-host .t24-card-main {
+  width: calc(100% - var(--block-trigger, 32px) - var(--s2));
+  min-width: 0;
+}
+.p89-table-list .t24-card-main > .p89-open {
+  width: 100%;
+  padding-inline-end: 0;
+}
+.block-menu-host:not(.card):has(> .block-menu-trigger) > :is(.t24-intro, .t24-empty):first-child {
+  margin-inline-end: calc(var(--block-trigger, 32px) + var(--s3));
+}

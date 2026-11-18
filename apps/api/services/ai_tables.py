@@ -35,7 +35,7 @@ def can_access(table, user, write=False, db=None):
     if table.tenant_id != user['tenant_id']: return False
     if write and table.source_kind == 'system': return False
     roles = effective_roles(user)
-    if table.binding and table.binding.get('target') == 'source_snapshot':
+    if table.binding and table.binding.get('target') in ('source_snapshot', 'source_sync'):
         if not set(table.binding['permissions']) <= permissions(user): return False
         if table.binding.get('payroll'):
             from .cash_ledger import can_payroll
@@ -96,8 +96,18 @@ def column_out(obj):
     return present(obj, 'id key title type config position width hidden version')
 
 
-def detail(db, obj):
-    views = [] if obj.id.startswith('system:') else list(db.scalars(select(View).where(View.tenant_id == obj.tenant_id, View.table_id == obj.id).order_by(View.created_at, View.id)))
+def views_of(db, obj, user=None):
+    if obj.id.startswith('system:'):
+        # T24: views of a read-only source are personal to their owner.
+        if user is None: return []
+        from ..ai_table_models import AITableSourceView as SourceView
+        return list(db.scalars(select(SourceView).where(SourceView.tenant_id == obj.tenant_id, SourceView.source == obj.id,
+                                                        SourceView.owner == user['id']).order_by(SourceView.created_at, SourceView.id)))
+    return list(db.scalars(select(View).where(View.tenant_id == obj.tenant_id, View.table_id == obj.id).order_by(View.created_at, View.id)))
+
+
+def detail(db, obj, user=None):
+    views = views_of(db, obj, user)
     return {**table_out(obj), 'columns': [column_out(c) for c in columns(db, obj)],
             'views': [present(v, 'id name kind filters sorts group_by hidden_columns column_widths layout version') for v in views]}
 
@@ -403,6 +413,8 @@ def validate_cells(db, user, obj, cols, cells):
         if col is None: raise HTTPException(422, 'Неизвестная колонка: ' + key)
         if key in restricted: raise HTTPException(403, 'Нет доступа к исходным полям колонки')
         if col.type in ('formula', 'lookup'): raise HTTPException(422, 'Вычисляемую колонку нельзя править вручную')
+        if col.config.get('source_field') and (obj.binding or {}).get('target') == 'source_sync':
+            raise HTTPException(422, f'Колонку «{col.title}» заполняет источник; она меняется при обновлении')
         result[key] = normalize(col, value)
         if col.type == 'link' and result[key] is not None:
             from .ai_table_sources import linked_object
@@ -514,7 +526,8 @@ def get_rows(db, user, obj, filters, sorts, limit, cursor=None, since=None, unti
         values = filtered(values, filters, sorts, cols)
         fingerprint = digest([obj.id, obj.version, values, [f.model_dump() for f in filters], [s.model_dump() for s in sorts]])
         offset = offset_cursor(cursor, fingerprint)
-        return {'items':[rendered[r['__row_id']] for r in values[offset:offset + limit]], 'version':obj.version,
+        page = stale_marks(db, user, obj, cols, [rendered[r['__row_id']] for r in values[offset:offset + limit]])
+        return {'items':page, 'version':obj.version,
                 'next_cursor':encode_cursor({'q':fingerprint,'offset':offset + limit}) if len(values) > offset + limit else None,
                 'reason':'нет данных: строки не прошли фильтр' if not values else None}
     fingerprint = digest([obj.id, obj.version, [f.model_dump() for f in filters], [s.model_dump() for s in sorts]])
@@ -523,9 +536,29 @@ def get_rows(db, user, obj, filters, sorts, limit, cursor=None, since=None, unti
     rows = list(db.scalars(select(Row).where(Row.tenant_id == obj.tenant_id, Row.table_id == obj.id,
                 Row.deleted_at.is_(None), *conditions).order_by(*order).offset(offset).limit(limit + 1)))
     more = len(rows) > limit
-    return {'items': [row_out(db, user, obj, cols, r) for r in rows[:limit]], 'version': obj.version,
+    return {'items': stale_marks(db, user, obj, cols, [row_out(db, user, obj, cols, r) for r in rows[:limit]]), 'version': obj.version,
             'next_cursor': encode_cursor({'q': fingerprint, 'offset': offset + limit}) if more else None,
             'reason': 'нет данных: таблица пуста или строки не прошли фильтр' if not rows else None}
+
+
+def stale_marks(db, user, obj, cols, items):
+    """T24: mark accepted AI values whose inputs changed since (the same fingerprint as the «Устаревшие» run scope)."""
+    ai_cols = [c for c in cols if c.type == 'ai']
+    if not ai_cols or not items: return items
+    from .ai_table_ai import EMPTY, ai_value, latest_accepted
+    restricted = restricted_columns(db, user, cols)
+    ids = [i['id'] for i in items]
+    for col in ai_cols:
+        if col.key in restricted: continue
+        accepted = latest_accepted(db, obj, col, ids)
+        if not accepted: continue
+        for item in items:
+            run = accepted.get(item['id'])
+            value = item['cells'].get(col.key)
+            if run is None or value in EMPTY or value != ai_value(run): continue
+            current = digest([col.config, col.version, {k: item['cells'].get(k) for k in ai_inputs(col.config)}])
+            if current != run.prompt_hash: item.setdefault('stale', []).append(col.key)
+    return items
 
 
 def validate_view(db, obj, body):

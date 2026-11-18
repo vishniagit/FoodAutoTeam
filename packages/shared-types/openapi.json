@@ -36470,6 +36470,72 @@
         }
       }
     },
+    "/v3/tables/templates": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "tables"
+        ],
+        "summary": "Templates",
+        "description": "T24 gallery: ready tables whose source this user can read.",
+        "operationId": "templates_v3_tables_templates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableTemplatesOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tables/from-template": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "tables"
+        ],
+        "summary": "From Template",
+        "description": "One step: table, source rows, AI columns with rules and examples, view. Same request_key → same table (200).",
+        "operationId": "from_template_v3_tables_from_template_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableTemplateCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/tables/import": {
       "post": {
         "tags": [
@@ -36773,6 +36839,104 @@
         },
         "responses": {
           "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tables/{identity}/sync": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "tables"
+        ],
+        "summary": "Sync Source",
+        "description": "T24 «Обновить сейчас»: new source rows are added, source cells updated; people's and AI columns stay.",
+        "operationId": "sync_source_v3_tables__identity__sync_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tables/{identity}/source": {
+      "patch": {
+        "tags": [
+          "platform-v3",
+          "tables"
+        ],
+        "summary": "Source Settings",
+        "description": "T24: daily or manual refresh, auto-run of AI on new rows (off by default), period.",
+        "operationId": "source_settings_v3_tables__identity__source_patch",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -116637,6 +116801,13 @@
             },
             "type": "object",
             "title": "Missing"
+          },
+          "stale": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Stale"
           }
         },
         "additionalProperties": false,
@@ -120030,6 +120201,11 @@
             "maxLength": 200,
             "minLength": 1,
             "title": "Name"
+          },
+          "refresh": {
+            "type": "boolean",
+            "title": "Refresh",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -120212,6 +120388,61 @@
           "reason"
         ],
         "title": "SourceReviewInput"
+      },
+      "SourceSettings": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "manual",
+                  "daily"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule"
+          },
+          "auto_run": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Run"
+          },
+          "since_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 367.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "SourceSettings",
+        "description": "T24: how a refreshing table follows its source."
       },
       "Sources": {
         "properties": {
@@ -122063,6 +122294,56 @@
         ],
         "title": "SyncJob"
       },
+      "SyncOut": {
+        "properties": {
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "synced_at": {
+            "type": "string",
+            "title": "Synced At"
+          },
+          "change_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Id"
+          },
+          "auto_jobs": {
+            "type": "integer",
+            "title": "Auto Jobs",
+            "default": 0
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "added",
+          "updated",
+          "total",
+          "synced_at",
+          "version"
+        ],
+        "title": "SyncOut"
+      },
       "SyncRequest": {
         "properties": {
           "since": {
@@ -122502,6 +122783,200 @@
           "version"
         ],
         "title": "TableSummary"
+      },
+      "TableTemplateColumn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "rule": {
+            "type": "string",
+            "title": "Rule"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "kind",
+          "rule"
+        ],
+        "title": "TableTemplateColumn"
+      },
+      "TableTemplateCreate": {
+        "properties": {
+          "template": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Template"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "request_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Key"
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImportData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "preview_hash": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Hash"
+          },
+          "input_column": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Column"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "template",
+          "request_key"
+        ],
+        "title": "TableTemplateCreate"
+      },
+      "TableTemplateOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "source_title": {
+            "type": "string",
+            "title": "Source Title"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/TableTemplateColumn"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "preview": {
+            "items": {
+              "$ref": "#/components/schemas/TableTemplatePreview"
+            },
+            "type": "array",
+            "title": "Preview"
+          },
+          "needs_file": {
+            "type": "boolean",
+            "title": "Needs File",
+            "default": false
+          },
+          "refresh": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "manual",
+              "none"
+            ],
+            "title": "Refresh",
+            "default": "daily"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "outcome",
+          "source",
+          "source_title",
+          "columns",
+          "preview"
+        ],
+        "title": "TableTemplateOut"
+      },
+      "TableTemplatePreview": {
+        "properties": {
+          "input": {
+            "type": "string",
+            "title": "Input"
+          },
+          "result": {
+            "type": "string",
+            "title": "Result"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "input",
+          "result"
+        ],
+        "title": "TableTemplatePreview"
+      },
+      "TableTemplatesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TableTemplateOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "TableTemplatesOut"
       },
       "TablesOut": {
         "properties": {

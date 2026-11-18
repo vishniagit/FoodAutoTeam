@@ -17,6 +17,7 @@ import {
 import type { GridEntry } from "./adaptive";
 import { t } from "./copy";
 import { u22 } from "../../i18n/u22";
+import { t24 } from "../../i18n/t24";
 import { AiShimmer } from "../../ui/AiProgress";
 export default function RowCards({
   entries,
@@ -124,6 +125,11 @@ export default function RowCards({
                                 ) : (
                                   <AiShimmer />
                                 )
+                              ) : entry.row.stale?.includes(column.key) ? (
+                                <>
+                                  {display(column, entry.row.cells[column.key])}{" "}
+                                  <span className="t24-stale" title={t24.staleHint}>{t24.stale}</span>
+                                </>
                               ) : (
                                 display(column, entry.row.cells[column.key])
                               )}

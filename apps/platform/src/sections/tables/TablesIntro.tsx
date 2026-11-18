@@ -1,82 +1,52 @@
-import { BookOpen, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
-import { Button } from "../../ui/primitives";
-import { useRegistryTableState } from "../../ui/table-preferences";
-import { u22 } from "../../i18n/u22";
+import { ArrowRight, BookOpen, Sparkles } from "lucide-react";
+import { t24 } from "../../i18n/t24";
 
-/** U22: what an AI table is, typical uses on SlimTeam data and how to start. Collapsed state is a user preference. */
-export default function TablesIntro({ go }: { go: (path: string) => void }) {
-  const pref = useRegistryTableState("tables.intro");
-  // On a phone the explainer is long: collapsed until the user opens it.
-  const hidden =
-    pref.state.introHidden ??
-    (typeof window !== "undefined" && window.matchMedia?.("(max-width: 600px)").matches === true);
-  const c = u22.tables;
-  if (hidden)
+/** T24: two lines on what an AI table is plus «Подробнее»; with no tables yet — three steps by example. */
+export default function TablesIntro({ go, empty = false }: { go: (path: string) => void; empty?: boolean }) {
+  const more = (
+    <a
+      className="t24-more"
+      href="/help?section=tables"
+      onClick={(e) => {
+        e.preventDefault();
+        go("/help?section=tables");
+      }}
+    >
+      <BookOpen size={16} aria-hidden="true" /> {t24.intro.more}
+    </a>
+  );
+  if (!empty)
     return (
-      <div className="u22-intro-collapsed">
-        <Button
-          variant="ghost"
-          size="compact"
-          icon={<Sparkles size={16} />}
-          aria-expanded={false}
-          onClick={() => pref.save({ introHidden: false })}
-        >
-          {c.show}
-          <ChevronDown size={16} aria-hidden="true" />
-        </Button>
-      </div>
+      <section className="t24-intro" aria-label={t24.intro.line1} data-testid="tables-intro">
+        <Sparkles size={18} aria-hidden="true" />
+        <p>
+          {t24.intro.line1}
+          <br />
+          <span className="muted">{t24.intro.line2}</span> {more}
+        </p>
+      </section>
     );
   return (
-    <section className="u22-intro" aria-labelledby="u22-tables-intro">
-      <div className="u22-intro-head">
-        <h2 id="u22-tables-intro">
-          <Sparkles size={18} aria-hidden="true" /> {c.introTitle}
-        </h2>
-        <Button
-          variant="ghost"
-          size="compact"
-          aria-expanded
-          onClick={() => pref.save({ introHidden: true })}
-        >
-          {c.hide}
-          <ChevronUp size={16} aria-hidden="true" />
-        </Button>
-      </div>
-      <p className="u22-intro-lead">{c.introLead}</p>
-      <div className="u22-intro-grid">
-        <div>
-          <h3>{c.usesTitle}</h3>
-          <ul className="u22-uses">
-            {c.uses.map(([title, example]) => (
-              <li key={title}>
-                <strong>{title}</strong>
-                <span className="muted">{example}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <h3>{c.stepsTitle}</h3>
-          <ol className="u22-steps">
-            {c.steps.map(([title, text]) => (
-              <li key={title}>
-                <strong>{title}</strong>
-                <span className="muted">{text}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
-      <a
-        className="u22-intro-link"
-        href="/help?section=tables"
-        onClick={(e) => {
-          e.preventDefault();
-          go("/help?section=tables");
-        }}
-      >
-        <BookOpen size={16} aria-hidden="true" /> {c.helpLink}
-      </a>
+    <section className="t24-empty" aria-labelledby="t24-empty-title" data-testid="tables-intro">
+      <h2 id="t24-empty-title">
+        <Sparkles size={18} aria-hidden="true" /> {t24.empty.title}
+      </h2>
+      <p className="t24-empty-lead">
+        {t24.empty.lead} {more}
+      </p>
+      <ol className="t24-how" aria-label={t24.empty.stepsLabel}>
+        {t24.empty.steps.map((step, index) => (
+          <li key={step.title} className={`t24-how-step t24-how-${index + 1}`}>
+            <span className="t24-how-number" aria-hidden="true">
+              {index + 1}
+            </span>
+            <strong>{step.title}</strong>
+            <span className="muted small">{step.text}</span>
+            <span className="t24-how-sample">{step.sample}</span>
+            {index < 2 && <ArrowRight className="t24-how-arrow" size={18} aria-hidden="true" />}
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

@@ -2068,6 +2068,11 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.tables.listing"
   },
+  "GET /v3/tables/templates": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.templates"
+  },
   "GET /v3/tables/{identity}": {
     "actor": true,
     "permissions": [],
@@ -2495,6 +2500,11 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.tables.edit_column"
+  },
+  "PATCH /v3/tables/{identity}/source": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.source_settings"
   },
   "PATCH /v3/tables/{identity}/views/{view_id}": {
     "actor": true,
@@ -4061,6 +4071,11 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.tables.create"
   },
+  "POST /v3/tables/from-template": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.from_template"
+  },
   "POST /v3/tables/import": {
     "actor": true,
     "permissions": [],
@@ -4110,6 +4125,11 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.tables.add_rows"
+  },
+  "POST /v3/tables/{identity}/sync": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.sync_source"
   },
   "POST /v3/tables/{identity}/undo": {
     "actor": true,
