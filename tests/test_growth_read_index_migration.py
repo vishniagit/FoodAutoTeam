@@ -58,7 +58,8 @@ def test_actual_reads_private_projection_decimal_and_populated_index_roundtrip(m
                 common={'id':tenant+str(index),'tenant_id':tenant,'created_at':at,'updated_at':at,'version':1}
                 db.add(Review(sku_id='sku',channel='WB',source_id=tenant+str(index),text='Public text',rating=5,status='draft',safety_flag=False,draft='PRIVATE_DRAFT',**common))
                 db.add(ContentCard(sku_id='sku',channel='WB',title='Title',description='PRIVATE_DESCRIPTION',facts={'declared':'fact'},status='draft',**common))
-                db.add(Idea(title='Idea',concept='PRIVATE_CONCEPT',price=Decimal('100.01'),cost=Decimal('20.02'),fees_pct=Decimal('30.00'),min_margin_pct=Decimal('20.00'),components={k:'0.5' for k in service.WEIGHTS},status='draft',**common))
+                # Pinned revision: ideas without the IR23 columns (category, audience).
+                db.execute(historical_table(db.connection(), Idea).insert().values(title='Idea',concept='PRIVATE_CONCEPT',price=Decimal('100.01'),cost=Decimal('20.02'),fees_pct=Decimal('30.00'),min_margin_pct=Decimal('20.00'),components={k:'0.5' for k in service.WEIGHTS},status='draft',reason='',**common))
         db.commit()
     statements=[]
     def observe(_c,_cu,s,_p,_ctx,_m):statements.append(s)

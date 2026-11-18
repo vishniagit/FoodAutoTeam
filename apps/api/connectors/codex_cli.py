@@ -59,17 +59,18 @@ def events(stdout):
     return text.strip(), usage, failure, found
 
 
-async def run(prompt, *, timeout=150.0, model=None, search=False, limited=True):
+async def run(prompt, *, timeout=150.0, model=None, search=False, limited=True, effort='low'):
     """(text, usage, pages found by web search). search=True enables Codex live web search.
     limited=False skips the shared two-slot limit, which belongs to the API/runner event loop;
     callers on their own loop (one discovery run at a time) pass it."""
+    if effort not in ('low', 'medium', 'high'): effort = 'low'
     path = binary()
     if path is None:
         raise ConnectorError('codex_missing')
     async with (_slots if limited else contextlib.nullcontext()):
         with workspace() as workdir:
             command = [path, *(['--search'] if search else []), 'exec', '--json', '--skip-git-repo-check', '--ephemeral', '--ignore-user-config', '--ignore-rules',
-                       '-s', 'read-only', '-c', 'model_reasoning_effort="low"', '-C', workdir,
+                       '-s', 'read-only', '-c', f'model_reasoning_effort="{effort}"', '-C', workdir,
                        *(['-m', model] if model else []), '-']
             process = await asyncio.create_subprocess_exec(*command, cwd=workdir, stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, env={**os.environ, 'TMPDIR': workdir})
@@ -79,6 +80,11 @@ async def run(prompt, *, timeout=150.0, model=None, search=False, limited=True):
                 process.kill()
                 await process.wait()
                 raise TransientError('codex_timeout') from None
+            except asyncio.CancelledError:
+                # The caller's own timeout: do not leave Codex running without a reader.
+                process.kill()
+                await process.wait()
+                raise
     text, usage, failure, found = events(stdout.decode(errors='replace'))
     if not text:
         raise ConnectorError('codex_failed' if failure or process.returncode else 'codex_empty')

@@ -16,6 +16,12 @@ import { result } from "./request";
 vi.mock("../../api/client", () => ({
   api: { GET: vi.fn(), POST: vi.fn(), PUT: vi.fn() },
 }));
+// Radix Checkbox (IR23 «Сразу исследовать рынок») measures itself; jsdom has no ResizeObserver.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
 beforeEach(() => {
   (api.GET as unknown as import("vitest").Mock).mockResolvedValue({
     data: { data: { products: [], suppliers: [] } },
@@ -72,6 +78,11 @@ it("creates an idea from entered prices and fees, leaving unknown market factors
     },
   ]);
   await waitFor(() => expect(close).toHaveBeenCalled());
+  // IR23: «Сразу исследовать рынок» is on by default — the research starts for the new idea.
+  expect((api.POST as unknown as import("vitest").Mock).mock.calls[1]).toEqual([
+    "/v3/new-products/ideas/{identity}/market-research",
+    { params: { path: { identity: "created" } }, body: { request_key: expect.any(String) } },
+  ]);
 });
 it("keeps the form open and explains a core validation failure", async () => {
   (api.POST as unknown as import("vitest").Mock).mockResolvedValue({

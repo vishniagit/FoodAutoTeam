@@ -108,6 +108,7 @@ def detail(db, user, kind, identity):
     elif kind == 'idea':
         row = owned(db, Idea, identity, user['tenant_id'])
         data = growth_reads.exact(db, user, 'ideas', identity)
+        data.update(category=row.category or None, audience=row.audience or None)  # IR23 research inputs
         from ..ai_job_models import AIJob
         personal_job = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'],
             AIJob.task_code == 'idea_research', AIJob.subject_id == identity + ':' + str(row.version),

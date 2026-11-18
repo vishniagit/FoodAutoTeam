@@ -1,0 +1,10 @@
+defects: 5
+by type:
+  tab-error: 4
+  touch-text-cut: 1
+by screen:
+  /new-products?kind=idea&selected=faf04158-c86f-4227-bc56-447d6876e7df: 1
+  /new-products?kind=idea&selected=faf04158-c86f-4227-bc56-447d6876e7df › Исследование: 1
+  /new-products?kind=idea&selected=faf04158-c86f-4227-bc56-447d6876e7df › Упаковка: 1
+  /new-products?kind=idea&selected=faf04158-c86f-4227-bc56-447d6876e7df › Образцы и поставщики: 1
+  /new-products?kind=idea&selected=faf04158-c86f-4227-bc56-447d6876e7df › Запуск SKU: 1

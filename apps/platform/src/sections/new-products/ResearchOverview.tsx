@@ -1,5 +1,5 @@
 import { SectionCard as Card } from "./SectionCard";
-import { u22 } from "../../i18n/u22";
+import { ir23 } from "../../i18n/ir23";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -117,11 +117,11 @@ export default function ResearchOverview({
           !data.searches.length &&
           !data.radar.length ? (
             <EmptyState
-              title={u22.research.emptyTitle}
-              reason={`${u22.research.emptyReason} ${u22.research.example}`}
+              title={ir23.overviewEmpty}
+              reason={ir23.overviewEmptyReason}
               action={
                 me.permissions.includes("ideas.write") ? (
-                  <Button variant="primary" onClick={() => start()}>{u22.research.startFirst}</Button>
+                  <Button onClick={() => start()}>{ir23.newIdea}</Button>
                 ) : undefined
               }
             />

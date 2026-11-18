@@ -33,6 +33,8 @@ import { Dialog } from "../../ui/overlays";
 import ManualResearch from "./ManualResearch";
 import Overview from "./ResearchOverview";
 import { n11 } from "../../i18n/n11";
+import { ir23 } from "../../i18n/ir23";
+import { MarketResearchPanel } from "./MarketResearch";
 
 type Brief = components["schemas"]["Brief"];
 const blank: Brief = {
@@ -46,9 +48,11 @@ const state = (v: unknown) => t.states[str(v)] ?? str(v);
 export default function Research({
   me,
   open,
+  newIdea,
 }: {
   me: Me;
   open: (item: Item) => void;
+  newIdea: () => void;
 }) {
   const client = useQueryClient(),
     [brief, setBrief] = useState<Brief>(blank),
@@ -149,35 +153,25 @@ export default function Research({
       className="stack dashboard-gap"
       data-p22-research
     >
-      <PageHeader
-        level={2}
-        title={n11.research}
-        subtitle={n11.researchHint}
-        action={
-          write ? (
-            <Button variant="primary" onClick={() => setBuilder(true)}>
-              {n11.start}
-            </Button>
-          ) : undefined
-        }
-      />
+      <PageHeader level={2} title={n11.research} subtitle={n11.researchHint} />
+      <MarketResearchPanel me={me} open={open} newIdea={newIdea} />
       <section className="u22-how" aria-labelledby="u22-research-how">
-        <h3 id="u22-research-how">{u22.research.howTitle}</h3>
+        <h3 id="u22-research-how">{ir23.how.title}</h3>
         <ol>
-          {u22.research.steps.map(([title, text]) => (
+          {ir23.how.steps.map(([title, text]) => (
             <li key={title}>
               <strong>{title}</strong>
               <p className="muted">{text}</p>
             </li>
           ))}
         </ol>
-        <p className="muted small">{u22.research.example}</p>
       </section>
       <Overview
         me={me}
         open={open}
         start={(category) => {
-          if (category) update({ ...brief, category, query: category });
+          if (!category) return newIdea();
+          update({ ...brief, category, query: category });
           setBuilder(true);
         }}
         showSearch={(id) => {
@@ -189,7 +183,10 @@ export default function Research({
         open={builder}
         onToggle={(e) => setBuilder(e.currentTarget.open)}
       >
-        <summary>{n11.builder}</summary>
+        <summary>{ir23.discoveryTitle}</summary>
+        {query.data && !settings.configured && (
+          <p role="note" className="ir23-warn">{ir23.discoveryOff}</p>
+        )}
         <State query={query} />
         {query.data && (
           <>
@@ -259,7 +256,7 @@ export default function Research({
                       }
                     />
                   </label>
-                  {(!settings.enabled || !settings.configured) && (
+                  {settings.configured === true && !settings.enabled && (
                     <p className="muted small">{u22.research.disabled}</p>
                   )}
                   <div className="row np-wrap">

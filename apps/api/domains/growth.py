@@ -168,6 +168,8 @@ class IdeaInput(BaseModel):
     fees_pct: Decimal = Field(default=Decimal('30'), ge=0, le=100)
     min_margin_pct: Decimal = Field(default=Decimal('20'), ge=0, le=100)
     components: dict[Literal['demand_growth', 'competition', 'margin', 'fit', 'social', 'season_risk'], Decimal] = Field(default_factory=dict)
+    category: str | None = Field(default=None, max_length=100)  # IR23: market research inputs
+    audience: str | None = Field(default=None, max_length=300)
 
     @model_validator(mode='after')
     def components_range(self):
@@ -179,7 +181,7 @@ def idea_dict(i):
     economics = unit_economics(i.price, i.cost, i.fees_pct)
     weights = {'demand_growth': 25, 'competition': 15, 'margin': 20, 'fit': 25, 'social': 15, 'season_risk': -20}
     contributions = {k: str(money(Decimal(str(i.components.get(k, 0))) * v)) for k, v in weights.items()}
-    return {**{k: getattr(i, k) for k in ('id', 'title', 'concept', 'status', 'reason', 'version', 'components')}, 'price': str(i.price), 'cost': str(i.cost), 'fees_pct': str(i.fees_pct), 'min_margin_pct': str(i.min_margin_pct), 'economics': economics, 'score': str(money(sum((Decimal(v) for v in contributions.values()), Decimal(0)))), 'contributions': contributions, 'score_source': 'Введённые командой оценки; рыночные источники не подключены'}
+    return {**{k: getattr(i, k) for k in ('id', 'title', 'concept', 'status', 'reason', 'version', 'components')}, 'category': getattr(i, 'category', '') or '', 'audience': getattr(i, 'audience', '') or '', 'price': str(i.price), 'cost': str(i.cost), 'fees_pct': str(i.fees_pct), 'min_margin_pct': str(i.min_margin_pct), 'economics': economics, 'score': str(money(sum((Decimal(v) for v in contributions.values()), Decimal(0)))), 'contributions': contributions, 'score_source': 'Введённые командой оценки; рыночные источники не подключены'}
 
 
 @router.post('/ideas', status_code=201)
@@ -194,7 +196,8 @@ def idea_create(body: IdeaInput, user=Depends(require('ideas.write')), db=Depend
         if old:
             if old.payload_hash != fingerprint: raise HTTPException(409, 'Ключ уже использован для другой идеи')
             return idea_dict(owned(db, Idea, old.payload['id'], user['tenant_id']))
-    i = Idea(tenant_id=user['tenant_id'], **body.model_dump(exclude={'components','request_id'}), components={k: str(v) for k, v in body.components.items()})
+    i = Idea(tenant_id=user['tenant_id'], **body.model_dump(exclude={'components','request_id','category','audience'}), components={k: str(v) for k, v in body.components.items()},
+             category=(body.category or '').strip(), audience=(body.audience or '').strip())
     db.add(i)
     db.flush()
     if body.request_id: db.add(ImportBatch(tenant_id=user['tenant_id'], stream='ideas:creation', source_key=body.request_id, payload_hash=fingerprint, payload={'id':i.id}, row_count=1))

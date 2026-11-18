@@ -1,0 +1,11 @@
+defects: 7
+by type:
+  text-overlap: 5
+  page-overflow: 1
+  focus-clipped: 1
+by screen:
+  /new-products › Исследование: 3
+  /new-products: 1
+  /new-products › Воронка идей: 1
+  /new-products › Упаковка: 1
+  /new-products › Образцы и поставщики: 1

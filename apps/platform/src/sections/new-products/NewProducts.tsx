@@ -1,5 +1,6 @@
 import { FilterBar } from "../../ui/FilterBar";
-import { AiProgress, aiPhase } from "../../ui/AiProgress";
+import { IdeaMarketResearch } from "./MarketResearch";
+import { ir23 } from "../../i18n/ir23";
 import { u22 } from "../../i18n/u22";
 import { TransitionBoard } from "../../experience/TransitionBoard";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
@@ -7,13 +8,12 @@ import { useScreenState } from "../../experience/Navigation";
 import { p23 as motionCopy } from "../../i18n/p23";
 import Research from "./Research";
 import Packaging from "./Packaging";
-import { n11 } from "../../i18n/n11";
 import { p22 } from "../../i18n/p22";
 import { mobileCopy } from "../../i18n/mobile";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ArrowRight, Plus, Sparkles } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import { api } from "../../api/client";
 import { type Me } from "../../shell/model";
 import { State as QueryState, result } from "./request";
@@ -35,7 +35,6 @@ import Forms, { key, RecordAction, type Mode } from "./forms";
 import { t } from "./copy";
 import {
   proposedTransition,
-  type Detail,
   type Item,
   type Row,
   rows,
@@ -346,7 +345,7 @@ export default function NewProducts({
             label: t.research,
             content:
               tab === "research" ? (
-                <Research me={me} open={setSelected} />
+                <Research me={me} open={setSelected} newIdea={() => setForm("idea")} />
               ) : undefined,
           },
           {
@@ -391,7 +390,7 @@ export default function NewProducts({
           />
         )}
       </Inspector>
-      {form && <Forms mode={form} close={() => setForm(null)} />}
+      {form && <Forms mode={form} close={() => setForm(null)} onCreated={setSelected} />}
     </div>
   );
 }
@@ -490,7 +489,15 @@ function Details({
             {Boolean(d.data.blocker) && (
               <p role="status">{str(d.data.blocker)}</p>
             )}
+            {item.kind === "idea" && (Boolean(d.data.category) || Boolean(d.data.audience)) && (
+              <p className="muted">
+                {[d.data.category ? `${ir23.category}: ${str(d.data.category)}` : "", d.data.audience ? `${ir23.audience}: ${str(d.data.audience)}` : ""]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            )}
           </Card>
+          {item.kind === "idea" && <IdeaMarketResearch ideaId={item.id} me={me} />}
           {item.kind === "dossier" && allowed("ideas.write") && (
             <div className="row np-wrap">
               <Button onClick={() => setForm("edit")}>{t.edit}</Button>
@@ -546,7 +553,6 @@ function Details({
               />
             </form>
           )}
-          {item.kind === "idea" && <AI detail={d} />}
           {item.kind === "dossier" &&
             d.item.sku_id &&
             me.permissions.includes("design.read") && (
@@ -754,94 +760,6 @@ function Details({
     </div>
   );
 }
-function AI({ detail }: { detail: Detail }) {
-  const [job, setJob] = useState<string | null>(() => detail.data.research_job_id ? str(detail.data.research_job_id) : null);
-  const enqueue = useMutation({
-    mutationFn: () =>
-      result(
-        api.POST("/v3/new-products/ideas/{identity}/research", {
-          params: { path: { identity: detail.item.id } },
-          body: { request_key: crypto.randomUUID() },
-        }),
-      ),
-    onSuccess: (j) => setJob(j.id),
-  });
-  const query = useQuery({
-    queryKey: [...key, "ai", job],
-    enabled: !!job,
-    queryFn: () =>
-      result(
-        api.GET("/v3/new-products/research/jobs/{identity}", {
-          params: { path: { identity: job! } },
-        }),
-      ),
-    refetchInterval: (q) =>
-      ["queued", "running"].includes(q.state.data?.status ?? "") ? 1500 : false,
-  });
-  const out = query.data?.result;
-  return (
-    <Card title={t.ai}>
-      <p className="muted">{t.personal}</p>
-      <p className="muted small">{u22.ideas.aiHint}</p>
-      <Button
-        icon={<Sparkles size={16} />}
-        busy={enqueue.isPending || ["queued", "running"].includes(query.data?.status ?? "")}
-        disabled={
-          enqueue.isPending ||
-          ["queued", "running"].includes(query.data?.status ?? "")
-        }
-        onClick={() => enqueue.mutate()}
-      >
-        {t.askAI}
-      </Button>
-      {enqueue.isPending && <AiProgress phase="starting" />}
-      <QueryState
-        pending={false}
-        error={enqueue.error ?? query.error}
-        retry={() => {
-          enqueue.reset();
-          void query.refetch();
-        }}
-      />
-      {query.data && (
-        ["queued", "running", "failed"].includes(query.data.status) ? (
-          <AiProgress
-            phase={aiPhase(query.data.status)}
-            since={query.data.created_at}
-            error={query.data.error}
-            expected={u22.ai.typical}
-            onRetry={() => enqueue.mutate()}
-          />
-        ) : (
-          <p role="status">
-            {status(query.data.status)} {query.data.error}
-            {query.data.rating != null && <> · {n11.aiRating}: {query.data.rating}</>}
-          </p>
-        )
-      )}
-      {out && (
-        <>
-          <p>{str(out.summary)}</p>
-          {[
-            ["risks", t.risks],
-            ["next_steps", t.steps],
-            ["missing", t.gaps],
-          ].map(([k, l]) => (
-            <div key={k}>
-              <h3>{l}</h3>
-              <ul>
-                {(out[k] as string[]).map((v, i) => (
-                  <li key={i}>{v}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </>
-      )}
-    </Card>
-  );
-}
-
 function Missing({ value }: { value: unknown }) {
   return value == null || value === "" ? (
     <span title={t.noData}>{t.missing}</span>

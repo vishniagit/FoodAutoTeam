@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { u22 } from "../../i18n/u22";
+import { ir23 } from "../../i18n/ir23";
+import { ideaItem } from "./market-model";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { paths } from "../../api/schema";
@@ -9,7 +11,7 @@ import { State as QueryState, result } from "./request";
 import { Button, Checkbox, Input, Select } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
 import PeriodPicker from "../../ui/PeriodPicker";
-import { type Detail, type Row, rows, str, num, status } from "./model";
+import { type Detail, type Item, type Row, rows, str, num, status } from "./model";
 import { t } from "./copy";
 export type Mode =
   | "idea"
@@ -30,10 +32,13 @@ export default function Forms({
   mode,
   detail,
   close,
+  onCreated,
 }: {
   mode: Mode;
   detail?: Detail;
   close: () => void;
+  /** IR23: a new idea opens in the inspector, where its market research runs. */
+  onCreated?: (item: Item) => void;
 }) {
   const d = detail?.data ?? {};
   const options = useQuery({
@@ -49,6 +54,7 @@ export default function Forms({
   const [confirmed, setConfirmed] = useState(false);
   const [order, setOrder] = useState(str(d.order_id, ""));
   const [channel, setChannel] = useState("WB");
+  const [researchNow, setResearchNow] = useState(true);
   const client = useQueryClient();
   const [requestKey] = useState(() => crypto.randomUUID());
   const mutation = useMutation({
@@ -127,6 +133,8 @@ export default function Forms({
                 fees_pct: text("fees"),
                 min_margin_pct: text("margin"),
                 components: {},
+                category: text("category"),
+                audience: text("audience"),
               },
             }),
           );
@@ -246,13 +254,28 @@ export default function Forms({
           );
       }
     },
-    onSuccess: async () => {
+    onSuccess: async (created) => {
+      const idea = mode === "idea" && created && "data" in created ? (created.data as Row) : null;
+      if (idea && researchNow) {
+        // IR23: the research starts right away; a failure keeps the saved idea and says why.
+        try {
+          await result(
+            api.POST("/v3/new-products/ideas/{identity}/market-research", {
+              params: { path: { identity: str(idea.id) } },
+              body: { request_key: crypto.randomUUID() },
+            }),
+          );
+        } catch (error) {
+          toast.error(`${ir23.startFailed}: ${error instanceof Error ? error.message : t.failed}`);
+        }
+      }
       await Promise.all([
         client.invalidateQueries({ queryKey: key }),
         client.invalidateQueries({ queryKey: ["platform", "myday"] }),
       ]);
       toast.success(t.submitted);
       close();
+      if (idea && onCreated) onCreated(ideaItem(str(idea.id), str(idea.title)));
     },
   });
   const title = {
@@ -324,6 +347,8 @@ export default function Forms({
           <>
             {field("title", t.name, undefined, "text", u22.ideas.titlePlaceholder)}
             {field("concept", u22.ideas.concept, undefined, "text", u22.ideas.conceptPlaceholder)}
+            <Input name="category" label={ir23.category} maxLength={100} placeholder={ir23.categoryPlaceholder} />
+            <Input name="audience" label={ir23.audience} maxLength={300} placeholder={ir23.audiencePlaceholder} />
             {field("fees", t.fees, 30, "number", u22.ideas.feesPlaceholder)}
             {field("margin", t.margin, 20, "number", u22.ideas.marginPlaceholder)}
           </>
@@ -448,9 +473,15 @@ export default function Forms({
         )}
         {["idea", "launch", "economy"].includes(mode) && (
           <>
-            {field("price", t.price, d.price, "number", mode === "idea" ? u22.ideas.pricePlaceholder : undefined)}
-            {field("cost", t.cost, d.cost, "number", mode === "idea" ? u22.ideas.costPlaceholder : undefined)}
+            {field("price", t.price, d.price, "number", mode === "idea" ? u22.ideas.pricePlaceholder : undefined, mode === "idea" ? ir23.roughPrice : undefined)}
+            {field("cost", t.cost, d.cost, "number", mode === "idea" ? u22.ideas.costPlaceholder : undefined, mode === "idea" ? ir23.roughCost : undefined)}
           </>
+        )}
+        {mode === "idea" && (
+          <div className="stack ir23-research-now">
+            <Checkbox label={ir23.researchNow} checked={researchNow} onChange={setResearchNow} showLabel />
+            <small className="muted">{ir23.researchNowHint}</small>
+          </div>
         )}
         {mode === "quote" && (
           <>

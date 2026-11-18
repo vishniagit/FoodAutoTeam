@@ -202,6 +202,8 @@ class Idea(Entity, Base):
     status: Mapped[str] = mapped_column(String, default='draft')
     reason: Mapped[str] = mapped_column(String(2000), default='')
     version: Mapped[int] = mapped_column(Integer, default=1)
+    category: Mapped[str] = mapped_column(String(100), default='', server_default='')  # IR23: for market research
+    audience: Mapped[str] = mapped_column(String(300), default='', server_default='')
 
 
 class ContentCard(Entity, Base):

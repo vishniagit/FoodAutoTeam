@@ -75,7 +75,7 @@ class RouteInput(BaseModel):
     model:str=Field(default='local-test',pattern=r'^[A-Za-z0-9._-]{1,100}$')
     region:Literal['local','ru','foreign']='local'
     enabled:bool=Field(default=False,strict=True)
-    timeout_seconds:Decimal=Field(default=Decimal('1'),ge=Decimal('.01'),le=300,max_digits=5,decimal_places=2)
+    timeout_seconds:Decimal=Field(default=Decimal('1'),ge=Decimal('.01'),le=900,max_digits=5,decimal_places=2)  # IR23: web research needs ~420 s
     retries:int=Field(default=0,ge=0,le=2,strict=True)
     @model_validator(mode='after')
     def valid(self):
