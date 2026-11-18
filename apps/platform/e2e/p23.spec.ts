@@ -148,7 +148,8 @@ test("layout: pointer drag, keyboard, collapse, width, hide, reload and reset", 
   const layout = page.locator('[data-layout="home"]');
   await expect(layout.locator('[data-block="summary"]')).toBeVisible();
   await snap(page, "home-start");
-  await layout.getByRole("button", { name: t.configure, exact: true }).click();
+  // H17: «Настроить экран» is a page action in the PageHeader, outside the grid.
+  await page.getByRole("button", { name: t.configure, exact: true }).click();
   const first = await layout
     .locator(".p23-block")
     .first()
@@ -171,31 +172,25 @@ test("layout: pointer drag, keyboard, collapse, width, hide, reload and reset", 
     "data-block",
     last!,
   );
-  await layout
-    .locator('[data-block="summary"]')
-    .getByRole("button", { name: /^Свернуть:/ })
+  // H17: collapse lives in the block (customize toolbar or «⋯»); a collapsed block
+  // is a header-only card with «Развернуть».
+  const summary = layout.locator('[data-block="summary"]');
+  await summary.getByRole("button", { name: /^Свернуть:/ }).click();
+  await expect(summary).toHaveAttribute("data-collapsed", "true");
+  await expect(summary.locator(".card.block-collapsed")).toBeVisible();
+  await summary.getByRole("button", { name: /^Развернуть:/ }).first().click();
+  await expect(summary).not.toHaveAttribute("data-collapsed", "true");
+  await summary.getByRole("combobox").click();
+  await page
+    .getByRole("option", { name: t.widths.half, exact: true })
     .click();
-  await expect(
-    layout.locator('[data-block="summary"] .p23-collapse'),
-  ).toHaveAttribute("data-collapsed", "true");
-  await layout
-    .locator('[data-block="summary"]')
-    .getByRole("button", { name: /^Развернуть:/ })
-    .click();
-  await layout.locator('[data-block="summary"]').getByRole("combobox").click();
-  await page.getByRole("option", { name: "1/2 строки", exact: true }).click();
-  await expect(layout.locator('[data-block="summary"]')).toHaveClass(
-    /p23-width-half/,
-  );
-  await layout
-    .locator('[data-block="summary"]')
-    .getByRole("button", { name: /^Скрыть:/ })
-    .click();
-  await expect(layout.locator('[data-block="summary"]')).toHaveCount(0);
+  await expect(summary).toHaveClass(/p23-width-half/);
+  await summary.getByRole("button", { name: /^Скрыть:/ }).click();
+  await expect(summary).toHaveCount(0);
   await layout
     .getByRole("checkbox", { name: "Показатели", exact: true })
     .click();
-  await expect(layout.locator('[data-block="summary"]')).toBeVisible();
+  await expect(summary).toBeVisible();
   await audit(page, '[data-layout="home"]', "layout");
   await snap(page, "layout");
   await snap(page, "layout", 1920, "dark");
@@ -217,11 +212,11 @@ test("layout: pointer drag, keyboard, collapse, width, hide, reload and reset", 
   await expect(layout.locator('[data-block="summary"]')).toHaveClass(
     /p23-width-half/,
   );
-  await layout.getByRole("button", { name: t.configure, exact: true }).click();
-  await layout.getByRole("button", { name: t.reset, exact: true }).click();
+  await page.getByRole("button", { name: t.configure, exact: true }).click();
+  await page.getByRole("button", { name: t.reset, exact: true }).click();
   await expect(layout.locator(".p23-block").first()).toHaveAttribute(
     "data-block",
-    "summary",
+    first!,
   );
   await expect
     .poll(
@@ -435,9 +430,13 @@ test("overview layouts, dashboard and kanbans with forbidden transitions", async
     ["/new-products", "new-products"],
   ]) {
     await page.goto(path);
+    // L12 keys layouts by tab (`sales:overview`); H17 puts «Настроить экран» in the PageHeader.
+    await expect(
+      page.locator(`.p23-route:not([hidden]) [data-layout^="${layout}"]`),
+    ).toBeVisible();
     await expect(
       page
-        .locator(`[data-layout="${layout}"]`)
+        .locator(".p23-route:not([hidden])")
         .getByRole("button", { name: t.configure, exact: true }),
     ).toBeVisible();
   }
@@ -579,7 +578,7 @@ test("scroll and cache transitions: frame p95, CLS and exact Back restoration", 
         const tick = () => {
           if (
             document.querySelector(
-              '.p23-route:not([hidden]) [data-layout="sales"]',
+              '.p23-route:not([hidden]) [data-layout^="sales"]',
             )
           ) {
             performance.mark("p23-ready");
@@ -593,7 +592,7 @@ test("scroll and cache transitions: frame p95, CLS and exact Back restoration", 
   );
   await page.locator('.sidebar a[href="/sales"]').click();
   await expect(
-    page.locator('.p23-route:not([hidden]) [data-layout="sales"]'),
+    page.locator('.p23-route:not([hidden]) [data-layout^="sales"]'),
   ).toBeVisible();
   await expect
     .poll(async () =>

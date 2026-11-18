@@ -237,7 +237,7 @@ export default function Day({
                   {financial && (
                     <Kpi
                       evidence={responseEvidence(day.sales.current.revenue)}
-                      label={t.revenue} navigate={go} href={salesHref}
+                      label={t.revenue} navigate={drill} href={salesHref}
                       value={
                         <Amount
                           measure={day.sales.current.revenue}
@@ -259,7 +259,7 @@ export default function Day({
                   )}
                   <Kpi
                     evidence={responseEvidence(day.sales.current.units)}
-                    label={t.units} navigate={go} href={salesHref}
+                    label={t.units} navigate={drill} href={salesHref}
                     value={<Amount measure={day.sales.current.units} />}
                     change={number(day.sales.delta_pct.units?.value)}
                     values={daily("units")}
@@ -270,7 +270,7 @@ export default function Day({
                   {financial && (
                     <Kpi
                       evidence={responseEvidence(day.sales.current.average_price)}
-                      label={t.average} navigate={go} href={salesHref}
+                      label={t.average} navigate={drill} href={salesHref}
                       value={
                         <Amount
                           measure={day.sales.current.average_price}
@@ -283,14 +283,14 @@ export default function Day({
                   )}
                   {allowed("tasks") && (
                     <Kpi
-                      label={system.overdueAccessible} navigate={go} href={"/tasks?overdue=true"}
+                      label={system.overdueAccessible} navigate={drill} href={"/tasks?overdue=true"}
                       value={day.task_counts.overdue}
                       hint={`${t.totalTasks}: ${day.task_counts.total}`}
                     />
                   )}
                   <Kpi
                     evidence={responseEvidence(day.sales.current.returns)}
-                    label={t.returns} navigate={go} href={salesHref}
+                    label={t.returns} navigate={drill} href={salesHref}
                     value={<Amount measure={day.sales.current.returns} />}
                     change={number(day.sales.delta_pct.returns?.value)}
                     hint={footnote(day.sales.current.returns)}
@@ -299,7 +299,7 @@ export default function Day({
               )}
               {financial && (
                 <Kpi
-                  label={t.profit} navigate={go} href={`/finance?tab=pnl&month=${day.pnl.month}`}
+                  label={t.profit} navigate={drill} href={`/finance?tab=pnl&month=${day.pnl.month}`}
                   value={
                     profitAmount === null ? (
                       t.noData
@@ -313,14 +313,17 @@ export default function Day({
                       </span>
                     )
                   }
-                  hint={profit?.preliminary
+                  hintTitle={profit?.preliminary
                     ? `${t.preliminary} · ${t.known} · ${day.pnl.month}`
+                    : day.pnl.reason || day.pnl.month}
+                  hint={profit?.preliminary
+                    ? `${t.preliminary} · ${day.pnl.month}`
                     : day.pnl.reason || day.pnl.month}
                 />
               )}
               {allowed("content") && (
                 <Kpi
-                  label={t.content} navigate={go} href={contentQueueHref}
+                  label={t.content} navigate={drill} href={contentQueueHref}
                   value={
                     day.role_data_reason ? t.noData : contentQueue.length
                   }
@@ -329,14 +332,14 @@ export default function Day({
               )}
               {allowed("tasks") && !allowed("sales") && (
                 <Kpi
-                  label={system.overdueAccessible} navigate={go} href={"/tasks?overdue=true"}
+                  label={system.overdueAccessible} navigate={drill} href={"/tasks?overdue=true"}
                   value={day.task_counts.overdue}
                   hint={`${t.totalTasks}: ${day.task_counts.total}`}
                 />
               )}
               {allowed("reviews") && (
                 <Kpi
-                  label={t.reviews} navigate={go} href={"/feedback?unanswered=true"}
+                  label={t.reviews} navigate={drill} href={"/feedback?unanswered=true"}
                   value={day.unanswered_reviews ?? t.noData}
                   hint={day.reviews_reason || undefined}
                 />

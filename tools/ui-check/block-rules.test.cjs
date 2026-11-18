@@ -46,6 +46,9 @@ test('block rules: each §9 detector catches its defect and accepts the repaired
     // A footer pinned far below a short body leaves a hole.
     await check(`<section class="card" style="height:400px"><div class="card-heading"><h2>Задачи</h2></div><p>Одна строка</p><div class="footer" style="margin-top:auto">Все задачи</div></section>`,
       'empty-gap', '.card{height:auto!important}');
+    // An aria-hidden chart is content, not emptiness; a really empty card body still is.
+    await check(`<section class="card"><div class="card-heading"><h2>Цена → продажи</h2></div><div class="plot" aria-hidden="true" style="height:280px;visibility:hidden"></div><p>Таблица</p></section>`,
+      'empty-gap', '.plot{visibility:visible!important}');
     // Sparkline wider than its tile.
     await check(`<section class="card kpi"><span>Выручка</span><strong>8,92 млн ₽</strong><svg class="sparkline" width="260" height="32"></svg><small>19.10–17.11</small></section>`,
       'kpi-overflow', '.kpi svg{width:100%}');

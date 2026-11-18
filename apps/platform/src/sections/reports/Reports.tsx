@@ -21,6 +21,7 @@ import { canEdit, reportKey } from "./model";
 import { r } from "./copy";
 import { marketplaceAnalytics as marketplaceCopy } from "./marketplace-analytics-copy";
 import "./reports.css";
+import { Plus } from "lucide-react";
 import {
   ContextMenu,
   ContextMenuButton,
@@ -93,8 +94,14 @@ export default function Reports({
           )}
           <span className="grow" />
           {!id && (
-            <Button variant="primary" onClick={() => setTab("builder")}>
-              {r.new}
+            <Button
+              variant="primary"
+              className="p89-new-report"
+              aria-label={r.new}
+              icon={<Plus size={16} aria-hidden="true" />}
+              onClick={() => setTab("builder")}
+            >
+              <span className="p89-new-report-label">{r.new}</span>
             </Button>
           )}
         </Toolbar>

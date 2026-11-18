@@ -174,8 +174,22 @@ export function ScreenLayout({
     [stacked, setStacked] = useState<Set<string>>(() => new Set()),
     [slot, setSlot] = useState<HTMLElement | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
+  const nodes = flatten(children);
+  const blocks = nodes.filter(
+    (n): n is ReactElement<Block> =>
+      isValidElement<Block>(n) && n.type === ScreenBlock,
+  );
   // «Настроить экран» is a page action: it lives in this route's PageHeader.
+  // Claimed only once this layout really renders its toolbar (data may arrive later).
+  const toolbarWanted =
+    !embedded &&
+    !projection &&
+    !parentScope.pin &&
+    !!context &&
+    !layout &&
+    blocks.length > 0;
   useLayoutEffect(() => {
+    if (!toolbarWanted) return;
     const scope = root.current?.closest(".p23-route, main");
     const target = scope?.querySelector<HTMLElement>(
       ".page-header [data-layout-slot]",
@@ -185,13 +199,9 @@ export function ScreenLayout({
     setSlot(target);
     return () => {
       if (target.dataset.layoutOwner === domId) delete target.dataset.layoutOwner;
+      setSlot(null);
     };
-  }, [domId]);
-  const nodes = flatten(children);
-  const blocks = nodes.filter(
-    (n): n is ReactElement<Block> =>
-      isValidElement<Block>(n) && n.type === ScreenBlock,
-  );
+  }, [domId, toolbarWanted]);
   const description = (block: ReactElement<Block>) => {
     const entry = block.props.source
       ? catalogBlock(

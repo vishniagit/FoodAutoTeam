@@ -2,7 +2,7 @@ import { test, expect, type Page, type BrowserContext } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { guides } from "../src/help/content";
 import { p23 as t } from "../src/i18n/p23";
-const base = "http://127.0.0.1:13144";
+const base = process.env.P23B_BASE_URL ?? "http://127.0.0.1:13144";
 const evidence = process.env.P23B_EVIDENCE_DIR ?? "/tmp/codex-P23b-work/p23b";
 mkdirSync(evidence, { recursive: true });
 async function setup(context: BrowserContext) {
@@ -174,7 +174,9 @@ test("layout panel has one title and help does not reveal a floating skip link",
   await setup(context);
   await page.goto("/home");
   await page.getByRole("button", { name: t.configure, exact: true }).click();
+  // H17: the per-block toolbar exists only in customize mode, inside the block frame.
   const toolbar = page.locator('[data-block="summary"] .p23-block-toolbar');
+  await expect(toolbar).toBeVisible();
   expect((await toolbar.innerText()).match(/Показатели/g)).toHaveLength(1);
   for (const [width, theme] of [
     [1440, "light"],

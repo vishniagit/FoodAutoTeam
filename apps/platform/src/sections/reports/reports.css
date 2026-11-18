@@ -345,3 +345,26 @@
     display: inline-flex;
   }
 }
+
+/* H17: tabs and «Новый отчёт» stay in one row on a phone; the action keeps its icon. */
+@media (max-width: 767px) {
+  .p89-reports .toolbar:has(> .p89-new-report) {
+    flex-wrap: nowrap;
+  }
+  .p89-reports .toolbar:has(> .p89-new-report) > .content-tabs {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .p89-reports .toolbar:has(> .p89-new-report) > .grow {
+    display: none;
+  }
+  .p89-reports .p89-new-report {
+    flex: 0 0 auto;
+    width: var(--control);
+    padding: 0;
+    justify-content: center;
+  }
+  .p89-reports .p89-new-report-label {
+    display: none;
+  }
+}

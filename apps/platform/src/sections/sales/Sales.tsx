@@ -387,7 +387,7 @@ function Overview({
             </Card>
           </ScreenBlock>
           <ScreenBlock id="providers" title={motionCopy.blockTitles.providers}>
-            <section className="p5-channels" aria-label={t.shares}>
+            <Card title={t.shares} className="p5-channels">
               <div className="market-cards">
                 {data.providers.map((p) => (
                   <Card
@@ -446,7 +446,7 @@ function Overview({
                   />
                 </p>
               )}
-            </section>
+            </Card>
           </ScreenBlock>
           <ScreenBlock id="movers" title={motionCopy.blockTitles.movers}>
             <Card title={t.signals}>

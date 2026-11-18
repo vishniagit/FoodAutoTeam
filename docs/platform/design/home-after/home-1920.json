@@ -1,0 +1,542 @@
+{
+ "head-1920-dark": {
+  "vw": 1920,
+  "docH": 3212,
+  "blocks": [
+   {
+    "id": "ask",
+    "title": "Спросить данные",
+    "span": "12",
+    "stacked": false,
+    "x": 284,
+    "y": 156,
+    "w": 1600,
+    "h": 138,
+    "header": 44
+   },
+   {
+    "id": "ai-summary",
+    "title": "Сводка дня",
+    "span": "12",
+    "stacked": true,
+    "x": 284,
+    "y": 310,
+    "w": 1600,
+    "h": 237,
+    "header": 45
+   },
+   {
+    "id": "anomalies",
+    "title": "Аномалии",
+    "span": "12",
+    "stacked": true,
+    "x": 284,
+    "y": 563,
+    "w": 1600,
+    "h": 402,
+    "header": 44
+   },
+   {
+    "id": "analyses",
+    "title": "Анализы",
+    "span": "12",
+    "stacked": false,
+    "x": 284,
+    "y": 981,
+    "w": 1600,
+    "h": 433,
+    "header": 44
+   },
+   {
+    "id": "changes",
+    "title": "Главные изменения",
+    "span": "12",
+    "stacked": false,
+    "x": 284,
+    "y": 1430,
+    "w": 1600,
+    "h": 175,
+    "header": 44
+   },
+   {
+    "id": "summary",
+    "title": "Показатели",
+    "span": "12",
+    "stacked": false,
+    "x": 284,
+    "y": 1621,
+    "w": 1600,
+    "h": 265,
+    "header": 44
+   },
+   {
+    "id": "tasks",
+    "title": "Задачи",
+    "span": "6",
+    "stacked": false,
+    "x": 284,
+    "y": 1902,
+    "w": 792,
+    "h": 171,
+    "header": 44
+   },
+   {
+    "id": "approvals",
+    "title": "Согласования",
+    "span": "6",
+    "stacked": false,
+    "x": 1092,
+    "y": 1902,
+    "w": 792,
+    "h": 171,
+    "header": 45
+   },
+   {
+    "id": "decisions",
+    "title": "Решения",
+    "span": "12",
+    "stacked": false,
+    "x": 284,
+    "y": 2089,
+    "w": 1600,
+    "h": 154,
+    "header": 44
+   },
+   {
+    "id": "trend",
+    "title": "Динамика",
+    "span": "6",
+    "stacked": false,
+    "x": 284,
+    "y": 2259,
+    "w": 792,
+    "h": 478,
+    "header": 44
+   },
+   {
+    "id": "providers",
+    "title": "Площадки",
+    "span": "6",
+    "stacked": false,
+    "x": 1092,
+    "y": 2259,
+    "w": 792,
+    "h": 478,
+    "header": 44
+   },
+   {
+    "id": "movers",
+    "title": "Изменения товаров",
+    "span": "6",
+    "stacked": false,
+    "x": 284,
+    "y": 2753,
+    "w": 792,
+    "h": 184,
+    "header": 44
+   },
+   {
+    "id": "pnl",
+    "title": "Прибыль и убытки",
+    "span": "6",
+    "stacked": false,
+    "x": 1092,
+    "y": 2753,
+    "w": 792,
+    "h": 184,
+    "header": 44
+   },
+   {
+    "id": "attention",
+    "title": "Требует внимания",
+    "span": "6",
+    "stacked": false,
+    "x": 284,
+    "y": 2953,
+    "w": 792,
+    "h": 202,
+    "header": 44
+   },
+   {
+    "id": "urgent-replenishment",
+    "title": "Срочно пополнить",
+    "span": "6",
+    "stacked": false,
+    "x": 1092,
+    "y": 2953,
+    "w": 792,
+    "h": 202,
+    "header": 44
+   }
+  ],
+  "rows": [
+   [
+    "ask"
+   ],
+   [
+    "ai-summary"
+   ],
+   [
+    "anomalies"
+   ],
+   [
+    "analyses"
+   ],
+   [
+    "changes"
+   ],
+   [
+    "summary"
+   ],
+   [
+    "tasks",
+    "approvals"
+   ],
+   [
+    "decisions"
+   ],
+   [
+    "trend",
+    "providers"
+   ],
+   [
+    "movers",
+    "pnl"
+   ],
+   [
+    "attention",
+    "urgent-replenishment"
+   ]
+  ],
+  "block_rules": {
+   "defects": 0,
+   "by_type": {}
+  },
+  "kpi": {
+   "tiles": [
+    {
+     "label": "Выручка за 30 дней",
+     "labelCut": false,
+     "foot": " 19.10–17.11",
+     "footCut": false,
+     "h": 159
+    },
+    {
+     "label": "Продано, шт.",
+     "labelCut": false,
+     "foot": "19.10–17.11",
+     "footCut": false,
+     "h": 159
+    },
+    {
+     "label": "Средняя цена",
+     "labelCut": false,
+     "foot": "19.10–17.11",
+     "footCut": false,
+     "h": 159
+    },
+    {
+     "label": "Просроченные задачи команды",
+     "labelCut": false,
+     "foot": "Всего активных задач: 1",
+     "footCut": false,
+     "h": 159
+    },
+    {
+     "label": "Возвраты, шт.",
+     "labelCut": false,
+     "foot": "19.10–17.11",
+     "footCut": false,
+     "h": 159
+    },
+    {
+     "label": "Прибыль до налогов",
+     "labelCut": false,
+     "foot": "Предварительно · 2026-10",
+     "footCut": false,
+     "h": 159
+    }
+   ],
+   "valueTopsPerRow": [
+    [
+     1760,
+     1760,
+     1760,
+     1760,
+     1760,
+     1760
+    ]
+   ]
+  }
+ },
+ "head-1920-light": {
+  "vw": 1920,
+  "docH": 3212,
+  "blocks": [
+   {
+    "id": "ask",
+    "title": "Спросить данные",
+    "span": "12",
+    "stacked": false,
+    "x": 284,
+    "y": 156,
+    "w": 1600,
+    "h": 138,
+    "header": 44
+   },
+   {
+    "id": "ai-summary",
+    "title": "Сводка дня",
+    "span": "12",
+    "stacked": true,
+    "x": 284,
+    "y": 310,
+    "w": 1600,
+    "h": 237,
+    "header": 45
+   },
+   {
+    "id": "anomalies",
+    "title": "Аномалии",
+    "span": "12",
+    "stacked": true,
+    "x": 284,
+    "y": 563,
+    "w": 1600,
+    "h": 402,
+    "header": 44
+   },
+   {
+    "id": "analyses",
+    "title": "Анализы",
+    "span": "12",
+    "stacked": false,
+    "x": 284,
+    "y": 981,
+    "w": 1600,
+    "h": 433,
+    "header": 44
+   },
+   {
+    "id": "changes",
+    "title": "Главные изменения",
+    "span": "12",
+    "stacked": false,
+    "x": 284,
+    "y": 1430,
+    "w": 1600,
+    "h": 175,
+    "header": 44
+   },
+   {
+    "id": "summary",
+    "title": "Показатели",
+    "span": "12",
+    "stacked": false,
+    "x": 284,
+    "y": 1621,
+    "w": 1600,
+    "h": 265,
+    "header": 44
+   },
+   {
+    "id": "tasks",
+    "title": "Задачи",
+    "span": "6",
+    "stacked": false,
+    "x": 284,
+    "y": 1902,
+    "w": 792,
+    "h": 171,
+    "header": 44
+   },
+   {
+    "id": "approvals",
+    "title": "Согласования",
+    "span": "6",
+    "stacked": false,
+    "x": 1092,
+    "y": 1902,
+    "w": 792,
+    "h": 171,
+    "header": 45
+   },
+   {
+    "id": "decisions",
+    "title": "Решения",
+    "span": "12",
+    "stacked": false,
+    "x": 284,
+    "y": 2089,
+    "w": 1600,
+    "h": 154,
+    "header": 44
+   },
+   {
+    "id": "trend",
+    "title": "Динамика",
+    "span": "6",
+    "stacked": false,
+    "x": 284,
+    "y": 2259,
+    "w": 792,
+    "h": 478,
+    "header": 44
+   },
+   {
+    "id": "providers",
+    "title": "Площадки",
+    "span": "6",
+    "stacked": false,
+    "x": 1092,
+    "y": 2259,
+    "w": 792,
+    "h": 478,
+    "header": 44
+   },
+   {
+    "id": "movers",
+    "title": "Изменения товаров",
+    "span": "6",
+    "stacked": false,
+    "x": 284,
+    "y": 2753,
+    "w": 792,
+    "h": 184,
+    "header": 44
+   },
+   {
+    "id": "pnl",
+    "title": "Прибыль и убытки",
+    "span": "6",
+    "stacked": false,
+    "x": 1092,
+    "y": 2753,
+    "w": 792,
+    "h": 184,
+    "header": 44
+   },
+   {
+    "id": "attention",
+    "title": "Требует внимания",
+    "span": "6",
+    "stacked": false,
+    "x": 284,
+    "y": 2953,
+    "w": 792,
+    "h": 202,
+    "header": 44
+   },
+   {
+    "id": "urgent-replenishment",
+    "title": "Срочно пополнить",
+    "span": "6",
+    "stacked": false,
+    "x": 1092,
+    "y": 2953,
+    "w": 792,
+    "h": 202,
+    "header": 44
+   }
+  ],
+  "rows": [
+   [
+    "ask"
+   ],
+   [
+    "ai-summary"
+   ],
+   [
+    "anomalies"
+   ],
+   [
+    "analyses"
+   ],
+   [
+    "changes"
+   ],
+   [
+    "summary"
+   ],
+   [
+    "tasks",
+    "approvals"
+   ],
+   [
+    "decisions"
+   ],
+   [
+    "trend",
+    "providers"
+   ],
+   [
+    "movers",
+    "pnl"
+   ],
+   [
+    "attention",
+    "urgent-replenishment"
+   ]
+  ],
+  "block_rules": {
+   "defects": 0,
+   "by_type": {}
+  },
+  "kpi": {
+   "tiles": [
+    {
+     "label": "Выручка за 30 дней",
+     "labelCut": false,
+     "foot": " 19.10–17.11",
+     "footCut": false,
+     "h": 159
+    },
+    {
+     "label": "Продано, шт.",
+     "labelCut": false,
+     "foot": "19.10–17.11",
+     "footCut": false,
+     "h": 159
+    },
+    {
+     "label": "Средняя цена",
+     "labelCut": false,
+     "foot": "19.10–17.11",
+     "footCut": false,
+     "h": 159
+    },
+    {
+     "label": "Просроченные задачи команды",
+     "labelCut": false,
+     "foot": "Всего активных задач: 1",
+     "footCut": false,
+     "h": 159
+    },
+    {
+     "label": "Возвраты, шт.",
+     "labelCut": false,
+     "foot": "19.10–17.11",
+     "footCut": false,
+     "h": 159
+    },
+    {
+     "label": "Прибыль до налогов",
+     "labelCut": false,
+     "foot": "Предварительно · 2026-10",
+     "footCut": false,
+     "h": 159
+    }
+   ],
+   "valueTopsPerRow": [
+    [
+     1760,
+     1760,
+     1760,
+     1760,
+     1760,
+     1760
+    ]
+   ]
+  }
+ }
+}

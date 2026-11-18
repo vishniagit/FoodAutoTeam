@@ -139,3 +139,9 @@
 .p11-feedback .toolbar {
   align-items: center;
 }
+
+/* H17: the screen-wide table menu opens from the context menu (Shift+F10); its corner
+   trigger would sit on the page help button. */
+.live-shell .p11-feedback.block-menu-host > .block-menu-trigger {
+  display: none;
+}

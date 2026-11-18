@@ -183,11 +183,13 @@ test("P23: block layout persists and help opens after merged section headers", a
   await expect(customize).toBeVisible();
   await customize.click();
   const summary = page.locator('[data-layout="home"] [data-block="summary"]');
+  // H17: collapsing is a block action; the block keeps only its header card.
   await summary.getByRole("button", { name: /^Свернуть:/ }).click();
-  await expect(summary.locator(".p23-collapse").first()).toHaveAttribute("data-collapsed", "true");
+  await expect(summary.first()).toHaveAttribute("data-collapsed", "true");
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  await expect(summary.locator(".p23-collapse").first()).toHaveAttribute("data-collapsed", "true");
+  await expect(summary.first()).toHaveAttribute("data-collapsed", "true");
+  await expect(summary.first().getByRole("button", { name: /^Развернуть:/ })).toBeVisible();
   await page.getByRole("button", { name: /^Справка по разделу:/ }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
 });

@@ -71,7 +71,8 @@ export function DrillLink({
       <a
         href={path}
         title={title}
-        aria-label={title}
+        // A link with its own content is named by that content (WCAG 2.5.3).
+        aria-label={children ? undefined : title}
         onClick={(e) => {
           if (object && (e.ctrlKey || e.metaKey)) {
             e.preventDefault();

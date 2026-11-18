@@ -147,6 +147,3 @@
   -webkit-line-clamp: 3;
   overflow: hidden;
 }
-.analysis-grid .analysis-card :is(.analysis-question, .analysis-answer) {
-  min-height: 2lh;
-}

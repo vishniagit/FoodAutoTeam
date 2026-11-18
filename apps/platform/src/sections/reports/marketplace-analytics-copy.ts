@@ -89,6 +89,26 @@ export const marketplaceAnalytics = {
   no: "Нет",
   versions: "Версия параметров",
   point: "п. п.",
+  // H17: KPI groups in the owner's sheet order.
+  more: "Ещё действия",
+  mainGroup: "Продажи и выручка",
+  stockGroup: "Ассортимент и пополнение",
+  otherGroup: "Другие показатели",
+  scenariosGroup: "Сценарии роста",
+  scenarioGroups: {
+    current: "Текущая выручка",
+    oos: "Отсутствие в наличии",
+    price: "Цена",
+    core: "Устойчивый ассортимент",
+    capital: "Капитал под риском",
+    total: "Итоговый потенциал",
+  },
+  change: "Изменение",
+  stockReason: (days: number, window: number) =>
+    `мало истории остатков: ${days} из ${window} дн.`,
+  competitorReason: "нет цен конкурентов",
+  trendReason: (days: number) => `мало истории продаж для тренда (${days} дн.)`,
+  coreReason: "нет товаров в устойчивом ассортименте",
   percentPerDay: "% в день",
   units: "шт.",
   methodology: {

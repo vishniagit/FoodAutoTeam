@@ -1,7 +1,7 @@
 {
  "head-1440-dark": {
   "vw": 1440,
-  "docH": 3208,
+  "docH": 3229,
   "blocks": [
    {
     "id": "ask",
@@ -44,7 +44,7 @@
     "x": 272,
     "y": 981,
     "w": 1144,
-    "h": 470,
+    "h": 457,
     "header": 44
    },
    {
@@ -53,7 +53,7 @@
     "span": "12",
     "stacked": false,
     "x": 272,
-    "y": 1467,
+    "y": 1454,
     "w": 1144,
     "h": 175,
     "header": 44
@@ -64,9 +64,9 @@
     "span": "12",
     "stacked": false,
     "x": 272,
-    "y": 1659,
+    "y": 1645,
     "w": 1144,
-    "h": 239,
+    "h": 274,
     "header": 44
    },
    {
@@ -75,7 +75,7 @@
     "span": "6",
     "stacked": false,
     "x": 272,
-    "y": 1913,
+    "y": 1935,
     "w": 564,
     "h": 171,
     "header": 44
@@ -86,7 +86,7 @@
     "span": "6",
     "stacked": false,
     "x": 852,
-    "y": 1913,
+    "y": 1935,
     "w": 564,
     "h": 171,
     "header": 45
@@ -97,7 +97,7 @@
     "span": "12",
     "stacked": false,
     "x": 272,
-    "y": 2100,
+    "y": 2121,
     "w": 1144,
     "h": 154,
     "header": 44
@@ -108,7 +108,7 @@
     "span": "6",
     "stacked": false,
     "x": 272,
-    "y": 2270,
+    "y": 2291,
     "w": 564,
     "h": 463,
     "header": 44
@@ -119,7 +119,7 @@
     "span": "6",
     "stacked": false,
     "x": 852,
-    "y": 2270,
+    "y": 2291,
     "w": 564,
     "h": 463,
     "header": 44
@@ -130,7 +130,7 @@
     "span": "6",
     "stacked": false,
     "x": 272,
-    "y": 2749,
+    "y": 2770,
     "w": 564,
     "h": 184,
     "header": 44
@@ -141,7 +141,7 @@
     "span": "6",
     "stacked": false,
     "x": 852,
-    "y": 2749,
+    "y": 2770,
     "w": 564,
     "h": 184,
     "header": 44
@@ -149,11 +149,22 @@
    {
     "id": "attention",
     "title": "Требует внимания",
-    "span": "12",
+    "span": "6",
     "stacked": false,
     "x": 272,
-    "y": 2949,
-    "w": 1144,
+    "y": 2970,
+    "w": 564,
+    "h": 202,
+    "header": 44
+   },
+   {
+    "id": "urgent-replenishment",
+    "title": "Срочно пополнить",
+    "span": "6",
+    "stacked": false,
+    "x": 852,
+    "y": 2970,
+    "w": 564,
     "h": 202,
     "header": 44
    }
@@ -193,17 +204,74 @@
     "pnl"
    ],
    [
-    "attention"
+    "attention",
+    "urgent-replenishment"
    ]
   ],
   "block_rules": {
    "defects": 0,
    "by_type": {}
+  },
+  "kpi": {
+   "tiles": [
+    {
+     "label": "Выручка за 30 дней",
+     "labelCut": false,
+     "foot": " 19.10–17.11",
+     "footCut": false,
+     "h": 168
+    },
+    {
+     "label": "Продано, шт.",
+     "labelCut": false,
+     "foot": "19.10–17.11",
+     "footCut": false,
+     "h": 168
+    },
+    {
+     "label": "Средняя цена",
+     "labelCut": false,
+     "foot": "19.10–17.11",
+     "footCut": false,
+     "h": 168
+    },
+    {
+     "label": "Просроченные задачи команды",
+     "labelCut": false,
+     "foot": "Всего активных задач: 1",
+     "footCut": false,
+     "h": 168
+    },
+    {
+     "label": "Возвраты, шт.",
+     "labelCut": false,
+     "foot": "19.10–17.11",
+     "footCut": false,
+     "h": 168
+    },
+    {
+     "label": "Прибыль до налогов",
+     "labelCut": false,
+     "foot": "Предварительно · 2026-10",
+     "footCut": false,
+     "h": 168
+    }
+   ],
+   "valueTopsPerRow": [
+    [
+     1783,
+     1783,
+     1783,
+     1783,
+     1783,
+     1783
+    ]
+   ]
   }
  },
  "head-1440-light": {
   "vw": 1440,
-  "docH": 3208,
+  "docH": 3229,
   "blocks": [
    {
     "id": "ask",
@@ -246,7 +314,7 @@
     "x": 272,
     "y": 981,
     "w": 1144,
-    "h": 470,
+    "h": 457,
     "header": 44
    },
    {
@@ -255,7 +323,7 @@
     "span": "12",
     "stacked": false,
     "x": 272,
-    "y": 1467,
+    "y": 1454,
     "w": 1144,
     "h": 175,
     "header": 44
@@ -266,9 +334,9 @@
     "span": "12",
     "stacked": false,
     "x": 272,
-    "y": 1659,
+    "y": 1645,
     "w": 1144,
-    "h": 239,
+    "h": 274,
     "header": 44
    },
    {
@@ -277,7 +345,7 @@
     "span": "6",
     "stacked": false,
     "x": 272,
-    "y": 1913,
+    "y": 1935,
     "w": 564,
     "h": 171,
     "header": 44
@@ -288,7 +356,7 @@
     "span": "6",
     "stacked": false,
     "x": 852,
-    "y": 1913,
+    "y": 1935,
     "w": 564,
     "h": 171,
     "header": 45
@@ -299,7 +367,7 @@
     "span": "12",
     "stacked": false,
     "x": 272,
-    "y": 2100,
+    "y": 2121,
     "w": 1144,
     "h": 154,
     "header": 44
@@ -310,7 +378,7 @@
     "span": "6",
     "stacked": false,
     "x": 272,
-    "y": 2270,
+    "y": 2291,
     "w": 564,
     "h": 463,
     "header": 44
@@ -321,7 +389,7 @@
     "span": "6",
     "stacked": false,
     "x": 852,
-    "y": 2270,
+    "y": 2291,
     "w": 564,
     "h": 463,
     "header": 44
@@ -332,7 +400,7 @@
     "span": "6",
     "stacked": false,
     "x": 272,
-    "y": 2749,
+    "y": 2770,
     "w": 564,
     "h": 184,
     "header": 44
@@ -343,7 +411,7 @@
     "span": "6",
     "stacked": false,
     "x": 852,
-    "y": 2749,
+    "y": 2770,
     "w": 564,
     "h": 184,
     "header": 44
@@ -351,11 +419,22 @@
    {
     "id": "attention",
     "title": "Требует внимания",
-    "span": "12",
+    "span": "6",
     "stacked": false,
     "x": 272,
-    "y": 2949,
-    "w": 1144,
+    "y": 2970,
+    "w": 564,
+    "h": 202,
+    "header": 44
+   },
+   {
+    "id": "urgent-replenishment",
+    "title": "Срочно пополнить",
+    "span": "6",
+    "stacked": false,
+    "x": 852,
+    "y": 2970,
+    "w": 564,
     "h": 202,
     "header": 44
    }
@@ -395,17 +474,74 @@
     "pnl"
    ],
    [
-    "attention"
+    "attention",
+    "urgent-replenishment"
    ]
   ],
   "block_rules": {
    "defects": 0,
    "by_type": {}
+  },
+  "kpi": {
+   "tiles": [
+    {
+     "label": "Выручка за 30 дней",
+     "labelCut": false,
+     "foot": " 19.10–17.11",
+     "footCut": false,
+     "h": 168
+    },
+    {
+     "label": "Продано, шт.",
+     "labelCut": false,
+     "foot": "19.10–17.11",
+     "footCut": false,
+     "h": 168
+    },
+    {
+     "label": "Средняя цена",
+     "labelCut": false,
+     "foot": "19.10–17.11",
+     "footCut": false,
+     "h": 168
+    },
+    {
+     "label": "Просроченные задачи команды",
+     "labelCut": false,
+     "foot": "Всего активных задач: 1",
+     "footCut": false,
+     "h": 168
+    },
+    {
+     "label": "Возвраты, шт.",
+     "labelCut": false,
+     "foot": "19.10–17.11",
+     "footCut": false,
+     "h": 168
+    },
+    {
+     "label": "Прибыль до налогов",
+     "labelCut": false,
+     "foot": "Предварительно · 2026-10",
+     "footCut": false,
+     "h": 168
+    }
+   ],
+   "valueTopsPerRow": [
+    [
+     1783,
+     1783,
+     1783,
+     1783,
+     1783,
+     1783
+    ]
+   ]
   }
  },
  "manager-1440-light": {
   "vw": 1440,
-  "docH": 2897,
+  "docH": 3096,
   "blocks": [
    {
     "id": "ask",
@@ -448,7 +584,7 @@
     "x": 272,
     "y": 874,
     "w": 1144,
-    "h": 457,
+    "h": 433,
     "header": 44
    },
    {
@@ -457,7 +593,7 @@
     "span": "12",
     "stacked": false,
     "x": 272,
-    "y": 1347,
+    "y": 1323,
     "w": 1144,
     "h": 175,
     "header": 44
@@ -468,9 +604,9 @@
     "span": "12",
     "stacked": false,
     "x": 272,
-    "y": 1538,
+    "y": 1514,
     "w": 1144,
-    "h": 247,
+    "h": 265,
     "header": 44
    },
    {
@@ -479,7 +615,7 @@
     "span": "6",
     "stacked": false,
     "x": 272,
-    "y": 1801,
+    "y": 1796,
     "w": 564,
     "h": 172,
     "header": 44
@@ -490,7 +626,7 @@
     "span": "6",
     "stacked": false,
     "x": 852,
-    "y": 1801,
+    "y": 1796,
     "w": 564,
     "h": 172,
     "header": 45
@@ -501,7 +637,7 @@
     "span": "12",
     "stacked": false,
     "x": 272,
-    "y": 1989,
+    "y": 1984,
     "w": 1144,
     "h": 154,
     "header": 44
@@ -512,7 +648,7 @@
     "span": "6",
     "stacked": false,
     "x": 272,
-    "y": 2159,
+    "y": 2154,
     "w": 564,
     "h": 463,
     "header": 44
@@ -523,7 +659,7 @@
     "span": "6",
     "stacked": false,
     "x": 852,
-    "y": 2159,
+    "y": 2154,
     "w": 564,
     "h": 463,
     "header": 44
@@ -534,7 +670,7 @@
     "span": "6",
     "stacked": false,
     "x": 272,
-    "y": 2638,
+    "y": 2633,
     "w": 564,
     "h": 202,
     "header": 44
@@ -545,9 +681,20 @@
     "span": "6",
     "stacked": false,
     "x": 852,
-    "y": 2638,
+    "y": 2633,
     "w": 564,
     "h": 202,
+    "header": 44
+   },
+   {
+    "id": "urgent-replenishment",
+    "title": "Срочно пополнить",
+    "span": "12",
+    "stacked": false,
+    "x": 272,
+    "y": 2851,
+    "w": 1144,
+    "h": 189,
     "header": 44
    }
   ],
@@ -584,11 +731,62 @@
    [
     "attention",
     "content"
+   ],
+   [
+    "urgent-replenishment"
    ]
   ],
   "block_rules": {
    "defects": 0,
    "by_type": {}
+  },
+  "kpi": {
+   "tiles": [
+    {
+     "label": "Продано, шт.",
+     "labelCut": false,
+     "foot": "19.10–17.11",
+     "footCut": false,
+     "h": 159
+    },
+    {
+     "label": "Просроченные задачи команды",
+     "labelCut": false,
+     "foot": "Всего активных задач: 1",
+     "footCut": false,
+     "h": 159
+    },
+    {
+     "label": "Возвраты, шт.",
+     "labelCut": false,
+     "foot": "19.10–17.11",
+     "footCut": false,
+     "h": 159
+    },
+    {
+     "label": "Очередь карточек",
+     "labelCut": false,
+     "foot": "",
+     "footCut": false,
+     "h": 159
+    },
+    {
+     "label": "Отзывы без ответа",
+     "labelCut": false,
+     "foot": "",
+     "footCut": false,
+     "h": 159
+    }
+   ],
+   "valueTopsPerRow": [
+    [
+     1653,
+     1653,
+     1653,
+     1653,
+     1653
+    ]
+   ]
   }
  }
 }

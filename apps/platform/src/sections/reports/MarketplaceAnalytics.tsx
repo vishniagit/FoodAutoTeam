@@ -18,10 +18,16 @@ import {
   Checkbox,
   EmptyState,
   Input,
+  Kpi,
+  Segmented,
   Select,
   Toolbar,
 } from "../../ui/primitives";
-import { ExportButton } from "../../ui/WorkbookExport";
+import { downloadWorkbook, ExportButton } from "../../ui/WorkbookExport";
+import { flushTablePreferences } from "../../ui/table-preferences";
+import { OverflowMenu } from "../../ui/OverflowMenu";
+import { output as exportCopy } from "../../i18n/exports";
+import { toast } from "sonner";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { State, response } from "../tables/shared";
 import { Failure } from "../../ui/Operations";
@@ -118,6 +124,25 @@ export default function MarketplaceAnalytics({
     onSuccess: () => client.invalidateQueries({ queryKey: base }),
   });
   const data = query.data;
+  const phone = usePhoneLayout();
+  const canSync = me.permissions.includes("marketplace_reports.sync");
+  const exportFile = async () => {
+    const result = await api.GET(
+      "/v3/reports/marketplace-analytics/{provider}/xlsx",
+      {
+        params: {
+          path: { provider },
+          query: {
+            view: actualView,
+            snapshot_date: data?.snapshot_date ?? undefined,
+          },
+        },
+        parseAs: "blob",
+      },
+    );
+    if (!result.data || !result.response.ok) throw new Error(t.missing);
+    return { blob: result.data, response: result.response };
+  };
   const openProduct = (row: Row) => {
     if (typeof row.sku_id === "string")
       select({
@@ -167,10 +192,11 @@ export default function MarketplaceAnalytics({
       {!projection && (
         <>
           <Toolbar>
-            <Tabs
+            <Segmented
+              label={t.provider}
               value={provider}
               onChange={(value) => {
-                setProvider(value === "ozon" ? "ozon" : "wb");
+                setProvider(value);
                 if (value === "wb" && view === "scenarios")
                   setView("dashboard");
                 setDay("");
@@ -179,7 +205,6 @@ export default function MarketplaceAnalytics({
                 { value: "wb", label: t.wb },
                 { value: "ozon", label: t.ozon },
               ]}
-              label={t.provider}
             />
             <Select
               label={t.date}
@@ -194,36 +219,54 @@ export default function MarketplaceAnalytics({
               ]}
             />
             <span className="grow" />
-            {me.permissions.includes("marketplace_reports.sync") && (
-              <Button
-                onClick={() => recalculate.mutate()}
-                disabled={recalculate.isPending || data?.queued}
-              >
-                {data?.queued ? t.queued : t.recalculate}
-              </Button>
-            )}
-            <ExportButton
-              disabled={!data?.computed_at}
-              run={async () => {
-                const result = await api.GET(
-                  "/v3/reports/marketplace-analytics/{provider}/xlsx",
-                  {
-                    params: {
-                      path: { provider },
-                      query: {
-                        view: actualView,
-                        snapshot_date: data?.snapshot_date ?? undefined,
-                      },
-                    },
-                    parseAs: "blob",
-                  },
-                );
-                if (!result.data || !result.response.ok)
-                  throw new Error(t.missing);
-                return { blob: result.data, response: result.response };
-              }}
-            />
-            <Button onClick={() => setMethod(true)}>{t.how}</Button>
+            {/* H17: one row on a phone — the main action stays, the rest go to «⋯». */}
+            <div className="button-group a16-actions-bar">
+              {canSync && (
+                <Button
+                  onClick={() => recalculate.mutate()}
+                  disabled={recalculate.isPending || data?.queued}
+                >
+                  {data?.queued ? t.queued : t.recalculate}
+                </Button>
+              )}
+              {phone ? (
+                <>
+                  {!canSync && (
+                    <ExportButton disabled={!data?.computed_at} run={exportFile} />
+                  )}
+                  <OverflowMenu
+                    label={t.more}
+                    actions={[
+                      ...(canSync
+                        ? [
+                            {
+                              id: "xlsx",
+                              label: exportCopy.xlsx,
+                              disabled: !data?.computed_at,
+                              run: async () => {
+                                try {
+                                  await flushTablePreferences(client);
+                                  downloadWorkbook(await exportFile());
+                                } catch (error) {
+                                  toast.error(
+                                    error instanceof Error ? error.message : String(error),
+                                  );
+                                }
+                              },
+                            },
+                          ]
+                        : []),
+                      { id: "how", label: t.how, run: () => setMethod(true) },
+                    ]}
+                  />
+                </>
+              ) : (
+                <>
+                  <ExportButton disabled={!data?.computed_at} run={exportFile} />
+                  <Button onClick={() => setMethod(true)}>{t.how}</Button>
+                </>
+              )}
+            </div>
           </Toolbar>
           <Tabs
             value={actualView}
@@ -258,7 +301,7 @@ export default function MarketplaceAnalytics({
           )}
           {data?.computed_at && actualView !== "reconciliation" && (
             <>
-              <MetricGroups data={data} />
+              <MetricGroups data={data} view={actualView} />
               {data.sections.map((section) => (
                 <Card key={section.key} title={section.label}>
                   {section.key === "driver_summary" && (
@@ -272,13 +315,16 @@ export default function MarketplaceAnalytics({
                   )}
                 </Card>
               ))}
-              {!["dashboard", "scenarios"].includes(actualView) &&
-                renderReport(
-                  data,
-                  t[actualView],
-                  `${provider}.${actualView}`,
-                  true,
-                )}
+              {!["dashboard", "scenarios"].includes(actualView) && (
+                <Card title={t[actualView]}>
+                  {renderReport(
+                    data,
+                    t[actualView],
+                    `${provider}.${actualView}`,
+                    true,
+                  )}
+                </Card>
+              )}
             </>
           )}
           <SidePanel
@@ -541,31 +587,107 @@ function MarketplaceTable({
   );
 }
 
-function MetricGroups({ data }: { data: Snapshot }) {
+type Metric = Snapshot["metric_groups"][number]["items"][number];
+// H17: the owner's sheet order — main figures first, then stock decisions.
+const dashboardGroups: [string, string[]][] = [
+  [t.mainGroup, ["revenue_7d", "revenue_30d", "sales_7d", "sales_30d", "active_sku", "new_sku"]],
+  [t.stockGroup, ["urgent", "soon", "overstock", "dormant", "stop_buy", "manual", "sku_count"]],
+];
+const scenarioGroups: [string, string[]][] = [
+  [t.scenarioGroups.current, ["revenue_30d"]],
+  [t.scenarioGroups.oos, ["observed_oos_impact", "modeled_oos_recovery", "modeled_lost_units", "no_oos_revenue"]],
+  [t.scenarioGroups.price, ["observed_price_impact", "modeled_price_upside", "modeled_extra_units"]],
+  [t.scenarioGroups.core, ["healthy_revenue", "healthy_count", "healthy_share", "healthy_average"]],
+  [t.scenarioGroups.capital, ["capital_at_risk", "capital_share"]],
+  [t.scenarioGroups.total, ["potential_revenue", "potential_upside"]],
+];
+const stockKeys =
+  /^(oos_|restocked|recovered|suppressed|recovery_rate|stock_comparable|observed_oos|modeled_oos|modeled_lost|no_oos|capital_)/;
+const priceKeys =
+  /^(competitor_|weighted_price_|observed_price|modeled_price|modeled_extra)/;
+/** One line for a tile without a value: why the snapshot has no number. */
+export function missingReason(data: Snapshot, group: string, key: string) {
+  const params = data.params as Record<string, unknown>;
+  if (stockKeys.test(key) || group === "recovery") {
+    const window = Number(params.scenario_oos_window ?? params.stock_window ?? 90);
+    return t.stockReason(data.stock_history_days ?? 0, window);
+  }
+  if (priceKeys.test(key)) return t.competitorReason;
+  if (group.endsWith("trend")) return t.trendReason(Number(params.trend_days ?? 180));
+  if (key.startsWith("healthy_")) return t.coreReason;
+  return data.reason ?? t.missingCell;
+}
+function MetricGroups({ data, view }: { data: Snapshot; view: View }) {
+  // «Динамика к прошлому периоду» repeats the KPI deltas: it is folded into them.
+  const dynamics = new Map(
+    data.metric_groups
+      .find((group) => group.key === "dynamics")
+      ?.items.map((item) => [item.key, item.value] as const) ?? [],
+  );
+  const kpiGroup = data.metric_groups.some((group) => group.key === "kpi");
+  const tile = (group: string, item: Metric) => {
+    const base = item.delta ?? (group === "kpi" ? dynamics.get(item.key) : null);
+    const delta = typeof base === "number" ? base : null;
+    const percent = item.delta_unit !== "points";
+    return (
+      <Kpi
+        key={item.key}
+        label={item.label}
+        value={item.value == null ? "—" : displayCell(item.value, item.kind, data.labels)}
+        change={percent && delta !== null ? delta * 100 : undefined}
+        hint={
+          item.value == null
+            ? missingReason(data, group, item.key)
+            : !percent && delta !== null
+              ? `${t.change}: ${deltaText(delta, "points")}`
+              : undefined
+        }
+      />
+    );
+  };
+  const grid = (group: string, items: Metric[], columns: number) => (
+    <div className="kpi-grid" data-count={columns}>
+      {items.map((item) => tile(group, item))}
+    </div>
+  );
   return (
     <div className="a16-metric-groups">
-      {data.metric_groups.map((group) => (
-        <Card key={group.key} title={group.label}>
-          <dl className="a16-kpis">
-            {group.items.map((item) => (
-              <div key={item.key}>
-                <dt>{item.label}</dt>
-                <dd title={item.value == null ? t.missingCell : undefined}>
-                  {displayCell(item.value, item.kind)}
-                </dd>
-                {item.delta != null && (
-                  <dd
-                    className="small"
-                    data-sign={item.delta < 0 ? "negative" : "positive"}
-                  >
-                    {deltaText(item.delta, item.delta_unit)}
-                  </dd>
-                )}
-              </div>
-            ))}
-          </dl>
-        </Card>
-      ))}
+      {data.metric_groups
+        .filter((group) => !(kpiGroup && group.key === "dynamics"))
+        .map((group) => {
+          if (group.key !== "kpi")
+            return (
+              <Card key={group.key} title={group.label}>
+                {grid(group.key, group.items, Math.min(6, Math.max(4, group.items.length)))}
+              </Card>
+            );
+          const order = view === "scenarios" ? scenarioGroups : dashboardGroups;
+          const byKey = new Map(group.items.map((item) => [item.key, item]));
+          const listed = new Set(order.flatMap(([, keys]) => keys));
+          const parts: [string, Metric[]][] = [
+            ...order.map(([title, keys]): [string, Metric[]] => [
+              title,
+              keys.flatMap((key) => byKey.get(key) ?? []),
+            ]),
+            [t.otherGroup, group.items.filter((item) => !listed.has(item.key))],
+          ];
+          return (
+            <Card
+              key={group.key}
+              title={view === "scenarios" ? t.scenariosGroup : group.label}
+              className="a16-kpi-card"
+            >
+              {parts
+                .filter(([, items]) => items.length)
+                .map(([title, items]) => (
+                  <section key={title} className="a16-kpi-group" aria-label={title}>
+                    <h3>{title}</h3>
+                    {grid("kpi", items, view === "scenarios" ? 4 : items.length)}
+                  </section>
+                ))}
+            </Card>
+          );
+        })}
     </div>
   );
 }

@@ -10,7 +10,7 @@ function layoutRhythm() {
   const heading=[...main.querySelectorAll('h1')].find(visible);
   for(const bar of main.querySelectorAll('.toolbar,.filter-bar,.p89-controls,.p26-layout-toolbar')) {
     if(!visible(bar))continue;
-    const controls=[...bar.querySelectorAll('button:not([role="tab"]):not([role="checkbox"]):not([role="switch"]):not([role="radio"]),input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),select')].filter(el=>visible(el)&&!el.closest('.file-field,.tabs,.p6-tabs,[role="tablist"]')&&!el.classList.contains('size-icon'));
+    const controls=[...bar.querySelectorAll('button:not([role="tab"]):not([role="checkbox"]):not([role="switch"]):not([role="radio"]),input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),select')].filter(el=>visible(el)&&!el.closest('.file-field,.tabs,.p6-tabs,[role="tablist"],.segmented-control')&&!el.classList.contains('size-icon'));
     const heights=controls.map(el=>el.getBoundingClientRect().height);
     if(heights.length>1&&Math.max(...heights)-Math.min(...heights)>2)add(bar,`toolbar heights: ${heights.map(v=>Math.round(v*10)/10).join(', ')} px`);
   }

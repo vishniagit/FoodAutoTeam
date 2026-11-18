@@ -81,8 +81,7 @@
 .a16-report [data-sign="negative"] {
   color: var(--danger);
 }
-.a16-params > div,
-.a16-urgent-row {
+.a16-params > div {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -129,5 +128,31 @@
   }
   .a16-bars li > span:first-child {
     grid-column: 1 / -1;
+  }
+}
+
+/* H17: KPI groups use the shared tile; subheadings name each group. */
+.a16-kpi-card .a16-kpi-group + .a16-kpi-group {
+  margin-top: var(--s5);
+}
+.a16-kpi-group > h3 {
+  margin: 0 0 var(--s3);
+  color: var(--muted);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-line);
+  font-weight: 600;
+}
+.a16-report .toolbar {
+  align-items: center;
+}
+.a16-actions-bar {
+  flex-wrap: nowrap;
+}
+@media (max-width: 767px) {
+  .a16-report > .toolbar > .grow {
+    display: none;
+  }
+  .a16-actions-bar {
+    margin-inline-start: auto;
   }
 }

@@ -820,6 +820,7 @@ function SupplyView({
           {data.has_more === true && <p role="status">{t.partialList}</p>}
           {["stock", "wb", "regions", "turnover"].includes(tab) && (
             <ScreenBlock id="chart" title={chartCopy.stock}>
+              <Card title={chartCopy.stock}>
               <Suspense fallback={<Skeleton rows={5} />}>
                 <Chart
                   id={`supply.${tab}`}
@@ -836,6 +837,7 @@ function SupplyView({
                   partial={data.has_more === true}
                 />
               </Suspense>
+              </Card>
             </ScreenBlock>
           )}
           <ScreenBlock id="registry" title={t.tabs[tab]}>
@@ -974,18 +976,8 @@ function Warehouse({
     <ScreenLayout page="supply:warehouse">
       <>
       <StockReceipt value={data.freshness} />
-      {me.permissions.includes("integrations.read") && (
-        <a className="p27-link" href="/settings/onec">
-          {p27.openSettings}
-        </a>
-      )}
       {me.permissions.includes("procurement.read") && (
           <OnecMatching me={me} warehouse={data} />
-        )}
-        {me.permissions.includes("procurement.read") && (
-          <a className="p27-link" href="/supply?tab=fulfillment">
-            {ff.open}
-          </a>
         )}
         <WarehouseImport me={me} data={data} />
         <ScreenBlock
@@ -999,6 +991,24 @@ function Warehouse({
             <DateValue value={snapshot.as_of} />
             <FreshnessBadge value={data.freshness} />
           </span>
+        }
+        // H17: links of the block live in its footer, not between cards.
+        footer={
+          me.permissions.includes("integrations.read") ||
+          me.permissions.includes("procurement.read") ? (
+            <>
+              {me.permissions.includes("integrations.read") && (
+                <a className="p27-link" href="/settings/onec">
+                  {p27.openSettings}
+                </a>
+              )}
+              {me.permissions.includes("procurement.read") && (
+                <a className="p27-link" href="/supply?tab=fulfillment">
+                  {ff.open}
+                </a>
+              )}
+            </>
+          ) : undefined
         }
       >
         <State query={query} />

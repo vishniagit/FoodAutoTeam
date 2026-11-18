@@ -20,7 +20,8 @@ function blockRules() {
   // Segmented controls and icon toggle strips share one track by design.
   const JOINED = '[role="tablist"],[role="radiogroup"],.segmented,.segmented-control,.chart-views,.chart-grain,.density-picker,.v6-task-views,.chart-legend';
   const CONTROL = 'button,a.button,[role="button"]';
-  const controls = (scope, extra = '') => [...scope.querySelectorAll(CONTROL + extra)].filter(el => shown(el) && !el.closest(JOINED) && !el.classList.contains('kpi-link'));
+  // Checkboxes, switches, radios and tabs are form/navigation controls with their own geometry rules.
+  const controls = (scope, extra = '') => [...scope.querySelectorAll(CONTROL + extra)].filter(el => shown(el) && !el.closest(JOINED) && !el.classList.contains('kpi-link') && !el.matches('[role="checkbox"],[role="switch"],[role="radio"],[role="tab"],[role="menuitem"]'));
   const cards = [...root.querySelectorAll('.card')].filter(shown);
   const host = el => el.closest('.card,.page-header') || root;
   const sameLine = (a, b) => { const top = Math.max(a.top, b.top), bottom = Math.min(a.bottom, b.bottom); return bottom - top > Math.min(a.height, b.height) / 2; };
@@ -60,6 +61,8 @@ function blockRules() {
   const cardBoxes = cards.map(card => card.getBoundingClientRect());
   for (const control of [...root.querySelectorAll('button,a[href],[role="button"]')].filter(shown)) {
     if (control.closest('.card,.page-header,[role="dialog"],[role="tablist"],.tabs,nav,[data-radix-popper-content-wrapper]')) continue;
+    // Form fields (select triggers, checkboxes, switches) are filters, not block controls.
+    if (control.matches('[role="checkbox"],[role="switch"],[role="radio"],[role="combobox"],[role="tab"],.select,.checkbox')) continue;
     const r = control.getBoundingClientRect();
     const above = cardBoxes.some(c => c.bottom <= r.top + 1), below = cardBoxes.some(c => c.top >= r.bottom - 1);
     if (above && below) add('control-outside-card', control, 'control between cards, outside a card and the page header');
@@ -85,7 +88,9 @@ function blockRules() {
     const style = getComputedStyle(card);
     const r = card.getBoundingClientRect();
     const inner = {top: r.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop), bottom: r.bottom - parseFloat(style.borderBottomWidth) - parseFloat(style.paddingBottom)};
-    const children = [...card.children].filter(el => shown(el) && inFlow(el)).map(el => [el, el.getBoundingClientRect()]).sort((a, b) => a[1].top - b[1].top);
+    // A decorative chart is aria-hidden but still fills the card: geometry counts it.
+    const painted = el => !el.closest('[hidden],[inert]') && el.checkVisibility({visibilityProperty: true}) && el.getBoundingClientRect().height > 1;
+    const children = [...card.children].filter(el => painted(el) && inFlow(el)).map(el => [el, el.getBoundingClientRect()]).sort((a, b) => a[1].top - b[1].top);
     if (!children.length) continue;
     let bottom = inner.top, previous = null;
     for (const [el, cr] of children) {
