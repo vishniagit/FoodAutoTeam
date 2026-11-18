@@ -15,10 +15,13 @@ from .sla import utc
 from .task_visibility import query_visible_tasks
 
 
-def people(db, user, week):
+def people(db, user, week, workload=False):
     at = now()
     week = week - timedelta(days=week.weekday())
     tasks = list(db.scalars(query_visible_tasks(user).where(Task.status.not_in(('done', 'cancelled'))))) if 'tasks.read' in permissions(user) else []
+    if workload and not effective_roles(user) & {'head', 'admin'}:
+        own = select(Employee.id).where(Employee.tenant_id == user['tenant_id'], Employee.subject == user['id'])
+        tasks = [t for t in tasks if t.assignee_id in set(db.scalars(own))]
     by_person = defaultdict(list)
     for task in tasks:
         by_person[task.assignee_id].append(task)
@@ -26,16 +29,31 @@ def people(db, user, week):
     from .people_v2 import AREAS
     policies = stored(db, user['tenant_id']) if not user.get('demo') else {}
     labels = {**ROLES, **{code: row['label'] for code, row in policies.items()}}
+    from ..models import TaskApproval
+    from ..task_transition_models import TaskTransitionFact
+    from .workload_v2 import median
+    closed = list(db.scalars(query_visible_tasks(user).where(Task.status == 'done')))
+    done_ids = set(db.scalars(select(TaskTransitionFact.task_id).where(TaskTransitionFact.tenant_id == user['tenant_id'],
+        TaskTransitionFact.to_status == 'done', TaskTransitionFact.event_at >= at-timedelta(days=7), TaskTransitionFact.event_at <= at)))
+    approvals = list(db.scalars(select(TaskApproval).where(TaskApproval.tenant_id == user['tenant_id'], TaskApproval.status == 'pending',
+        TaskApproval.task_id.in_(query_visible_tasks(user).with_only_columns(Task.id)))))
     items = []
     for employee in db.scalars(select(Employee).where(Employee.tenant_id == user['tenant_id']).order_by(Employee.active.desc(), Employee.name, Employee.id)):
+        if workload and not effective_roles(user) & {'head', 'admin'} and employee.subject != user['id']: continue
         mine = by_person[employee.id]
         items.append({'id': employee.id, 'name': employee.name, 'version': employee.version, 'can_assign_roles': 'team.write' in permissions(user) and 'admin' in effective_roles(user) and not user.get('demo') and bool(employee.subject and employee.subject.startswith('local:')), 'roles': employee.roles, 'effective_roles': sorted({role_seed(code, policies)['base_role'] for code in employee.roles}),
             'role_names': [labels.get(r, r) for r in employee.roles], 'active': employee.active,
             'is_self': employee.subject == user['id'], 'linked': bool(employee.subject),
             'responsibilities': sorted({label for role in employee.roles for right, label in AREAS.items() if right in role_rights(role_seed(role, policies))}),
+            'done_7d': sum(t.assignee_id == employee.id and t.id in done_ids for t in closed),
+            'awaiting_decision': sum(bool(employee.subject) and (a.approver_user_id == employee.subject or a.approver_role in {role_seed(code, policies)['base_role'] for code in employee.roles}) for a in approvals),
             'open_tasks': len(mine), 'overdue': sum(bool(t.due_at and utc(t.due_at) < at) for t in mine),
             'weeks': [{'start': week+timedelta(weeks=i), 'tasks': sum(bool(t.due_at and
                 week+timedelta(weeks=i) <= (utc(t.due_at)+timedelta(hours=3)).date() < week+timedelta(weeks=i+1)) for t in mine)} for i in range(4)]})
+    team_median = median([p['open_tasks'] for p in items if p['active']])
+    for person in items:
+        person['team_median'] = team_median
+        person['load_ratio'] = round(person['open_tasks']/team_median, 2) if team_median else None
     # Employee has no salary columns. Never join cash entries to profiles, even
     # for head/admin: payroll remains in finance behind cash_payroll_grants.
     return {'items': items, 'as_of': at, 'week': week, 'unassigned': len(by_person[None]), 'open_tasks': len(tasks),

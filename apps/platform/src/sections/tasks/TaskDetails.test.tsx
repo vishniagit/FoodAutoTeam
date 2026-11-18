@@ -3,12 +3,17 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
 import { api } from "../../api/client";
 // Keep Vitest mock inference bounded for the generated generic API client.
-const mockApi = api as unknown as Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", (...args: unknown[]) => Promise<unknown>>;
+const mockApi = api as unknown as Record<
+  "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+  (...args: unknown[]) => Promise<unknown>
+>;
 import TaskDetails from "./TaskDetails";
 import { detailKey } from "./queries";
 import type { TaskDetail } from "./model";
 it("keeps a native checkbox checked during the request and restores it on rejection", async () => {
   const task: TaskDetail = {
+    subtask_total: 0,
+    subtask_done: 0,
     id: "one",
     approval_state: "none",
     approval_current: 0,
@@ -59,16 +64,17 @@ it("keeps a native checkbox checked during the request and restores it on reject
         data:
           path === "/v3/task-types/company" || path === "/v3/custom-fields"
             ? { items: [] }
-            : path === "/v3/custom-fields/values" ? { items: { one: {} } }
-            : path === "/v3/files/{object_type}/{object_id}"
-            ? {
-                object_version: 1,
-                can_upload: false,
-                max_bytes: 5242880,
-                types: {},
-                attachments: [],
-              }
-            : task,
+            : path === "/v3/custom-fields/values"
+              ? { items: { one: {} } }
+              : path === "/v3/files/{object_type}/{object_id}"
+                ? {
+                    object_version: 1,
+                    can_upload: false,
+                    max_bytes: 5242880,
+                    types: {},
+                    attachments: [],
+                  }
+                : task,
         response: new Response("{}", { status: 200 }),
       }) as never,
   );

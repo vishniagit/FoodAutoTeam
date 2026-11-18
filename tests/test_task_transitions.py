@@ -1,3 +1,4 @@
+from apps.api.models import TaskDependency, TaskMention, TaskTelegramDelivery
 from datetime import datetime,timedelta,timezone
 from fastapi import FastAPI,HTTPException
 from fastapi.testclient import TestClient
@@ -211,7 +212,7 @@ def test_long_unknown_duration_and_summary_cap(engine,monkeypatch):
 
 def test_two_sessions_stale_status_cas_and_transactional_unique_fact(tmp_path):
     engine=create_engine('sqlite:///'+str(tmp_path/'isolated-facts.db'))
-    Task.__table__.create(engine);TaskFactBase.metadata.create_all(engine)
+    Base.metadata.create_all(engine,tables=[Task.__table__,TaskDependency.__table__,TaskMention.__table__,TaskTelegramDelivery.__table__]);TaskFactBase.metadata.create_all(engine)
     try:
         with Session(engine) as db:task(db);db.commit()
         with Session(engine) as first,Session(engine) as second:
@@ -251,7 +252,7 @@ def test_template_sql_guards_metadata_and_guarded_downgrade(populated):
     from sqlalchemy.exc import DatabaseError
     path=Path(__file__).resolve().parents[1]/'scripts/migration_templates/task_transition_facts.py'
     spec=spec_from_file_location('task_fact_template',path);module=module_from_spec(spec);spec.loader.exec_module(module)
-    engine=create_engine('sqlite://');Task.__table__.create(engine)
+    engine=create_engine('sqlite://');Base.metadata.create_all(engine,tables=[Task.__table__,TaskDependency.__table__,TaskMention.__table__,TaskTelegramDelivery.__table__])
     try:
         with engine.begin() as connection:
             context=MigrationContext.configure(connection,opts={'include_object':lambda obj,name,_kind,_reflected,_compare:(name if _kind=='table' else obj.table.name)=='task_transition_facts'})

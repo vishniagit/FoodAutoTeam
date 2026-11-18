@@ -4,6 +4,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from .snapshot_schemas import SnapshotState
 from .tasks_approval_schemas import TaskApprovalStepView, TaskApprovalTemplateView
+from ..workspace_v2 import ScheduleInput
+from .task_tools_schemas import RecurringTaskSchedule
 
 ApprovalState = Literal['none', 'in_review', 'approved', 'rejected']
 
@@ -77,6 +79,8 @@ class Comment(BaseModel):
     at: datetime
     author: str
     text: str
+    mention_ids: list[str] = Field(default_factory=list)
+    can_edit: bool = False
 
 
 class TaskItem(BaseModel):
@@ -107,9 +111,16 @@ class TaskItem(BaseModel):
     photo_url: str | None = None
     type_code: str | None = None
     stage: str | None = None
+    parent_id: str | None = None
+    subtask_total: int = 0
+    subtask_done: int = 0
+    blocked_by: list['TaskLink'] = Field(default_factory=list)
 
 
 class TaskDetail(TaskItem):
+    subtasks: list['TaskLink'] = Field(default_factory=list)
+    blocks: list['TaskLink'] = Field(default_factory=list)
+    series: RecurringTaskSchedule | None = None
     approvals: list['TaskApprovalStepView'] = Field(default_factory=list)
     approval_templates: list['TaskApprovalTemplateView'] = Field(default_factory=list)
     can_start_approval: bool = False
@@ -163,6 +174,7 @@ class TaskPerson(BaseModel):
 class TaskTransition(Input):
     version: int = Field(ge=1, le=2147483646)
     status: TaskStatus
+    start_blocked: bool | None = None
 
 
 class TaskCreate(Input):
@@ -175,6 +187,8 @@ class TaskCreate(Input):
     labels: list[str] = Field(default_factory=list, max_length=20)
     description: str | None = Field(None, max_length=10000)
     type_code: str | None = Field(None, max_length=40)
+    parent_id: str | None = Field(None, max_length=100)
+    repeat: ScheduleInput | None = None
 
 
 class TaskPatch(Input):
@@ -189,10 +203,11 @@ class TaskPatch(Input):
     labels: list[str] | None = Field(None, max_length=20)
     sku_id: str | None = Field(None, max_length=100)
     complete: bool | None = None
+    start_blocked: bool | None = None
 
     @model_validator(mode='after')
     def changes(self):
-        if not self.model_fields_set - {'version'}:
+        if not self.model_fields_set - {'version', 'start_blocked'}:
             raise ValueError('Укажите изменяемые поля')
         if 'complete' in self.model_fields_set and (self.complete is not True or self.model_fields_set != {'version', 'complete'}):
             raise ValueError('Завершение — отдельное действие')
@@ -207,6 +222,37 @@ class TaskPatch(Input):
 class CommentCreate(Input):
     version: int = Field(ge=1, le=2147483646)
     text: str = Field(min_length=1, max_length=4000)
+    mention_ids: list[str] = Field(default_factory=list, max_length=30)
+
+
+class TaskLink(BaseModel):
+    id: str
+    title: str
+    status: TaskStatus
+    version: int
+    can_update: bool = False
+
+
+class TaskVersion(Input):
+    version: int = Field(ge=1, le=2147483646)
+
+
+class SubtaskConvert(TaskVersion):
+    index: int = Field(ge=0, le=99)
+
+
+class DependencyInput(TaskVersion):
+    blocked_by_id: str = Field(min_length=1, max_length=100)
+
+
+class MentionPerson(BaseModel):
+    id: str
+    name: str
+    can_mention: bool
+
+
+class MentionPeople(BaseModel):
+    items: list[MentionPerson]
 
 
 class CommentResult(Comment):

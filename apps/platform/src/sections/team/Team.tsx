@@ -1,3 +1,5 @@
+import { t15 } from "../tasks/t15-copy";
+import "../tasks/t15.css";
 import PersonRoles from "./PersonRoles";
 import { responseEvidence } from "../../ui/BlockMenu-model";
 import { system } from "../../i18n/system";
@@ -46,7 +48,10 @@ export default function Team({
   select: (item: SearchItem) => void;
   go: (path: string) => void;
 }) {
-  const [tab, setTab] = useScreenState<Tab>("tab", (params) => (params.get("tab") || "people") as Tab);
+  const [tab, setTab] = useScreenState<Tab>(
+    "tab",
+    (params) => (params.get("tab") || "people") as Tab,
+  );
   const active = id ? "knowledge" : tab;
   return (
     <div className="stack dashboard-gap p13b-team" data-p13b-team={active}>
@@ -98,16 +103,21 @@ function People({
   const [person, setPerson] = useState<Person>();
   const [roleDrafts, setRoleDrafts] = useState<Record<string, string[]>>({});
   const query = useQuery({
-    queryKey: [...teamKey, "people", week],
+    queryKey: [...teamKey, "people", week, workload],
     queryFn: ({ signal }) =>
       result(
-        api.GET("/v3/team/people", { params: { query: { week } }, signal }),
+        api.GET("/v3/team/people", {
+          params: { query: { week, workload } },
+          signal,
+        }),
       ),
     staleTime: 60_000,
   });
   const columns: ColumnDef<Person>[] = [
     {
       accessorKey: "name",
+      size: 240,
+      minSize: 180,
       header: t.name,
       cell: ({ row }) => (
         <TaskDrop
@@ -148,14 +158,14 @@ function People({
       cell: ({ row }) => row.original.role_names.join(", "),
     },
     ...(workload
-      ? (query.data?.items[0]?.weeks ?? []).map(
-          (w, index): ColumnDef<Person> => ({
+      ? (query.data?.items[0]?.weeks ?? [])
+          .slice(0, 2)
+          .map((w, index): ColumnDef<Person> => ({
             id: w.start,
-            header: date(w.start),
-            meta: {numeric: true},
+            header: `${index === 0 ? t15.thisWeek : t15.nextWeek} · ${date(w.start)}`,
+            meta: { numeric: true },
             cell: ({ row }) => row.original.weeks[index]?.tasks ?? <Missing />,
-          }),
-        )
+          }))
       : [
           {
             id: "area",
@@ -172,10 +182,45 @@ function People({
             ),
           },
         ]),
-    { accessorKey: "open_tasks", header: t.open, meta: {numeric: true} },
+    ...(workload
+      ? [
+          {
+            accessorKey: "awaiting_decision",
+            header: t15.decision,
+            meta: { numeric: true },
+          },
+          {
+            accessorKey: "done_7d",
+            header: t15.done7,
+            meta: { numeric: true },
+          },
+          {
+            id: "load",
+            header: t15.load,
+            cell: ({ row }: { row: { original: Person } }) => (
+              <div
+                className="t15-load"
+                title={`${t15.median}: ${row.original.team_median ?? 0}`}
+              >
+                <span>
+                  {row.original.load_ratio == null
+                    ? t15.noMedian
+                    : `${row.original.load_ratio} ×`}
+                </span>
+                <progress
+                  aria-label={`${t15.load}: ${row.original.name}`}
+                  max={2}
+                  value={Math.min(row.original.load_ratio ?? 0, 2)}
+                />
+              </div>
+            ),
+          },
+        ]
+      : []),
+    { accessorKey: "open_tasks", header: t.open, meta: { numeric: true } },
     {
       accessorKey: "overdue",
-      meta: {numeric: true},
+      meta: { numeric: true },
       header: t.overdue,
       cell: ({ row }) => (
         <Badge tone={row.original.overdue ? "warning" : "neutral"}>
@@ -185,9 +230,27 @@ function People({
     },
   ];
   return (
-    <ScreenLayout page={workload ? "team:workload" : "team:people"} evidence={responseEvidence(query.data)}>
-      <Toolbar search={<Input label={t.search} value={q} onChange={(e) => setQ(e.target.value)}/>}>
-        <label className="check-label"><Checkbox label={system.activeOnly} checked={activeOnly} onChange={setActiveOnly}/>{system.activeOnly}</label>
+    <ScreenLayout
+      page={workload ? "team:workload" : "team:people"}
+      evidence={responseEvidence(query.data)}
+    >
+      <Toolbar
+        search={
+          <Input
+            label={t.search}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        }
+      >
+        <label className="check-label">
+          <Checkbox
+            label={system.activeOnly}
+            checked={activeOnly}
+            onChange={setActiveOnly}
+          />
+          {system.activeOnly}
+        </label>
         {workload && (
           <PeriodPicker
             mode="date"
@@ -204,42 +267,63 @@ function People({
       <State query={query} />
       {query.data && (
         <>
-          <ScreenBlock id="summary" title={motionCopy.blockTitles.summary}><div className="p13b-kpis">
-            <Kpi
-              label={t.active}
-              hint={t.team}
-              value={query.data.items.filter((p) => p.active).length}
-            />
-            <Kpi
-              label={t.open}
-              hint={t.visible}
-              value={query.data.open_tasks}
-            />
-            <Kpi
-              label={t.overdue}
-              hint={t.visible}
-              value={query.data.overdue}
-            />
-            <Kpi
-              label={t.unassigned}
-              value={query.data.unassigned}
-              hint={t.visible}
-            />
-          </div></ScreenBlock>
-          <ScreenBlock id="people" title={motionCopy.blockTitles.people}><Card title={workload ? t.tabs.workload : t.tabs.people}>
-            <p className="small muted">{workload ? t.visible + " · " + "Перетащите задачу на сотрудника" : t.visible}</p>
-            {query.data.items.length ? (
-              <DataTable defaultVisible={ids => ids.slice(0, 6)} tableId="team.team.1"
-                caption={workload ? t.tabs.workload : t.tabs.people}
-                data={filterPeople(query.data.items, q).filter(person => !activeOnly || person.active)}
-                columns={workload ? [columns.at(-1)!, ...columns.slice(0, -1)] : columns}
+          <ScreenBlock id="summary" title={motionCopy.blockTitles.summary}>
+            <div className="p13b-kpis">
+              <Kpi
+                label={t.active}
+                hint={t.team}
+                value={query.data.items.filter((p) => p.active).length}
               />
-            ) : (
-              <EmptyState title={t.noData} reason={t.noPeople} />
-            )}
-          </Card></ScreenBlock>
+              <Kpi
+                label={t.open}
+                hint={t.visible}
+                value={query.data.open_tasks}
+              />
+              <Kpi
+                label={t.overdue}
+                hint={t.visible}
+                value={query.data.overdue}
+              />
+              <Kpi
+                label={t.unassigned}
+                value={query.data.unassigned}
+                hint={t.visible}
+              />
+            </div>
+          </ScreenBlock>
+          <ScreenBlock id="people" title={motionCopy.blockTitles.people}>
+            <Card title={workload ? t.tabs.workload : t.tabs.people}>
+              <p className="small muted">
+                {workload
+                  ? t.visible + " · " + "Перетащите задачу на сотрудника"
+                  : t.visible}
+              </p>
+              {query.data.items.length ? (
+                <DataTable
+                  defaultVisible={(ids) => (workload ? ids : ids.slice(0, 6))}
+                  tableId={workload ? "team.workload.t15" : "team.team.1"}
+                  caption={workload ? t.tabs.workload : t.tabs.people}
+                  data={filterPeople(query.data.items, q).filter(
+                    (person) => !activeOnly || person.active,
+                  )}
+                  columns={columns}
+                />
+              ) : (
+                <EmptyState title={t.noData} reason={t.noPeople} />
+              )}
+            </Card>
+          </ScreenBlock>
           {workload && (
-            <TaskList me={me} select={select} people={query.data.items} />
+            <TaskList
+              me={me}
+              select={select}
+              people={query.data.items}
+              employee={
+                me.roles.some((r) => ["head", "admin"].includes(r))
+                  ? undefined
+                  : query.data.items.find((p) => p.is_self)?.id
+              }
+            />
           )}
         </>
       )}
@@ -253,9 +337,25 @@ function People({
         {person && (
           <div className="stack">
             <Badge>{person.active ? t.active : t.inactive}</Badge>
-            <p>{person.role_names.join(", ")}</p><DrillLink href={`/tasks?assignee_id=${encodeURIComponent(person.id)}`} title={`${t.open}: ${person.name}`}/>
+            <p>{person.role_names.join(", ")}</p>
+            <DrillLink
+              href={`/tasks?assignee_id=${encodeURIComponent(person.id)}`}
+              title={`${t.open}: ${person.name}`}
+            />
             <p>{person.responsibilities.join(", ") || t.noArea}</p>
-            {person.can_assign_roles && <PersonRoles person={person} roles={roleDrafts[person.id] ?? person.roles} changed={(roles) => setRoleDrafts((drafts) => ({...drafts, [person.id]: roles}))} saved={() => {setRoleDrafts({});setPerson(undefined);}} />}
+            {person.can_assign_roles && (
+              <PersonRoles
+                person={person}
+                roles={roleDrafts[person.id] ?? person.roles}
+                changed={(roles) =>
+                  setRoleDrafts((drafts) => ({ ...drafts, [person.id]: roles }))
+                }
+                saved={() => {
+                  setRoleDrafts({});
+                  setPerson(undefined);
+                }}
+              />
+            )}
             <TaskList
               key={person.id}
               me={me}
@@ -365,7 +465,9 @@ function TaskList({
                   ...people
                     .filter(
                       (p) =>
-                        p.active && p.linked && (p.effective_roles ?? p.roles).includes(task.role),
+                        p.active &&
+                        p.linked &&
+                        (p.effective_roles ?? p.roles).includes(task.role),
                     )
                     .map((p) => ({ value: p.id, label: p.name })),
                 ]}

@@ -1,3 +1,4 @@
+from apps.api.models import TaskDependency, TaskMention, TaskTelegramDelivery
 from datetime import datetime,timedelta,timezone
 from types import SimpleNamespace
 from uuid import uuid4
@@ -33,7 +34,7 @@ def seed(db):
 @pytest.fixture
 def fixture(monkeypatch):
     engine=create_engine('sqlite://',connect_args={'check_same_thread':False},poolclass=StaticPool)
-    Base.metadata.create_all(engine,tables=[Employee.__table__,Task.__table__,Notification.__table__,AccessPolicy.__table__,AccessPolicyEvidence.__table__,RolePolicy.__table__,LocalAccount.__table__,OIDCSession.__table__]);PersonalDeliveryBase.metadata.create_all(engine,tables=[PersonalDeliveryBase.metadata.tables[name] for name in ('personal_delivery_policies','personal_deliveries','personal_delivery_events')])
+    Base.metadata.create_all(engine,tables=[Employee.__table__,Task.__table__, TaskDependency.__table__, TaskMention.__table__, TaskTelegramDelivery.__table__,Notification.__table__,AccessPolicy.__table__,AccessPolicyEvidence.__table__,RolePolicy.__table__,LocalAccount.__table__,OIDCSession.__table__]);PersonalDeliveryBase.metadata.create_all(engine,tables=[PersonalDeliveryBase.metadata.tables[name] for name in ('personal_delivery_policies','personal_deliveries','personal_delivery_events')])
     with Session(engine) as db:seed(db)
     user={'id':'subject-one','tenant_id':'tenant','roles':['buyer'],'demo':False}
     app=FastAPI();app.state.engine=engine;app.include_router(domain.router);app.dependency_overrides[security.actor]=lambda:user

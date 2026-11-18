@@ -759,7 +759,8 @@
   scroll-padding-block: 8px;
   padding-block: 8px;
 }
-.live-shell .sidebar .nav-item {
+.live-shell .sidebar .nav-item,
+.live-shell .live-nav-row > .size-icon {
   scroll-margin-block: 8px;
 }
 .v6-task-views button {

@@ -1,3 +1,4 @@
+from apps.api.models import TaskDependency, TaskMention, TaskTelegramDelivery
 from datetime import datetime,timezone
 from uuid import uuid4
 import pytest
@@ -153,7 +154,7 @@ def fixture(monkeypatch):
     monkeypatch.setattr(service,'now',lambda:datetime(2026,10,6,12,tzinfo=timezone.utc))
     monkeypatch.setattr(paged_lists,'now',service.now)
     engine=create_engine('sqlite://',connect_args={'check_same_thread':False},poolclass=StaticPool)
-    Base.metadata.create_all(engine,tables=[ImportBatch.__table__,SourceSnapshot.__table__,Task.__table__,BusinessCalendar.__table__,TaskTransitionFact.__table__,Expected.__table__,Receipt.__table__,Event.__table__])
+    Base.metadata.create_all(engine,tables=[ImportBatch.__table__,SourceSnapshot.__table__,Task.__table__, TaskDependency.__table__, TaskMention.__table__, TaskTelegramDelivery.__table__,BusinessCalendar.__table__,TaskTransitionFact.__table__,Expected.__table__,Receipt.__table__,Event.__table__])
     user={'id':'financial-subject','tenant_id':'one','roles':['finance'],'demo':True}
     app=FastAPI();app.state.engine=engine;app.include_router(domain.router);app.dependency_overrides[security.actor]=lambda:user
     with TestClient(app) as client:yield engine,client,user

@@ -1,3 +1,4 @@
+from apps.api.models import TaskDependency, TaskMention, TaskTelegramDelivery
 """Post-collection isolated v58 preparation proof. No current app registration."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timedelta,timezone
@@ -26,7 +27,7 @@ def engine():
     with admin.begin() as connection:connection.execute(text('CREATE SCHEMA '+schema))
     engine=create_engine(url,connect_args={'options':'-csearch_path='+schema})
     try:
-        Base.metadata.create_all(engine,tables=[Employee.__table__,Task.__table__,Notification.__table__,AccessPolicy.__table__,AccessPolicyEvidence.__table__,RolePolicy.__table__,LocalAccount.__table__,OIDCSession.__table__])
+        Base.metadata.create_all(engine,tables=[Employee.__table__,Task.__table__, TaskDependency.__table__, TaskMention.__table__, TaskTelegramDelivery.__table__,Notification.__table__,AccessPolicy.__table__,AccessPolicyEvidence.__table__,RolePolicy.__table__,LocalAccount.__table__,OIDCSession.__table__])
         with engine.begin() as connection:template.upgrade(connection)
         yield engine
     finally:

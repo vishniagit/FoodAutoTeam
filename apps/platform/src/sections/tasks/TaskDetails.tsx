@@ -1,3 +1,6 @@
+import { TaskCollaboration, ConvertChecklist } from "./TaskCollaboration";
+import { TaskComments } from "./TaskComments";
+import { t15 } from "./t15-copy";
 import { CustomFields } from "../../ui/CustomFields";
 import { ApprovalChain } from "./ApprovalChain";
 import { TaskStatusConfirm } from "./TaskRow";
@@ -7,15 +10,13 @@ import { TaskFields } from "./TaskFields";
 import { TaskTypeFields } from "./TaskTypeFields";
 import Attachments from "../../ui/Attachments";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { api } from "../../api/client";
-import { ApiError, result, type SearchItem } from "../../shell/model";
+import { useQuery } from "@tanstack/react-query";
+import { type SearchItem } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
 import { p3 as t } from "../../i18n/p3";
 import { Button, Input, Select } from "../../ui/primitives";
 import { date } from "../../lib/format";
-import { detailKey, readTask, tasksKey, useTaskMutation } from "./queries";
+import { detailKey, readTask, useTaskMutation } from "./queries";
 import { type TaskStatus } from "./model";
 import "./tasks.css";
 import { ReorderList, useObjectFileDrop } from "../../ui/DragDrop";
@@ -35,33 +36,14 @@ export default function TaskDetails({
     queryKey: detailKey(id),
     queryFn: () => readTask(id),
   });
-  const client = useQueryClient();
   const mutation = useTaskMutation();
-  const [comment, setComment] = useState(""),
-    [step, setStep] = useState("");
+  const [step, setStep] = useState("");
   const [checks, setChecks] = useState<Record<string, boolean>>({});
-  const comments = useMutation({
-    mutationFn: ({ version, text }: { version: number; text: string }) =>
-      result(
-        api.POST("/v3/tasks/{identity}/comments", {
-          params: { path: { identity: id } },
-          body: { version, text },
-        }),
-      ),
-    onSuccess: () => setComment(""),
-    onError: (error) =>
-      toast.error(
-        error instanceof ApiError && error.status === 409
-          ? t.conflict
-          : t.failed,
-      ),
-    onSettled: () => client.invalidateQueries({ queryKey: tasksKey }),
-  });
   const [confirmStatus, setConfirmStatus] = useState<TaskStatus>();
   const task = query.data;
   const interactions = useTaskInteractions();
   const files = useObjectFileDrop("task", id);
-  const busy = mutation.isPending || comments.isPending;
+  const busy = mutation.isPending;
   return (
     <div className="stack p3-task-detail" {...files.handlers}>
       {files.state}
@@ -77,6 +59,7 @@ export default function TaskDetails({
               <ApprovalChain task={task} />
               <TaskFields task={task} />
               <TaskTypeFields task={task} />
+              <TaskCollaboration task={task} select={select} />
               <CustomFields
                 entity="task"
                 objectId={id}
@@ -101,7 +84,10 @@ export default function TaskDetails({
                     (value) => ({ value, label: t.statuses[value] }),
                   )}
                   onChange={(status) => {
-                    if (["done", "cancelled"].includes(status))
+                    if (
+                      ["done", "cancelled"].includes(status) ||
+                      (status === "in_progress" && !!task.blocked_by?.length)
+                    )
                       setConfirmStatus(status as TaskStatus);
                     else
                       mutation.mutate({
@@ -116,11 +102,28 @@ export default function TaskDetails({
               )}
               <TaskStatusConfirm
                 value={confirmStatus}
+                message={
+                  confirmStatus === "in_progress" && task.blocked_by?.length
+                    ? t15.blocked
+                    : undefined
+                }
+                confirmLabel={
+                  confirmStatus === "in_progress" && task.blocked_by?.length
+                    ? t15.startAnyway
+                    : undefined
+                }
                 close={() => setConfirmStatus(undefined)}
                 save={async () => {
                   await mutation.mutateAsync({
                     id,
-                    body: { version: task.version, status: confirmStatus! },
+                    body: {
+                      version: task.version,
+                      status: confirmStatus!,
+                      ...(confirmStatus === "in_progress" &&
+                      task.blocked_by?.length
+                        ? { start_blocked: true }
+                        : {}),
+                    },
                   });
                   setConfirmStatus(undefined);
                 }}
@@ -157,44 +160,58 @@ export default function TaskDetails({
                     />
                   )}
                 {task.checklist.map((item, index) => (
-                  <label className="inline" key={item.key || index}>
-                    <input
-                      type="checkbox"
-                      checked={
-                        checks[item.key || String(index)] ?? item.done ?? false
-                      }
-                      disabled={
-                        !task.can_update ||
-                        ["done", "cancelled"].includes(task.status) ||
-                        busy
-                      }
-                      onChange={(event) => {
-                        const done = event.target.checked;
-                        const key = item.key || String(index);
-                        setChecks((previous) => ({ ...previous, [key]: done }));
-                        mutation.mutate(
-                          {
-                            id,
-                            body: {
-                              version: task.version,
-                              checklist: task.checklist.map((row, i) =>
-                                i === index ? { ...row, done } : row,
-                              ),
+                  <div className="stack" key={item.key || index}>
+                    <label className="inline">
+                      <input
+                        type="checkbox"
+                        checked={
+                          checks[item.key || String(index)] ??
+                          item.done ??
+                          false
+                        }
+                        disabled={
+                          !task.can_update ||
+                          ["done", "cancelled"].includes(task.status) ||
+                          busy
+                        }
+                        onChange={(event) => {
+                          const done = event.target.checked;
+                          const key = item.key || String(index);
+                          setChecks((previous) => ({
+                            ...previous,
+                            [key]: done,
+                          }));
+                          mutation.mutate(
+                            {
+                              id,
+                              body: {
+                                version: task.version,
+                                checklist: task.checklist.map((row, i) =>
+                                  i === index ? { ...row, done } : row,
+                                ),
+                              },
                             },
-                          },
-                          {
-                            onSettled: () =>
-                              setChecks((previous) => {
-                                const next = { ...previous };
-                                delete next[key];
-                                return next;
-                              }),
-                          },
-                        );
-                      }}
-                    />
-                    {item.label}
-                  </label>
+                            {
+                              onSettled: () =>
+                                setChecks((previous) => {
+                                  const next = { ...previous };
+                                  delete next[key];
+                                  return next;
+                                }),
+                            },
+                          );
+                        }}
+                      />
+                      {item.label}
+                    </label>
+                    {task.can_update &&
+                      !task.parent_id &&
+                      !item.done &&
+                      !task.checklist_fixed &&
+                      !["done", "cancelled"].includes(task.status) && (
+                        <ConvertChecklist task={task} index={index} />
+                      )}
+                  </div>
                 ))}
                 {!task.checklist.length && (
                   <p className="muted">{t.noChecklist}</p>
@@ -269,48 +286,7 @@ export default function TaskDetails({
                     void query.refetch();
                   }}
                 />
-                <h3>{t.comments}</h3>
-                <ul className="p3-timeline" aria-label={t.comments}>
-                  {task.comments.map((row) => (
-                    <li key={row.id}>
-                      <small className="muted">
-                        {date(row.at)} · {row.author}
-                      </small>
-                      <p className="p3-description">{row.text}</p>
-                    </li>
-                  ))}
-                </ul>
-                {!task.comments.length && (
-                  <p className="muted">{t.noComments}</p>
-                )}
-                {task.can_update && (
-                  <form
-                    className="stack"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      if (comment.trim() && !busy)
-                        comments.mutate({
-                          version: task.version,
-                          text: comment.trim(),
-                        });
-                    }}
-                  >
-                    <label className="field-label">
-                      {t.comment}
-                      <textarea
-                        className="input"
-                        aria-label={t.comment}
-                        value={comment}
-                        maxLength={4000}
-                        required
-                        onChange={(event) => setComment(event.target.value)}
-                      />
-                    </label>
-                    <Button type="submit" disabled={!comment.trim() || busy}>
-                      {t.send}
-                    </Button>
-                  </form>
-                )}
+                <TaskComments task={task} />
               </section>
               <section>
                 <h3>{t.history}</h3>

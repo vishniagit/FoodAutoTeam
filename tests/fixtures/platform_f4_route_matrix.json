@@ -42,6 +42,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.onec.revoke"
   },
+  "DELETE /v3/settings/task-telegram/link": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_telegram.revoke"
+  },
   "DELETE /v3/tables/{identity}": {
     "actor": true,
     "permissions": [],
@@ -1626,6 +1633,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.unit_sync.synchronizations"
   },
+  "GET /v3/settings/task-telegram": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_telegram.settings"
+  },
   "GET /v3/settings/telegram": {
     "actor": true,
     "permissions": [
@@ -2147,6 +2161,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.tasks.detail"
   },
+  "GET /v3/tasks/{identity}/mention-people": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks.mention_people"
+  },
   "GET /v3/team/chats": {
     "actor": true,
     "permissions": [
@@ -2476,6 +2497,13 @@
       "tasks.write"
     ],
     "handler": "apps.api.domains.platform_v3.tasks.patch"
+  },
+  "PATCH /v3/tasks/{identity}/comments/{comment_id}": {
+    "actor": true,
+    "permissions": [
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks.edit_comment"
   },
   "PATCH /v3/team/chats/{chat_id}/messages/{message_id}": {
     "actor": true,
@@ -3742,6 +3770,13 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.settings.revoke_others"
   },
+  "POST /v3/settings/task-telegram/link": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_telegram.link"
+  },
   "POST /v3/settings/telegram/bot/link": {
     "actor": true,
     "permissions": [
@@ -4120,12 +4155,40 @@
     ],
     "handler": "apps.api.domains.platform_v3.tasks_approvals.decide"
   },
+  "POST /v3/tasks/{identity}/checklist/convert": {
+    "actor": true,
+    "permissions": [
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks.convert"
+  },
   "POST /v3/tasks/{identity}/comments": {
     "actor": true,
     "permissions": [
       "tasks.write"
     ],
     "handler": "apps.api.domains.platform_v3.tasks.comment"
+  },
+  "POST /v3/tasks/{identity}/dependencies": {
+    "actor": true,
+    "permissions": [
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks.dependency"
+  },
+  "POST /v3/tasks/{identity}/dependencies/remove": {
+    "actor": true,
+    "permissions": [
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks.remove_dependency"
+  },
+  "POST /v3/tasks/{identity}/subtasks/close-all": {
+    "actor": true,
+    "permissions": [
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks.close_subtasks"
   },
   "POST /v3/tasks/{identity}/transition": {
     "actor": true,
@@ -4497,6 +4560,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.admin_knowledge.configure_stream"
   },
+  "PUT /v3/settings/task-telegram": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_telegram.save"
+  },
   "PUT /v3/settings/telegram": {
     "actor": true,
     "permissions": [
@@ -4583,6 +4653,13 @@
       "team.write"
     ],
     "handler": "apps.api.domains.platform_v3.task_tools.save_template"
+  },
+  "PUT /v3/tasks/{identity}/repeat": {
+    "actor": true,
+    "permissions": [
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks.repeat"
   },
   "PUT /v3/tasks/{identity}/stage": {
     "actor": true,

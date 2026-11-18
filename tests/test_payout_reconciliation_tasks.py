@@ -1,3 +1,4 @@
+from apps.api.models import TaskDependency, TaskMention, TaskTelegramDelivery
 """Focused task-hook atomicity proof; writer integration has separate tests."""
 from uuid import uuid4
 import pytest
@@ -13,7 +14,7 @@ from apps.api.services import payout_reconciliation_tasks as service
 @pytest.fixture
 def engine():
     result=create_engine('sqlite://')
-    Base.metadata.create_all(result,tables=[Task.__table__,BusinessCalendar.__table__,TaskTransitionFact.__table__])
+    Base.metadata.create_all(result,tables=[Task.__table__, TaskDependency.__table__, TaskMention.__table__, TaskTelegramDelivery.__table__,BusinessCalendar.__table__,TaskTransitionFact.__table__])
     yield result
     result.dispose()
 

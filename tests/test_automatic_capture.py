@@ -1,3 +1,4 @@
+from apps.api.models import TaskDependency, TaskMention, TaskTelegramDelivery
 """Standalone v59 proofs; no mounted worker, live data or real identities."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
@@ -30,7 +31,7 @@ from scripts.migration_templates.automatic_capture import install, remove
 
 NOW = datetime(2026, 10, 1, 9, tzinfo=timezone.utc)
 HEAD = {'id': 'synthetic-head', 'tenant_id': 'synthetic', 'roles': ['head']}
-SOURCE_MODELS = (Task, SKU, Audit, BusinessCalendar, MonthlySurveyEvidence, TaskEffort,
+SOURCE_MODELS = (Task, TaskDependency, TaskMention, TaskTelegramDelivery, SKU, Audit, BusinessCalendar, MonthlySurveyEvidence, TaskEffort,
                  ContentCard, Idea, DesignProject, PurchaseOrder, Supplier, FinanceLine)
 
 

@@ -23,6 +23,10 @@ class TeamPerson(BaseModel):
     open_tasks: int
     overdue: int
     weeks: list[TeamWeek]
+    awaiting_decision: int = 0
+    done_7d: int = 0
+    team_median: float | None = None
+    load_ratio: float | None = None
 
 
 class TeamPeople(BaseModel):

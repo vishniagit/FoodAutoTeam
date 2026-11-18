@@ -1,3 +1,4 @@
+import { taskResult, TaskError } from "./t15-api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { undoToast } from "../../ui/UndoToast";
@@ -28,7 +29,7 @@ export function useTaskMutation() {
       id: string;
       body: components["schemas"]["TaskPatch"];
     }) =>
-      result(
+      taskResult(
         api.POST("/v3/interaction/tasks/{identity}", {
           params: { path: { identity: id } },
           body,
@@ -74,9 +75,11 @@ export function useTaskMutation() {
       for (const [key, value] of previous || [])
         client.setQueryData(key, value);
       toast.error(
-        error instanceof ApiError && error.status === 409
-          ? t.conflict
-          : t.failed,
+        error instanceof TaskError
+          ? error.message
+          : error instanceof ApiError && error.status === 409
+            ? t.conflict
+            : t.failed,
       );
     },
     onSuccess: (data) => {

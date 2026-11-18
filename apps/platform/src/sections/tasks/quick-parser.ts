@@ -1,3 +1,4 @@
+import type { Repeat } from "./RepeatFields";
 import { compactCopy as t } from "./copy";
 export type Person = {
   id: string;
@@ -48,6 +49,41 @@ export function parseQuick(
   const tokens: Token[] = [],
     errors: string[] = [];
   const today = todayMoscow(now);
+  let repeat: Repeat | null = null;
+  const recurring =
+    /(?:^|\s)(каждый день|по будням|каждую неделю|каждый понедельник|каждый вторник|каждую среду|каждый четверг|каждую пятницу|каждую субботу|каждое воскресенье)(?=\s|$)/iu.exec(
+      input,
+    );
+  if (recurring) {
+    const phrase = recurring[1].toLocaleLowerCase("ru");
+    const phrases = [
+      "каждый понедельник",
+      "каждый вторник",
+      "каждую среду",
+      "каждый четверг",
+      "каждую пятницу",
+      "каждую субботу",
+      "каждое воскресенье",
+    ];
+    repeat = {
+      every:
+        phrase === "каждый день"
+          ? "day"
+          : phrase === "по будням"
+            ? "workday"
+            : "week",
+      weekday: Math.max(0, phrases.indexOf(phrase)),
+      weekdays: [Math.max(0, phrases.indexOf(phrase))],
+    };
+    const start = recurring.index + recurring[0].indexOf(recurring[1]);
+    tokens.push({
+      start,
+      end: start + recurring[1].length,
+      text: recurring[1],
+      label: recurring[1],
+      kind: "repeat",
+    });
+  }
   let due_on: string | null = null,
     assignee: Person | undefined,
     product: Product | undefined;
@@ -153,9 +189,10 @@ export function parseQuick(
     tokens.push({ start, end: start + text.length, text, label, kind });
   }
   let title = input;
-  for (const token of [...tokens].reverse())
+  for (const token of [...tokens].sort((a, b) => b.start - a.start))
     title = title.slice(0, token.start) + title.slice(token.end);
   return {
+    repeat,
     title: title.replace(/\s+/g, " ").trim(),
     due_on,
     assignee,

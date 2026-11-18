@@ -13,6 +13,7 @@ from .operations import claim
 from .task_access import assignee, can_work
 from .task_visibility import query_visible_tasks
 from .sla import utc
+from . import task_collaboration as collaboration
 
 TRANSITIONS = {'open': ('in_progress', 'cancelled'), 'in_progress': ('waiting', 'done', 'cancelled'),
                'waiting': ('done', 'in_progress', 'cancelled'), 'done': ('in_progress',), 'cancelled': ('in_progress',)}
@@ -146,7 +147,8 @@ def listing(db, user, *, scope='team', role='', source='', status='active', q=''
         chain = [s for s in chain if s.round_no == round_no]
         return {'approval_state': task.approval_state, 'approval_total': len(chain),
             'approval_current': next((s.step_order for s in chain if s.status == 'pending'), len(chain))}
-    items = [present(user, {**summary(t), **tasks_v2.item(db, user, t, utc(now()), skus, refs, staff),
+    relations = collaboration.relations(db, user, rows)
+    items = [present(user, {**relations[t.id], **summary(t), **tasks_v2.item(db, user, t, utc(now()), skus, refs, staff),
                            'photo_url': photos.get(tasks_v2.sku_of(t, skus, refs)),
                            'labels': (t.sla_snapshot or {}).get('platform', {}).get('labels', []),
                            'comment_count': counts.get(t.id, 0), 'type_code': t.type_code, 'stage': t.stage,
@@ -169,7 +171,14 @@ def detail(db, user, task):
     comments = db.scalars(select(Audit).where(Audit.tenant_id == user['tenant_id'], Audit.action == 'task.comment_added',
         Audit.detail['id'].as_string() == task.id).order_by(Audit.created_at, Audit.id))
     names = dict(db.execute(select(Employee.subject, Employee.name).where(Employee.tenant_id == user['tenant_id'])).all())
-    data['comments'] = [{'id': c.id, 'at': c.created_at, 'author': names.get(c.actor, c.actor), 'text': c.detail['text']} for c in comments]
+    edits = list(db.scalars(select(Audit).where(Audit.tenant_id == user['tenant_id'], Audit.action == 'task.comment_edited',
+        Audit.detail['id'].as_string() == task.id).order_by(Audit.created_at, Audit.id)))
+    latest = {e.detail['comment_id']: e.detail for e in edits}
+    data['comments'] = [{'id': c.id, 'at': c.created_at, 'author': names.get(c.actor, c.actor),
+        'text': latest.get(c.id, c.detail)['text'], 'mention_ids': latest.get(c.id, c.detail).get('mention_ids', []),
+        'can_edit': c.actor == user['id'] and can_work(db, task, user)} for c in comments]
+    data.update(collaboration.relations(db, user, [task])[task.id])
+    data['series'] = collaboration.series(db, task)
     for event in db.scalars(select(Audit).where(Audit.tenant_id == user['tenant_id'],
             Audit.action.in_(('task.checklist_changed', 'task.comment_added', 'task.fields_changed')),
             Audit.detail['id'].as_string() == task.id).order_by(Audit.created_at, Audit.id)):
@@ -213,6 +222,7 @@ def due(value):
 
 def create(db, user, body):
     core.authorize(user, 'tasks.write')
+    parent = collaboration.parent_for_create(db, user, body) if body.parent_id else None
     if body.role not in ROLES: raise HTTPException(422, 'Неизвестная роль')
     manager = bool(effective_roles(user) & {'head', 'admin'})
     if not manager and body.role not in effective_roles(user): raise HTTPException(403, 'Можно создавать задачи только своей роли')
@@ -232,7 +242,7 @@ def create(db, user, body):
     if due_on is None and 'due_on' not in body.model_fields_set and kind is not None and kind.due_days is not None:
         due_on = now().astimezone(tasks_v2.ZONE).date() + timedelta(days=kind.due_days)
     task = Task(tenant_id=user['tenant_id'], title=body.title, role=body.role, source='manual', status='open',
-                priority=body.priority, assignee_id=chosen, object_ref=body.sku_id, due_at=due(due_on) if due_on else None,
+                priority=body.priority, assignee_id=chosen if not parent else parent.assignee_id, object_ref=body.sku_id, parent_id=parent.id if parent else None, due_at=due(due_on) if due_on else None,
                 sla_snapshot={'platform': {'labels': clean_labels(body.labels), 'description': body.description}})
     if kind is not None:
         task.type_code, task.stage = kind.code, (kind.stages[0] if kind.stages else None)
@@ -242,12 +252,15 @@ def create(db, user, body):
     log(db, user, 'task.created', {'id': task.id, 'title': task.title, 'role': task.role, 'assignee_id': task.assignee_id})
     from .personal_notifications import assigned
     assigned(db, task)
+    if body.repeat: collaboration.repeat(db, user, task, body.repeat)
     return detail(db, user, task)
 
 
 def patch(db, user, identity, body):
     core.authorize(user, 'tasks.write')
     fields = body.model_fields_set
+    from .team_assignment import lock_team
+    lock_team(db, user['tenant_id'])
     # Follow the established employee -> task lock order.
     person = None
     if 'assignee_id' in fields and body.assignee_id:
@@ -266,6 +279,8 @@ def patch(db, user, identity, body):
     # permission to mutate somebody else's task in the same request.
     if fields - {'version', 'assignee_id'} and not can_work(db, task, user):
         raise HTTPException(403, 'Задача назначена другому сотруднику')
+    if (body.status == 'in_progress' or body.complete) and collaboration.blocked(db, task) and not body.start_blocked:
+        raise HTTPException(409, 'Задача ждёт блокирующую. Подтвердите «Всё равно начать»')
     if body.complete:
         # Quick completion composes the established writers in the route's one
         # transaction. It does not alter the ordinary transition graph.
@@ -275,7 +290,7 @@ def patch(db, user, identity, body):
             check_transition(db, user, task, target)
             before = task.status
             task_transitions.change_status(db, task, task.version, target, mode='manual',
-                source_kind='task.manual_transition', actor=user['id'])
+                source_kind='task.manual_transition', actor=user['id'], allow_blocked=bool(body.start_blocked))
             log(db, user, 'task.status_changed', {'id': task.id, 'from': before, 'to': target})
         return detail(db, user, task)
     # Each reused writer consumes the current version within one transaction.
@@ -315,7 +330,7 @@ def patch(db, user, identity, body):
         check_transition(db, user, task, body.status)
         before = task.status
         task_transitions.change_status(db, task, task.version, body.status, mode='manual',
-                                       source_kind='task.manual_transition', actor=user['id'])
+                                       source_kind='task.manual_transition', actor=user['id'], allow_blocked=bool(body.start_blocked))
         log(db, user, 'task.status_changed', {'id': task.id, 'from': before, 'to': task.status})
     if 'assignee_id' in fields:
         before = task.assignee_id
@@ -332,12 +347,15 @@ def comment(db, user, identity, body):
     core.authorize(user, 'tasks.write')
     task = get(db, user, identity, True)
     if not can_work(db, task, user): raise HTTPException(403, 'Задача назначена другому сотруднику')
+    from . import task_mentions
+    task_mentions.validate(db, user, task, body.mention_ids)
     claim(db, task, body.version)
     # Comments are append-only audit entries, stored in the same transaction.
     event = Audit(tenant_id=user['tenant_id'], actor=user['id'], action='task.comment_added',
-                  detail={'id': task.id, 'text': body.text, 'version': task.version})
+                  detail={'id': task.id, 'text': body.text, 'mention_ids': sorted(set(body.mention_ids)), 'version': task.version})
     db.add(event); db.flush()
-    return {'id': event.id, 'at': event.created_at, 'author': event.actor, 'text': body.text, 'version': task.version}
+    task_mentions.save(db, user, task, event.id, body.mention_ids)
+    return {'mention_ids': body.mention_ids, 'can_edit': True, 'id': event.id, 'at': event.created_at, 'author': event.actor, 'text': body.text, 'version': task.version}
 
 
 def clean_labels(labels):

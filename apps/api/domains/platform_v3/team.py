@@ -15,9 +15,9 @@ router = APIRouter(prefix='/team', tags=['platform-team'], dependencies=[Depends
 
 
 @router.get('/people', response_model=TeamPeople)
-def people(week: date | None = Query(None, ge=date(2000, 1, 3), le=date(2099, 12, 1)), user=Depends(require('tasks.read')), db=Depends(db_session)):
+def people(week: date | None = Query(None, ge=date(2000, 1, 3), le=date(2099, 12, 1)), workload: bool = False, user=Depends(require('tasks.read')), db=Depends(db_session)):
     from ...services.recurring_v2 import today
-    return service.people(db, user, week or today())
+    return service.people(db, user, week or today(), workload=workload)
 
 
 @router.get('/knowledge', response_model=TeamData)

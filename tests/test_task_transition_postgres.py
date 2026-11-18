@@ -1,3 +1,4 @@
+from apps.api.models import TaskDependency, TaskMention, TaskTelegramDelivery
 """Isolated actual45 SQL guard and concurrency proof."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timedelta,timezone
@@ -36,7 +37,7 @@ def engine(request,tmp_path):
         engine=create_engine(url,connect_args={'options':f'-csearch_path={schema}'})
     else:engine=create_engine('sqlite:///'+str(tmp_path/'facts.db'),connect_args={'timeout':15})
     try:
-        Base.metadata.create_all(engine,tables=[Task.__table__])
+        Base.metadata.create_all(engine,tables=[Task.__table__, TaskDependency.__table__, TaskMention.__table__, TaskTelegramDelivery.__table__])
         module=template()
         with engine.begin() as conn:module.op=Operations(MigrationContext.configure(conn));module.upgrade()
         yield engine

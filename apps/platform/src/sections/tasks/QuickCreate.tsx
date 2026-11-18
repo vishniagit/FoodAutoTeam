@@ -1,3 +1,4 @@
+import { RepeatFields, type Repeat } from "./RepeatFields";
 import { effectiveRoles } from "../../shell/model";
 import { announceTaskCreated } from "./created";
 import { useState } from "react";
@@ -42,6 +43,7 @@ export function QuickCreate({
         api.GET("/v3/products", { params: { query: { q: code, limit: 30 } } }),
       ),
   });
+  const [repeat, setRepeat] = useState<Repeat | null | undefined>(undefined);
   const parsed = parseQuick(value, people, products.data?.items ?? []);
   const type = types.data?.items.find((type) => type.code === typeCode),
     defaults = typeDefaults(type);
@@ -76,6 +78,23 @@ export function QuickCreate({
         void result(
           api.POST("/v3/tasks", {
             body: {
+              repeat: (repeat === undefined ? parsed.repeat : repeat)
+                ? {
+                    ...(repeat === undefined ? parsed.repeat! : repeat!),
+                    title: parsed.title,
+                    role,
+                    priority,
+                    assignee_id: parsed.assignee?.id ?? own?.id ?? null,
+                    sku_id: parsed.product?.id ?? null,
+                    due_days: 0,
+                    active: true,
+                    move_to_workday: false,
+                    interval_days:
+                      (repeat === undefined
+                        ? parsed.repeat?.interval_days
+                        : repeat?.interval_days) ?? 1,
+                  }
+                : null,
               title: parsed.title,
               due_on: due_on || null,
               role,
@@ -89,6 +108,7 @@ export function QuickCreate({
         )
           .then(async (task) => {
             setValue("");
+            setRepeat(undefined);
             await announceTaskCreated(client, task);
           })
           .catch(() => setError(t.failed))
@@ -171,6 +191,11 @@ export function QuickCreate({
               onChange={(e) =>
                 setOverrides({ ...overrides, due_on: e.target.value })
               }
+            />
+            <RepeatFields
+              value={repeat === undefined ? parsed.repeat : repeat}
+              change={setRepeat}
+              disabled={busy}
             />
             <Button type="submit" disabled={busy || pending || !value.trim()}>
               {k10.add}

@@ -1,3 +1,4 @@
+import { t15 } from "./t15-copy";
 import { Package } from "lucide-react";
 import { compactCopy as t } from "./copy";
 import { t1 } from "./t1-copy";
@@ -20,6 +21,14 @@ export function TaskChips({
     closed = ["done", "cancelled"].includes(task.status);
   return (
     <span className="p31-chips">
+      {!!task.blocked_by?.length && (
+        <span
+          className="p31-chip"
+          title={`${t15.waits}: ${task.blocked_by.map((t) => t.title).join(", ")}`}
+        >
+          {t15.waits}: {task.blocked_by[0].title}
+        </span>
+      )}
       {type && (
         <span className="k10-chip" title={type.name}>
           {type.name}

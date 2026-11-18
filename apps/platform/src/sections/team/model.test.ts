@@ -4,6 +4,8 @@ import { eventKeys, objectPath } from "../../shell/model";
 
 const people: Person[] = [
   {
+    awaiting_decision: 0,
+    done_7d: 0,
     id: "one",
     name: "Анна",
     version: 1,
@@ -20,6 +22,8 @@ const people: Person[] = [
     weeks: [],
   },
   {
+    awaiting_decision: 0,
+    done_7d: 0,
     id: "two",
     name: "Борис",
     version: 1,

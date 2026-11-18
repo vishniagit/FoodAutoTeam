@@ -8,6 +8,8 @@ from ...services import platform_tasks as service, platform_core as core
 from . import core_schemas as s
 
 from .tasks_approvals import router as approvals_router
+from ...services import task_collaboration as collaboration, task_mentions
+from ..workspace_v2 import ScheduleInput
 
 router = APIRouter(prefix='/tasks', tags=['platform-tasks'])
 # Register static /approval-templates before /{identity}.
@@ -79,3 +81,42 @@ def transition(identity: str, body: s.TaskTransition, user=Depends(require('task
 @router.post('/{identity}/comments', response_model=s.CommentResult, status_code=201)
 def comment(identity: str, body: s.CommentCreate, user=Depends(require('tasks.write')), db=Depends(db_session)):
     result = service.comment(db, user, identity, body); db.commit(); return result
+
+
+@router.get('/{identity}/mention-people', response_model=s.MentionPeople)
+def mention_people(identity: str, user=Depends(require('tasks.read')), db=Depends(db_session)):
+    return task_mentions.visible_people(db, user, service.get(db, user, identity))
+
+
+@router.patch('/{identity}/comments/{comment_id}', response_model=s.CommentResult)
+def edit_comment(identity: str, comment_id: str, body: s.CommentCreate, user=Depends(require('tasks.write')), db=Depends(db_session)):
+    result = task_mentions.edit_comment(db, user, identity, comment_id, body); db.commit(); return result
+
+
+@router.post('/{identity}/dependencies', response_model=s.TaskDetail)
+def dependency(identity: str, body: s.DependencyInput, user=Depends(require('tasks.write')), db=Depends(db_session)):
+    result = collaboration.dependency(db, user, identity, body); db.commit(); return result
+
+
+@router.post('/{identity}/dependencies/remove', response_model=s.TaskDetail)
+def remove_dependency(identity: str, body: s.DependencyInput, user=Depends(require('tasks.write')), db=Depends(db_session)):
+    result = collaboration.dependency(db, user, identity, body, remove=True); db.commit(); return result
+
+
+@router.post('/{identity}/subtasks/close-all', response_model=s.TaskDetail)
+def close_subtasks(identity: str, body: s.TaskVersion, user=Depends(require('tasks.write')), db=Depends(db_session)):
+    result = collaboration.close_all(db, user, identity, body); db.commit(); return result
+
+
+@router.post('/{identity}/checklist/convert', response_model=s.TaskDetail, status_code=201)
+def convert(identity: str, body: s.SubtaskConvert, user=Depends(require('tasks.write')), db=Depends(db_session)):
+    result = collaboration.convert(db, user, identity, body); db.commit(); return result
+
+
+@router.put('/{identity}/repeat', response_model=s.TaskDetail)
+def repeat(identity: str, body: ScheduleInput, version: int = Query(ge=1), schedule_version: int | None = Query(None, ge=1), user=Depends(require('tasks.write')), db=Depends(db_session)):
+    task = collaboration.writable(db, user, identity, version)
+    current = collaboration.series(db, task)
+    if current and schedule_version != current["version"]: raise HTTPException(409, "Серия изменилась. Обновите страницу")
+    collaboration.repeat(db, user, task, body)
+    result = service.detail(db, user, task); db.commit(); return result

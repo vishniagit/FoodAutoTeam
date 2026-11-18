@@ -1,3 +1,6 @@
+import { DataTable } from "../../ui/data";
+import { t15 } from "../tasks/t15-copy";
+import "../tasks/t15.css";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -12,7 +15,7 @@ import {
   FormSection,
 } from "../../ui/primitives";
 import { State, Failure, Table } from "../../ui/Operations";
-import { Dialog } from "../../ui/overlays";
+import { Dialog, Menu } from "../../ui/overlays";
 import { catalogResult as response } from "../products/catalog-model";
 import { x14 as t } from "../../i18n/x14";
 import Wizard from "./Wizard";
@@ -145,20 +148,33 @@ export function Dictionaries({ me }: { me: Me }) {
   const [kind, setKind] = useState<Kind>(kinds[0] ?? "categories");
   return (
     <div className="stack dashboard-gap x14-settings x14-imports">
-      <Select
-        label={t.dictionaries}
-        value={kind}
-        options={kinds.map((k) => ({ value: k, label: t.dictionaryNames[k] }))}
-        onChange={(v) => setKind(v as Kind)}
+      <Dictionary
+        key={kind}
+        kind={kind}
+        choose={
+          <Select
+            label={t.dictionaries}
+            value={kind}
+            options={kinds.map((k) => ({
+              value: k,
+              label: t.dictionaryNames[k],
+            }))}
+            onChange={(v) => setKind(v as Kind)}
+          />
+        }
       />
-      <Dictionary key={kind} kind={kind} />
       <p className="muted">{t.constants}</p>
     </div>
   );
 }
-function Dictionary({ kind }: { kind: Kind }) {
-  const [q, setQ] = useState(""),
-    [name, setName] = useState(""),
+function Dictionary({
+  kind,
+  choose,
+}: {
+  kind: Kind;
+  choose: import("react").ReactNode;
+}) {
+  const [name, setName] = useState(""),
     [cashKind, setCashKind] =
       useState<components["schemas"]["DictionaryWrite"]["kind"]>("opex");
   const [editing, setEditing] = useState<Entry>(),
@@ -200,78 +216,114 @@ function Dictionary({ kind }: { kind: Kind }) {
       }),
     );
   }
-  const rows =
-    query.data?.items.filter((x) =>
-      `${x.name} ${x.key}`
-        .toLocaleLowerCase("ru")
-        .includes(q.toLocaleLowerCase("ru")),
-    ) ?? [];
+  const rows = query.data?.items ?? [];
   return (
     <>
       <State query={query} />
       <Failure error={!editing && !merge ? error : undefined} />
-      <Card title={t.dictionaryNames[kind]}>
+      <Card title={t.dictionaryNames[kind]} className="t15-dictionary">
         <FormSection>
-          <Input
-            label={t.search}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
           {query.data && !query.data.can_write && <p>{t.readOnly}</p>}
-          {rows.length === 0 && <p>{t.empty}</p>}
-          {rows.map((row) => (
-            <div key={row.id} className="stack x14-entry">
-              <strong>{row.name}</strong>
-              <p className="muted">
-                {t.references}: {row.references} · {t.order}: {row.position}
-              </p>
-              <div className="x14-actions">
-                {row.archived && <Badge>{t.archived}</Badge>}
-                {row.builtin && <Badge>{t.builtin}</Badge>}
-                {query.data?.can_write && (
-                  <>
-                    <Button
-                      onClick={() => {
-                        setEditing(row);
-                        setEditName(row.name);
-                        setPosition(String(row.position));
-                        setError(undefined);
-                      }}
+          {query.data && (
+            <DataTable
+              toolbar={choose}
+              emptyState={<p>{t.empty}</p>}
+              tableId={`settings.dictionaries.${kind}.t15`}
+              caption={t.dictionaryNames[kind]}
+              data={rows}
+              columns={[
+                {
+                  accessorKey: "name",
+                  header: t.name,
+                  cell: ({ row }) => (
+                    <span
+                      className="t15-dictionary-name"
+                      title={row.original.name}
                     >
-                      {t.rename}
-                    </Button>
-                    {!row.builtin && !row.archived && (
-                      <>
-                        <Button
-                          disabled={busy}
-                          onClick={() =>
-                            void run(async () => {
-                              await edit(row, {
-                                version: row.version,
-                                archived: true,
-                              });
-                            })
+                      {row.original.name}
+                      {row.original.archived && <Badge>{t.archived}</Badge>}
+                    </span>
+                  ),
+                },
+                {
+                  accessorKey: "references",
+                  header: t.references,
+                  meta: { numeric: true },
+                  cell: ({ row }) => (
+                    <span className="t15-dictionary-links">
+                      {row.original.references}
+                    </span>
+                  ),
+                },
+                {
+                  id: "type",
+                  header: t15.type,
+                  cell: ({ row }) => (
+                    <span className="t15-dictionary-type">
+                      {row.original.builtin ? t.builtin : t15.own}
+                    </span>
+                  ),
+                },
+                {
+                  id: "actions",
+                  header: t15.actions,
+                  cell: ({ row: tableRow }) => {
+                    const row = tableRow.original;
+                    return (
+                      query.data?.can_write && (
+                        <Menu
+                          trigger={
+                            <Button
+                              variant="ghost"
+                              className="t15-dictionary-actions"
+                              aria-label={`${t15.actions}: ${row.name}`}
+                            >
+                              ⋯
+                            </Button>
                           }
-                        >
-                          {t.archive}
-                        </Button>
-                        <Button
-                          onClick={() => {
-                            setMerge(row);
-                            setDestination("");
-                            setImpact(undefined);
-                            setError(undefined);
-                          }}
-                        >
-                          {t.merge}
-                        </Button>
-                      </>
-                    )}
-                  </>
-                )}
-              </div>
-            </div>
-          ))}
+                          items={[
+                            {
+                              label: t.rename,
+                              action: () => {
+                                setEditing(row);
+                                setEditName(row.name);
+                                setPosition(String(row.position));
+                                setError(undefined);
+                              },
+                            },
+                            ...(!row.builtin && !row.archived
+                              ? [
+                                  {
+                                    label: t.archive,
+                                    disabled: busy,
+                                    action: () =>
+                                      void run(async () => {
+                                        await edit(row, {
+                                          version: row.version,
+                                          archived: true,
+                                        });
+                                      }),
+                                  },
+                                  {
+                                    label: t.merge,
+                                    action: () => {
+                                      setMerge(row);
+                                      setDestination("");
+                                      setImpact(undefined);
+                                      setError(undefined);
+                                    },
+                                  },
+                                ]
+                              : []),
+                          ]}
+                        />
+                      )
+                    );
+                  },
+                },
+              ]}
+            />
+          )}
         </FormSection>
       </Card>
       {query.data?.can_write && (

@@ -34,12 +34,17 @@ def on_or_after(s, day, config=None):
         raise HTTPException(422, 'В календаре нет рабочего дня в течение года')
     if s.every == 'workday': return move(day)
     if s.every == 'day': return move(day) if getattr(s, 'move_to_workday', False) else day
+    if s.every == 'interval':
+        anchor = s.anchor_on or s.next_on or day
+        interval = s.interval_days or 1
+        candidate = day + timedelta(days=(interval - (day-anchor).days % interval) % interval)
+        return move(candidate) if s.move_to_workday else candidate
     # A nominal weekend may have been shifted into the requested range.
     start = day - timedelta(days=31) if getattr(s, 'move_to_workday', False) else day
     for offset in range(400):
         candidate = start + timedelta(days=offset)
         if s.every == 'week':
-            if candidate.weekday() != s.weekday: continue
+            if candidate.weekday() not in (getattr(s, 'weekdays', None) or [s.weekday]): continue
         else:
             last = calendar.monthrange(candidate.year, candidate.month)[1]
             target = candidate.replace(day=last if s.monthday in (0, -1) else min(s.monthday, last))
@@ -62,6 +67,8 @@ def next_from_last(db, s, day, config):
 def described(s):
     if s.every == 'workday': return 'каждый рабочий день'
     if s.every == 'day': return 'каждый день'
+    if s.every == 'interval': return f'каждые {s.interval_days} дн.'
+    if s.every == 'week' and getattr(s, 'weekdays', None): return 'еженедельно: '+', '.join(WEEKDAYS[d] for d in s.weekdays)
     if s.every == 'week': return ('каждое ' if s.weekday == 6 else 'каждую ' if s.weekday in (2, 4, 5) else 'каждый ')+WEEKDAYS[s.weekday]
     if s.monthday == 0: return 'последний день месяца'
     if s.monthday == -1: return 'последний рабочий день месяца'
@@ -96,11 +103,14 @@ def tick(engine, instant=None):
             claimed = db.execute(update(Schedule).where(Schedule.id == s.id, Schedule.version == s.version)
                                  .values(version=s.version+1, next_on=following), execution_options={'synchronize_session': False}).rowcount
             if not claimed: db.rollback(); continue
-            open_task = db.scalar(select(Task.id).where(Task.tenant_id == s.tenant_id, Task.source == SOURCE, Task.object_ref == ref(s), Task.status.in_(ACTIVE)))
+            open_task = db.scalar(select(Task.id).where(Task.tenant_id == s.tenant_id, or_(Task.schedule_id == s.id, (Task.source == SOURCE) & (Task.object_ref == ref(s))), Task.status.in_(ACTIVE)))
+            if not open_task:
+                open_task = db.scalar(select(Task.id).where(Task.tenant_id == s.tenant_id, Task.schedule_id == s.id, Task.schedule_on == day))
             if open_task:
                 skipped += 1
             else:
                 task = Task(tenant_id=s.tenant_id, title=s.title, role=s.role, priority=s.priority, source=SOURCE, object_ref=ref(s), due_at=deadline(day, s.due_days),
+                            schedule_id=s.id, schedule_on=day, assignee_id=s.assignee_id,
                             checklist=[{'key': f'step_{i+1}', 'label': label, 'done': False} for i, label in enumerate(s.checklist or [])])
                 if config:
                     zone = ZONE if config['timezone']=='Europe/Moscow' else timezone.utc
@@ -126,6 +136,7 @@ def manager(user):
 def view(s, tasks, skus):
     task = tasks.get(ref(s))
     return {'id': s.id, 'title': s.title, 'role': s.role, 'role_name': ROLES.get(s.role, s.role), 'priority': s.priority, 'every': s.every,
+            'weekdays': s.weekdays, 'interval_days': s.interval_days, 'anchor_on': s.anchor_on.isoformat() if s.anchor_on else None, 'assignee_id': s.assignee_id,
             'weekday': s.weekday, 'monthday': s.monthday, 'move_to_workday': s.move_to_workday, 'due_days': s.due_days, 'active': s.active, 'next_on': s.next_on.isoformat() if s.active else None,
             'described': described(s), 'version': s.version, 'steps': list(s.checklist or []), 'product': {'id': s.sku_id, 'name': skus[s.sku_id]} if s.sku_id in skus else None,
             'open_task': {'id': task.id, 'status': task.status, 'due_at': task.due_at.isoformat()} if task else None}
@@ -148,16 +159,22 @@ def check(db, user, body):
     # As for a one-off task about a product: catalog people set it for any role.
     product_people = bool(body.sku_id) and 'catalog.write' in permissions(user)
     if not manager(user) and not product_people and body.role not in effective_roles(user): raise HTTPException(403, 'Можно ставить задачи только для своей роли')
-    if body.every == 'week' and body.weekday is None: raise HTTPException(422, 'Выберите день недели')
+    if body.every == 'week' and body.weekday is None and not body.weekdays: raise HTTPException(422, 'Выберите день недели')
     if body.every == 'month' and body.monthday is None: raise HTTPException(422, 'Выберите число месяца')
     if body.sku_id and not db.scalar(select(SKU.id).where(SKU.tenant_id == user['tenant_id'], SKU.id == body.sku_id)): raise HTTPException(404, 'Товар не найден')
+    if body.assignee_id:
+        from .task_access import assignee
+        person = assignee(db, body.assignee_id, body.role, user['tenant_id'])
+        if not manager(user) and person.subject != user['id']: raise HTTPException(403, 'Можно назначить серию только себе')
 
 
 def fields(body):
     return {'title': body.title.strip(), 'role': body.role, 'priority': body.priority, 'every': body.every,
             'weekday': body.weekday if body.every == 'week' else None, 'monthday': body.monthday if body.every == 'month' else None,
             'move_to_workday': body.move_to_workday, 'due_days': body.due_days, 'sku_id': body.sku_id or None, 'active': body.active,
-            'checklist': [step.strip() for step in body.steps if step.strip()]}
+            'checklist': [step.strip() for step in body.steps if step.strip()],
+            'weekdays': sorted(set(body.weekdays)) if body.every == 'week' else [],
+            'interval_days': body.interval_days, 'anchor_on': body.anchor_on or today(), 'assignee_id': body.assignee_id}
 
 
 def create(db, user, body):

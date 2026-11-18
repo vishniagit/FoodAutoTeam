@@ -7,4 +7,6 @@ def digest_tick(engine):
     with Session(engine) as db:
         result = scan_digests(db)
         db.commit()
-        return result
+    from .task_telegram import dispatch
+    result['personal_tasks'] = dispatch(engine)
+    return result

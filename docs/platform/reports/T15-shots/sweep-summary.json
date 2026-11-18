@@ -1,0 +1,39 @@
+{
+  "states": 96,
+  "roles": [
+    "head",
+    "manager"
+  ],
+  "widths": [
+    1440,
+    390
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "initial_defects": 11,
+  "final_defects": 0,
+  "axe_violations": 0,
+  "rechecks": [
+    {
+      "name": "sweep-final-head",
+      "states": 16,
+      "defects": 0
+    },
+    {
+      "name": "sweep-final-manager",
+      "states": 6,
+      "defects": 0
+    },
+    {
+      "name": "sweep-final-dictionaries",
+      "states": 4,
+      "defects": 0
+    }
+  ],
+  "notes": [
+    "Initial defects: 8 squeezed names fixed with widths/wrapping; 2 cold fixture snapshots warmed with isolated worker; 1 clipped navigation focus fixed with scroll margin.",
+    "Coverage uses the last verified result for each exact role/theme/width/route/tab state."
+  ]
+}

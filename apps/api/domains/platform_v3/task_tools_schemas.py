@@ -170,12 +170,16 @@ class TaskApprovalRoute(BaseModel):
 
 
 class RecurringTaskSchedule(BaseModel):
+    weekdays: list[int] = Field(default_factory=list)
+    interval_days: int = 1
+    anchor_on: str | None = None
+    assignee_id: str | None = None
     id: str
     title: str
     role: str
     role_name: str
     priority: Literal['normal','high']
-    every: Literal['day','week','month','workday']
+    every: Literal['day','week','month','workday','interval']
     weekday: int | None
     monthday: int | None
     move_to_workday: bool

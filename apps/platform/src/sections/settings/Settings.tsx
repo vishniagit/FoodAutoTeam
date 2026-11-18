@@ -1,3 +1,4 @@
+import TaskTelegram from "./TaskTelegram";
 import { useRouterState } from "@tanstack/react-router";
 import { ImportSettings, Dictionaries } from "../imports/Settings";
 import { x14 } from "../../i18n/x14";
@@ -497,6 +498,7 @@ function Notifications({ me }: { me: Me }) {
             initial={notificationPrefs(data.preferences)}
             refresh={() => void query.refetch()}
           />
+          <TaskTelegram />
           <NotificationDigest />
           {me.permissions.includes("team.write") && <TelegramReport />}
         </>

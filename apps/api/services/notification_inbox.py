@@ -32,7 +32,7 @@ from .task_visibility import task_predicates
 
 Category=Literal['all','tasks','approvals','events']
 State=Literal['unread','all']
-TASK_KINDS=('task.halfway','task.overdue','task.escalation','task.discussion','task.assigned','task.approval_waiting','task.approval_result')
+TASK_KINDS=('task.mention','task.unblocked','task.halfway','task.overdue','task.escalation','task.discussion','task.assigned','task.approval_waiting','task.approval_result')
 APPROVAL_KINDS=('approval.waiting','approval.result','approval.discussion')
 OTHER_KINDS=('discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event')
 SUPPORTED_KINDS=TASK_KINDS+APPROVAL_KINDS+OTHER_KINDS
@@ -177,7 +177,7 @@ def visible_predicate(user):
 
 
 def unresolved_predicate(user):
-    obsolete_task=and_(Notice.kind.in_(tuple(kind for kind in TASK_KINDS if kind!='task.discussion')),source_exists(Task,user,Notice.object_ref,Task.status.in_(['done','cancelled'])))
+    obsolete_task=and_(Notice.kind.in_(tuple(kind for kind in TASK_KINDS if kind not in ('task.discussion', 'task.mention'))),source_exists(Task,user,Notice.object_ref,Task.status.in_(['done','cancelled'])))
     current_assignment=exists(select(Task.id).join(Employee,and_(Employee.tenant_id==Task.tenant_id,Employee.id==Task.assignee_id)).where(
         Task.tenant_id==user['tenant_id'],Task.id==Notice.object_ref,Employee.subject==user['id'],Employee.active.is_(True)))
     obsolete_assignment=and_(Notice.kind=='task.assigned',~current_assignment)
@@ -235,13 +235,14 @@ def item(row,user,context):
         'event_count':n.event_count,'unread':n.resolved_at is None and (seen or 0)<n.event_count,'read_at':utc(read_at) if read_at else None,
         'resolved_at':utc(n.resolved_at) if n.resolved_at else None,'created_at':utc(n.created_at),'last_event_at':utc(n.last_event_at),'href':None,'action_label':None,
         'priority':'normal','status_label':'Решено' if n.resolved_at else None,'due_at':None}
+    if n.kind in ('task.mention', 'task.unblocked'): result['role_label'] = 'Личное'
     target=quote(n.object_ref,safe='')
     if n.kind in TASK_KINDS:
         task=context['tasks'].get(n.object_ref)
         if task is None:return None
         result.update(object_label=task.title,href='/tasks/'+target,action_label='Открыть задачу',due_at=utc(task.due_at) if task.due_at else None,
             status_label={'open':'Открыта','in_progress':'В работе','waiting':'Ожидает','done':'Выполнена','cancelled':'Отменена'}.get(task.status,task.status))
-        if n.kind!='task.discussion' and task.status in {'done','cancelled'}:result['unread']=False
+        if n.kind not in ('task.discussion', 'task.mention') and task.status in {'done','cancelled'}:result['unread']=False
         if n.kind=='task.assigned':
             person=context['assignees'].get(task.assignee_id)
             if not person or not person.active or person.subject!=user['id']:result['unread']=False

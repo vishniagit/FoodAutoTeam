@@ -1,3 +1,4 @@
+import { RepeatFields } from "./RepeatFields";
 import { f3 } from "../autopilot/f3-copy";
 import { Checkbox } from "../../ui/primitives";
 import { ToolSelect as Select } from "./ToolSelect";
@@ -20,6 +21,10 @@ function bodyOf(s: Schedule): Body {
     role: s.role,
     priority: s.priority,
     every: s.every,
+    weekdays: s.weekdays,
+    interval_days: s.interval_days,
+    anchor_on: s.anchor_on,
+    assignee_id: s.assignee_id,
     weekday: s.weekday,
     monthday: s.monthday,
     due_days: s.due_days,
@@ -125,6 +130,7 @@ function Form({
             title: "",
             role: Object.keys(roles)[0] ?? "",
             every: "workday",
+            interval_days: 1,
             move_to_workday: false,
             due_days: 1,
             steps: [],
@@ -178,59 +184,13 @@ function Form({
           label,
         }))}
       />
-      <Select
-        label={t.frequency}
-        value={body.every}
-        onChange={(every) =>
-          setBody({
-            ...body,
-            every: every as Body["every"],
-            weekday: 0,
-            monthday: 1,
-          })
-        }
-        options={Object.entries(t.frequencies).map(([value, label]) => ({
-          value,
-          label,
-        }))}
+      <RepeatFields
+        value={body}
+        change={(value) => {
+          if (value) setBody({ ...body, ...value });
+        }}
+        allowNone={false}
       />
-      {body.every === "week" && (
-        <Select
-          label={t.weekday}
-          value={String(body.weekday ?? 0)}
-          onChange={(v) => setBody({ ...body, weekday: Number(v) })}
-          options={t.weekdays.map((label, i) => ({ value: String(i), label }))}
-        />
-      )}
-      {body.every === "month" && (
-        <Select
-          label={t.monthday}
-          value={
-            body.monthday === 0 ? "0" : body.monthday === -1 ? "-1" : "day"
-          }
-          onChange={(v) =>
-            setBody({ ...body, monthday: v === "day" ? 1 : Number(v) })
-          }
-          options={[
-            { value: "0", label: f3.monthEnd },
-            { value: "-1", label: f3.workingMonthEnd },
-            { value: "day", label: f3.monthNumber },
-          ]}
-        />
-      )}
-      {body.every === "month" && (body.monthday ?? 1) > 0 && (
-        <Input
-          label={f3.monthNumber}
-          type="number"
-          min={1}
-          max={31}
-          required
-          value={body.monthday ?? 1}
-          onChange={(e) =>
-            setBody({ ...body, monthday: Number(e.target.value) })
-          }
-        />
-      )}
       {body.every !== "workday" && (
         <Checkbox
           label={f3.moveToWorkday}

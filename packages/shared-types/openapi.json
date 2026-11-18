@@ -40962,6 +40962,403 @@
         }
       }
     },
+    "/v3/tasks/{identity}/mention-people": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-tasks"
+        ],
+        "summary": "Mention People",
+        "operationId": "mention_people_v3_tasks__identity__mention_people_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentionPeople"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/{identity}/comments/{comment_id}": {
+      "patch": {
+        "tags": [
+          "platform-v3",
+          "platform-tasks"
+        ],
+        "summary": "Edit Comment",
+        "operationId": "edit_comment_v3_tasks__identity__comments__comment_id__patch",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "comment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Comment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/{identity}/dependencies": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-tasks"
+        ],
+        "summary": "Dependency",
+        "operationId": "dependency_v3_tasks__identity__dependencies_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DependencyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/{identity}/dependencies/remove": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-tasks"
+        ],
+        "summary": "Remove Dependency",
+        "operationId": "remove_dependency_v3_tasks__identity__dependencies_remove_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DependencyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/{identity}/subtasks/close-all": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-tasks"
+        ],
+        "summary": "Close Subtasks",
+        "operationId": "close_subtasks_v3_tasks__identity__subtasks_close_all_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskVersion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/{identity}/checklist/convert": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-tasks"
+        ],
+        "summary": "Convert",
+        "operationId": "convert_v3_tasks__identity__checklist_convert_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubtaskConvert"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/{identity}/repeat": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-tasks"
+        ],
+        "summary": "Repeat",
+        "operationId": "repeat_v3_tasks__identity__repeat_put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Version"
+            }
+          },
+          {
+            "name": "schedule_version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Schedule Version"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/products": {
       "get": {
         "tags": [
@@ -59174,6 +59571,16 @@
               ],
               "title": "Week"
             }
+          },
+          {
+            "name": "workload",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Workload"
+            }
           }
         ],
         "responses": {
@@ -70328,6 +70735,103 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v3/settings/task-telegram": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-task-telegram"
+        ],
+        "summary": "Settings",
+        "operationId": "settings_v3_settings_task_telegram_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskTelegramSettings"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-task-telegram"
+        ],
+        "summary": "Save",
+        "operationId": "save_v3_settings_task_telegram_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskTelegramInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskTelegramSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/task-telegram/link": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-task-telegram"
+        ],
+        "summary": "Link",
+        "operationId": "link_v3_settings_task_telegram_link_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskTelegramLink"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "platform-v3",
+          "platform-task-telegram"
+        ],
+        "summary": "Revoke",
+        "operationId": "revoke_v3_settings_task_telegram_link_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           }
         }
       }
@@ -88245,6 +88749,18 @@
           "text": {
             "type": "string",
             "title": "Text"
+          },
+          "mention_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Mention Ids"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "title": "Can Edit",
+            "default": false
           }
         },
         "type": "object",
@@ -88269,6 +88785,14 @@
             "maxLength": 4000,
             "minLength": 1,
             "title": "Text"
+          },
+          "mention_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Mention Ids"
           }
         },
         "additionalProperties": false,
@@ -88297,6 +88821,18 @@
           "text": {
             "type": "string",
             "title": "Text"
+          },
+          "mention_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Mention Ids"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "title": "Can Edit",
+            "default": false
           },
           "version": {
             "type": "integer",
@@ -90963,6 +91499,29 @@
           "role"
         ],
         "title": "DemoLogin"
+      },
+      "DependencyInput": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "maximum": 2147483646.0,
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "blocked_by_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Blocked By Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "blocked_by_id"
+        ],
+        "title": "DependencyInput"
       },
       "DetailsInput": {
         "properties": {
@@ -98696,6 +99255,17 @@
             ],
             "title": "Complete"
           },
+          "start_blocked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Blocked"
+          },
           "id": {
             "type": "string",
             "maxLength": 100,
@@ -100660,6 +101230,45 @@
           "roles"
         ],
         "title": "Member"
+      },
+      "MentionPeople": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MentionPerson"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "MentionPeople"
+      },
+      "MentionPerson": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "can_mention": {
+            "type": "boolean",
+            "title": "Can Mention"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "can_mention"
+        ],
+        "title": "MentionPerson"
       },
       "MergeInput": {
         "properties": {
@@ -109268,6 +109877,40 @@
       },
       "RecurringTaskSchedule": {
         "properties": {
+          "weekdays": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Weekdays"
+          },
+          "interval_days": {
+            "type": "integer",
+            "title": "Interval Days",
+            "default": 1
+          },
+          "anchor_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor On"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -109298,7 +109941,8 @@
               "day",
               "week",
               "month",
-              "workday"
+              "workday",
+              "interval"
             ],
             "title": "Every"
           },
@@ -112960,7 +113604,8 @@
               "day",
               "week",
               "month",
-              "workday"
+              "workday",
+              "interval"
             ],
             "title": "Every"
           },
@@ -112989,6 +113634,47 @@
               }
             ],
             "title": "Monthday"
+          },
+          "weekdays": {
+            "items": {
+              "type": "integer",
+              "maximum": 6.0,
+              "minimum": 0.0
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Weekdays"
+          },
+          "interval_days": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Interval Days",
+            "default": 1
+          },
+          "anchor_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor On"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
           },
           "move_to_workday": {
             "type": "boolean",
@@ -113070,7 +113756,8 @@
               "day",
               "week",
               "month",
-              "workday"
+              "workday",
+              "interval"
             ],
             "title": "Every"
           },
@@ -113099,6 +113786,47 @@
               }
             ],
             "title": "Monthday"
+          },
+          "weekdays": {
+            "items": {
+              "type": "integer",
+              "maximum": 6.0,
+              "minimum": 0.0
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Weekdays"
+          },
+          "interval_days": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Interval Days",
+            "default": 1
+          },
+          "anchor_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor On"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
           },
           "move_to_workday": {
             "type": "boolean",
@@ -115707,6 +116435,29 @@
         ],
         "title": "StudioStatus"
       },
+      "SubtaskConvert": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "maximum": 2147483646.0,
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "index": {
+            "type": "integer",
+            "maximum": 99.0,
+            "minimum": 0.0,
+            "title": "Index"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "index"
+        ],
+        "title": "SubtaskConvert"
+      },
       "SuggestedExpense": {
         "properties": {
           "expense": {
@@ -117539,6 +118290,28 @@
               }
             ],
             "title": "Type Code"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "repeat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -117753,6 +118526,58 @@
               }
             ],
             "title": "Stage"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "subtask_total": {
+            "type": "integer",
+            "title": "Subtask Total",
+            "default": 0
+          },
+          "subtask_done": {
+            "type": "integer",
+            "title": "Subtask Done",
+            "default": 0
+          },
+          "blocked_by": {
+            "items": {
+              "$ref": "#/components/schemas/TaskLink"
+            },
+            "type": "array",
+            "title": "Blocked By"
+          },
+          "subtasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskLink"
+            },
+            "type": "array",
+            "title": "Subtasks"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskLink"
+            },
+            "type": "array",
+            "title": "Blocks"
+          },
+          "series": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecurringTaskSchedule"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "approvals": {
             "items": {
@@ -118096,6 +118921,34 @@
               }
             ],
             "title": "Stage"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "subtask_total": {
+            "type": "integer",
+            "title": "Subtask Total",
+            "default": 0
+          },
+          "subtask_done": {
+            "type": "integer",
+            "title": "Subtask Done",
+            "default": 0
+          },
+          "blocked_by": {
+            "items": {
+              "$ref": "#/components/schemas/TaskLink"
+            },
+            "type": "array",
+            "title": "Blocked By"
           }
         },
         "type": "object",
@@ -118119,6 +118972,46 @@
           "role_name"
         ],
         "title": "TaskItem"
+      },
+      "TaskLink": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "in_progress",
+              "waiting",
+              "done",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "can_update": {
+            "type": "boolean",
+            "title": "Can Update",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "status",
+          "version"
+        ],
+        "title": "TaskLink"
       },
       "TaskOption": {
         "properties": {
@@ -118313,6 +119206,17 @@
               }
             ],
             "title": "Complete"
+          },
+          "start_blocked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Blocked"
           }
         },
         "additionalProperties": false,
@@ -118466,6 +119370,161 @@
           "version"
         ],
         "title": "TaskSettings"
+      },
+      "TaskTelegramInput": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "digest_enabled": {
+            "type": "boolean",
+            "title": "Digest Enabled",
+            "default": false
+          },
+          "mentions_enabled": {
+            "type": "boolean",
+            "title": "Mentions Enabled",
+            "default": true
+          },
+          "daily_minute": {
+            "type": "integer",
+            "maximum": 1439.0,
+            "minimum": 0.0,
+            "title": "Daily Minute",
+            "default": 540
+          },
+          "global_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Global Enabled"
+          },
+          "global_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Global Version",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "TaskTelegramInput"
+      },
+      "TaskTelegramLink": {
+        "properties": {
+          "command": {
+            "type": "string",
+            "title": "Command"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "command",
+          "expires_at"
+        ],
+        "title": "TaskTelegramLink"
+      },
+      "TaskTelegramSettings": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "digest_enabled": {
+            "type": "boolean",
+            "title": "Digest Enabled",
+            "default": false
+          },
+          "mentions_enabled": {
+            "type": "boolean",
+            "title": "Mentions Enabled",
+            "default": true
+          },
+          "daily_minute": {
+            "type": "integer",
+            "maximum": 1439.0,
+            "minimum": 0.0,
+            "title": "Daily Minute",
+            "default": 540
+          },
+          "global_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Global Enabled"
+          },
+          "global_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Global Version",
+            "default": 0
+          },
+          "can_admin": {
+            "type": "boolean",
+            "title": "Can Admin"
+          },
+          "linked": {
+            "type": "boolean",
+            "title": "Linked"
+          },
+          "link_ready": {
+            "type": "boolean",
+            "title": "Link Ready"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "preview": {
+            "type": "string",
+            "title": "Preview"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "can_admin",
+          "linked",
+          "link_ready",
+          "expires_at",
+          "preview",
+          "timezone"
+        ],
+        "title": "TaskTelegramSettings"
       },
       "TaskTemplateCreate": {
         "properties": {
@@ -118678,6 +119737,17 @@
               "cancelled"
             ],
             "title": "Status"
+          },
+          "start_blocked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Blocked"
           }
         },
         "additionalProperties": false,
@@ -118687,6 +119757,22 @@
           "status"
         ],
         "title": "TaskTransition"
+      },
+      "TaskVersion": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "maximum": 2147483646.0,
+            "minimum": 1.0,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "TaskVersion"
       },
       "TeamData": {
         "properties": {
@@ -118839,6 +119925,38 @@
             },
             "type": "array",
             "title": "Weeks"
+          },
+          "awaiting_decision": {
+            "type": "integer",
+            "title": "Awaiting Decision",
+            "default": 0
+          },
+          "done_7d": {
+            "type": "integer",
+            "title": "Done 7D",
+            "default": 0
+          },
+          "team_median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Median"
+          },
+          "load_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Load Ratio"
           }
         },
         "type": "object",

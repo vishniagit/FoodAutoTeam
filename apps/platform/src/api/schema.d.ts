@@ -1701,6 +1701,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/tasks/{identity}/mention-people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mention People */
+        get: operations["mention_people_v3_tasks__identity__mention_people_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/tasks/{identity}/comments/{comment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit Comment */
+        patch: operations["edit_comment_v3_tasks__identity__comments__comment_id__patch"];
+        trace?: never;
+    };
+    "/v3/tasks/{identity}/dependencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dependency */
+        post: operations["dependency_v3_tasks__identity__dependencies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/tasks/{identity}/dependencies/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove Dependency */
+        post: operations["remove_dependency_v3_tasks__identity__dependencies_remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/tasks/{identity}/subtasks/close-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Subtasks */
+        post: operations["close_subtasks_v3_tasks__identity__subtasks_close_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/tasks/{identity}/checklist/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Convert */
+        post: operations["convert_v3_tasks__identity__checklist_convert_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/tasks/{identity}/repeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Repeat */
+        put: operations["repeat_v3_tasks__identity__repeat_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/products": {
         parameters: {
             query?: never;
@@ -10568,6 +10687,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/settings/task-telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Settings */
+        get: operations["settings_v3_settings_task_telegram_get"];
+        /** Save */
+        put: operations["save_v3_settings_task_telegram_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/task-telegram/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Link */
+        post: operations["link_v3_settings_task_telegram_link_post"];
+        /** Revoke */
+        delete: operations["revoke_v3_settings_task_telegram_link_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notification-settings/digest": {
         parameters: {
             query?: never;
@@ -13175,6 +13330,20 @@ export interface components {
             type_code?: string | null;
             /** Stage */
             stage?: string | null;
+            /** Parent Id */
+            parent_id?: string | null;
+            /**
+             * Subtask Total
+             * @default 0
+             */
+            subtask_total: number;
+            /**
+             * Subtask Done
+             * @default 0
+             */
+            subtask_done: number;
+            /** Blocked By */
+            blocked_by?: components["schemas"]["TaskLink"][];
         };
         /** ProductRef */
         apps__api__domains__platform_v3__core_schemas__ProductRef: {
@@ -13184,6 +13353,25 @@ export interface components {
             code: string;
             /** Name */
             name: string;
+        };
+        /** TaskLink */
+        TaskLink: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "in_progress" | "waiting" | "done" | "cancelled";
+            /** Version */
+            version: number;
+            /**
+             * Can Update
+             * @default false
+             */
+            can_update: boolean;
         };
         /** Decision */
         "Decision-Output": {
@@ -13401,6 +13589,25 @@ export interface components {
             type_code?: string | null;
             /** Stage */
             stage?: string | null;
+            /** Parent Id */
+            parent_id?: string | null;
+            /**
+             * Subtask Total
+             * @default 0
+             */
+            subtask_total: number;
+            /**
+             * Subtask Done
+             * @default 0
+             */
+            subtask_done: number;
+            /** Blocked By */
+            blocked_by?: components["schemas"]["TaskLink"][];
+            /** Subtasks */
+            subtasks?: components["schemas"]["TaskLink"][];
+            /** Blocks */
+            blocks?: components["schemas"]["TaskLink"][];
+            series?: components["schemas"]["RecurringTaskSchedule"] | null;
             /** Approvals */
             approvals?: components["schemas"]["TaskApprovalStepView"][];
             /** Approval Templates */
@@ -13424,6 +13631,64 @@ export interface components {
             description: string | null;
             /** Description Reason */
             description_reason: string | null;
+        };
+        /** RecurringTaskSchedule */
+        RecurringTaskSchedule: {
+            /** Weekdays */
+            weekdays?: number[];
+            /**
+             * Interval Days
+             * @default 1
+             */
+            interval_days: number;
+            /** Anchor On */
+            anchor_on?: string | null;
+            /** Assignee Id */
+            assignee_id?: string | null;
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Role */
+            role: string;
+            /** Role Name */
+            role_name: string;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "normal" | "high";
+            /**
+             * Every
+             * @enum {string}
+             */
+            every: "day" | "week" | "month" | "workday" | "interval";
+            /** Weekday */
+            weekday: number | null;
+            /** Monthday */
+            monthday: number | null;
+            /** Move To Workday */
+            move_to_workday: boolean;
+            /** Due Days */
+            due_days: number;
+            /** Active */
+            active: boolean;
+            /** Next On */
+            next_on: string | null;
+            /** Described */
+            described: string;
+            /** Version */
+            version: number;
+            /** Steps */
+            steps: string[];
+            /** Product */
+            product: {
+                [key: string]: unknown;
+            } | null;
+            /** Open Task */
+            open_task: {
+                [key: string]: unknown;
+            } | null;
         };
         /** TaskApprovalStepView */
         TaskApprovalStepView: {
@@ -13503,6 +13768,13 @@ export interface components {
             author: string;
             /** Text */
             text: string;
+            /** Mention Ids */
+            mention_ids?: string[];
+            /**
+             * Can Edit
+             * @default false
+             */
+            can_edit: boolean;
         };
         /** TaskApprovalDecision */
         TaskApprovalDecision: {
@@ -13548,6 +13820,61 @@ export interface components {
             description?: string | null;
             /** Type Code */
             type_code?: string | null;
+            /** Parent Id */
+            parent_id?: string | null;
+            repeat?: components["schemas"]["ScheduleInput"] | null;
+        };
+        /** ScheduleInput */
+        ScheduleInput: {
+            /** Title */
+            title: string;
+            /** Role */
+            role: string;
+            /**
+             * Priority
+             * @default normal
+             * @enum {string}
+             */
+            priority: "normal" | "high";
+            /**
+             * Every
+             * @enum {string}
+             */
+            every: "day" | "week" | "month" | "workday" | "interval";
+            /** Weekday */
+            weekday?: number | null;
+            /** Monthday */
+            monthday?: number | null;
+            /** Weekdays */
+            weekdays?: number[];
+            /**
+             * Interval Days
+             * @default 1
+             */
+            interval_days: number;
+            /** Anchor On */
+            anchor_on?: string | null;
+            /** Assignee Id */
+            assignee_id?: string | null;
+            /**
+             * Move To Workday
+             * @default false
+             */
+            move_to_workday: boolean;
+            /**
+             * Due Days
+             * @default 0
+             */
+            due_days: number;
+            /** Sku Id */
+            sku_id?: string | null;
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Steps */
+            steps?: string[];
         };
         /** TaskBoard */
         TaskBoard: {
@@ -13637,6 +13964,8 @@ export interface components {
             sku_id?: string | null;
             /** Complete */
             complete?: boolean | null;
+            /** Start Blocked */
+            start_blocked?: boolean | null;
         };
         /** TaskTransition */
         TaskTransition: {
@@ -13647,6 +13976,8 @@ export interface components {
              * @enum {string}
              */
             status: "open" | "in_progress" | "waiting" | "done" | "cancelled";
+            /** Start Blocked */
+            start_blocked?: boolean | null;
         };
         /** CommentCreate */
         CommentCreate: {
@@ -13654,6 +13985,8 @@ export interface components {
             version: number;
             /** Text */
             text: string;
+            /** Mention Ids */
+            mention_ids?: string[];
         };
         /** CommentResult */
         CommentResult: {
@@ -13668,8 +14001,48 @@ export interface components {
             author: string;
             /** Text */
             text: string;
+            /** Mention Ids */
+            mention_ids?: string[];
+            /**
+             * Can Edit
+             * @default false
+             */
+            can_edit: boolean;
             /** Version */
             version: number;
+        };
+        /** MentionPeople */
+        MentionPeople: {
+            /** Items */
+            items: components["schemas"]["MentionPerson"][];
+        };
+        /** MentionPerson */
+        MentionPerson: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Can Mention */
+            can_mention: boolean;
+        };
+        /** DependencyInput */
+        DependencyInput: {
+            /** Version */
+            version: number;
+            /** Blocked By Id */
+            blocked_by_id: string;
+        };
+        /** TaskVersion */
+        TaskVersion: {
+            /** Version */
+            version: number;
+        };
+        /** SubtaskConvert */
+        SubtaskConvert: {
+            /** Version */
+            version: number;
+            /** Index */
+            index: number;
         };
         /** ProductPage */
         apps__api__domains__platform_v3__product_schemas__ProductPage: {
@@ -19639,6 +20012,20 @@ export interface components {
             overdue: number;
             /** Weeks */
             weeks: components["schemas"]["TeamWeek"][];
+            /**
+             * Awaiting Decision
+             * @default 0
+             */
+            awaiting_decision: number;
+            /**
+             * Done 7D
+             * @default 0
+             */
+            done_7d: number;
+            /** Team Median */
+            team_median?: number | null;
+            /** Load Ratio */
+            load_ratio?: number | null;
         };
         /** TeamWeek */
         TeamWeek: {
@@ -21814,94 +22201,6 @@ export interface components {
                 [key: string]: string;
             };
         };
-        /** RecurringTaskSchedule */
-        RecurringTaskSchedule: {
-            /** Id */
-            id: string;
-            /** Title */
-            title: string;
-            /** Role */
-            role: string;
-            /** Role Name */
-            role_name: string;
-            /**
-             * Priority
-             * @enum {string}
-             */
-            priority: "normal" | "high";
-            /**
-             * Every
-             * @enum {string}
-             */
-            every: "day" | "week" | "month" | "workday";
-            /** Weekday */
-            weekday: number | null;
-            /** Monthday */
-            monthday: number | null;
-            /** Move To Workday */
-            move_to_workday: boolean;
-            /** Due Days */
-            due_days: number;
-            /** Active */
-            active: boolean;
-            /** Next On */
-            next_on: string | null;
-            /** Described */
-            described: string;
-            /** Version */
-            version: number;
-            /** Steps */
-            steps: string[];
-            /** Product */
-            product: {
-                [key: string]: unknown;
-            } | null;
-            /** Open Task */
-            open_task: {
-                [key: string]: unknown;
-            } | null;
-        };
-        /** ScheduleInput */
-        ScheduleInput: {
-            /** Title */
-            title: string;
-            /** Role */
-            role: string;
-            /**
-             * Priority
-             * @default normal
-             * @enum {string}
-             */
-            priority: "normal" | "high";
-            /**
-             * Every
-             * @enum {string}
-             */
-            every: "day" | "week" | "month" | "workday";
-            /** Weekday */
-            weekday?: number | null;
-            /** Monthday */
-            monthday?: number | null;
-            /**
-             * Move To Workday
-             * @default false
-             */
-            move_to_workday: boolean;
-            /**
-             * Due Days
-             * @default 0
-             */
-            due_days: number;
-            /** Sku Id */
-            sku_id?: string | null;
-            /**
-             * Active
-             * @default true
-             */
-            active: boolean;
-            /** Steps */
-            steps?: string[];
-        };
         /** ScheduleEdit */
         ScheduleEdit: {
             /** Title */
@@ -21918,11 +22217,22 @@ export interface components {
              * Every
              * @enum {string}
              */
-            every: "day" | "week" | "month" | "workday";
+            every: "day" | "week" | "month" | "workday" | "interval";
             /** Weekday */
             weekday?: number | null;
             /** Monthday */
             monthday?: number | null;
+            /** Weekdays */
+            weekdays?: number[];
+            /**
+             * Interval Days
+             * @default 1
+             */
+            interval_days: number;
+            /** Anchor On */
+            anchor_on?: string | null;
+            /** Assignee Id */
+            assignee_id?: string | null;
             /**
              * Move To Workday
              * @default false
@@ -22950,6 +23260,8 @@ export interface components {
             sku_id?: string | null;
             /** Complete */
             complete?: boolean | null;
+            /** Start Blocked */
+            start_blocked?: boolean | null;
             /** Id */
             id: string;
         };
@@ -23896,6 +24208,82 @@ export interface components {
             };
             /** Preview Hash */
             preview_hash: string;
+        };
+        /** TaskTelegramSettings */
+        TaskTelegramSettings: {
+            /** Version */
+            version: number;
+            /**
+             * Digest Enabled
+             * @default false
+             */
+            digest_enabled: boolean;
+            /**
+             * Mentions Enabled
+             * @default true
+             */
+            mentions_enabled: boolean;
+            /**
+             * Daily Minute
+             * @default 540
+             */
+            daily_minute: number;
+            /** Global Enabled */
+            global_enabled?: boolean | null;
+            /**
+             * Global Version
+             * @default 0
+             */
+            global_version: number;
+            /** Can Admin */
+            can_admin: boolean;
+            /** Linked */
+            linked: boolean;
+            /** Link Ready */
+            link_ready: boolean;
+            /** Expires At */
+            expires_at: string | null;
+            /** Preview */
+            preview: string;
+            /** Timezone */
+            timezone: string;
+        };
+        /** TaskTelegramInput */
+        TaskTelegramInput: {
+            /** Version */
+            version: number;
+            /**
+             * Digest Enabled
+             * @default false
+             */
+            digest_enabled: boolean;
+            /**
+             * Mentions Enabled
+             * @default true
+             */
+            mentions_enabled: boolean;
+            /**
+             * Daily Minute
+             * @default 540
+             */
+            daily_minute: number;
+            /** Global Enabled */
+            global_enabled?: boolean | null;
+            /**
+             * Global Version
+             * @default 0
+             */
+            global_version: number;
+        };
+        /** TaskTelegramLink */
+        TaskTelegramLink: {
+            /** Command */
+            command: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
         };
     };
     responses: never;
@@ -27881,6 +28269,251 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommentResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mention_people_v3_tasks__identity__mention_people_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MentionPeople"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_comment_v3_tasks__identity__comments__comment_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dependency_v3_tasks__identity__dependencies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DependencyInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_dependency_v3_tasks__identity__dependencies_remove_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DependencyInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_subtasks_v3_tasks__identity__subtasks_close_all_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    convert_v3_tasks__identity__checklist_convert_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubtaskConvert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    repeat_v3_tasks__identity__repeat_put: {
+        parameters: {
+            query: {
+                version: number;
+                schedule_version?: number | null;
+            };
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskDetail"];
                 };
             };
             /** @description Validation Error */
@@ -39313,6 +39946,7 @@ export interface operations {
         parameters: {
             query?: {
                 week?: string | null;
+                workload?: boolean;
             };
             header?: never;
             path?: never;
@@ -46641,6 +47275,97 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    settings_v3_settings_task_telegram_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskTelegramSettings"];
+                };
+            };
+        };
+    };
+    save_v3_settings_task_telegram_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskTelegramInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskTelegramSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_v3_settings_task_telegram_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskTelegramLink"];
+                };
+            };
+        };
+    };
+    revoke_v3_settings_task_telegram_link_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

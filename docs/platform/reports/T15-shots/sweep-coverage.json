@@ -1,0 +1,1538 @@
+[
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=list",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Люди",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Нагрузка и сроки",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Процессы",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team",
+    "tab": "База знаний",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Чаты",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team?tab=workload",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=notifications",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=dictionaries",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/tasks?tab=list",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/tasks?tab=kanban",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/tasks?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team",
+    "tab": "Люди",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team",
+    "tab": "Нагрузка и сроки",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team",
+    "tab": "Процессы",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team",
+    "tab": "База знаний",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team",
+    "tab": "Чаты",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=notifications",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=dictionaries",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tasks?tab=list",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tasks?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/team",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Люди",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Нагрузка и сроки",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Процессы",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/team",
+    "tab": "База знаний",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Чаты",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/team?tab=workload",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=notifications",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=dictionaries",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/tasks?tab=list",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/tasks?tab=kanban",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/tasks?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team",
+    "tab": "Люди",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team",
+    "tab": "Нагрузка и сроки",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team",
+    "tab": "Процессы",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team",
+    "tab": "База знаний",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team",
+    "tab": "Чаты",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=notifications",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=dictionaries",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=list",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Люди",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Нагрузка и сроки",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Процессы",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team",
+    "tab": "База знаний",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Чаты",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team?tab=workload",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=notifications",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 1440,
+    "route": "/settings?tab=dictionaries",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/tasks?tab=list",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/tasks?tab=kanban",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/tasks?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/team",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/team",
+    "tab": "Люди",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/team",
+    "tab": "Нагрузка и сроки",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/team",
+    "tab": "Процессы",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/team",
+    "tab": "База знаний",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/team",
+    "tab": "Чаты",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=notifications",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "width": 390,
+    "route": "/settings?tab=dictionaries",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tasks?tab=list",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tasks?tab=kanban",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/tasks?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/team",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Люди",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Нагрузка и сроки",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Процессы",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/team",
+    "tab": "База знаний",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Чаты",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/team?tab=workload",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=notifications",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/settings?tab=dictionaries",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/tasks?tab=list",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/tasks?tab=kanban",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/tasks?tab=calendar",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team",
+    "tab": "Люди",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team",
+    "tab": "Нагрузка и сроки",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team",
+    "tab": "Процессы",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team",
+    "tab": "База знаний",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team",
+    "tab": "Чаты",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/team?tab=workload",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=notifications",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "width": 390,
+    "route": "/settings?tab=dictionaries",
+    "tab": "",
+    "checks": [
+      "legacy",
+      "content",
+      "hover",
+      "focus",
+      "axe",
+      "layout-rhythm"
+    ],
+    "defects": 0
+  }
+]

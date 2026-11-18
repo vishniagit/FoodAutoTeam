@@ -191,9 +191,15 @@ def consume_link(db,tenant,sender,code):
         active=subject_binding(db,tenant,prior.snapshot['subject'])
         if active and active.id==prior.id and prior.snapshot['subject']!=request.snapshot['subject']:
             raise HTTPException(409,'Этот Telegram уже связан с другим личным входом; сначала отзовите связь')
-    actor=employee_actor(db,tenant,request.snapshot['subject'],request.snapshot['roles'])
+    if request.snapshot.get('scope') == 'tasks':
+        from .task_mentions import employee_actor as task_actor
+        person = db.scalar(select(Employee).where(Employee.tenant_id == tenant, Employee.subject == request.snapshot['subject']))
+        actor = task_actor(db, person) if person else None
+        if not actor: raise HTTPException(403, 'Личный профиль сотрудника недоступен')
+    else:
+        actor=employee_actor(db,tenant,request.snapshot['subject'],request.snapshot['roles'])
     row=write(db,tenant,BINDING,{'subject':actor['id'],'sender':sender,'chat':sender,'active':True,
-        'roles':actor['roles'],'permissions':sorted(permissions(actor)),'link_id':request.id,
+        'roles':actor['roles'],'permissions':sorted(permissions(actor)),'link_id':request.id,'scope':request.snapshot.get('scope', 'reports'),
         'expires_at':(aware(now())+timedelta(days=BINDING_DAYS)).isoformat()},key=key,actor=actor['id'])
     log(db,actor,'telegram.bot_linked',{'binding_id':row.id})
     return actor,row
@@ -397,7 +403,10 @@ def input_reply(db,tenant,update,*,cutoff=None):
             text=message.get('text','')
             if not isinstance(text,str):return []
             match=re.fullmatch(r'/(link|start)(?:@\w+)?\s+([A-Za-z0-9_-]{32})',text.strip())
-            if match:actor,binding=consume_link(db,tenant,sender,match[2])
+            if match:
+                actor,binding=consume_link(db,tenant,sender,match[2])
+                if binding.snapshot.get('scope') == 'tasks':
+                    return [private_response(sender, 'Telegram привязан. Настройте дайджест задач и упоминания в платформе.')]
             elif re.fullmatch(r'/(reports|settings|start)(?:@\w+)?',text.strip()):
                 try:actor,binding=bound_actor(db,tenant,sender)
                 except HTTPException:return [private_response(sender,portal_hint())]

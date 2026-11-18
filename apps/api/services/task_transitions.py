@@ -92,18 +92,28 @@ def record_created(db,task,*,mode,source_kind,actor=None,at=None):
     return append(db,task,'created',None,0,mode,source_kind,actor,event_at)
 
 
-def change_status(db,task,expected_version,to_status,*,mode,source_kind,actor=None,at=None):
+def change_status(db,task,expected_version,to_status,*,mode,source_kind,actor=None,at=None,allow_blocked=False):
     version(expected_version)
     if expected_version==2147483647:raise ValueError('Task version limit reached')
     validate(mode,source_kind,actor);event_at=instant(at or now())
     if to_status not in STATUSES or to_status==task.status:raise ValueError('An actual distinct task status is required')
     if task.approval_state == 'in_review':raise HTTPException(409,'Завершите цепочку согласований')
+    from .task_collaboration import ensure_can_close, blocked
+    if to_status == 'in_progress' and blocked(db, task) and not allow_blocked: raise HTTPException(409, 'Задача ждёт блокирующую. Подтвердите «Всё равно начать»')
+    if task.parent_id and to_status not in TERMINAL:
+        parent = db.scalar(select(Task).where(Task.tenant_id == task.tenant_id, Task.id == task.parent_id))
+        if parent is None or parent.status in TERMINAL: raise HTTPException(409, 'Сначала откройте родительскую задачу')
+    if to_status in TERMINAL: ensure_can_close(db, task)
     before=task.status
     changed=db.execute(update(Task).where(Task.tenant_id==task.tenant_id,Task.id==task.id,Task.version==expected_version,Task.status==before)
         .values(status=to_status,version=expected_version+1),execution_options={'synchronize_session':False})
     if changed.rowcount!=1:raise HTTPException(409,'Задача изменилась до перехода')
     db.refresh(task)
-    return append(db,task,'status_changed',before,expected_version,mode,source_kind,actor,event_at)
+    fact = append(db,task,'status_changed',before,expected_version,mode,source_kind,actor,event_at)
+    if to_status in TERMINAL:
+        from .task_collaboration import completed
+        completed(db, task)
+    return fact
 
 
 def presented(row):

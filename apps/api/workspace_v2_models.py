@@ -71,6 +71,10 @@ class WorkspaceTaskSchedule(Entity, Base):
     last_task_id: Mapped[str | None] = mapped_column(String)
     checklist: Mapped[list] = mapped_column(JSON,default=list,server_default='[]')
     version: Mapped[int] = mapped_column(Integer,default=1)
+    weekdays: Mapped[list] = mapped_column(JSON, default=list, server_default='[]')
+    interval_days: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
+    anchor_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    assignee_id: Mapped[str | None] = mapped_column(String, nullable=True)
 
 
 class WorkspaceProcess(Entity, Base):

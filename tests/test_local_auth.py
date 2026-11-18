@@ -1,3 +1,4 @@
+from apps.api.models import TaskDependency, TaskMention, TaskTelegramDelivery
 import hashlib
 import json
 import stat
@@ -25,7 +26,7 @@ PASSWORD = 'synthetic-private-password'
 @pytest.fixture
 def engine(tmp_path):
     engine = create_engine('sqlite:///' + str(tmp_path / 'local.db'), connect_args={'check_same_thread': False})
-    Base.metadata.create_all(engine, tables=[LocalAccount.__table__, OIDCSession.__table__, DemoSession.__table__, Audit.__table__, CashPayrollGrant.__table__, Employee.__table__, Task.__table__, RolePolicy.__table__])
+    Base.metadata.create_all(engine, tables=[LocalAccount.__table__, OIDCSession.__table__, DemoSession.__table__, Audit.__table__, CashPayrollGrant.__table__, Employee.__table__, Task.__table__, TaskDependency.__table__, TaskMention.__table__, TaskTelegramDelivery.__table__, RolePolicy.__table__])
     yield engine
     engine.dispose()
 

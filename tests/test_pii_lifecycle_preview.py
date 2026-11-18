@@ -1,3 +1,4 @@
+from apps.api.models import TaskDependency, TaskMention, TaskTelegramDelivery
 """Synthetic metadata inventories; no live payloads or destructive actions."""
 import json
 from datetime import datetime, timezone
@@ -19,7 +20,7 @@ from apps.api.security import actor, db_session
 
 HEAD = {'id': 'test-head', 'tenant_id': 'test', 'roles': ['head']}
 NOW = datetime(2026, 10, 6, 12, tzinfo=timezone.utc)
-TABLES = [model.__table__ for model in (Task, Customer, Deal, CRMActivity, Review, Idea,
+TABLES = [model.__table__ for model in (Task, TaskDependency, TaskMention, TaskTelegramDelivery, Customer, Deal, CRMActivity, Review, Idea,
           BuyerThread, BuyerMessage, BuyerThreadEvent, ReviewAnalysis, ReviewIdeaLink)]
 
 

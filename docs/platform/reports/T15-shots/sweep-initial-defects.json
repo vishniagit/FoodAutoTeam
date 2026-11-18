@@ -1,0 +1,191 @@
+[
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/insights/analyses: 503 || Failed to load resource: the server responded with a status of 503 (Service Unavailable) || GET /api/v3/insights: 503 || Failed to load resource: the server responded with a status of 503 (Service Unavailable) || GET /api/v3/insights/analyses: 503 || Failed to l",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/tasks?tab=list",
+    "tab": ""
+  },
+  {
+    "type": "squeezed-control",
+    "text": "Администратор",
+    "rect": {
+      "x": 314,
+      "y": 819,
+      "w": 88,
+      "h": 28
+    },
+    "detail": "132 > 86",
+    "path": "tr>td>div.data-table-cell>div.p24-drop>button.ghost.size-default",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Нагрузка и сроки",
+    "crop": "crops/0001-team-squeezed-control.png",
+    "page": "pages/head-light-1440_team-Нагрузка_и_сроки.png"
+  },
+  {
+    "type": "squeezed-control",
+    "text": "Дарья Дизайнер",
+    "rect": {
+      "x": 314,
+      "y": 883,
+      "w": 88,
+      "h": 46
+    },
+    "detail": "90 > 86",
+    "path": "tr>td>div.data-table-cell>div.p24-drop>button.ghost.size-default",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Нагрузка и сроки",
+    "crop": "crops/0002-team-squeezed-control.png",
+    "page": "pages/head-light-1440_team-Нагрузка_и_сроки.png"
+  },
+  {
+    "type": "squeezed-control",
+    "text": "Мария Менеджер",
+    "rect": {
+      "x": 314,
+      "y": 964,
+      "w": 88,
+      "h": 46
+    },
+    "detail": "95 > 86",
+    "path": "tr>td>div.data-table-cell>div.p24-drop>button.ghost.size-default",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Нагрузка и сроки",
+    "crop": "crops/0003-team-squeezed-control.png",
+    "page": "pages/head-light-1440_team-Нагрузка_и_сроки.png"
+  },
+  {
+    "type": "squeezed-control",
+    "text": "Руководитель",
+    "rect": {
+      "x": 314,
+      "y": 1046,
+      "w": 88,
+      "h": 28
+    },
+    "detail": "117 > 86",
+    "path": "tr>td>div.data-table-cell>div.p24-drop>button.ghost.size-default",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team",
+    "tab": "Нагрузка и сроки",
+    "crop": "crops/0004-team-squeezed-control.png",
+    "page": "pages/head-light-1440_team-Нагрузка_и_сроки.png"
+  },
+  {
+    "type": "squeezed-control",
+    "text": "Администратор",
+    "rect": {
+      "x": 314,
+      "y": 819,
+      "w": 88,
+      "h": 28
+    },
+    "detail": "132 > 86",
+    "path": "tr>td>div.data-table-cell>div.p24-drop>button.ghost.size-default",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team?tab=workload",
+    "tab": "",
+    "crop": "crops/0005-team_tab_workload-squeezed-control.png",
+    "page": "pages/head-light-1440_team_tab_workload.png"
+  },
+  {
+    "type": "squeezed-control",
+    "text": "Дарья Дизайнер",
+    "rect": {
+      "x": 314,
+      "y": 883,
+      "w": 88,
+      "h": 46
+    },
+    "detail": "90 > 86",
+    "path": "tr>td>div.data-table-cell>div.p24-drop>button.ghost.size-default",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team?tab=workload",
+    "tab": "",
+    "crop": "crops/0006-team_tab_workload-squeezed-control.png",
+    "page": "pages/head-light-1440_team_tab_workload.png"
+  },
+  {
+    "type": "squeezed-control",
+    "text": "Мария Менеджер",
+    "rect": {
+      "x": 314,
+      "y": 964,
+      "w": 88,
+      "h": 46
+    },
+    "detail": "95 > 86",
+    "path": "tr>td>div.data-table-cell>div.p24-drop>button.ghost.size-default",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team?tab=workload",
+    "tab": "",
+    "crop": "crops/0007-team_tab_workload-squeezed-control.png",
+    "page": "pages/head-light-1440_team_tab_workload.png"
+  },
+  {
+    "type": "squeezed-control",
+    "text": "Руководитель",
+    "rect": {
+      "x": 314,
+      "y": 1046,
+      "w": 88,
+      "h": 28
+    },
+    "detail": "117 > 86",
+    "path": "tr>td>div.data-table-cell>div.p24-drop>button.ghost.size-default",
+    "role": "head",
+    "theme": "light",
+    "width": 1440,
+    "route": "/team?tab=workload",
+    "tab": "",
+    "crop": "crops/0008-team_tab_workload-squeezed-control.png",
+    "page": "pages/head-light-1440_team_tab_workload.png"
+  },
+  {
+    "type": "console-error",
+    "text": "GET /api/v3/insights/analyses: 503 || Failed to load resource: the server responded with a status of 503 (Service Unavailable) || GET /api/v3/insights: 503 || Failed to load resource: the server responded with a status of 503 (Service Unavailable) || GET /api/v3/insights/analyses: 503 || Failed to l",
+    "role": "head",
+    "theme": "light",
+    "width": 390,
+    "route": "/tasks?tab=list",
+    "tab": ""
+  },
+  {
+    "type": "focus-clipped",
+    "detail": "{\"bottom\":2}",
+    "text": "Закрепить: Автопилот",
+    "rect": {
+      "x": 203,
+      "y": 655,
+      "w": 28,
+      "h": 28
+    },
+    "path": "div.sidebar-inner>nav>div.live-nav-group>div.live-nav-row>button.button.ghost",
+    "crop": "crops/0009-team-focus-clipped.png",
+    "role": "manager",
+    "theme": "dark",
+    "width": 1440,
+    "route": "/team",
+    "tab": "База знаний",
+    "page": "pages/manager-dark-1440_team-База_знаний.png"
+  }
+]

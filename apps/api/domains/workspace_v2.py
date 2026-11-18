@@ -549,9 +549,13 @@ class ScheduleInput(BaseModel):
     title:str=Field(min_length=3,max_length=200)
     role:str=Field(max_length=40)
     priority:Literal['normal','high']='normal'
-    every:Literal['day','week','month','workday']
+    every:Literal['day','week','month','workday','interval']
     weekday:int|None=Field(None,ge=0,le=6)
     monthday:int|None=Field(None,ge=-1,le=31)
+    weekdays:list[Annotated[int,Field(ge=0,le=6)]]=Field(default_factory=list,max_length=7)
+    interval_days:int=Field(1,ge=1,le=365)
+    anchor_on:date|None=None
+    assignee_id:str|None=Field(None,max_length=100)
     move_to_workday:bool=False
     due_days:int=Field(0,ge=0,le=30)
     sku_id:str|None=None

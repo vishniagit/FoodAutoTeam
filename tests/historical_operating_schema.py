@@ -4,6 +4,7 @@ Current-head drift is checked separately without this filter. Older tests keep
 checking every table, column and index belonging to their frozen revision.
 """
 POST_V60_TABLES = {
+    'task_dependencies', 'task_mentions', 'task_telegram_deliveries',
     'role_policies',
     'task_approval_templates', 'task_approvals',
     'calculation_imports', 'calculation_source_rows', 'product_cost_versions', 'calculation_records',
@@ -66,7 +67,7 @@ def _created_after_v60():
 POST_V60_TABLES = POST_V60_TABLES | _created_after_v60()
 
 # Tables of the new platform; frozen head-pinned comparisons ignore them.
-PLATFORM_TABLES = {'task_approval_templates', 'task_approvals', 'platform_user_prefs', 'platform_login_attempts', 'mp_actions', 'mp_action_lanes', 'mp_categories',
+PLATFORM_TABLES = {'task_dependencies', 'task_mentions', 'task_telegram_deliveries', 'task_approval_templates', 'task_approvals', 'platform_user_prefs', 'platform_login_attempts', 'mp_actions', 'mp_action_lanes', 'mp_categories',
                    'mp_attributes', 'mp_attribute_values', 'ai_tables', 'ai_table_columns', 'ai_table_rows', 'ai_table_views',
                    'ai_cell_runs', 'ai_table_cell_history', 'fact_sku_day', 'saved_reports_v3', 'dashboards_v3',
                    'report_schedules_v3', 'report_deliveries_v3', 'platform_read_snapshots',
@@ -80,6 +81,9 @@ PLATFORM_TABLES = {'task_approval_templates', 'task_approvals', 'platform_user_p
 
 # Platform columns added to shared tables after the historical heads these tests pin.
 PLATFORM_COLUMNS = {
+    ('tasks', 'parent_id'), ('tasks', 'schedule_id'), ('tasks', 'schedule_on'),
+    ('workspace_task_schedules', 'weekdays'), ('workspace_task_schedules', 'interval_days'),
+    ('workspace_task_schedules', 'anchor_on'), ('workspace_task_schedules', 'assignee_id'),
     ('tasks', 'approval_state'),
     ('workspace_signal_rules', 'assignee_id'), ('onec_stock_settings', 'notification_role'),
     ('cash_recurring', 'active'), ('cash_recurring', 'counterparty'),
@@ -91,6 +95,7 @@ PLATFORM_COLUMNS = {
     ('tasks', 'stage'), ('custom_fields', 'scope'),  # release 10
 }
 PLATFORM_INDEXES = {
+    'ix_tasks_parent', 'uq_tasks_schedule_day',
     'ix_audit_business_version', 'ix_marketplace_jobs_tenant_updated',
     'ix_marketplace_facts_tenant_updated', 'ix_fact_sku_day_tenant_updated',
 }
