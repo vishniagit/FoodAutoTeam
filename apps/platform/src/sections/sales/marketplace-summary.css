@@ -1,0 +1,85 @@
+/* H18 «Отчёт WB/Ozon»: totals per marketplace, daily chart, ranked bars. */
+.mp-summary-group + .mp-summary-group { margin-top: var(--s5); }
+.mp-summary-fold + .mp-summary-fold { margin-top: 0; }
+.mp-summary-fold { border-top: 1px solid var(--border); }
+.mp-summary-fold > summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-height: 44px;
+  padding-block: var(--s2);
+  cursor: pointer;
+  list-style: none;
+}
+.mp-summary-fold > summary::-webkit-details-marker { display: none; }
+.mp-summary-fold > summary > h3 { margin: 0; color: var(--text); font-size: var(--type-body-size); }
+.mp-summary-fold > summary > span { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mp-summary-fold[open] > summary { margin-bottom: var(--s2); }
+.mp-summary-group > h3,
+.mp-returns section > h3 {
+  margin: 0 0 var(--s3);
+  color: var(--muted);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-line);
+  font-weight: 600;
+}
+/* Rate by marketplace and the most returned products side by side when there is room. */
+.mp-returns-body { display: grid; gap: var(--s5); container-type: inline-size; }
+@media (min-width: 1100px) {
+  .mp-returns-body { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: var(--s6, 32px); }
+}
+.mp-caption {
+  margin: 0 0 var(--s3);
+  color: var(--muted);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+}
+.mp-bars {
+  display: grid;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mp-bar {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.mp-bar-name {
+  min-width: 0;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+a.mp-bar-name { text-decoration: none; }
+a.mp-bar-name:hover { text-decoration: underline; }
+/* The value sits right at the bar end; the bar never pushes it out of the row. */
+.mp-bar-line {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+.mp-bar-fill {
+  flex: none;
+  width: calc((100% - 9rem) * var(--share, 0));
+  min-width: 2px;
+  height: 8px;
+  border-radius: 0 4px 4px 0;
+  background: var(--bar, var(--accent));
+}
+.mp-bar-value {
+  flex: none;
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mp-bar-note {
+  color: var(--muted);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+}
+.mp-bar:hover .mp-bar-fill { filter: brightness(1.08); }
+.mp-codes > span { display: block; }

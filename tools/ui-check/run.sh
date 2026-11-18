@@ -15,6 +15,8 @@ case "$1" in overlap-self-test) exec .tools/node/bin/node --test tools/ui-check/
 case "$1" in overflow-self-test) exec .tools/node/bin/node --test tools/ui-check/overflow.test.cjs;; esac
 case "$1" in tabs-self-test) exec .tools/node/bin/node --test tools/ui-check/tabs.test.cjs;; esac
 case "$1" in block-rules-self-test) exec .tools/node/bin/node --test tools/ui-check/block-rules.test.cjs;; esac
+case "$1" in table-text-cut-self-test) exec .tools/node/bin/node --test tools/ui-check/table-text-cut.test.cjs;; esac
+case "$1" in menu-offscreen-self-test) exec .tools/node/bin/node --test tools/ui-check/menu-offscreen.test.cjs;; esac
 case "$1" in layout-rhythm-self-test) exec .tools/node/bin/node --test tools/ui-check/layout-rhythm.test.cjs;; esac
 case "$1" in interaction-self-test) exec .tools/node/bin/node --test tools/ui-check/interactions.test.cjs;; esac
 case "$1" in shots|computed) MODE=$1 exec .tools/node/bin/node tools/ui-check/shots.cjs;; esac

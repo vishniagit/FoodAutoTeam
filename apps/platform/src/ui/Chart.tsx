@@ -66,6 +66,7 @@ register([
   LabelLayout,
 ]);
 export type { ChartSeries } from "./chart-model";
+import { fitDetailsMenu } from "./details-menu";
 export type ChartProps = {
   values: (number | null)[];
   label: string;
@@ -96,6 +97,8 @@ export type ChartProps = {
   reason?: string;
   partial?: boolean;
   ranked?: boolean;
+  /** H18: direct labels at the line ends, in addition to the legend. */
+  endLabels?: boolean;
   guidance?: import("./use-chart-guidance").Guidance;
   aggregation?: ChartDataset["aggregation"];
   metrics?: {
@@ -324,6 +327,7 @@ export default function Chart(props: ChartProps) {
             chart.getWidth(),
             context?.chartPatterns ?? false,
             /₽|руб/.test(data.unit) ? props.guidance : undefined,
+            { endLabels: props.endLabels },
           ),
         ),
         true,
@@ -389,7 +393,15 @@ export default function Chart(props: ChartProps) {
       chart.dispose();
       instance.current = null;
     };
-  }, [data, effective, view, empty, context?.chartPatterns, props.guidance]);
+  }, [
+    data,
+    effective,
+    view,
+    empty,
+    context?.chartPatterns,
+    props.guidance,
+    props.endLabels,
+  ]);
   async function action(task: () => void | Promise<void>) {
     setError("");
     setBusy(true);
@@ -450,13 +462,20 @@ export default function Chart(props: ChartProps) {
             </button>
           );
         })}
+        {/* H18: one «previous period» key for all dashed lines; its colour only when there is one. */}
         {data.series
           .filter((s) => s.id.endsWith(":previous"))
+          .slice(0, 1)
           .map((s) => (
             <span key={s.id} className="chart-previous-legend">
               <span
                 aria-hidden="true"
-                className={`mp-marker mp-${s.id.replace(/:previous$/, "")}`}
+                className={`mp-marker mp-${
+                  data.series.filter((x) => x.id.endsWith(":previous"))
+                    .length > 1
+                    ? "previous"
+                    : s.id.replace(/:previous$/, "")
+                }`}
               >
                 ┄
               </span>
@@ -849,7 +868,10 @@ export default function Chart(props: ChartProps) {
               </Modal.Content>
             </Modal.Portal>
           </Modal.Root>
-          <details className="chart-export chart-menu">
+          <details
+            className="chart-export chart-menu"
+            onToggle={(event) => fitDetailsMenu(event.currentTarget)}
+          >
             <summary aria-label={t.actions}>
               <SlidersHorizontal size={18} />
             </summary>

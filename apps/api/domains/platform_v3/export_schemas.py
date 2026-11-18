@@ -35,6 +35,16 @@ class MarketplaceRow(BaseModel):
     returns_share: str | None = None
 
 
+class MarketplaceDay(BaseModel):
+    """H18: one day of a marketplace's operational sales (always present, whatever the breakdown)."""
+    day: str
+    sales_quantity: int
+    returns_quantity: int
+    sales_amount: str
+    returns_amount: str
+    net_amount: str
+
+
 class MarketplaceSource(BaseModel):
     provider: str
     complete: bool
@@ -45,12 +55,29 @@ class MarketplaceSource(BaseModel):
     totals: dict[str, str | int] | None = None
     returns_share: str | None = None
     rows: list[MarketplaceRow]
+    daily: list[MarketplaceDay] = []
+
+
+class MarketplacePreviousSource(BaseModel):
+    provider: str
+    complete: bool
+    reason: str | None = None
+    totals: dict[str, str | int] | None = None
+    returns_share: str | None = None
+    daily: list[MarketplaceDay] = []
+
+
+class MarketplacePrevious(BaseModel):
+    """H18: the comparison period of the report: totals and days only, no product rows."""
+    period: Period
+    sources: list[MarketplacePreviousSource]
 
 
 class MarketplaceReport(BaseModel):
     period: Period
     calculated_at: datetime
     sources: list[MarketplaceSource]
+    previous: MarketplacePrevious | None = None
 
 
 class Suggestion(BaseModel):

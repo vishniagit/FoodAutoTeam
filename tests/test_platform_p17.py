@@ -82,6 +82,25 @@ def test_marketplaces_matches_legacy_to_cent(client, sales_history, month, end, 
     assert 'secret' not in new.text
 
 
+def test_marketplaces_days_and_comparison_period(client, sales_history):
+    """H18: days for the chart in any breakdown; the comparison period reads the same store."""
+    data = client.get('/v3/sales/marketplaces', params={'period': '2026-10', 'breakdown': 'sku', 'provider': 'wb'}).json()
+    assert data['previous'] is None
+    [wb] = data['sources']
+    assert wb['daily'] == [{'day': '2026-10-05', 'sales_quantity': 3, 'returns_quantity': 1,
+                            'sales_amount': '123.45', 'returns_amount': '12.34', 'net_amount': '111.11'}]
+    data = client.get('/v3/sales/marketplaces', params={'period': '2026-10', 'compare': 'previous_period'}).json()
+    assert data['previous']['period'] == {'since': '2026-09-01', 'until': '2026-09-30'}
+    previous = {s['provider']: s for s in data['previous']['sources']}
+    assert previous['wb']['totals']['net_amount'] == '111.11' and previous['wb']['returns_share'] == '33'
+    assert previous['wb']['daily'][0]['day'] == '2026-09-05'
+    assert 'rows' not in previous['wb']
+    assert previous['ozon']['complete'] and set(previous) >= {'wb', 'ozon'}
+    year = client.get('/v3/sales/marketplaces', params={'period': '2026-10', 'compare': 'previous_year'}).json()
+    assert year['previous']['period'] == {'since': '2025-10-01', 'until': '2025-10-31'}
+    assert all(s['totals'] is None and s['reason'] for s in year['previous']['sources'])
+
+
 @pytest.mark.parametrize('endpoint', ['marketplaces', 'signals', 'competition', 'decisions', 'focus'])
 @pytest.mark.parametrize('role,status', [('head', 200), ('marketplace_manager', 200), ('designer', 403)])
 def test_read_permissions_and_empty(client, endpoint, role, status):

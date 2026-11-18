@@ -22,6 +22,7 @@ import { periodLabel } from "../../ui/PeriodPicker";
 import { providerName, type Filters } from "./model";
 import type { components } from "../../api/schema";
 import { p17 as t } from "./p17-copy";
+import MarketplaceSummary from "./MarketplaceSummary";
 type Breakdown = NonNullable<components["schemas"]["SalesExport"]["breakdown"]>;
 type Sort = components["schemas"]["SalesExport"]["sort"];
 
@@ -47,11 +48,36 @@ export default function MarketplaceReport({
       breakdown,
       q,
       sort,
+      filters.compare,
     ],
     queryFn: () =>
       result(
         api.GET("/v3/sales/marketplaces", {
           params: { query: { ...filters, breakdown, q, sort } },
+        }),
+      ),
+    staleTime: 60_000,
+  });
+  // H18: the summary and charts always read the SKU breakdown of the whole period
+  // (the same request as the table with default settings, so it is fetched once).
+  const summary = useQuery({
+    queryKey: [
+      "platform",
+      "sales",
+      "marketplaces",
+      filters.period,
+      filters.provider,
+      "sku",
+      "",
+      "source",
+      filters.compare,
+    ],
+    queryFn: () =>
+      result(
+        api.GET("/v3/sales/marketplaces", {
+          params: {
+            query: { ...filters, breakdown: "sku", q: "", sort: "source" },
+          },
         }),
       ),
     staleTime: 60_000,
@@ -154,18 +180,24 @@ export default function MarketplaceReport({
           calculatedAt={query.data.calculated_at}
         >
           <p className="muted small">{t.operational}</p>
+          {summary.data && (
+            <MarketplaceSummary
+              report={summary.data}
+              compare={filters.compare ?? "none"}
+            />
+          )}
           {query.data.sources.map((source) => (
             <ScreenBlock
               id={`details-${String(source.provider).replace(/[^a-zA-Z0-9_:-]/g, "_")}`}
               key={source.provider}
               title={blockTitle(
-                providerName(source.provider),
+                `${t.details} · ${providerName(source.provider)}`,
                 layoutCopy.details,
               )}
             >
               <Card
               key={source.provider}
-              title={providerName(source.provider)}
+              title={`${t.details} · ${providerName(source.provider)}`}
               aside={
                 <Badge tone={source.complete ? "success" : "warning"}>
                   {source.complete ? t.complete : t.partial}
@@ -212,9 +244,15 @@ export default function MarketplaceReport({
                         )}
                       </th>
                       <td>
-                        {breakdown === "sku"
-                          ? `${row.key} / ${row.article}`
-                          : "—"}
+                        {breakdown === "sku" ? (
+                          // H18: SKU over article — two short lines instead of one wide one.
+                          <span className="mp-codes" title={`${row.key} / ${row.article}`}>
+                            <span>{row.key}</span>
+                            {row.article && <span>{row.article}</span>}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
                       </td>
                       <td className="numeric">
                           {number(row.sales_quantity)}

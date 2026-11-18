@@ -18,8 +18,9 @@ router = APIRouter(prefix='/sales', tags=['platform-sales-reports'], dependencie
 @router.get('/marketplaces', response_model=s.MarketplaceReport)
 def marketplaces(breakdown: Literal['sku', 'category', 'day'] = 'sku', opts=Depends(options),
                  q: str = Query('', max_length=120), sort: s.MarketplaceSort = 'source',
+                 compare: Literal['previous_period', 'previous_year', 'none'] = 'none',
                  user=Depends(require('marketplace_reports.read')), db=Depends(db_session)):
-    return service.marketplaces(db, user, **opts, breakdown=breakdown, q=q, sort=sort)
+    return service.marketplaces(db, user, **opts, breakdown=breakdown, q=q, sort=sort, compare=compare)
 
 
 @router.post('/marketplaces/sync', response_model=s.SyncJob, status_code=202)

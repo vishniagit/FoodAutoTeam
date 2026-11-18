@@ -26,4 +26,6 @@ export const tableCopy = {
   down: "Ниже",
   export: "Скачать CSV",
   search: "Поиск в таблице",
+  more: (count: number) => `Показать ещё (${count})`,
+  rowActions: "Другие действия",
 } as const;

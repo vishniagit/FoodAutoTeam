@@ -70,6 +70,7 @@ export function TableRows({
   defaultVisible,
   columnIds,
   emptyState,
+  wide,
 }: {
   tableId: string;
   caption: string;
@@ -78,6 +79,8 @@ export function TableRows({
   defaultVisible?: number[];
   columnIds?: string[];
   emptyState?: ReactNode;
+  /** H18: a genuinely wide analytical table (e.g. months as columns). */
+  wide?: boolean;
 }) {
   const headers = elements(headings, ["tr", "thead"]).map((child) =>
     child.type === "th" ? child.props.children : child,
@@ -127,7 +130,7 @@ export function TableRows({
   });
   const numeric = labels.map(
     (label, index) =>
-      /сумм|цен[аыу]|колич|шт\b|дн\b|%|₽|выруч|стоим|прибыл|остат/i.test(
+      /сумм|цен[аыу]|колич|шт(?!\p{L})|дн(?!\p{L})|%|₽|выруч|стоим|прибыл|остат/iu.test(
         String(cellValue(label)),
       ) ||
       data.some(
@@ -146,7 +149,8 @@ export function TableRows({
       header: () => label,
       meta: {
         label: String(cellValue(label) || ids[index]),
-        numeric: numeric[index],
+        // Unknown stays undefined so the shared kind inference can still see dates, codes and text.
+        numeric: numeric[index] || undefined,
         actions: ids[index] === "actions",
       },
       accessorFn: (row: RenderedRow) => {
@@ -175,6 +179,7 @@ export function TableRows({
       data={data}
       columns={columns}
       emptyState={emptyState}
+      wide={wide}
       defaultVisible={(
         defaultVisible ??
         labels

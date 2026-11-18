@@ -42858,6 +42858,21 @@
             }
           },
           {
+            "name": "compare",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "previous_period",
+                "previous_year",
+                "none"
+              ],
+              "type": "string",
+              "default": "none",
+              "title": "Compare"
+            }
+          },
+          {
             "name": "period",
             "in": "query",
             "required": false,
@@ -101025,6 +101040,135 @@
         ],
         "title": "MappingJobOut"
       },
+      "MarketplaceDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "title": "Day"
+          },
+          "sales_quantity": {
+            "type": "integer",
+            "title": "Sales Quantity"
+          },
+          "returns_quantity": {
+            "type": "integer",
+            "title": "Returns Quantity"
+          },
+          "sales_amount": {
+            "type": "string",
+            "title": "Sales Amount"
+          },
+          "returns_amount": {
+            "type": "string",
+            "title": "Returns Amount"
+          },
+          "net_amount": {
+            "type": "string",
+            "title": "Net Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "sales_quantity",
+          "returns_quantity",
+          "sales_amount",
+          "returns_amount",
+          "net_amount"
+        ],
+        "title": "MarketplaceDay",
+        "description": "H18: one day of a marketplace's operational sales (always present, whatever the breakdown)."
+      },
+      "MarketplacePrevious": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/Period-Output"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/MarketplacePreviousSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "sources"
+        ],
+        "title": "MarketplacePrevious",
+        "description": "H18: the comparison period of the report: totals and days only, no product rows."
+      },
+      "MarketplacePreviousSource": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totals"
+          },
+          "returns_share": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returns Share"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/MarketplaceDay"
+            },
+            "type": "array",
+            "title": "Daily",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "complete"
+        ],
+        "title": "MarketplacePreviousSource"
+      },
       "MarketplaceReport": {
         "properties": {
           "period": {
@@ -101041,6 +101185,16 @@
             },
             "type": "array",
             "title": "Sources"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketplacePrevious"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -101207,6 +101361,14 @@
             },
             "type": "array",
             "title": "Rows"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/MarketplaceDay"
+            },
+            "type": "array",
+            "title": "Daily",
+            "default": []
           }
         },
         "type": "object",
