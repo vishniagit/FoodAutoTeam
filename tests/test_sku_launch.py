@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from sqlalchemy import create_engine,event as sql_event,func,select,text,update
 from sqlalchemy.exc import DatabaseError
 from sqlalchemy.orm import Session
+from apps.api.models import TaskDependency
 from apps.api.models import SKU,Audit,Task,now
 from apps.api.task_transition_models import TaskTransitionFact
 from apps.api.workspace_models import Idea
@@ -29,7 +30,7 @@ HEAD={'id':'head','tenant_id':'a','roles':['head']}
 def db(tmp_path):
     engine=create_engine('sqlite:///'+str(tmp_path/'isolated-launch.db'))
     with engine.begin() as conn:
-        for model in (SKU,Idea,Audit,Task,TaskTransitionFact):model.__table__.create(conn)
+        for model in (SKU,Idea,Audit,Task,TaskTransitionFact,TaskDependency):model.__table__.create(conn)
         install(conn)
     with Session(engine) as session:
         session.add_all([Idea(id='idea',tenant_id='a',title='Approved manual idea',concept='Explicit manual concept',status='approved',version=3,

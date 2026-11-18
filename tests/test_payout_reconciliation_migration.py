@@ -76,6 +76,10 @@ def current_task_columns(engine):
             conn.execute(text("ALTER TABLE tasks ADD COLUMN approval_state VARCHAR(20) NOT NULL DEFAULT 'none'"))
         if 'stage' not in {c['name'] for c in inspect(conn).get_columns('tasks')}:
             conn.execute(text("ALTER TABLE tasks ADD COLUMN stage VARCHAR(60)"))
+        columns = {c['name'] for c in inspect(conn).get_columns('tasks')}
+        for name, ddl in (('parent_id', 'VARCHAR(36)'), ('schedule_id', 'VARCHAR(36)'), ('schedule_on', 'DATE')):  # T15
+            if name not in columns:
+                conn.execute(text(f"ALTER TABLE tasks ADD COLUMN {name} {ddl}"))
 
 
 def test_actual52_sql_guards_and_populated_downgrade(migrated):
