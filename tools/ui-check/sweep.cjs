@@ -23,10 +23,14 @@ const path = require('path');
 const {shadowView} = require('./view-shadow.cjs');
 const {layoutRhythm, compareHeading} = require('./layout-rhythm.cjs');
 const {blockRules} = require('./block-rules.cjs');
+const {visualReadability} = require('./v20.cjs');
+const {auditRoutes} = require('./v20-routes.cjs');
+const {inspectOpenElements} = require('./v20-interactions.cjs');
 const headingBaselines = new Map();
 const {interactionGeometry, hoverDefects, focusDefects} = require('./interactions.cjs');
 
 const BASE = process.env.BASE || 'http://127.0.0.1:13110';
+const BASE_ORIGIN = new URL(BASE).origin;
 const ROLES = (process.env.ROLES || 'head').split(',').filter(Boolean);
 const WIDTHS = (process.env.WIDTHS || '1440,1920,390').split(',').map(Number);
 const THEMES = (process.env.THEMES || 'light,dark').split(',');
@@ -35,7 +39,20 @@ const MAX_TABS = Number(process.env.MAX_TABS || 20);
 const HOVER_LIMIT = Number(process.env.HOVER_LIMIT || 24);
 const FOCUS_LIMIT = Number(process.env.FOCUS_LIMIT || 40);
 const CHECKS = new Set((process.env.CHECKS || 'legacy,content,hover,focus,axe,layout-rhythm,block-rules').split(','));
+const V20 = CHECKS.has('v20');
+const SAMPLE_EVIDENCE = process.env.EVIDENCE === 'sample';
+const NO_EVIDENCE = process.env.EVIDENCE === 'none';
+const ALL_PAGES = process.env.PAGES === 'all';
+const sampleKeys = new Set();
+const OPEN_LIMIT = Number(process.env.OPEN_LIMIT || 0);
+const SPA_NAVIGATION = process.env.SPA_NAVIGATION === '1';
+const MATRIX = process.env.MATRIX === '1';
+const BASIC_WIDTHS = (process.env.BASIC_WIDTHS || '').split(',').filter(Boolean).map(Number);
+const PAGE_SHOT_WIDTHS = (process.env.PAGE_SHOT_WIDTHS || '').split(',').filter(Boolean).map(Number);
+const interactions = [];
+const openSampleKeys = new Set();
 const coverage = [];
+const completeRoutes = new Set();
 const sessions = new Map();
 
 const slug = s => s.replace(/^\//, '').replace(/[^\wа-яё-]+/gi, '_').slice(0, 60) || 'home';
@@ -46,13 +63,26 @@ let cropN = 0;
 async function settle(page) {
   // SSE reconnects make networkidle unreliable; wait on the actual UI instead.
   await page.locator('main').waitFor({state:'visible',timeout:15000});
-  await page.waitForTimeout(200);
+  await page.waitForTimeout(SPA_NAVIGATION ? 110 : 200);
+  if (SPA_NAVIGATION) {
+    await page.waitForFunction(() => ![...document.querySelectorAll('[aria-busy="true"],.skeleton,.p-skeleton')]
+      .some(el => el.checkVisibility({visibilityProperty:true})), { }, {polling:100,timeout:8000}).catch(() => {});
+    return;
+  }
   // Wait until skeletons disappear (max 8s).
   for (let i = 0; i < 16; i++) {
     const busy = await page.evaluate(() => [...document.querySelectorAll('[aria-busy="true"],.skeleton,.p-skeleton')].some(e => e.checkVisibility({visibilityProperty:true}))).catch(() => false);
     if (!busy) break;
     await page.waitForTimeout(500);
   }
+}
+
+async function navigate(page, route, useSpa) {
+  if (!useSpa) return page.goto(BASE + route, {timeout:45000, waitUntil:'domcontentloaded'});
+  await page.evaluate(address => {
+    history.pushState(null, '', address);
+    scrollTo(0, 0);
+  }, route);
 }
 
 // Runs inside the page: returns a list of {type, text, rect, detail, path}.
@@ -133,24 +163,24 @@ function detect() {
   }
 
   // 3. Overlapping text boxes (not ancestor/descendant, not inside the same inline run).
-  // Fixed chrome (tab bar, toasts) overlays scrolled content by design: skip text inside it.
-  const inFixed = el => { for (let e = el; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).position === 'fixed') return true; return false; };
+  // clipBox handles opaque fixed footers without discarding their own labels.
   const stickyOf = el => { for (let e = el; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).position === 'sticky') return e; return null; };
-  const boxes = textEls.filter(el => !el.closest('[role="dialog"],[data-radix-popper-content-wrapper]') && !inFixed(el))
+  const boxes = textEls.filter(el => !el.closest('[role="dialog"],[data-radix-popper-content-wrapper]'))
     .map(el => {
       const range = document.createRange(); range.selectNodeContents(el);
       const c = clipBox(el);
       const rects = [...range.getClientRects()].map(r => ({left: Math.max(r.left, c.left), top: Math.max(r.top, c.top), right: Math.min(r.right, c.right), bottom: Math.min(r.bottom, c.bottom)}))
         .map(r => ({...r, width: r.right - r.left, height: r.bottom - r.top})).filter(r => r.width > 2 && r.height > 2);
-      return {el, rects};
-    }).filter(b => b.rects.length);
+      return {el, rects, sticky: stickyOf(el), top: Math.min(...rects.map(r => r.top)), bottom: Math.max(...rects.map(r => r.bottom))};
+    }).filter(b => b.rects.length).sort((a, b) => a.top - b.top);
   for (let i = 0; i < boxes.length; i++) {
     for (let j = i + 1; j < boxes.length; j++) {
       const a = boxes[i], b = boxes[j];
+      if (b.top >= a.bottom - 3) break;
       if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
       // A sticky column or header covers content scrolled underneath it by design;
       // overlaps between two elements of the same sticky area are still checked.
-      if (stickyOf(a.el) !== stickyOf(b.el)) continue;
+      if (a.sticky !== b.sticky) continue;
       let hit = null;
       for (const r1 of a.rects) for (const r2 of b.rects) {
         const ix = Math.min(r1.right, r2.right) - Math.max(r1.left, r2.left);
@@ -204,11 +234,61 @@ function detect() {
 
 async function crop(page, rect, name) {
   if (await page.locator('input[type="password"]:visible').count()) return null;
+  if (SAMPLE_EVIDENCE) {
+    const prior = await page.evaluate(({x,y}) => {
+      const prior = {x:scrollX,y:scrollY};
+      if (y < scrollY || y > scrollY + innerHeight - 30)
+        scrollTo({left:x,top:Math.max(0, y - innerHeight / 3),behavior:'instant'});
+      return prior;
+    }, rect);
+    const file = path.join('crops', `${String(++cropN).padStart(4, '0')}-${name}.png`);
+    try {
+      await page.screenshot({path:path.join(OUT, file), mask:[page.locator('[data-sensitive]')]});
+      return file;
+    } catch { return null; }
+    finally { await page.evaluate(({x,y}) => scrollTo({left:x,top:y,behavior:'instant'}), prior).catch(() => {}); }
+  }
   const pad = 70;
   const w = Math.min(Math.max(rect.w + 2 * pad, 420), 1600), h = Math.min(Math.max(rect.h + 2 * pad, 180), 900);
   const clip = {x: Math.max(0, rect.x + rect.w / 2 - w / 2), y: Math.max(0, rect.y + rect.h / 2 - h / 2), width: w, height: h};
   const file = path.join('crops', `${String(++cropN).padStart(4, '0')}-${name}.png`);
   try { await page.screenshot({path: path.join(OUT, file), clip, fullPage: true}); return file; } catch { return null; }
+}
+
+async function evidence(page, defect, name, sample) {
+  if (NO_EVIDENCE) return null;
+  if (!SAMPLE_EVIDENCE) return crop(page, defect.rect, name);
+  const key = [sample.theme, sample.width, defect.type, defect.path].join('|');
+  if (sampleKeys.has(key) || sampleKeys.size >= 450) return null;
+  const scroller = Object.hasOwn(defect, 'scrollEnd') ?
+    page.locator(defect.scrollEnd || 'html').filter({visible:true}).first() : null;
+  let scrollTop = null;
+  try {
+    if (scroller && await scroller.count()) {
+      scrollTop = await scroller.evaluate(el => {
+        const previous = el.scrollTop;
+        el.scrollTo({top:el.scrollHeight,behavior:'instant'});
+        return previous;
+      });
+    }
+    const file = await crop(page, defect.rect, name);
+    if (file) sampleKeys.add(key);
+    return file;
+  } finally {
+    if (scrollTop !== null) await scroller.evaluate((el, top) => el.scrollTo({top,behavior:'instant'}), scrollTop).catch(() => {});
+  }
+}
+
+async function openEvidence(page, record, where) {
+  const key = [where.route.replace(/([?&]task=).*$/, '$1:task'), where.theme, where.width, record.kind, record.shape].join('|');
+  if (openSampleKeys.has(key) || openSampleKeys.size >= 380) return null;
+  if (await page.locator('input[type="password"]:visible').count()) return null;
+  const file = path.join('pages', `open-${String(openSampleKeys.size + 1).padStart(4, '0')}-${slug(where.route)}.png`);
+  try {
+    await page.screenshot({path:path.join(OUT, file), mask:[page.locator('[data-sensitive]')]});
+    openSampleKeys.add(key);
+    return file;
+  } catch { return null; }
 }
 
 const launch = () => chromium.launch({executablePath: process.env.CH, args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', ...(process.env.JS_HEAP_MB ? [`--js-flags=--max-old-space-size=${Number(process.env.JS_HEAP_MB)}`] : [])]});
@@ -220,17 +300,17 @@ if (require.main === module) for (const signal of ['SIGINT', 'SIGTERM']) process
 
 async function sweepRole(role) {
   for (const theme of THEMES) {
-    for (const width of WIDTHS) {
+    for (const widths of MATRIX ? [WIDTHS] : WIDTHS.map(width => [width])) {
       for (let attempt = 1; ; attempt++) {
         try {
           if (!browser || !browser.isConnected()) browser = await launch();
-          await sweepCombo(role, theme, width);
+          await sweepCombo(role, theme, widths);
           break;
         } catch (e) {
-          process.stdout.write(`! ${role} ${theme} ${width} attempt ${attempt}: ${String(e.message || e).split('\n')[0]}\n`);
+          process.stdout.write(`! ${role} ${theme} ${widths.join(',')} attempt ${attempt}: ${String(e.message || e).split('\n')[0]}\n`);
           try { await browser?.close(); } catch {}
           browser = null;
-          if (attempt >= 3) { defects.push({type: 'sweep-error', text: String(e.message || e).slice(0, 200), role, theme, width, route: '', tab: ''}); break; }
+          if (attempt >= 3 || /login .*: (401|429)$/.test(String(e.message))) { defects.push({type: 'sweep-error', text: String(e.message || e).slice(0, 200), role, theme, width:widths[0], route: '', tab: ''}); break; }
         }
       }
       writeResults();
@@ -238,11 +318,13 @@ async function sweepRole(role) {
   }
 }
 
-async function sweepCombo(role, theme, width) {
+async function sweepCombo(role, theme, widths) {
   const login = process.env[role.toUpperCase() + '_LOGIN'], password = process.env[role.toUpperCase() + '_PASSWORD'];
+  const [firstWidth] = widths;
+  const checkedShell = new Map(widths.map(width => [width, new Set()]));
   {
     {
-      const page = await browser.newPage({viewport: {width, height: 900}, locale: 'ru-RU', timezoneId: 'Europe/Moscow', serviceWorkers:'block', colorScheme: theme === 'dark' ? 'dark' : 'light', reducedMotion: process.env.REDUCED_MOTION || 'no-preference'});
+      const page = await browser.newPage({viewport: {width:firstWidth, height: 900}, locale: 'ru-RU', timezoneId: 'Europe/Moscow', serviceWorkers:'block', colorScheme: theme === 'dark' ? 'dark' : 'light', reducedMotion: process.env.REDUCED_MOTION || 'no-preference'});
       const errors = [];
       let unauthorized = false;
       page.on('pageerror', e => errors.push(String(e.message).slice(0, 200)));
@@ -256,7 +338,7 @@ async function sweepCombo(role, theme, width) {
       // preferences, collection queues and AI tasks out of a visual inspection.
       await page.route('**/*', async r => {
         const req = r.request(), url = new URL(req.url());
-        if (!['127.0.0.1', '127.0.0.2', 'localhost', new URL(BASE).hostname].includes(url.hostname) && !['data:', 'blob:'].includes(url.protocol)) {
+        if (url.origin !== BASE_ORIGIN && !['data:', 'blob:'].includes(url.protocol)) {
           // A transparent local image keeps the inspection offline without
           // generating ERR_FAILED console noise for every marketplace photo.
           if (req.resourceType() === 'image') return r.fulfill({contentType:'image/svg+xml', body:'<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'});
@@ -267,21 +349,43 @@ async function sweepCombo(role, theme, width) {
           const shadow = shadowView(req.method(), url.pathname, req.postDataJSON());
           if (shadow) return r.fulfill({json:shadow});
         }
-        if (['PATCH', 'PUT', 'DELETE'].includes(req.method()) || (req.method() === 'POST' && !['/api/auth/local/login', '/api/v3/reports/query', '/api/v3/reports/chart-guidance'].includes(url.pathname))) return r.fulfill({json:{}});
-        if (req.method() === 'POST') return r.fulfill({response: await r.fetch({headers:{...req.headers(), origin:process.env.AUTH_ORIGIN || BASE}})});
+        if (!['GET', 'HEAD'].includes(req.method()) &&
+            (req.method() !== 'POST' || !['/api/v3/reports/query', '/api/v3/reports/query-batch', '/api/v3/reports/chart-guidance'].includes(url.pathname))) return r.fulfill({json:{}});
+        if (req.method() === 'POST') return r.fulfill({response: await r.fetch({maxRedirects:0, headers:{...req.headers(), origin:process.env.AUTH_ORIGIN || BASE}})});
         return r.continue();
       });
       // Force the theme without touching saved preferences on the server.
       await page.route('**/api/v3/me', async r => {
-        if (r.request().method() !== 'GET') return r.fallback();
+        if (new URL(r.request().url()).origin !== BASE_ORIGIN || r.request().method() !== 'GET') return r.fallback();
         let res;
-        try { res = await r.fetch(); } catch { return r.fulfill({status:502, json:{detail:'Stand API unavailable'}}); }
+        try { res = await r.fetch({maxRedirects:0}); } catch { return r.fulfill({status:502, json:{detail:'Stand API unavailable'}}); }
         let body = await res.json().catch(() => null);
         if (body && body.prefs) body = {...body, prefs: {...body.prefs, theme, ...(process.env.DENSITY ? {density: process.env.DENSITY} : {}), reduced_motion: process.env.REDUCED_MOTION === 'reduce', open_tabs: [], help_progress: Object.fromEntries(['shell','home','products','tasks','sales','reports','tables','supply','finance','team','factory','editor','settings','feedback','autopilot','new-products','insights'].map(s => [s+'-v1','skipped'])), onboarding: {...(body.prefs.onboarding || {}), dismissed: true}}};
         await r.fulfill({response: res, json: body});
       });
+      if (V20) await page.routeWebSocket('**/*', socket => socket.close());
+      if (V20) await page.addInitScript(() => {
+        const NativeEventSource = window.EventSource;
+        // Live events are out of scope. Simulate the initial handshake so an
+        // audit-induced offline toast does not obscure the stand's controls.
+        window.EventSource = class extends NativeEventSource {
+          constructor(url, options) {
+            if (new URL(url, location.href).pathname !== '/api/v3/events') {
+              super(url, options);
+              return;
+            }
+            const stream = new EventTarget();
+            let closed = false;
+            stream.close = () => { closed = true; };
+            setTimeout(() => {
+              if (!closed) stream.dispatchEvent(new MessageEvent('ready', {data:'{}'}));
+            });
+            return stream;
+          }
+        };
+      });
       async function signIn() {
-        const resp = await page.request.post(BASE + '/api/auth/local/login', {headers: {origin: process.env.AUTH_ORIGIN || BASE}, data: {login, password}});
+        const resp = await page.request.post(BASE + '/api/auth/local/login', {maxRedirects:0, headers: {origin: process.env.AUTH_ORIGIN || BASE}, data: {login, password}});
         if (!resp.ok()) throw new Error(`login ${role}: ${resp.status()}`);
         sessions.set(role, await page.context().cookies());
         unauthorized = false;
@@ -289,10 +393,11 @@ async function sweepCombo(role, theme, width) {
       if (sessions.has(role)) await page.context().addCookies(sessions.get(role));
       else await signIn();
       async function authenticated() {
-        const response = await page.request.get(BASE + '/api/v3/me');
-        return response.status() !== 401;
+        const response = await page.request.get(BASE + '/api/v3/me', {maxRedirects:0});
+        return response.ok();
       }
-      async function restoreSession(route) {
+      async function restoreSession(route, verify = true) {
+        if (!verify && !unauthorized && !await page.locator('.auth-page input[type="password"]:visible').count()) return;
         if (await authenticated() && !unauthorized) return;
         process.stdout.write(`! refreshing expired/revoked stand session: ${role}\n`);
         await signIn();
@@ -303,9 +408,22 @@ async function sweepCombo(role, theme, width) {
       }
       await page.goto(BASE + '/', {waitUntil:'domcontentloaded'}); await settle(page);
       await restoreSession('/');
+      const read = async route => {
+        const response = await page.request.get(BASE + route, {maxRedirects:0});
+        return response.ok() ? response.json() : null;
+      };
       let routes = (process.env.ROUTES || '').split(',').filter(Boolean);
       if (!routes.length) {
         routes = await page.evaluate(() => [...new Set([...document.querySelectorAll('nav a[href^="/"],.sidebar a[href^="/"]')].map(a => a.getAttribute('href')).filter(h => !/[?#]/.test(h)))]);
+        const me = V20 ? await read('/api/v3/me') : null;
+        if (me) {
+          const allowed = new Set(me.sections);
+          if (me.permissions.includes('tables.read')) allowed.add('tables');
+          if (me.permissions.includes('reports.read')) { allowed.add('reports'); allowed.add('insights'); }
+          if (me.permissions.includes('mp_actions.read')) allowed.add('factory');
+          if (me.permissions.includes('design.read') || ['sales.read', 'mp_actions.read'].every(permission => me.permissions.includes(permission))) allowed.add('editor');
+          routes = [...new Set([...routes, ...[...allowed].map(section => '/' + section)])];
+        }
         if (!routes.length) routes = ['/'];
         // Help is opened by a footer button rather than a navigation anchor.
         if (!routes.includes('/help')) routes.push('/help');
@@ -315,14 +433,15 @@ async function sweepCombo(role, theme, width) {
         const sections = Object.fromEntries([...source.matchAll(/(?:\b([\w-]+)|"([\w-]+)"):\s*\[([\s\S]*?)\]/g)].map(m => ['/'+(m[1] || m[2]), [...m[3].matchAll(/"([\w-]+)"/g)].map(t => t[1])]));
         routes = routes.flatMap(route => sections[route]?.length ? sections[route].map(tab => `${route}?tab=${tab}`) : [route]);
         // Inspect a product, its data form and an open table as well as registries.
-        if (routes.some(route => route.split('?')[0] === '/products')) {
+        if (me) routes = await auditRoutes(routes, read, me);
+        if (!me && routes.some(route => route.split('?')[0] === '/products')) {
           const response = await page.request.get(BASE + '/api/v3/products?limit=1');
           if (response.ok()) {
             const item = (await response.json()).items?.[0];
             if (item) routes.push(`/products/${encodeURIComponent(item.id)}?tab=overview`, `/products/${encodeURIComponent(item.id)}?tab=data`);
           }
         }
-        if (routes.some(route => route.split('?')[0] === '/tables')) {
+        if (!me && routes.some(route => route.split('?')[0] === '/tables')) {
           const response = await page.request.get(BASE + '/api/v3/tables');
           if (response.ok()) {
             const item = (await response.json()).items?.[0];
@@ -330,11 +449,16 @@ async function sweepCombo(role, theme, width) {
           }
         }
       }
-      for (const route of routes) {
-        try { await page.goto(BASE + route, {timeout: 45000, waitUntil:'domcontentloaded'}); } catch (e) { if (!browser.isConnected() || page.isClosed()) throw e; defects.push({type: 'navigation-error', text: String(e.message).split('\n')[0].slice(0, 160), role, theme, width, route, tab: ''}); continue; }
+      if (V20 && process.env.ROUTE_PATTERN) routes = routes.filter(route => new RegExp(process.env.ROUTE_PATTERN).test(route));
+      for (const [routeIndex, route] of routes.entries()) {
+        const width = firstWidth;
+        if (MATRIX && page.viewportSize().width !== width) await page.setViewportSize({width, height:900});
+        const routeKey = [role, theme, widths.join(','), route].join('|');
+        if (V20 && completeRoutes.has(routeKey)) continue;
+        try { await navigate(page, route, SPA_NAVIGATION && routeIndex % 35 !== 0); } catch (e) { if (!browser.isConnected() || page.isClosed()) throw e; defects.push({type: 'navigation-error', text: String(e.message).split('\n')[0].slice(0, 160), role, theme, width, route, tab: ''}); continue; }
         try {
           await settle(page);
-          await restoreSession(route);
+          await restoreSession(route, !V20);
         } catch (error) {
           if (!browser.isConnected() || page.isClosed()) throw error;
           const detail = [String(error.message || error).split('\n')[0], ...errors.splice(0)].join(' | ').slice(0,500);
@@ -344,15 +468,31 @@ async function sweepCombo(role, theme, width) {
           writeResults();
           continue;
         }
-        const tabSelector = route.includes('?tab=') ? 'main .p6-tabs button,main [role="tabpanel"] [role="tab"]' : 'main [role="tab"],main .p6-tabs button';
-        const tabs = await page.locator(tabSelector).evaluateAll(els => els.map((t, i) => ({i, name: t.textContent.trim().slice(0, 40), visible:t.checkVisibility({visibilityProperty:true})})).filter(t => t.name && t.visible));
+        const settings = V20 && route === '/settings?tab=profile';
+    const tabsHaveAddresses = V20 && /^\/(?:products\/[^?]+\?|finance\?tab=expenses|sales\?tab=prices|reports\?tab=marketplaces)/.test(route);
+    const tabSelector = route.startsWith('/tasks?') && route.includes('&task=') ? '.task-inspector [role="tab"]' :
+      settings ? 'main .p23-route:not([hidden]) .p12-settings .p12-tabs > .content-tabs > [role="tablist"] [role="tab"]:not([aria-selected="true"])' :
+          route.includes('?tab=') ? 'main .p23-route:not([hidden]) :is(.p6-tabs button,[role="tabpanel"] [role="tab"])' : 'main .p23-route:not([hidden]) :is([role="tab"],.p6-tabs button)';
+    const tabs = tabsHaveAddresses && !process.env.ROUTES ? [] :
+      await page.locator(tabSelector).evaluateAll((els, skipActive) => els.map((t, i) => ({
+        i, name: t.textContent.trim(),
+        group: t.closest('[role="tablist"]')?.getAttribute('aria-label'),
+        visible: t.checkVisibility({visibilityProperty:true}),
+        active: t.getAttribute('aria-selected') === 'true',
+      })).filter(t => t.name && t.visible && (!skipActive || !t.active)), V20);
         const states = [{i: -1, name: ''}, ...tabs.slice(0, MAX_TABS)];
         for (const tab of states) {
           const started = Date.now();
           if (tab.i >= 0) {
-            const t = page.locator(tabSelector).nth(tab.i);
-            if (await t.getAttribute('aria-selected') === 'true' && tab.i !== 0) { /* already active */ }
-            await t.click({timeout: 3000}).catch(() => {});
+        if (MATRIX && page.viewportSize().width !== firstWidth) await page.setViewportSize({width:firstWidth, height:900});
+        const t = tab.group ? page.getByRole('tablist', {name:tab.group, exact:true}).getByRole('tab', {name:tab.name, exact:true}).first() :
+          page.locator(tabSelector).filter({hasText:new RegExp('^\\s*' + tab.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$')}).first();
+            try { await t.click({timeout:3000}); } catch {
+          if (V20) {
+            defects.push({type:'tab-error', text:'Tab could not be opened', role, theme, width:firstWidth, route, tab:tab.name});
+            continue;
+          }
+            }
             try { await settle(page); } catch (error) {
               if (!browser.isConnected() || page.isClosed()) throw error;
               const detail = [String(error.message || error).split('\n')[0], ...errors.splice(0)].join(' | ').slice(0,500);
@@ -362,11 +502,17 @@ async function sweepCombo(role, theme, width) {
               break;
             }
           }
-          await page.evaluate(async () => { const height = document.documentElement.scrollHeight; for (let y = 0; y < height; y += 900) { scrollTo(0, y); await new Promise(r => setTimeout(r, 16)); } scrollTo(0, 0); });
-          const found = CHECKS.has('legacy') ? await page.evaluate(detect).catch(e => [{type: 'detector-error', text: String(e).slice(0, 120), rect: {x: 0, y: 0, w: 10, h: 10}, detail: '', path: ''}]) : [];
+          for (const width of widths) {
+          if (page.viewportSize().width !== width) {
+            await page.setViewportSize({width, height:900});
+            await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          }
+          if (!V20) await page.evaluate(async () => { const height = document.documentElement.scrollHeight; for (let y = 0; y < height; y += 900) { scrollTo(0, y); await new Promise(r => setTimeout(r, 16)); } scrollTo(0, 0); });
+          const checks = BASIC_WIDTHS.includes(width) ? new Set([...CHECKS].filter(check => !['legacy','layout-rhythm','block-rules','content'].includes(check))) : CHECKS;
+          const found = checks.has('legacy') ? await page.evaluate(detect).catch(e => [{type: 'detector-error', text: String(e).slice(0, 120), rect: {x: 0, y: 0, w: 10, h: 10}, detail: '', path: ''}]) : [];
           const actualTheme = await page.evaluate(() => document.documentElement.dataset.theme);
           if (actualTheme !== theme) found.push({type:'theme-mismatch',text:`Expected ${theme}, got ${actualTheme}`,rect:{x:0,y:0,w:10,h:10},detail:'',path:'html'});
-          if (CHECKS.has('layout-rhythm')) {
+          if (checks.has('layout-rhythm')) {
             const rhythm = await page.evaluate(layoutRhythm);
             found.push(...rhythm.defects);
             // Compare section headings, excluding object pages and open dialogs.
@@ -378,9 +524,10 @@ async function sweepCombo(role, theme, width) {
             }
           }
           // H17 block rules (docs/platform/design/block-rules.md §9).
-          if (CHECKS.has('block-rules')) found.push(...await page.evaluate(blockRules));
-          if (CHECKS.has('content')) found.push(...await page.evaluate(interactionGeometry));
-          const onDefect = d => crop(page, d.rect, slug(`${route}-${d.type}`));
+          if (checks.has('block-rules')) found.push(...await page.evaluate(blockRules));
+          if (checks.has('content')) found.push(...await page.evaluate(interactionGeometry));
+          if (V20) found.push(...await page.evaluate(visualReadability));
+          const onDefect = d => evidence(page, d, slug(`${route}-${d.type}`), {theme, width});
           if (CHECKS.has('hover')) found.push(...await hoverDefects(page, {limit:HOVER_LIMIT, onDefect}));
           if (CHECKS.has('focus')) found.push(...await focusDefects(page, {limit:FOCUS_LIMIT, onDefect}));
           if (process.env.AXE && CHECKS.has('axe')) {
@@ -393,21 +540,50 @@ async function sweepCombo(role, theme, width) {
           if (unauthorized || await page.locator('.auth-page input[type="password"]:visible').count()) throw new Error(`stand session ${role} expired during ${route}; retrying combo`);
           const consoleErrors = errors.splice(0).join(' || ').slice(0, 300);
           const defectCount = found.length + (consoleErrors ? 1 : 0);
-          coverage.push({role,theme,width,route,tab:tab.name,checks:[...CHECKS],defects:defectCount});
+          const rendered = V20 ? await page.evaluate(() => ({
+            address: location.pathname + location.search,
+            heading: [...document.querySelectorAll('main h1')].find(el => el.checkVisibility({visibilityProperty:true}))?.textContent?.trim(),
+            active: [...document.querySelectorAll('main [role="tab"][aria-selected="true"]')].filter(el => el.checkVisibility({visibilityProperty:true})).map(el => el.textContent.trim()),
+            settings: document.querySelector('main .p23-route:not([hidden]) [data-p12-settings]')?.getAttribute('data-p12-settings'),
+          })) : {};
+          coverage.push({role,theme,width,route,tab:tab.name,checks:[...checks],defects:defectCount,...rendered});
           const where = `${role} ${theme} ${width} ${route}${tab.name ? ' › ' + tab.name : ''}`;
-          const pageFile = path.join('pages', `${slug(role + '-' + theme + '-' + width + route + (tab.name ? '-' + tab.name : ''))}.png`);
-          if (found.length && !await page.locator('input[type="password"]:visible').count()) await page.screenshot({path: path.join(OUT, pageFile)}).catch(() => {});
-          for (const d of found.slice(0, 60)) {
+          const pageFile = path.join('pages', `${String(coverage.length).padStart(5, '0')}-${slug(role + '-' + theme + '-' + width + route + (tab.name ? '-' + tab.name : ''))}.png`);
+          if ((found.length || ALL_PAGES) && (!PAGE_SHOT_WIDTHS.length || PAGE_SHOT_WIDTHS.includes(width)) &&
+              !await page.locator('input[type="password"]:visible').count()) {
+            await page.screenshot({path: path.join(OUT, pageFile), mask:[page.locator('[data-sensitive]')]}).then(() => { coverage.at(-1).page = pageFile; }).catch(() => {});
+          }
+          for (const d of SAMPLE_EVIDENCE || NO_EVIDENCE ? found : found.slice(0, 60)) {
             const key = [role, theme, width, route, tab.name, d.type, d.path, d.text].join('|');
             if (seenKeys.has(key)) { seenKeys.set(key, seenKeys.get(key) + 1); continue; }
             seenKeys.set(key, 1);
-            const file = d.crop || await crop(page, d.rect, slug(`${route}-${d.type}`));
+            const file = d.crop || await onDefect(d);
             defects.push({...d, role, theme, width, route, tab: tab.name, crop: file, page: pageFile});
           }
           if (consoleErrors) { defects.push({type: 'console-error', text: consoleErrors, role, theme, width, route, tab: tab.name}); }
+          if (V20 && OPEN_LIMIT > 0) {
+            const state = {role, theme, width, route, tab: tab.name};
+            const addressBefore = page.url();
+            const opened = await inspectOpenElements(page, {
+              limit: OPEN_LIMIT,
+              onDefect,
+              onOpen: record => openEvidence(page, record, state),
+            checkedShell: checkedShell.get(width),
+            });
+            interactions.push({...state, candidates:opened.candidates, results:opened.results});
+            for (const defect of opened.defects) {
+              const key = [role, theme, width, route, tab.name, defect.type, defect.path, defect.text, defect.opener].join('|');
+              if (seenKeys.has(key)) continue;
+              seenKeys.set(key, 1);
+              defects.push({...defect, ...state, page:pageFile});
+            }
+            if (page.url() !== addressBefore) break;
+          }
           process.stdout.write(`${where}: ${defectCount} (${Date.now()-started}ms)\n`);
-          writeResults();
+          if (!V20 || coverage.length % 20 === 0) writeResults();
+          }
         }
+        if (V20) completeRoutes.add(routeKey);
       }
       await page.close();
     }
@@ -417,6 +593,7 @@ async function sweepCombo(role, theme, width) {
 function writeResults() {
   fs.writeFileSync(path.join(OUT, 'defects.json'), JSON.stringify(defects, null, 1));
   fs.writeFileSync(path.join(OUT, 'coverage.json'), JSON.stringify(coverage, null, 1));
+  if (OPEN_LIMIT > 0) fs.writeFileSync(path.join(OUT, 'interactions.json'), JSON.stringify(interactions, null, 1));
 }
 
 async function main() {
