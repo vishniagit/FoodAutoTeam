@@ -11,7 +11,36 @@ def returns_share(row):
     return str((Decimal(row['returns_quantity'])*100/Decimal(row['sales_quantity'])).quantize(Decimal(1), rounding=ROUND_HALF_UP)) if row['sales_quantity'] else None
 
 
-def marketplaces(db, user, window, provider='all', breakdown='sku', q='', sort='source'):
+def daily(report):
+    return [{k: row[k] for k in ('day', 'sales_quantity', 'returns_quantity', 'sales_amount', 'returns_amount', 'net_amount')}
+            for row in (report or {}).get('daily', [])]
+
+
+def previous_sources(db, user, window, provider, compare):
+    """H18: the same stored report for the comparison period; totals and days only."""
+    from . import reports_v3
+    old = reports_v3.previous_period(window, compare) if compare in ('previous_period', 'previous_year') else None
+    if old is None:
+        return None
+    try:
+        valid_period(old.since, old.until)
+    except Exception:
+        return None
+    source = marketplace_work.read_reports(db, user['tenant_id'], old.since, old.until)
+    items = []
+    for item in source['sources']:
+        if provider != 'all' and provider != item['provider']:
+            continue
+        report = item.get('report')
+        items.append(dict(provider=item['provider'], complete=bool(report and report.get('complete', True)),
+            reason=item.get('error') or ('нет данных: отчёт за период сравнения не загружен' if not report else
+                'нет данных: период сравнения загружен не полностью' if not report.get('complete', True) else None),
+            totals=report.get('totals') if report else None,
+            returns_share=returns_share(report['totals']) if report else None, daily=daily(report)))
+    return dict(period=old, sources=items)
+
+
+def marketplaces(db, user, window, provider='all', breakdown='sku', q='', sort='source', compare='none'):
     platform_core.authorize(user, 'marketplace_reports.read')
     account_tenant(user)
     valid_period(window.since, window.until)
@@ -48,8 +77,9 @@ def marketplaces(db, user, window, provider='all', breakdown='sku', q='', sort='
         sources.append(dict(provider=item['provider'], complete=bool(report and report.get('complete', True)),
             returns_share=returns_share(report['totals']) if report else None,
             updated_at=report.get('updated_at') if report else None, totals=report.get('totals') if report else None,
-            reason=reason, notes=report.get('notes', '') if report else '', next_retry_at=item.get('next_retry_at'), rows=rows))
-    return dict(period=window, calculated_at=now(), sources=sources)
+            reason=reason, notes=report.get('notes', '') if report else '', next_retry_at=item.get('next_retry_at'), rows=rows,
+            daily=daily(report)))
+    return dict(period=window, calculated_at=now(), sources=sources, previous=previous_sources(db, user, window, provider, compare))
 
 
 def signals(db, user, window, provider='all'):

@@ -84,8 +84,10 @@ it("aligns a computed numeric column and keeps text columns unflagged", () => {
   );
   expect(
     screen.getByRole("columnheader", { name: /Открытые задачи/ }).className,
-  ).toBe("numeric");
-  expect(screen.getByText("12").closest("td")?.className).toBe("numeric");
+  ).toBe("col-number col-fit numeric");
+  expect(screen.getByText("12").closest("td")?.className).toBe(
+    "col-number col-fit numeric",
+  );
   expect(screen.getByText("Ольга").closest("td")?.className).not.toBe(
     "numeric",
   );
@@ -194,4 +196,15 @@ it("reserves marketplace colors when opening an older saved profile", () => {
   for (const accent of ["blue", "violet", "pink", "orange", "indigo"])
     expect(displayAccent(accent)).toBe("graphite");
   expect(displayAccent("teal")).toBe("teal");
+});
+it("H18: phone cards show ten rows, then «Показать ещё (N)»; long text keeps its full value", () => {
+  vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+  const data = Array.from({ length: 23 }, (_, i) => ({ id: String(i), name: "Товар " + i, note: "Комментарий и основание строки " + i }));
+  render(<DataTable caption="Решения" data={data} columns={[{ accessorKey: "name", header: "Название" }, { accessorKey: "note", header: "Комментарий" }]} />);
+  expect(screen.getAllByRole("listitem")).toHaveLength(10);
+  expect(screen.getByText("Комментарий и основание строки 0").closest(".col-longtext")).not.toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Показать ещё (13)" }));
+  expect(screen.getAllByRole("listitem")).toHaveLength(23);
+  expect(screen.queryByRole("button", { name: /Показать ещё/ })).toBeNull();
+  vi.unstubAllGlobals();
 });

@@ -612,7 +612,8 @@
   display: none;
 }
 :root .live-shell .data-table.block-menu-host:not(.card:has(> .card-heading) .data-table) > .data-table-toolbar {
-  padding-inline-end: calc(var(--block-trigger) + var(--s3));
+  /* The trigger sits 8 px from the edge; keep the 8 px group gap before it (H18 sweep). */
+  padding-inline-end: calc(var(--block-trigger) + 8px + var(--s2));
 }
 /* Drill links with quick-view and new-tab icons keep the group gap. */
 :root .live-shell .p23-drill {

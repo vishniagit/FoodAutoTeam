@@ -280,6 +280,32 @@
   min-width: min(320px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
 }
+/* H18: flip to the other edge of the summary when the panel would leave the viewport (details-menu.ts). */
+.chart-export[data-align="start"] > div {
+  left: 0;
+  right: auto;
+}
+.chart-export[data-align="end"] > div {
+  left: auto;
+  right: 0;
+}
+/* On a phone the panel is a bottom sheet inside the safe area. */
+@media (max-width: 600px) {
+  .chart-export > div,
+  .chart-menu > div {
+    position: fixed;
+    z-index: 1000;
+    top: auto;
+    left: calc(16px + env(safe-area-inset-left));
+    right: calc(16px + env(safe-area-inset-right));
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    min-width: 0;
+    max-width: none;
+    max-height: 70vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
 .chart-menu summary {
   border: 0;
   list-style: none;
@@ -394,5 +420,18 @@
   }
   .chart-toolbar .chart-compare {
     flex: 1 1 100%;
+  }
+}
+/* H18 menu-offscreen: a popover (mini-chart data, shares) never runs past the window edge. */
+[data-radix-popper-content-wrapper] > .popover {
+  max-height: var(--radix-popover-content-available-height, 70vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* H18: on a phone the legend wraps instead of scrolling sideways, so every series name is visible. */
+@media (max-width: 600px) {
+  .chart-panel .chart-legend {
+    flex-wrap: wrap;
+    overflow-x: visible;
   }
 }

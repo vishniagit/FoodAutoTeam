@@ -293,6 +293,8 @@ export default function Pnl({
                 }
               >
                 <Table
+                  // H18: months are columns — a genuinely wide table, the article column stays.
+                  wide
                   tableId="finance.pnl.1"
                   columnIds={[
                     "article",

@@ -1,3 +1,4 @@
+import { TableActions } from "../../ui/OverflowMenu";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useState } from "react";
@@ -113,6 +114,8 @@ export default function Workbench({
     {
       id: "actions",
       header: t.action,
+      enableSorting: false,
+      meta: { kind: "actions" },
       cell: ({ row: { original: r } }) => {
         if (resource === "readiness")
           return me.permissions.includes("content.read") ? (
@@ -140,24 +143,28 @@ export default function Workbench({
                 ? ["outgoing", "cancel"]
                 : ["incoming", "close", "cancel"]
               : [];
-        return (
-          <div className="row np-wrap">
-            {actions.map((a) => (
-              <Button
-                key={a}
-                onClick={() =>
-                  setAction({
-                    row: r,
-                    kind: resource === "samples" ? "sample" : "rfq",
-                    action: a,
-                  })
-                }
-              >
-                {t.actions[a] ?? t.evaluate}
+        const start = (a: string) =>
+          setAction({
+            row: r,
+            kind: resource === "samples" ? "sample" : "rfq",
+            action: a,
+          });
+        // H18: one compact primary action, the rest in «⋯».
+        return actions.length ? (
+          <TableActions
+            label={t.action}
+            primary={
+              <Button size="compact" onClick={() => start(actions[0])}>
+                {t.actions[actions[0]] ?? t.evaluate}
               </Button>
-            ))}
-          </div>
-        );
+            }
+            more={actions.slice(1).map((a) => ({
+              id: a,
+              label: t.actions[a] ?? t.evaluate,
+              run: () => start(a),
+            }))}
+          />
+        ) : null;
       },
     },
   ];

@@ -15523,6 +15523,7 @@ export interface components {
             calculated_at: string;
             /** Sources */
             sources: components["schemas"]["MarketplaceSource"][];
+            previous?: components["schemas"]["MarketplacePrevious"] | null;
         };
         /** MarketplaceSource */
         MarketplaceSource: {
@@ -15549,6 +15550,11 @@ export interface components {
             returns_share?: string | null;
             /** Rows */
             rows: components["schemas"]["MarketplaceRow"][];
+            /**
+             * Daily
+             * @default []
+             */
+            daily: components["schemas"]["MarketplaceDay"][];
         };
         /** MarketplaceRow */
         MarketplaceRow: {
@@ -15575,6 +15581,53 @@ export interface components {
             net_amount: string;
             /** Returns Share */
             returns_share?: string | null;
+        };
+        /**
+         * MarketplaceDay
+         * @description H18: one day of a marketplace's operational sales (always present, whatever the breakdown).
+         */
+        MarketplaceDay: {
+            /** Day */
+            day: string;
+            /** Sales Quantity */
+            sales_quantity: number;
+            /** Returns Quantity */
+            returns_quantity: number;
+            /** Sales Amount */
+            sales_amount: string;
+            /** Returns Amount */
+            returns_amount: string;
+            /** Net Amount */
+            net_amount: string;
+        };
+        /**
+         * MarketplacePrevious
+         * @description H18: the comparison period of the report: totals and days only, no product rows.
+         */
+        MarketplacePrevious: {
+            period: components["schemas"]["Period-Output"];
+            /** Sources */
+            sources: components["schemas"]["MarketplacePreviousSource"][];
+        };
+        /** MarketplacePreviousSource */
+        MarketplacePreviousSource: {
+            /** Provider */
+            provider: string;
+            /** Complete */
+            complete: boolean;
+            /** Reason */
+            reason?: string | null;
+            /** Totals */
+            totals?: {
+                [key: string]: string | number;
+            } | null;
+            /** Returns Share */
+            returns_share?: string | null;
+            /**
+             * Daily
+             * @default []
+             */
+            daily: components["schemas"]["MarketplaceDay"][];
         };
         /** SyncRequest */
         SyncRequest: {
@@ -30561,6 +30614,7 @@ export interface operations {
                 breakdown?: "sku" | "category" | "day";
                 q?: string;
                 sort?: "source" | "net_amount" | "sales_quantity" | "returns_quantity" | "returns_share" | "name";
+                compare?: "previous_period" | "previous_year" | "none";
                 period?: string;
                 provider?: "all" | "wb" | "ozon" | "ym";
             };

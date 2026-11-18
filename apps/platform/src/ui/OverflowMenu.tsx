@@ -1,4 +1,5 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
+import type { ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { IconButton } from "./primitives";
 import "./BlockMenu.css";
@@ -50,5 +51,26 @@ export function OverflowMenu({
         </Menu.Content>
       </Menu.Portal>
     </Menu.Root>
+  );
+}
+
+/**
+ * H18: actions of a table row — one compact primary action and a «⋯» menu
+ * with the rest, on one line. Never two stacked full-width buttons.
+ */
+export function TableActions({
+  primary,
+  more = [],
+  label,
+}: {
+  primary?: ReactNode;
+  more?: OverflowAction[];
+  label: string;
+}) {
+  return (
+    <div className="table-actions" data-row-action>
+      {primary}
+      <OverflowMenu label={label} actions={more} />
+    </div>
   );
 }

@@ -235,7 +235,8 @@ it("keeps row controls, numeric sorting, merged group labels and detail rows thr
     </TableRows>,
   );
   expect(screen.getAllByText("Гранола")).toHaveLength(2);
-  expect(screen.getByText("3").closest("td")?.className).toBe("numeric");
+  expect(screen.getByText("3").closest("td")?.classList).toContain("numeric");
+  expect(screen.getByText("3").closest("td")?.classList).toContain("col-fit");
   await userEvent.click(screen.getByRole("button", { name: "Подробнее" }));
   expect(clicked).toHaveBeenCalledOnce();
   expect(

@@ -85,6 +85,8 @@ export function chartOptions(
   width: number,
   texture: boolean,
   guidance?: import("./use-chart-guidance").Guidance,
+  /** H18: name each line at its last point (≤ 4 series, legend stays). */
+  options: { endLabels?: boolean } = {},
 ): EChartsCoreOption {
   const css = getComputedStyle(document.documentElement),
     color = (name: string) => css.getPropertyValue(name).trim();
@@ -186,7 +188,16 @@ export function chartOptions(
         settings.view === "area"
           ? { color: seriesColor, opacity: 0.1 }
           : undefined,
-      endLabel: undefined,
+      endLabel:
+        options.endLabels && !compact && line && !previous && data.series.length <= 8
+          ? {
+              show: true,
+              formatter: s.label,
+              color: color("--text"),
+              fontSize,
+              distance: 6,
+            }
+          : undefined,
       markPoint:
         line && !previous && lastIndex >= 0
           ? {
@@ -416,7 +427,21 @@ export function chartOptions(
       top: waterfall ? 24 : 16,
       bottom: 12,
       left: 8,
-      right: horizontal ? 68 : 16,
+      right: horizontal
+        ? 68
+        : options.endLabels && !compact && line
+          ? Math.min(
+              128,
+              16 +
+                7 *
+                  Math.max(
+                    0,
+                    ...data.series
+                      .filter((s) => !s.id.endsWith(":previous"))
+                      .map((s) => s.label.length),
+                  ),
+            )
+          : 16,
       containLabel: true,
     },
     tooltip: {

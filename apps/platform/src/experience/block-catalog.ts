@@ -204,7 +204,7 @@ const layoutSlots: Partial<Record<BlockFamily, string[]>> = {
 };
 for (const [family, ids] of Object.entries(layoutSlots))
   screens[family as BlockFamily].push(...ids);
-screens.sales.push("seasonality", "buyouts");
+screens.sales.push("seasonality", "buyouts", "top", "returns");
 screens.supply.push("forecast");
 for (const [family, ids] of Object.entries(screens))
   for (const id of ids) {
@@ -222,6 +222,19 @@ function explain(
 ) {
   blockCatalog[id] = { ...blockCatalog[id], title, what, how, href };
 }
+// H18: «Отчёт WB/Ozon» charts.
+explain(
+  "sales.top",
+  "Топ-10 товаров",
+  "Десять товаров с наибольшими продажами за вычетом возвратов за период отчёта.",
+  "Строки оперативного отчёта площадок (дата продажи или возврата, до удержаний) суммируются по нашему товару; без связи с товаром строка площадки идёт отдельно. Переключатель выбирает площадку или все сразу.",
+);
+explain(
+  "sales.returns",
+  "Возвраты",
+  "Доля возвратов по площадкам и товары, которые возвращают чаще всего.",
+  "Доля возвратов = возвращено, шт. / продано, шт. × 100 за тот же период по тем же операциям площадки. Рядом — значение периода сравнения, если оно загружено.",
+);
 // H17: the top blocks of «Мой день» are layout blocks like the rest.
 explain(
   "home.ask",
