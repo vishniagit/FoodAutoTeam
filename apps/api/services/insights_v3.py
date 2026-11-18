@@ -104,14 +104,16 @@ def decomposition(r0, q0, r1, q1, d0, d1, s0=None, s1=None, *, monetary=True, st
     return wire(delta), factors, note
 
 
-def daily_captures(db, tenant, accounts, kind, start, end):
-    """Yield one latest complete capture per account and Moscow calendar day."""
+def daily_captures(db, tenant, accounts, kind, start, end, *, first_before_hour=None):
+    """Yield the latest complete daily capture, or the first before a Moscow hour."""
     query = select(Snapshot).where(Snapshot.tenant_id == tenant, Snapshot.kind == kind,
         Snapshot.account_id.in_(accounts),
         Snapshot.captured_at < datetime.combine(end + timedelta(days=1), time.min, MOSCOW))
     if start is not None:
         query = query.where(Snapshot.captured_at >= datetime.combine(start, time.min, MOSCOW))
-    query = query.order_by(Snapshot.captured_at.desc(), Snapshot.id.desc()).execution_options(yield_per=20)
+    order = (Snapshot.captured_at, Snapshot.id) if first_before_hour is not None else (
+        Snapshot.captured_at.desc(), Snapshot.id.desc())
+    query = query.order_by(*order).execution_options(yield_per=20)
     seen = set()
     for snap in db.scalars(query):
         if (snap.payload.get('result') or {}).get('coverage_scope') == 'partial':
@@ -119,7 +121,10 @@ def daily_captures(db, tenant, accounts, kind, start, end):
         at = snap.captured_at
         if at.tzinfo is None:
             at = at.replace(tzinfo=ZoneInfo('UTC'))
-        day = at.astimezone(MOSCOW).date()
+        local = at.astimezone(MOSCOW)
+        if first_before_hour is not None and local.hour >= first_before_hour:
+            continue
+        day = local.date()
         key = snap.account_id, day
         if key not in seen:
             seen.add(key)

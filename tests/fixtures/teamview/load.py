@@ -8,8 +8,8 @@ from apps.api.services.marketplace_analytics_rules import build_views
 ROOT = Path(__file__).parent
 
 
-def reference(provider):
-    day, tables, blocks = read_book(ROOT / f'{provider}.xlsx', provider)
+def reference(provider, path=None):
+    day, tables, blocks = read_book(path or ROOT / f'{provider}.xlsx', provider)
     for table in tables.values():
         for row in table:
             for key, value in row.items():
@@ -19,8 +19,8 @@ def reference(provider):
     return day, tables, blocks
 
 
-def reference_views(provider):
-    day, tables, blocks = reference(provider)
+def reference_views(provider, path=None):
+    day, tables, blocks = reference(provider, path)
     wb = provider == 'wb'
     def key(row, single=False):
         return (row['nmID'] if single else row['nmID'] + ':' + row.get('barcode', '')) if wb else row['offer_id']

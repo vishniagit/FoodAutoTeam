@@ -13,7 +13,7 @@ from ..shipment_models import ShipmentPlan
 from ..competition_models import CompetitionObservation as Observation, CompetitionWatch as Watch
 from . import competition, money_v2
 from .insights_v3 import daily_captures, stock_quantities
-from .marketplace_analytics_rules import aggregate, total
+from .marketplace_analytics_rules import PARAMS, aggregate, total
 
 
 def external_key(provider, offer, external):
@@ -30,18 +30,29 @@ def load_offers(db, tenant, ids):
     return {(o.account_id, o.external_sku): o for o in db.scalars(select(Offer).where(*scope(Offer, tenant, ids)))}
 
 
-def project_stock(db, tenant, provider, ids, offers, start, end):
-    changed = 0
-    for account, day, payload in daily_captures(db, tenant, ids, 'stocks', start, end):
+def categorized_stock(payload, categories):
+    observed = {str(offer): [] for offer in payload.get('offers', [])}
+    for row in payload.get('rows', []):
+        if row.get('kind') == 'stocks' and row.get('category') in categories:
+            observed.setdefault(str(row['sku']), []).append(row.get('quantity'))
+    return {key: total(amounts) for key, amounts in observed.items()}
+
+
+def stock_projection(db, tenant, provider, ids, offers, start, end, p):
+    """Build daily stock rows for both the worker and read-only reconciliation."""
+    captures = daily_captures(db, tenant, ids, 'stocks', start, end,
+                              first_before_hour=p.get('stock_capture_before_hour'))
+    for account, day, payload in captures:
         quantities = defaultdict(list)
         links = defaultdict(set)
-        for external, amount in stock_quantities(payload).items():
+        categories = p.get('stock_categories')
+        observed = categorized_stock(payload, categories) if categories else stock_quantities(payload)
+        for external, amount in observed.items():
             offer = offers.get((account, external))
             key = external_key(provider, offer, external)
             quantities[key].append(amount)
             if offer and offer.sku_id:
                 links[key].add(offer.sku_id)
-        db.execute(delete(StockDay).where(StockDay.tenant_id == tenant, StockDay.account_id == account, StockDay.day == day))
         values = []
         for key, amounts in quantities.items():
             amount = total(amounts)
@@ -49,6 +60,17 @@ def project_stock(db, tenant, provider, ids, offers, start, end):
                 values.append(dict(tenant_id=tenant, account_id=account, provider=provider, day=day, offer_key=key,
                                    sku_id=next(iter(links[key])) if len(links[key]) == 1 else None,
                                    stock_end=int(amount), in_stock=amount > 0))
+        yield account, day, values
+
+
+def project_stock(db, tenant, provider, ids, offers, start, end, *, replace_period=False):
+    base = delete(StockDay).where(*scope(StockDay, tenant, ids))
+    if replace_period:
+        db.execute(base.where(StockDay.day.between(start, end)))
+    changed = 0
+    for account, day, values in stock_projection(db, tenant, provider, ids, offers, start, end, PARAMS[provider]):
+        if not replace_period:
+            db.execute(base.where(StockDay.account_id == account, StockDay.day == day))
         if values:
             db.execute(StockDay.__table__.insert(), values)
         changed += 1
@@ -56,9 +78,19 @@ def project_stock(db, tenant, provider, ids, offers, start, end):
 
 
 def complete(row, field):
+    if field == 'gross_sales':
+        return complete(row, 'revenue_operational') and complete(row, 'returns_amount')
     bit = BITS['revenue_operational' if field == 'buyer_amount' else field]
     return bool(row and row.complete_mask & bit and row.completeness.get(field) is not False and
                 getattr(row, field) is not None)
+
+
+def fact_revenue(row, field):
+    if not complete(row, field):
+        return None
+    if field == 'gross_sales':
+        return float(row.revenue_operational + row.returns_amount)
+    return float(getattr(row, field))
 
 
 def provider_ready(db, tenant, ids, day, field):
@@ -82,20 +114,25 @@ def sold_days(db, tenant, provider, ids, start, end, p, split):
     field = p['revenue_field']
     projections = defaultdict(dict)
     buckets = {}
-    for row in db.scalars(select(Fact).where(*scope(Fact, tenant, ids), Fact.day.between(start, end)).execution_options(yield_per=500)):
+    for row in db.scalars(select(Fact).where(*scope(Fact, tenant, ids), Fact.day.between(start, end),
+                                           Fact.grain.in_(('provider', 'offer'))).execution_options(yield_per=500)):
         if row.grain == 'provider':
             buckets[row.account_id, row.day] = (complete(row, 'units'), complete(row, field))
         elif row.offer:
             projections[row.account_id, row.offer][row.day] = (
                 float(row.units) if complete(row, 'units') else None,
-                float(getattr(row, field)) if complete(row, field) else None)
+                fact_revenue(row, field))
     older = {}
     for account in ids:
-        if any((account, start + timedelta(days=i)) not in buckets for i in range((end-start).days)):
+        if any((account, start + timedelta(days=i)) not in buckets for i in range((end-start).days + 1)):
             for day, known in money_v2.complete_days(db, tenant, account, 'sales', start, end).items():
                 if (account, day) not in buckets:
                     older[account, day] = known
                     buckets[account, day] = (known, known and field != 'revenue')
+    if older:
+        for (account, _), days in projections.items():
+            for day in [day for day in days if older.get((account, day))]:
+                del days[day]
     barcodes = defaultdict(set)
     pieces = defaultdict(dict)
     if older or split:
@@ -116,6 +153,8 @@ def sold_days(db, tenant, provider, ids, start, end, p, split):
                     from .price_effect_v2 import ozon_units
                     _, _, value, _ = ozon_units(raw, external)
                     value = float(value)
+            elif field == 'gross_sales':
+                value = 0 if category == 'return' else float(amount) if amount is not None else None
             else:
                 value = float(amount or 0) if field == 'revenue_operational' else None
             if absent:
@@ -131,20 +170,31 @@ def sold_days(db, tenant, provider, ids, start, end, p, split):
     return projections, buckets, pieces, barcodes
 
 
-def current_inputs(db, tenant, provider, accounts, offers, end, start):
+def current_inputs(db, tenant, provider, accounts, offers, end, start, p, *, live_until=None):
     price, stock, external, index, transit = {}, defaultdict(list), {}, {}, defaultdict(int)
-    kind = 'quantity' if provider == 'wb' else 'available_stock_count'
     ids = list(accounts)
     observations = defaultdict(list)
     ranked = select(Observation.id, func.row_number().over(partition_by=Observation.watch_id, order_by=(
         Observation.observed_at.desc(), Observation.created_at.desc(), Observation.id.desc())).label('rank')).where(
-        Observation.tenant_id == tenant).subquery()
+        Observation.tenant_id == tenant)
+    if live_until is not None:
+        ranked = ranked.where(Observation.observed_at < live_until)
+    ranked = ranked.subquery()
     for watch, observed in db.execute(select(Watch, Observation).join(Observation, Observation.watch_id == Watch.id)
         .join(ranked, ranked.c.id == Observation.id).where(Watch.tenant_id == tenant, Watch.provider == provider,
             Watch.enabled.is_(True), ranked.c.rank == 1, Observation.available.is_(True), Observation.condition == 'regular')):
         observations[watch.offer_id].append(float(observed.price / watch.rival_quantity * watch.own_quantity))
-    for fact in db.scalars(select(Raw).where(*scope(Raw, tenant, ids), Raw.kind.in_(('prices', 'stocks'))).order_by(
-        Raw.updated_at.desc(), Raw.id).execution_options(yield_per=500)):
+    kinds = []
+    if p.get('price_source') != 'closing_snapshot':
+        kinds.append('prices')
+    if p.get('stock_capture_before_hour') is None:
+        kinds.append('stocks')
+    current = select(Raw).where(*scope(Raw, tenant, ids), Raw.kind.in_(kinds)).order_by(
+        Raw.updated_at.desc(), Raw.id).execution_options(yield_per=500)
+    if live_until is not None:
+        current = current.where(Raw.day < live_until.date())
+    facts = db.scalars(current) if kinds else ()
+    for fact in facts:
         key = fact.account_id, fact.external_sku
         if fact.kind == 'prices' and key not in price:
             price[key] = float(fact.amount) if fact.amount is not None else None
@@ -154,31 +204,48 @@ def current_inputs(db, tenant, provider, accounts, offers, end, start):
             market_index = competition.exact(data.get('price_index_value', data.get('price_index')))
             if market_index is not None:
                 index[key] = float(market_index)
-        elif fact.kind == 'stocks' and fact.category == kind:
+        elif fact.kind == 'stocks' and fact.category == ('quantity' if provider == 'wb' else 'available_stock_count'):
             stock[key].append(fact.quantity)
             if provider == 'ozon':
                 transit[key] += (fact.raw.get('transit_stock_count') or 0) + (fact.raw.get('requested_stock_count') or 0)
     for key, offer in offers.items():
         if external.get(key) is None and observations.get(offer.id):
             external[key] = median(observations[offer.id])
-    price_history = defaultdict(dict)
+    price_history, price_captures = defaultdict(dict), set()
     for account, day, payload in daily_captures(db, tenant, ids, 'prices', start, end):
+        price_captures.add((account, day))
         for row in payload.get('rows', []):
             if row.get('kind') == 'prices' and row.get('amount') is not None:
                 price_history[account, str(row['sku'])][day] = float(row['amount'])
-    return price, stock, external, index, transit, price_history
+    return price, stock, external, index, transit, price_history, price_captures
 
 
-def inputs(db, tenant, provider, accounts, offers, end, p):
+def inputs(db, tenant, provider, accounts, offers, end, p, *, projected_stock=None, live_until=None):
     ids = list(accounts)
-    windows = [end - timedelta(days=i) for i in range(p['trend_days'] + (not p['window_end_inclusive']))]
-    wb_codes = wb_barcodes(db, tenant, ids, windows[-1], end, offers) if provider == 'wb' else {}
+    sales_end = end - timedelta(days=not p['window_end_inclusive'])
+    windows = [sales_end - timedelta(days=i) for i in range(p['trend_days'])]
+    closing_stock = p.get('stock_capture_before_hour') is not None
+    stock_offset = timedelta(days=closing_stock)
+    wb_codes = wb_barcodes(db, tenant, ids, windows[-1], sales_end, offers) if provider == 'wb' else {}
     split = {key for key, codes in wb_codes.items() if len(codes) > 1}
-    sales, covered, pieces, barcodes = sold_days(db, tenant, provider, ids, windows[-1], end, p, split)
-    prices, stocks, rivals, indexes, transit, old_prices = current_inputs(db, tenant, provider, accounts, offers, end, windows[-1])
+    sales, covered, pieces, barcodes = sold_days(db, tenant, provider, ids, windows[-1], sales_end, p, split)
+    closing_price = p.get('price_source') == 'closing_snapshot'
+    price_end = sales_end if closing_price else end
+    prices, stocks, rivals, indexes, transit, old_prices, price_captures = current_inputs(
+        db, tenant, provider, accounts, offers, price_end, windows[-1], p, live_until=live_until)
     past_stock = defaultdict(dict)
-    for row in db.scalars(select(StockDay).where(*scope(StockDay, tenant, ids), StockDay.day >= windows[-1]).execution_options(yield_per=500)):
-        past_stock[row.account_id, row.offer_key][row.day] = row.stock_end
+    stock_days = set()
+    if projected_stock is None:
+        stock_end = end if closing_stock else end + timedelta(days=1)
+        query = select(StockDay).where(*scope(StockDay, tenant, ids), StockDay.day.between(windows[-1], stock_end))
+        for row in db.scalars(query.execution_options(yield_per=500)):
+            past_stock[row.account_id, row.offer_key][row.day] = row.stock_end
+            stock_days.add(row.day)
+    else:
+        for account, day, values in projected_stock:
+            for row in values:
+                past_stock[account, row['offer_key']][day] = row['stock_end']
+                stock_days.add(day)
     known_skus = dict(db.execute(select(SKU.id, SKU.name).where(SKU.tenant_id == tenant)).all())
     supplies = defaultdict(list)
     for plan in db.scalars(select(ShipmentPlan).where(ShipmentPlan.tenant_id == tenant, ShipmentPlan.channel == ('WB' if provider == 'wb' else 'Ozon'),
@@ -209,12 +276,15 @@ def inputs(db, tenant, provider, accounts, offers, end, p):
                 'nmID' if provider == 'wb' else 'offer_id': identity, 'catalog': any(key in roster for key in keys),
                 'account_label': accounts[keys[0][0]].label if len({key[0] for key in keys}) == 1 else None}
         histories = {a: past_stock[a, identity] for a in {key[0] for key in keys}}
-        history = {day: total(hist.get(day) for hist in histories.values()) for day in windows}
+        history = {day: total(hist.get(day + stock_offset) for hist in histories.values()) for day in windows}
         shipment, present_stock = [], []
         for account, hist in histories.items():
             own = [(a, ext) for a, ext in keys if a == account]
-            available = [value for key in own if key in stocks for value in stocks[key]]
-            present_stock.append(total(available) if available else hist.get(end + timedelta(days=1), hist.get(end)))
+            if closing_stock:
+                present_stock.append(hist.get(end))
+            else:
+                available = [value for key in own if key in stocks for value in stocks[key]]
+                present_stock.append(total(available) if available else hist.get(end + timedelta(days=1), hist.get(end)))
             in_transit = sum(transit[key] for key in own)
             if in_transit:
                 shipment.append((None, in_transit))
@@ -224,18 +294,21 @@ def inputs(db, tenant, provider, accounts, offers, end, p):
                 if supplies[supply_key]:
                     used_supply.add(supply_key)
         current_prices = [prices[k] for k in keys if prices.get(k) is not None]
-        before_now = [v for key in keys if (v := latest(old_prices[key], end)) is not None]
-        before_prev = [v for key in keys if (v := latest(old_prices[key], end-timedelta(days=30))) is not None]
+        before_now = [v for key in keys if (v := latest(old_prices[key], price_end)) is not None]
+        before_prev = [v for key in keys if (v := latest(old_prices[key], price_end-timedelta(days=30))) is not None]
         competitors = [rivals[k] for k in keys if rivals.get(k) is not None]
         price_indices = [indexes[k] for k in keys if k in indexes]
         availability = total(present_stock)
+        if closing_price:
+            # A successful price export omits offers without a listed price.
+            current_prices = [old_prices[key].get(price_end, 0) for key in keys if (key[0], price_end) in price_captures]
         current_price = median(current_prices) if current_prices else None
         history_price = median(before_now) if before_now else current_price
         previous_price = median(before_prev) if before_prev else None
         if p.get('price_fallback') == 'current':
             history_price = previous_price = current_price
         extra = dict(stock_now=availability, inbound=shipment,
-                     price_now=current_price if current_price is not None else history_price,
+                     price_now=current_price if closing_price or current_price is not None else history_price,
                      price_at_now=history_price, price_at_prev=previous_price,
                      competitor_price_now=median(competitors) if competitors else None,
                      external_price_index=mean(price_indices) if price_indices else None)
@@ -261,15 +334,14 @@ def inputs(db, tenant, provider, accounts, offers, end, p):
                     for i, values in enumerate(amounts):
                         values.append(actual[i] if usable[i] else None)
                 per_day[day] = tuple(total(a) for a in amounts)
-            observed_stock = {} if barcode is not None and any(key in split for key in keys) else history
-            result = aggregate(provider, end, per_day, observed_stock, p)
+            result = aggregate(provider, end, per_day, history, p)
             result['recovery_sales'] = total(per_day[d][0] for d in windows[:p['recovery_sales_window']])
             if provider == 'ozon':
-                active_revenue = [per_day[d][1] for d, qty in observed_stock.items() if qty and per_day[d][1] is not None]
+                active_revenue = [per_day[d][1] for d, qty in history.items() if qty and per_day[d][1] is not None]
                 normal = mean(active_revenue) if active_revenue else None
                 if p['trend_normalization'] == 'availability_adjusted':
-                    result['adjusted_revenue_series'] = [per_day[d][1] if observed_stock.get(d) else
-                        normal if observed_stock.get(d) == 0 and per_day[d][1] is not None else None
+                    result['adjusted_revenue_series'] = [per_day[d][1] if history.get(d) else
+                        normal if history.get(d) == 0 and per_day[d][1] is not None else None
                         for d in reversed(windows[:p['trend_days']])]
                 else:
                     result['adjusted_revenue_series'] = result['revenue_series']
@@ -282,10 +354,10 @@ def inputs(db, tenant, provider, accounts, offers, end, p):
             if len(codes) <= 1:
                 items.append(dict(whole, barcode=codes[0] if codes else ''))
             else:
+                stock_now = availability if p['stock_scope'] == 'offer' else None
                 for code in codes:
                     items.append({**head, **extra, **calculations(code), 'barcode': code,
-                                  'row_key': identity + ':' + code, 'stock_now': None, 'inbound': []})
+                                  'row_key': identity + ':' + code, 'stock_now': stock_now, 'inbound': []})
         else:
             items.append(whole)
-    history_days = db.scalar(select(func.count(func.distinct(StockDay.day))).where(*scope(StockDay, tenant, ids)))
-    return items, abc_items if provider == 'wb' else None, history_days
+    return items, abc_items if provider == 'wb' else None, len(stock_days)
