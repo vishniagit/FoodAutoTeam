@@ -1,13 +1,18 @@
-import { ImportLaunch } from "../imports/Wizard";
-import { FormSection } from "../../ui/primitives";
+import { useState, type FormEvent } from "react";
 import { breakIdentifiers } from "../../lib/format";
-import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { paths } from "../../api/schema";
 import { api } from "../../api/client";
 import { result, type Me } from "../../shell/model";
 import { p27 as t } from "../../i18n/p27";
-import { Badge, Button, Card, Input, Select } from "../../ui/primitives";
+import {
+  Badge,
+  Button,
+  Card,
+  FormSection,
+  Input,
+  Select,
+} from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
 import {
   DateValue,
@@ -18,26 +23,38 @@ import {
   record,
   rows,
   text,
+  type Row,
 } from "../../ui/Operations";
-import { FreshnessBadge, StockReceipt } from "./OnecStatus";
-import { copyPrivateText } from "./onec-model";
+import { FreshnessBadge } from "./OnecStatus";
+import { copyPrivateText, freshnessLabel } from "./onec-model";
+import { moscowToday } from "../supply/f1-copy";
 import "./p18.css";
 
 export const onecKey = ["platform", "onec"] as const;
 type Limits = NonNullable<
   paths["/v3/settings/onec-stock/freshness"]["put"]["requestBody"]
 >["content"]["application/json"];
-export default function OnecStock({ me }: { me: Me }) {
+
+export default function OnecStock({
+  me,
+  warehouse = false,
+}: {
+  me: Me;
+  warehouse?: boolean;
+}) {
   const query = useQuery({
     queryKey: onecKey,
     queryFn: ({ signal }) =>
       result(api.GET("/v3/settings/onec-stock", { signal })),
+    enabled: me.permissions.includes("integrations.read"),
     refetchInterval: 60_000,
   });
   const client = useQueryClient();
   const [secret, setSecret] = useState<string>();
   const [copy, setCopy] = useState("");
   const [action, setAction] = useState<"issue" | "revoke">();
+  const [check, setCheck] = useState(false);
+  const canWrite = me.permissions.includes("integrations.write");
   const change = useMutation({
     gcTime: 0,
     mutationFn: async (operation: "issue" | "revoke") => {
@@ -47,7 +64,6 @@ export default function OnecStock({ me }: { me: Me }) {
         const value = await result(api.POST("/v3/settings/onec-stock/key"));
         setSecret(value.key);
       } else await result(api.DELETE("/v3/settings/onec-stock/key"));
-      // Never return the credential to TanStack's mutation cache.
     },
     onSuccess: async () => {
       setAction(undefined);
@@ -55,50 +71,64 @@ export default function OnecStock({ me }: { me: Me }) {
     },
   });
   const data = query.data;
-  const key = record(data?.key),
-    freshness = record(data?.freshness);
-  const canWrite = me.permissions.includes("integrations.write");
+  const key = record(data?.key);
+  const receipt = record(data?.last_load);
+  const freshness = record(data?.freshness);
+  const limits = record(freshness.settings);
+  const hours = Number(limits.warning_hours ?? 24);
+  const active = Boolean(data?.key_active ?? data?.key);
+  const stale =
+    freshness.status === "warning" || freshness.status === "overdue";
   return (
     <div className="stack dashboard-gap p27-onec">
       <Card
-        className="p18-card"
-        title={t.title}
+        title={warehouse ? t.origin : t.title}
         aside={
-          <Button onClick={() => void query.refetch()}>{t.refresh}</Button>
+          query.isEnabled && (
+            <Button onClick={() => void query.refetch()}>{t.refresh}</Button>
+          )
+        }
+        footer={
+          query.isEnabled &&
+          (warehouse ? (
+            <a className="p27-link" href="/settings/onec">
+              {t.openSettings}
+            </a>
+          ) : (
+            <a className="p27-link" href="/supply?tab=warehouse">
+              {t.openWarehouse}
+            </a>
+          ))
         }
       >
         <div className="p27-body">
-          <State query={query} />
+          <p>
+            {t.push} {t.pushFrequency(hours)}
+          </p>
+          {query.isEnabled && <State query={query} />}
           {data && (
             <>
-              <h3>{t.key}</h3>
-              <p>
-                <Badge tone={data.key ? "success" : "neutral"}>
-                  {data.key ? t.issued : t.noKey}
-                </Badge>{" "}
-                {Boolean(data.key) && (
-                  <>
-                    <code>{text(key.prefix)}…</code> ·{" "}
-                    <DateValue value={key.created_at} time />
-                  </>
+              <h3>{t.connection}</h3>
+              <div className="p27-receipt">
+                <Badge tone={active ? "success" : "neutral"}>
+                  {active ? t.issued : t.noKey}
+                </Badge>
+                {Boolean(key.prefix) && <code>{text(key.prefix)}…</code>}
+                {Boolean(key.created_at) && (
+                  <span>
+                    {t.created}: <DateValue value={key.created_at} time />
+                  </span>
                 )}
-              </p>
-              <p>
-                {t.request}: <DateValue value={key.last_used_at} time /> ·{" "}
-                {t.received}:{" "}
-                <DateValue value={freshness.last_received_at} time />
-              </p>
-              <FreshnessBadge value={freshness} />
-              <StockReceipt value={data.warehouse_freshness} />
-              <p>
-                {t.rows}: <Value value={data.rows} reason={t.noData} /> ·{" "}
-                {t.matched}: <Value value={data.matched} reason={t.noData} /> ·{" "}
-                {t.unmatched}:{" "}
-                <Value value={data.unmatched} reason={t.noData} />
-              </p>
-              <a className="p27-link" href="/supply?tab=warehouse">
-                {t.openWarehouse}
-              </a>
+                {active && (
+                  <span>
+                    {t.request}:{" "}
+                    <DateValue
+                      value={freshness.last_request_at ?? key.last_used_at}
+                      time
+                    />
+                  </span>
+                )}
+              </div>
               {secret && (
                 <div
                   role="status"
@@ -131,13 +161,13 @@ export default function OnecStock({ me }: { me: Me }) {
                     disabled={change.isPending}
                     onClick={() => {
                       change.reset();
-                      if (data.key) setAction("issue");
+                      if (active) setAction("issue");
                       else change.mutate("issue");
                     }}
                   >
-                    {data.key ? t.rotate : t.issue}
+                    {active ? t.rotate : t.issue}
                   </Button>
-                  {Boolean(data.key) && (
+                  {active && (
                     <Button
                       disabled={change.isPending}
                       onClick={() => {
@@ -148,91 +178,96 @@ export default function OnecStock({ me }: { me: Me }) {
                       {t.revoke}
                     </Button>
                   )}
+                  <Button onClick={() => setCheck(true)}>{t.checkKey}</Button>
                 </div>
               )}
               <Failure error={change.error} />
+              <h3>{t.lastReceipt}</h3>
+              <FreshnessBadge
+                value={freshness}
+                label={freshnessLabel(freshness)}
+              />
+              {stale && <p role="status">{t.staleHint}</p>}
+              {data.last_load ? (
+                <div className="p27-receipt">
+                  <span>
+                    {t.loaded}:{" "}
+                    <DateValue
+                      value={freshness.last_received_at ?? receipt.loaded_at}
+                      time
+                    />
+                  </span>
+                  <span>
+                    {t.asOf}: <DateValue value={receipt.as_of} />
+                  </span>
+                  <span>
+                    {t.positions}: <Value value={receipt.articles ?? receipt.rows} />
+                  </span>
+                  <span>
+                    {t.units}: <Value value={receipt.total} />
+                  </span>
+                </div>
+              ) : (
+                <p className="muted">{t.noData}</p>
+              )}
+              <p className="muted">{t.utc}</p>
             </>
           )}
         </div>
       </Card>
-      {data && (
-        <Card title={t.freshness}>
-          <div className="p27-body">
-            <p>{t.freshnessHint}</p>
-            {canWrite ? (
-              <FreshnessForm
-                key={text(record(freshness.settings).version)}
-                initial={record(freshness.settings) as Limits}
-              />
-            ) : (
-              <p>
-                {t.warning}: {text(record(freshness.settings).warning_hours)} ·{" "}
-                {t.task}: {text(record(freshness.settings).task_hours)} ·{" "}
-                {t.recipient}:{" "}
-                {
-                  t.roles[
-                    record(freshness.settings)
-                      .notification_role as keyof typeof t.roles
-                  ]
-                }
-              </p>
-            )}
-          </div>
-        </Card>
+      {data && <Attempts values={rows(data.attempts)} />}
+      <Instructions hours={hours} />
+      {!warehouse && data && (
+        <>
+          <Card title={t.freshness}>
+            <div className="p27-body">
+              <p>{t.freshnessHint}</p>
+              {canWrite ? (
+                <FreshnessForm
+                  key={text(limits.version)}
+                  initial={limits as Limits}
+                />
+              ) : (
+                <p>
+                  {t.warning}: {hours} · {t.task}: {text(limits.task_hours)} ·{" "}
+                  {t.recipient}:{" "}
+                  {t.roles[limits.notification_role as keyof typeof t.roles]}
+                </p>
+              )}
+            </div>
+          </Card>
+          <Card title={t.history}>
+            <div className="p27-body">
+              {rows(data.history).length ? (
+                <Table
+                  label={t.history}
+                  headings={[t.asOf, t.source, t.rows, t.loaded]}
+                >
+                  {rows(data.history).map((row) => (
+                    <tr key={text(row.id)}>
+                      <th scope="row">
+                        <DateValue value={row.as_of} />
+                      </th>
+                      <td>
+                        {t.sources[row.source as keyof typeof t.sources] ??
+                          text(row.source)}
+                      </td>
+                      <td>
+                        <Value value={row.rows} />
+                      </td>
+                      <td>
+                        <DateValue value={row.loaded_at} time />
+                      </td>
+                    </tr>
+                  ))}
+                </Table>
+              ) : (
+                <p className="muted">{t.noData}</p>
+              )}
+            </div>
+          </Card>
+        </>
       )}
-      <Card title={t.instruction}>
-        <div className="p27-body">
-          <p>
-            {t.address}: <code>{breakIdentifiers(t.url)}</code>
-          </p>
-          <p>
-            {t.oldAddress}: <code>{breakIdentifiers(t.oldUrl)}</code>
-          </p>
-          <p>{t.jsonHint}</p>
-          <p>{t.semantics}</p>
-          <pre
-            className="p18-code"
-            tabIndex={0}
-            role="region"
-            aria-label={t.instruction}
-          >
-            {t.example}
-          </pre>
-          <p>{t.errors}</p>
-          <p>{t.fileHint}</p>
-      {me.permissions.includes("procurement.write") && <ImportLaunch target="warehouse" />}
-        </div>
-      </Card>
-      <Card title={t.history}>
-        <div className="p27-body">
-          {rows(data?.history).length ? (
-            <Table
-              label={t.history}
-              headings={[t.asOf, t.source, t.rows, t.loaded]}
-            >
-              {rows(data?.history).map((row) => (
-                <tr key={text(row.id)}>
-                  <th scope="row">
-                    <DateValue value={row.as_of} />
-                  </th>
-                  <td>
-                    {t.sources[row.source as keyof typeof t.sources] ??
-                      text(row.source)}
-                  </td>
-                  <td>
-                    <Value value={row.rows} />
-                  </td>
-                  <td>
-                    <DateValue value={row.loaded_at} time />
-                  </td>
-                </tr>
-              ))}
-            </Table>
-          ) : (
-            <p className="muted">{t.noData}</p>
-          )}
-        </div>
-      </Card>
       <Dialog
         open={!!action}
         onOpenChange={(open) => {
@@ -255,7 +290,168 @@ export default function OnecStock({ me }: { me: Me }) {
           {t.cancel}
         </Button>
       </Dialog>
+      <Dialog
+        open={check}
+        onOpenChange={setCheck}
+        title={t.checkKey}
+        description={t.checkKeyHint}
+      >
+        {check && <KeyCheck />}
+      </Dialog>
     </div>
+  );
+}
+
+function KeyCheck() {
+  const [feedback, setFeedback] = useState<{ ok: boolean; detail: string }>();
+  const [busy, setBusy] = useState(false);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const key = String(
+      new FormData(event.currentTarget).get("integrationKey") ?? "",
+    ).trim();
+    event.currentTarget.reset();
+    setBusy(true);
+    setFeedback(undefined);
+    try {
+      setFeedback(
+        await result(
+          api.POST("/v3/settings/onec-stock/check-key", {
+            params: { header: { "X-Integration-Key": key } },
+          }),
+        ),
+      );
+    } catch (error) {
+      setFeedback({
+        ok: false,
+        detail: error instanceof Error ? error.message : t.checkFailed,
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="stack" onSubmit={(event) => void submit(event)}>
+      <Input
+        label={t.checkKeyInput}
+        type="password"
+        name="integrationKey"
+        autoComplete="off"
+        maxLength={200}
+        required
+      />
+      <Button type="submit" disabled={busy}>
+        {t.checkKey}
+      </Button>
+      {feedback && (
+        <p role={feedback.ok ? "status" : "alert"}>{feedback.detail}</p>
+      )}
+    </form>
+  );
+}
+
+function Attempts({ values }: { values: Row[] }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <Card
+      title={t.attempts}
+      footer={
+        values.length > 5 && (
+          <Button
+            onClick={() => setExpanded(!expanded)}
+            aria-expanded={expanded}
+          >
+            {expanded ? t.hideAttempts : t.showAttempts}
+          </Button>
+        )
+      }
+    >
+      {!values.length ? (
+        <p className="p27-body muted">{t.noAttempts}</p>
+      ) : (
+        <ol className="p27-attempts">
+          {values.slice(0, expanded ? 50 : 5).map((row) => (
+            <li key={text(row.id)}>
+              <div className="p27-receipt">
+                <Badge tone={Number(row.status) < 300 ? "success" : "warning"}>
+                  {text(row.status)}
+                </Badge>
+                <strong>{text(row.reason)}</strong>
+              </div>
+              <div className="p27-receipt muted">
+                <DateValue value={row.created_at} time />
+                <code aria-label={t.resultCode}>{text(row.code)}</code>
+                {row.key_prefix != null && <code>{text(row.key_prefix)}…</code>}
+                {row.as_of != null && (
+                  <span>
+                    {t.asOf}: <DateValue value={row.as_of} />
+                  </span>
+                )}
+                {row.row_count != null && (
+                  <span>
+                    {t.rows}: <Value value={row.row_count} />
+                  </span>
+                )}
+                {row.size_bytes != null && (
+                  <span>
+                    {t.size}: <Value value={row.size_bytes} />
+                  </span>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Card>
+  );
+}
+
+function Instructions({ hours }: { hours: number }) {
+  const [feedback, setFeedback] = useState("");
+  const day = moscowToday();
+  const json = t.example(day);
+  const csv = t.fileExample(day.split("-").reverse().join("."));
+  const instruction = [
+    `POST ${t.url}`,
+    t.jsonHint,
+    t.pushFrequency(hours),
+    t.semantics,
+    json,
+    t.errors,
+    t.fileHint,
+    csv,
+  ].join("\n\n");
+  return (
+    <Card
+      title={t.instruction}
+      footer={
+        <Button
+          onClick={() => void copyPrivateText(instruction).then(setFeedback)}
+        >
+          {t.copyInstructions}
+        </Button>
+      }
+    >
+      <div className="p27-body">
+        <p>
+          <code>{breakIdentifiers(t.url)}</code>
+        </p>
+        <p>{t.jsonHint}</p>
+        <p>{t.semantics}</p>
+        <details>
+          <summary>JSON</summary>
+          <pre className="p18-code">{json}</pre>
+        </details>
+        <p>{t.errors}</p>
+        <p>{t.fileHint}</p>
+        <details>
+          <summary>{t.fileExampleLabel}</summary>
+          <pre className="p18-code">{csv}</pre>
+        </details>
+        {feedback && <p role="status">{feedback}</p>}
+      </div>
+    </Card>
   );
 }
 

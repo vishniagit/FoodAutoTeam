@@ -135,6 +135,14 @@
   overflow: auto;
   max-width: 100%;
 }
+.live-shell .p20-table .data-card dl > div:has(.p20-shipment-amount) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s1);
+}
+.live-shell .p20-table .data-card dl > div:has(.p20-shipment-amount) > dd {
+  text-align: start;
+  white-space: normal;
+}
 .p20-table table {
   width: 100%;
   min-width: 640px;

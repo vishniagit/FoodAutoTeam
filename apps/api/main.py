@@ -331,7 +331,14 @@ async def no_cache(request, call_next):
                 raise HTTPException(404)
             enforce_peer_limit(request)
         except HTTPException as exc:
-            response = JSONResponse(status_code=exc.status_code, content={'detail': exc.detail}, headers=exc.headers)
+            from .services import onec_attempts
+            if onec_attempts.is_push(request.scope):
+                from starlette.concurrency import run_in_threadpool
+                code = {429: 'rate_limited', 503: 'rate_limit_unavailable'}.get(exc.status_code, 'request_forbidden')
+                await run_in_threadpool(onec_attempts.transport_rejection, request.scope, exc.status_code, code, exc.detail, None)
+                response = onec_attempts.error(exc.status_code, code, exc.detail, exc.headers)
+            else:
+                response = JSONResponse(status_code=exc.status_code, content={'detail': exc.detail}, headers=exc.headers)
         else:
             response = await call_next(request)
         status = response.status_code
@@ -534,7 +541,7 @@ class Stock(BaseModel):
 def stock(sku_id: str, body: Stock, user=Depends(require('catalog.write')), db=Depends(db_session)):
     from .services.onec_stock import latest
     if latest(db, user['tenant_id']):
-        raise HTTPException(409, 'Остатки ведёт 1С: загрузите новый снимок или оформите ожидаемое движение склада')
+        raise HTTPException(409, 'Остатки ведёт склад фулфилмента: загрузите новый снимок или оформите ожидаемое движение склада')
     s = db.scalar(select(SKU).where(SKU.id == sku_id, SKU.tenant_id == user['tenant_id']))
     if not s:
         raise HTTPException(404)

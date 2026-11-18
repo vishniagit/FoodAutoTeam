@@ -31,7 +31,7 @@ STAGE_LABELS={
     'marketplace':'Обработка данных площадок','workspace_signals':'Контроль рабочих блоков',
     'recurring':'Регулярные задачи','discovery':'Исследования','lifecycle':'Сроки хранения',
     'autopilot':'Автоматические сценарии','telegram_reports':'Отчёты Telegram','telegram_menu':'Меню Telegram',
-    'onec_freshness':'Актуальность склада 1С','financial_validation':'Проверка P&L',
+    'onec_freshness':'Актуальность склада фулфилмента','financial_validation':'Проверка P&L',
     'platform_snapshots':'Снимки экранов платформы', 'marketplace_analytics':'Аналитика площадок'}
 
 
@@ -247,7 +247,7 @@ def automation_readiness(db,tenant,instant):
     digests=count(DigestSchedule,DigestSchedule.enabled.is_(True),or_(DigestSchedule.daily_enabled.is_(True),DigestSchedule.weekly_enabled.is_(True)))
     modules=[
         {'module':'catalog','label':'Каталог и себестоимость','owner':'Закупки','automation':'Проверки упаковки, цен и себестоимости','href':'/products','status':'controlled','result':'Недостающие значения требуют подтверждения; проверяйте задачи качества.'},
-        {'module':'supply','label':'Закупки и склад','owner':'Закупки','automation':'Сигналы запасов и контроль входящих остатков','href':'/settings/onec','status':freshness(db,tenant,instant)['status'],'result':'Склад 1С обновляется входящим полным снимком; получение и дата данных проверяются отдельно.'},
+        {'module':'supply','label':'Закупки и склад','owner':'Закупки','automation':'Сигналы запасов и контроль входящих остатков','href':'/settings/onec','status':freshness(db,tenant,instant)['status'],'result':'Склад фулфилмента обновляется входящим полным снимком; получение и дата данных проверяются отдельно.'},
         {'module':'marketplaces','label':'Продажи и отчёты площадок','owner':'Продажи','automation':'Загрузка по настроенным расписаниям','href':'/settings/integrations','status':'configured' if any(row['enabled'] for row in streams) else 'unconfigured','result':'Полнота финансового периода проверяется в P&L; выключенный необязательный поток не означает сбой.'},
         {'module':'cash','label':'Банк и классификация денег','owner':'Финансы','automation':'Подтверждённые правила классификации','href':'/finance/cashflow','status':'configured' if rules else 'unconfigured','result':f'Активных правил: {rules}. Банковские файлы загружаются вручную; неоднозначные статьи требуют решения.'},
         {'module':'expenses','label':'Согласование расходов','owner':'Руководитель / финансы','automation':'Начисление согласованного и подтверждённого расхода в P&L','href':'/finance/requests','status':'controlled','result':'Создание, согласование и подтверждение услуги выполняет ответственный; аванс не создаёт расход.'},

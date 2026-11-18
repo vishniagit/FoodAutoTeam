@@ -300,13 +300,13 @@ if (require.main === module) for (const signal of ['SIGINT', 'SIGTERM']) process
   process.exit(signal === 'SIGINT' ? 130 : 143);
 });
 
-async function sweepRole(role) {
+async function sweepRole(role, onState, routesForRole) {
   for (const theme of THEMES) {
     for (const widths of MATRIX ? [WIDTHS] : WIDTHS.map(width => [width])) {
       for (let attempt = 1; ; attempt++) {
         try {
           if (!browser || !browser.isConnected()) browser = await launch();
-          await sweepCombo(role, theme, widths);
+          await sweepCombo(role, theme, widths, onState, routesForRole);
           break;
         } catch (e) {
           process.stdout.write(`! ${role} ${theme} ${widths.join(',')} attempt ${attempt}: ${String(e.message || e).split('\n')[0]}\n`);
@@ -320,7 +320,7 @@ async function sweepRole(role) {
   }
 }
 
-async function sweepCombo(role, theme, widths) {
+async function sweepCombo(role, theme, widths, onState, routesForRole) {
   const login = process.env[role.toUpperCase() + '_LOGIN'], password = process.env[role.toUpperCase() + '_PASSWORD'];
   const [firstWidth] = widths;
   const checkedShell = new Map(widths.map(width => [width, new Set()]));
@@ -452,7 +452,7 @@ async function sweepCombo(role, theme, widths) {
         }
       }
       if (V20 && process.env.ROUTE_PATTERN) routes = routes.filter(route => new RegExp(process.env.ROUTE_PATTERN).test(route));
-      for (const [routeIndex, route] of routes.entries()) {
+      for (const [routeIndex, route] of (routesForRole?.(role, routes) ?? routes).entries()) {
         const width = firstWidth;
         if (MATRIX && page.viewportSize().width !== width) await page.setViewportSize({width, height:900});
         const routeKey = [role, theme, widths.join(','), route].join('|');
@@ -510,6 +510,7 @@ async function sweepCombo(role, theme, widths) {
             await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
           }
           if (!V20) await page.evaluate(async () => { const height = document.documentElement.scrollHeight; for (let y = 0; y < height; y += 900) { scrollTo(0, y); await new Promise(r => setTimeout(r, 16)); } scrollTo(0, 0); });
+          await onState?.({page, role, theme, width, route, tab: tab.name});
           const checks = BASIC_WIDTHS.includes(width) ? new Set([...CHECKS].filter(check => !['legacy','layout-rhythm','block-rules','content'].includes(check))) : CHECKS;
           const found = checks.has('legacy') ? await page.evaluate(detect).catch(e => [{type: 'detector-error', text: String(e).slice(0, 120), rect: {x: 0, y: 0, w: 10, h: 10}, detail: '', path: ''}]) : [];
           const actualTheme = await page.evaluate(() => document.documentElement.dataset.theme);
@@ -602,11 +603,15 @@ function writeResults() {
   if (OPEN_LIMIT > 0) fs.writeFileSync(path.join(OUT, 'interactions.json'), JSON.stringify(interactions, null, 1));
 }
 
-async function main() {
+async function main({onState, afterSweep, routesForRole} = {}) {
   fs.mkdirSync(path.join(OUT, 'crops'), {recursive: true});
   fs.mkdirSync(path.join(OUT, 'pages'), {recursive: true});
-  for (const role of ROLES) await sweepRole(role);
-  if (browser) await browser.close().catch(() => {});
+  try {
+    for (const role of ROLES) await sweepRole(role, onState, routesForRole);
+    await afterSweep?.(browser);
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+  }
   writeResults();
   const byType = {}, byRoute = {};
   for (const d of defects) { byType[d.type] = (byType[d.type] || 0) + 1; const k = d.route + (d.tab ? ' › ' + d.tab : ''); byRoute[k] = (byRoute[k] || 0) + 1; }
@@ -616,4 +621,4 @@ async function main() {
   console.log(summary);
 }
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
-module.exports = {detect};
+module.exports = {detect, main};

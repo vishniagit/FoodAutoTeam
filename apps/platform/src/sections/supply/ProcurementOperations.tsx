@@ -294,7 +294,7 @@ export default function ProcurementOperations({
                         </td>
                         <td>
                           {tab === "shipments" ? (
-                            <>
+                            <span className="p20-shipment-amount">
                               {p20.copy240}
                               <Value value={r.planned_units} />
                               <small>
@@ -302,7 +302,7 @@ export default function ProcurementOperations({
                                 <Value value={r.sent_units} /> {p20.copy063}
                                 <Value value={r.accepted_units} />
                               </small>
-                            </>
+                            </span>
                           ) : (
                             <Value
                               value={

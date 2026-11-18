@@ -3747,6 +3747,13 @@
     "permissions": [],
     "handler": "apps.api.domains.streams.request_reprocess"
   },
+  "POST /v3/settings/onec-stock/check-key": {
+    "actor": true,
+    "permissions": [
+      "integrations.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.onec.check_key"
+  },
   "POST /v3/settings/onec-stock/key": {
     "actor": true,
     "permissions": [

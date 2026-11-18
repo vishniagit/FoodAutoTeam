@@ -22,7 +22,7 @@ export const unitSync = {
   ffSystem: "Фактические затраты ФФ в системе",
   fileBasis: "Из файла",
   systemBasis: "Факт системы",
-  fulfillmentApi: "Фулфилмент API / склад 1С",
+  fulfillmentApi: "Склад фулфилмента (API)",
   pushSource:
     "Фулфилмент передаёт снимки по API. Следующая передача определяется расписанием 1С.",
   missing:

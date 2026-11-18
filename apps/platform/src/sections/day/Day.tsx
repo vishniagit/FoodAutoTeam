@@ -6,6 +6,7 @@ import AskData from "../ai-data/AskData";
 import DaySummary from "../ai/DaySummary";
 import Anomalies from "../ai/Anomalies";
 import { ff } from "../supply/fulfillment-copy";
+import { p27 } from "../../i18n/p27";
 import { designIssue } from "../factory/queue-view";
 import { system } from "../../i18n/system";
 import { MarketplaceTag } from "../../ui/primitives";
@@ -615,6 +616,9 @@ const compactMoney = (n: number) =>
   }).format(n);
 function Attention({ day, go }: { day: DayData; go: (path: string) => void }) {
   const rows = [
+    ...(day.fulfillment_stock_stale
+      ? [{ key: "fulfillment_stock", label: p27.attention, count: 1, href: "/supply?tab=warehouse" }]
+      : []),
     ...(day.fulfillment_pending
       ? [{ key: "fulfillment", label: ff.pending, count: day.fulfillment_pending, href: "/supply?tab=fulfillment" }]
       : []),

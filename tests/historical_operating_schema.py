@@ -25,7 +25,7 @@ POST_V60_TABLES = {
     'marketplace_accounts', 'marketplace_sync_streams', 'marketplace_sync_jobs',
     'marketplace_sync_pages', 'marketplace_offers', 'marketplace_facts',
     'marketplace_expense_imports',
-    'warehouse_stock_snapshots', 'warehouse_stock_rows', 'integration_keys',
+    'warehouse_stock_snapshots', 'warehouse_stock_rows', 'integration_keys', 'onec_stock_attempts',
     'discovery_policies', 'discovery_searches', 'discovery_candidates',
     'saved_discoveries', 'manufacturer_profiles', 'development_dossiers',
     'lifecycle_policies', 'lifecycle_cases', 'b2b_product_tracks', 'b2b_product_evidence',
@@ -78,7 +78,7 @@ PLATFORM_TABLES = {'task_dependencies', 'task_mentions', 'task_telegram_deliveri
                    'ai_cell_runs', 'ai_table_cell_history', 'fact_sku_day', 'saved_reports_v3', 'dashboards_v3',
                    'report_schedules_v3', 'report_deliveries_v3', 'platform_read_snapshots',
                    'published_media', 'workspace_task_templates', 'inventory_expected_movements',
-                   'fulfillment_decisions', 'platform_read_cache', 'platform_data_versions', 'report_questions_v3',
+                   'fulfillment_decisions', 'onec_stock_attempts', 'platform_read_cache', 'platform_data_versions', 'report_questions_v3',
                    'unit_article_links', 'ff_norms', 'sku_status_events', 'role_policies',
                    'saved_views', 'custom_fields', 'custom_field_values',  # release 9
                    'company_task_types', 'automations', 'automation_runs', 'automation_cursors',

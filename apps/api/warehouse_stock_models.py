@@ -1,7 +1,7 @@
 """Own warehouse stock snapshots from 1C: one snapshot per load, rows per warehouse and article."""
 from datetime import date, datetime
 from decimal import Decimal
-from sqlalchemy import JSON, Date, DateTime, Index, Integer, Numeric, String, UniqueConstraint
+from sqlalchemy import JSON, BigInteger, Date, DateTime, Index, Integer, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from .models import Base, Entity
 
@@ -66,6 +66,20 @@ class OnecStockSettings(Entity, Base):
     version: Mapped[int] = mapped_column(Integer, default=1)
     last_received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     excluded_warehouses: Mapped[list] = mapped_column(JSON, default=list, server_default='[]')
+
+
+class OnecStockAttempt(Entity, Base):
+    """Bounded receiver diagnostics. Unknown credentials have no tenant."""
+    __tablename__ = 'onec_stock_attempts'
+    __table_args__ = (Index('ix_onec_attempts_scope_time', 'tenant_id', 'created_at', 'id'),)
+    tenant_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    status: Mapped[int] = mapped_column(Integer)
+    code: Mapped[str] = mapped_column(String(40))
+    reason: Mapped[str] = mapped_column(String(300))
+    size_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    row_count: Mapped[int | None] = mapped_column(Integer)
+    as_of: Mapped[date | None] = mapped_column(Date)
+    key_prefix: Mapped[str | None] = mapped_column(String(12))
 
 
 class InventoryExpectedMovement(Entity, Base):

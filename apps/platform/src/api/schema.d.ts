@@ -9904,6 +9904,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/settings/onec-stock/check-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Key */
+        post: operations["check_key_v3_settings_onec_stock_check_key_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/settings/onec-stock/freshness": {
         parameters: {
             query?: never;
@@ -13912,6 +13929,11 @@ export interface components {
              * @default 0
              */
             fulfillment_pending: number;
+            /**
+             * Fulfillment Stock Stale
+             * @default false
+             */
+            fulfillment_stock_stale: boolean;
             /** Role */
             role: string;
             /**
@@ -24090,6 +24112,18 @@ export interface components {
             snapshot_id: string;
             /** Reason */
             reason: string;
+        };
+        /** KeyCheck */
+        KeyCheck: {
+            /** Ok */
+            ok: boolean;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "key_valid" | "invalid_key" | "revoked_key";
+            /** Detail */
+            detail: string;
         };
         /** FreshnessInput */
         apps__api__domains__warehouse_stock__FreshnessInput: {
@@ -47225,6 +47259,37 @@ export interface operations {
                     "application/json": {
                         [key: string]: boolean;
                     };
+                };
+            };
+        };
+    };
+    check_key_v3_settings_onec_stock_check_key_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Integration-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

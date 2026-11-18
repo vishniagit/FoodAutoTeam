@@ -28,7 +28,7 @@ def integrations(user=Depends(require('integrations.read')), db=Depends(db_sessi
     warehouse = onec_stock.overview(db, user['tenant_id'])['snapshot']
     from ...models import now
     warehouse_state = 'stale' if warehouse and (now().date() - warehouse['as_of']).days > 1 else 'loaded' if warehouse else 'no_data'
-    sources = [{'provider': 'onec', 'name': 'Склад 1С', 'state': warehouse_state,
+    sources = [{'provider': 'onec', 'name': 'Склад фулфилмента', 'state': warehouse_state,
                 'last_success_at': warehouse['loaded_at'] if warehouse else None,
                 'as_of': warehouse['as_of'] if warehouse else None}]
     # Linked documents can contain payroll. Only project metadata of visible sources.

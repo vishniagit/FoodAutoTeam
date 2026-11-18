@@ -143,6 +143,9 @@ def seed_supported(db):
     db.add(evidence);notice('forecast.quality.weekly',evidence.id)
     db.add_all([AIBudget(tenant_id=TENANT,scope='tenant',scope_key='all',monthly_limit=100),AIBudgetAlert(tenant_id=TENANT,scope='tenant',scope_key='all',month='2026-11')])
     notice('ai.budget80','tenant:all:2026-11')
+    notice('integration.onec_stock_stale', 'onec_stock')
+    notice('integration.key_issued', 'onec-stock-test-issued')
+    notice('integration.key_revoked', 'onec-stock-test-revoked')
     creator = MarketingCreator(tenant_id=TENANT, name='Маркетинг', platform='telegram')
     db.add(creator); db.flush()
     for offset in (-1, 1):
@@ -169,8 +172,10 @@ def test_every_active_notification_kind_has_verified_context_and_a_real_target(r
     assert response.status_code==200,response.text
     rows=response.json()['items']
     assert {row['kind'] for row in rows}==set(inbox.SUPPORTED_KINDS)
-    assert len(rows)==26 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
-    assert api.get(ROOT+'/summary').json()['unread_count']==26
+    assert len(rows)==29 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
+    assert api.get(ROOT+'/summary').json()['unread_count']==29
+    fulfillment = [row for row in rows if row['kind'].startswith('integration.')]
+    assert all(row['href'] == '/supply?tab=warehouse' and row['title'].startswith('Склад фулфилмента') for row in fulfillment)
     research=next(row for row in rows if row['kind']=='discovery.completed')
     assert research['href']=='/products/discovery?research='+ids['search'] and research['status_label']=='Нужно проверить источники'
     waiting=next(row for row in rows if row['kind']=='approval.waiting')
