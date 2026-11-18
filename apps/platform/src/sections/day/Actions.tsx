@@ -23,7 +23,8 @@ import { api } from "../../api/client";
 import { ApiError, result, type Me } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
 import { p3 as t } from "../../i18n/p3";
-import { Badge, Button, Card } from "../../ui/primitives";
+import { Badge, Button, Card, RowActions } from "../../ui/primitives";
+import { DrillLink } from "../../experience/Navigation";
 import { Dialog } from "../../ui/overlays";
 import type { Day } from "./model";
 export default function Actions({
@@ -101,6 +102,10 @@ export default function Actions({
   const category = useQuery({queryKey:["platform","factory","category",action?.provider,factory?.form?.category_id], enabled:!!factory?.form?.category_id,
     queryFn:()=>result(api.GET("/v3/factory/categories/{category_id}",{params:{path:{category_id:factory!.form!.category_id!},query:{provider:action!.provider}}})),staleTime:60000});
   const errors = action?.preview.validation_errors;
+  const rows = canRead
+    ? (drafts.data?.pages.flatMap((page) => page.items) ?? [])
+    : [];
+  const approvals = decisions.filter((row) => row.kind !== "mp_action");
   function show(identity: string) {
     setId(identity);
     setOpen(true);
@@ -111,65 +116,67 @@ export default function Actions({
     );
   }
   return (
-    <Card title={t.decisions} className="p3-decisions">
+    <Card
+      title={t.decisions}
+      subtitle={canRead ? t.pendingActions : undefined}
+      className="p3-decisions"
+      footer={
+        rows.length + approvals.length > 5 || drafts.hasNextPage ? (
+          <DrillLink href="/autopilot" title={t.allDecisions} />
+        ) : undefined
+      }
+    >
       {canRead && (
-        <>
-          <h3>{t.pendingActions}</h3>
-          <QueryState
-            pending={drafts.isPending}
-            error={drafts.error}
-            retry={() => void drafts.refetch()}
-          />
-          <ul className="live-list">
-            {drafts.data?.pages
-              .flatMap((page) => page.items)
-              .map((row) => (
-                <ContextMenu
-                  key={row.id}
-                  label={decisionName(row.preview, row.subject)}
-                  actions={objectActions({
-                    open: () => show(row.id),
-                    preview: () => show(row.id),
-                    code: row.id,
-                    href: `/#action=${encodeURIComponent(row.id)}`,
-                  })}
-                >
-                  <li data-interaction-row>
-                    <span>
-                      {t.providersNames[row.provider]} · {t.kinds[row.kind]} ·{" "}
-                      {decisionName(row.preview, row.subject)}
-                    </span>
-                    <Button onClick={() => show(row.id)}>{t.openAction}</Button>
-                    <ContextMenuButton />
-                  </li>
-                </ContextMenu>
-              ))}
-          </ul>
-          {drafts.data?.pages.every((page) => !page.items.length) && (
-            <p className="muted">{t.noActions}</p>
-          )}
-          {drafts.hasNextPage && (
-            <Button
-              disabled={drafts.isFetchingNextPage}
-              onClick={() => void drafts.fetchNextPage()}
-            >
-              {t.loadMore}
-            </Button>
-          )}
-        </>
+        <QueryState
+          pending={drafts.isPending}
+          error={drafts.error}
+          retry={() => void drafts.refetch()}
+        />
       )}
-      {decisions
-        .filter((row) => row.kind !== "mp_action")
-        .map((row) => (
-          <div className="p3-approval" key={row.id}>
-            <Badge>{t.approval}</Badge>
-            <span>{row.title}</span>
-            <small className="muted">{t.approvalHint}</small>
-            <Button onClick={() => setApprovalId(row.id)}>
-              {p22.comments}
-            </Button>
-          </div>
+      <ul className="block-list">
+        {rows.slice(0, 5).map((row) => (
+          <ContextMenu
+            key={row.id}
+            label={decisionName(row.preview, row.subject)}
+            actions={objectActions({
+              open: () => show(row.id),
+              preview: () => show(row.id),
+              code: row.id,
+              href: `/#action=${encodeURIComponent(row.id)}`,
+            })}
+          >
+            <li className="block-row" data-interaction-row>
+              <span className="block-row-text">
+                <span title={decisionName(row.preview, row.subject)}>
+                  {t.providersNames[row.provider]} · {t.kinds[row.kind]} ·{" "}
+                  {decisionName(row.preview, row.subject)}
+                </span>
+              </span>
+              <RowActions>
+                <Button size="compact" onClick={() => show(row.id)}>{t.openAction}</Button>
+                <ContextMenuButton />
+              </RowActions>
+            </li>
+          </ContextMenu>
         ))}
+        {approvals.slice(0, Math.max(0, 5 - Math.min(rows.length, 5))).map((row) => (
+          <li className="block-row p3-approval" key={row.id}>
+            <Badge>{t.approval}</Badge>
+            <span className="block-row-text">
+              <span title={row.title}>{row.title}</span>
+              <small>{t.approvalHint}</small>
+            </span>
+            <RowActions>
+              <Button size="compact" onClick={() => setApprovalId(row.id)}>
+                {p22.comments}
+              </Button>
+            </RowActions>
+          </li>
+        ))}
+      </ul>
+      {canRead && !drafts.isPending && !rows.length && !approvals.length && (
+        <p className="muted">{t.noActions}</p>
+      )}
       <Dialog
         open={!!approvalId}
         onOpenChange={(value) => {

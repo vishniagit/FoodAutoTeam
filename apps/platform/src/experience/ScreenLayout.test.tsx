@@ -131,3 +131,68 @@ it("reorders its own drag payload without intercepting file uploads", () => {
   expect(fileDrop).not.toHaveBeenCalled();
   expect(lastPatch().screen_layouts["products:registry"].blocks.map((block: {id: string}) => block.id)).toEqual(["registry", "summary"]);
 });
+it("H17: lays saved widths on the 12-column grid and keeps collapse inside the block", () => {
+  state.prefs.screen_layouts = {
+    "sales:overview": {
+      blocks: [{ ...blockDefaults("trend"), width: "third", collapsed: true }],
+    },
+  };
+  render(example());
+  const trend = document.querySelector<HTMLElement>('[data-block="trend"]')!;
+  // A collapsed block is a header-only card on its own row; its body is not rendered.
+  expect(trend.style.getPropertyValue("--span")).toBe("12");
+  expect(screen.queryByText("График продаж")).toBeNull();
+  expect(trend.querySelector(".card-heading h2")?.textContent).toBe("Динамика");
+  // Nothing floats above the card: no «Свернуть» toolbar outside edit mode.
+  expect(document.querySelector(".p23-block-toolbar")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Развернуть: Динамика" }));
+  expect(
+    lastPatch().screen_layouts["sales:overview"].blocks.find(
+      (block: { id: string }) => block.id === "trend",
+    ).collapsed,
+  ).toBe(false);
+  // «Показатели» is missing from the saved layout and falls back to its default.
+  const summary = document.querySelector<HTMLElement>('[data-block="summary"]')!;
+  expect(summary.style.getPropertyValue("--span")).toBe("12");
+});
+it("H17: S + L share a row and a lone M grows to the row end", () => {
+  state.prefs.screen_layouts = {
+    "sales:overview": {
+      blocks: [
+        { ...blockDefaults("trend"), width: "third" },
+        { ...blockDefaults("summary"), width: "large" },
+      ],
+    },
+  };
+  const view = render(example());
+  const span = (id: string) =>
+    document
+      .querySelector<HTMLElement>(`[data-block="${id}"]`)!
+      .style.getPropertyValue("--span");
+  expect([span("trend"), span("summary")]).toEqual(["4", "8"]);
+  state.prefs.screen_layouts = {
+    "sales:overview": {
+      blocks: [
+        { ...blockDefaults("trend"), width: "half" },
+        { ...blockDefaults("summary"), hidden: true },
+      ],
+    },
+  };
+  view.rerender(example());
+  expect(span("trend")).toBe("12");
+});
+it("H17: a block missing from a saved layout returns at its default place", () => {
+  // Saved before «Динамика» existed: only «Показатели», made narrow by the user.
+  state.prefs.screen_layouts = {
+    "sales:overview": { blocks: [{ ...blockDefaults("summary"), width: "third" }] },
+  };
+  render(example());
+  expect(
+    [...document.querySelectorAll("[data-block]")].map((node) =>
+      node.getAttribute("data-block"),
+    ),
+  ).toEqual(["trend", "summary"]);
+  expect(
+    document.querySelector('[data-block="summary"]')?.classList.contains("p23-width-third"),
+  ).toBe(true);
+});

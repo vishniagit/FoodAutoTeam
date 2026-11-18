@@ -213,7 +213,7 @@
   line-height: 1.4;
 }
 .insight-home {
-  padding: var(--s4);
+  padding: 0;
 }
 .insight-columns > .card > .insight-product {
   padding-inline: var(--s4);

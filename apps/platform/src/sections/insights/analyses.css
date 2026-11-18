@@ -132,3 +132,21 @@
     transition: none;
   }
 }
+
+/* H17 §4/§6: cards of one row keep close natural heights, so the pinned basis
+   line never leaves a hole; full texts stay in the tooltip and the analysis. */
+.analysis-grid .analysis-card :is(.analysis-question, .analysis-basis) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.analysis-grid .analysis-card :is(.analysis-answer, .analysis-status) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.analysis-grid .analysis-card :is(.analysis-question, .analysis-answer) {
+  min-height: 2lh;
+}

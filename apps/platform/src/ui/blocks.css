@@ -1,0 +1,578 @@
+/*
+ * H17 block rules (docs/platform/design/block-rules.md), implemented once for
+ * every screen. Loaded after the shared design system; `:root .live-shell`
+ * raises specificity over legacy section rules instead of `!important`.
+ * Only existing tokens are used; geometry stays on the 4 px grid.
+ */
+:root {
+  --block-pad: 24px;
+  --block-head: var(--control);
+  --block-trigger: var(--control);
+  --block-gap: 16px;
+}
+@media (max-width: 767px) {
+  :root {
+    --block-pad: 16px;
+  }
+}
+
+/* §1 One block frame: header row, body, footer pinned to the bottom. */
+:root .live-shell .card:not(.kpi) {
+  padding: var(--block-pad);
+}
+:root .live-shell .card > .card-heading {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--s2);
+  min-height: calc(var(--block-head) + 12px);
+  margin: 0 0 12px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+:root .live-shell .card > .card-heading > .card-heading-text {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: var(--s2);
+  min-width: 0;
+}
+:root .live-shell .card > .card-heading > .card-heading-text > h2 {
+  display: block;
+  flex: 0 0 auto;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--type-title3-size);
+  line-height: var(--type-title3-line);
+  font-weight: var(--type-title3-weight);
+  letter-spacing: var(--type-title3-tracking);
+  -webkit-line-clamp: unset;
+}
+:root .live-shell .card-subtitle {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
+}
+:root .live-shell .card > .card-heading > .card-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-inline-start: auto;
+  max-width: none;
+}
+:root .live-shell .card > .card-heading > .card-actions[data-overflow] {
+  display: none;
+}
+:root .live-shell .card-actions :is(.button, .badge) {
+  white-space: nowrap;
+}
+:root .live-shell .card-actions .button {
+  height: var(--control);
+  min-height: var(--control);
+}
+/* The «⋯» trigger never takes a place in the flow (touch rules make buttons relative). */
+:root .live-shell .block-menu-host > .block-menu-trigger {
+  position: absolute;
+}
+/* The «⋯» menu is the last item of the header row, always visible. */
+:root .live-shell .card.block-menu-host:has(> .card-heading) > .card-heading {
+  padding-inline-end: calc(var(--block-trigger) + var(--s2));
+}
+:root .live-shell .card.block-menu-host:has(> .card-heading) > .block-menu-trigger:not([style]) {
+  display: inline-flex;
+  opacity: 1;
+  inset-block-start: calc(var(--block-pad) + (var(--block-head) - var(--block-trigger)) / 2);
+  inset-inline-end: var(--block-pad);
+  width: var(--block-trigger);
+  height: var(--block-trigger);
+  border-color: transparent;
+  background: transparent;
+  color: var(--label-secondary, var(--muted));
+}
+:root .live-shell .card.block-menu-host:has(> .card-heading) > .block-menu-trigger:hover {
+  background: var(--fill-tertiary);
+}
+:root .live-shell .card > .card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: auto;
+  padding-top: 12px;
+}
+:root .live-shell .card > .card-footer > :is(a, .text-link, .p23-drill) {
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-line);
+}
+:root .live-shell .card > .card-footer > .button.ghost {
+  padding-inline: 0;
+}
+@media (max-width: 767px) {
+  :root .live-shell .card > .card-heading {
+    align-items: center;
+  }
+  :root .live-shell .card > .card-heading > .card-heading-text {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  :root .live-shell .card > .card-heading > .card-heading-text > h2 {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: normal;
+  }
+  :root .live-shell .card-subtitle {
+    max-width: 100%;
+  }
+}
+
+/* §2 Buttons: one gap everywhere, never glued. */
+:root .button-group,
+:root .row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+:root .row:has(> :is(.button, .p23-drill)) {
+  /* Legacy `.row` had no layout of its own: buttons inside it were glued. */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+:root .button-group > .button,
+:root .row-actions > .button {
+  flex: 0 0 auto;
+}
+:root .segmented-control {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  max-width: 100%;
+  padding: var(--s1);
+  border-radius: var(--radius-control);
+  background: var(--fill-tertiary);
+}
+:root .segmented-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--control) - 8px);
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: var(--radius-compact);
+  background: transparent;
+  color: var(--label-secondary, var(--muted));
+  font: inherit;
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-line);
+  white-space: nowrap;
+  cursor: pointer;
+}
+:root .segmented-item:hover {
+  color: var(--label, var(--text));
+}
+:root .segmented-item[aria-pressed="true"] {
+  background: var(--surface-elevated);
+  color: var(--label, var(--text));
+  font-weight: 600;
+  box-shadow: var(--shadow-segment);
+}
+:root .segmented-item:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--accent));
+  outline-offset: 1px;
+}
+:root .segmented > .tab {
+  padding-inline: var(--s3);
+}
+
+/* §6 Lists: 44–56 px rows, columns aligned, actions in the last column. */
+:root .live-shell .block-list,
+:root .live-shell .card:not(.kpi) > .block-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:root .live-shell .block-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 48px;
+  margin: 0;
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--border);
+}
+:root .live-shell .block-row:last-child {
+  border-bottom: 0;
+}
+:root .live-shell .block-row > svg {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+:root .live-shell .block-row-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+:root .live-shell .block-row-text > :is(strong, span, button) {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:root .live-shell .block-row-text > small {
+  color: var(--muted);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:root .live-shell .block-row > .row-count {
+  flex: 0 0 auto;
+  min-width: 40px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+:root .live-shell .block-row > .row-actions {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+:root .live-shell .block-row > .row-actions .button {
+  min-height: var(--control-compact);
+  height: var(--control-compact);
+  font-size: var(--type-footnote-size);
+}
+@media (max-width: 767px) {
+  :root .live-shell .block-row:has(> .row-actions > :nth-child(2)) {
+    flex-wrap: wrap;
+  }
+  :root .live-shell .block-row:has(> .row-actions > :nth-child(2)) > .row-actions {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+  :root .live-shell .block-row > .row-actions .button {
+    min-height: var(--control);
+    height: var(--control);
+  }
+}
+
+/* §3–4 One 12-column grid; rows of equal height; S/M/L/Full spans. */
+:root .live-shell .p23-layout-root {
+  container-type: inline-size;
+}
+:root .live-shell .p23-layout-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-flow: row;
+  align-items: stretch;
+  gap: var(--block-gap);
+}
+:root .live-shell .p23-layout-grid > .p23-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 0;
+  grid-column: span var(--span, 12);
+}
+@container (max-width: 900px) {
+  :root .live-shell .p23-layout-grid > .p23-block {
+    grid-column: span var(--span-t, 12);
+  }
+}
+@container (max-width: 600px) {
+  :root .live-shell .p23-layout-grid > .p23-block {
+    grid-column: 1 / -1;
+  }
+}
+:root .live-shell .p23-block > .p23-block-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: visible;
+}
+:root .live-shell .p23-block-content > :is(.card, .l12-pinned, .block-frame) {
+  flex: 1 1 auto;
+}
+:root .live-shell .p23-block-content > :is(.card:not(.kpi), .l12-pinned > .card),
+:root .live-shell .p23-block-content > .l12-pinned {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+:root .live-shell .p23-block-content > .l12-pinned > .card {
+  flex: 1 1 auto;
+}
+:root .live-shell .p23-layout-grid[data-editing] > .p23-block {
+  padding: var(--s2);
+  border: 1px dashed var(--border-strong, var(--border));
+  border-radius: var(--radius-card);
+}
+:root .live-shell .p23-block-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--s2);
+  min-height: 0;
+}
+:root .live-shell .p23-block-toolbar .p23-width-control {
+  flex: 0 1 auto;
+}
+:root .live-shell .p23-block-toolbar .p23-width-control .field {
+  margin: 0;
+}
+/* The trigger keeps its aria-label; the visible label would add a second row. */
+:root .live-shell .p23-block-toolbar .p23-width-control .field > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+:root .live-shell .card.block-collapsed > .card-heading {
+  min-height: var(--block-head);
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+:root .live-shell .p23-layout-settings.card {
+  display: grid;
+  gap: var(--s3);
+}
+:root .live-shell .p23-layout-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+}
+:root .live-shell .p23-hidden-blocks.card {
+  display: block;
+  border-style: solid;
+}
+:root .live-shell .page-header-actions {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s2);
+  min-width: 0;
+}
+:root .live-shell .page-header-actions > [data-layout-slot] {
+  display: contents;
+}
+:root .live-shell .page-header-actions > .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+:root .live-shell .page-header-actions .p23-layout-toolbar {
+  display: flex;
+  gap: var(--s2);
+}
+@media (max-width: 767px) {
+  /* One row of page actions on a phone: the layout action keeps only its icon. */
+  :root .live-shell .page-header-actions {
+    justify-content: flex-start;
+  }
+  :root .live-shell .page-header-actions .p23-layout-toolbar .button:not([aria-pressed="true"]) {
+    width: var(--control);
+    padding: 0;
+    justify-content: center;
+  }
+  :root .live-shell .page-header-actions .p23-layout-toolbar .button:not([aria-pressed="true"]) .p23-toolbar-label {
+    display: none;
+  }
+}
+
+/* §5 KPI tiles: one anatomy, values one size, sparkline inside the tile. */
+:root .live-shell .kpi-grid[data-count] {
+  display: grid;
+  grid-template-columns: repeat(var(--kpi-columns, 4), minmax(0, 1fr));
+  gap: var(--s3);
+}
+:root .live-shell .kpi-grid[data-count="1"] { --kpi-columns: 1; }
+:root .live-shell .kpi-grid[data-count="2"] { --kpi-columns: 2; }
+:root .live-shell .kpi-grid[data-count="3"] { --kpi-columns: 3; }
+:root .live-shell .kpi-grid[data-count="4"] { --kpi-columns: 4; }
+:root .live-shell .kpi-grid[data-count="5"] { --kpi-columns: 5; }
+:root .live-shell .kpi-grid[data-count="6"] { --kpi-columns: 6; }
+@container (max-width: 860px) {
+  :root .live-shell .kpi-grid:is([data-count="5"], [data-count="6"]) {
+    --kpi-columns: 3;
+  }
+}
+@container (max-width: 560px) {
+  :root .live-shell .kpi-grid[data-count] {
+    --kpi-columns: 2;
+  }
+  :root .live-shell .kpi-grid[data-count="1"] {
+    --kpi-columns: 1;
+  }
+}
+:root .live-shell .card.kpi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 32px auto;
+  align-content: start;
+  row-gap: var(--s1);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--s4);
+  overflow: hidden;
+}
+:root .live-shell .card.kpi > .kpi-label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-line);
+}
+:root .live-shell .card.kpi > .kpi-value {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--type-title2-size);
+  line-height: var(--type-title2-line);
+  font-weight: 600;
+  letter-spacing: var(--type-title2-tracking);
+}
+/* Narrow tiles (two on a phone): one smaller size for the whole row. */
+@container (max-width: 168px) {
+  :root .live-shell .card.kpi > .kpi-value {
+    font-size: var(--type-headline-size);
+    line-height: var(--type-headline-line);
+  }
+}
+:root .live-shell .card.kpi > .kpi-value * {
+  font-size: inherit;
+  line-height: inherit;
+}
+:root .live-shell .card.kpi > .kpi-trend {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  height: 32px;
+  margin: 0;
+}
+:root .live-shell .card.kpi .kpi-comparison {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-width: 0;
+  height: 32px;
+}
+:root .live-shell .card.kpi .kpi-comparison > .delta {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+:root .live-shell .card.kpi .sparkline-control {
+  position: static;
+  display: block;
+  flex: 0 1 96px;
+  width: 96px;
+  min-width: 0;
+  height: 32px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+:root .live-shell .card.kpi .sparkline-control > .sparkline {
+  position: static;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 1;
+}
+:root .live-shell .card.kpi > .kpi-service {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+  letter-spacing: var(--type-footnote-tracking);
+}
+:root .live-shell .card.kpi > .kpi-service :is(button, .button) {
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  vertical-align: middle;
+}
+:root .live-shell .card.kpi > .kpi-service:empty::before {
+  content: "\00a0";
+}
+
+/* Charts: the card title is the chart title; controls live in the header. */
+:root .live-shell .card > .chart-panel {
+  padding: 0;
+}
+:root .live-shell .card > .chart-panel[data-compact] > .block-menu-trigger {
+  display: none;
+}
+:root .live-shell .chart-panel[data-compact] .chart-caption {
+  margin: 0;
+}
+:root .live-shell .chart-panel[data-compact] > .chart-heading {
+  margin-bottom: var(--s2);
+}
+
+/* Footer links read as links; «Все …» is never a button in the body. */
+:root .live-shell .card > .card-footer .p23-drill > a,
+:root .live-shell .card > .card-footer > a {
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
+}
+:root .live-shell .card > .card-footer .p23-drill > a::after,
+:root .live-shell .card > .card-footer > a::after {
+  content: " →";
+}
+:root .live-shell .card > .card-footer .p23-drill > a:hover,
+:root .live-shell .card > .card-footer > a:hover {
+  text-decoration: underline;
+}
+:root .live-shell .card > .card-footer > p {
+  margin: 0;
+}

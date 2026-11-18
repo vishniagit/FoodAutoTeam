@@ -1,0 +1,68 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {chromium} = require(process.env.PW);
+const {blockRules} = require('./block-rules.cjs');
+
+// Minimal block frame with the H17 geometry; each case breaks one rule and then repairs it.
+const base = `<style>*{box-sizing:border-box}body{margin:16px;font:14px/1.4 sans-serif}
+.card{position:relative;display:flex;flex-direction:column;border:1px solid #888;padding:24px;margin:0 0 16px}
+.card-heading{display:flex;align-items:center;gap:8px;min-height:44px;border-bottom:1px solid #888;margin-bottom:12px}
+.card-heading h2{margin:0;font-size:17px;flex:1 1 auto;min-width:0}
+.button{height:32px;padding:0 12px;border:0}
+.actions{display:flex;gap:8px}
+p{margin:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
+.kpi{display:grid;padding:16px;overflow:hidden;width:180px}
+.kpi strong{font-size:22px}
+</style>`;
+const types = async page => (await page.evaluate(blockRules)).map(d => d.type);
+
+test('block rules: each §9 detector catches its defect and accepts the repaired block', async () => {
+  const browser = await chromium.launch({executablePath: process.env.CH, args: ['--no-sandbox', '--disable-dev-shm-usage']});
+  try {
+    const page = await browser.newPage({viewport: {width: 1000, height: 900}});
+    const check = async (html, type, fix) => {
+      await page.setContent(base + '<main>' + html + '</main>');
+      assert(( await types(page)).includes(type), `${type} must be reported`);
+      await page.addStyleTag({content: fix});
+      assert(!(await types(page)).includes(type), `${type} must clear after the fix`);
+    };
+
+    // Glued «Почему?» / «Открыть»: 0 px, then the shared 8 px gap.
+    await check(`<section class="card"><div class="card-heading"><h2>Аномалии</h2></div><p>Строка</p><div class="row" style="display:flex"><button class="button">Почему?</button><button class="button">Открыть</button></div></section>`,
+      'button-tight', '.row{gap:8px}');
+    // One group, two heights.
+    await check(`<section class="card"><div class="card-heading"><h2>Сводка</h2><div class="actions"><button class="button">Обновить</button><button class="button tall" style="height:44px">Ещё</button></div></div><p>Текст</p></section>`,
+      'button-height', '.actions .tall{height:32px!important}');
+    // A chart header with only controls.
+    await check(`<section class="card"><div class="card-heading"><h2 class="t" style="display:none">Выручка</h2><button class="button">Открыть детали</button></div><p>График</p></section>`,
+      'header-without-title', '.card-heading .t{display:block!important}');
+    // «Свернуть» floats between two cards.
+    await check(`<section class="card"><div class="card-heading"><h2>Первый</h2></div><p>Текст</p></section><div class="bar"><button class="button">Свернуть</button></div><section class="card"><div class="card-heading"><h2>Второй</h2></div><p>Текст</p></section>`,
+      'control-outside-card', '.bar{display:none}');
+    // Short card beside a tall one without stretch.
+    await check(`<div class="grid" style="align-items:start"><section class="card"><div class="card-heading"><h2>Сводка дня</h2></div><p>Коротко</p></section><section class="card"><div class="card-heading"><h2>Аномалии</h2></div><p style="height:300px">Длинный список</p></section></div>`,
+      'row-height', '.grid{align-items:stretch!important}');
+    // A footer pinned far below a short body leaves a hole.
+    await check(`<section class="card" style="height:400px"><div class="card-heading"><h2>Задачи</h2></div><p>Одна строка</p><div class="footer" style="margin-top:auto">Все задачи</div></section>`,
+      'empty-gap', '.card{height:auto!important}');
+    // Sparkline wider than its tile.
+    await check(`<section class="card kpi"><span>Выручка</span><strong>8,92 млн ₽</strong><svg class="sparkline" width="260" height="32"></svg><small>19.10–17.11</small></section>`,
+      'kpi-overflow', '.kpi svg{width:100%}');
+    // A value that does not fit is cut, not shown.
+    await check(`<section class="card kpi"><span>Выручка</span><strong style="display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">1 055 246 999,99 ₽ за месяц</strong></section>`,
+      'kpi-overflow', '.kpi{width:480px!important}');
+    // Two value sizes in one row of tiles.
+    await check(`<div style="display:flex;gap:16px"><section class="card kpi"><span>Выручка</span><strong>8,92 млн ₽</strong></section><section class="card kpi"><span>Прибыль</span><strong class="big" style="font-size:28px">1,06 млн ₽</strong></section></div>`,
+      'kpi-font', '.kpi .big{font-size:22px!important}');
+
+    // On a phone the header action must stay on the title row.
+    await page.setViewportSize({width: 390, height: 800});
+    await check(`<section class="card"><div class="card-heading" style="flex-wrap:wrap"><h2 style="flex-basis:100%">Сводка дня</h2><button class="button">Обновить</button></div><p>Текст</p></section>`,
+      'header-wrap-phone', '.card-heading{flex-wrap:nowrap!important}.card-heading h2{flex-basis:auto!important}');
+
+    // Segmented controls share one track and are not «glued buttons»; hidden content is ignored.
+    await page.setContent(base + `<main><section class="card"><div class="card-heading"><h2>Согласования</h2></div><div class="segmented-control" role="group" style="display:flex"><button aria-pressed="true" class="button">Ждут моего решения</button><button aria-pressed="false" class="button">Мои запросы</button></div><section class="card" hidden style="display:none"><button class="button">x</button></section></section></main>`);
+    assert.deepEqual(await types(page), []);
+  } finally { await browser.close(); }
+});

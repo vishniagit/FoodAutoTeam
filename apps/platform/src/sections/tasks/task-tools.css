@@ -89,3 +89,8 @@
 .p16-templates th:nth-child(4) {
   width: 24%;
 }
+
+/* H17: the scope switch sits above the list with the block rhythm. */
+.p16-approvals-scope {
+  margin-bottom: var(--s3);
+}

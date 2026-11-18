@@ -522,7 +522,7 @@
 .v6-task-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   max-width: 100%;
   flex-wrap: wrap;
 }

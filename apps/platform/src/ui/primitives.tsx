@@ -6,10 +6,12 @@ import { data, photoUrl } from "../lab/model";
 import { msg, fmt } from "../i18n/ru";
 import {
   cloneElement,
+  createContext,
   forwardRef,
   lazy,
   Suspense,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactElement,
@@ -600,29 +602,147 @@ export function ProductThumb({
     </span>
   );
 }
+/** Title of the nearest card; a chart with the same title does not repeat it (rule §1). */
+export const CardTitleScope = createContext<string | undefined>(undefined);
+/**
+ * H17 block frame: one header row (title · subtitle left, ≤2 actions and «⋯»
+ * right), the body, and a footer pinned to the bottom of the card.
+ */
 export function Card({
   title,
+  subtitle,
   aside,
+  footer,
   children,
   className = "",
   blockMenu,
 }: {
   blockMenu?: Omit<BlockMenuProps, "children">;
   title?: ReactNode;
+  subtitle?: ReactNode;
   aside?: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
+  const text = typeof title === "string" ? title : undefined;
+  const heading = useRef<HTMLDivElement>(null);
+  const overflow = useHeaderOverflow(heading, !!aside);
   return (
-    <BlockMenu title={typeof title === "string" ? title : undefined} {...blockMenu}><section className={`card ${className}`}>
+    <BlockMenu title={text} {...blockMenu}><section className={`card ${className}`}>
       {title && (
-        <div className="card-heading">
-          <BlockMenuHint title={typeof title === "string" ? title : undefined}><h2>{title}</h2></BlockMenuHint>
-          {aside}
+        <div className="card-heading" ref={heading}>
+          <div className="card-heading-text">
+            <BlockMenuHint title={text}><h2 title={text}>{title}</h2></BlockMenuHint>
+            {subtitle && (
+              <span
+                className="card-subtitle"
+                title={typeof subtitle === "string" ? subtitle : undefined}
+              >
+                {subtitle}
+              </span>
+            )}
+          </div>
+          {aside && (
+            <div className="card-actions" data-overflow={overflow || undefined}>
+              {aside}
+            </div>
+          )}
         </div>
       )}
-      {children}
+      <CardTitleScope.Provider value={text}>{children}</CardTitleScope.Provider>
+      {footer && <div className="card-footer">{footer}</div>}
     </section></BlockMenu>
+  );
+}
+/**
+ * Rule §1: header actions never wrap under the title. When the title would be
+ * cut, the actions move into the block «⋯» menu (BlockMenu reads them from
+ * `[data-overflow]`), and come back once the header is wide enough again.
+ */
+function useHeaderOverflow(
+  heading: { current: HTMLDivElement | null },
+  enabled: boolean,
+) {
+  const [overflow, setOverflow] = useState(false);
+  const width = useRef(0);
+  useLayoutEffect(() => {
+    const element = heading.current;
+    if (!enabled || !element || typeof ResizeObserver === "undefined") return;
+    const check = () => {
+      const title = element.querySelector<HTMLElement>(".card-heading-text > h2");
+      const current = element.clientWidth;
+      if (!title || !current) return;
+      // Without a «⋯» menu there is nowhere to move actions to.
+      if (!element.parentElement?.querySelector(":scope > .block-menu-trigger")) return;
+      setOverflow((hidden) => {
+        if (hidden) {
+          if (current > width.current + 48) return false;
+          return true;
+        }
+        const cut =
+          title.scrollWidth > title.clientWidth + 1 ||
+          title.scrollHeight > title.clientHeight + 1;
+        if (cut) width.current = current;
+        return cut;
+      });
+    };
+    const observer = new ResizeObserver(check);
+    observer.observe(element);
+    check();
+    return () => observer.disconnect();
+  }, [heading, enabled, overflow]);
+  return overflow;
+}
+/** Buttons of one group: same height, 8 px apart, never glued (rule §2). */
+export function ButtonGroup({
+  children,
+  label,
+  className = "",
+}: {
+  children: ReactNode;
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <div className={`button-group ${className}`} role={label ? "group" : undefined} aria-label={label}>
+      {children}
+    </div>
+  );
+}
+/** Actions of a list row: right side, small, 8 px apart; under the text on a phone. */
+export function RowActions({ children }: { children: ReactNode }) {
+  return <div className="row-actions">{children}</div>;
+}
+/**
+ * One segmented control with a shared track — not two glued buttons. Toggle
+ * buttons (`aria-pressed`) in one labelled group, reachable with Tab.
+ */
+export function Segmented<T extends string>({
+  value,
+  onChange,
+  items,
+  label,
+}: {
+  value: T;
+  onChange: (value: T) => void;
+  items: { value: T; label: string }[];
+  label: string;
+}) {
+  return (
+    <div className="segmented-control" role="group" aria-label={label}>
+      {items.map((item) => (
+        <button
+          key={item.value}
+          type="button"
+          aria-pressed={item.value === value}
+          className="segmented-item"
+          onClick={() => onChange(item.value)}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
   );
 }
 const DetailedChart = lazy(() => import("./Chart"));
@@ -812,6 +932,9 @@ export function Kpi({
   hintTitle?: string;
   unit?: string;
 }) {
+  // H17 §5: one anatomy for every tile — label, value, change + sparkline,
+  // footnote. The change row is reserved even without data, so tiles line up.
+  const footnote = hint ?? (change != null ? c.previous : null);
   return (
     <Card className="kpi" blockMenu={{ title: label, kind: "kpi", href, evidence }}>
       {href && (
@@ -834,8 +957,8 @@ export function Kpi({
           }}
         />
       )}
-      <BlockMenuHint title={label}><span className="kpi-label">{label}</span></BlockMenuHint>
-      <strong>
+      <BlockMenuHint title={label}><span className="kpi-label" title={label}>{label}</span></BlockMenuHint>
+      <strong className="kpi-value">
         <KpiNumberScope.Provider value>
           {typeof value === "number" ? (
             <AnimatedNumber
@@ -851,10 +974,10 @@ export function Kpi({
           )}
         </KpiNumberScope.Provider>
       </strong>
-      <div className="kpi-bottom">
+      <div className="kpi-bottom kpi-trend">
         {(change != null || values) && (
           <div className="kpi-comparison">
-            {change != null ? <Delta value={change} /> : null}
+            {change != null ? <Delta value={change} /> : <span />}
             {values && (
               <Sparkline
                 aggregation={aggregation}
@@ -867,13 +990,13 @@ export function Kpi({
             )}
           </div>
         )}
-        <small
-          className="kpi-service"
-          title={hintTitle ?? (typeof hint === "string" ? hint : undefined)}
-        >
-          {hint ?? (change != null ? c.previous : null)}
-        </small>
       </div>
+      <small
+        className="kpi-service"
+        title={hintTitle ?? (typeof hint === "string" ? hint : undefined)}
+      >
+        {footnote}
+      </small>
     </Card>
   );
 }
@@ -1026,7 +1149,11 @@ export function PageHeader({
         </Heading>
         {subtitle && <p>{subtitle}</p>}
       </div>
-      {action}
+      <div className="page-header-actions">
+        {action}
+        {/* H17: ScreenLayout puts «Настроить экран» here — one page action. */}
+        <span data-layout-slot="" />
+      </div>
     </header>
   );
 }

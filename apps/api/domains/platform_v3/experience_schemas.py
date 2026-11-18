@@ -11,7 +11,8 @@ Key = Annotated[str, Field(min_length=1, max_length=100, pattern=r'^[a-zA-Z0-9_:
 class ScreenBlock(BaseModel):
     model_config = ConfigDict(extra='forbid')
     id: Key
-    width: Literal['full', 'half', 'third'] = 'full'
+    # H17: S = third, M = half, L = large, Full = full on the 12-column grid.
+    width: Literal['full', 'large', 'half', 'third'] = 'full'
     hidden: bool = False
     collapsed: bool = False
 

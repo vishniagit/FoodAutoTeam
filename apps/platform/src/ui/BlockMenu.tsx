@@ -14,6 +14,8 @@ import * as Tooltip from "@radix-ui/react-tooltip";
 import {
   ArrowUpRight,
   Calculator,
+  ChevronDown,
+  ChevronUp,
   Info,
   Copy,
   Download,
@@ -58,6 +60,8 @@ export type BlockMenuProps = {
   download?: () => unknown;
   copyTable?: () => string;
   hide?: () => void;
+  /** Extra block actions that do not fit in the header (rules §1–2). */
+  actions?: { label: string; run: () => unknown; icon?: typeof Pin }[];
 };
 function editable(target: EventTarget | null) {
   return (
@@ -78,6 +82,7 @@ export function BlockMenu({
   download,
   copyTable,
   hide: suppliedHide,
+  actions = [],
 }: BlockMenuProps) {
   const parent = useContext(BlockScope),
     experience = useExperience(),
@@ -101,6 +106,7 @@ export function BlockMenu({
       }
     : parent.evidence;
   const hide = suppliedHide ?? parent.hide;
+  const collapse = parent.collapse;
   const pins = experience?.me.prefs?.pinned_blocks ?? [];
   const pinned = !!parent.pin && pins.some((pin) => samePin(pin, parent.pin!));
   const pin = () => {
@@ -119,6 +125,22 @@ export function BlockMenu({
   const [point, setPoint] = useState<{ x: number; y: number }>();
   const [aiContext, setAIContext] = useState<BlockContext>();
   const [hasTable, setHasTable] = useState(false);
+  // Header actions that did not fit the header row on a narrow screen (Card).
+  const [moved, setMoved] = useState<{ label: string; run: () => void }[]>([]);
+  const collect = (host: HTMLElement) =>
+    setMoved(
+      [
+        ...host.querySelectorAll<HTMLElement>(
+          ":scope > .card-heading > .card-actions[data-overflow] :is(button, a[href])",
+        ),
+      ].map((element) => ({
+        label:
+          element.getAttribute("aria-label") ||
+          element.textContent?.trim() ||
+          t.detail,
+        run: () => element.click(),
+      })),
+    );
   const root = useRef<HTMLElement | null>(null),
     trigger = useRef<HTMLButtonElement>(null),
     origin = useRef<HTMLElement | null>(null);
@@ -159,6 +181,7 @@ export function BlockMenu({
         ? document.activeElement
         : trigger.current;
     setHasTable(!!element.querySelector("table"));
+    collect(element);
     setPoint(x === undefined ? undefined : { x, y: y! });
     setOpen(true);
   }
@@ -188,6 +211,7 @@ export function BlockMenu({
     });
   };
   const groups = [
+    [...moved, ...actions].map((action) => ({ icon: ArrowUpRight, ...action })),
     [
       ...(destination
         ? [{ label: t.detail, icon: ArrowUpRight, run: () => go(destination) }]
@@ -249,6 +273,15 @@ export function BlockMenu({
             },
           ]
         : []),
+      ...(collapse
+        ? [
+            {
+              label: collapse.collapsed ? t.expand : t.collapse,
+              icon: collapse.collapsed ? ChevronDown : ChevronUp,
+              run: collapse.toggle,
+            },
+          ]
+        : []),
       ...(hide ? [{ label: t.hide, icon: EyeOff, run: hide }] : []),
     ],
   ].filter((group) => group.length);
@@ -263,6 +296,7 @@ export function BlockMenu({
             root.current = host;
             origin.current = trigger.current;
             setHasTable(!!host.querySelector("table"));
+            collect(host);
           }
         }
         setOpen(value);
@@ -396,6 +430,7 @@ export function BlockMenu({
                           root.current = host;
                           origin.current = event.currentTarget;
                           setHasTable(!!host.querySelector("table"));
+                          collect(host);
                         }
                       }}
                     >

@@ -9,6 +9,9 @@ import {
   useContext,
   useId,
   useEffect,
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
   Suspense,
   cloneElement,
   type ReactElement,
@@ -16,11 +19,26 @@ import {
   type HTMLAttributes,
   type ComponentPropsWithRef,
 } from "react";
-import { GripVertical, ChevronUp, ChevronDown, EyeOff } from "lucide-react";
-import { Button, Checkbox, IconButton, Select } from "../ui/primitives";
+import {
+  GripVertical,
+  ChevronUp,
+  ChevronDown,
+  EyeOff,
+  SlidersHorizontal,
+} from "lucide-react";
+import { createPortal } from "react-dom";
+import { Button, Card, Checkbox, IconButton, Select } from "../ui/primitives";
 import { p23 as t } from "../i18n/p23";
 import { useExperience } from "./context";
-import { moveBlock, reconcileBlocks, type BlockPrefs } from "./model";
+import {
+  blockDefaults,
+  moveBlock,
+  packRows,
+  reconcileBlocks,
+  TABLET_SPAN,
+  WIDTH_SPAN,
+  type BlockPrefs,
+} from "./model";
 import {
   BlockEmbedded,
   BlockProjection,
@@ -152,7 +170,23 @@ export function ScreenLayout({
   const domId = useId();
   const [localEditing, setEditing] = useState(false),
     [drag, setDrag] = useState<string | null>(null),
-    [announcement, announce] = useState("");
+    [announcement, announce] = useState(""),
+    [stacked, setStacked] = useState<Set<string>>(() => new Set()),
+    [slot, setSlot] = useState<HTMLElement | null>(null);
+  const root = useRef<HTMLDivElement | null>(null);
+  // «Настроить экран» is a page action: it lives in this route's PageHeader.
+  useLayoutEffect(() => {
+    const scope = root.current?.closest(".p23-route, main");
+    const target = scope?.querySelector<HTMLElement>(
+      ".page-header [data-layout-slot]",
+    );
+    if (!target || (target.dataset.layoutOwner && target.dataset.layoutOwner !== domId)) return;
+    target.dataset.layoutOwner = domId;
+    setSlot(target);
+    return () => {
+      if (target.dataset.layoutOwner === domId) delete target.dataset.layoutOwner;
+    };
+  }, [domId]);
   const nodes = flatten(children);
   const blocks = nodes.filter(
     (n): n is ReactElement<Block> =>
@@ -180,15 +214,12 @@ export function ScreenLayout({
   );
   const prefs = reconcileBlocks(
     blocks.map((b) => b.props.id),
-    [
-      ...(saved ?? []),
-      ...blocks.map((b) => ({
-        id: b.props.id,
-        width: b.props.defaultWidth ?? "full",
-        hidden: false,
-        collapsed: false,
-      })),
-    ],
+    saved ?? [],
+    (id) => ({
+      ...blockDefaults(id),
+      width:
+        blocks.find((b) => b.props.id === id)?.props.defaultWidth ?? "full",
+    }),
   );
   const pinFor = (block: ReactElement<Block>): PinnedBlock | undefined => {
     if (block.props.source) return block.props.source;
@@ -272,12 +303,69 @@ export function ScreenLayout({
       ),
     );
   };
+  const blockOf = (id: string) => blocks.find((block) => block.props.id === id)!;
+  const visible = prefs.filter((b) => !b.hidden);
+  // H17 §3–4: one 12-column grid. A width equal to the block's default is the
+  // universal format: rows of such blocks are balanced (see useRowBalance) and
+  // a row never ends with an empty tail. Other widths are the user's choice.
+  const automatic = (b: BlockPrefs) =>
+    !layout && b.width === (blockOf(b.id).props.defaultWidth ?? "full");
+  const packed = (table: Record<BlockPrefs["width"], number>) =>
+    packRows(
+      visible.map((b) => ({
+        id: b.id,
+        span: table[b.width ?? "full"] ?? 12,
+        stacked: !!b.collapsed || (automatic(b) && stacked.has(b.id)),
+      })),
+    );
+  const desktop = packed(WIDTH_SPAN),
+    tablet = packed(TABLET_SPAN);
+  const balanced = desktop.rows.filter(
+    (row) => row.length > 1 && row.every((id) => automatic(prefs.find((b) => b.id === id)!)),
+  );
+  const toolbar = !layout && (
+    <div className="p23-layout-toolbar">
+      <Button
+        aria-pressed={editing}
+        aria-label={editing ? t.finish : t.configure}
+        icon={<SlidersHorizontal size={16} aria-hidden="true" />}
+        onClick={() => setEditing(!editing)}
+      >
+        <span className="p23-toolbar-label">{editing ? t.finish : t.configure}</span>
+      </Button>
+      {editing && (
+        <Button
+          onClick={() => {
+            context!.update((current) => {
+              const next = migrateLayouts(current.screen_layouts);
+              delete next[page];
+              return { screen_layouts: next };
+            });
+          }}
+        >
+          {t.reset}
+        </Button>
+      )}
+    </div>
+  );
   return (
     <div
       {...attributes}
+      ref={root}
       className={`${className} p23-layout-root`}
       data-layout={page}
     >
+      <RowBalance
+        root={root}
+        rows={balanced}
+        onUnbalanced={(ids) =>
+          setStacked((current) =>
+            ids.every((id) => current.has(id))
+              ? current
+              : new Set([...current, ...ids]),
+          )
+        }
+      />
       {nodes
         .filter(
           (node, index) =>
@@ -289,63 +377,22 @@ export function ScreenLayout({
             {node}
           </div>
         ))}
-      {!layout && (
-        <div className="p23-layout-toolbar">
-          <Button aria-pressed={editing} onClick={() => setEditing(!editing)}>
-            {editing ? t.finish : t.configure}
-          </Button>
-          {editing && (
-            <Button
-              onClick={() => {
-                context!.update((current) => {
-                  const next = migrateLayouts(current.screen_layouts);
-                  delete next[page];
-                  return { screen_layouts: next };
-                });
-              }}
-            >
-              {t.reset}
-            </Button>
-          )}
-        </div>
-      )}
+      {toolbar && (slot ? createPortal(toolbar, slot) : toolbar)}
       {editing && !layout && (
-        <div className="p23-layout-settings">
+        <div className="p23-layout-settings card">
           <p className="small muted">{t.layoutHint}</p>
-          {prefs.map((b) => (
-            <label key={b.id} className="p23-layout-option">
-              <Checkbox
-                checked={!b.hidden}
-                onChange={(v) => patch(b.id, { hidden: !v })}
-                label={
-                  blocks.find((block) => block.props.id === b.id)!.props.title
-                }
-              />
-              <span>
-                {blocks.find((block) => block.props.id === b.id)!.props.title}
-              </span>
-            </label>
-          ))}
-        </div>
-      )}
-      {!layout && prefs.some((block) => block.hidden) && (
-        <div className="p23-hidden-blocks" aria-label={blockText.hidden}>
-          <strong>{blockText.hidden}</strong>
-          {prefs
-            .filter((block) => block.hidden)
-            .map((block) => (
-              <div className="p23-layout-option" key={block.id}>
-                <span>
-                  {
-                    blocks.find((node) => node.props.id === block.id)!.props
-                      .title
-                  }
-                </span>
-                <Button onClick={() => patch(block.id, { hidden: false })}>
-                  {blockText.show}
-                </Button>
-              </div>
+          <div className="p23-layout-options">
+            {prefs.map((b) => (
+              <label key={b.id} className="p23-layout-option">
+                <Checkbox
+                  checked={!b.hidden}
+                  onChange={(v) => patch(b.id, { hidden: !v })}
+                  label={blockOf(b.id).props.title}
+                />
+                <span>{blockOf(b.id).props.title}</span>
+              </label>
             ))}
+          </div>
         </div>
       )}
       <div className="sr-only" role="status" aria-live="polite">
@@ -371,54 +418,64 @@ export function ScreenLayout({
           ))}
         </div>
       ) : (
-        <div className="p23-layout-grid">
-          {prefs
-            .filter((b) => !b.hidden)
-            .map((b) => {
-              const block = blocks.find((block) => block.props.id === b.id)!;
-              const index = prefs.findIndex((p) => p.id === b.id);
-              return (
-                <BlockScope.Provider key={b.id} value={{ block: description(block), evidence: block.props.evidence ?? evidence,
-                    pin: pinFor(block),
-                    hide: !layout ? () => patch(b.id, { hidden: true }) : undefined,
-                  }}
-                >
-                  <BlockMenu href={block.props.href}
-                    hide={
-                      !layout ? () => patch(b.id, { hidden: true }) : undefined
-                    }
-                  >
-                    <section
-                      className={`p23-block p23-width-${b.width} ${drag === b.id ? "p23-dragging" : ""}`}
-                  aria-label={block.props.title}
-                  data-block={b.id}
-                  style={
-                    layout
-                      ? { gridColumn: `span ${layout.columns?.[b.id] ?? 12}`,
-                            }
-                      : undefined
+        <div className="p23-layout-grid" data-editing={editing || undefined}>
+          {visible.map((b) => {
+            const block = blockOf(b.id);
+            const index = prefs.findIndex((p) => p.id === b.id);
+            const collapse = !layout
+              ? {
+                  collapsed: !!b.collapsed,
+                  toggle: () => patch(b.id, { collapsed: !b.collapsed }),
+                }
+              : undefined;
+            return (
+              <BlockScope.Provider key={b.id} value={{ block: description(block), evidence: block.props.evidence ?? evidence,
+                  pin: pinFor(block),
+                  hide: !layout ? () => patch(b.id, { hidden: true }) : undefined,
+                  collapse,
+                }}
+              >
+                <BlockMenu href={block.props.href}
+                  hide={
+                    !layout ? () => patch(b.id, { hidden: true }) : undefined
                   }
-                  onDragOver={(e) => {
-                        if (editing && e.dataTransfer.types.includes("application/slimteam-block")) e.preventDefault();
-                  }}
-                  onDrop={(e) => {
-                        if (!editing || !e.dataTransfer.types.includes("application/slimteam-block")) return;
-                    const id = e.dataTransfer.getData(
-                      "application/slimteam-block",
-                    );
-                        if (!prefs.some((p) => p.id === id)) return;
-                        e.preventDefault();
-                        e.stopPropagation();
-                        move(id, index);
-                    setDrag(null);
-                  }}
                 >
-                  <div className="p23-block-toolbar">
+                  <section
+                    className={`p23-block p23-width-${b.width} ${drag === b.id ? "p23-dragging" : ""}`}
+                    aria-label={block.props.title}
+                    data-block={b.id}
+                    data-collapsed={b.collapsed || undefined}
+                    data-stacked={
+                      automatic(b) && stacked.has(b.id) ? true : undefined
+                    }
+                    style={
+                      (layout
+                        ? { gridColumn: `span ${layout.columns?.[b.id] ?? 12}` }
+                        : {
+                            "--span": desktop.spans[b.id],
+                            "--span-t": tablet.spans[b.id],
+                          }) as CSSProperties
+                    }
+                    onDragOver={(e) => {
+                      if (editing && e.dataTransfer.types.includes("application/slimteam-block")) e.preventDefault();
+                    }}
+                    onDrop={(e) => {
+                      if (!editing || !e.dataTransfer.types.includes("application/slimteam-block")) return;
+                      const id = e.dataTransfer.getData(
+                        "application/slimteam-block",
+                      );
+                      if (!prefs.some((p) => p.id === id)) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      move(id, index);
+                      setDrag(null);
+                    }}
+                  >
                     {editing && (
-                      <>
+                      <div className="p23-block-toolbar">
                         <Button
-                              className="p23-drag-handle"
-                              draggable
+                          className="p23-drag-handle"
+                          draggable
                           aria-label={`${t.move}: ${block.props.title}`}
                           onDragStart={(e) => {
                             setDrag(b.id);
@@ -452,25 +509,25 @@ export function ScreenLayout({
                           <GripVertical size={16} />
                           {block.props.title}
                         </Button>
-                            <Button
-                              variant="ghost"
-                              aria-label={`${t.up}: ${block.props.title}`}
+                        <Button
+                          variant="ghost"
+                          aria-label={`${t.up}: ${block.props.title}`}
                           disabled={index === 0}
                           onClick={() => move(b.id, index - 1)}
                         >
                           <ChevronUp size={14} />
-                              <span className="p23-mobile-move">{t.up}</span>
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              aria-label={`${t.down}: ${block.props.title}`}
+                          <span className="p23-mobile-move">{t.up}</span>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          aria-label={`${t.down}: ${block.props.title}`}
                           disabled={index === prefs.length - 1}
                           onClick={() => move(b.id, index + 1)}
                         >
                           <ChevronDown size={14} />
-                              <span className="p23-mobile-move">{t.down}</span>
-                            </Button>
-                            <span className="p23-width-control">
+                          <span className="p23-mobile-move">{t.down}</span>
+                        </Button>
+                        <span className="p23-width-control">
                           <WidthSelect
                             label={`${t.width}: ${block.props.title}`}
                             value={
@@ -480,9 +537,13 @@ export function ScreenLayout({
                             }
                             options={
                               layout?.widthOptions ??
-                              Object.entries(t.widths).map(
-                                ([value, label]) => ({ value, label }),
-                              )
+                              Object.entries(t.widths).map(([value, label]) => ({
+                                value,
+                                label:
+                                  value === (block.props.defaultWidth ?? "full")
+                                    ? `${label} · ${t.byDefault}`
+                                    : label,
+                              }))
                             }
                             onChange={(v) =>
                               layout?.onWidthChange
@@ -493,6 +554,19 @@ export function ScreenLayout({
                             }
                           />
                         </span>
+                        {collapse && (
+                          <IconButton
+                            label={`${b.collapsed ? t.expand : t.collapse}: ${block.props.title}`}
+                            aria-expanded={!b.collapsed}
+                            onClick={collapse.toggle}
+                          >
+                            {b.collapsed ? (
+                              <ChevronDown size={14} />
+                            ) : (
+                              <ChevronUp size={14} />
+                            )}
+                          </IconButton>
+                        )}
                         {!layout && (
                           <IconButton
                             label={`${t.hide}: ${block.props.title}`}
@@ -501,51 +575,50 @@ export function ScreenLayout({
                             <EyeOff size={14} />
                           </IconButton>
                         )}
-                      </>
+                      </div>
                     )}
-                    {!layout && (
-                      <Button
-                        variant="ghost"
-                        aria-expanded={!b.collapsed}
-                            aria-controls={`${domId}-${b.id}`}
-                            aria-label={`${b.collapsed ? t.expand : t.collapse}: ${block.props.title}`}
-                        onClick={() => patch(b.id, { collapsed: !b.collapsed })
-                            }
-                          >
-                        {b.collapsed ? (
-                          <ChevronDown size={14} />
-                        ) : (
-                          <ChevronUp size={14} />
-                        )}
-                        <span>
-                          {b.collapsed && !editing
-                            ? block.props.title
-                            : b.collapsed
-                              ? t.expand
-                              : t.collapse}
-                        </span>
-                      </Button>
+                    {b.collapsed && collapse ? (
+                      <CollapsedBlock
+                        title={block.props.title}
+                        expand={collapse.toggle}
+                      />
+                    ) : (
+                      <div className="p23-block-content">
+                        {block.props.children}
+                      </div>
                     )}
-                  </div>
-                  <div
-                    className="p23-collapse"
-                    data-collapsed={b.collapsed ?? false}
-                    inert={b.collapsed ?? false}
-                    aria-hidden={b.collapsed ?? false}
-                  >
-                    <div
-                          id={`${domId}-${b.id}`}
-                          className="p23-block-content"
-                        >
-                          {block.props.children}
-                    </div>
-                  </div>
-                    </section>
-                  </BlockMenu>
-                </BlockScope.Provider>
-              );
-            })}
+                  </section>
+                </BlockMenu>
+              </BlockScope.Provider>
+            );
+          })}
         </div>
+      )}
+      {!layout && prefs.some((block) => block.hidden) && (
+        <section className="card p23-hidden-blocks" aria-label={blockText.hidden}>
+          <div className="card-heading">
+            <div className="card-heading-text">
+              <h2>{blockText.hidden}</h2>
+            </div>
+          </div>
+          <ul className="block-list">
+            {prefs
+              .filter((block) => block.hidden)
+              .map((block) => (
+                <li className="block-row" key={block.id}>
+                  <span className="block-row-text">{blockOf(block.id).props.title}</span>
+                  <span className="row-actions">
+                    <Button
+                      size="compact"
+                      onClick={() => patch(block.id, { hidden: false })}
+                    >
+                      {blockText.show}
+                    </Button>
+                  </span>
+                </li>
+              ))}
+          </ul>
+        </section>
       )}
       {nodes.slice(lastBlock + 1).map((n, i) => (
         <div className="p23-static" key={i}>
@@ -554,4 +627,117 @@ export function ScreenLayout({
       ))}
     </div>
   );
+}
+/** Header-only frame of a collapsed block: the expand control stays inside the card. */
+function CollapsedBlock({ title, expand }: { title: string; expand: () => void }) {
+  return (
+    <div className="p23-block-content">
+      <Card
+        title={title}
+        className="block-collapsed"
+        aside={
+          <IconButton
+            label={`${t.expand}: ${title}`}
+            aria-expanded={false}
+            onClick={expand}
+          >
+            <ChevronDown size={16} />
+          </IconButton>
+        }
+      >
+        {null}
+      </Card>
+    </div>
+  );
+}
+/** Natural (unstretched) height of a block: card height minus the slack a row adds. */
+export function naturalHeight(section: HTMLElement) {
+  const content = section.querySelector<HTMLElement>(":scope > .p23-block-content");
+  if (!content) return section.getBoundingClientRect().height;
+  let card = content.firstElementChild as HTMLElement | null;
+  while (card && !card.classList.contains("card") && card.children.length === 1)
+    card = card.firstElementChild as HTMLElement | null;
+  if (!card || !card.classList.contains("card"))
+    return content.scrollHeight;
+  const box = card.getBoundingClientRect();
+  const style = getComputedStyle(card);
+  const inner = box.bottom - parseFloat(style.paddingBottom) - parseFloat(style.borderBottomWidth);
+  const children = [...card.children].filter(
+    (child): child is HTMLElement =>
+      child instanceof HTMLElement &&
+      getComputedStyle(child).position !== "absolute" &&
+      getComputedStyle(child).display !== "none",
+  );
+  const last = children.at(-1);
+  if (!last) return box.height;
+  let slack = inner - last.getBoundingClientRect().bottom - parseFloat(getComputedStyle(last).marginBottom);
+  const footer = children.find((child) => child.classList.contains("card-footer"));
+  if (footer) slack += parseFloat(getComputedStyle(footer).marginTop);
+  return box.height - Math.max(0, slack);
+}
+const BALANCE_LIMIT = 48;
+/**
+ * Default-width rows whose blocks differ in natural height by more than 48 px
+ * would leave an empty area in the shorter card; such blocks are stacked.
+ */
+function RowBalance({
+  root,
+  rows,
+  onUnbalanced,
+}: {
+  root: { current: HTMLDivElement | null };
+  rows: string[][];
+  onUnbalanced: (ids: string[]) => void;
+}) {
+  const key = JSON.stringify(rows);
+  const report = useRef(onUnbalanced);
+  report.current = onUnbalanced;
+  useLayoutEffect(() => {
+    const element = root.current;
+    if (!element || !rows.length || typeof ResizeObserver === "undefined") return;
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        for (const row of rows) {
+          const sections = row
+            .map((id) => element.querySelector<HTMLElement>(`:scope > .p23-layout-grid > [data-block="${CSS.escape(id)}"]`))
+            .filter((section): section is HTMLElement => !!section);
+          if (sections.length !== row.length) continue;
+          // Only a row that is really side by side at this width is compared.
+          const tops = sections.map((section) => Math.round(section.getBoundingClientRect().top));
+          if (tops.some((top) => top !== tops[0])) continue;
+          if (sections.some((section) => section.querySelector('[aria-busy="true"],.skeleton')))
+            continue;
+          const heights = sections.map(naturalHeight);
+          if (Math.max(...heights) - Math.min(...heights) > BALANCE_LIMIT)
+            report.current(row);
+        }
+      });
+    };
+    const resize = new ResizeObserver(measure);
+    const observeAll = () => {
+      resize.disconnect();
+      for (const row of rows)
+        for (const id of row) {
+          const section = element.querySelector<HTMLElement>(`:scope > .p23-layout-grid > [data-block="${CSS.escape(id)}"]`);
+          if (!section) continue;
+          resize.observe(section);
+          section
+            .querySelectorAll<HTMLElement>(":scope > .p23-block-content, :scope > .p23-block-content > *, :scope > .p23-block-content .card > *")
+            .forEach((child) => resize.observe(child));
+        }
+      measure();
+    };
+    const mutations = new MutationObserver(observeAll);
+    mutations.observe(element, { childList: true, subtree: true });
+    observeAll();
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      mutations.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return null;
 }

@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result, type Me } from "../../shell/model";
-import { Card, Button } from "../../ui/primitives";
+import { Card, Button, RowActions } from "../../ui/primitives";
+import { DrillLink } from "../../experience/Navigation";
 import { QueryState } from "../../shell/Screens";
 import { date, money } from "../../lib/format";
 import { SidePanel } from "../../ui/SidePanel";
@@ -32,48 +33,56 @@ export default function Anomalies({
     timeZone: "Europe/Moscow",
   }).format(new Date(Date.now() - 86400000));
   return (
-    <Card title={ai.anomalies}>
+    <Card
+      title={ai.anomalies}
+      footer={
+        compact && !!query.data?.items.length ? (
+          <DrillLink href="/insights?tab=anomalies" title={ai.allAnomalies} />
+        ) : undefined
+      }
+    >
       <QueryState
         pending={query.isPending}
         error={query.error}
         retry={() => void query.refetch()}
       />
       {query.data?.reason && <p className="muted">{query.data.reason}</p>}
-      <div className="stack">
-        {query.data?.items.slice(0, compact ? 5 : 20).map((item, i) => (
-          <article key={i} className="ai-anomaly-item">
-            <strong>
-              {item.object} · {ai.metrics[item.metric] || item.metric}
-            </strong>
-            <p>
-              {date(item.day)} · {ai.observed}:{" "}
-              {["revenue", "expense"].includes(item.metric)
-                ? money(Number(item.value))
-                : item.value}{" "}
-              · {ai.expected}:{" "}
-              {["revenue", "expense"].includes(item.metric)
-                ? money(Number(item.expected))
-                : item.expected}
-            </p>
-            <div className="row">
-              <Button
-                onClick={() => {
-                  setOpen(true);
-                  void job.request("anomaly_explain", day);
-                }}
-              >
-                {ai.why}
-              </Button>
-              <Button onClick={() => go(item.href)}>{ai.open}</Button>
-            </div>
-          </article>
-        ))}
-      </div>
-      {compact && !!query.data?.items.length && (
-        <Button onClick={() => go("/insights?tab=anomalies")}>
-          {ai.allAnomalies}
-        </Button>
-      )}
+      <ul className="block-list ai-anomalies">
+        {query.data?.items.slice(0, compact ? 5 : 20).map((item, i) => {
+          const name = `${item.object} · ${ai.metrics[item.metric] || item.metric}`;
+          const meta = `${date(item.day)} · ${ai.observed}: ${
+            ["revenue", "expense"].includes(item.metric)
+              ? money(Number(item.value))
+              : item.value
+          } · ${ai.expected}: ${
+            ["revenue", "expense"].includes(item.metric)
+              ? money(Number(item.expected))
+              : item.expected
+          }`;
+          return (
+            <li key={i} className="block-row ai-anomaly-item">
+              <div className="block-row-text">
+                <strong title={name}>{name}</strong>
+                <small title={meta}>{meta}</small>
+              </div>
+              <RowActions>
+                <Button
+                  size="compact"
+                  onClick={() => {
+                    setOpen(true);
+                    void job.request("anomaly_explain", day);
+                  }}
+                >
+                  {ai.why}
+                </Button>
+                <Button size="compact" onClick={() => go(item.href)}>
+                  {ai.open}
+                </Button>
+              </RowActions>
+            </li>
+          );
+        })}
+      </ul>
       <SidePanel
         open={open}
         close={() => setOpen(false)}

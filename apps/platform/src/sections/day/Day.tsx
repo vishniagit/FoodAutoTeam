@@ -29,7 +29,9 @@ import {
   Badge,
   Button,
   Card,
+  IconButton,
   Kpi,
+  RowActions,
   Skeleton,
   Sparkline,
 } from "../../ui/primitives";
@@ -162,41 +164,72 @@ export default function Day({
   const contentQueueHref = `/factory?tab=queue&source=attention${day?.role === "designer" ? "&design=true" : ""}`;
   const contentQueue = day?.content_queue.filter(row => day.role !== "designer" || row.issues.some(issue => designIssue(issue.code))) ?? [];
 
+  const reports = me.permissions.includes("reports.read");
+  const kpiCount = day
+    ? [
+        allowed("sales") && financial,
+        allowed("sales"),
+        allowed("sales") && financial,
+        allowed("sales") && allowed("tasks"),
+        allowed("sales"),
+        financial,
+        allowed("content"),
+        allowed("tasks") && !allowed("sales"),
+        allowed("reviews"),
+      ].filter(Boolean).length
+    : 0;
+  const footnote = (measure: Measure | undefined) => measure?.reason || period;
+
   return (
     <>
       <PageHeader title={t.day} subtitle={day ? `${date(day.generated_at)} · ${system.dayHints[day.role as keyof typeof system.dayHints] ?? t.dayHint}` : ""} action={day && <div className="row">
         <Button onClick={() => go("/tasks?scope=mine")}>{t.myTasks}</Button>
-        {day.decisions.length > 0 && <Button onClick={() => document.querySelector('[data-block="decisions"]')?.scrollIntoView({behavior: "smooth"})}>{t.decisions} · {day.decisions.length}</Button>}
+        {day.decisions.length > 0 && <Button onClick={() => document.querySelector('[data-block="decisions"]')?.scrollIntoView({behavior: "smooth"})}>{t.decisionsShort} · {day.decisions.length}</Button>}
       </div>}/>
-    {me.permissions.includes("reports.read") && <AskData key={me.id} me={me} go={go} compact />}
-    <div className="ai-home">
-      <DaySummary key={`summary-${me.id}`} me={me} />
-      {me.permissions.includes("reports.read") && <Anomalies key={`anomalies-${me.id}`} me={me} go={go} compact />}
-    </div>
     <ScreenLayout evidence={responseEvidence(day)} page="home" className="stack dashboard-gap p3-day">
       <QueryState
         pending={query.isPending}
         error={query.error}
         retry={() => void query.refetch()}
       />
-      <Suspense fallback={<Skeleton rows={3}/>}><AnalysesHome enabled={me.permissions.includes("reports.read")}/></Suspense>
-      <Suspense fallback={<Skeleton rows={3}/>}><InsightsHome me={me} go={go}/></Suspense>
+      {reports && (
+        <ScreenBlock id="ask" title={motionCopy.blockTitles.ask}>
+          <AskData key={me.id} me={me} go={go} compact />
+        </ScreenBlock>
+      )}
+      <ScreenBlock id="ai-summary" title={motionCopy.blockTitles.aiSummary} defaultWidth={reports ? "third" : "full"}>
+        <DaySummary key={`summary-${me.id}`} me={me} />
+      </ScreenBlock>
+      {reports && (
+        <ScreenBlock id="anomalies" title={motionCopy.blockTitles.anomalies} href="/insights?tab=anomalies" defaultWidth="large">
+          <Anomalies key={`anomalies-${me.id}`} me={me} go={go} compact />
+        </ScreenBlock>
+      )}
+      {reports && (
+        <ScreenBlock id="analyses" title={motionCopy.blockTitles.analyses} href="/insights?tab=analyses">
+          <Suspense fallback={<Skeleton rows={3}/>}><AnalysesHome enabled/></Suspense>
+        </ScreenBlock>
+      )}
+      {reports && (
+        <ScreenBlock id="changes" title={motionCopy.blockTitles.changes} href="/insights">
+          <Suspense fallback={<Skeleton rows={3}/>}><InsightsHome me={me} go={go}/></Suspense>
+        </ScreenBlock>
+      )}
       {day && (
         <>
           {day.new_products && day.new_products.count > 0 && (
-            <Card
-              title={newProductsCopy.newProductDecisions}
-              aside={
-                <Button onClick={() => go(day.new_products!.href)}>
-                  {newProductsCopy.open}
-                </Button>
-              }
-            >
-              <strong>{day.new_products.count}</strong>
-            </Card>
+            <ScreenBlock id="new-products" title={motionCopy.blockTitles.newProducts} href={day.new_products.href}>
+              <Card
+                title={newProductsCopy.newProductDecisions}
+                footer={<DrillLink href={day.new_products.href} title={newProductsCopy.open} />}
+              >
+                <strong className="p3-count">{day.new_products.count}</strong>
+              </Card>
+            </ScreenBlock>
           )}
           <ScreenBlock id="summary" title={motionCopy.blockTitles.summary}>
-            <div className="kpi-grid">
+            <Card title={motionCopy.blockTitles.summary} className="p3-kpis">
+            <div className="kpi-grid" data-count={kpiCount}>
               {allowed("sales") && (
                 <>
                   {financial && (
@@ -211,37 +244,26 @@ export default function Day({
                         />
                       }
                       change={number(day.sales.delta_pct.revenue?.value)}
-                      hintTitle={day.sales.current.revenue?.reason || period}
+                      hintTitle={footnote(day.sales.current.revenue)}
                       values={daily("revenue")}
                       trendLabels={labels}
                       hint={
                         <>
-                          <DrillLink
-                            href={salesHref}
-                            title={t.revenue}
-                            className="p23-kpi-link"
-                          />
                           <RevenueBasis basis="operational" />{" "}
-                          {day.sales.current.revenue?.reason || period}
+                          {footnote(day.sales.current.revenue)}
                         </>
                       }
                     />
                   )}
                   <Kpi
                     evidence={responseEvidence(day.sales.current.units)}
-                      label={t.units} navigate={go} href={salesHref}
+                    label={t.units} navigate={go} href={salesHref}
                     value={<Amount measure={day.sales.current.units} />}
                     change={number(day.sales.delta_pct.units?.value)}
                     values={daily("units")}
                     trendLabels={labels}
                     unit={t.units}
-                    hintTitle={day.sales.current.units?.reason || period}
-                    hint={
-                      <>
-                        <DrillLink href={salesHref} title={t.units} />
-                        {day.sales.current.units?.reason || period}
-                      </>
-                    }
+                    hint={footnote(day.sales.current.units)}
                   />
                   {financial && (
                     <Kpi
@@ -254,74 +276,44 @@ export default function Day({
                         />
                       }
                       change={number(day.sales.delta_pct.average_price?.value)}
-                      hintTitle={day.sales.current.average_price?.reason || period}
-                      hint={
-                        <>
-                          <DrillLink href={salesHref} title={t.average} />
-                          {day.sales.current.average_price?.reason || period}
-                        </>
-                      }
+                      hint={footnote(day.sales.current.average_price)}
                     />
                   )}
                   {allowed("tasks") && (
                     <Kpi
                       label={system.overdueAccessible} navigate={go} href={"/tasks?overdue=true"}
                       value={day.task_counts.overdue}
-                      hint={
-                        <button
-                          className="text-link"
-                          onClick={() => go("/tasks?overdue=true")}
-                        >
-                          {t.totalTasks}: {day.task_counts.total}
-                        </button>
-                      }
+                      hint={`${t.totalTasks}: ${day.task_counts.total}`}
                     />
                   )}
                   <Kpi
                     evidence={responseEvidence(day.sales.current.returns)}
-                      label={t.returns} navigate={go} href={salesHref}
+                    label={t.returns} navigate={go} href={salesHref}
                     value={<Amount measure={day.sales.current.returns} />}
                     change={number(day.sales.delta_pct.returns?.value)}
-                    hintTitle={day.sales.current.returns?.reason || period}
-                    hint={
-                      <>
-                        <DrillLink href={salesHref} title={t.returns} />
-                        {day.sales.current.returns?.reason || period}
-                      </>
-                    }
+                    hint={footnote(day.sales.current.returns)}
                   />
                 </>
               )}
               {financial && (
                 <Kpi
                   label={t.profit} navigate={go} href={`/finance?tab=pnl&month=${day.pnl.month}`}
-                  hintTitle={profit?.preliminary
-                    ? `${t.preliminary} · ${t.known} · ${day.pnl.month}`
-                    : day.pnl.reason || day.pnl.month}
                   value={
                     profitAmount === null ? (
                       t.noData
                     ) : (
-                      <span className="p3-profit-value" title={money(profitAmount)}>
+                      <span title={money(profitAmount)}>
                         <AnimatedNumber
                           scope="kpi"
                           value={profitAmount}
-                          format={money}
+                          format={compactMoney}
                         />
                       </span>
                     )
                   }
-                  hint={
-                    <>
-                      <DrillLink
-                        href={`/finance?tab=pnl&month=${day.pnl.month}`}
-                        title={t.pnl}
-                      />
-                      {profit?.preliminary
-                        ? `${t.preliminary} · ${t.known} · ${day.pnl.month}`
-                        : day.pnl.reason || day.pnl.month}
-                    </>
-                  }
+                  hint={profit?.preliminary
+                    ? `${t.preliminary} · ${t.known} · ${day.pnl.month}`
+                    : day.pnl.reason || day.pnl.month}
                 />
               )}
               {allowed("content") && (
@@ -330,48 +322,33 @@ export default function Day({
                   value={
                     day.role_data_reason ? t.noData : contentQueue.length
                   }
-                  hint={
-                    <DrillLink
-                      href={contentQueueHref}
-                      title={day.role_data_reason || t.content}
-                    />
-                  }
+                  hint={day.role_data_reason || undefined}
                 />
               )}
               {allowed("tasks") && !allowed("sales") && (
                 <Kpi
                   label={system.overdueAccessible} navigate={go} href={"/tasks?overdue=true"}
                   value={day.task_counts.overdue}
-                  hint={
-                    <DrillLink
-                      href="/tasks?overdue=true"
-                      title={`${t.totalTasks}: ${day.task_counts.total}`}
-                    />
-                  }
+                  hint={`${t.totalTasks}: ${day.task_counts.total}`}
                 />
               )}
               {allowed("reviews") && (
                 <Kpi
                   label={t.reviews} navigate={go} href={"/feedback?unanswered=true"}
                   value={day.unanswered_reviews ?? t.noData}
-                  hint={
-                    <DrillLink
-                      href="/feedback?unanswered=true"
-                      title={day.reviews_reason || t.reviews}
-                    />
-                  }
+                  hint={day.reviews_reason || undefined}
                 />
               )}
             </div>
+            </Card>
           </ScreenBlock>
           {allowed("tasks") && (
-            <ScreenBlock id="tasks" title={motionCopy.blockTitles.tasks}>
+            <ScreenBlock id="tasks" title={motionCopy.blockTitles.tasks} defaultWidth="half">
               <Card
                 title={t.myTasks}
-                aside={
-                  <Button variant="ghost" onClick={() => go("/tasks?scope=mine")}>
-                    {t.tasks} · {day.tasks.total}
-                  </Button>
+                className="p3-tasks"
+                footer={
+                  <DrillLink href="/tasks?scope=mine" title={`${t.allTasks} · ${day.tasks.total}`} />
                 }
               >
                 {day.tasks.items.slice(0, 5).map((task) => (
@@ -383,8 +360,8 @@ export default function Day({
               </Card>
             </ScreenBlock>
           )}
-          <ScreenBlock id="approvals" title={motionCopy.blockTitles.approvals}>
-            <Approvals />
+          <ScreenBlock id="approvals" title={motionCopy.blockTitles.approvals} defaultWidth="half">
+            <Approvals compact />
           </ScreenBlock>
           {allowed("decisions") && (
             <ScreenBlock
@@ -426,13 +403,58 @@ export default function Day({
                 </Card>
               </ScreenBlock>
               <ScreenBlock
-                id="movers"
-                title={motionCopy.blockTitles.movers}
+                id="providers"
+                href={salesHref}
+                title={motionCopy.blockTitles.providers}
                 defaultWidth="half"
               >
-                {financial ? (
-                  <Card title={t.movers}>
-                    <p className="small muted">{chartCopy.moversMetric}</p>
+                <Card
+                  title={t.providers}
+                  aside={<DrillLink href={salesHref} title={motionCopy.open} />}
+                  blockMenu={{
+                    actions: (["wb", "ozon", "ym"] as const).map((provider) => ({
+                      label: `${motionCopy.open}: ${t.providersNames[provider]}`,
+                      run: () => go(salesHref.replace("provider=all", `provider=${provider}`)),
+                    })),
+                  }}
+                >
+                  <Suspense fallback={<Skeleton rows={5} />}>
+                    <Chart
+                      id="home.providers"
+                      onPointClick={(point) =>
+                        drill(
+                          chartDestination("/sales", point, [
+                            day.sales.period.since,
+                            day.sales.period.until,
+                          ]),
+                        )
+                      }
+                      label={t.providers}
+                      values={providerSeries[0]?.values ?? []}
+                      labels={providerLabels}
+                      series={providerSeries}
+                      unit={financial ? t.thousand : chartCopy.units}
+                    />
+                  </Suspense>
+                </Card>
+              </ScreenBlock>
+              {financial && (
+                <ScreenBlock
+                  id="movers"
+                  title={motionCopy.blockTitles.movers}
+                  defaultWidth="half"
+                >
+                  <Card
+                    title={t.movers}
+                    subtitle={chartCopy.moversMetric}
+                    footer={
+                      day.movers.reason ? (
+                        <p className="small muted">{day.movers.reason}</p>
+                      ) : (
+                        <DrillLink href="/sales?tab=trends" title={t.allMovers} />
+                      )
+                    }
+                  >
                     <div className="movers">
                       {[...day.movers.growing, ...day.movers.falling]
                         .sort(
@@ -487,54 +509,9 @@ export default function Day({
                           </div>
                         ))}
                     </div>
-                    {day.movers.reason && (
-                      <p className="muted">{day.movers.reason}</p>
-                    )}
                   </Card>
-                ) : (
-                  <Attention day={day} go={go} />
-                )}
-              </ScreenBlock>
-              <ScreenBlock
-                id="providers"
-                href={salesHref}
-                title={motionCopy.blockTitles.providers}
-                defaultWidth="half"
-              >
-                <Card
-                  title={t.providers}
-                  aside={
-                    <span className="p23-inline-actions">
-                      {(["wb", "ozon", "ym"] as const).map((provider) => (
-                        <DrillLink
-                          key={provider}
-                          href={salesHref.replace("provider=all", `provider=${provider}`)}
-                          title={t.providersNames[provider]}
-                        />
-                      ))}
-                    </span>
-                  }
-                >
-                  <Suspense fallback={<Skeleton rows={5} />}>
-                    <Chart
-                      id="home.providers"
-                      onPointClick={(point) =>
-                        drill(
-                          chartDestination("/sales", point, [
-                            day.sales.period.since,
-                            day.sales.period.until,
-                          ]),
-                        )
-                      }
-                      label={t.providers}
-                      values={providerSeries[0]?.values ?? []}
-                      labels={providerLabels}
-                      series={providerSeries}
-                      unit={financial ? t.thousand : chartCopy.units}
-                    />
-                  </Suspense>
-                </Card>
-              </ScreenBlock>
+                </ScreenBlock>
+              )}
               {financial && (
                 <ScreenBlock
                   id="pnl"
@@ -546,55 +523,59 @@ export default function Day({
               )}
             </>
           )}
+          {allowed("attention") && (
+            <ScreenBlock
+              id="attention"
+              title={motionCopy.blockTitles.attention}
+              defaultWidth="half"
+            >
+              <Attention day={day} go={go} />
+            </ScreenBlock>
+          )}
           {allowed("content") && (
-            <ScreenBlock id="content" title={motionCopy.blockTitles.content}>
-              <Card title={day.role === "designer" ? system.designQueue : t.content} aside={<Button variant="ghost" onClick={() => go(contentQueueHref)}>{system.all(contentQueue.length)}</Button>}>
-                <div className="p3-content-queue">
+            <ScreenBlock id="content" title={motionCopy.blockTitles.content} defaultWidth="half">
+              <Card
+                title={day.role === "designer" ? system.designQueue : t.content}
+                footer={<DrillLink href={contentQueueHref} title={`${t.allQueue} · ${contentQueue.length}`} />}
+              >
+                <ul className="block-list p3-content-queue">
                   {contentQueue.slice(0, 5).map((row) => (
-                    <div
-                      className="p3-content-card"
+                    <li
+                      className="block-row p3-content-card"
                       key={`${row.provider}:${row.external_id}`}
                     >
                       <ProductThumb photo={row.photo_url} name={row.name} />
-                      <div>
-                        <strong>{row.name}</strong>
-                        <small className="muted">
+                      <div className="block-row-text">
+                        <strong title={row.name}>{row.name}</strong>
+                        <small title={row.issues.filter(issue => day.role !== "designer" || designIssue(issue.code)).map((issue) => issue.title).join(" · ")}>
                           <MarketplaceTag market={row.provider}/>
+                          {" · "}
+                          {row.issues.filter(issue => day.role !== "designer" || designIssue(issue.code)).map((issue) => issue.title).join(" · ")}
                         </small>
-                        {row.issues.filter(issue => day.role !== "designer" || designIssue(issue.code)).map((issue) => (
-                          <p className="small" key={issue.code}>
-                            {issue.title}
-                          </p>
-                        ))}
                       </div>
                       {row.sku_id && (
-                        <Button
-                          onClick={() =>
-                            go(`/factory?sku=${encodeURIComponent(row.sku_id!)}&step=${row.issues.some(issue => designIssue(issue.code)) ? 3 : 2}`)
-                          }
-                        >
-                          {system.openFactory}
-                        </Button>
+                        <RowActions>
+                          <Button
+                            onClick={() =>
+                              go(`/factory?sku=${encodeURIComponent(row.sku_id!)}&step=${row.issues.some(issue => designIssue(issue.code)) ? 3 : 2}`)
+                            }
+                          >
+                            {system.openFactory}
+                          </Button>
+                        </RowActions>
                       )}
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
                 {!contentQueue.length && (
                   <p className="muted">{day.role_data_reason || t.noContent}</p>
                 )}
               </Card>
             </ScreenBlock>
           )}
-          {allowed("attention") && (financial || !!day.fulfillment_pending) && (
-            <ScreenBlock
-              id="attention"
-              title={motionCopy.blockTitles.attention}
-            >
-              <Attention day={day} go={go} />
-            </ScreenBlock>
-          )}
         </>
       )}
+      {pinnedDayBlocks(me)}
       <div className="p3-sync muted small" aria-label={t.sync}>
         {t.sync}:{" "}
         {health.data?.marketplaces
@@ -604,32 +585,52 @@ export default function Day({
           )
           .join(" · ") || t.syncMissing}
       </div>
-      {pinnedDayBlocks(me)}
     </ScreenLayout>
     </>
   );
 }
+const compactMoney = (n: number) =>
+  new Intl.NumberFormat("ru-RU", {
+    style: "currency",
+    currency: "RUB",
+    notation: "compact",
+    maximumFractionDigits: 2,
+  }).format(n);
 function Attention({ day, go }: { day: DayData; go: (path: string) => void }) {
+  const rows = [
+    ...(day.fulfillment_pending
+      ? [{ key: "fulfillment", label: ff.pending, count: day.fulfillment_pending, href: "/supply?tab=fulfillment" }]
+      : []),
+    ...day.attention.map((row) => ({
+      key: row.key,
+      label: row.label,
+      count: row.count,
+      href: `/products?attention=${encodeURIComponent(row.key === "cost" ? "no_cost" : row.key)}`,
+    })),
+  ];
   return (
-    <Card title={t.attention}>
-      <ul className="live-list">
-        {!!day.fulfillment_pending && <li><TriangleAlert size={18} aria-hidden="true" /><span className="grow">{ff.pending}</span><Badge>{day.fulfillment_pending}</Badge><Button variant="ghost" onClick={() => go("/supply?tab=fulfillment")}>{ff.open}</Button></li>}
-        {day.attention.map((row) => (
-          <li key={row.key}>
+    <Card
+      title={t.attention}
+      footer={rows.length > 5 ? <DrillLink href="/products" title={t.allSignals} /> : undefined}
+    >
+      <ul className="block-list">
+        {rows.slice(0, 5).map((row) => (
+          <li className="block-row" key={row.key}>
             <TriangleAlert size={18} aria-hidden="true" />
-            <span className="grow">{row.label}</span>
-            <Badge>{row.count}</Badge>
-            <Button
-              variant="ghost"
-              aria-label={`${t.openSignals}: ${row.label}`}
-              onClick={() => go(`/products?attention=${encodeURIComponent(row.key === "cost" ? "no_cost" : row.key)}`)}
-            >
-              <ArrowRight size={16} />
-            </Button>
+            <span className="block-row-text"><span title={row.label}>{row.label}</span></span>
+            <span className="row-count"><Badge>{row.count}</Badge></span>
+            <RowActions>
+              <IconButton
+                label={`${t.openSignals}: ${row.label}`}
+                onClick={() => go(row.href)}
+              >
+                <ArrowRight size={16} />
+              </IconButton>
+            </RowActions>
           </li>
         ))}
       </ul>
-      {!day.attention.length && <p className="muted">{t.noAttention}</p>}
+      {!rows.length && <p className="muted">{t.noAttention}</p>}
     </Card>
   );
 }
@@ -645,6 +646,7 @@ const MiniPnl = memo(function MiniPnl({ data }: { data: DayData["pnl"] }) {
           {t.preliminary} · {data.month}
         </Badge>
       }
+      footer={<p className="small muted" title={t.pnlNote}>{t.pnlNote}</p>}
     >
       {rows.some((row) => row.known_value !== null) ? (
         <Suspense fallback={<Skeleton rows={4} />}>
@@ -667,7 +669,6 @@ const MiniPnl = memo(function MiniPnl({ data }: { data: DayData["pnl"] }) {
       ) : (
         <p className="section-note">{data.reason || t.noPnl}</p>
       )}
-      <p className="small muted waterfall-note" title={t.pnlNote}>{t.pnlNote}</p>
     </Card>
   );
 });

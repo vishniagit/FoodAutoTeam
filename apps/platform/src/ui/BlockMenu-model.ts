@@ -17,6 +17,8 @@ export type BlockContext = {
   evidence?: BlockEvidence;
   hide?: () => void;
   pin?: PinnedBlock;
+  /** H17: collapsing is a «⋯» item of the block header, not a link above the card. */
+  collapse?: { collapsed: boolean; toggle: () => void };
 };
 export const BlockScope = createContext<BlockContext>({});
 export const blockCopy = {
@@ -30,6 +32,8 @@ export const blockCopy = {
   task: "Создать задачу по блоку",
   ai: "Спросить ИИ об этом блоке",
   hide: "Скрыть блок",
+  collapse: "Свернуть блок",
+  expand: "Развернуть блок",
   source: "Открыть источник",
   full: "Полные данные",
   partial: "Предварительно: не хватает",

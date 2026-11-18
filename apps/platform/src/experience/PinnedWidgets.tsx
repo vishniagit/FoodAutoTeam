@@ -104,9 +104,24 @@ export function PinnedWidget({ me, pin }: { me: Me; pin: PinnedBlock }) {
     t.missing;
   return (
     <div ref={root} className="l12-pinned" data-pinned-block={pin.block_id}>
-      <Card title={sourceTitle ?? title}>
-        <p className="small muted">{section?.title}</p>
-        <div className="row p23-inline-actions">
+      <Card
+        title={sourceTitle ?? title}
+        subtitle={section?.title}
+        aside={
+          <Button
+            variant="ghost"
+            onClick={() =>
+              experience?.update((current) => ({
+                pinned_blocks: (current.pinned_blocks ?? []).filter(
+                  (item) => !samePin(item, pin),
+                ),
+              }))
+            }
+          >
+            {t.unpin}
+          </Button>
+        }
+        footer={
           <a
             href={pinAddress(pin)}
             onClick={(event) => {
@@ -125,19 +140,8 @@ export function PinnedWidget({ me, pin }: { me: Me; pin: PinnedBlock }) {
           >
             {t.open}
           </a>
-          <Button
-            variant="ghost"
-            onClick={() =>
-              experience?.update((current) => ({
-                pinned_blocks: (current.pinned_blocks ?? []).filter(
-                  (item) => !samePin(item, pin),
-                ),
-              }))
-            }
-          >
-            {t.unpin}
-          </Button>
-        </div>
+        }
+      >
         {!allowed ? (
           <EmptyState title={t.denied} reason={t.deniedReason} />
         ) : !visible ? (

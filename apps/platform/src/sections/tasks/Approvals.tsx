@@ -3,8 +3,16 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result } from "../../shell/model";
-import { Button, Card, EmptyState, Input } from "../../ui/primitives";
-import { Dialog, Tabs } from "../../ui/overlays";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  RowActions,
+  Segmented,
+} from "../../ui/primitives";
+import { DrillLink } from "../../experience/Navigation";
+import { Dialog } from "../../ui/overlays";
 import { DateValue, Failure, State } from "../../ui/Operations";
 import { tt as t } from "./tools-copy";
 import "./task-tools.css";
@@ -14,7 +22,7 @@ const load = (scope: "waiting" | "mine") =>
     api.GET("/v3/tasks/tools/approvals", { params: { query: { scope } } }),
   );
 type Approval = Awaited<ReturnType<typeof load>>["items"][number];
-export default function Approvals() {
+export default function Approvals({ compact = false }: { compact?: boolean }) {
   const [scope, setScope] = useState<"waiting" | "mine">("waiting"),
     [pick, setPick] = useState<Approval | null>(null),
     [creating, setCreating] = useState(false);
@@ -23,6 +31,8 @@ export default function Approvals() {
     queryFn: () => load(scope),
     staleTime: 15_000,
   });
+  const items = query.data?.items ?? [];
+  const shown = compact ? items.slice(0, 5) : items;
   return (
     <Card
       title={t.approvals}
@@ -31,37 +41,56 @@ export default function Approvals() {
           <Button onClick={() => setCreating(true)}>{t.newRequest}</Button>
         )
       }
+      footer={
+        compact && items.length > 5 ? (
+          <DrillLink href="/tasks?tab=approvals" title={t.allApprovals} />
+        ) : undefined
+      }
     >
-      <Tabs
-        value={scope}
-        onChange={(v) => setScope(v as typeof scope)}
-        items={[
-          { value: "waiting", label: t.waiting },
-          { value: "mine", label: t.mine },
-        ]}
-      />
+      <div className="p16-approvals-scope">
+        <Segmented
+          label={t.approvals}
+          value={scope}
+          onChange={setScope}
+          items={[
+            { value: "waiting", label: t.waiting },
+            { value: "mine", label: t.mine },
+          ]}
+        />
+      </div>
       <State query={query} />
       {query.data &&
-        (query.data.items.length ? (
-          <ul className="task-list">
-            {query.data.items.map((r) => (
-              <li key={r.id}>
-                <strong>{r.title}</strong>
-                <p>
-                  {t.status}:{" "}
-                  {t.statuses[r.effective_status] ?? r.effective_status} ·{" "}
-                  <DateValue value={r.created_at} />
-                </p>
-                {r.description && <p>{r.description}</p>}
-                {r.decisions.map((d, i) => (
-                  <p key={i}>{String(d.comment ?? "")}</p>
-                ))}
+        (items.length ? (
+          <ul className="block-list task-list">
+            {shown.map((r) => (
+              <li key={r.id} className="block-row">
+                <div className="block-row-text">
+                  <strong title={r.title}>{r.title}</strong>
+                  <small
+                    title={`${t.status}: ${t.statuses[r.effective_status] ?? r.effective_status}${r.description ? ` · ${r.description}` : ""}`}
+                  >
+                    {t.status}:{" "}
+                    {t.statuses[r.effective_status] ?? r.effective_status} ·{" "}
+                    <DateValue value={r.created_at} />
+                    {r.description ? ` · ${r.description}` : ""}
+                  </small>
+                  {!compact &&
+                    r.decisions.map((d, i) => (
+                      <small key={i} title={String(d.comment ?? "")}>
+                        {String(d.comment ?? "")}
+                      </small>
+                    ))}
+                </div>
                 {r.can_decide && (
-                  <Button onClick={() => setPick(r)}>{t.decide}</Button>
+                  <RowActions>
+                    <Button onClick={() => setPick(r)}>{t.decide}</Button>
+                  </RowActions>
                 )}
               </li>
             ))}
           </ul>
+        ) : compact ? (
+          <p className="muted">{t.noMatches}</p>
         ) : (
           <EmptyState
             title={scope === "waiting" ? t.waiting : t.mine}

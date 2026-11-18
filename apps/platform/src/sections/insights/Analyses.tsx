@@ -77,18 +77,21 @@ export function AnalysisCards({ items, single = false }: { items: Analysis[]; si
             <span>{item.title}</span>
             <ArrowUpRight size={16} aria-hidden="true" />
           </span>
-          <strong className="analysis-question">{item.question}</strong>
-          <p className="analysis-answer">{item.answer}</p>
+          <strong className="analysis-question" title={item.question}>{item.question}</strong>
+          <p className="analysis-answer" title={item.answer}>{item.answer}</p>
           {item.spark && item.spark.length > 1 && (
             <MiniTrend values={item.spark} />
           )}
           {item.status !== "ok" && (
-            <small className="analysis-status">
+            <small
+              className="analysis-status"
+              title={`${item.status === "partial" ? a7.partial : a7.unavailable}: ${item.reason}`}
+            >
               {item.status === "partial" ? a7.partial : a7.unavailable}:{" "}
               {item.reason}
             </small>
           )}
-          <small className="analysis-basis">{item.basis}</small>
+          <small className="analysis-basis" title={item.basis}>{item.basis}</small>
           <span className="analysis-open">
             {item.status === "unavailable" && item.id === "competition"
               ? a7.competition
@@ -195,7 +198,7 @@ export function AnalysesHome({ enabled }: { enabled: boolean }) {
   return (
     <Card
       title={a7.title}
-      aside={<DrillLink href="/insights?tab=analyses" title={a7.all} />}
+      footer={<DrillLink href="/insights?tab=analyses" title={a7.all} />}
     >
       <QueryState
         pending={query.isPending}

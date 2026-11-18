@@ -3,7 +3,7 @@ import type { Widget } from "./model";
 export const widgetId = (index: number) => `widget:${index}`;
 const widthKind = (width: number): BlockPrefs["width"] =>
   width >= 10 ? "full" : width >= 6 ? "half" : "third";
-const widths = { full: 12, half: 6, third: 4 } as const;
+const widths = { full: 12, large: 8, half: 6, third: 4 } as const;
 export function widgetsToLayout(widgets: Widget[]): BlockPrefs[] {
   return widgets
     .map((widget, index) => ({

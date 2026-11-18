@@ -13,7 +13,7 @@ import {
 import { SVGRenderer } from "echarts/renderers";
 import { LabelLayout } from "echarts/features";
 import {
-  MoreHorizontal,
+  SlidersHorizontal,
   ChartLine,
   ChartArea,
   ChartColumn,
@@ -27,7 +27,7 @@ import {
 import { charts as t } from "../i18n/charts";
 import type { components } from "../api/schema";
 import { Context } from "../lab/context";
-import { Button, EmptyState, Tooltip } from "./primitives";
+import { Button, CardTitleScope, EmptyState, Tooltip } from "./primitives";
 import PeriodPicker, { periodLabel } from "./PeriodPicker";
 import {
   defaults,
@@ -303,6 +303,10 @@ export default function Chart(props: ChartProps) {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const titlePeriod = data.range ?? dataset.period;
+  // H17 §1: inside a card with the same title the chart does not repeat it;
+  // only the period and unit stay visible as a caption.
+  const cardTitle = useContext(CardTitleScope);
+  const compact = !!cardTitle && cardTitle === (metric?.label ?? label);
   const title = `${metric?.label ?? label}${titlePeriod ? ` · ${titlePeriod.map((v) => v.split("-").reverse().join(".")).join(" — ")}` : ""}${data.unit ? ` · ${data.unit}` : ""}`;
   const basis = props.basis ?? t.defaultBasis,
     empty = !data.series.some((s) => s.values.some((v) => v !== null));
@@ -492,12 +496,22 @@ export default function Chart(props: ChartProps) {
       ref={figure}
       className="chart-figure chart-panel"
       data-chart-id={chartId}
+      data-compact={compact || undefined}
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
     >
       <div className="chart-heading">
         <div>
-          <BlockMenuHint title={label}><h2 id={titleId}>{title}</h2></BlockMenuHint>
+          {compact ? (
+            <>
+              <h2 id={titleId} className="sr-only">{title}</h2>
+              <p className="small muted chart-caption" aria-hidden="true">
+                {title.slice((metric?.label ?? label).length).replace(/^ · /, "")}
+              </p>
+            </>
+          ) : (
+            <BlockMenuHint title={label}><h2 id={titleId}>{title}</h2></BlockMenuHint>
+          )}
           <p
             id={descriptionId}
             className={
@@ -837,7 +851,7 @@ export default function Chart(props: ChartProps) {
           </Modal.Root>
           <details className="chart-export chart-menu">
             <summary aria-label={t.actions}>
-              <MoreHorizontal size={18} />
+              <SlidersHorizontal size={18} />
             </summary>
             <div>
               <Field

@@ -116,8 +116,8 @@
   }
 }
 @media (max-width: 399px) {
-  .live-shell :is(.kpi-grid, .p3-day .kpi-grid, .insight-kpis) {
-    /* Also applies to the shell's more specific six-KPI grid rule. */
+  /* H17: KPI tiles keep two columns (ui/blocks.css); values scale with the tile. */
+  .live-shell .insight-kpis {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }

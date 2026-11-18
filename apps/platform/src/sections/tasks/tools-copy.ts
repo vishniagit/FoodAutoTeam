@@ -3,6 +3,7 @@ export const tt = {
   templates: "Шаблоны",
   recurring: "Повторяющиеся",
   approvals: "Согласования",
+  allApprovals: "Все согласования",
   calendar: "Календарь",
   name: "Название",
   role: "Ответственный",

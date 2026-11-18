@@ -32,7 +32,10 @@ def test_personal_layout_help_and_motion_are_persisted_and_audited(client, role)
              'object_paths': {'product:sku-1': '/products/sku-1?tab=sales&period=2026-10&provider=wb'},
              'screen_layouts': {'home': {'blocks': [
                  {'id': 'tasks', 'width': 'half', 'hidden': False, 'collapsed': True},
-                 {'id': 'summary', 'width': 'full', 'hidden': True, 'collapsed': False}]}}}
+                 {'id': 'summary', 'width': 'full', 'hidden': True, 'collapsed': False},
+                 # H17: the top blocks of «Мой день» use the S/L widths of the 12-column grid.
+                 {'id': 'ai-summary', 'width': 'third', 'hidden': False, 'collapsed': False},
+                 {'id': 'anomalies', 'width': 'large', 'hidden': False, 'collapsed': False}]}}}
     response = client.put('/api/v3/me/prefs', json=saved)
     assert response.status_code == 200, response.text
     assert client.get('/api/v3/me').json()['prefs'] == saved

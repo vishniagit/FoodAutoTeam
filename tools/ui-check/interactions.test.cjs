@@ -44,6 +44,9 @@ test('interaction detectors reject broken geometry and accept accessible replace
     // A title does not excuse a single-line ellipsis with room for another line.
     await page.addStyleTag({content:'.ellipsis {display:block;white-space:nowrap}'});
     assert((await page.evaluate(interactionGeometry)).some(d => d.type === 'ellipsis-room' && /second line/.test(d.detail)));
+    // H17 §5: a one-line KPI label with a tooltip, directly followed by its value, has no free line.
+    await page.locator('.ellipsis').evaluate(e=>e.insertAdjacentHTML('afterend','<strong style="display:block">8,92 млн ₽</strong>'));
+    assert(!(await page.evaluate(interactionGeometry)).some(d => d.type === 'ellipsis-room'));
     await page.setContent('<style>body{margin:20px;height:900px;overflow:auto}.edge{margin-top:1200px;border:1px solid;background:#eee}input{width:32px;height:32px;margin:0}</style><div class="edge"><input type="checkbox" aria-label="Below the fold"></div>');
     assert((await page.evaluate(interactionGeometry)).some(d => d.type === 'checkbox-edge'));
     await page.addStyleTag({content:'.edge{padding:8px}'});

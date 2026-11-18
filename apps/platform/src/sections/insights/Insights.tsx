@@ -25,7 +25,7 @@ import {
 import { Inspector } from "../../ui/overlays";
 import { Tabs } from "../../ui/ContentTabs";
 import PeriodPicker from "../../ui/PeriodPicker";
-import { useScreenState } from "../../experience/Navigation";
+import { DrillLink, useScreenState } from "../../experience/Navigation";
 import { date } from "../../lib/format";
 import { t } from "./copy";
 import {
@@ -748,7 +748,7 @@ export function InsightsHome({
   return (
     <Card
       title={t.changes}
-      aside={<Button onClick={() => go("/insights")}>{t.openAll}</Button>}
+      footer={<DrillLink href="/insights" title={t.openAll} />}
     >
       <div className="insight-columns insight-home">
         {[query.data?.top_growth ?? [], query.data?.top_decline ?? []].map(

@@ -97,7 +97,11 @@ function interactionGeometry({mode = 'content', index = 0, selector = ''} = {}) 
       // An aria-label names a control; it does not expose clipped text to a mouse user.
       if (!full?.trim()) out.push(issue(el, 'ellipsis-room', 'truncated text without title/tooltip'));
       const p = el.parentElement, ps = p && getComputedStyle(p);
-      const room = p && p.getBoundingClientRect().bottom - parseFloat(ps.paddingBottom) - el.getBoundingClientRect().bottom;
+      // H17: free room ends at the next visible sibling below (a KPI label is followed by its value).
+      let next = el.nextElementSibling;
+      while (next && (!visible(next) || ['absolute','fixed'].includes(getComputedStyle(next).position) || next.getBoundingClientRect().top < el.getBoundingClientRect().bottom - 1)) next = next.nextElementSibling;
+      const limit = next ? next.getBoundingClientRect().top : p && p.getBoundingClientRect().bottom - parseFloat(ps.paddingBottom);
+      const room = p && limit - el.getBoundingClientRect().bottom;
       if (room >= lh - 1 && (cs.whiteSpace === 'nowrap' || clamp === 1))
         out.push(issue(el, 'ellipsis-room', `${Math.round(room)}px free for a second line`));
     }
