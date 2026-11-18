@@ -6395,6 +6395,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/new-products/market-research": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Market Overview */
+        get: operations["market_overview_v3_new_products_market_research_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/new-products/market-research/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Market Run */
+        get: operations["market_run_v3_new_products_market_research__identity__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/new-products/ideas/{identity}/market-research": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Idea Market Research */
+        get: operations["idea_market_research_v3_new_products_ideas__identity__market_research_get"];
+        put?: never;
+        /** Start Market Research */
+        post: operations["start_market_research_v3_new_products_ideas__identity__market_research_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/new-products/ideas": {
         parameters: {
             query?: never;
@@ -19835,6 +19887,270 @@ export interface components {
              */
             request_key: string;
         };
+        /** MarketOverview */
+        MarketOverview: {
+            quota: components["schemas"]["MarketQuota"];
+            /** Recent */
+            recent: components["schemas"]["MarketRun"][];
+            /** Ideas */
+            ideas: components["schemas"]["MarketIdeaOption"][];
+        };
+        /** MarketQuota */
+        MarketQuota: {
+            /** Enabled */
+            enabled: boolean;
+            /** Can Request */
+            can_request: boolean;
+            /** Available */
+            available: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Daily Limit */
+            daily_limit: number;
+            /** Used Today */
+            used_today: number;
+            /** Remaining */
+            remaining: number;
+            /** Expected */
+            expected: string;
+        };
+        /** MarketRun */
+        MarketRun: {
+            /** Id */
+            id: string;
+            /** Idea Id */
+            idea_id: string;
+            /** Idea Title */
+            idea_title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "failed";
+            /** Created At */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Started At */
+            started_at: string | null;
+            /** Model */
+            model: string | null;
+            /** Sources Count */
+            sources_count: number;
+            /** Decision */
+            decision: ("go" | "check" | "no") | null;
+            /** Error */
+            error: string | null;
+            /** Mine */
+            mine: boolean;
+            report: components["schemas"]["MarketReportView"] | null;
+        };
+        /** MarketReportView */
+        MarketReportView: {
+            /** Summary */
+            summary: string;
+            market: components["schemas"]["MarketSection"];
+            /** Competitors */
+            competitors?: components["schemas"]["MarketCompetitor"][];
+            shelf_price?: components["schemas"]["MarketShelf"] | null;
+            recommendation?: components["schemas"]["MarketRecommendation"] | null;
+            economics?: components["schemas"]["MarketEconomics"];
+            /** Risks */
+            risks?: components["schemas"]["MarketRisk"][];
+            verdict: components["schemas"]["MarketVerdict"];
+            /** Opened Pages */
+            opened_pages?: components["schemas"]["MarketPage"][];
+            /** Notes */
+            notes?: string[];
+            totals?: components["schemas"]["MarketTotals"] | null;
+            /**
+             * Economics Hidden
+             * @default false
+             */
+            economics_hidden: boolean;
+        };
+        /** MarketSection */
+        MarketSection: {
+            /** Summary */
+            summary: string;
+            /** Points */
+            points?: components["schemas"]["MarketPoint"][];
+        };
+        /** MarketPoint */
+        MarketPoint: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "demand" | "query" | "season" | "trend";
+            /** Text */
+            text: string;
+            /** Source Url */
+            source_url?: string | null;
+        };
+        /** MarketCompetitor */
+        MarketCompetitor: {
+            /** Name */
+            name: string;
+            /** Brand */
+            brand?: string | null;
+            /**
+             * Marketplace
+             * @default other
+             * @enum {string}
+             */
+            marketplace: "wb" | "ozon" | "ym" | "other";
+            /** Price Rub */
+            price_rub?: number | null;
+            /** Rating */
+            rating?: number | null;
+            /** Reviews */
+            reviews?: number | null;
+            /** Weight */
+            weight?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+        };
+        /** MarketShelf */
+        MarketShelf: {
+            /** Low Rub */
+            low_rub?: number | null;
+            /** High Rub */
+            high_rub?: number | null;
+            /** Typical Rub */
+            typical_rub?: number | null;
+            /** Note */
+            note?: string | null;
+            /** Source Urls */
+            source_urls?: string[];
+        };
+        /** MarketRecommendation */
+        MarketRecommendation: {
+            /** Price Rub */
+            price_rub: number;
+            /** Reason */
+            reason: string;
+        };
+        /** MarketEconomics */
+        MarketEconomics: {
+            /** Lines */
+            lines?: components["schemas"]["MarketCostLine"][];
+            /** Assumptions */
+            assumptions?: string[];
+        };
+        /** MarketCostLine */
+        MarketCostLine: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "raw" | "packaging" | "production" | "fulfillment" | "logistics" | "commission" | "ads" | "other";
+            /** Label */
+            label: string;
+            /** Amount Rub */
+            amount_rub?: number | null;
+            /** Percent Of Price */
+            percent_of_price?: number | null;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "our_data" | "market";
+            /** Source */
+            source?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** MarketRisk */
+        MarketRisk: {
+            /**
+             * Kind
+             * @default other
+             * @enum {string}
+             */
+            kind: "certification" | "labeling" | "claims" | "competition" | "supply" | "seasonality" | "other";
+            /** Text */
+            text: string;
+            /** Source Url */
+            source_url?: string | null;
+        };
+        /** MarketVerdict */
+        MarketVerdict: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "go" | "check" | "no";
+            /** Reason */
+            reason: string;
+            /** Next Steps */
+            next_steps?: string[];
+        };
+        /** MarketPage */
+        MarketPage: {
+            /** Url */
+            url: string;
+            /** Title */
+            title: string;
+        };
+        /** MarketTotals */
+        MarketTotals: {
+            /** Price */
+            price: number | null;
+            /** Price Basis */
+            price_basis: ("recommended" | "shelf_typical" | "shelf_middle") | null;
+            /** Line Rub */
+            line_rub: (number | null)[];
+            /** Production Cost */
+            production_cost: number | null;
+            /** Fixed Per Unit */
+            fixed_per_unit: number;
+            /** Percent Of Price */
+            percent_of_price: number;
+            /** Full Cost */
+            full_cost: number | null;
+            /** Margin Rub */
+            margin_rub: number | null;
+            /** Margin Pct */
+            margin_pct: number | null;
+            /** Break Even Price */
+            break_even_price: number | null;
+            /** Complete */
+            complete: {
+                [key: string]: boolean;
+            };
+        };
+        /** MarketIdeaOption */
+        MarketIdeaOption: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+        };
+        /** MarketIdeaResearch */
+        MarketIdeaResearch: {
+            /** Idea Id */
+            idea_id: string;
+            /** Runs */
+            runs: components["schemas"]["MarketRun"][];
+            active: components["schemas"]["MarketRun"] | null;
+            current: components["schemas"]["MarketRun"] | null;
+            quota: components["schemas"]["MarketQuota"];
+        };
+        /** MarketResearchRequest */
+        MarketResearchRequest: {
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key: string;
+        };
         /** IdeaInput */
         IdeaInput: {
             /** Request Id */
@@ -19861,6 +20177,10 @@ export interface components {
             components?: {
                 [key: string]: number | string;
             };
+            /** Category */
+            category?: string | null;
+            /** Audience */
+            audience?: string | null;
         };
         /** IdeaAction */
         IdeaAction: {
@@ -39686,6 +40006,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewProductResearchJob"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    market_overview_v3_new_products_market_research_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketOverview"];
+                };
+            };
+        };
+    };
+    market_run_v3_new_products_market_research__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    idea_market_research_v3_new_products_ideas__identity__market_research_get: {
+        parameters: {
+            query?: {
+                run?: string | null;
+            };
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketIdeaResearch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_market_research_v3_new_products_ideas__identity__market_research_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketResearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketRun"];
                 };
             };
             /** @description Validation Error */

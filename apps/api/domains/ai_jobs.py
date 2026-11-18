@@ -56,7 +56,8 @@ def configure(task_code: str, body: TaskSettings, user=Depends(owner), db=Depend
         raise HTTPException(409, 'Изображения используют существующую конфигурацию раннера дизайна')
     if body.enabled and codex_cli.binary() is None: raise HTTPException(409, 'Codex не найден на сервере')
     row = service.route(db, user['tenant_id'], task)
-    values = dict(provider='codex', model='codex', region='foreign', enabled=body.enabled, timeout_seconds=180, retries=1)
+    values = dict(provider='codex', model='codex', region='foreign', enabled=body.enabled, timeout_seconds=180, retries=1,
+                  **service.ROUTE_DEFAULTS.get(task.code, {}))
     if row is None:
         if body.version != 0: raise HTTPException(409, 'Настройки изменились. Обновите страницу')
         row = AIRouteConfig(tenant_id=user['tenant_id'], task_code=task.code, data_class=task.data_class, version=1, **values); db.add(row)

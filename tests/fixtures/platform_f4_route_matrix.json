@@ -4948,5 +4948,33 @@
       "marketing.read"
     ],
     "handler": "apps.api.domains.platform_v3.marketing.qr"
+  },
+  "GET /v3/new-products/ideas/{identity}/market-research": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.idea_market_research"
+  },
+  "GET /v3/new-products/market-research": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.market_overview"
+  },
+  "GET /v3/new-products/market-research/{identity}": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.market_run"
+  },
+  "POST /v3/new-products/ideas/{identity}/market-research": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.start_market_research"
   }
 }

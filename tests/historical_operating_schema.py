@@ -43,6 +43,7 @@ POST_V60_TABLES = {
     'mp_attributes', 'mp_attribute_values', 'ai_tables', 'ai_table_columns', 'ai_table_rows', 'ai_table_views',
     'ai_cell_runs', 'ai_table_cell_history', 'fact_sku_day', 'saved_reports_v3', 'dashboards_v3',
     'report_schedules_v3', 'report_deliveries_v3', 'report_questions_v3', 'unit_article_links', 'ff_norms',
+    'idea_research_runs',  # IR23 market research of an idea
 }
 
 FIRST_POST_V60 = 'd5b0a2f83c71'
@@ -82,7 +83,8 @@ PLATFORM_TABLES = {'task_dependencies', 'task_mentions', 'task_telegram_deliveri
                    'unit_article_links', 'ff_norms', 'sku_status_events', 'role_policies',
                    'saved_views', 'custom_fields', 'custom_field_values',  # release 9
                    'company_task_types', 'automations', 'automation_runs', 'automation_cursors',
-                   'import_templates', 'import_mapping_contexts', 'dictionary_entries'} | A16_TABLES | M19_TABLES
+                   'import_templates', 'import_mapping_contexts', 'dictionary_entries',
+                   'idea_research_runs'} | A16_TABLES | M19_TABLES  # IR23
 
 
 # Platform columns added to shared tables after the historical heads these tests pin.
@@ -100,6 +102,7 @@ PLATFORM_COLUMNS = {
     ('skus', 'status_reason'), ('skus', 'status_note'), ('skus', 'resume_on'),  # S7 switch-off
     ('tasks', 'stage'), ('custom_fields', 'scope'),  # release 10
     ('ai_table_cell_history', 'change_id'),  # T21 undo
+    ('ideas', 'category'), ('ideas', 'audience'),  # IR23 market research inputs
 }
 PLATFORM_INDEXES = {
     'ix_marketing_creators_tenant_id', 'ix_marketing_placements_tenant_id', 'ix_marketing_placement_plan',
@@ -112,6 +115,7 @@ PLATFORM_INDEXES = {
     'ix_audit_business_version', 'ix_marketplace_jobs_tenant_updated',
     'ix_marketplace_facts_tenant_updated', 'ix_fact_sku_day_tenant_updated',
     'ix_ai_history_change',  # T21 undo
+    'ix_idea_research_runs_idea', 'ix_idea_research_runs_tenant_id', 'uq_idea_research_runs_job',  # IR23
 }
 
 

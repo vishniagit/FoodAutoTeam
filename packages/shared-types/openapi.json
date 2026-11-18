@@ -57271,6 +57271,182 @@
         }
       }
     },
+    "/v3/new-products/market-research": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-new-products"
+        ],
+        "summary": "Market Overview",
+        "operationId": "market_overview_v3_new_products_market_research_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketOverview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/new-products/market-research/{identity}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-new-products"
+        ],
+        "summary": "Market Run",
+        "operationId": "market_run_v3_new_products_market_research__identity__get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/new-products/ideas/{identity}/market-research": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-new-products"
+        ],
+        "summary": "Idea Market Research",
+        "operationId": "idea_market_research_v3_new_products_ideas__identity__market_research_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketIdeaResearch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-new-products"
+        ],
+        "summary": "Start Market Research",
+        "operationId": "start_market_research_v3_new_products_ideas__identity__market_research_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketResearchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/new-products/ideas": {
       "post": {
         "tags": [
@@ -99244,6 +99420,30 @@
             "type": "object",
             "title": "Components"
           },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "audience": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audience"
+          },
           "cluster_id": {
             "type": "string",
             "title": "Cluster Id"
@@ -99483,6 +99683,30 @@
             },
             "type": "object",
             "title": "Components"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "audience": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audience"
           }
         },
         "type": "object",
@@ -102933,6 +103157,1009 @@
           "status"
         ],
         "title": "MappingJobOut"
+      },
+      "MarketCompetitor": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "marketplace": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym",
+              "other"
+            ],
+            "title": "Marketplace",
+            "default": "other"
+          },
+          "price_rub": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Rub"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 5.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "reviews": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviews"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "MarketCompetitor"
+      },
+      "MarketCostLine": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "raw",
+              "packaging",
+              "production",
+              "fulfillment",
+              "logistics",
+              "commission",
+              "ads",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Label"
+          },
+          "amount_rub": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Rub"
+          },
+          "percent_of_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent Of Price"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "our_data",
+              "market"
+            ],
+            "title": "Basis"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "label",
+          "basis"
+        ],
+        "title": "MarketCostLine"
+      },
+      "MarketEconomics": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/MarketCostLine"
+            },
+            "type": "array",
+            "maxItems": 14,
+            "title": "Lines"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Assumptions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MarketEconomics"
+      },
+      "MarketIdeaOption": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "status"
+        ],
+        "title": "MarketIdeaOption"
+      },
+      "MarketIdeaResearch": {
+        "properties": {
+          "idea_id": {
+            "type": "string",
+            "title": "Idea Id"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/MarketRun"
+            },
+            "type": "array",
+            "title": "Runs"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quota": {
+            "$ref": "#/components/schemas/MarketQuota"
+          }
+        },
+        "type": "object",
+        "required": [
+          "idea_id",
+          "runs",
+          "active",
+          "current",
+          "quota"
+        ],
+        "title": "MarketIdeaResearch"
+      },
+      "MarketOverview": {
+        "properties": {
+          "quota": {
+            "$ref": "#/components/schemas/MarketQuota"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/MarketRun"
+            },
+            "type": "array",
+            "title": "Recent"
+          },
+          "ideas": {
+            "items": {
+              "$ref": "#/components/schemas/MarketIdeaOption"
+            },
+            "type": "array",
+            "title": "Ideas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quota",
+          "recent",
+          "ideas"
+        ],
+        "title": "MarketOverview"
+      },
+      "MarketPage": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Url"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "url",
+          "title"
+        ],
+        "title": "MarketPage"
+      },
+      "MarketPoint": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "demand",
+              "query",
+              "season",
+              "trend"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 3,
+            "title": "Text"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "MarketPoint"
+      },
+      "MarketQuota": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "can_request": {
+            "type": "boolean",
+            "title": "Can Request"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "daily_limit": {
+            "type": "integer",
+            "title": "Daily Limit"
+          },
+          "used_today": {
+            "type": "integer",
+            "title": "Used Today"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          },
+          "expected": {
+            "type": "string",
+            "title": "Expected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "can_request",
+          "available",
+          "reason",
+          "daily_limit",
+          "used_today",
+          "remaining",
+          "expected"
+        ],
+        "title": "MarketQuota"
+      },
+      "MarketRecommendation": {
+        "properties": {
+          "price_rub": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Price Rub"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "price_rub",
+          "reason"
+        ],
+        "title": "MarketRecommendation"
+      },
+      "MarketReportView": {
+        "properties": {
+          "summary": {
+            "type": "string",
+            "maxLength": 700,
+            "minLength": 1,
+            "title": "Summary"
+          },
+          "market": {
+            "$ref": "#/components/schemas/MarketSection"
+          },
+          "competitors": {
+            "items": {
+              "$ref": "#/components/schemas/MarketCompetitor"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Competitors"
+          },
+          "shelf_price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketShelf"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketRecommendation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "economics": {
+            "$ref": "#/components/schemas/MarketEconomics"
+          },
+          "risks": {
+            "items": {
+              "$ref": "#/components/schemas/MarketRisk"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Risks"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/MarketVerdict"
+          },
+          "opened_pages": {
+            "items": {
+              "$ref": "#/components/schemas/MarketPage"
+            },
+            "type": "array",
+            "maxItems": 600,
+            "title": "Opened Pages"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Notes"
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketTotals"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "economics_hidden": {
+            "type": "boolean",
+            "title": "Economics Hidden",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "market",
+          "verdict"
+        ],
+        "title": "MarketReportView"
+      },
+      "MarketResearchRequest": {
+        "properties": {
+          "request_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request_key"
+        ],
+        "title": "MarketResearchRequest"
+      },
+      "MarketRisk": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "certification",
+              "labeling",
+              "claims",
+              "competition",
+              "supply",
+              "seasonality",
+              "other"
+            ],
+            "title": "Kind",
+            "default": "other"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Text"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "MarketRisk"
+      },
+      "MarketRun": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "idea_id": {
+            "type": "string",
+            "title": "Idea Id"
+          },
+          "idea_title": {
+            "type": "string",
+            "title": "Idea Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "sources_count": {
+            "type": "integer",
+            "title": "Sources Count"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "go",
+                  "check",
+                  "no"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketReportView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "idea_id",
+          "idea_title",
+          "status",
+          "created_at",
+          "finished_at",
+          "started_at",
+          "model",
+          "sources_count",
+          "decision",
+          "error",
+          "mine",
+          "report"
+        ],
+        "title": "MarketRun"
+      },
+      "MarketSection": {
+        "properties": {
+          "summary": {
+            "type": "string",
+            "maxLength": 700,
+            "minLength": 1,
+            "title": "Summary"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/MarketPoint"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Points"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "summary"
+        ],
+        "title": "MarketSection"
+      },
+      "MarketShelf": {
+        "properties": {
+          "low_rub": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low Rub"
+          },
+          "high_rub": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High Rub"
+          },
+          "typical_rub": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typical Rub"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source_urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Source Urls"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MarketShelf"
+      },
+      "MarketTotals": {
+        "properties": {
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "price_basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "recommended",
+                  "shelf_typical",
+                  "shelf_middle"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Basis"
+          },
+          "line_rub": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Line Rub"
+          },
+          "production_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Cost"
+          },
+          "fixed_per_unit": {
+            "type": "number",
+            "title": "Fixed Per Unit"
+          },
+          "percent_of_price": {
+            "type": "number",
+            "title": "Percent Of Price"
+          },
+          "full_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Cost"
+          },
+          "margin_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Rub"
+          },
+          "margin_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Pct"
+          },
+          "break_even_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Break Even Price"
+          },
+          "complete": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "type": "object",
+            "title": "Complete"
+          }
+        },
+        "type": "object",
+        "required": [
+          "price",
+          "price_basis",
+          "line_rub",
+          "production_cost",
+          "fixed_per_unit",
+          "percent_of_price",
+          "full_cost",
+          "margin_rub",
+          "margin_pct",
+          "break_even_price",
+          "complete"
+        ],
+        "title": "MarketTotals"
+      },
+      "MarketVerdict": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "go",
+              "check",
+              "no"
+            ],
+            "title": "Decision"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "next_steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Next Steps"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision",
+          "reason"
+        ],
+        "title": "MarketVerdict"
       },
       "MarketingAssociation": {
         "properties": {
@@ -116450,7 +117677,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 300.0,
+                "maximum": 900.0,
                 "minimum": 0.01
               },
               {

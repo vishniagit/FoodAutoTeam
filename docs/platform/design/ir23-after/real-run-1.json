@@ -1,0 +1,704 @@
+{
+ "idea": {
+  "title": "ПП-мармелад без сахара с коллагеном, 300 г",
+  "concept": "Жевательный мармелад без сахара на натуральном пюре с добавлением коллагена, дой-пак 300 г",
+  "category": "Мармелад",
+  "audience": "Женщины 25–45, которые следят за питанием",
+  "price": null,
+  "cost": null
+ },
+ "model": "Codex · модель подписки по умолчанию (codex-cli)",
+ "elapsed_seconds": 527.7,
+ "attempts": [
+  {
+   "seconds": 277.7,
+   "pages": 364,
+   "usage": {
+    "input_tokens": 1023407,
+    "cached_input_tokens": 940288,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 9697,
+    "reasoning_output_tokens": 510
+   },
+   "corrective": false,
+   "reply_chars": 14677
+  },
+  {
+   "seconds": 250.0,
+   "pages": 323,
+   "usage": {
+    "input_tokens": 731264,
+    "cached_input_tokens": 651264,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 8779,
+    "reasoning_output_tokens": 245
+   },
+   "corrective": true,
+   "reply_chars": 16189
+  }
+ ],
+ "call": {
+  "status": "completed",
+  "attempts": 2,
+  "failure_code": null,
+  "latency_ms": 527674,
+  "tokens": 1773147
+ },
+ "facts": {
+  "Идея": {
+   "Название": "ПП-мармелад без сахара с коллагеном, 300 г",
+   "Суть": "Жевательный мармелад без сахара на натуральном пюре с добавлением коллагена, дой-пак 300 г",
+   "Категория": "Мармелад",
+   "Для кого": "Женщины 25–45, которые следят за питанием",
+   "Оценка команды (не рынок)": "комиссия 30 %, минимальная маржа 20 %"
+  },
+  "Период продаж": "2026-10-15 — 2026-11-13 (30 дней)",
+  "Наши похожие товары": [
+   {
+    "Товар": "Мармелад жевательный Черешня 2 упаковки по 300 грамм",
+    "Категория": "Мармелад",
+    "Средняя цена продажи, ₽": "1253",
+    "Продаж в день, шт": "2",
+    "Площадки": "Ozon, WB, Яндекс Маркет",
+    "Себестоимость закупки, ₽/шт": "368",
+    "Источник себестоимости": "версия себестоимости 1 от 2026-10-22, План из юнит-таблицы, лист юнит прогноз вбозон, строка 37. Период и единица треб",
+    "Маржа после расходов площадки и себестоимости, %": "27"
+   },
+   {
+    "Товар": "Ассорти мармелада без сахара 3 вида 4 ведерка",
+    "Категория": "Мармелад",
+    "Средняя цена продажи, ₽": "2265",
+    "Продаж в день, шт": "3,9",
+    "Площадки": "Ozon, WB, Яндекс Маркет",
+    "Себестоимость закупки, ₽/шт": "736",
+    "Источник себестоимости": "версия себестоимости 1 от 2026-10-22, План из юнит-таблицы, лист юнит прогноз вбозон, строка 18. Период и единица треб",
+    "Маржа после расходов площадки и себестоимости, %": "24,4"
+   },
+   {
+    "Товар": "Ассорти полезного мармелада без сахара 2 упаковки",
+    "Категория": "Мармелад",
+    "Средняя цена продажи, ₽": "1289",
+    "Продаж в день, шт": "13,2",
+    "Площадки": "Ozon, WB, Яндекс Маркет",
+    "Себестоимость закупки, ₽/шт": "368",
+    "Источник себестоимости": "версия себестоимости 1 от 2026-10-22, План из юнит-таблицы, лист юнит прогноз вбозон, строка 13. Период и единица треб",
+    "Маржа после расходов площадки и себестоимости, %": "28,4"
+   },
+   {
+    "Товар": "Ассорти полезного мармелада без сахара 4 упаковки",
+    "Категория": "Мармелад",
+    "Средняя цена продажи, ₽": "2144",
+    "Продаж в день, шт": "7,3",
+    "Площадки": "Ozon, WB, Яндекс Маркет",
+    "Себестоимость закупки, ₽/шт": "736",
+    "Источник себестоимости": "версия себестоимости 1 от 2026-10-22, План из юнит-таблицы, лист юнит прогноз вбозон, строка 17. Период и единица треб",
+    "Маржа после расходов площадки и себестоимости, %": "26,8"
+   },
+   {
+    "Товар": "Мармелад Маракуйя 2 упаковки по 300 грамм",
+    "Категория": "Мармелад",
+    "Средняя цена продажи, ₽": "1277",
+    "Продаж в день, шт": "2",
+    "Площадки": "Ozon, WB, Яндекс Маркет",
+    "Себестоимость закупки, ₽/шт": "368",
+    "Источник себестоимости": "версия себестоимости 1 от 2026-10-22, План из юнит-таблицы, лист юнит прогноз вбозон, строка 34. Период и единица треб",
+    "Маржа после расходов площадки и себестоимости, %": "29,9"
+   },
+   {
+    "Товар": "Мармелад с гиалуроновой кислотой, коэнзимом Q10, витаминами С и Е 200 грамм",
+    "Категория": "Мармелад",
+    "Средняя цена продажи, ₽": "1251",
+    "Продаж в день, шт": "4,3",
+    "Площадки": "Ozon, WB, Яндекс Маркет",
+    "Себестоимость закупки, ₽/шт": "410",
+    "Источник себестоимости": "версия себестоимости 1 от 2026-10-22, План из юнит-таблицы, лист юнит прогноз вбозон, строка 20. Период и единица треб",
+    "Маржа после расходов площадки и себестоимости, %": "24,8"
+   }
+  ],
+  "Наша структура затрат по площадкам": {
+   "WB": "комиссия 18,2 % выручки; логистика 68 ₽/шт; хранение 0 ₽/шт; реклама 0,6 % выручки; средняя цена продажи 1268 ₽",
+   "Яндекс Маркет": "комиссия 2,7 % выручки; логистика 78 ₽/шт; хранение 0 ₽/шт; реклама 0 % выручки; средняя цена продажи 1249 ₽",
+   "Ozon": "комиссия 39,4 % выручки; логистика 130 ₽/шт; хранение 1 ₽/шт; реклама 0 % выручки; средняя цена продажи 1355 ₽",
+   "Период": "2026-10-15 — 2026-11-13"
+  },
+  "Ограничения": "Себестоимость закупки — цена готового товара у поставщика, без деления на сырьё и упаковку"
+ },
+ "finance_numbers": [
+  "1249",
+  "1268",
+  "130",
+  "1355",
+  "17",
+  "18",
+  "18.2",
+  "22",
+  "24.4",
+  "24.8",
+  "26.8",
+  "27",
+  "28.4",
+  "29.9",
+  "34",
+  "368",
+  "37",
+  "39.4",
+  "410",
+  "68",
+  "736",
+  "78"
+ ],
+ "report": {
+  "summary": "ПП-мармелад с коллагеном в дой-паке 300 г стоит проверить пилотной партией. У SlimTeam есть спрос на мармелад без сахара, а на Ozon продаётся жевательный аналог с коллагеном. До запуска нужно подтвердить содержание сахаров в рецептуре на пюре и получить цену готовой упаковки от производителя.",
+  "market": {
+   "summary": "Наше ассорти мармелада без сахара продавалось по 13,2 шт. в день, а мармелад с гиалуроновой кислотой и витаминами — по 4,3 шт. в день. Это подтверждает спрос на смежные позиции SlimTeam. Частотность запросов и сезонность спроса на мармелад с коллагеном предстоит проверить по данным площадок.",
+   "points": [
+    {
+     "kind": "demand",
+     "text": "Наше ассорти мармелада без сахара из 2 упаковок продавалось по 13,2 шт. в день при средней цене 1289 ₽. Период наблюдения — 2026-10-15 — 2026-11-13.",
+     "source_url": null
+    },
+    {
+     "kind": "query",
+     "text": "В каталоге Ozon есть подборки «мармелад без сахара», «мармелад натуральный без сахара» и «мармелад без сахара жевательный». Это формулировки для проверки в аналитике поиска. Публичная витрина не показывает их частотность.",
+     "source_url": "https://www.ozon.ru/category/marmelad-bez-sahara/"
+    },
+    {
+     "kind": "query",
+     "text": "Для проверки интереса к новинке добавьте «мармелад с коллагеном» и «жевательный мармелад без сахара». Отчёт Wildberries показывает динамику запросов и действия покупателей после поиска.",
+     "source_url": "https://seller.wildberries.ru/instructions/ru/ru/material/search-analytics-report?categoryId=search-analytics&from=seller_landing&goBackOption=prevRoute"
+    },
+    {
+     "kind": "trend",
+     "text": "По данным ICMR («ГФК-Русь»), с октября 2024 по сентябрь 2025 натуральные продажи кондитерских изделий без сахара или с пониженным его содержанием выросли на 8,5%. В числе категорий, внесших вклад в рост, был мармелад.",
+     "source_url": "https://www.kommersant.ru/doc/8210502"
+    },
+    {
+     "kind": "season",
+     "text": "Сеть «Пират-мармелад» сообщала о росте продаж перед Новым годом и весенними праздниками и о летнем спаде. Это наблюдение отдельной розничной сети. Для планирования запасов SlimTeam нужна динамика запросов и заказов на маркетплейсах.",
+     "source_url": "https://rb.ru/interview/piratmarmelad/"
+    }
+   ]
+  },
+  "competitors": [
+   {
+    "name": "Мармелад без сахара натуральный Ягодный ассорти",
+    "brand": "VitaminOS",
+    "marketplace": "wb",
+    "price_rub": 443.0,
+    "rating": 4.9,
+    "reviews": null,
+    "weight": null,
+    "note": "В поисковом снимке витрины видно 11003 оценки. Число текстовых отзывов и масса не указаны.",
+    "source_url": "https://www.wildberries.ru/catalog/pitanie/sladosti"
+   },
+   {
+    "name": "Мармелад без сахара Тропический коктейль",
+    "brand": "Меренга",
+    "marketplace": "wb",
+    "price_rub": 549.0,
+    "rating": 4.9,
+    "reviews": null,
+    "weight": "800 г",
+    "note": "В поисковом снимке витрины видно 860 оценок. Число текстовых отзывов не указано.",
+    "source_url": "https://www.wildberries.ru/catalog/pitanie/sladosti/tags/marmelad-kokteilb"
+   },
+   {
+    "name": "Мармелад жевательный без сахара «Райские ягодки»",
+    "brand": "Победа вкуса",
+    "marketplace": "ozon",
+    "price_rub": 83.0,
+    "rating": 4.9,
+    "reviews": 7168,
+    "weight": "150 г",
+    "note": "Акционная цена на витрине.",
+    "source_url": "https://www.ozon.ru/category/marmelad-bez-sahara/"
+   },
+   {
+    "name": "Жевательный мармелад без сахара «Мишкины Шишки», чёрная смородина",
+    "brand": "Умные сладости",
+    "marketplace": "ozon",
+    "price_rub": 217.0,
+    "rating": 4.8,
+    "reviews": 1056,
+    "weight": "150 г",
+    "note": "Акционная цена на витрине.",
+    "source_url": "https://www.ozon.ru/category/marmelad-bez-sahara/"
+   },
+   {
+    "name": "BioME COLLAGEN — мармелад с коллагеном и витамином С без сахара, дыня",
+    "brand": "BioME",
+    "marketplace": "ozon",
+    "price_rub": 2911.0,
+    "rating": 5.0,
+    "reviews": 105,
+    "weight": "650 г",
+    "note": "Карточка отнесена к пищевым добавкам. Упаковка исключена из ценового ориентира для кондитерского изделия.",
+    "source_url": "https://www.ozon.ru/product/biome-collagen-marmelad-s-kollagenom-i-vitaminom-s-sochnyy-vkus-dyni-bez-sahara-60-shtuk-650-g-2035197316/?at=1myr1VZpOu0mdcsyCMvjoiHgi2Dw8Sl_"
+   }
+  ],
+  "shelf_price": null,
+  "recommendation": null,
+  "economics": {
+   "lines": [
+    {
+     "kind": "packaging",
+     "label": "Пищевой дой-пак с зип-замком",
+     "amount_rub": 3.56,
+     "percent_of_price": null,
+     "basis": "market",
+     "source": "Оптовый прайс «Бэйин Упак»",
+     "source_url": "https://beiyinpack.ru/pakety-doj-pak-s-zip-zamkom",
+     "note": "Пакет 160×230+60 мм при минимальной партии 20000 шт. Вместимость 300 г мармелада и стоимость брендирования нужно подтвердить."
+    },
+    {
+     "kind": "production",
+     "label": "Фасовка в дой-пак",
+     "amount_rub": 13.0,
+     "percent_of_price": null,
+     "basis": "market",
+     "source": "Открытый прайс КОРОЛЬ-ПАК на фасовку в дой-пак",
+     "source_url": null,
+     "note": "Тариф за фасовку одной упаковки в подходящем весовом диапазоне. Варка, формование и сушка мармелада требуют отдельного расчёта. Пригодность тарифа для жевательного мармелада нужно подтвердить."
+    },
+    {
+     "kind": "logistics",
+     "label": "Логистика Wildberries до покупателя",
+     "amount_rub": 68.0,
+     "percent_of_price": null,
+     "basis": "our_data",
+     "source": "Наша структура затрат по площадкам, WB, логистика 68 ₽/шт за период 2026-10-15 — 2026-11-13.",
+     "source_url": null,
+     "note": "Исторический ориентир по похожим товарам. Проверить тариф по габаритам пилотной упаковки."
+    },
+    {
+     "kind": "commission",
+     "label": "Комиссия Wildberries",
+     "amount_rub": null,
+     "percent_of_price": 18.2,
+     "basis": "our_data",
+     "source": "Наша структура затрат по площадкам, WB, комиссия 18,2 % выручки за период 2026-10-15 — 2026-11-13.",
+     "source_url": null,
+     "note": "Исторический ориентир для сценария пилота на Wildberries."
+    },
+    {
+     "kind": "ads",
+     "label": "Реклама Wildberries",
+     "amount_rub": null,
+     "percent_of_price": 0.6,
+     "basis": "our_data",
+     "source": "Наша структура затрат по площадкам, WB, реклама 0,6 % выручки за период 2026-10-15 — 2026-11-13.",
+     "source_url": null,
+     "note": "Исторический ориентир. Бюджет продвижения новой карточки нужно проверить на пилоте."
+    }
+   ],
+   "assumptions": [
+    "Строки логистики, комиссии и рекламы описывают один сценарий пилота на Wildberries. Для отдельных сценариев использовать наши показатели Ozon: комиссия 39,4 %, логистика 130 ₽/шт, хранение 1 ₽/шт, реклама 0 %. Для Яндекс Маркета: комиссия 2,7 %, логистика 78 ₽/шт, хранение 0 ₽/шт, реклама 0 %.",
+    "Комиссия 30 % — оценка команды для проверки чувствительности. Подтвердить применимый тариф по категории и модели работы перед пилотом.",
+    "Уточнить рецептуру, закладку сырья, производственный выход и потери. Открытые цены поставщиков приведены за килограмм сырья, поэтому сумму сырья на упаковку пока нельзя определить.",
+    "Запросить цену готового дой-пака 300 г с разбивкой на сырьё, изготовление, фасовку, упаковку и нанесение маркировки. Если подрядчик даст единую цену, учитывать её один раз. Наша закупочная себестоимость относится к готовым товарам.",
+    "Уточнить стоимость испытаний, декларации, печати и нанесения кода, поставки до склада, а также фактические расходы на рекламу в пилоте."
+   ]
+  },
+  "risks": [
+   {
+    "kind": "labeling",
+    "text": "Проверить коды ТН ВЭД ЕАЭС и ОКПД 2 готового изделия. Для мармелада в потребительской упаковке, входящего в перечень, обязательная маркировка «Честный знак» действует с 1 марта 2026 года. С подрядчиком согласовать нанесение Data Matrix и ввод товара в оборот.",
+    "source_url": null
+   },
+   {
+    "kind": "labeling",
+    "text": "Сверить окончательные коды и вид упаковки с актуальными исключениями из правил маркировки перед заказом тиража.",
+    "source_url": null
+   },
+   {
+    "kind": "claims",
+    "text": "Для этикетки и карточки подтвердить состав и присутствие коллагена документами. В рекламе пищевого продукта исключить заявления о влиянии на течение заболеваний.",
+    "source_url": null
+   },
+   {
+    "kind": "supply",
+    "text": "В оптовом объявлении «Северной Руси» асептическое яблочное пюре стоит 32 ₽/кг. Уточнить действующую цену, минимальную партию и содержание сахаров в партии сырья.",
+    "source_url": "https://m.opt-union.ru/i_store/item_1001934073/pyure-yablochnoe-asepticheskogo-konservirovaniya-belarus.html"
+   },
+   {
+    "kind": "supply",
+    "text": "В оптовом каталоге Atletic Food упаковка гидролизата коллагена Gelco 1 кг указана по цене 1305 ₽. Для закупки подтвердить цену на нужный объём и пищевую спецификацию.",
+    "source_url": "https://opt.atletic-food.ru/ingrediyenty/"
+   }
+  ],
+  "verdict": {
+   "decision": "check",
+   "reason": "Продажи ассорти SlimTeam и наличие аналога с коллагеном дают основание для пилота. Решение о запуске зависит от лабораторного подтверждения заявления на упаковке, цены готового продукта и достижения минимальной маржи команды 20 %.",
+   "next_steps": [
+    "Получить образец и коммерческое предложение на партию с разбивкой затрат на дой-пак 300 г. Проверить текстуру и срок годности.",
+    "Заказать анализ сахаров в готовом мармеладе, согласовать формулировки этикетки и подтвердить декларацию, товарные коды и применимость «Честного знака»."
+   ]
+  },
+  "opened_pages": [
+   {
+    "url": "https://www.rosstip.ru/news/12034-rynok-marmelada-i-pastily-kak-menyaetsya-spros-assortiment-i-optovaya-torgovlya",
+    "title": "Рынок мармелада и пастилы как меняется спрос, ассортимент и оптовая торговля - Готовые продукты питания оптом на Росстип"
+   },
+   {
+    "url": "https://www.ozon.ru/category/marmelad-9390/",
+    "title": "Мармелад купить на OZON по низкой цене"
+   },
+   {
+    "url": "https://www.mkond.ru/top10_mki/top10marmeladreytingpopulyarnostivinterneterezultatyissledovaniya1.html",
+    "title": "ТОП-10. Мармелад. Рейтинг популярности в интернете. Результаты исследования"
+   },
+   {
+    "url": "https://www.ozon.ru/product/biome-collagen-marmelad-s-kollagenom-i-vitaminom-s-sochnyy-vkus-dyni-bez-sahara-60-shtuk-650-g-2035197316/?at=1myr1VZpOu0mdcsyCMvjoiHgi2Dw8Sl_",
+    "title": "BioME COLLAGEN Мармелад с коллагеном и витамином С сочный вкус дыни без сахара , 60 штук, 650 г купить на OZON по низкой цене (2035197316)"
+   },
+   {
+    "url": "https://www.mkond.snkigb.ru/files/files/TOP-10_MARMELAD_Rating_25.pdf",
+    "title": "BABYFOX  \nКДВ ГРУПП  \n822 запроса  \nв «Яндекс. Вор"
+   },
+   {
+    "url": "https://www.kommersant.ru/doc/8210502",
+    "title": "Ситуация на рынке кондитерских изделий в России в 2025 году: влияние дефицита какао-бобов и изменение потребительских предпочтений"
+   },
+   {
+    "url": "https://www.ozon.ru/category/marmelad-bez-sahara/",
+    "title": "Мармелад без сахара купить на OZON по низкой цене"
+   },
+   {
+    "url": "https://foodtechnologist.ru/wp-content/uploads/2025/11/Ezhegodnaya-konferentsiya-Nilsen-2025.pdf",
+    "title": "PowerPoint Presentation"
+   },
+   {
+    "url": "https://www.my-ki.ru/files/files/TOP-10_MARMALADE_Rating-Internet.pdf",
+    "title": "МЕТОДИКА ИССЛЕДОВАНИЯ"
+   },
+   {
+    "url": "https://businesstat.ru/catalog/marmalade-russia-market-report",
+    "title": "businesstat.ru/catalog/marmalade-russia-market-report"
+   },
+   {
+    "url": "https://b1.ru/insights/news/b1-materials-in-media/b1-forbes-russian-confectionery-market-survey-4-march-2026/",
+    "title": "Конфета против грусти: почему россияне едят все больше сладкого"
+   },
+   {
+    "url": "https://world-food.ru/ru/media/news/2026/march/17/konditerskie-izdeliya/",
+    "title": "Рынок кондитерских и хлебобулочных изделий: тренды и статистика"
+   },
+   {
+    "url": "https://rb.ru/interview/piratmarmelad/",
+    "title": "«Я лично попробовала 350 видов мармелада». Как сеть «Пират-мармелад» выросла за три года с нуля до 30 магазинов на RB.RU"
+   },
+   {
+    "url": "https://cdn5.vedomosti.ru/application/2026/g/m2ukn/original-sm4.pdf",
+    "title": "СЕВЕРО-ЗАПАД  06  ВЕДОМОСТИ"
+   },
+   {
+    "url": "https://t.me/s/fmcg_ru?before=9092",
+    "title": "FMCG Report – Telegram"
+   },
+   {
+    "url": "https://elib.pnzgu.ru/files/eb/doc/1i8zfVFfg4Je.pdf",
+    "title": "Из рисунка 1.3 видно, что спрос на пастильную продукцию увеличивается в осенний период, в сентябре 2021 и 2022 года количество запросов резко увеличилось и достигло 35 0000 запросов."
+   },
+   {
+    "url": "https://admin.fishnet.ru/upload2/File/%D0%9D%D0%B8%D0%BB%D1%8C%D1%81%D0%B5%D0%BD_FMCG%202025.pdf",
+    "title": "В сегментах растущих вкусов активно запускаются новинки"
+   },
+   {
+    "url": "https://www.youtube.com/watch?v=Nzo4fLhTdss",
+    "title": "Тест сладостей БЕЗ САХАРА до 200₽ с WILDBERRIES😱 - YouTube"
+   },
+   {
+    "url": "https://help.markirovka.ru/knowledge/tovarnye-gruppy/sladosti-i-konditerskie-izdeliya/kakie-sladosti-i-konditerskie-izdeliya-podlezhat-obyazatelnoy-markirovke",
+    "title": "Какие сладости и кондитерские изделия подлежат обязательной маркировке? | Официальный сайт сообщества маркировки «Честный знак»"
+   },
+   {
+    "url": "https://seller.wildberries.ru/instructions/ru/ru/material/search-analytics-report?categoryId=search-analytics&from=seller_landing&goBackOption=prevRoute",
+    "title": "Отчёт «Поисковые запросы на WB»"
+   },
+   {
+    "url": "https://seller.wildberries.ru/instructions/ru/ru/material/product-niche-analytics?recommended=true",
+    "title": "Отчёт «Анализ ниш»"
+   },
+   {
+    "url": "https://seller.wildberries.ru/instructions/ru/ru/subcategory/search-analytics",
+    "title": "Аналитика поиска"
+   },
+   {
+    "url": "https://sudact.ru/law/reshenie-komissii-tamozhennogo-soiuza-ot-09122011-n_3/tr-ts-0222011/prilozhenie-5/",
+    "title": "Приложение 5. Условия при использовании в маркировке пищевой продукции информации об отличительных признаках пищевой продукции Решение Комиссии Таможенного союза от 09.12.2011 N 881 (ред. от 22.04.2024) О принятии технического регламента Таможенного союза Пищевая продукция в части ее маркировки (вме"
+   },
+   {
+    "url": "https://seller.wildberries.ru/instructions/ru/am/material/analytics-for-brand-representatives",
+    "title": "Аналитика для представителей брендов"
+   },
+   {
+    "url": "https://mpmgr.ru/docs/features/product-trackers/wildberries/frequency",
+    "title": "Частотность запросов Wildberries: анализ спроса и трендов - SEO - Wildberries - MP Manager"
+   },
+   {
+    "url": "https://smi.cntd.ru/get-pdf?id=3993",
+    "title": "12.11.2025\nМетрология и Лаборатория\nСамое важное д"
+   },
+   {
+    "url": "https://xn--80adayfbdgycbagzjc.xn--p1ai/wp-content/uploads/2025/08/Sladosti_eksp_obzt.pdf",
+    "title": "# ЭТАПЫ ЗАПУСКА ОБЯЗАТЕЛЬНОЙ МАРКИРОВКИ СЛАДОСТЕЙ И КОНДИТЕРСКИХ ИЗДЕЛИЙ (ППР №818 от 31.05.2025)"
+   },
+   {
+    "url": "https://wbstat.pro/faq/poiskovye-zaprosy-na-vayldberriz-analitika-i-primenenie/",
+    "title": "Поисковые запросы на Wildberries: как анализировать и применять"
+   },
+   {
+    "url": "https://skuscan.ru/wb/chto-prodavat/",
+    "title": "Что продавать на ВБ в 2026: как выбрать товар, тренды"
+   },
+   {
+    "url": "https://skuscan.ru/wb/chastotnost-zaprosov/",
+    "title": "Частотность запросов Wildberries: где смотреть | SkuScan"
+   },
+   {
+    "url": "https://wbcon.ru/search-request-analysis/",
+    "title": "Бесплатный анализ поискового запроса Wildberries - WBCON.RU"
+   },
+   {
+    "url": "https://nielseniq.com/global/ru/insights/report/page/2/",
+    "title": "Report - Page 2 - NIQ"
+   },
+   {
+    "url": "https://cdn-1.aki.kg/cdn-st-0/qhw/J/25167.b87ae0dd729683c58ef71a5d3f694be3.pdf",
+    "title": "УТВЕРЖДЕН\n\nРешением Совета  \nЕвразийской экономиче"
+   },
+   {
+    "url": "https://foodtechnologist.ru/wp-content/uploads/2025/11/Vebinar-A.Studio.pdf",
+    "title": "Текущая проблематика"
+   },
+   {
+    "url": "https://eacportal.com/upload/tr-ts-022.pdf",
+    "title": "ТР ТС 022/2011 Технический регламент Таможенного союза  \"Пищевая продукция в части ее маркировки\""
+   },
+   {
+    "url": "https://ru.wikipedia.org/wiki/%D0%9C%D0%B0%D1%80%D0%BA%D0%B8%D1%80%D0%BE%D0%B2%D0%BA%D0%B0_%D0%BF%D1%80%D0%BE%D0%B4%D1%83%D0%BA%D1%82%D0%BE%D0%B2_%D0%BF%D0%B8%D1%82%D0%B0%D0%BD%D0%B8%D1%8F",
+    "title": "Маркировка продуктов питания"
+   },
+   {
+    "url": "https://ru.wikipedia.org/wiki/%D0%A1%D0%B8%D1%81%D1%82%D0%B5%D0%BC%D0%B0_%D0%BC%D0%B0%D1%80%D0%BA%D0%B8%D1%80%D0%BE%D0%B2%D0%BA%D0%B8_%D0%B8_%D0%BF%D1%80%D0%BE%D1%81%D0%BB%D0%B5%D0%B6%D0%B8%D0%B2%D0%B0%D0%B5%D0%BC%D0%BE%D1%81%D1%82%D0%B8_%D1%82%D0%BE%D0%B2%D0%B0%D1%80%D0%BE%D0%B2_%28%D0%A0%D0%BE%D1%81%D1%81%D0%B8%D1%8F%29",
+    "title": "Система маркировки и прослеживаемости товаров (Россия)"
+   },
+   {
+    "url": "https://ru.wikipedia.org/wiki/%D0%A2%D0%B5%D1%85%D0%BD%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9_%D1%80%D0%B5%D0%B3%D0%BB%D0%B0%D0%BC%D0%B5%D0%BD%D1%82",
+    "title": "Технический регламент"
+   },
+   {
+    "url": "https://www.wildberries.ru/catalog/pitanie/sladosti/tags/marmelad-kokteilb",
+    "title": "Мармелад коктейль - Купить в интернет магазине WildBerries.ru"
+   },
+   {
+    "url": "https://www.wildberries.ru/catalog/pitanie/sladosti",
+    "title": "Купить сладости и хлебобулочные изделия в интернет магазине WildBerries.ru"
+   },
+   {
+    "url": "https://www.wildberries.ru/catalog/tags/lakrica-naturalbnaja-bez-sahara",
+    "title": "Лакрица натуральная без сахара - Купить в интернет магазине WildBerries.ru"
+   },
+   {
+    "url": "https://www.wildberries.ru/catalog/tags/hellouin-sladosti-bez-sahara",
+    "title": "Хэллоуин сладости без сахара - Купить в интернет магазине WildBerries.ru"
+   },
+   {
+    "url": "https://global.wildberries.ru/catalog/produkty/bakaleya/konservatsiya",
+    "title": "Купить консервированные продукты в интернет магазине WildBerries.kz"
+   },
+   {
+    "url": "https://www.wildberries.ru/catalog/tags/poncztk",
+    "title": "Пончтк - Купить в интернет магазине WildBerries.ru"
+   },
+   {
+    "url": "https://global.wildberries.ru/catalog/tags/pure-mangovoe-dlja-tortov",
+    "title": "Пюре манговое для тортов - Купить в интернет магазине WildBerries.kz"
+   },
+   {
+    "url": "https://www.wildberries.ru/catalog/tags/holodk",
+    "title": "Холодк - Купить в интернет магазине WildBerries.ru"
+   },
+   {
+    "url": "https://www.wildberries.ru/catalog/tags/afdrink",
+    "title": "Afdrink - Купить в интернет магазине WildBerries.ru"
+   },
+   {
+    "url": "https://www.wildberries.ru/catalog/tags/sladosti-dlja-shkoly-na-denb-rozhdenija",
+    "title": "Сладости для школы на день рождения - Купить в интернет магазине WildBerries.ru"
+   },
+   {
+    "url": "https://www.wildberries.ru/catalog/tags/kofein-citrat",
+    "title": "Кофеин цитрат - Купить в интернет магазине WildBerries.ru"
+   },
+   {
+    "url": "https://www.ozon.ru/category/zhevatelnyy-marmelad-nichego/",
+    "title": "Жевательный мармелад ничего купить на OZON по низкой цене"
+   },
+   {
+    "url": "https://powderholding.com/katalog/specialnye/",
+    "title": "Специальные ингредиенты — сырьё для БАД оптом со склада в РФ | PowderHolding"
+   },
+   {
+    "url": "https://biovantis.ru/catalog/functional-ingredients/collagen-peptides-type-1",
+    "title": "Коллаген I типа (гидролизат пептидов) оптом | BIOVANTIS"
+   },
+   {
+    "url": "https://agroru.com/doska/yablochnoe-pjure-asepticheskoe-10-12-36-38-58879.htm",
+    "title": "яблочное пюре асептическое 10-12%, 36-38%"
+   },
+   {
+    "url": "https://beiyinpack.ru/pakety-doj-pak-s-zip-zamkom",
+    "title": "Купить пакеты Дой Пак (Doy Pack) с Зип замком (Zip Lock) от ООО \"Бэйин Упак\" в Москве с доставкой по всей России"
+   },
+   {
+    "url": "https://powderholding.com/syrye/kollagen-gidrolizat/",
+    "title": "Коллаген гидролизованный — купить сырьё для БАД оптом от 1 кг, цена | PowderHolding"
+   },
+   {
+    "url": "https://flagma.by/products/q%3D%D0%B0%D1%81%D0%B5%D0%BF%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B5%2B%D0%BF%D1%8E%D1%80%D0%B5/price%3Awholesale/",
+    "title": "Асептическое пюре в Беларуси оптом — Сравнить цены и купить на Flagma.by"
+   },
+   {
+    "url": "https://productcenter.ru/products/65194/piurie-iablochnoie-asieptika",
+    "title": "Пюре яблочное. Асептика. от производителя ООО «Пищекомбинат Россошанский». Каталог 2026. Цена договорная. Купить оптом. г.Россошь."
+   },
+   {
+    "url": "https://www.optomtovar.ru/9341/goods/38676",
+    "title": "Яблочное пюре асептическое brix 12-14% оптом, поставщик - ООО «САДОВОД», г. Тольятти"
+   },
+   {
+    "url": "https://agroru.com/doska/yablochnoe-pjure-38676.htm",
+    "title": "Яблочное пюре 10-12%"
+   },
+   {
+    "url": "https://productcenter.ru/products/125395/piurie-iablochnoie-asieptichieskoie-30-32-brix",
+    "title": "Пюре яблочное асептическое, 30–32% Brix от производителя «Фрутопьяно» - Фруктово-овощное пюре , пастила. Каталог 2026. Цена договорная. Купить оптом от от 880 кг (1 палета, 4 бочки по 220 кг). г.Нальчик."
+   },
+   {
+    "url": "https://promportal.su/tags/311/pyure-yablochnoe/",
+    "title": "Пюре яблочное в России - сравнить цены или купить на PromPortal.su"
+   },
+   {
+    "url": "https://wangpack.ru/doypack/",
+    "title": "Дой пак пакеты купить оптом zip pack lock с замком с доставкой | Дой-пак"
+   },
+   {
+    "url": "https://pack-craft.ru/upload/price-list.pdf",
+    "title": "Прайс-лист на товары Pack-Craft на 12.11.2026"
+   },
+   {
+    "url": "https://www.arikon.ru/file/Arikon%20katalog_2025_.pdf",
+    "title": "Группа компаний «Арикон» - один из крупнейших российских"
+   },
+   {
+    "url": "https://sladich.ru/files/504/pyure-yablochnoe-aseptich.pdf",
+    "title": "НАЧИНКИ ФРУКТОВЫЕ «СЛАДИЧ»"
+   },
+   {
+    "url": "https://www.vscc.ac.ru/uploads/activity_files/2023/10/24542.pdf",
+    "title": "Вологодский научный центр Российской академии наук"
+   },
+   {
+    "url": "https://groffgroup.com/wp-content/uploads/2023/08/pyure-iran-yabloko-spetsifikatsiya-2.pdf",
+    "title": "Концентрированный сок апельсина"
+   },
+   {
+    "url": "https://s.siteapi.org/27d307544fe830a.ru/docs/p8jfmjbh8g000gs84wow08s4o0oc4k",
+    "title": "Combined PDF"
+   },
+   {
+    "url": "https://ru.wikipedia.org/wiki/%D0%94%D0%BE%D0%B9-%D0%BF%D0%B0%D0%BA",
+    "title": "Дой-пак"
+   },
+   {
+    "url": "https://ru.wikipedia.org/wiki/%D0%AF%D0%B1%D0%BB%D0%BE%D1%87%D0%BD%D0%BE%D0%B5_%D0%BF%D1%8E%D1%80%D0%B5",
+    "title": "Яблочное пюре"
+   },
+   {
+    "url": "https://packintorg.com/doypack/s-zamkom-zip-lok/",
+    "title": "Пакеты дой-пак с замком Zip Lock (Зип Лок) купить в Москве оптом"
+   },
+   {
+    "url": "https://m.opt-union.ru/i_store/item_1001934073/pyure-yablochnoe-asepticheskogo-konservirovaniya-belarus.html",
+    "title": "Пюре яблочное асептического консервирования (Беларусь) | ООО \"СЕВЕРНАЯ РУСЬ\""
+   },
+   {
+    "url": "https://collagenmsc.ru/collagen-food/msc-gidrolizat-kollagena-pischevoy-1-kg/",
+    "title": "Пищевой коллаген :: MSC Гидролизат коллагена пищевой 1 кг"
+   },
+   {
+    "url": "https://sladboompro.ru/",
+    "title": "Контрактное производство функционального мармелада (СТМ) под ключ. Запуск проекта полезной линейки сладостей за 30 дней."
+   },
+   {
+    "url": "https://opt.atletic-food.ru/ingrediyenty/",
+    "title": "Ингредиенты"
+   },
+   {
+    "url": "https://cdn.vseinstrumenti.ru/instruction/nomenclaturecontent/202406/38086433.pdf/14371337_other.pdf",
+    "title": "КонтинентПак"
+   },
+   {
+    "url": "https://geonshop.ru/upload/iblock/eac/8q11j54uyc5gwtb8zo4yhfetuqkrikiy.pdf",
+    "title": "ООО “ГЕОН”\n+7 (495) 221-58-08\nwww.geonshop.ru\ninfo"
+   },
+   {
+    "url": "https://xn--b1aedfedwrdfl5a6k.xn--p1ai/files/catalog-files/%D0%94%D0%B5%D0%BB%D1%8C%D1%84%D0%B8_%D0%90%D1%81%D0%B5%D0%BF%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B5%20%D0%BF%D1%8E%D1%80%D0%B5.pdf",
+    "title": "ПЮРЕ\nКОНСЕРВИРОВАННОЕ \nАСЕПТИЧЕСКИМ \nСПОСОБОМ"
+   },
+   {
+    "url": "https://ru.wikipedia.org/wiki/%D0%9A%D0%BE%D0%BB%D0%BB%D0%B0%D0%B3%D0%B5%D0%BD",
+    "title": "Коллаген"
+   },
+   {
+    "url": "https://www.ozon.ru/seller/biobuster/",
+    "title": "БиоБустер – официальный интернет-магазин на OZON, каталог товаров БиоБустер"
+   }
+  ],
+  "notes": [
+   "Убрано «По данным омниканальных измерений Нильсен, продажи мармелад…»: числа 12, 13,4 без открытого источника",
+   "Убрано «Мармелад без сахара, малина»: числа 725, 4.8, 4802, 806 без открытого источника",
+   "Убрано «Сладости без сахара, яблоко»: числа 776, 4.8, 4697, 863 без открытого источника",
+   "Убрано «Мармелад жевательный на сиропе топинамбура с коллагеном и в…»: числа 651, 4.9, 1492, 500 без открытого источника",
+   "Убран диапазон цен на полке: числа 651, 776, 500 без открытого источника",
+   "Ссылка не из найденных страниц убрана: https://k-pack.ru/services-and-prices/page/2/",
+   "Убрано «Подготовка партии к поставке на склад маркетплейса»: числа 19 без открытого источника",
+   "Убрано «Код маркировки на потребительскую упаковку»: числа 0.61 без открытого источника",
+   "Убрано «При выпуске как обычного кондитерского изделия зарегистриро…»: числа 021, 2011 без открытого источника",
+   "Ссылка не из найденных страниц убрана: https://markirovka.ru/community/markirovka-sladostey/obyazatelnaya-markirovka-s…",
+   "Ссылка не из найденных страниц убрана: https://re.markirovka.ru/knowledge/tovarnye-gruppy/sladosti-i-konditerskie-izde…",
+   "Убрано «По приложению 5 ТР ТС 022/2011 заявление «без сахара» требу…»: числа 2011, 0,5 без открытого источника",
+   "Ссылка не из найденных страниц убрана: https://www.consultant.ru/document/cons_doc_LAW_58968/f67f81c57fdcdacc2643d19d5…",
+   "Убрано «При выборе подсластителей, ароматизаторов и других пищевых …»: числа 029, 2012 без открытого источника",
+   "Убрана рекомендованная цена: она вне найденного диапазона цен или обоснование содержит числа без источника"
+  ],
+  "totals": {
+   "price": null,
+   "price_basis": null,
+   "line_rub": [
+    3.56,
+    13.0,
+    68.0,
+    null,
+    null
+   ],
+   "production_cost": 16.56,
+   "fixed_per_unit": 84.56,
+   "percent_of_price": 18.8,
+   "full_cost": null,
+   "margin_rub": null,
+   "margin_pct": null,
+   "break_even_price": 104.14,
+   "complete": {
+    "raw": false,
+    "packaging": true,
+    "production": true,
+    "fulfillment": false,
+    "logistics": true,
+    "commission": true,
+    "ads": true
+   }
+  }
+ }
+}
