@@ -4,6 +4,8 @@ import type { Me } from "../../shell/model";
 import { Card, Button } from "../../ui/primitives";
 import { text } from "../../ui/Operations";
 import { AIState, aiResponse } from "../ai-data/job";
+import { AiProgress, aiPhase } from "../../ui/AiProgress";
+import { u22 } from "../../i18n/u22";
 import { useDraft } from "./draft";
 import { strings } from "./Explanation";
 import { ai } from "./copy";
@@ -37,13 +39,16 @@ export default function DaySummary({ me }: { me: Me }) {
         : false,
   });
   const data = job.data ?? latest.data?.job;
+  // A run started elsewhere (another tab, the morning schedule) is shown too.
+  const pendingLatest = !job.busy && !job.data && ["queued", "running"].includes(latest.data?.job?.status ?? "");
   const value = data?.status === "done" ? data.result : null;
   return (
     <Card
       title={ai.summary}
       aside={
         <Button
-          disabled={job.busy || availability.data?.available === false}
+          busy={job.busy || pendingLatest}
+          disabled={job.busy || pendingLatest || availability.data?.available === false}
           onClick={() => void job.request("day_summary", day)}
         >
           {ai.refresh}
@@ -55,6 +60,13 @@ export default function DaySummary({ me }: { me: Me }) {
         error={job.error || latest.error || availability.error}
         me={me}
       />
+      {pendingLatest && (
+        <AiProgress
+          phase={aiPhase(latest.data?.job?.status)}
+          since={latest.data?.job?.created_at}
+          expected={u22.ai.typical}
+        />
+      )}
       {value ? (
         <div className="stack">
           <p>{text(value.headline)}</p>
@@ -66,7 +78,7 @@ export default function DaySummary({ me }: { me: Me }) {
           <p>{text(value.first_step)}</p>
         </div>
       ) : (
-        !job.busy && (
+        !job.busy && !pendingLatest && (
           <p className="muted">
             {availability.data?.reason || data?.error || ai.empty}
           </p>

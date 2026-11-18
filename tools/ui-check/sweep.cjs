@@ -279,7 +279,7 @@ async function sweepCombo(role, theme, width) {
         let res;
         try { res = await r.fetch(); } catch { return r.fulfill({status:502, json:{detail:'Stand API unavailable'}}); }
         let body = await res.json().catch(() => null);
-        if (body && body.prefs) body = {...body, prefs: {...body.prefs, theme, ...(process.env.DENSITY ? {density: process.env.DENSITY} : {}), reduced_motion: process.env.REDUCED_MOTION === 'reduce', open_tabs: [], help_progress: Object.fromEntries(['shell','home','products','tasks','sales','reports','tables','supply','finance','team','factory','editor','settings','feedback','autopilot','new-products','insights'].map(s => [s+'-v1','skipped'])), onboarding: {...(body.prefs.onboarding || {}), dismissed: true}}};
+        if (body && body.prefs) body = {...body, prefs: {...body.prefs, theme, ...(process.env.DENSITY ? {density: process.env.DENSITY} : {}), reduced_motion: process.env.REDUCED_MOTION === 'reduce', open_tabs: [], help_progress: Object.fromEntries(['shell','home','products','tasks','sales','reports','tables','supply','finance','team','factory','editor','settings','feedback','autopilot','new-products','insights'].flatMap(s => [[s+'-v1','skipped'],[s+'-v2','skipped'],[s+'-v3','skipped']])), onboarding: {...(body.prefs.onboarding || {}), dismissed: true}}};
         await r.fulfill({response: res, json: body});
       });
       async function signIn() {

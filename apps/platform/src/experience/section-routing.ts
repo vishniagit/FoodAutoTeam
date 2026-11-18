@@ -22,10 +22,9 @@ export const sectionTabs = {
     "stock",
     "warehouse",
     "fulfillment",
-    "wb",
+    "marketplace",
     "stuck",
     "turnover",
-    "regions",
     "orders",
     "suppliers",
     "lots",
@@ -82,7 +81,7 @@ export const sectionTabs = {
 
 const aliases: Record<
   string,
-  { section?: string; tab: string; kind?: string }
+  { section?: string; tab: string; kind?: string; params?: Record<string, string> }
 > = {
   "insights/proposals": { tab: "analyses" },
   "products/content": { tab: "registry" },
@@ -96,7 +95,10 @@ const aliases: Record<
   },
   "sales/reviews/templates": { section: "feedback", tab: "templates" },
   "sales/prices/index": { tab: "prices" },
-  "supply/ozon": { tab: "regions" },
+  // U22: «WB по складам» and «Ozon по регионам» became one tab with a marketplace switch.
+  "supply/ozon": { tab: "marketplace", params: { provider: "ozon", group: "regions" } },
+  "supply/regions": { tab: "marketplace", params: { provider: "ozon", group: "regions" } },
+  "supply/wb": { tab: "marketplace", params: { provider: "wb", group: "products" } },
   "finance/wb": { tab: "marketplace" },
   "finance/wb-fees": { tab: "marketplace" },
   "finance/lot-costs": { tab: "lots" },
@@ -137,6 +139,8 @@ export function canonicalSectionAddress(href: string): string | null {
   url.pathname = "/" + (alias?.section ?? section);
   url.searchParams.set("tab", tab);
   if (alias?.kind) url.searchParams.set("kind", alias.kind);
+  for (const [key, value] of Object.entries(alias?.params ?? {}))
+    if (!url.searchParams.has(key) || key === "group") url.searchParams.set(key, value);
   const canonical = url.pathname + url.search + url.hash;
   return canonical === href ? null : canonical;
 }

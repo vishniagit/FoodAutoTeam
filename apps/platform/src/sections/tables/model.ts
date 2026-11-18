@@ -98,14 +98,31 @@ export function parseCell(column: Column, raw: unknown): unknown {
   if (type === "json") return typeof raw === "string" ? JSON.parse(raw) : raw;
   return raw;
 }
+const providerLabels: Record<string, string> = {
+  wb: "Wildberries",
+  ozon: "Ozon",
+  ym: "Яндекс Маркет",
+  own: "Свой склад",
+};
+const grouped = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 6 });
 export function display(
-  column: Partial<Pick<Column, "type">>,
+  column: Partial<Pick<Column, "type" | "key" | "config">>,
   value: unknown,
 ): string {
   if (value === null || value === undefined || value === "") return "—";
-  if (column.type === "money")
-    return `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(Number(value) / 100)} ₽`;
-  if (column.type === "date") return russianDate(String(value));
+  const type = column.type === "ai" ? valueType(column) : column.type;
+  if (type === "money")
+    return `${new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) / 100)} ₽`;
+  if (type === "date") return russianDate(String(value));
+  // U22: numbers with digit groups; percents with the sign; marketplace codes by name.
+  if ((type === "number" || type === "percent") && (typeof value === "number" || (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value))))
+    return `${grouped.format(Number(value))}${type === "percent" ? " %" : ""}`;
+  if (
+    typeof value === "string" &&
+    (column.key === "provider" || column.key === "marketplace" || column.key === "channel") &&
+    providerLabels[value]
+  )
+    return providerLabels[value];
   if (typeof value === "boolean") return value ? "✓" : "—";
   if (Array.isArray(value)) return value.map(String).join(", ");
   return typeof value === "object" ? JSON.stringify(value) : String(value);

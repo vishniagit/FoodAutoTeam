@@ -38,6 +38,7 @@ export default function PriceAdvice({
   return (
     <Card title={ai.price}>
       <Button
+        busy={job.busy}
         disabled={job.busy}
         onClick={() => {
           apply.reset();

@@ -1,0 +1,15 @@
+defects: 40
+by type:
+  control-outside-card: 33
+  console-error: 7
+by screen:
+  /tables: 8
+  /tables › Все таблицы: 8
+  /tables › Системные источники: 8
+  /sales › Отчёт площадок: 4
+  /tables › Мои: 4
+  /tables › Общие: 4
+  /new-products › Исследование: 1
+  /new-products: 1
+  /sales › Цены и акции: 1
+  /sales › Сигналы и фокус: 1

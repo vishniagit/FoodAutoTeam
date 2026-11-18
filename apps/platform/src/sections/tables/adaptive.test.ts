@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { display } from "./model";
 import {
+  gridHeight,
+  availableGridHeight,
   contentWidth,
   fitWidths,
   gridEntries,
@@ -95,5 +98,37 @@ describe("adaptive table geometry and identity", () => {
       summary: "sum",
     });
     expect(preset("full", columns, layoutOf()).hidden_columns).toEqual([]);
+  });
+});
+
+describe("U22 grid height", () => {
+  const base = { rowHeight: 48, headerHeight: 48, chrome: 18 };
+  it("shows every row of a short table, not only the header", () => {
+    // «Финансы площадок»: 4 rows were squeezed to a 61 px header-only canvas.
+    const height = gridHeight({ ...base, rows: 4, available: 800 });
+    expect(height).toBe(48 + 4 * 48 + 18);
+    expect(Math.floor((height - 48 - 18) / 48)).toBeGreaterThanOrEqual(4);
+  });
+  it("caps a long table at the window and scrolls inside", () => {
+    expect(gridHeight({ ...base, rows: 500, available: 700 })).toBe(700);
+  });
+  it("keeps about eight rows even when the window is tiny or measured 0", () => {
+    expect(gridHeight({ ...base, rows: 500, available: 0 })).toBe(48 + 8 * 48 + 18);
+    expect(availableGridHeight(0)).toBe(320);
+    expect(gridHeight({ ...base, rows: 3, available: 0 })).toBe(48 + 3 * 48 + 18);
+  });
+  it("an empty table still has room for one row", () => {
+    expect(gridHeight({ ...base, rows: 0, available: 800 })).toBe(48 + 48 + 18);
+  });
+});
+
+describe("U22 cell formatting", () => {
+  it("formats money, numbers, percents and marketplace codes", () => {
+    expect(display({ type: "money", key: "revenue" }, 442293612)).toBe("4 422 936,12 ₽");
+    expect(display({ type: "number" }, "1234567.5")).toBe("1 234 567,5");
+    expect(display({ type: "percent" }, "12.5")).toBe("12,5 %");
+    expect(display({ type: "text", key: "provider" }, "ozon")).toBe("Ozon");
+    expect(display({ type: "text", key: "provider" }, "ym")).toBe("Яндекс Маркет");
+    expect(display({ type: "text", key: "name" }, "ozon")).toBe("ozon");
   });
 });

@@ -14,6 +14,8 @@ import {
 import { toast } from "sonner";
 import { api } from "../api/client";
 import { Button, EmptyState, IconButton, Skeleton } from "../ui/primitives";
+import { AiProgress } from "../ui/AiProgress";
+import { u22 } from "../i18n/u22";
 import { SidePanel } from "../ui/SidePanel";
 import { Dialog, Menu } from "../ui/overlays";
 import { mobileCopy as t } from "../i18n/mobile";
@@ -446,13 +448,17 @@ function Chat({
             </article>
           )}
           {busy && (
-            <p role="status">
-              {ask.isPending
-                ? t.starting
-                : Date.now() - (pending?.started ?? 0) > 60_000
+            <AiProgress
+              phase={ask.isPending ? "starting" : "running"}
+              since={pending?.started ?? null}
+              label={ask.isPending ? t.starting : undefined}
+              detail={
+                !ask.isPending && Date.now() - (pending?.started ?? 0) > 60_000
                   ? t.delayed
-                  : t.waiting}
-            </p>
+                  : t.waiting
+              }
+              expected={u22.ai.typical}
+            />
           )}
           {pending && answer.isError && (
             <p role="alert">
@@ -512,13 +518,14 @@ function Chat({
             <Button
               type="submit"
               variant="primary"
+              busy={busy}
+              icon={<Send size={16} />}
               disabled={
                 busy ||
                 question.trim().length < 2 ||
                 status.data?.available !== true
               }
             >
-              <Send size={16} />
               {t.send}
             </Button>
           </div>

@@ -2,7 +2,8 @@ import { effectiveRoles } from "../../shell/model";
 import { useEffect, useRef, useState } from "react";
 import type { Me } from "../../shell/model";
 import { a9 as t } from "../../i18n/a9";
-import { Button } from "../../ui/primitives";
+import { AiProgress, aiPhase, type AiPhase } from "../../ui/AiProgress";
+import { u22 } from "../../i18n/u22";
 export class AIError extends Error {
   constructor(
     public status: number,
@@ -36,6 +37,9 @@ export function useAIJob<T>(
   const [data, setData] = useState<T>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error>();
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [finishedAt, setFinishedAt] = useState<number | null>(null);
+  const last = useRef<[Parameters<typeof run>[0], Parameters<typeof run>[1]] | null>(null);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
   const stop = () => {
@@ -50,16 +54,19 @@ export function useAIJob<T>(
     controller.current?.abort();
     const current = new AbortController();
     controller.current = current;
+    last.current = [start, poll];
     setBusy(true);
     setError(undefined);
     setData(undefined);
+    setStartedAt(Date.now());
+    setFinishedAt(null);
     const timeout = setTimeout(() => {
       current.abort();
       if (controller.current === current) {
         setError(new Error(t.timeout));
         setBusy(false);
       }
-    }, 120_000);
+    }, 300_000);
     try {
       let value = await start(current.signal);
       while (!current.signal.aborted) {
@@ -87,45 +94,91 @@ export function useAIJob<T>(
         setError(e instanceof Error ? e : new Error(t.failed));
     } finally {
       clearTimeout(timeout);
-      if (!current.signal.aborted) setBusy(false);
+      if (!current.signal.aborted) {
+        setBusy(false);
+        setFinishedAt(Date.now());
+      }
     }
   }
-  return { data, busy, error, run, stop };
+  const retry = () => {
+    if (last.current) void run(...last.current);
+  };
+  const current = data === undefined ? undefined : status(data);
+  const phase: AiPhase | null = error
+    ? "error"
+    : busy
+      ? (aiPhase(current, true) ?? "starting")
+      : current === "done" && startedAt !== null
+        ? "done"
+        : null;
+  return { data, busy, error, run, stop, retry, phase, startedAt, finishedAt };
 }
 export function AIState({
   busy,
   error,
   stop,
   me,
+  phase,
+  startedAt,
+  finishedAt,
+  retry,
+  label,
+  detail,
+  expected = u22.ai.typical,
 }: {
   busy?: boolean;
   error?: Error | null;
   stop?: () => void;
   me: Me;
+  phase?: AiPhase | null;
+  startedAt?: number | null;
+  finishedAt?: number | null;
+  retry?: () => void;
+  label?: string;
+  detail?: string;
+  expected?: string;
 }) {
   const disabled =
     error instanceof AIError &&
     error.status === 409 &&
     error.message.includes("выключена");
+  const shown: AiPhase | null = error ? "error" : busy ? (phase && phase !== "done" && phase !== "error" ? phase : "starting") : phase === "done" ? "done" : null;
+  if (!shown) return null;
+  const took =
+    shown === "done" && startedAt && finishedAt
+      ? Math.max(1, Math.round((finishedAt - startedAt) / 1000))
+      : null;
   return (
-    <>
-      {busy && (
-        <div className="row" role="status">
-          <span>{t.thinking}</span>
-          {stop && <Button onClick={stop}>{t.stop}</Button>}
-        </div>
-      )}
-      {error && (
-        <p role="alert">
-          {disabled ? t.disabled : error.message}
-          {disabled && effectiveRoles(me).includes("admin") && (
-            <>
-              {" "}
-              <a href="/settings?tab=ai">{t.settings}</a>
-            </>
-          )}
-        </p>
-      )}
-    </>
+    <AiProgress
+      phase={shown}
+      compact={shown === "done"}
+      since={startedAt}
+      label={shown === "running" || shown === "starting" || shown === "queued" ? label : undefined}
+      detail={
+        shown === "queued"
+          ? u22.ai.queuedDetail
+          : shown === "done"
+            ? took !== null
+              ? `${took} с`
+              : undefined
+            : detail
+      }
+      expected={expected}
+      onStop={stop}
+      onRetry={disabled ? undefined : retry}
+      error={
+        error ? (
+          <>
+            {disabled ? t.disabled : error.message}
+            {disabled && effectiveRoles(me).includes("admin") && (
+              <>
+                {" "}
+                <a href="/settings?tab=ai">{t.settings}</a>
+              </>
+            )}
+          </>
+        ) : undefined
+      }
+    />
   );
 }

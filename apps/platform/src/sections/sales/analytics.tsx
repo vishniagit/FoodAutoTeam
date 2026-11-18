@@ -6,6 +6,7 @@ import { Seasonality, Buyouts } from "./A7Analytics";
 import "../insights/analyses.css";
 import { chartDestination } from "../../experience/chart-destination";
 import { DrillLink, useDrillDown } from "../../experience/Navigation";
+import { u22 } from "../../i18n/u22";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result } from "../../shell/model";
@@ -372,7 +373,21 @@ export function Geo({ filters }: { filters: Filters }) {
                 <EmptyState
                   title={t.noData}
                   reason={
-                    key === "warehouses" ? data.warehouse_reason : t.geoMissing
+                    key === "warehouses"
+                      ? data.warehouse_reason
+                      : data.provider !== "wb" && data.reason
+                        ? data.reason
+                        : t.geoMissing
+                  }
+                  action={
+                    data.provider === "ozon" || data.provider === "ym" ? (
+                      <DrillLink
+                        href={`/supply?tab=marketplace&provider=${data.provider}&group=${data.provider === "ozon" ? "regions" : "warehouses"}`}
+                        title={u22.analytics.stockLink}
+                      >
+                        {u22.analytics.stockLink}
+                      </DrillLink>
+                    ) : undefined
                   }
                 />
               )}
@@ -592,8 +607,11 @@ export function Ads({
           </div>
           </ScreenBlock>
           {data.reason && <p className="p5-note">{data.reason}</p>}
-          <p className="p5-note">{t.otherProviders}</p>
-          {(["campaigns", "items"] as const).map((key) => (
+          {/* U22: the server reason names each marketplace and what to connect; Ozon/ЯМ
+              have spend by product from finance charges but no campaign statistics. */}
+          {(["campaigns", "items"] as const)
+            .filter((key) => !(key === "campaigns" && !data.campaigns.length && (filters.provider === "ozon" || filters.provider === "ym")))
+            .map((key) => (
             <ScreenBlock
               id={`details-${String(key).replace(/[^a-zA-Z0-9_:-]/g, "_")}`}
               key={key}
@@ -708,7 +726,7 @@ export function Ads({
                   ]}
                 />
               ) : (
-                <EmptyState title={t.noData} reason={t.adsMissing} />
+                <EmptyState title={t.noData} reason={filters.provider !== "all" && filters.provider !== "wb" && data.reason ? data.reason : t.adsMissing} />
               )}
             </Card>
             </ScreenBlock>

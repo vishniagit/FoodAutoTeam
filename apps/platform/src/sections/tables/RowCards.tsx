@@ -16,6 +16,8 @@ import {
 } from "./model";
 import type { GridEntry } from "./adaptive";
 import { t } from "./copy";
+import { u22 } from "../../i18n/u22";
+import { AiShimmer } from "../../ui/AiProgress";
 export default function RowCards({
   entries,
   columns,
@@ -28,6 +30,7 @@ export default function RowCards({
   collapsed,
   select,
   selected,
+  pending,
 }: {
   entries: GridEntry[];
   columns: Column[];
@@ -40,6 +43,8 @@ export default function RowCards({
   collapsed: string[];
   select: (ids: string[]) => void;
   selected: string[];
+  /** U22: "row:column" → run status of cells the AI is filling. */
+  pending?: Map<string, string>;
 }) {
   const region = useRef<HTMLDivElement>(null);
   const [cell, setCell] = useState<{ row: Row; column: Column } | null>(null);
@@ -113,7 +118,15 @@ export default function RowCards({
                               }
                               title={entry.row.missing?.[column.key]}
                             >
-                              {display(column, entry.row.cells[column.key])}
+                              {pending?.get(`${entry.row.id}:${column.id}`) ? (
+                                pending.get(`${entry.row.id}:${column.id}`) === "deferred" ? (
+                                  u22.ai.deferred
+                                ) : (
+                                  <AiShimmer />
+                                )
+                              ) : (
+                                display(column, entry.row.cells[column.key])
+                              )}
                             </button>
                           </dd>
                         </div>

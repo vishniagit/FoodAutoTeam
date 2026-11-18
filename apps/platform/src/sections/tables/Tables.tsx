@@ -26,6 +26,7 @@ import { t } from "./copy";
 import { display, tableKey, type Table } from "./model";
 import { Data, response, State, useAction } from "./shared";
 import "./tables.css";
+import TablesIntro from "./TablesIntro";
 const TableScreen = lazy(() => import("./TableScreen"));
 type Preview = components["schemas"]["ImportPreviewOut"];
 export default function Tables({
@@ -70,6 +71,7 @@ export default function Tables({
   );
   return (
     <BlockMenu kind="table"><div className="stack p89-tables" data-testid="tables-list">
+      <TablesIntro go={go} />
       <Toolbar>
         <Tabs
           value={scope}

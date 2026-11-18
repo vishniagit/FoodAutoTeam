@@ -193,7 +193,7 @@ for (const role of ["head", "manager", "designer"])
         return;
       }
       await expect(
-        page.getByRole("tab", { name: "Отчёт WB/Ozon", exact: true }),
+        page.getByRole("tab", { name: "Отчёт площадок", exact: true }),
       ).toBeVisible();
       const tabs = [
         "Сводка",
@@ -204,7 +204,7 @@ for (const role of ["head", "manager", "designer"])
         "Цены и акции",
         "Реклама",
         "Сигналы и фокус",
-        "Отчёт WB/Ozon",
+        "Отчёт площадок",
       ];
       const exports: Record<string, string[]> = {};
       for (let i = 0; i < tabs.length; i++) {
@@ -221,7 +221,7 @@ for (const role of ["head", "manager", "designer"])
         const workbook = parseXlsx(path);
         expect(workbook["Условия выгрузки"]).toBeTruthy();
         exports[tabs[i]] = Object.keys(workbook);
-        if (tabs[i] === "Отчёт WB/Ozon") {
+        if (tabs[i] === "Отчёт площадок") {
           const data = await (
             await context.request.get(
               `${origin}/api/v3/sales/marketplaces?period=2026-10&provider=wb`,
@@ -307,7 +307,7 @@ for (const role of ["head", "manager", "designer"])
       ).toBeVisible();
       await page.evaluate(() => performance.mark("p17-cached-start"));
       await page
-        .getByRole("tab", { name: "Отчёт WB/Ozon", exact: true })
+        .getByRole("tab", { name: "Отчёт площадок", exact: true })
         .click();
       await expect(page.locator(".p17-print-area table").first()).toBeVisible();
       const cachedMs = await page.evaluate(
@@ -620,7 +620,7 @@ test("light/dark, three densities: P17 accessibility and mobile", async ({
         });
         await page.goto("/sales");
         for (const tab of [
-          "Отчёт WB/Ozon",
+          "Отчёт площадок",
           "Сигналы и фокус",
           "Цены и акции",
         ]) {
@@ -645,7 +645,7 @@ test("light/dark, three densities: P17 accessibility and mobile", async ({
           if (theme === "dark" && density === "spacious") {
             await page.setViewportSize({ width: 1920, height: 1080 });
             await page.screenshot({
-              path: `${evidence}/${tab === "Отчёт WB/Ozon" ? "marketplaces" : tab === "Сигналы и фокус" ? "signals" : "competition"}-dark-1920.png`,
+              path: `${evidence}/${tab === "Отчёт площадок" ? "marketplaces" : tab === "Сигналы и фокус" ? "signals" : "competition"}-dark-1920.png`,
               fullPage: true,
             });
             await page.setViewportSize({ width: 390, height: 844 });

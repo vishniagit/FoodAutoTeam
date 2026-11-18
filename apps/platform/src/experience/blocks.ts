@@ -96,7 +96,7 @@ export function canReadPin(me: Me, pin: PinnedBlock) {
       return me.permissions.includes("suppliers.read");
     if (
       pin.tab &&
-      !["stock", "warehouse", "wb", "stuck", "turnover", "regions"].includes(
+      !["stock", "warehouse", "marketplace", "wb", "stuck", "turnover", "regions"].includes(
         pin.tab,
       )
     )

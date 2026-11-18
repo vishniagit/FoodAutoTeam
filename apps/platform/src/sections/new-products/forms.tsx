@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { u22 } from "../../i18n/u22";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { paths } from "../../api/schema";
@@ -255,7 +256,7 @@ export default function Forms({
     },
   });
   const title = {
-    idea: t.create,
+    idea: u22.ideas.create,
     dossier: t.dossier,
     edit: t.edit,
     sample: t.newSample,
@@ -272,6 +273,8 @@ export default function Forms({
     label: string,
     initial?: unknown,
     type = "text",
+    placeholder?: string,
+    hint?: string,
   ) => (
     <Input
       key={name}
@@ -279,6 +282,8 @@ export default function Forms({
       label={label}
       type={type}
       required
+      placeholder={placeholder}
+      hint={hint}
       defaultValue={str(initial, "")}
       min={type === "number" ? "0" : undefined}
       step={type === "number" ? "0.01" : undefined}
@@ -296,7 +301,7 @@ export default function Forms({
         if (!v && !mutation.isPending) close();
       }}
       title={title}
-      description={mode === "rfq" ? t.transport : t.createHint}
+      description={mode === "rfq" ? t.transport : mode === "idea" ? u22.ideas.createHint : mode === "dossier" ? u22.ideas.dossierHint : t.createHint}
     >
       <form className="stack np-form" onSubmit={submit}>
         <QueryState
@@ -304,13 +309,23 @@ export default function Forms({
           error={options.error}
           retry={() => void options.refetch()}
         />
-        {["idea", "dossier", "edit"].includes(mode) &&
+        {mode === "idea" && (
+          <div className="u22-idea-explainer">
+            <p>
+              <strong>{u22.ideas.whatTitle}.</strong> {u22.ideas.what}
+            </p>
+            <p className="muted">{u22.ideas.next}</p>
+            <p className="muted">{u22.ideas.example}</p>
+          </div>
+        )}
+        {["dossier", "edit"].includes(mode) &&
           field("title", t.name, d.title)}
         {mode === "idea" && (
           <>
-            {field("concept", t.concept)}
-            {field("fees", t.fees, undefined, "number")}
-            {field("margin", t.margin, undefined, "number")}
+            {field("title", t.name, undefined, "text", u22.ideas.titlePlaceholder)}
+            {field("concept", u22.ideas.concept, undefined, "text", u22.ideas.conceptPlaceholder)}
+            {field("fees", t.fees, 30, "number", u22.ideas.feesPlaceholder)}
+            {field("margin", t.margin, 20, "number", u22.ideas.marginPlaceholder)}
           </>
         )}
         {["dossier", "edit"].includes(mode) && (
@@ -433,8 +448,8 @@ export default function Forms({
         )}
         {["idea", "launch", "economy"].includes(mode) && (
           <>
-            {field("price", t.price, d.price, "number")}
-            {field("cost", t.cost, d.cost, "number")}
+            {field("price", t.price, d.price, "number", mode === "idea" ? u22.ideas.pricePlaceholder : undefined)}
+            {field("cost", t.cost, d.cost, "number", mode === "idea" ? u22.ideas.costPlaceholder : undefined)}
           </>
         )}
         {mode === "quote" && (

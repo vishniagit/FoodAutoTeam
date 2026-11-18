@@ -93,8 +93,11 @@ def abc(db, user, window, provider='all'):
 def geo(db, user, window, provider='all', sku_id=None):
     from . import geo_v2
     if provider not in ('all', 'wb'):
+        name = 'Ozon' if provider == 'ozon' else 'Яндекс Маркет'
         return dict(period=window, provider=provider, complete=False, countries=[], regions=[],
-            reason='нет данных: Ozon и ЯМ не передают регион в загруженном источнике', warehouse_reason='нет данных: продажи по складам не атрибутированы')
+            reason=f'нет данных: {name} не передаёт регион покупателя в загруженных заказах и продажах — география продаж есть только у WB. '
+                   f'Где лежит товар {name} по регионам и складам — «Закупки и склад → Остатки на площадках».',
+            warehouse_reason=f'нет данных: продажи {name} по складам не атрибутированы; остатки по складам — «Закупки и склад → Остатки на площадках»')
     data = geo_v2.report(db, user, (window.until-window.since).days+1, sku_id, since=window.since, until=window.until)
     complete = data.get('complete', False)
     def rows(key):
@@ -107,11 +110,54 @@ def geo(db, user, window, provider='all', sku_id=None):
         warehouse_reason='Доступны склады WB из warehouseName; Ozon и ЯМ не передают склад в этом источнике.' if data.get('warehouses') else 'нет данных: продажи по отдельным складам не атрибутированы')
 
 
+# U22: per-marketplace states with the reason and the exact action, never a silent WB-only screen.
+FUNNEL_TOP_REASON = {
+    'ozon': 'нет данных: показы, переходы и корзины Ozon отдаёт только с подпиской Ozon Premium Plus или Premium Pro. '
+            'Подключите подписку и включите поток «Воронка» Ozon в Настройках → Интеграции.',
+    'ym': 'нет данных: показы и корзины Яндекс Маркета приходят из отчёта «Ключевые показатели». '
+          'Включите поток «Воронка» ЯМ в Настройках → Интеграции.',
+}
+FUNNEL_BOTTOM_NOTE = {
+    'ozon': 'Ozon: заказы и выкупы посчитаны по загруженным заказам и продажам Ozon за выбранный период. '
+            'Показы, переходы и корзины появятся после подключения Ozon Premium Plus/Pro и потока «Воронка».',
+    'ym': 'Яндекс Маркет: заказы и выкупы посчитаны по загруженным заказам и продажам ЯМ за выбранный период. '
+          'Показы и корзины появятся после включения потока «Воронка» ЯМ в Настройках → Интеграции.',
+}
+ADS_REASON = {
+    'ozon': 'Ozon: расход на рекламу — из финансовых начислений Ozon по товарам; ДРР = расход / выручка товара. '
+            'Кампании, показы, клики и заказы рекламы появятся после подключения ключа Ozon Performance '
+            '(Настройки → Интеграции) и включения потока «Реклама» Ozon.',
+    'ym': 'Яндекс Маркет: расход на продвижение — из финансового отчёта ЯМ по товарам; ДРР = расход / выручка товара. '
+          'Кампании, показы и клики появятся после включения потока «Реклама» ЯМ в Настройках → Интеграции.',
+}
+
+
+def orders_funnel(db, user, window, provider, compare='previous_period'):
+    """Bottom of the funnel from loaded orders and sales when the marketplace funnel stream is unavailable."""
+    window = window or core.period('30d', db, user)
+    old_window = reports_v3.previous_period(window, compare) if compare else None
+    def counters(period):
+        totals = core.aggregate(db, user, period, [], provider, metrics=['orders_units', 'units'])[1]
+        top = core.measure(reason=FUNNEL_TOP_REASON[provider])
+        return {'viewCount': top, 'openCount': top, 'cartCount': top,
+                'orderCount': totals['orders_units'], 'buyoutCount': totals['units']}
+    current = counters(window)
+    known = any(current[k]['value'] not in (None, '0', 0) for k in ('orderCount', 'buyoutCount'))
+    return {'provider': provider, 'reason': FUNNEL_BOTTOM_NOTE[provider] if known else core.MISSING + '. ' + FUNNEL_TOP_REASON[provider].removeprefix('нет данных: '),
+            'current': current if known else {}, 'previous': counters(old_window) if known and old_window else {}, 'items': [],
+            'period': dict(since=window.since, until=window.until) if known else None,
+            'previous_period': dict(since=old_window.since, until=old_window.until) if known and old_window else None,
+            'period_reason': None if old_window or not known else 'Сравнение выключено.'}
+
+
 def funnel(db, user, window, provider, compare='previous_period'):
     from . import funnel_v2
+    if provider == 'ym':
+        return orders_funnel(db, user, window, provider, compare)
     data = base.funnel(db, user, provider)
     data.update(period=None, previous_period=None, period_reason=None)
-    if provider == 'ym': return data
+    if provider == 'ozon' and not data['items']:
+        return orders_funnel(db, user, window, provider, compare)
     snapshot = funnel_v2.overview(db, user, provider).get('period') or {}
     def parse(value):
         try:
@@ -183,8 +229,36 @@ def prices(db, user, window, provider='all'):
         'snapshot_reason': 'Цены и участие в акциях — текущий загруженный снимок; период применяется только к эффекту изменения цены.'}
 
 
+def finance_ads(db, user, window, provider):
+    """Ad spend per SKU from marketplace finance charges, when campaign statistics are not loaded (Ozon, ЯМ)."""
+    from ..models import SKU
+    rows, totals = core.aggregate(db, user, window, ['sku'], provider, metrics=['ads', 'revenue'])
+    ids = [r['dimensions'].get('sku') for r in rows if r['dimensions'].get('sku')]
+    names = {s.id: s.name for s in db.scalars(select(SKU).where(SKU.tenant_id == user['tenant_id'], SKU.id.in_(ids)))} if ids else {}
+    absent = core.measure(reason='нет данных: показы, клики и заказы рекламы приходят только из статистики кампаний')
+    def drr(spend, revenue):
+        s, r = spend.get('value'), revenue.get('value')
+        return core.redact(user, core.measure((Decimal(s)*100/Decimal(r)).quantize(Decimal('.01')) if s is not None and r not in (None,) and Decimal(r) >= SMALL else None,
+                                               reason='нет данных: неполная или малая база выручки меньше 1 000 ₽'))
+    items = []
+    for r in rows:
+        spend = r['metrics']['ads']
+        if spend.get('value') in (None,) or Decimal(spend['value']) == 0: continue
+        sku = r['dimensions'].get('sku')
+        items.append({'id': sku, 'name': names.get(sku) or 'Товар не сопоставлен', 'spend': spend, 'revenue': r['metrics']['revenue'],
+                      'orders': absent, 'views': absent, 'clicks': absent, 'drr': drr(spend, r['metrics']['revenue'])})
+    items.sort(key=lambda i: -Decimal(i['spend']['value'] or 0))
+    summary = {'spend': totals['ads'], 'revenue': totals['revenue'], 'orders': absent, 'views': absent, 'clicks': absent,
+               'drr': drr(totals['ads'], totals['revenue'])}
+    return {'period': window, 'items': items, 'campaigns': [], 'summary': summary, 'reason': ADS_REASON[provider]}
+
+
 def ads(db, user, window, provider='all'):
     from . import ads_v2
+    if provider in ('ozon', 'ym'):
+        fallback = finance_ads(db, user, window, provider)
+        if fallback['items']:
+            return fallback
     data = base.ads(db, user, window, provider)
     raw = ads_v2.overview(db, user, provider, window.since, window.until)
     if 'finance.read' in permissions(user):
@@ -205,5 +279,6 @@ def ads(db, user, window, provider='all'):
         revenue = row.get('revenue', {}).get('value')
         if revenue is None or Decimal(revenue) < SMALL:
             row['drr'] = core.redact(user, core.measure(reason='нет данных: неполная или малая база выручки меньше 1 000 ₽'))
-    data['reason'] = (data['reason'] or '')+' Реклама доступна только для WB; Ozon и ЯМ в этом источнике не загружены. ДРР кампаний использует атрибутированную выручку.'
+    data['reason'] = ((data['reason'] or '')+' Кампании — только WB. Расход Ozon и ЯМ по начислениям — выберите площадку Ozon или ЯМ. '
+                      'Статистика кампаний Ozon появится после подключения ключа Ozon Performance (Настройки → Интеграции). ДРР кампаний использует атрибутированную выручку.').strip()
     return data

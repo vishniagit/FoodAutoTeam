@@ -1,6 +1,7 @@
 import { Checkbox, Input, Select, Switch, Textarea } from "../../ui/primitives";
 import ColumnTemplates from "./ColumnTemplates";
 import { t21 } from "./copy";
+import { u22 } from "../../i18n/u22";
 import type { Column } from "./model";
 
 type Config = Record<string, unknown>;
@@ -64,7 +65,7 @@ export default function AIColumnFields({
     <>
       <Select
         label={t21.kind}
-        hint={t21.kindHints[kind as keyof typeof t21.kindHints]}
+        hint={`${t21.kindHints[kind as keyof typeof t21.kindHints]}. ${u22.tables.kindExamples[kind] ?? ""}`}
         value={kind}
         onChange={(value) =>
           change({
@@ -80,6 +81,20 @@ export default function AIColumnFields({
           label,
         }))}
       />
+      <details className="u22-kinds">
+        <summary>{u22.tables.kindsTitle}</summary>
+        <dl>
+          {Object.entries(t21.kinds).map(([value, label]) => (
+            <div key={value}>
+              <dt>{label}</dt>
+              <dd>
+                {t21.kindHints[value as keyof typeof t21.kindHints]}.{" "}
+                <span className="muted">{u22.tables.kindExamples[value]}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </details>
       {kind === "custom" ? (
         <>
           <ColumnTemplates config={config} columns={sources} change={change} />

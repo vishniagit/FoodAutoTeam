@@ -1,5 +1,5 @@
 export const p17 = {
-  report: "Отчёт WB/Ozon",
+  report: "Отчёт площадок",
   signals: "Сигналы и фокус",
   focus: "Фокус: продажи, цены и запас",
   focusPeriod:

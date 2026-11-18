@@ -1,3 +1,4 @@
+import "./ai-progress.css";
 import { BlockMenuHint } from "./BlockMenuHint";
 import { BlockMenu, type BlockMenuProps } from "./BlockMenu";
 import { NavIcon } from "./NavIcon";
@@ -83,6 +84,8 @@ export const Button = forwardRef<
     VariantProps<typeof buttonVariants> & {
       icon?: ReactNode;
       asChild?: boolean;
+      /** U22: an AI or long action is starting — spinner, disabled, aria-busy. */
+      busy?: boolean;
     }
 >(function Button(
   {
@@ -90,6 +93,7 @@ export const Button = forwardRef<
     size,
     icon,
     asChild = false,
+    busy = false,
     children,
     className = "",
     ...props
@@ -102,12 +106,13 @@ export const Button = forwardRef<
       ref={ref}
       className={buttonVariants({ variant, size, className })}
       {...props}
+      {...(busy ? { disabled: true, "aria-busy": true, "data-busy": "" } : {})}
     >
       {asChild ? (
         children
       ) : (
         <>
-          {icon}
+          {busy ? <span className="ai-spinner" aria-hidden="true" /> : icon}
           {children}
         </>
       )}

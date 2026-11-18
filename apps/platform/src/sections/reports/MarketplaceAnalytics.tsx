@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { u22 } from "../../i18n/u22";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { api } from "../../api/client";
@@ -268,6 +269,7 @@ export default function MarketplaceAnalytics({
               )}
             </div>
           </Toolbar>
+          <p className="muted small u22-ym-note">{u22.analytics.ymReports}</p>
           <Tabs
             value={actualView}
             onChange={(next) =>

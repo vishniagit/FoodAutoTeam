@@ -6,6 +6,8 @@ import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { FormSection } from "../../ui/primitives";
 import { a9 } from "../../i18n/a9";
 import { AIError, AIState, aiResponse } from "../ai-data/job";
+import { AiProgress } from "../../ui/AiProgress";
+import { u22 } from "../../i18n/u22";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   useInfiniteQuery,
@@ -27,7 +29,6 @@ import {
   Toolbar,
   Badge,
   EmptyState,
-  JobProgress,
 } from "../../ui/primitives";
 import { Dialog, Menu } from "../../ui/overlays";
 import { Tabs } from "../../ui/ContentTabs";
@@ -253,6 +254,15 @@ function Content({
   const runItems = useMemo(
     () => runs.data?.pages.flatMap((p) => p.items) ?? [],
     [runs.data],
+  );
+  const pendingCells = useMemo(
+    () =>
+      new Map(
+        runItems
+          .filter((r) => ["queued", "running", "deferred"].includes(r.status))
+          .map((r) => [`${r.row_id}:${r.column_id}`, r.status]),
+      ),
+    [runItems],
   );
   const view = table.views.find((v) => v.id === viewId);
   const columns = useMemo(() => {
@@ -600,6 +610,7 @@ function Content({
                 }))}
               />
               <Button
+                busy={action.busy}
                 disabled={
                   action.busy || (aiScope === "selected" && !selected.length)
                 }
@@ -629,21 +640,46 @@ function Content({
                 {t21.run}
               </Button>
             </div>
-            {!!launchRuns.length && (
-              <JobProgress
-                label={t21.running}
-                value={Math.round((launchFinished / launchRuns.length) * 100)}
-                state={
-                  launchFinished === launchRuns.length
-                    ? launchRuns.some((r) => r.status === "failed")
-                      ? "error"
-                      : "done"
-                    : launchRuns.some((r) => r.status === "running")
-                      ? "running"
-                      : "queued"
-                }
+            {!launchRuns.length && runItems.some((r) => ["queued", "running"].includes(r.status)) && (
+              <AiProgress
+                phase={runItems.some((r) => r.status === "running") ? "running" : "queued"}
+                label={`${t21.running}: ${u22.tables.active(runItems.filter((r) => ["queued", "running"].includes(r.status)).length)}`}
+                since={runItems.filter((r) => ["queued", "running"].includes(r.status)).reduce((min, r) => (r.created_at < min ? r.created_at : min), "9999")}
+                detail={runItems.some((r) => r.status === "deferred") ? u22.tables.deferredCount(runItems.filter((r) => r.status === "deferred").length) : undefined}
+                expected={u22.ai.typicalLong}
               />
             )}
+            {!!launchRuns.length && (() => {
+              const deferred = launchRuns.filter((r) => r.status === "deferred").length,
+                failed = launchRuns.filter((r) => r.status === "failed").length,
+                active = launchRuns.filter((r) => ["queued", "running"].includes(r.status)).length;
+              const phase = active
+                ? launchRuns.some((r) => r.status === "running") ? "running" : "queued"
+                : deferred
+                  ? "deferred"
+                  : failed
+                    ? "error"
+                    : "done";
+              return (
+                <AiProgress
+                  phase={phase}
+                  compact={phase === "done"}
+                  since={launchRuns.reduce((min, r) => (r.created_at < min ? r.created_at : min), launchRuns[0].created_at)}
+                  label={phase === "running" || phase === "queued" ? `${t21.running}: ${u22.tables.progress(launchFinished - deferred, launchRuns.length)}` : undefined}
+                  detail={
+                    phase === "deferred"
+                      ? `${u22.ai.deferredDetail} · ${u22.tables.deferredCount(deferred)}`
+                      : phase === "done"
+                        ? u22.tables.reviewHint
+                        : deferred
+                          ? u22.tables.deferredCount(deferred)
+                          : undefined
+                  }
+                  error={u22.tables.failed(failed)}
+                  expected={u22.ai.typicalLong}
+                />
+              );
+            })()}
             <AIState
               me={me}
               error={
@@ -782,6 +818,7 @@ function Content({
         <div
           className="p26-viewport"
           data-testid="table-viewport"
+          data-kind={kind === "grid" && !(workspace.narrow && layout.narrow_kind !== "grid") ? "grid" : "other"}
           data-group-count={group ? (summary.data?.groups?.length ?? 0) : 0}
         >
           {summary.error && <p role="alert">{t.summaryUnavailable}</p>}
@@ -812,6 +849,7 @@ function Content({
               collapsed={layout.collapsed_groups}
               select={setSelected}
               selected={selected}
+              pending={pendingCells}
             />
           ) : kind === "grid" ? (
             <Suspense fallback={<Skeleton rows={6} />}>
@@ -840,6 +878,8 @@ function Content({
                 inspect={(row, column) => setCell({ row, column })}
                 resize={resize}
                 runs={runItems}
+                name={table.name}
+                fill={workspace.fullscreen}
                 remove={
                   writable
                     ? (row) => {

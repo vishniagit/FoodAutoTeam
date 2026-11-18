@@ -1,4 +1,6 @@
 import { effectiveRoles } from "../../shell/model";
+import { AiProgress, aiPhase } from "../../ui/AiProgress";
+import { u22 } from "../../i18n/u22";
 import { layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { SectionCard as Card } from "./SectionCard";
@@ -433,6 +435,7 @@ function Studio({ sku, me }: { sku: string; me: Me }) {
                   <Button
                     type="button"
                     variant="primary"
+                    busy={generate.isPending}
                     disabled={
                       generate.isPending || !available.data?.codex_available
                     }
@@ -482,18 +485,22 @@ function Studio({ sku, me }: { sku: string; me: Me }) {
       {request && (
         <>
           <State query={job} />
-          {job.data && (
-            <p role="status">
-              {status(job.data.status)} · {status(record(job.data.run).state)}{" "}
-              {text(record(job.data.run).error, "")}
-            </p>
-          )}
-          {job.data?.status === "waiting_for_codex" &&
-            record(job.data.run).state === "failed" && (
-              <Button disabled={run.isPending} onClick={() => run.mutate()}>
-                {t.retry}
-              </Button>
-            )}
+          {job.data &&
+            (job.data.status === "waiting_for_codex" ? (
+              <AiProgress
+                phase={record(job.data.run).state === "failed" ? "error" : (aiPhase(text(record(job.data.run).state, "")) ?? "queued")}
+                since={typeof record(job.data.run).started_at === "number" ? Number(record(job.data.run).started_at) * 1000 : null}
+                label={record(job.data.run).state === "running" ? u22.ai.packaging : undefined}
+                error={text(record(job.data.run).error, "")}
+                expected={u22.ai.typicalImages}
+                onRetry={run.isPending ? undefined : () => run.mutate()}
+              />
+            ) : (
+              <p role="status">
+                {status(job.data.status)} · {status(record(job.data.run).state)}{" "}
+                {text(record(job.data.run).error, "")}
+              </p>
+            ))}
           <Failure error={run.error} />
         </>
       )}

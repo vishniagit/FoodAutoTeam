@@ -1,1 +1,12 @@
 /* H17: «Сводка дня» and «Аномалии» are layout blocks; rows use the shared .block-row. */
+/* U22: anomaly explainer text (row layout itself is shared and not changed here). */
+.ai-anomaly-intro {
+  margin: 0;
+}
+.ai-anomaly-method ul {
+  margin: var(--s2) 0 0;
+  padding-left: var(--s5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}

@@ -257,3 +257,7 @@
 
 .f1-choice { gap: var(--s2); }
 .f1-matching td:first-child { min-width: 40px; }
+.u22-supply-note {
+  margin: 0;
+  max-width: 96ch;
+}

@@ -1,4 +1,5 @@
 import { SectionCard as Card } from "./SectionCard";
+import { u22 } from "../../i18n/u22";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -116,11 +117,11 @@ export default function ResearchOverview({
           !data.searches.length &&
           !data.radar.length ? (
             <EmptyState
-              title={t.empty}
-              reason={t.emptyReason}
+              title={u22.research.emptyTitle}
+              reason={`${u22.research.emptyReason} ${u22.research.example}`}
               action={
                 me.permissions.includes("ideas.write") ? (
-                  <Button onClick={() => start()}>{t.start}</Button>
+                  <Button variant="primary" onClick={() => start()}>{u22.research.startFirst}</Button>
                 ) : undefined
               }
             />
@@ -286,6 +287,8 @@ export default function ResearchOverview({
               )}
             </>
           )}
+          {(offset > 0 || data.has_more) && (
+          <Card title={t.batch}>
           <div className="row np-wrap">
             <Button
               aria-label={t.previous}
@@ -305,6 +308,8 @@ export default function ResearchOverview({
               →
             </Button>
           </div>
+          </Card>
+          )}
         </>
       )}
     </div>

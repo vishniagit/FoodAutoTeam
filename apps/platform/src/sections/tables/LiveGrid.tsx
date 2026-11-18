@@ -31,11 +31,14 @@ import {
   contentWidth,
   fitWidths,
   rowHeight,
+  gridHeight,
+  availableGridHeight,
   type GridEntry,
   type Layout,
   type Summary,
 } from "./adaptive";
 import { t } from "./copy";
+import { u22 } from "../../i18n/u22";
 import {
   choices,
   display,
@@ -198,6 +201,8 @@ export default function LiveGrid({
   inspect,
   resize,
   runs,
+  name,
+  fill = false,
   entries,
   layout,
   summary,
@@ -226,6 +231,10 @@ export default function LiveGrid({
   inspect: (row: Row, column: Column) => void;
   resize: (column: Column, width: number) => void;
   runs: Run[];
+  /** Table name for the grid's accessible label. */
+  name?: string;
+  /** Fullscreen: fill the workspace instead of sizing to the rows. */
+  fill?: boolean;
 }) {
   const [contextId, setContextId] = useState<string | null>();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -265,6 +274,27 @@ export default function LiveGrid({
     return () => observer.disconnect();
   }, []);
   const scale = layout.zoom / 100;
+  const gridRowHeight = Math.max(
+    48,
+    rowHeight(
+      layout.row_density,
+      document.documentElement.dataset.density ?? "comfort",
+      layout.zoom,
+    ),
+  );
+  const gridHeaderHeight = Math.max(48, Math.round(40 * scale));
+  const [viewportHeight, setViewportHeight] = useState(() => window.innerHeight);
+  useEffect(() => {
+    const resize = () => setViewportHeight(window.innerHeight);
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+  const ownHeight = gridHeight({
+    rows: entries.length + (more ? 1 : 0) + (layout.summary !== "none" ? 1 : 0),
+    rowHeight: gridRowHeight,
+    headerHeight: gridHeaderHeight,
+    available: availableGridHeight(viewportHeight, viewportHeight < 600 ? 120 : 200),
+  });
   const markerWidth = Math.max(56, Math.round(56 * scale));
   const fit = useMemo(
     () =>
@@ -372,6 +402,23 @@ export default function LiveGrid({
       ),
     [runs],
   );
+  // U22: cells the AI is filling show their state and pulse (canvas has no CSS shimmer).
+  const pendingRuns = useMemo(
+    () =>
+      new Map(
+        runs
+          .filter((r) => ["queued", "running", "deferred"].includes(r.status))
+          .map((r) => [`${r.row_id}:${r.column_id}`, r.status]),
+      ),
+    [runs],
+  );
+  const [pulse, setPulse] = useState(false);
+  const animating = [...pendingRuns.values()].some((s) => s !== "deferred");
+  useEffect(() => {
+    if (!animating || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => setPulse((v) => !v), 700);
+    return () => clearInterval(timer);
+  }, [animating]);
   const getCellContent = ([x, y]: Item): GridCell => {
     const column = columns[x];
     const entry = entries[y];
@@ -419,11 +466,39 @@ export default function LiveGrid({
         readonly: !writable,
       };
     const suggestion = suggestions.get(`${row.id}:${column.id}`);
+    const pendingState = pendingRuns.get(`${row.id}:${column.id}`);
     const numeric = ["number", "money", "percent"].includes(valueType(column));
+    if (pendingState)
+      return {
+        kind: GridCellKind.Text,
+        data: editText(column, value),
+        displayData:
+          pendingState === "deferred"
+            ? u22.ai.deferred
+            : pendingState === "running"
+              ? u22.ai.cellPending
+              : u22.tables.cellQueued,
+        allowOverlay: false,
+        readonly: true,
+        copyData: editText(column, value),
+        contentAlign: "left",
+        themeOverride: {
+          textDark: color("--muted"),
+          bgCell:
+            pendingState === "deferred"
+              ? color("--fill-tertiary")
+              : pulse
+                ? color("--accent-soft")
+                : theme.bgCell,
+        },
+      } as TypedCell;
+    // The grid's accessible table reads `data`: read-only cells carry the formatted
+    // value (₽, groups, marketplace names); editable cells keep the edit text.
+    const readOnlyCell = !writable || !editable(column);
     return {
       kind: GridCellKind.Text,
       column,
-      data: editText(column, value),
+      data: readOnlyCell ? display(column, value) : editText(column, value),
       displayData: suggestion
         ? `${t.done}: ${display(column, suggestion.output?.value)}`
         : display(column, value),
@@ -502,12 +577,16 @@ export default function LiveGrid({
           ref={region}
           className="canvas-grid"
           role="region"
-          aria-label={t.title}
+          aria-label={name ? `${t.title}: ${name}` : t.title}
+          style={fill ? undefined : { height: ownHeight }}
+          data-rows={entries.length + (more ? 1 : 0)}
+          data-row-height={gridRowHeight}
+          data-header-height={gridHeaderHeight}
         >
           {size.width > 1 && (
             <DataEditor
               width={size.width}
-              height={size.height}
+              height={fill && size.height > 1 ? size.height : ownHeight}
               columns={gridColumns}
               rows={
                 entries.length +
@@ -516,15 +595,8 @@ export default function LiveGrid({
               }
               getCellContent={getCellContent}
               theme={theme}
-              rowHeight={Math.max(
-                48,
-                rowHeight(
-                  layout.row_density,
-                  document.documentElement.dataset.density ?? "comfort",
-                  layout.zoom,
-                ),
-              )}
-              headerHeight={Math.max(48, Math.round(40 * scale))}
+              rowHeight={gridRowHeight}
+              headerHeight={gridHeaderHeight}
               freezeColumns={Math.min(layout.freeze_columns, columns.length)}
               freezeTrailingRows={layout.summary !== "none" ? 1 : 0}
               rowMarkerWidth={markerWidth}

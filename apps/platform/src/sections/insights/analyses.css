@@ -147,3 +147,28 @@
   -webkit-line-clamp: 3;
   overflow: hidden;
 }
+/* U22: plain card text, «Как считается» disclosure, two actions. */
+.analysis-intro {
+  margin: 0;
+}
+.analysis-why {
+  margin: 0;
+  color: var(--muted);
+}
+.analysis-how summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.analysis-how p {
+  margin: var(--s2) 0 0;
+  color: var(--muted);
+}
+.analysis-actions {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+}
+.analysis-practical {
+  color: var(--muted);
+}

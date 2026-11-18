@@ -109,10 +109,10 @@ it("shows the disabled route and the budget error", async () => {
   } as never);
   mount(<PriceAdvice sku="sku" me={me} />);
   await userEvent.click(screen.getByRole("button", { name: ai.price }));
-  expect(await screen.findByRole("alert")).toHaveProperty(
-    "textContent",
-    "Месячный бюджет ИИ исчерпан",
-  );
+  const alert = await screen.findByRole("alert");
+  // U22: the shared AI progress shows the error with a retry next to it.
+  expect(alert.textContent).toContain("Месячный бюджет ИИ исчерпан");
+  expect(screen.getByRole("button", { name: "Повторить" })).toBeTruthy();
 });
 
 it("shows a price draft and creates a human task only after Apply", async () => {

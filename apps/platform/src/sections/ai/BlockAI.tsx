@@ -86,7 +86,7 @@ export default function BlockAI({
               onChange={(e) => setQuestion(e.target.value)}
               maxLength={500}
             />
-            <Button type="submit" disabled={job.busy || !question.trim()}>
+            <Button type="submit" busy={job.busy} disabled={job.busy || !question.trim()}>
               {ai.clarify}
             </Button>
           </form>

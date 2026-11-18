@@ -15,6 +15,7 @@ export function useDraftQueue(accept: (item: Item, reply: Reply) => void) {
   const client = useQueryClient();
   const [entries, setEntries] = useState<QueueEntry[]>([]);
   const [running, setRunning] = useState(false);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
   const current = entries.find(
@@ -37,6 +38,7 @@ export function useDraftQueue(accept: (item: Item, reply: Reply) => void) {
     const control = new AbortController();
     controller.current = control;
     setRunning(true);
+    setStartedAt(Date.now());
     setEntries(items.map((item) => ({ item, status: "waiting" })));
     const update = (item: Item, value: Partial<QueueEntry>) =>
       setEntries((rows) =>
@@ -119,6 +121,7 @@ export function useDraftQueue(accept: (item: Item, reply: Reply) => void) {
         : e,
     ),
     running,
+    startedAt,
     start,
     stop: () => controller.current?.abort(),
   };

@@ -127,6 +127,8 @@ export function useTablePreferences(id: string) {
 
 export type RegistryTableState = {
   supplyFilters?: { threshold?: number; ending?: boolean; sort?: string };
+  /** U22: a page explainer the user collapsed (e.g. tables.intro). */
+  introHidden?: boolean;
   sorting?: { id: string; desc: boolean }[];
   search?: string;
   groupBy?: string;

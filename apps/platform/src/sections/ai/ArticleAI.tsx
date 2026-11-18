@@ -1,3 +1,4 @@
+import { u22 } from "../../i18n/u22";
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useExperience } from "../../experience/context";
@@ -20,12 +21,13 @@ export default function ArticleAI() {
   return (
     <div className="stack">
       <Button
+        busy={job.busy}
         disabled={job.busy}
         onClick={() => void job.request("article_suggest", "*")}
       >
         {ai.article}
       </Button>
-      <AIState {...job} me={experience.me} />
+      <AIState {...job} me={experience.me} expected={u22.ai.typicalLong} />
       {job.data?.status === "done" && <p role="status">{ai.articleReady}</p>}
     </div>
   );

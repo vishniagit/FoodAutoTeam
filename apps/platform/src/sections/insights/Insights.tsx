@@ -40,6 +40,8 @@ import {
 import { useInsights } from "./queries";
 import Analyses from "./Analyses";
 import Anomalies from "../ai/Anomalies";
+import { AiProgress, aiPhase } from "../../ui/AiProgress";
+import { u22 } from "../../i18n/u22";
 import { ai } from "../ai/copy";
 import "./insights.css";
 const Chart = lazy(() => import("../../ui/LiveChart"));
@@ -296,6 +298,7 @@ function Explain({ sku, filters }: { sku: string; filters: Filters }) {
         {estimate.data?.reason && <p>{estimate.data.reason}</p>}
         <Button
           onClick={() => ask.mutate()}
+          busy={ask.isPending || ["queued", "running"].includes(latest?.status ?? "")}
           disabled={
             !estimate.data?.ready ||
             ask.isPending ||
@@ -304,14 +307,26 @@ function Explain({ sku, filters }: { sku: string; filters: Filters }) {
         >
           {t.explain}
         </Button>
-        {ask.isError && <p role="alert">{t.failed}</p>}
+        {ask.isPending && <AiProgress phase="starting" />}
+        {ask.isError && (
+          <AiProgress phase="error" error={t.failed} onRetry={() => ask.mutate()} />
+        )}
         {latest && (
           <>
-            <p>
-              {t.aiStatus[latest.status] || latest.status} ·{" "}
-              {date(latest.finished_at || latest.created_at)}
-            </p>
-            {latest.error && <p role="alert">{latest.error}</p>}
+            {["queued", "running", "failed"].includes(latest.status) ? (
+              <AiProgress
+                phase={aiPhase(latest.status)}
+                since={latest.created_at}
+                expected={u22.ai.typical}
+                error={latest.error}
+                onRetry={() => ask.mutate()}
+              />
+            ) : (
+              <p>
+                {t.aiStatus[latest.status] || latest.status} ·{" "}
+                {date(latest.finished_at || latest.created_at)}
+              </p>
+            )}
             {output?.summary && <p>{output.summary}</p>}
             {output?.factors?.map((f) => (
               <p key={f.key}>{f.text}</p>

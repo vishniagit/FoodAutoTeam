@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import { AiProgress, aiPhase } from "../../ui/AiProgress";
+import { u22 } from "../../i18n/u22";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -84,6 +86,7 @@ export default function Images({ me, sku }: { me: Me; sku: string }) {
         : 1500,
   });
   const current = job.data ?? selected;
+  if (current && ["queued", "running"].includes(current.status)) jobStart(current.id);
   const running =
     (!!current && ["queued", "running"].includes(current.status)) ||
     !!history.data?.items.some((item) =>
@@ -340,6 +343,7 @@ export default function Images({ me, sku }: { me: Me; sku: string }) {
                 )}
                 <Button
                   variant="primary"
+                  busy={busy || running}
                   disabled={
                     !availability.data?.runner_ready ||
                     busy ||
@@ -356,8 +360,19 @@ export default function Images({ me, sku }: { me: Me; sku: string }) {
                 <h2>{t.result}</h2>
                 {current ? (
                   <>
-                    <p role="status">{current.message}</p>
-                    {current.error && <p role="alert">{current.error}</p>}
+                    {["queued", "running", "failed"].includes(current.status) ? (
+                      <AiProgress
+                        phase={aiPhase(current.status)}
+                        since={jobStart(current.id)}
+                        detail={current.message}
+                        error={current.error || current.message}
+                        expected={u22.ai.typicalImages}
+                        onRetry={writable ? () => void generate() : undefined}
+                      />
+                    ) : (
+                      <p role="status">{current.message}</p>
+                    )}
+                    {current.error && current.status !== "failed" && <p role="alert">{current.error}</p>}
                     {current.image_url && (
                       <img src={current.image_url} alt={t.result} />
                     )}
@@ -445,4 +460,20 @@ export default function Images({ me, sku }: { me: Me; sku: string }) {
       )}
     </section>
   );
+}
+/** The image status has no start time: remember when this browser first saw the job (survives tab switches). */
+const starts = new Map<string, number>();
+function jobStart(id: string) {
+  if (!starts.has(id)) {
+    let value = Date.now();
+    try {
+      const saved = Number(sessionStorage.getItem(`ai-image-start:${id}`));
+      if (saved > 0) value = saved;
+      else sessionStorage.setItem(`ai-image-start:${id}`, String(value));
+    } catch {
+      /* storage unavailable */
+    }
+    starts.set(id, value);
+  }
+  return starts.get(id)!;
 }

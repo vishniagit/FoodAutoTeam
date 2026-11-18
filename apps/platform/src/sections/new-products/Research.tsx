@@ -1,4 +1,6 @@
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
+import { AiProgress, aiPhase } from "../../ui/AiProgress";
+import { u22 } from "../../i18n/u22";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { SectionCard as Card } from "./SectionCard";
 import { useState } from "react";
@@ -81,13 +83,13 @@ export default function Research({
     await client.invalidateQueries({ queryKey: key });
   }
   const start = useMutation({
-    mutationFn: () =>
+    mutationFn: (override?: Brief) =>
       result(
         api.POST("/v3/new-products/discovery/searches", {
           body: {
             brief: {
-              ...brief,
-              requirements: (brief.requirements ?? [])
+              ...(override ?? brief),
+              requirements: ((override ?? brief).requirements ?? [])
                 .map((v) => v.trim())
                 .filter(Boolean),
             },
@@ -159,6 +161,18 @@ export default function Research({
           ) : undefined
         }
       />
+      <section className="u22-how" aria-labelledby="u22-research-how">
+        <h3 id="u22-research-how">{u22.research.howTitle}</h3>
+        <ol>
+          {u22.research.steps.map(([title, text]) => (
+            <li key={title}>
+              <strong>{title}</strong>
+              <p className="muted">{text}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="muted small">{u22.research.example}</p>
+      </section>
       <Overview
         me={me}
         open={open}
@@ -245,9 +259,13 @@ export default function Research({
                       }
                     />
                   </label>
+                  {(!settings.enabled || !settings.configured) && (
+                    <p className="muted small">{u22.research.disabled}</p>
+                  )}
                   <div className="row np-wrap">
                     <Button
                       variant="primary"
+                      busy={start.isPending}
                       disabled={
                         start.isPending ||
                         !settings.enabled ||
@@ -323,7 +341,7 @@ export default function Research({
                     {str(record(row.brief).query)}
                   </Button>
                   <span>
-                    {state(row.status)} · {dateValue(row.created_at)}
+                    {u22.research.stages[str(row.status)] ?? state(row.status)} · {dateValue(row.created_at)}
                   </span>
                 </div>
               ))}
@@ -358,12 +376,30 @@ export default function Research({
             )}
           >
             <Card title={str(record(detail.data.brief).query)}>
-            <p role="status">
-              {state(detail.data.status)} · {str(detail.data.progress)}
-            </p>
-            <p role={detail.data.error ? "alert" : undefined}>
-              {str(detail.data.error, "")}
-            </p>
+            <div className="u22-stage">
+              <strong>
+                {u22.research.stage}: {u22.research.stages[str(detail.data.status)] ?? state(detail.data.status)}
+              </strong>
+              {["queued", "running", "failed"].includes(str(detail.data.status)) ? (
+                <AiProgress
+                  phase={aiPhase(str(detail.data.status))}
+                  since={str(detail.data.created_at, "") || null}
+                  label={str(detail.data.status) === "running" ? u22.research.searching : undefined}
+                  detail={str(detail.data.progress, "") || undefined}
+                  error={str(detail.data.error, "") || str(detail.data.progress, "")}
+                  expected={u22.research.typical}
+                  onRetry={write ? () => start.mutate(record(detail.data.brief) as Brief) : undefined}
+                />
+              ) : (
+                <p role="status">{str(detail.data.progress)}</p>
+              )}
+              {u22.research.nextStep[str(detail.data.status)] && (
+                <p className="muted">{u22.research.nextStep[str(detail.data.status)]}</p>
+              )}
+            </div>
+            {str(detail.data.error, "") && !["failed"].includes(str(detail.data.status)) && (
+              <p role="alert">{str(detail.data.error, "")}</p>
+            )}
             {write &&
               ["queued", "running"].includes(str(detail.data.status)) && (
                 <Button disabled={stop.isPending} onClick={() => stop.mutate()}

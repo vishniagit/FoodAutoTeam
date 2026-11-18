@@ -101,7 +101,7 @@ def calculate(db, user, days=28, end=None):
             current, before = quantity(day), quantity(day-timedelta(days=1))
             if current == 0 and before is not None and before > 0 and 'units' in daily[day]['valid'] and daily[day]['units'] > 0:
                 add('stockout', products[sku].name+' · '+provider, 'stock', 0, before, None, day,
-                    '/supply?tab=stocks&sku='+quote(sku), 100)
+                    '/supply?tab=stock&sku='+quote(sku), 100)
     found.sort(key=lambda r: (-r['_size'], r['day'], r['object'], r['metric']))
     return {'items': [{k: v for k, v in r.items() if k != '_size'} for r in found[:20]],
             'reason': None if found else 'нет данных: нет отклонений с достаточной историей наблюдений'}

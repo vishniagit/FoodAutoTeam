@@ -50,7 +50,7 @@ import {
 import {
   availableTabs,
   filterRows,
-  regionRows,
+  legacyMarketplaceTabs,
   stale,
   toggleSelection,
   urgent,
@@ -63,6 +63,9 @@ import ProcurementOperations from "./ProcurementOperations";
 import { procurementTabs, type ProcurementTab } from "./procurement-model";
 import "./supply.css";
 import WarehouseImport from "./WarehouseImport";
+import MarketplaceStock from "./MarketplaceStock";
+import { marketplaceGroup, marketplaceGroups, marketplaceProvider, type MarketplaceGroup } from "./marketplace-model";
+import { u22 } from "../../i18n/u22";
 import { FreshnessBadge, StockReceipt } from "../settings/OnecStatus";
 import { p27 } from "../../i18n/p27";
 import { charts as chartCopy } from "../../i18n/charts";
@@ -97,14 +100,17 @@ export default function Supply({
             "lots",
           ].includes(value)
         ? "setup" : "daily";
+  const legacy = legacyMarketplaceTabs[params.get("tab") ?? ""];
   const [tab, setTab] = useScreenState<Tab | ProcurementTab>("tab", () => {
-    const requested = params.get("tab") as Tab | ProcurementTab;
+    const requested = (legacy ? "marketplace" : params.get("tab")) as Tab | ProcurementTab;
     return allTabs.includes(requested) ? requested : (allowed[0] ?? "stock");
   });
+  const [group, setGroup] = useScreenState<MarketplaceGroup>("group", () =>
+    legacy ? legacy.group : marketplaceGroup(params.get("group")),
+  );
   const [search, setSearch] = useScreenState("search", ""),
     [provider, setProvider] = useState<"all" | "wb" | "ozon" | "ym">(() =>
-      ["wb", "ozon", "ym"].includes(params.get("provider") ?? "") ? (params.get("provider") as "wb" | "ozon" | "ym")
-        : "all",
+      legacy ? legacy.provider : marketplaceProvider(params.get("provider")),
     ),
     [days, setDays] = useState("28");
   return (
@@ -157,15 +163,23 @@ export default function Supply({
             setFocus("");
           }}
         />
-                {["stock", "turnover", "replenishment"].includes(tab) && (
+                {["stock", "turnover", "replenishment", "marketplace"].includes(tab) && (
           <Select
-            label={t.provider}
+            label={tab === "marketplace" ? u22.supply.marketplace : t.provider}
             value={provider}
             options={providers}
             onChange={(v) => setProvider(v as typeof provider)}
           />
         )}
-        {["wb", "regions"].includes(tab) && (
+        {tab === "marketplace" && (
+          <Select
+            label={u22.supply.groupBy}
+            value={group}
+            options={marketplaceGroups.map((value) => ({ value, label: u22.supply.groups[value] }))}
+            onChange={(v) => setGroup(marketplaceGroup(v))}
+          />
+        )}
+        {tab === "marketplace" && group !== "warehouses" && (
           <Select
             label={t.horizon}
             value={days}
@@ -189,7 +203,15 @@ export default function Supply({
                 ? procurementTabs[value as keyof typeof procurementTabs]
                 : t.tabs[value as Tab],
             content:
-              tab !== value ? undefined : value === "fulfillment" ? (
+              tab !== value ? undefined : value === "marketplace" ? (
+                <MarketplaceStock
+                  provider={provider}
+                  group={group}
+                  days={Number(days)}
+                  search={search}
+                  select={select}
+                />
+              ) : value === "fulfillment" ? (
                 <Fulfillment me={me} />
               ) : value === "warehouse" ? (
                 <Warehouse search={search} select={select} me={me} />
@@ -274,7 +296,7 @@ function SupplyView({
   const scope = allRows.filter(
     (r) => provider === "all" || !r.provider || r.provider === provider,
   );
-  const display = tab === "regions" ? regionRows(scope) : tab === "replenishment" && ending ? scope.filter(
+  const display = tab === "replenishment" && ending ? scope.filter(
             (r) => numeric(r.days_stock) !== null && numeric(r.days_stock)! <= 14,
           )
         : scope;
@@ -568,18 +590,6 @@ function SupplyView({
           ),
         },
       ];
-    if (tab === "wb")
-      return [
-        product,
-        col("stock", t.stock),
-        col("returning", t.returning),
-        col("to_buyers", t.toBuyers),
-        col("sold_wb", t.soldWb),
-        col("sold_own", t.soldOwn),
-        col("cover_days", t.days),
-        col("ship", t.ship),
-        col("availability_label", t.status, "text"),
-      ];
     if (tab === "stuck")
       return [
         product,
@@ -614,16 +624,6 @@ function SupplyView({
         col("days", t.days),
         col("band", t.band, "status"),
         ...(me.permissions.includes("finance.read") ? [col("inventory_value", a7.inventory, "money")] : []),
-      ];
-    if (tab === "regions")
-      return [
-        product,
-        col("cluster", t.cluster, "text"),
-        col("available", t.available),
-        col("incoming", t.incoming),
-        col("daily", t.daily),
-        col("days", t.days),
-        col("ship", t.ship),
       ];
     if (tab === "orders")
       return [
@@ -783,12 +783,6 @@ function SupplyView({
               </Toolbar>
             </>
           )}
-          {tab === "wb" && (
-            <p className="muted">
-              {t.wbNote} {t.offerUnits}
-            </p>
-          )}
-          {tab === "regions" && <p className="muted">{t.offerUnits}</p>}
           {tab === "replenishment" && (
             <>
               <Button aria-pressed={ending} onClick={() => setEnding(!ending)}>
@@ -818,7 +812,7 @@ function SupplyView({
           )}
           {tab === "stuck" && <p className="muted">{t.valueHint}</p>}
           {data.has_more === true && <p role="status">{t.partialList}</p>}
-          {["stock", "wb", "regions", "turnover"].includes(tab) && (
+          {["stock", "turnover"].includes(tab) && (
             <ScreenBlock id="chart" title={chartCopy.stock}>
               <Card title={chartCopy.stock}>
               <Suspense fallback={<Skeleton rows={5} />}>

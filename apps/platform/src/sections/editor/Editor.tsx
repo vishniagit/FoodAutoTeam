@@ -1,4 +1,6 @@
 import { effectiveRoles } from "../../shell/model";
+import { AiProgress, aiPhase } from "../../ui/AiProgress";
+import { u22 } from "../../i18n/u22";
 import Start from "./Start";
 import { rememberProjects } from "./recent";
 import {
@@ -1111,6 +1113,7 @@ function Workspace({
               <p className="small muted">{e.unavailable}</p>
             )}
             <Button
+              busy={["queued", "running"].includes(job.data?.status ?? "")}
               disabled={
                 readonly ||
                 busy ||
@@ -1137,15 +1140,20 @@ function Workspace({
               {e.generate}
             </Button>
             {job.data && (
-              <p role="status">
-                {job.data.status === "queued"
-                  ? `${e.queued} ${job.data.position}`
-                  : job.data.status === "running"
-                    ? e.generating
-                    : job.data.status === "failed"
-                      ? job.data.error
-                      : e.apply}
-              </p>
+              <AiProgress
+                phase={aiPhase(job.data.status)}
+                since={imageJobStart(job.data.id)}
+                label={
+                  job.data.status === "queued"
+                    ? `${e.queued} ${job.data.position ?? ""}`.trim()
+                    : job.data.status === "running"
+                      ? e.generating
+                      : undefined
+                }
+                detail={job.data.status === "done" ? e.apply : undefined}
+                error={job.data.error}
+                expected={u22.ai.typicalImages}
+              />
             )}
             {job.data?.asset_id && (
               <Button
@@ -1280,4 +1288,10 @@ function Workspace({
       </div>
     </div>
   );
+}
+const imageStarts = new Map<string, number>();
+/** Image jobs carry no start time: remember the first time this tab saw the job. */
+function imageJobStart(id: string) {
+  if (!imageStarts.has(id)) imageStarts.set(id, Date.now());
+  return imageStarts.get(id)!;
 }

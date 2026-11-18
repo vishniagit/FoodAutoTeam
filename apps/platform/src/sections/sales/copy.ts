@@ -40,7 +40,7 @@ export const sales = {
     { value: "funnel", label: "Воронка" },
     { value: "prices", label: "Цены и акции" },
     { value: "ads", label: "Реклама" },
-    { value: "marketplaces", label: "Отчёт WB/Ozon" },
+    { value: "marketplaces", label: "Отчёт площадок" },
     { value: "signals", label: "Сигналы и фокус" },
   ],
   metrics: {

@@ -5,13 +5,14 @@ import { result, type Me } from "../../shell/model";
 import { Card, Button, RowActions } from "../../ui/primitives";
 import { DrillLink } from "../../experience/Navigation";
 import { QueryState } from "../../shell/Screens";
-import { date, money } from "../../lib/format";
+import { date } from "../../lib/format";
 import { SidePanel } from "../../ui/SidePanel";
 import { AIState } from "../ai-data/job";
 import { useDraft } from "./draft";
 import Explanation from "./Explanation";
 import BlockMenuTask from "../../ui/BlockMenuTask";
 import { ai } from "./copy";
+import { anomalyCopy, describeAnomaly } from "./anomaly-model";
 import "./ai.css";
 export default function Anomalies({
   me,
@@ -46,28 +47,32 @@ export default function Anomalies({
         error={query.error}
         retry={() => void query.refetch()}
       />
+      <p className="muted small ai-anomaly-intro">{anomalyCopy.intro}</p>
+      {!compact && (
+        <details className="ai-anomaly-method">
+          <summary>{anomalyCopy.methodTitle}</summary>
+          <ul>
+            {anomalyCopy.method.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </details>
+      )}
       {query.data?.reason && <p className="muted">{query.data.reason}</p>}
       <ul className="block-list ai-anomalies">
         {query.data?.items.slice(0, compact ? 5 : 20).map((item, i) => {
-          const name = `${item.object} · ${ai.metrics[item.metric] || item.metric}`;
-          const meta = `${date(item.day)} · ${ai.observed}: ${
-            ["revenue", "expense"].includes(item.metric)
-              ? money(Number(item.value))
-              : item.value
-          } · ${ai.expected}: ${
-            ["revenue", "expense"].includes(item.metric)
-              ? money(Number(item.expected))
-              : item.expected
-          }`;
+          const story = describeAnomaly(item);
+          const meta = `${date(item.day)} · ${story.severity} · ${story.action}`;
           return (
             <li key={i} className="block-row ai-anomaly-item">
               <div className="block-row-text">
-                <strong title={name}>{name}</strong>
-                <small title={meta}>{meta}</small>
+                <strong title={story.title}>{story.title}</strong>
+                <small title={`${meta}. ${story.basis}`}>{meta}</small>
               </div>
               <RowActions>
                 <Button
                   size="compact"
+                  busy={job.busy && open}
                   onClick={() => {
                     setOpen(true);
                     void job.request("anomaly_explain", day);
@@ -75,9 +80,14 @@ export default function Anomalies({
                 >
                   {ai.why}
                 </Button>
-                <Button size="compact" onClick={() => go(item.href)}>
-                  {ai.open}
+                <Button size="compact" onClick={() => go(story.href)}>
+                  {story.go}
                 </Button>
+                {me.permissions.includes("tasks.write") && (
+                  <Button size="compact" variant="ghost" onClick={() => setTask(`${story.title} → ${story.action}`)}>
+                    {anomalyCopy.task}
+                  </Button>
+                )}
               </RowActions>
             </li>
           );
@@ -87,7 +97,7 @@ export default function Anomalies({
         open={open}
         close={() => setOpen(false)}
         title={ai.why}
-        description={ai.anomalies}
+        description={anomalyCopy.whyHint}
       >
         <AIState {...job} me={me} />
         {job.data?.status === "done" && job.data.result && (

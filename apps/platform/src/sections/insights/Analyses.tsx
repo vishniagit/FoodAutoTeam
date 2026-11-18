@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { BlockMenu } from "../../ui/BlockMenu";
 import { catalogBlock } from "../../experience/block-catalog";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, BarChart3 } from "lucide-react";
+import { BarChart3 } from "lucide-react";
 import type { components } from "../../api/schema";
 import { api } from "../../api/client";
 import { result } from "../../shell/model";
@@ -13,7 +13,7 @@ import { Card, Select } from "../../ui/primitives";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { DrillLink } from "../../experience/Navigation";
 import { queryParams, defaults, type Filters } from "./model";
-import { a7 } from "./analyses-copy";
+import { a7, analysisCopy, analysisPlain } from "./analyses-copy";
 import { t } from "./copy";
 import "./analyses.css";
 export type Analysis = components["schemas"]["AnalysisItem"];
@@ -62,45 +62,56 @@ export function useAnalyses(
 export function AnalysisCards({ items, single = false }: { items: Analysis[]; single?: boolean }) {
   return (
     <div className={single ? "analysis-single" : "analysis-grid"}>
-      {items.map((item) => (
-        <BlockMenu key={item.id} block={catalogBlock("insights", item.id, item.title)} href={item.href} evidence={{ basis: item.basis, reason: item.reason, complete: item.status === "ok",
-          }}
-        >
-          <div className="block-analysis-host">
-            <DrillLink
-              href={item.href}
-          title={item.title}
-          className={`analysis-card analysis-${item.status}`}
-        >
-          <span className="analysis-card-top">
-            <BarChart3 size={20} aria-hidden="true" />
-            <span>{item.title}</span>
-            <ArrowUpRight size={16} aria-hidden="true" />
-          </span>
-          <strong className="analysis-question" title={item.question}>{item.question}</strong>
-          <p className="analysis-answer" title={item.answer}>{item.answer}</p>
-          {item.spark && item.spark.length > 1 && (
-            <MiniTrend values={item.spark} />
-          )}
-          {item.status !== "ok" && (
-            <small
-              className="analysis-status"
-              title={`${item.status === "partial" ? a7.partial : a7.unavailable}: ${item.reason}`}
-            >
-              {item.status === "partial" ? a7.partial : a7.unavailable}:{" "}
-              {item.reason}
-            </small>
-          )}
-          <small className="analysis-basis" title={item.basis}>{item.basis}</small>
-          <span className="analysis-open">
-            {item.status === "unavailable" && item.id === "competition"
-              ? a7.competition
-              : a7.open}
-          </span>
-            </DrillLink>
-          </div>
-        </BlockMenu>
-      ))}
+      {items.map((item) => {
+        const plain = analysisPlain[item.id];
+        const practical = plain?.action;
+        return (
+          <BlockMenu key={item.id} block={catalogBlock("insights", item.id, item.title)} href={item.href} evidence={{ basis: item.basis, reason: item.reason, complete: item.status === "ok",
+            }}
+          >
+            <div className="block-analysis-host">
+              <article className={`analysis-card analysis-${item.status}`} aria-label={plain?.question ?? item.question}>
+                <span className="analysis-card-top">
+                  <BarChart3 size={20} aria-hidden="true" />
+                  <span>{item.title}</span>
+                </span>
+                <strong className="analysis-question" title={plain?.question ?? item.question}>{plain?.question ?? item.question}</strong>
+                {plain?.why && <p className="analysis-why">{plain.why}</p>}
+                <p className="analysis-answer" title={item.answer}>{item.answer}</p>
+                {item.spark && item.spark.length > 1 && (
+                  <MiniTrend values={item.spark} />
+                )}
+                {item.status !== "ok" && (
+                  <small
+                    className="analysis-status"
+                    title={`${item.status === "partial" ? a7.partial : a7.unavailable}: ${item.reason}`}
+                  >
+                    {item.status === "partial" ? a7.partial : a7.unavailable}:{" "}
+                    {item.status === "partial" ? analysisCopy.partialPlain : item.id === "competition" ? analysisCopy.noCompetitors : analysisCopy.unavailablePlain}
+                  </small>
+                )}
+                <details className="analysis-how">
+                  <summary>{analysisCopy.how}</summary>
+                  <p>{item.reason}</p>
+                  <p className="analysis-basis">{item.basis}</p>
+                </details>
+                <span className="analysis-actions">
+                  <DrillLink href={item.href} title={plain?.question ?? item.title} className="analysis-open">
+                    {item.status === "unavailable" && item.id === "competition"
+                      ? a7.competition
+                      : a7.open}
+                  </DrillLink>
+                  {practical && (
+                    <DrillLink href={practical.href} title={practical.label} className="analysis-practical">
+                      {practical.label}
+                    </DrillLink>
+                  )}
+                </span>
+              </article>
+            </div>
+          </BlockMenu>
+        );
+      })}
     </div>
   );
 }
@@ -178,6 +189,7 @@ export default function Analyses({
         error={query.error}
         retry={() => void query.refetch()}
       />
+      <p className="muted analysis-intro">{analysisCopy.intro}</p>
       {above && <ScreenBlock id="signals" title={layoutCopy.signals}>{above}</ScreenBlock>}
       {query.data?.items.map(item => (
         <ScreenBlock key={item.id} id={item.id} title={item.title} defaultWidth="third"
@@ -200,6 +212,7 @@ export function AnalysesHome({ enabled }: { enabled: boolean }) {
       title={a7.title}
       footer={<DrillLink href="/insights?tab=analyses" title={a7.all} />}
     >
+      <p className="muted small analysis-intro">{analysisCopy.intro}</p>
       <QueryState
         pending={query.isPending}
         error={query.error}

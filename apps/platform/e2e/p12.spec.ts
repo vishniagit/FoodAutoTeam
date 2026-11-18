@@ -440,7 +440,7 @@ for (const role of ["manager", "designer"] as const)
     await expect(
       page.getByRole("button", { name: new RegExp(`^${t.createTask}`) }),
     ).toHaveCount(0);
-    for (const id of ["stock", "wb", "stuck", "turnover", "regions"] as const)
+    for (const id of ["stock", "marketplace", "stuck", "turnover"] as const)
       await supplyTab(page, id);
     await settings(page);
     await expect(

@@ -1,4 +1,6 @@
 import { effectiveRoles } from "../../shell/model";
+import { AiProgress, aiPhase } from "../../ui/AiProgress";
+import { u22 } from "../../i18n/u22";
 import Select from "./ReportSelect";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -10,7 +12,6 @@ import {
   Card,
   Checkbox,
   Input,
-  JobProgress,
   Switch,
 } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
@@ -62,6 +63,7 @@ export default function Automation({
         <p className="small muted">{r.summaryHint}</p>
         <div className="row-between">
           <Button
+            busy={action.busy || (!!summary && ["queued", "running"].includes(summary.status))}
             disabled={
               dirty ||
               action.busy ||
@@ -111,20 +113,14 @@ export default function Automation({
         )}
         {summary && (
           <>
-            <JobProgress
-              label={r.summary}
-              value={summary.status === "done" ? 100 : 0}
-              state={
-                summary.status === "done"
-                  ? "done"
-                  : summary.status === "failed"
-                    ? "error"
-                    : summary.status === "running"
-                      ? "running"
-                      : "queued"
-              }
+            <AiProgress
+              phase={aiPhase(summary.status) ?? "queued"}
+              compact={summary.status === "done"}
+              since={summary.created_at}
+              label={summary.status === "running" ? `${r.summary}: ${u22.ai.running}` : undefined}
+              error={summary.error}
+              expected={u22.ai.typical}
             />
-            {summary.error && <p role="alert">{summary.error}</p>}
             {history.data?.items[0] && (
               <SummaryView item={history.data.items[0]} />
             )}

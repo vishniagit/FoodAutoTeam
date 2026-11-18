@@ -1,4 +1,6 @@
 import { FilterBar } from "../../ui/FilterBar";
+import { AiProgress, aiPhase } from "../../ui/AiProgress";
+import { u22 } from "../../i18n/u22";
 import { TransitionBoard } from "../../experience/TransitionBoard";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useScreenState } from "../../experience/Navigation";
@@ -316,15 +318,17 @@ export default function NewProducts({
   return (
     <div className="stack dashboard-gap np-root" data-p13a>
       <h2 className="sr-only">{t.title}</h2>
-      <div className="row-between np-wrap">
+      <div className="row-between np-wrap u22-np-head">
         <span className="muted">{t.funnel}</span>
         {me.permissions.includes("ideas.write") && (
-          <div className="row np-wrap">
-            <Button onClick={() => setForm("dossier")}>{t.dossier}</Button>
-            <Button variant="primary" onClick={() => setForm("idea")}>
-              <Plus size={16} />
-              {t.create}
-            </Button>
+          <div className="u22-np-actions">
+            <div className="row np-wrap">
+              <Button title={u22.ideas.dossierHint} onClick={() => setForm("dossier")}>{t.dossier}</Button>
+              <Button variant="primary" icon={<Plus size={16} />} onClick={() => setForm("idea")}>
+                {u22.ideas.create}
+              </Button>
+            </div>
+            <small className="muted">{u22.ideas.createHint}</small>
           </div>
         )}
       </div>
@@ -778,16 +782,19 @@ function AI({ detail }: { detail: Detail }) {
   return (
     <Card title={t.ai}>
       <p className="muted">{t.personal}</p>
+      <p className="muted small">{u22.ideas.aiHint}</p>
       <Button
+        icon={<Sparkles size={16} />}
+        busy={enqueue.isPending || ["queued", "running"].includes(query.data?.status ?? "")}
         disabled={
           enqueue.isPending ||
           ["queued", "running"].includes(query.data?.status ?? "")
         }
         onClick={() => enqueue.mutate()}
       >
-        <Sparkles size={16} />
         {t.askAI}
       </Button>
+      {enqueue.isPending && <AiProgress phase="starting" />}
       <QueryState
         pending={false}
         error={enqueue.error ?? query.error}
@@ -797,10 +804,20 @@ function AI({ detail }: { detail: Detail }) {
         }}
       />
       {query.data && (
-        <p role="status">
-          {status(query.data.status)} {query.data.error}
-          {query.data.rating != null && <> · {n11.aiRating}: {query.data.rating}</>}
-        </p>
+        ["queued", "running", "failed"].includes(query.data.status) ? (
+          <AiProgress
+            phase={aiPhase(query.data.status)}
+            since={query.data.created_at}
+            error={query.data.error}
+            expected={u22.ai.typical}
+            onRetry={() => enqueue.mutate()}
+          />
+        ) : (
+          <p role="status">
+            {status(query.data.status)} {query.data.error}
+            {query.data.rating != null && <> · {n11.aiRating}: {query.data.rating}</>}
+          </p>
+        )
       )}
       {out && (
         <>

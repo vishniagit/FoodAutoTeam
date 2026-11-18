@@ -123,6 +123,36 @@ export function rowHeight(
               : 40;
   return Math.round((base * zoom) / 100);
 }
+/**
+ * U22: the grid's own height. Header plus rows, at least about 8 rows' worth (or the
+ * whole content when it is shorter), at most the available viewport height; beyond that
+ * the grid scrolls inside. Never depends on the leftover space of the page layout.
+ */
+export function gridHeight({
+  rows,
+  rowHeight,
+  headerHeight,
+  available,
+  minRows = 8,
+  chrome = 18,
+}: {
+  rows: number;
+  rowHeight: number;
+  headerHeight: number;
+  available: number;
+  minRows?: number;
+  chrome?: number;
+}): number {
+  const count = Math.max(1, rows);
+  const content = headerHeight + count * rowHeight + chrome;
+  const floor = headerHeight + Math.min(count, minRows) * rowHeight + chrome;
+  const cap = Math.max(floor, Number.isFinite(available) ? available : 0);
+  return Math.round(Math.min(content, cap));
+}
+/** Height left for the grid in the window: never less than 320 px, even if the page measured 0. */
+export function availableGridHeight(viewport: number, top = 160): number {
+  return Math.max(320, Math.round((viewport || 0) - top));
+}
 export function groupKey(value: unknown): string {
   if (value == null) return "null";
   if (Array.isArray(value)) return `[${value.map(groupKey).join(",")}]`;

@@ -61,3 +61,23 @@ it.each([
 ])("preserves object and other addresses: %s", (href) => {
   expect(canonicalSectionAddress(href)).toBeNull();
 });
+
+describe("U22 merged marketplace stock tab", () => {
+  it("opens the former WB and Ozon tabs with the right switch state", () => {
+    expect(canonicalSectionAddress("/supply?tab=wb")).toBe(
+      "/supply?tab=marketplace&provider=wb&group=products",
+    );
+    expect(canonicalSectionAddress("/supply?tab=regions&days=28")).toBe(
+      "/supply?tab=marketplace&days=28&provider=ozon&group=regions",
+    );
+    expect(canonicalSectionAddress("/supply/ozon")).toBe(
+      "/supply?tab=marketplace&provider=ozon&group=regions",
+    );
+    expect(canonicalSectionAddress("/supply/wb")).toBe(
+      "/supply?tab=marketplace&provider=wb&group=products",
+    );
+    expect(
+      canonicalSectionAddress("/supply?tab=marketplace&provider=wb&group=products"),
+    ).toBeNull();
+  });
+});

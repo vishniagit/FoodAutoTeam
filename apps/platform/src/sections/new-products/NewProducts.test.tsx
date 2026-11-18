@@ -1,3 +1,4 @@
+import { u22 } from "../../i18n/u22";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   cleanup,
@@ -46,7 +47,7 @@ it("creates an idea from entered prices and fees, leaving unknown market factors
   fireEvent.change(screen.getByLabelText(t.name), {
     target: { value: "Ягодная гранола" },
   });
-  fireEvent.change(screen.getByLabelText(t.concept), {
+  fireEvent.change(screen.getByLabelText(u22.ideas.concept), {
     target: { value: "Новое предложение" },
   });
   for (const [label, value] of [

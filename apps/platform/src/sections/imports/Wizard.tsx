@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { AiProgress, aiPhase } from "../../ui/AiProgress";
+import { u22 } from "../../i18n/u22";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -79,6 +81,7 @@ export default function Wizard({
   const [productSelections, setProductSelections] = useState<Selection[]>([]);
   const [templateName, setTemplateName] = useState(""),
     [templateSaved, setTemplateSaved] = useState(false);
+  const [mappingStarted, setMappingStarted] = useState<number | null>(null);
   const catalog = useQuery({
     queryKey: ["platform", "imports", "catalog"],
     queryFn: () => response(api.GET("/v3/imports/catalog")),
@@ -388,6 +391,7 @@ export default function Wizard({
               )}
               <div className="x14-actions">
                 <Button
+                  busy={!!jobId && ["queued", "running"].includes(job.data?.status ?? "queued")}
                   disabled={busy || !columns.some((c) => !c.field)}
                   onClick={() =>
                     void run(async () => {
@@ -400,6 +404,7 @@ export default function Wizard({
                         }),
                       );
                       setJobId(data.id);
+                      setMappingStarted(Date.now());
                     })
                   }
                 >
@@ -421,7 +426,17 @@ export default function Wizard({
               {jobId &&
                 ["queued", "running"].includes(
                   job.data?.status ?? "queued",
-                ) && <p role="status">{t.aiPending}</p>}
+                ) && (
+                  <AiProgress
+                    phase={aiPhase(job.data?.status ?? "queued")}
+                    since={mappingStarted}
+                    detail={t.aiPending}
+                    expected={u22.ai.typical}
+                  />
+                )}
+              {jobId && job.data?.status === "done" && (
+                <AiProgress compact phase="done" detail={u22.ai.mappingReady} />
+              )}
               <Failure error={job.error ?? job.data?.error} />
             </FormSection>
           </Card>

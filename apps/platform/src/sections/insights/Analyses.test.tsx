@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AnalysisCards, notable, type Analysis } from "./Analyses";
+import { analysisCopy } from "./analyses-copy";
 vi.mock("../../experience/Navigation", () => ({
   DrillLink: ({
     href,
@@ -24,7 +25,7 @@ const row = (id: string, status: Analysis["status"] = "ok"): Analysis => ({
 describe("A7 analysis cards", () => {
   it("uses supplied destinations and preserves periods and providers", () => {
     render(<AnalysisCards items={[row("abc")]} />);
-    expect(screen.getByRole("link").getAttribute("href")).toContain(
+    expect(screen.getAllByRole("link")[0].getAttribute("href")).toContain(
       "provider=wb",
     );
     expect(screen.getByText("A: 3 товара")).toBeTruthy();
@@ -39,14 +40,22 @@ describe("A7 analysis cards", () => {
         ]}
       />,
     );
-    expect(screen.getByText("Частично: Мало истории")).toBeTruthy();
-    expect(screen.getByText("Нет данных: Мало истории")).toBeTruthy();
+    expect(screen.getByText(`Частично: ${analysisCopy.partialPlain}`)).toBeTruthy();
+    expect(screen.getByText(`Нет данных: ${analysisCopy.noCompetitors}`)).toBeTruthy();
+    // The method text moves into «Как считается».
+    expect(screen.getAllByText("Мало истории")).toHaveLength(2);
     expect(screen.getByText("Загрузить конкурентов →")).toBeTruthy();
   });
   it("does not recreate cards omitted by source authorization", () => {
     render(<AnalysisCards items={[row("buyout")]} />);
     expect(screen.queryByText("margin")).toBeNull();
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    // «Открыть анализ» plus one practical action.
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+  });
+  it("uses a plain question and a why line instead of jargon", () => {
+    render(<AnalysisCards items={[row("abc")]} />);
+    expect(screen.getByText("Какие товары приносят основную выручку")).toBeTruthy();
+    expect(screen.getByText(analysisCopy.how)).toBeTruthy();
   });
   it("selects three actionable answers without mutating the response", () => {
     const items = [

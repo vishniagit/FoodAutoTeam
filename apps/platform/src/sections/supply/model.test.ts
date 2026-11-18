@@ -27,10 +27,9 @@ describe("Закупки: доступы, срочность и неизвест
     expect(availableTabs({ permissions: ["catalog.read"] })).toEqual([
       "stock",
       "warehouse",
-      "wb",
+      "marketplace",
       "stuck",
       "turnover",
-      "regions",
     ]);
     expect(availableTabs({ permissions: ["procurement.read"] })).toEqual([
       "replenishment",

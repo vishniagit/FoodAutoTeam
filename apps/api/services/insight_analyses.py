@@ -352,7 +352,7 @@ def compute(db, user, since, until, provider='all', threshold=90):
         revenue = sum((val(r['revenue']) or 0 for r in data['items']), Decimal(0))
         share = ratio(sum((val(r['revenue']) or 0 for r in a), Decimal(0)), revenue)
         ax = sum(r['xyz'] == 'X' for r in a)
-        add('abc', 'ABC/XYZ', 'Какие товары кормят, какие нестабильны', f'A: {len(a)} товаров = {fmt(share, "%")} выручки; AX стабильных: {ax}', '/sales?tab=abc',
+        add('abc', 'ABC/XYZ', 'Какие товары кормят, какие нестабильны', f'Главные (A): {len(a)} товаров = {fmt(share, "%")} выручки; стабильный спрос у {ax} из них', '/sales?tab=abc',
             [number('Товары A', len(a)), number('Доля выручки A', share, '%'), number('AX', ax)], available=share is not None,
             partial=any(r['xyz'] is None for r in data['items']), reason='XYZ: 8 полных недель, X ≤ 25 %, Y ≤ 50 % вариации; иначе Z. Для новых товаров мало истории.')
     if 'catalog.read' in rights:
@@ -380,7 +380,14 @@ def compute(db, user, since, until, provider='all', threshold=90):
         best = max(data, key=lambda r: dec(r['margin'])) if data else None
         add('margin', 'Маржинальность по каналам', 'Где реально зарабатываем', f'Самая маржинальная — {PROVIDERS[best["id"]]} ({fmt(dec(best["margin"]), "%")})' if best else '', '/finance?tab=unit&group=provider',
             [number('Маржа', dec(best['margin']) if best else None, '%')], available=bool(best), partial=len(data) < (3 if provider == 'all' else 1), reason='Маржинальная прибыль до рекламы = прибыль фактов + реклама; / выручка начислений. Неполные каналы исключены.')
-    if 'sales.read' in rights and money:
+    if 'sales.read' in rights and money and provider in ('ozon', 'ym'):
+        # U22: Ozon/ЯМ campaign statistics are not loaded; ad spend comes from finance charges per SKU.
+        from .platform_sales_ui import finance_ads
+        data = finance_ads(db, user, window, provider)
+        spend, drr = val(data['summary']['spend']), val(data['summary']['drr'])
+        add('ads', 'Эффективность рекламы: ДРР и ROMI', 'Окупается ли реклама по товарам', f'Расход {fmt(spend, "₽")}; ДРР {fmt(drr, "%")} по {len(data["items"])} товарам', '/sales?tab=ads',
+            [number('ДРР рекламы', drr, '%')], available=bool(data['items']), partial=True, reason=data['reason'])
+    elif 'sales.read' in rights and money:
         data = advertising(db, user, window, provider)
         known = [r for r in data['items'] if r['romi'] is not None]
         n = sum(dec(r['romi']) >= 0 for r in known)

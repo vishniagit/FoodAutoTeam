@@ -57,6 +57,8 @@ import {
   type Template,
 } from "./model";
 import { useDraftQueue, type QueueEntry } from "./queue";
+import { AiProgress } from "../../ui/AiProgress";
+import { u22 } from "../../i18n/u22";
 import Insights from "./Insights";
 import Templates from "./Templates";
 import "./feedback.css";
@@ -279,6 +281,7 @@ export default function Feedback({
             {canWrite && (
             <Toolbar>
               <Button
+                busy={queue.running}
                 disabled={
                   queue.running ||
                   !rows.some((r) => r.kind === "review" && !r.answered)
@@ -325,6 +328,7 @@ export default function Feedback({
               </Button>
               <Button
                 icon={<Sparkles size={16} />}
+                  busy={queue.running}
                   disabled={
                     !selected.length || selected.length > 50 || queue.running
                   }
@@ -359,13 +363,29 @@ export default function Feedback({
               }
             >
               <p className="muted small">{f.queueHint}</p>
+              {queue.running && (
+                <AiProgress
+                  phase={queue.entries.some((e) => e.status === "running") ? "running" : "queued"}
+                  since={queue.startedAt}
+                  label={u22.ai.drafts(
+                    queue.entries.filter((e) => ["done", "ready", "failed", "cancelled"].includes(e.status) || (e.job && e.job.status === "done")).length,
+                    queue.entries.length,
+                  )}
+                  expected={u22.ai.typical}
+                  onStop={queue.stop}
+                />
+              )}
               <ul className="live-list">
                 {queue.entries.map((e) => (
                   <li key={e.item.id}>
                     <button onClick={() => setInspected(e.item)}>
                       {e.item.name}
                     </button>
-                    <span role="status">{statusName(e.status)}</span>
+                    {["queued", "running", "starting", "waiting"].includes(e.status) ? (
+                      <AiProgress compact phase={e.status === "running" ? "running" : "queued"} label={statusName(e.status)} />
+                    ) : (
+                      <span role="status">{statusName(e.status)}</span>
+                    )}
                     {e.error && <small role="alert">{e.error}</small>}
                   </li>
                 ))}
@@ -705,16 +725,27 @@ function ReplyEditor({
         <>
           <Button
             icon={<Sparkles size={16} />}
+            busy={!!progress && ["queued", "running", "starting", "waiting"].includes(progress.status)}
             disabled={busy}
             onClick={generate}
           >
             {f.ai}
           </Button>
           {progress && (
-            <p role="status">
-              {f.ai}: {statusName(progress.status)}
-              {progress.error && <span> · {progress.error}</span>}
-            </p>
+            ["queued", "running", "starting", "waiting", "failed"].includes(progress.status) ? (
+              <AiProgress
+                phase={progress.status === "failed" ? "error" : progress.status === "running" ? "running" : "queued"}
+                label={progress.status === "failed" ? undefined : `${f.ai}: ${statusName(progress.status)}`}
+                error={progress.error}
+                onRetry={generate}
+                expected={u22.ai.typical}
+              />
+            ) : (
+              <p role="status">
+                {f.ai}: {statusName(progress.status)}
+                {progress.error && <span> · {progress.error}</span>}
+              </p>
+            )
           )}
           {previous && (
             <div className="small">

@@ -1,0 +1,163 @@
+/* U22: shared AI progress (ui/AiProgress.tsx). Animation is decorative; the status
+   line and elapsed time carry the meaning, and reduced motion keeps a static icon. */
+.ai-progress {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  background: var(--accent-soft);
+  color: var(--text);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.ai-progress[data-phase="done"] {
+  background: var(--success-soft);
+  border-color: transparent;
+}
+.ai-progress[data-phase="error"] {
+  background: var(--danger-soft);
+  border-color: transparent;
+}
+.ai-progress[data-phase="deferred"] {
+  background: var(--warning-soft, var(--fill-tertiary));
+  border-color: transparent;
+}
+.ai-progress-compact {
+  padding: var(--s2) var(--s3);
+  gap: var(--s2);
+  font-size: var(--type-footnote-size);
+}
+.ai-progress-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+}
+.ai-progress-compact .ai-progress-icon {
+  width: 20px;
+  height: 20px;
+}
+.ai-progress[data-phase="done"] .ai-progress-icon { color: var(--success); }
+.ai-progress[data-phase="error"] .ai-progress-icon { color: var(--danger); }
+.ai-progress[data-phase="deferred"] .ai-progress-icon { color: var(--warning); }
+.ai-progress-orb {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  color: var(--accent-on);
+  background: conic-gradient(from 0deg, var(--accent), var(--accent-hover, var(--accent)), color-mix(in oklch, var(--accent) 30%, transparent), var(--accent));
+  animation: ai-orb-spin 1.6s linear infinite;
+}
+.ai-progress-orb > svg {
+  animation: ai-orb-counter 1.6s linear infinite;
+}
+.ai-progress[data-phase="queued"] .ai-progress-orb,
+.ai-progress[data-phase="starting"] .ai-progress-orb {
+  animation-duration: 3s;
+  opacity: 0.75;
+}
+.ai-progress-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  min-width: 0;
+  flex: 1 1 14em;
+}
+.ai-progress-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
+.ai-progress-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.ai-progress-detail {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.ai-progress-bar {
+  position: relative;
+  display: block;
+  height: 3px;
+  margin-top: var(--s2);
+  border-radius: 2px;
+  overflow: hidden;
+  background: color-mix(in oklch, var(--accent) 18%, transparent);
+}
+.ai-progress-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 35%;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: ai-bar 1.4s ease-in-out infinite;
+}
+.ai-progress-actions {
+  display: flex;
+  gap: var(--s2);
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+}
+.ai-spinner {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: ai-orb-spin 0.8s linear infinite;
+}
+.button[data-busy] {
+  cursor: progress;
+}
+.ai-shimmer {
+  display: inline-block;
+  min-width: 6em;
+  max-width: 100%;
+  border-radius: 4px;
+  padding: 0 var(--s1);
+  color: var(--muted);
+  background: linear-gradient(90deg, var(--fill-tertiary) 0%, color-mix(in oklch, var(--accent) 22%, var(--fill-tertiary)) 50%, var(--fill-tertiary) 100%);
+  background-size: 200% 100%;
+  animation: ai-shimmer 1.4s linear infinite;
+}
+@keyframes ai-orb-spin { to { transform: rotate(360deg); } }
+@keyframes ai-orb-counter { to { transform: rotate(-360deg); } }
+@keyframes ai-bar {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(290%); }
+}
+@keyframes ai-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-progress-orb,
+  .ai-progress-orb > svg,
+  .ai-spinner,
+  .ai-progress-bar::after,
+  .ai-shimmer {
+    animation: none !important;
+  }
+  .ai-spinner {
+    border-right-color: currentColor;
+    opacity: 0.6;
+  }
+  .ai-progress-bar::after {
+    width: 100%;
+    opacity: 0.35;
+  }
+}

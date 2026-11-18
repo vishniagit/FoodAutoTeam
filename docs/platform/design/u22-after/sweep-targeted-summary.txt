@@ -1,0 +1,6 @@
+defects: 2
+by type:
+  button-tight: 1
+  button-height: 1
+by screen:
+  /tables › Все таблицы: 2

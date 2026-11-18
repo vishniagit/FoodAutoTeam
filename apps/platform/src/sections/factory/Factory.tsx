@@ -1,4 +1,6 @@
 import { effectiveRoles } from "../../shell/model";
+import { AiProgress, aiPhase } from "../../ui/AiProgress";
+import { u22 } from "../../i18n/u22";
 import { useEffect, useRef, useState } from "react";
 import {
   useMutation,
@@ -350,6 +352,7 @@ function Wizard({
     })),
   });
   const category = categoryQueries[providers.indexOf(provider)];
+  const [aiStarted, setAiStarted] = useState<number | null>(null);
   const ai = useMutation({
     mutationFn: async (categoryOnly: boolean) => {
       const target = { provider, category: form.category_id };
@@ -370,7 +373,10 @@ function Wizard({
       );
       return { job: value, ...target };
     },
-    onSuccess: (value) => setJob(value),
+    onSuccess: (value) => {
+      setJob(value);
+      setAiStarted(Date.now());
+    },
   });
   const status = useQuery({
     queryKey: ["platform", "factory", "job", job?.job.id],
@@ -780,6 +786,7 @@ function Wizard({
                 <div className="inline">
                   <Button
                     icon={<Sparkles size={16} />}
+                    busy={!!pending && job?.job.task_code === "card_category"}
                     disabled={!canWrite || !!pending}
                     onClick={() => ai.mutate(true)}
                   >
@@ -787,6 +794,7 @@ function Wizard({
                   </Button>
                   <Button
                     icon={<Sparkles size={16} />}
+                    busy={!!pending && job?.job.task_code !== "card_category"}
                     disabled={
                       !canWrite || !!pending || !category.data?.complete
                     }
@@ -796,14 +804,18 @@ function Wizard({
                   </Button>
                 </div>
                 <p className="small muted">{f.aiHint}</p>
+                {ai.isPending && <AiProgress phase="starting" />}
                 {latest && (
-                  <div role="status">
-                    <Badge
-                      tone={latest.status === "failed" ? "danger" : "info"}
-                    >
-                      {statusName(latest.status)}
-                    </Badge>
-                    {latest.error && <p>{latest.error}</p>}
+                  <div className="stack">
+                    <AiProgress
+                      phase={aiPhase(latest.status)}
+                      compact={latest.status === "done"}
+                      since={aiStarted}
+                      label={statusName(latest.status)}
+                      error={latest.error}
+                      expected={u22.ai.typical}
+                      onRetry={canWrite ? () => ai.mutate(latest.task_code === "card_category") : undefined}
+                    />
                     {latest.result && (
                       <>
                         <p>

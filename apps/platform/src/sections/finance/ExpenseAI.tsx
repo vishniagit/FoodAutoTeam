@@ -1,3 +1,4 @@
+import { u22 } from "../../i18n/u22";
 import { useEffect, useRef } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -29,6 +30,7 @@ export default function ExpenseAI({
   return (
     <div className="stack">
       <Button
+        busy={job.busy}
         disabled={job.busy}
         onClick={() =>
           void job.run(
@@ -51,7 +53,7 @@ export default function ExpenseAI({
       >
         {t.classify}
       </Button>
-      <AIState {...job} me={me} />
+      <AIState {...job} me={me} expected={u22.ai.typicalLong} />
       {job.data?.status === "done" && (
         <p role="status">
           {t.ready} · {job.data.proposals}

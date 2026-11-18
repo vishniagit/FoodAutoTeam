@@ -7,6 +7,8 @@ import type { Me } from "../../shell/model";
 import { Button, Card, Input, Toolbar } from "../../ui/primitives";
 import { a9 as t } from "../../i18n/a9";
 import { AIState, aiResponse, useAIJob } from "./job";
+import { AiProgress } from "../../ui/AiProgress";
+import { u22 } from "../../i18n/u22";
 import {
   history,
   remember,
@@ -104,7 +106,7 @@ export default function AskData({
               required
               onChange={(e) => setQuestion(e.target.value)}
             />
-            <Button variant="primary" disabled={job.busy || !question.trim()}>
+            <Button variant="primary" busy={job.busy} disabled={job.busy || !question.trim()}>
               {t.ask}
             </Button>
           </Toolbar>
@@ -142,7 +144,7 @@ export default function AskData({
                     </ul>
                   </div>
                 )}
-                {preview.isFetching && <p role="status">{t.thinking}</p>}
+                {preview.isFetching && <AiProgress compact phase="running" label={u22.ai.buildingTable} />}
                 <AIState me={me} error={preview.error} />
                 {preview.data && catalog.data && (
                   <ReportResult

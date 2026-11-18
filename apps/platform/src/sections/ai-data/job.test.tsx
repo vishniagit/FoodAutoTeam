@@ -27,7 +27,7 @@ it("polls no faster than 2s and stops on completion", async () => {
   await act(() => vi.advanceTimersByTimeAsync(1));
   expect(poll).toHaveBeenCalledTimes(1);
   expect(result.current.busy).toBe(false);
-  await act(() => vi.advanceTimersByTimeAsync(120000));
+  await act(() => vi.advanceTimersByTimeAsync(300000));
   expect(poll).toHaveBeenCalledTimes(1);
 });
 it("stops on failure and exposes provider error", async () => {
@@ -43,7 +43,7 @@ it("stops on failure and exposes provider error", async () => {
   expect(poll).toHaveBeenCalledTimes(1);
   expect(result.current.error?.message).toBe("Ошибка провайдера");
 });
-it("bounds waiting, including stalled HTTP, to two minutes", async () => {
+it("bounds waiting, including stalled HTTP, to five minutes", async () => {
   vi.useFakeTimers();
   const { result } = renderHook(() => useAIJob(status, error));
   let signal: AbortSignal | undefined;
@@ -53,7 +53,7 @@ it("bounds waiting, including stalled HTTP, to two minutes", async () => {
       return new Promise(() => {});
     }, vi.fn());
   });
-  await act(() => vi.advanceTimersByTimeAsync(120000));
+  await act(() => vi.advanceTimersByTimeAsync(300000));
   expect(signal?.aborted).toBe(true);
   expect(result.current.error?.message).toBe(a9.timeout);
   expect(result.current.busy).toBe(false);

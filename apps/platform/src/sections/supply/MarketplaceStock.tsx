@@ -1,0 +1,283 @@
+import { Suspense, useMemo } from "react";
+import { useQueries } from "@tanstack/react-query";
+import type { ColumnDef } from "@tanstack/react-table";
+import { api } from "../../api/client";
+import { result, type SearchItem } from "../../shell/model";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
+import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
+import { Badge, Card, EmptyState, Kpi, Skeleton } from "../../ui/primitives";
+import { DataTable } from "../../ui/data";
+import { DateValue, State, Value, numeric, record, rows, text, type Row } from "../../ui/Operations";
+import { p12 as t } from "../../i18n/p12";
+import { charts as chartCopy } from "../../i18n/charts";
+import { u22 } from "../../i18n/u22";
+import { filterRows } from "./model";
+import {
+  marketplaceRows,
+  regionRowsU22,
+  warehouseRows,
+  type MarketplaceGroup,
+  type MarketplaceProvider,
+} from "./marketplace-model";
+const Chart = lazy(() => import("../../ui/Chart"));
+
+/** U22: «Остатки на площадках» — the former «WB по складам» and «Ozon по регионам» in one tab. */
+export default function MarketplaceStock({
+  provider,
+  group,
+  days,
+  search,
+  select,
+}: {
+  provider: MarketplaceProvider;
+  group: MarketplaceGroup;
+  days: number;
+  search: string;
+  select: (item: SearchItem) => void;
+}) {
+  const c = u22.supply;
+  const wantWb = group === "products" && ["all", "wb"].includes(provider);
+  const wantOzon = (group === "products" && ["all", "ozon"].includes(provider)) || (group === "regions" && ["all", "ozon"].includes(provider));
+  const wantStock = group === "warehouses" || (group === "products" && ["all", "ym"].includes(provider));
+  const [wb, ozon, stock] = useQueries({
+    queries: [
+      {
+        queryKey: ["platform", "supply", "wb", days],
+        enabled: wantWb,
+        queryFn: ({ signal }: { signal: AbortSignal }) =>
+          result(api.GET("/v3/supply/wb", { params: { query: { days } }, signal })),
+        staleTime: 60_000,
+      },
+      {
+        queryKey: ["platform", "supply", "regions", "all", days, "30d", 90],
+        enabled: wantOzon,
+        queryFn: ({ signal }: { signal: AbortSignal }) =>
+          result(api.GET("/v3/supply/ozon-regions", { params: { query: { days } }, signal })),
+        staleTime: 60_000,
+      },
+      {
+        queryKey: ["platform", "supply", "stock", group === "warehouses" ? provider : "ym"],
+        enabled: wantStock,
+        queryFn: ({ signal }: { signal: AbortSignal }) =>
+          result(
+            api.GET("/v3/supply/stock", {
+              params: { query: { provider: group === "warehouses" ? provider : "ym" } },
+              signal,
+            }),
+          ),
+        staleTime: 60_000,
+      },
+    ],
+  });
+  const wbData = record(wb.data?.data),
+    ozonData = record(ozon.data?.data),
+    stockData = record(stock.data?.data);
+  const all = useMemo(
+    () =>
+      group === "products"
+        ? marketplaceRows({
+            wb: wantWb ? rows(wbData.items) : [],
+            ozon: wantOzon ? rows(ozonData.items) : [],
+            ym: wantStock ? rows(stockData.products).filter((r) => r.provider === "ym") : [],
+          })
+        : group === "regions"
+          ? regionRowsU22(rows(ozonData.items))
+          : warehouseRows(rows(stockData.products)),
+    [group, wantWb, wantOzon, wantStock, wbData.items, ozonData.items, stockData.products],
+  );
+  const visible = filterRows(all, search);
+  const pending = [wantWb && wb, wantOzon && ozon, wantStock && stock].filter(Boolean) as (typeof wb)[];
+  const loading = pending.find((q) => q.isPending || q.error);
+  const product: ColumnDef<Row> = {
+    id: "name",
+    size: 200,
+    header: t.name,
+    accessorFn: (r) => text(r.name),
+    cell: ({ row: { original: r } }) => (
+      <button
+        className="p12-product"
+        onClick={() => select({ kind: "product", id: text(r.sku_id ?? r.id), title: text(r.name) })}
+      >
+        <strong title={text(r.name)}>{text(r.name)}</strong>
+        <small>{text(r.code)}</small>
+      </button>
+    ),
+  };
+  const num = (key: string, label: string, reason?: string): ColumnDef<Row> => ({
+    id: key,
+    header: label,
+    meta: { numeric: true },
+    accessorFn: (r) => numeric(r[key]),
+    cell: ({ row: { original: r } }) => <Value value={r[key]} reason={r[`${key}_reason`] ?? reason ?? r.reason} />,
+  });
+  const market: ColumnDef<Row> = {
+    id: "provider",
+    header: c.marketplace,
+    accessorFn: (r) => text(r.provider),
+    cell: ({ row: { original: r } }) => c.providers[text(r.provider) as keyof typeof c.providers] ?? text(r.provider),
+  };
+  const columns: ColumnDef<Row>[] =
+    group === "products"
+      ? [
+          product,
+          market,
+          num("stock", c.stock),
+          num("incoming", c.incoming, c.incomingReason),
+          num("to_buyers", t.toBuyers, c.wbOnly),
+          num("returning", t.returning, c.wbOnly),
+          num("sold_mp", c.soldMp, c.wbOnly),
+          num("sold_own", t.soldOwn, c.wbOnly),
+          num("daily", t.daily),
+          num("days", c.days),
+          num("ship", t.ship, c.shipReason),
+          {
+            id: "deficit",
+            header: c.deficit,
+            accessorFn: (r) => text(r.deficit, ""),
+            cell: ({ row: { original: r } }) =>
+              r.deficit ? <span title={text(r.deficit)}>{text(r.deficit)}</span> : <span className="muted">{text(r.status_label, "—")}</span>,
+          },
+        ]
+      : group === "regions"
+        ? [
+            product,
+            { id: "cluster", header: t.cluster, accessorFn: (r) => text(r.cluster) },
+            num("available", t.available),
+            num("incoming", t.incoming),
+            num("share", c.share),
+            num("daily", t.daily),
+            num("days", c.days),
+            num("ship", t.ship),
+            {
+              id: "deficit",
+              header: c.deficit,
+              accessorFn: (r) => (r.deficit ? 1 : 0),
+              cell: ({ row: { original: r } }) =>
+                r.deficit ? <Badge tone="warning">{c.deficitYes}</Badge> : <span className="muted">{c.deficitNo}</span>,
+            },
+          ]
+        : [
+            product,
+            market,
+            { id: "warehouse", header: t.warehouseName, accessorFn: (r) => text(r.warehouse) },
+            num("available", t.available),
+            num("daily", t.daily),
+            num("days", c.days),
+            {
+              id: "status",
+              header: t.status,
+              accessorFn: (r) => text(r.status_label, ""),
+              cell: ({ row: { original: r } }) => <span>{text(r.status_label, "—")}</span>,
+            },
+          ];
+  const summary =
+    group === "regions"
+      ? rows(ozonData.clusters).map((r) => ({ name: text(r.name), value: numeric(r.units), products: numeric(r.products), deficit: null as number | null }))
+      : group === "warehouses"
+        ? rows(stockData.clusters).map((r) => ({
+            name: `${c.providers[text(r.provider) as keyof typeof c.providers] ?? text(r.provider)} · ${text(r.name)}`,
+            value: numeric(r.available),
+            products: numeric(r.products),
+            deficit: numeric(r.deficit),
+          }))
+        : provider !== "all"
+          ? [...all]
+              .sort((a, b) => (numeric(b.stock) ?? 0) - (numeric(a.stock) ?? 0))
+              .slice(0, 15)
+              .map((r) => ({ name: text(r.name), value: numeric(r.stock), products: 1, deficit: r.deficit ? 1 : 0 }))
+          : (["wb", "ozon", "ym"] as const)
+            .map((p) => {
+              const part = all.filter((r) => r.provider === p);
+              return {
+                name: c.providers[p],
+                value: part.length ? part.reduce((n, r) => n + (numeric(r.stock) ?? 0), 0) : null,
+                products: part.length || null,
+                deficit: part.length ? part.filter((r) => r.deficit).length : null,
+              };
+            })
+            .filter((r) => r.products);
+  const totalStock = visible.reduce((n, r) => n + (numeric(r.stock ?? r.available) ?? 0), 0),
+    totalShip = visible.reduce((n, r) => n + (numeric(r.ship) ?? 0), 0);
+  const note =
+    group === "regions" && provider !== "ozon" && provider !== "all"
+      ? c.regionsOnlyOzon
+      : group === "regions"
+        ? c.regionsNote
+        : group === "warehouses"
+          ? c.warehousesNote
+          : c.productsNote;
+  const updated = text(wbData.updated_at ?? ozonData.updated_at ?? rows(stockData.sources)[0]?.updated_at, "");
+  return (
+    <ScreenLayout page="supply-marketplace" data-p12-tab="marketplace" className="stack dashboard-gap">
+      <p className="muted u22-supply-note">
+        {note} {t.offerUnits}.
+        {updated && (
+          <>
+            {" "}
+            {t.sourceDate}: <DateValue value={updated} />
+          </>
+        )}
+      </p>
+      {loading ? (
+        <State query={loading} />
+      ) : group === "regions" && provider !== "ozon" && provider !== "all" ? (
+        <EmptyState title={c.noRegionsTitle} reason={c.regionsOnlyOzon} />
+      ) : (
+        <>
+          <ScreenBlock id="summary" title={c.summary}>
+            <div className="kpi-grid">
+              <Kpi label={c.rows[group]} value={<Value value={visible.length} />} hint={c.groups[group]} />
+              <Kpi label={c.stock} value={<Value value={totalStock} />} hint={t.offerUnits} />
+              <Kpi
+                label={group === "warehouses" ? c.deficitPlaces : t.ship}
+                value={
+                  <Value
+                    value={
+                      group === "warehouses"
+                        ? summary.reduce((n, r) => n + (r.deficit ?? 0), 0)
+                        : totalShip
+                    }
+                  />
+                }
+                hint={group === "warehouses" ? c.deficitHint : c.shipReason}
+              />
+            </div>
+          </ScreenBlock>
+          {summary.length > 0 && (
+            <ScreenBlock id="chart" title={group === "products" && provider !== "all" ? c.topProducts : c.byGroup[group]}>
+              <Card title={group === "products" && provider !== "all" ? c.topProducts : c.byGroup[group]}>
+                <Suspense fallback={<Skeleton rows={4} />}>
+                  <Chart
+                    id={`supply.marketplace.${group}`}
+                    type="bar"
+                    label={group === "products" && provider !== "all" ? c.topProducts : c.byGroup[group]}
+                    labels={summary.map((r) => r.name)}
+                    values={summary.map((r) => r.value)}
+                    unit={chartCopy.units}
+                    basis={chartCopy.stockBasis}
+                  />
+                </Suspense>
+              </Card>
+            </ScreenBlock>
+          )}
+          <ScreenBlock id="registry" title={c.tab}>
+            <Card title={`${c.tab} · ${c.groups[group]}`}>
+              {visible.length ? (
+                <DataTable
+                  tableId={`supply.marketplace.${group}`}
+                  defaultWrap={2}
+                  caption={`${c.tab} · ${c.groups[group]}`}
+                  data={visible}
+                  columns={columns}
+                  virtual={visible.length > 40}
+                />
+              ) : (
+                <EmptyState title={t.empty} reason={search ? t.noMatches : c.empty} />
+              )}
+            </Card>
+          </ScreenBlock>
+        </>
+      )}
+    </ScreenLayout>
+  );
+}

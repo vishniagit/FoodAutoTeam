@@ -5,10 +5,9 @@ export type Tab =
   | "stock"
   | "warehouse"
   | "fulfillment"
-  | "wb"
+  | "marketplace"
   | "stuck"
   | "turnover"
-  | "regions"
   | "orders"
   | "suppliers"
   | "lots";
@@ -17,10 +16,9 @@ export const permissions: Record<Tab, string> = {
   stock: "catalog.read",
   warehouse: "catalog.read",
   fulfillment: "procurement.read",
-  wb: "catalog.read",
+  marketplace: "catalog.read",
   stuck: "catalog.read",
   turnover: "catalog.read",
-  regions: "catalog.read",
   orders: "procurement.read",
   suppliers: "suppliers.read",
   lots: "procurement.read",
@@ -96,3 +94,10 @@ export function dailyDemand(row: Row): number | null {
   if (!channels.length || channels.some(c => numeric(c.daily) === null)) return null;
   return channels.reduce((total, channel) => total + numeric(channel.daily)!, 0);
 }
+
+/** U22: the former «WB по складам» (tab=wb) and «Ozon по регионам» (tab=regions) open the merged tab. */
+export const legacyMarketplaceTabs: Record<string, { provider: "wb" | "ozon"; group: "products" | "regions" }> = {
+  wb: { provider: "wb", group: "products" },
+  regions: { provider: "ozon", group: "regions" },
+  ozon: { provider: "ozon", group: "regions" },
+};
