@@ -390,7 +390,7 @@ def test_migration_up_and_down(tmp_path):
     config = Config('alembic.ini')
     with engine.connect() as conn:
         config.attributes['connection'] = conn
-        command.upgrade(config, 't21a1b2c3d4e'); conn.commit()
+        command.upgrade(config, 'ff23a1b2c3d4'); conn.commit()
         conn.exec_driver_sql("INSERT INTO ideas(id,tenant_id,created_at,updated_at,title,concept,price,cost,fees_pct,min_margin_pct,components,status,reason,version) "
                              "VALUES ('i','t',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,'Идея','Суть',100,20,30,20,'{}','draft','',1)")
         conn.commit()
@@ -399,7 +399,7 @@ def test_migration_up_and_down(tmp_path):
         assert conn.exec_driver_sql("SELECT category, audience FROM ideas WHERE id='i'").one() == ('', '')
         assert 'idea_research_runs' in inspect(conn).get_table_names()
         assert 'ix_idea_research_runs_idea' in {i['name'] for i in inspect(conn).get_indexes('idea_research_runs')}
-        command.downgrade(config, 't21a1b2c3d4e'); conn.commit()
+        command.downgrade(config, 'ff23a1b2c3d4'); conn.commit()
         assert 'idea_research_runs' not in inspect(conn).get_table_names()
         assert 'category' not in {c['name'] for c in inspect(conn).get_columns('ideas')}
         assert conn.exec_driver_sql("SELECT title FROM ideas WHERE id='i'").scalar() == 'Идея'
