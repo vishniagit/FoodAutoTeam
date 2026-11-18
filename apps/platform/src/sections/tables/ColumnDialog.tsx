@@ -1,12 +1,12 @@
 import { FormSection } from "../../ui/primitives";
 import { Textarea } from "../../ui/primitives";
-import ColumnTemplates from "./ColumnTemplates";
+import AIColumnFields from "./AIColumnFields";
 import { a9 } from "../../i18n/a9";
 import { useState } from "react";
 import { api } from "../../api/client";
 import { Button, Input, Select, Switch } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
-import { t } from "./copy";
+import { t, t21 } from "./copy";
 import { tableKey, choices, type Column, type Detail } from "./model";
 import { response, useAction } from "./shared";
 export default function ColumnDialog({
@@ -32,6 +32,9 @@ export default function ColumnDialog({
   const action = useAction(tableKey);
   const update = (name: string, value: unknown) =>
     setConfig((v) => ({ ...v, [name]: value }));
+  const { fields_text: _draft, ...stored } = config;
+  void _draft;
+  const kind = String(config.kind ?? "custom");
   const body = {
     key,
     title,
@@ -41,9 +44,11 @@ export default function ColumnDialog({
     position: column?.position ?? table.columns.length,
     config: {
       ...(type === "link" ? { target: "product" } : {}),
-      ...config,
+      ...stored,
       ...(["select", "multiselect"].includes(type) ||
-      config.result_type === "select"
+      (type === "ai" &&
+        (["classify", "tags"].includes(kind) ||
+          (kind === "custom" && config.result_type === "select")))
         ? {
             choices: options
               .split("\n")
@@ -136,36 +141,35 @@ export default function ColumnDialog({
               aria-invalid={!!action.error}
             />
           )}
-          {type === "ai" && (
-            <>
-              <ColumnTemplates
-                config={config}
-                columns={table.columns.filter((c) => c.key !== key)}
-                change={setConfig}
-              />
-              <Textarea
-                label={t.prompt}
-                value={String(config.prompt ?? "")}
-                rows={4}
-                required
-                onChange={(e) => update("prompt", e.target.value)}
-              />
-              <Select
-                label={t.resultType}
-                value={String(config.result_type ?? "text")}
-                onChange={(v) => update("result_type", v)}
-                options={["text", "number", "select", "json"].map((value) => ({
+          {type === "formula" && (
+            <Select
+              label={t21.reportType}
+              value={String(config.report_type ?? "auto")}
+              onChange={(v) =>
+                setConfig((c) => {
+                  const { report_type: _old, ...rest } = c;
+                  void _old;
+                  return v === "auto" ? rest : { ...rest, report_type: v };
+                })
+              }
+              options={Object.entries(t21.reportTypes).map(
+                ([value, label]) => ({
                   value,
-                  label:
-                    value === "json"
-                      ? "JSON"
-                      : t.types[value as "text" | "number" | "select"],
-                }))}
-              />
-            </>
+                  label,
+                }),
+              )}
+            />
           )}
-          {(["select", "multiselect"].includes(type) ||
-            (type === "ai" && config.result_type === "select")) && (
+          {type === "ai" && (
+            <AIColumnFields
+              config={config}
+              columns={table.columns.filter((c) => c.key !== key)}
+              options={options}
+              setOptions={setOptions}
+              change={setConfig}
+            />
+          )}
+          {["select", "multiselect"].includes(type) && (
             <Textarea
               label={t.choices}
               value={options}

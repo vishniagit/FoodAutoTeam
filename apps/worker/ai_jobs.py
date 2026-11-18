@@ -11,16 +11,27 @@ import time
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from apps.api.database import require_current_schema
-from apps.api.services import ai_jobs, discovery
+from apps.api.services import ai_jobs, ai_table_ai, discovery
 from apps.api.services.ai_codex import CodexProvider
 
 log = logging.getLogger('slimteam.ai_jobs')
 
 
-async def loop(sessions, providers, slots=2, idle=3.0, stop=None, research_every=30.0):
+def table_tick(sessions):
+    """AI tables: start deferred batches whose day has come; finish cells whose job ended without them."""
+    with sessions() as db:
+        ai_table_ai.sweep_orphans(db)
+        return ai_table_ai.release_deferred(db)
+
+
+async def loop(sessions, providers, slots=2, idle=3.0, stop=None, research_every=30.0, tables_every=60.0):
     running: set[asyncio.Task] = set()
-    research, last_research = None, 0.0
+    research, last_research, last_tables = None, 0.0, 0.0
     while not (stop and stop.is_set()):
+        if time.monotonic() - last_tables >= tables_every:
+            last_tables = time.monotonic()
+            try: await asyncio.to_thread(table_tick, sessions)
+            except Exception as error: log.error('ai tables tick failed: %s', type(error).__name__)
         # tick() is synchronous (it runs Codex on its own event loop), so it gets a thread.
         if discovery.provider_kind() == 'codex' and (research is None or research.done()) and time.monotonic() - last_research >= research_every:
             last_research = time.monotonic()

@@ -384,3 +384,14 @@ body:has(.p26-fullscreen) {
 .p89-editor { padding: 16px; }
 .p1089-table-toolbar > .select-field { flex: 0 1 200px; min-width: 100px; }
 .p89-tables :is(.p89-fields, .p89-controls) { gap: 16px; }
+
+.t21-inputs {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  gap: var(--s2);
+}
+.t21-inputs legend {
+  font-weight: 600;
+  margin-block-end: var(--s2);
+}

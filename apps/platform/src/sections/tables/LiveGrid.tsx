@@ -46,6 +46,7 @@ import {
   type Edit,
   type Row,
   type Run,
+  valueType,
 } from "./model";
 import { response } from "./shared";
 // Canvas color conversion allocates a readback context. Reuse token values
@@ -277,7 +278,10 @@ export default function LiveGrid({
       columns.map((c) => ({
         id: c.key,
         title: c.title,
-        width: Math.max(c.type === "checkbox" ? 56 : 0, Math.round((fit[c.key] ?? c.width ?? 160) * scale)),
+        width: Math.max(
+          c.type === "checkbox" ? 56 : 0,
+          Math.round((fit[c.key] ?? c.width ?? 160) * scale),
+        ),
       })),
     [columns, fit, scale],
   );
@@ -415,9 +419,7 @@ export default function LiveGrid({
         readonly: !writable,
       };
     const suggestion = suggestions.get(`${row.id}:${column.id}`);
-    const numeric = ["number", "money", "percent"].includes(
-      String(column.type === "ai" ? column.config?.result_type : column.type),
-    );
+    const numeric = ["number", "money", "percent"].includes(valueType(column));
     return {
       kind: GridCellKind.Text,
       column,
@@ -514,11 +516,14 @@ export default function LiveGrid({
               }
               getCellContent={getCellContent}
               theme={theme}
-              rowHeight={Math.max(48, rowHeight(
-                layout.row_density,
-                document.documentElement.dataset.density ?? "comfort",
-                layout.zoom,
-              ))}
+              rowHeight={Math.max(
+                48,
+                rowHeight(
+                  layout.row_density,
+                  document.documentElement.dataset.density ?? "comfort",
+                  layout.zoom,
+                ),
+              )}
               headerHeight={Math.max(48, Math.round(40 * scale))}
               freezeColumns={Math.min(layout.freeze_columns, columns.length)}
               freezeTrailingRows={layout.summary !== "none" ? 1 : 0}
@@ -593,18 +598,33 @@ export default function LiveGrid({
               }}
               onCellClicked={([x, y], event) => {
                 const entry = entries[y];
-                setContextId(
-                  entry && "row" in entry ? entry.row.id : null,
-                );
+                setContextId(entry && "row" in entry ? entry.row.id : null);
                 const column = columns[x];
                 // Glide draws an 18px boolean but only hits that same square.
                 // Keep the drawing and use a centred 32px target through the
                 // existing versioned write path, with no second native toggle.
-                if (entry && "row" in entry && column?.type === "checkbox" && writable && editable(column) && event.button === 0 &&
-                  Math.abs(event.localEventX - Math.floor(event.bounds.width / 2)) <= 16 &&
-                  Math.abs(event.localEventY - Math.floor(event.bounds.height / 2)) <= 16) {
+                if (
+                  entry &&
+                  "row" in entry &&
+                  column?.type === "checkbox" &&
+                  writable &&
+                  editable(column) &&
+                  event.button === 0 &&
+                  Math.abs(
+                    event.localEventX - Math.floor(event.bounds.width / 2),
+                  ) <= 16 &&
+                  Math.abs(
+                    event.localEventY - Math.floor(event.bounds.height / 2),
+                  ) <= 16
+                ) {
                   event.preventDefault();
-                  commit(() => [{row_id: entry.row.id, key: column.key, value: entry.row.cells[column.key] !== true}]);
+                  commit(() => [
+                    {
+                      row_id: entry.row.id,
+                      key: column.key,
+                      value: entry.row.cells[column.key] !== true,
+                    },
+                  ]);
                   return;
                 }
                 if (entry && "group" in entry) toggleGroup(entry.group.key);
@@ -615,7 +635,12 @@ export default function LiveGrid({
                 if (columns[index])
                   resize(
                     columns[index],
-                    Math.max(columns[index].type === "checkbox" ? Math.ceil(56 / scale) : 40, Math.min(2000, Math.round(width / scale))),
+                    Math.max(
+                      columns[index].type === "checkbox"
+                        ? Math.ceil(56 / scale)
+                        : 40,
+                      Math.min(2000, Math.round(width / scale)),
+                    ),
                   );
               }}
               onColumnMoved={(start, end) => {

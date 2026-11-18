@@ -126,15 +126,7 @@ def validate_config(db, user, obj, body):
     if body.type == 'formula':
         try: Parser(config.get('expression')).parse()
         except (FormulaError, TypeError): raise HTTPException(422, 'Некорректная формула') from None
-    if body.type == 'ai':
-        if not isinstance(config.get('prompt'), str) or not 1 <= len(config['prompt']) <= 4000:
-            raise HTTPException(422, 'Укажите промпт ИИ-колонки')
-        if config.get('result_type', 'text') not in ('text', 'number', 'select', 'json'): raise HTTPException(422, 'Неизвестный тип результата ИИ')
-        if config.get('result_type') == 'select' and (not isinstance(config.get('choices'), list) or not config['choices'] or len(config['choices']) > 200 or any(not isinstance(v, str) for v in config['choices'])):
-            raise HTTPException(422, 'Укажите варианты ИИ-ответа')
-        if not isinstance(config.get('example', ''), str) or len(config.get('example', '')) > 2000:
-            raise HTTPException(422, 'Примеры — текст до 2000 символов')
-        if type(config.get('auto_accept', False)) is not bool: raise HTTPException(422, 'Автопринятие должно быть логическим значением')
+    if body.type == 'ai': validate_ai(db, obj, body)
     if body.type == 'link':
         if config.get('target') not in ('product', 'sku', 'supplier', 'employee', 'row'): raise HTTPException(422, 'Укажите вид связанного объекта')
         if config['target'] == 'row': table(db, user, str(config.get('table_id', '')))
@@ -145,10 +137,130 @@ def validate_config(db, user, obj, body):
         check_lookup_field(user, link, config['field'])
 
 
+AI_KINDS = ('custom', 'classify', 'tags', 'extract', 'summarize', 'generate', 'score', 'match_sku')
+AI_STORAGE = {'classify': 'select', 'tags': 'multiselect', 'extract': 'json', 'summarize': 'text', 'generate': 'text',
+              'score': 'number', 'match_sku': 'text'}
+FIELD_TYPES = ('text', 'number', 'date', 'select')
+REF = re.compile(r'\{([a-zA-Z][a-zA-Z0-9_]*)\}')
+
+
+def ai_kind(config):
+    return (config or {}).get('kind') or 'custom'
+
+
+def ai_result_type(config):
+    """How an AI column stores its value; custom columns keep their explicit result_type."""
+    kind = ai_kind(config)
+    return AI_STORAGE.get(kind) or (config or {}).get('result_type', 'text')
+
+
+def ai_inputs(config):
+    """Columns an AI column reads: explicit inputs plus {key} references in the prompt."""
+    keys = [k for k in (config or {}).get('inputs') or [] if isinstance(k, str)]
+    for key in REF.findall(str((config or {}).get('prompt', ''))):
+        if key not in keys: keys.append(key)
+    return keys
+
+
+def ai_accept_mode(config):
+    value = (config or {}).get('auto_accept', False)
+    return 'always' if value is True else 'never' if value is False else value
+
+
+def child_key(parent, field):
+    return f'{parent}__{field}'
+
+
+def choice_list(value, label):
+    if not isinstance(value, list) or not value or len(value) > 200 or any(not isinstance(c, str) or not c.strip() or len(c) > 200 for c in value) \
+            or len({c.strip().casefold() for c in value}) != len(value):
+        raise HTTPException(422, f'{label}: от 1 до 200 разных вариантов, каждый до 200 символов')
+
+
+def validate_ai(db, obj, body):
+    config = body.config; kind = ai_kind(config)
+    if kind not in AI_KINDS: raise HTTPException(422, 'Неизвестный вид ИИ-колонки')
+    prompt = config.get('prompt', '')
+    if not isinstance(prompt, str) or len(prompt) > 4000 or (kind == 'custom' and not prompt.strip()):
+        raise HTTPException(422, 'Укажите промпт ИИ-колонки')
+    if not isinstance(config.get('instruction', ''), str) or len(config.get('instruction', '')) > 2000:
+        raise HTTPException(422, 'Инструкция — текст до 2000 символов')
+    if kind == 'custom':
+        if config.get('result_type', 'text') not in ('text', 'number', 'select', 'json'): raise HTTPException(422, 'Неизвестный тип результата ИИ')
+        if config.get('result_type') == 'select': choice_list(config.get('choices'), 'Варианты ИИ-ответа')
+    inputs = config.get('inputs', [])
+    if not isinstance(inputs, list) or len(inputs) > 20 or any(not isinstance(k, str) for k in inputs):
+        raise HTTPException(422, 'Входные колонки — список до 20 ключей')
+    known = {c.key: c for c in columns(db, obj)}
+    # Explicit inputs must exist now; {key} references in a custom prompt are checked at run time, as in P8.
+    for key in ai_inputs(config) if kind != 'custom' else inputs:
+        if key == body.key or key not in known: raise HTTPException(422, 'Неизвестная входная колонка: ' + key)
+        if known[key].config.get('source_ai_column') == body.key: raise HTTPException(422, 'ИИ-колонка не может читать собственный результат')
+    if kind != 'custom' and not ai_inputs(config): raise HTTPException(422, 'Выберите входные колонки ИИ')
+    if kind in ('classify', 'tags'): choice_list(config.get('choices'), 'Варианты')
+    if kind == 'tags' and (type(config.get('max_tags', 3)) is not int or not 1 <= config.get('max_tags', 3) <= 10):
+        raise HTTPException(422, 'Меток в ячейке — от 1 до 10')
+    if kind == 'extract':
+        fields = config.get('fields')
+        if not isinstance(fields, list) or not 1 <= len(fields) <= 8: raise HTTPException(422, 'Извлечь можно от 1 до 8 полей')
+        seen = set()
+        for field in fields:
+            if not isinstance(field, dict) or set(field) - {'key', 'title', 'type', 'choices'} or \
+                    not re.fullmatch(r'[a-z][a-z0-9_]{0,30}', str(field.get('key', ''))) or field['key'] in seen or \
+                    not isinstance(field.get('title'), str) or not 1 <= len(field['title']) <= 200 or field.get('type', 'text') not in FIELD_TYPES:
+                raise HTTPException(422, 'Поле извлечения: латинский ключ, название и тип text/number/date/select')
+            if field.get('type') == 'select': choice_list(field.get('choices'), 'Варианты поля')
+            seen.add(field['key'])
+            if len(child_key(body.key, field['key'])) > 64: raise HTTPException(422, 'Слишком длинный ключ поля')
+    if 'max_length' in config and (type(config['max_length']) is not int or not 20 <= config['max_length'] <= 2000):
+        raise HTTPException(422, 'Длина результата — от 20 до 2000 символов')
+    if config.get('style', 'free') not in ('free', 'seo_title', 'seo_description'): raise HTTPException(422, 'Неизвестный стиль текста')
+    if not isinstance(config.get('example', ''), str) or len(config.get('example', '')) > 2000:
+        raise HTTPException(422, 'Примеры — текст до 2000 символов')
+    if type(config.get('learn_from_accepted', False)) is not bool: raise HTTPException(422, 'Обучение на принятых — логическое значение')
+    if config.get('auto_accept', False) not in (True, False, 'never', 'high', 'always'): raise HTTPException(422, 'Автопринятие: never, high или always')
+    run_filter = config.get('run_filter', [])
+    if not isinstance(run_filter, list) or len(run_filter) > 10: raise HTTPException(422, 'Условие запуска — до 10 фильтров')
+    try: parsed = [Filter.model_validate(f) for f in run_filter]
+    except ValueError: raise HTTPException(422, 'Некорректное условие запуска') from None
+    if any(f.key not in known for f in parsed): raise HTTPException(422, 'Условие запуска ссылается на неизвестную колонку')
+
+
+def ensure_children(db, obj, col):
+    """Extract columns spread their fields into ordinary typed columns created next to them."""
+    if col.type != 'ai' or ai_kind(col.config) != 'extract': return []
+    existing = {c.key: c for c in columns(db, obj)}
+    created = []
+    for index, field in enumerate(col.config['fields']):
+        key = child_key(col.key, field['key'])
+        current = existing.get(key)
+        if current is not None:
+            if current.config.get('source_ai_column') != col.key: raise HTTPException(422, 'Ключ поля уже занят колонкой ' + current.title)
+            continue
+        config = {'source_ai_column': col.key, 'field': field['key'], **({'choices': field['choices']} if field.get('type') == 'select' else {})}
+        child = Column(tenant_id=obj.tenant_id, table_id=obj.id, key=key, title=field['title'], type=field.get('type', 'text'),
+                       config=config, position=col.position + index + 1, width=140, hidden=False)
+        db.add(child); created.append(child)
+    db.flush()
+    return created
+
+
+def infer_report_type(cols, config):
+    """Formulas join reports as metrics when their result is a number (F7)."""
+    if config.get('report_type') in ('number', 'money', 'percent', 'text'): return config['report_type']
+    expression = config.get('expression')
+    refs = set(REF.findall(str(expression or '')))
+    sample = evaluate(expression, lambda key: '1')
+    if not isinstance(sample, str) or not re.fullmatch(r'-?\d+(?:\.\d+)?', sample): return 'text'
+    by_key = {c.key: c for c in cols}
+    money = refs and all(by_key.get(k) is not None and by_key[k].type == 'money' for k in refs)
+    return 'money' if money and not re.search(r'[*/%]', str(expression)) else 'number'
+
+
 def normalize(column, value):
     if value is None or value == '': return None
     kind, config = column.type, column.config
-    if kind == 'ai': kind = config.get('result_type', 'text')
+    if kind == 'ai': kind = ai_result_type(config)
     try:
         if kind in ('number', 'percent', 'money'):
             if isinstance(value, bool) or (kind == 'money' and isinstance(value, float)): raise ValueError('Передайте деньги целыми копейками')
@@ -239,8 +351,9 @@ def restricted_columns(db, user, cols, seen=None):
     for _ in cols:
         previous = set(restricted)
         for col in cols:
-            dependencies = set(re.findall(r'\{([a-zA-Z][a-zA-Z0-9_]*)\}',
-                                   col.config.get('expression', '') if col.type == 'formula' else col.config.get('prompt', '') if col.type == 'ai' else ''))
+            dependencies = set(REF.findall(col.config.get('expression', '') if col.type == 'formula' else ''))
+            if col.type == 'ai': dependencies |= set(ai_inputs(col.config))
+            if col.config.get('source_ai_column'): dependencies.add(col.config['source_ai_column'])
             if col.type == 'lookup': dependencies.add(col.config.get('link_column'))
             if dependencies & restricted: restricted.add(col.key)
         if previous == restricted: break
@@ -253,11 +366,33 @@ def row_out(db, user, obj, cols, row):
             'version': row.version, 'position': row.position}
 
 
+def change_id(db):
+    """One id per request/session: everything a user action writes is undone together."""
+    return db.info.setdefault('ai_table_change_id', str(uuid4()))
+
+
+def new_change(db):
+    db.info['ai_table_change_id'] = str(uuid4())
+    return db.info['ai_table_change_id']
+
+
+ROW_KEY = '__row__'
+
+
+def row_event(db, user, obj, row, event):
+    """A row appearing (created/restored) or disappearing (deleted) — undo needs to know which."""
+    marker = {'value': None, 'row': event}
+    db.add(History(tenant_id=obj.tenant_id, table_id=obj.id, row_id=row.id, column_key=ROW_KEY, actor=user['id'],
+                   before=marker if event == 'created' else {'value': None}, after=marker if event == 'deleted' else {'value': None},
+                   row_version=row.version, change_id=change_id(db)))
+
+
 def history(db, user, obj, row, before, after):
     for key in set(before) | set(after):
         if before.get(key) != after.get(key):
             db.add(History(tenant_id=obj.tenant_id, table_id=obj.id, row_id=row.id, column_key=key, actor=user['id'],
-                           before={'value': before.get(key)}, after={'value': after.get(key)}, row_version=row.version))
+                           before={'value': before.get(key)}, after={'value': after.get(key)}, row_version=row.version,
+                           change_id=change_id(db)))
 
 
 def validate_cells(db, user, obj, cols, cells):
@@ -288,7 +423,8 @@ def add_rows(db, user, obj, inputs):
                   created_by=user['id'], updated_by=user['id'], version=1)
         db.add(row); rows.append(row)
     db.flush()
-    for row in rows: history(db, user, obj, row, {}, row.cells)
+    for row in rows:
+        history(db, user, obj, row, {}, row.cells); row_event(db, user, obj, row, 'created')
     changed(db, user, obj, [r.id for r in rows], 'rows_created')
     return rows
 
@@ -411,3 +547,65 @@ def recalculate(db, user, obj):
         if values != before:
             row.cells = values; row.version += 1; row.updated_by = user['id']; row.updated_at = now()
             history(db, user, obj, row, before, values)
+
+
+def delete_row(db, user, obj, row):
+    row.version += 1; history(db, user, obj, row, row.cells, {}); row_event(db, user, obj, row, 'deleted')
+    row.deleted_at = now(); row.updated_by = user['id']
+    changed(db, user, obj, [row.id], 'row_deleted')
+
+
+def undo(db, user, obj, change):
+    """Revert one change: cells still holding its result go back; anything changed since is reported, not overwritten."""
+    from ..ai_table_models import AICellRun as Run
+    records = list(db.scalars(select(History).where(History.tenant_id == obj.tenant_id, History.table_id == obj.id,
+                                                    History.change_id == change).order_by(History.created_at, History.id)))
+    if not records: raise HTTPException(404, 'Изменение не найдено')
+    if len(records) > 50000: raise HTTPException(422, 'Изменение слишком большое для отмены')
+    cols = columns(db, obj); by_key = {c.key: c for c in cols}
+    restricted = restricted_columns(db, user, cols)
+    new = new_change(db)
+    grouped = defaultdict(list)
+    for record in records: grouped[record.row_id].append(record)
+    conflicts, reverted, restored, removed, touched = [], 0, 0, 0, []
+    for row_id, items in grouped.items():
+        row = db.scalar(select(Row).where(Row.tenant_id == obj.tenant_id, Row.table_id == obj.id, Row.id == row_id).with_for_update())
+        if row is None: continue
+        event = next((r for r in items if r.column_key == ROW_KEY), None)
+        appeared = event is not None and event.before.get('row') == 'created'
+        vanished = event is not None and event.after.get('row') == 'deleted'
+        if vanished:
+            if row.deleted_at is None:
+                conflicts.append({'row_id': row.id, 'reason': 'Строка уже восстановлена'}); continue
+            row.deleted_at = None; row.version += 1; row.updated_by = user['id']; row.updated_at = now()
+            row_event(db, user, obj, row, 'created'); restored += 1; touched.append(row.id); continue
+        if row.deleted_at is not None:
+            conflicts.append({'row_id': row.id, 'reason': 'Строка удалена позже'}); continue
+        cells = [r for r in items if r.column_key != ROW_KEY and r.column_key in by_key
+                 and by_key[r.column_key].type not in ('formula', 'lookup')]
+        if appeared:
+            if any(row.cells.get(r.column_key) != r.after.get('value') for r in cells):
+                conflicts.append({'row_id': row.id, 'reason': 'Строку изменили после добавления'}); continue
+            row.version += 1; history(db, user, obj, row, row.cells, {}); row_event(db, user, obj, row, 'deleted')
+            row.deleted_at = now(); row.updated_by = user['id']; removed += 1; touched.append(row.id); continue
+        values = {}
+        for record in cells:
+            key = record.column_key
+            if key in restricted:
+                conflicts.append({'row_id': row.id, 'column_key': key, 'reason': 'Нет доступа к колонке'}); continue
+            if row.cells.get(key) != record.after.get('value'):
+                conflicts.append({'row_id': row.id, 'column_key': key, 'reason': 'Ячейку изменили позже'}); continue
+            values[key] = record.before.get('value')
+        if not values: continue
+        before = row.cells
+        row.cells, _ = computed(db, user, obj, cols, {**before, **values})
+        row.version += 1; row.updated_by = user['id']; row.updated_at = now()
+        history(db, user, obj, row, before, row.cells); reverted += len(values); touched.append(row.id)
+    # Accepted AI proposals of the undone change return to review.
+    for run in db.scalars(select(Run).where(Run.tenant_id == obj.tenant_id, Run.table_id == obj.id, Run.status == 'accepted',
+                                            Run.row_id.in_(list(grouped)))):
+        if (run.snapshot or {}).get('accepted_change') == change and run.row_id in touched:
+            run.status = 'done'; run.snapshot = {k: v for k, v in run.snapshot.items() if k != 'accepted_change'}
+    if touched: changed(db, user, obj, touched, 'undo')
+    log(db, user, 'table.undo', {'table_id': obj.id, 'change_id': change, 'undo_change_id': new, 'conflicts': len(conflicts)})
+    return {'reverted': reverted, 'restored_rows': restored, 'removed_rows': removed, 'conflicts': conflicts[:500], 'change_id': new}

@@ -4,11 +4,10 @@ import json
 from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import TypeAdapter, ValidationError
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from ...ai_table_models import AITable, AITableColumn, AITableRow, AITableView, AITableCellHistory, AICellRun
 from ... import ai_table_schemas as s
-from ...report_schemas import AIEstimate
 from ...models import now
 from ...security import actor, db_session, permissions
 from ...services import ai_tables as service, ai_table_ai as ai, ai_table_import as files, ai_table_costs as costs
@@ -91,6 +90,7 @@ def add_column(identity: str, body: s.ColumnCreate, user=Depends(actor), db=Depe
     if len(service.columns(db, obj)) >= 200: raise HTTPException(422, 'Предел таблицы — 200 колонок')
     service.validate_config(db, user, obj, body)
     col = AITableColumn(tenant_id=obj.tenant_id, table_id=obj.id, **body.model_dump()); db.add(col); db.flush()
+    service.ensure_children(db, obj, col)
     service.recalculate(db, user, obj); service.changed(db, user, obj, kind='column_created')
     result = service.column_out(col); commit(db); return result
 
@@ -118,7 +118,8 @@ def edit_column(identity: str, column_id: str, body: s.ColumnEdit, user=Depends(
     if col.type not in ('formula', 'lookup'):
         for row in rows: service.normalize(candidate, row.cells.get(col.key))
     for key, value in body.model_dump().items(): setattr(col, key, value)
-    col.version += 1; db.flush(); service.recalculate(db, user, obj); service.changed(db, user, obj, kind='column_updated')
+    col.version += 1; db.flush(); service.ensure_children(db, obj, col)
+    service.recalculate(db, user, obj); service.changed(db, user, obj, kind='column_updated')
     result = service.column_out(col); commit(db); return result
 
 
@@ -182,7 +183,7 @@ def rows(identity: str, limit: int = Query(default=100, ge=1, le=500), cursor: s
 def add_rows(identity: str, body: s.RowsCreate, user=Depends(actor), db=Depends(db_session)):
     obj = service.table(db, user, identity, True, True); created = service.add_rows(db, user, obj, body.rows)
     cols = service.columns(db, obj)
-    result = {'items': [service.row_out(db, user, obj, cols, r) for r in created], 'version': obj.version}
+    result = {'items': [service.row_out(db, user, obj, cols, r) for r in created], 'version': obj.version, 'change_id': service.change_id(db)}
     commit(db); return result
 
 
@@ -200,15 +201,15 @@ def summary(identity: str, filters: str = Query(default='[]', max_length=10000),
 @router.delete('/{identity}/rows/{row_id}', response_model=s.Ok)
 def delete_row(identity: str, row_id: str, body: s.Version, user=Depends(actor), db=Depends(db_session)):
     obj = service.table(db, user, identity, True, True); row = service.owned(db, AITableRow, obj, row_id); service.version(row, body.version)
-    row.version += 1; service.history(db, user, obj, row, row.cells, {}); row.deleted_at = now(); row.updated_by = user['id']
-    service.changed(db, user, obj, [row.id], 'row_deleted'); commit(db); return {'ok': True}
+    service.delete_row(db, user, obj, row)
+    change = service.change_id(db); commit(db); return {'ok': True, 'change_id': change}
 
 
 @router.patch('/{identity}/cells', response_model=s.RowsOut)
 def patch_cells(identity: str, body: s.CellsEdit, user=Depends(actor), db=Depends(db_session)):
     obj = service.table(db, user, identity, True, True); modified = service.patch_cells(db, user, obj, body.edits)
     cols = service.columns(db, obj)
-    result = {'items': [service.row_out(db, user, obj, cols, r) for r in modified], 'version': obj.version}
+    result = {'items': [service.row_out(db, user, obj, cols, r) for r in modified], 'version': obj.version, 'change_id': service.change_id(db)}
     commit(db); return result
 
 
@@ -220,10 +221,16 @@ def history(identity: str, row_id: str | None = None, limit: int = Query(default
     query = select(AITableCellHistory).where(AITableCellHistory.tenant_id == obj.tenant_id, AITableCellHistory.table_id == obj.id)
     if row_id: query = query.where(AITableCellHistory.row_id == row_id)
     records = db.scalars(query.order_by(AITableCellHistory.created_at.desc(), AITableCellHistory.id).limit(limit))
-    return {'items': [service.present(r, 'id row_id column_key actor before after row_version created_at') for r in records if r.column_key not in restricted]}
+    return {'items': [service.present(r, 'id row_id column_key actor before after row_version created_at change_id') for r in records if r.column_key not in restricted]}
 
 
-@router.post('/{identity}/ai-estimate', response_model=AIEstimate)
+@router.post('/{identity}/undo', response_model=s.UndoOut)
+def undo(identity: str, body: s.Undo, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity, True, True); result = service.undo(db, user, obj, body.change_id)
+    commit(db); return result
+
+
+@router.post('/{identity}/ai-estimate', response_model=s.TableAIEstimate)
 def ai_estimate(identity: str, body: s.AIRun, user=Depends(actor), db=Depends(db_session)):
     obj = service.table(db, user, identity, True, True)
     return ai.estimate(db, user, obj, body)
@@ -231,19 +238,29 @@ def ai_estimate(identity: str, body: s.AIRun, user=Depends(actor), db=Depends(db
 
 @router.post('/{identity}/ai-run', status_code=202, response_model=s.RunsOut)
 def ai_run(identity: str, body: s.AIRun, user=Depends(actor), db=Depends(db_session)):
-    obj = service.table(db, user, identity, True, True); result = {'items': [ai.run_out(r) for r in ai.enqueue(db, user, obj, body)]}
+    obj = service.table(db, user, identity, True, True); runs = ai.enqueue(db, user, obj, body)
+    result = {'items': [ai.run_out(r) for r in runs], 'deferred': sum(r.status == 'deferred' for r in runs)}
     commit(db); return result
 
 
 @router.get('/{identity}/ai-runs', response_model=s.RunsOut)
 def ai_runs(identity: str, status: str | None = Query(default=None, max_length=20), limit: int = Query(default=100, ge=1, le=500),
-            cursor: str | None = Query(default=None, max_length=2000), user=Depends(actor), db=Depends(db_session)):
+            cursor: str | None = Query(default=None, max_length=2000), batch: str | None = Query(default=None, max_length=36),
+            launch: str | None = Query(default=None, max_length=36), active: bool = False, column: str | None = Query(default=None, max_length=64),
+            user=Depends(actor), db=Depends(db_session)):
+    """Newest first. `active` — only queued, deferred and running cells, for polling while a launch works."""
     obj = service.table(db, user, identity)
-    fingerprint = service.digest([obj.id, obj.version, status]); offset = service.offset_cursor(cursor, fingerprint)
+    fingerprint = service.digest([obj.id, obj.version, status, batch, launch, active, column]); offset = service.offset_cursor(cursor, fingerprint)
     query = select(AICellRun).where(AICellRun.tenant_id == obj.tenant_id, AICellRun.table_id == obj.id)
     if status: query = query.where(AICellRun.status == status)
-    runs = list(db.scalars(query.order_by(AICellRun.created_at, AICellRun.id).offset(offset).limit(limit + 1)))
+    if active: query = query.where(AICellRun.status.in_(ai.ACTIVE))
+    if batch: query = query.where(AICellRun.batch_id == batch)
+    if launch: query = query.where(AICellRun.snapshot['launch'].as_string() == launch)
     all_columns = list(db.scalars(select(AITableColumn).where(AITableColumn.tenant_id == obj.tenant_id, AITableColumn.table_id == obj.id)))
+    if column:
+        target = next((c for c in all_columns if c.key == column or c.id == column), None)
+        query = query.where(AICellRun.column_id == (target.id if target else ''))
+    runs = list(db.scalars(query.order_by(AICellRun.created_at.desc(), AICellRun.id.desc()).offset(offset).limit(limit + 1)))
     restricted = service.restricted_columns(db, user, all_columns)
     hidden_ids = {c.id for c in all_columns if c.key in restricted}
     title_column = next((c for c in service.columns(db,obj) if c.type in ('text','select') and c.key not in restricted),None)
@@ -252,13 +269,17 @@ def ai_runs(identity: str, status: str | None = Query(default=None, max_length=2
         for row in db.scalars(select(AITableRow).where(AITableRow.tenant_id==obj.tenant_id,AITableRow.table_id==obj.id,AITableRow.id.in_([r.row_id for r in runs]),AITableRow.deleted_at.is_(None))):
             cells,_ = service.computed(db,user,obj,service.columns(db,obj),row.cells)
             if cells.get(title_column.key) is not None: row_names[row.id] = str(cells[title_column.key])[:200]
+    deferred = db.scalar(select(func.count()).select_from(AICellRun).where(AICellRun.tenant_id == obj.tenant_id, AICellRun.table_id == obj.id,
+                                                                           AICellRun.status == 'deferred')) or 0
     return {'items': [{**ai.run_out(r), 'row_name':row_names.get(r.row_id), **({'output': None} if r.column_id in hidden_ids else {})} for r in runs[:limit]],
-            'next_cursor': service.encode_cursor({'q': fingerprint, 'offset': offset + limit}) if len(runs) > limit else None}
+            'next_cursor': service.encode_cursor({'q': fingerprint, 'offset': offset + limit}) if len(runs) > limit else None,
+            'deferred': deferred}
 
 
-@router.post('/{identity}/ai-runs/accept', response_model=s.RunsOut)
+@router.post('/{identity}/ai-runs/accept', response_model=s.DecisionOut)
 def accept(identity: str, body: s.AIDecision, user=Depends(actor), db=Depends(db_session)):
-    obj = service.table(db, user, identity, True, True); result = {'items': [ai.run_out(r) for r in ai.decide(db, user, obj, body)]}
+    obj = service.table(db, user, identity, True, True); decided, conflicts = ai.decide(db, user, obj, body)
+    result = {'items': [ai.run_out(r) for r in decided], 'conflicts': conflicts, 'change_id': service.change_id(db)}
     commit(db); return result
 
 

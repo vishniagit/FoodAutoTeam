@@ -1,4 +1,5 @@
 import { n8 } from "../sections/finance/n8-copy";
+import { articleText, tablesArticle, type Article } from "./tables-article";
 export type HelpStep = {
   title: string;
   text: string;
@@ -10,6 +11,10 @@ export type Guide = {
   title: string;
   roles: string[];
   steps: HelpStep[];
+  /** Long-form article shown in the help center above the tour steps. */
+  article?: Article;
+  /** Bumped when the tour changes, so people see it once more. */
+  version?: number;
 };
 const all = ["head", "marketplace_manager", "designer"];
 const step = (
@@ -278,21 +283,31 @@ export const guides: Guide[] = [
     id: "tables",
     title: "ИИ-таблицы",
     roles: ["head", "marketplace_manager"],
+    version: 2,
+    article: tablesArticle,
     steps: [
       step(
         "Выберите источник",
-        "Системные таблицы обновляются из учёта и доступны только для чтения. Для своих расчётов создайте отдельную таблицу.",
+        "Создайте таблицу из шаблона, скопируйте системный источник в рабочую таблицу или импортируйте файл. Системные таблицы только для чтения.",
+        "/tables",
+        "[data-testid=tables-list]",
+      ),
+      step(
+        "Добавьте ИИ-колонку",
+        "«Добавить колонку» → тип «ИИ» → что сделать (классифицировать, метки, извлечь, кратко, оценить) и из каких колонок. ИИ видит только отмеченные колонки.",
         "/tables",
       ),
       step(
-        "Настройте колонки",
-        "Задайте тип и название. Для формулы или ИИ укажите используемые колонки. Сначала проверьте расчёт на одной строке.",
+        "Проверьте на 5 строках",
+        "«Заполнить ИИ» → «Проверить на 5 строках». Перед запуском видно число заданий, отложенное на завтра и примерное время.",
         "/tables",
+        ".a9-ai-tools",
       ),
       step(
-        "Запустите обработку",
-        "Выберите строки для пересчёта. Состояние задания видно в очереди; отсутствие результата и ошибка требуют проверки источника, а не подстановки нуля.",
+        "Примите предложения",
+        "В «Проверке ИИ» у ответа есть уверенность и причина. «Принять все высокой уверенности», остальное — по одному. Ошибку отменяет кнопка «Отменить».",
         "/tables",
+        ".a9-ai-results",
       ),
     ],
   },
@@ -493,7 +508,7 @@ export function searchGuides(items: Guide[], query: string, role = "all") {
   return items.filter(
     (g) =>
       (role === "all" || g.roles.includes(role)) &&
-      `${g.title} ${g.steps.map((s) => s.title + " " + s.text).join(" ")}`
+      `${g.title} ${g.steps.map((s) => s.title + " " + s.text).join(" ")} ${g.article ? articleText(g.article) : ""}`
         .toLocaleLowerCase("ru")
         .includes(q),
   );

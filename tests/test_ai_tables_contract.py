@@ -10,7 +10,8 @@ def test_platform_types_cover_all_p8_paths_and_transitive_schemas():
     schema = platform_schema(app.openapi())
     types = (Path(__file__).resolve().parents[1] / 'apps/platform/src/api/schema.d.ts').read_text()
     paths = {p:v for p,v in schema['paths'].items() if p.startswith('/v3/tables')}
-    assert len(paths) == 22
+    assert len(paths) == 23
+    assert '/v3/tables/{identity}/undo' in paths
     assert '/v3/tables/{identity}/ai-estimate' in paths
     for path in paths: assert '"' + path + '": {' in types
     definitions = schema['components']['schemas']

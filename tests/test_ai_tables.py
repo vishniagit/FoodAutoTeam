@@ -96,7 +96,7 @@ def test_empty_crud_versions_and_history(client):
     assert client.request('DELETE', f'{ROOT}/{identity}', json={'version': current['version']}).status_code == 200
     assert client.get(f'{ROOT}/{identity}').status_code == 404
     with Session(app.state.engine) as db:
-        assert db.scalar(select(func.count()).select_from(AITableCellHistory)) == 2
+        assert db.scalar(select(func.count()).select_from(AITableCellHistory).where(AITableCellHistory.column_key != '__row__')) == 2
         assert db.scalar(select(func.count()).select_from(Audit).where(Audit.action == 'table_changed')) >= 7
 
 
@@ -153,7 +153,7 @@ def test_audit_failure_rolls_back_cells_and_history(client,monkeypatch):
     with pytest.raises(RuntimeError,match='Synthetic audit failure'): patch(client,identity,r,'name','После')
     with Session(app.state.engine) as db:
         assert db.get(AITableRow,r['id']).cells['name'] == 'До'
-        assert db.scalar(select(func.count()).select_from(AITableCellHistory).where(AITableCellHistory.row_id == r['id'])) == 1
+        assert db.scalar(select(func.count()).select_from(AITableCellHistory).where(AITableCellHistory.row_id == r['id'], AITableCellHistory.column_key != '__row__')) == 1
 
 
 def test_server_filter_sort_cursor_views_and_atomic_batch(client):

@@ -33,6 +33,22 @@ export async function response<T>(
   }
   return value.data;
 }
+/** Readable text of an API error: a plain detail or a structured `{message}` (conflicts). */
+export function detailMessage(error: unknown): string {
+  const detail =
+    error && typeof error === "object" && "detail" in error
+      ? (error as { detail: unknown }).detail
+      : null;
+  if (typeof detail === "string") return detail;
+  if (
+    detail &&
+    typeof detail === "object" &&
+    "message" in detail &&
+    typeof detail.message === "string"
+  )
+    return detail.message;
+  return t.failed;
+}
 export function State({
   query,
 }: {
@@ -73,6 +89,27 @@ export function useAction(key: readonly string[]) {
   }
   return { run, busy, error };
 }
-export function Data({ tableId, caption, headings, children, columnIds }: { tableId: string; caption: string; headings: string[]; children: ReactNode; columnIds?: string[] }) {
-  return <TableRows tableId={tableId} caption={caption} headings={headings} columnIds={columnIds}>{children}</TableRows>;
+export function Data({
+  tableId,
+  caption,
+  headings,
+  children,
+  columnIds,
+}: {
+  tableId: string;
+  caption: string;
+  headings: string[];
+  children: ReactNode;
+  columnIds?: string[];
+}) {
+  return (
+    <TableRows
+      tableId={tableId}
+      caption={caption}
+      headings={headings}
+      columnIds={columnIds}
+    >
+      {children}
+    </TableRows>
+  );
 }

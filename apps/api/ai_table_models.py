@@ -80,7 +80,7 @@ class AICellRun(Entity, Base):
     snapshot: Mapped[dict] = mapped_column(J)
     requested_by: Mapped[str] = mapped_column(String(200))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    __table_args__ = (CheckConstraint("status IN ('queued','running','done','failed','accepted','rejected')", name='ck_ai_cell_status'),
+    __table_args__ = (CheckConstraint("status IN ('queued','deferred','running','done','failed','accepted','rejected')", name='ck_ai_cell_status'),
                       Index('ix_ai_runs_batch', 'tenant_id', 'batch_id'),
                       Index('ix_ai_runs_table', 'tenant_id', 'table_id', 'created_at'))
 
@@ -94,4 +94,7 @@ class AITableCellHistory(Entity, Base):
     before: Mapped[dict] = mapped_column(J)
     after: Mapped[dict] = mapped_column(J)
     row_version: Mapped[int] = mapped_column(Integer)
-    __table_args__ = (Index('ix_ai_history_row', 'tenant_id', 'table_id', 'row_id', 'created_at'),)
+    # One id per user action (edit, paste, accept, delete, undo) so it can be undone as a whole.
+    change_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    __table_args__ = (Index('ix_ai_history_row', 'tenant_id', 'table_id', 'row_id', 'created_at'),
+                      Index('ix_ai_history_change', 'tenant_id', 'table_id', 'change_id'))

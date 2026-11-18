@@ -58,9 +58,13 @@ def money_allowed(user):
     return 'finance.read' in permissions(user)
 
 
-def column_type(col):
-    if col.type=='ai': return col.config.get('result_type','text')
-    if col.type in ('formula','lookup'): return col.config.get('report_type','text')
+def column_type(col, cols=()):
+    from .ai_tables import ai_result_type, infer_report_type
+    if col.type=='ai': return ai_result_type(col.config)
+    if col.type=='formula': return infer_report_type(cols, col.config)
+    if col.type=='lookup':
+        if col.config.get('report_type'): return col.config['report_type']
+        return 'money' if col.config.get('field') in ('cost','sales_30') else 'text'
     return col.type
 
 
@@ -77,7 +81,7 @@ def ai_columns(db,user,source,seen=None):
     for col in all_cols:
         payroll = col.config.get('data_class') == 'payroll' or any(t in (col.key+' '+col.title).casefold() for t in ('payroll','salary','зарплат','оклад'))
         if payroll and not can_payroll(db,user): restricted.add(col.key)
-        if (column_type(col) in ('money','percent') or col.config.get('permission') == 'finance.read' or col.config.get('data_class')=='finance') and not money_allowed(user): restricted.add(col.key)
+        if (column_type(col,all_cols) in ('money','percent') or col.config.get('permission') == 'finance.read' or col.config.get('data_class')=='finance') and not money_allowed(user): restricted.add(col.key)
         if col.type=='lookup':
             linked=next((c for c in all_cols if c.key==col.config.get('link_column')),None)
             if linked and linked.config.get('target')=='row':
@@ -103,9 +107,9 @@ def catalog(db,user,source='system'):
         return analytics_catalog(db, user, source)
     if source.startswith('ai_table:'):
         _,cols = ai_columns(db,user,source)
-        return {'source':source,'metrics':[dict(key=c.key,name=c.title,formula='SUM',unit='₽' if column_type(c)=='money' else '%' if column_type(c)=='percent' else 'число',
-            higher_is_better=None,description='Сумма заполненных ячеек; пропуски делают итог неполным.',source=source) for c in cols if column_type(c) in ('number','money','percent')],
-            'dimensions':[dict(key=c.key,name=c.title) for c in cols if column_type(c) not in ('number','money','percent')]}
+        return {'source':source,'metrics':[dict(key=c.key,name=c.title,formula='SUM',unit='₽' if column_type(c,cols)=='money' else '%' if column_type(c,cols)=='percent' else 'число',
+            higher_is_better=None,description='Сумма заполненных ячеек; пропуски делают итог неполным.',source=source) for c in cols if column_type(c,cols) in ('number','money','percent')],
+            'dimensions':[dict(key=c.key,name=c.title) for c in cols if column_type(c,cols) not in ('number','money','percent')]}
     if source != 'system': raise HTTPException(422,'Неизвестный источник')
     return {'source':source,'metrics':[dict(key=k,name=n,unit=u,higher_is_better=h,description=d,
         formula=FORMULAS.get(k,'SUM('+k+')'),source='money_v2')
@@ -240,7 +244,7 @@ def system_aggregate(db,user,body,period):
 
 def ai_aggregate(db,user,body,period):
     from . import ai_tables as tables
-    obj,cols=ai_columns(db,user,body.source); kinds={c.key:column_type(c) for c in cols}
+    obj,cols=ai_columns(db,user,body.source); kinds={c.key:column_type(c,cols) for c in cols}
     items=[]; cursor=None
     while True:
         page=tables.get_rows(db,user,obj,[],[],500,cursor,

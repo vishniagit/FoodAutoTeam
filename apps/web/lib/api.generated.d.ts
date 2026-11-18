@@ -11502,6 +11502,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/tables/{identity}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo */
+        post: operations["undo_v3_tables__identity__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/tables/{identity}/ai-estimate": {
         parameters: {
             query?: never;
@@ -11543,7 +11560,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Ai Runs */
+        /**
+         * Ai Runs
+         * @description Newest first. `active` — only queued, deferred and running cells, for polling while a launch works.
+         */
         get: operations["ai_runs_v3_tables__identity__ai_runs_get"];
         put?: never;
         post?: never;
@@ -25434,13 +25454,23 @@ export interface components {
         /** AIDecision */
         AIDecision: {
             /** Run Ids */
-            run_ids: string[];
+            run_ids?: string[] | null;
+            filter?: components["schemas"]["AIDecisionFilter"] | null;
             /**
              * Decision
              * @default accepted
              * @enum {string}
              */
             decision: "accepted" | "rejected";
+        };
+        /** AIDecisionFilter */
+        AIDecisionFilter: {
+            /** Column */
+            column?: string | null;
+            /** Confidence */
+            confidence?: ("high" | "medium" | "low") | null;
+            /** Batch Id */
+            batch_id?: string | null;
         };
         /** AIEstimate */
         AIEstimate: {
@@ -25499,6 +25529,12 @@ export interface components {
              * @default false
              */
             all_empty: boolean;
+            /** Scope */
+            scope?: ("empty" | "stale" | "selected" | "sample") | null;
+            /** Filters */
+            filters?: components["schemas"]["Filter"][];
+            /** Max Jobs */
+            max_jobs?: number | null;
         };
         /** AISettings */
         AISettings: {
@@ -28124,6 +28160,17 @@ export interface components {
             /** Expires On */
             expires_on?: string | null;
         };
+        /** Conflict */
+        Conflict: {
+            /** Run Id */
+            run_id?: string | null;
+            /** Row Id */
+            row_id: string;
+            /** Column Key */
+            column_key?: string | null;
+            /** Reason */
+            reason: string;
+        };
         /** Content */
         Content: {
             /** Sku Id */
@@ -28807,6 +28854,15 @@ export interface components {
             status: string;
             /** Version */
             version: number;
+        };
+        /** DecisionOut */
+        DecisionOut: {
+            /** Items */
+            items: components["schemas"]["RunOut"][];
+            /** Conflicts */
+            conflicts?: components["schemas"]["Conflict"][];
+            /** Change Id */
+            change_id?: string | null;
         };
         /** DecisionPage */
         DecisionPage: {
@@ -36164,6 +36220,8 @@ export interface components {
             version: number;
             /** Reason */
             reason?: string | null;
+            /** Change Id */
+            change_id?: string | null;
         };
         /** RuleAccount */
         RuleAccount: {
@@ -36261,6 +36319,10 @@ export interface components {
             created_at: string;
             /** Finished At */
             finished_at: string | null;
+            /** Batch Id */
+            batch_id?: string | null;
+            /** Launch Id */
+            launch_id?: string | null;
         };
         /** RunsOut */
         RunsOut: {
@@ -36268,6 +36330,11 @@ export interface components {
             items: components["schemas"]["RunOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
+            /**
+             * Deferred
+             * @default 0
+             */
+            deferred: number;
         };
         /** SLA */
         SLA: {
@@ -38040,6 +38107,48 @@ export interface components {
              */
             provider: "wb" | "ozon" | "ym" | "both" | "all";
         };
+        /** TableAIEstimate */
+        TableAIEstimate: {
+            /** Rows */
+            rows: number;
+            /** Batches */
+            batches: number;
+            /** Estimated Cost */
+            estimated_cost: string;
+            /** Budget Remaining */
+            budget_remaining: string;
+            /** Ready */
+            ready: boolean;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Jobs Now
+             * @default 0
+             */
+            jobs_now: number;
+            /**
+             * Jobs Deferred
+             * @default 0
+             */
+            jobs_deferred: number;
+            /**
+             * Skipped Empty
+             * @default 0
+             */
+            skipped_empty: number;
+            /**
+             * Skipped Manual
+             * @default 0
+             */
+            skipped_manual: number;
+            /**
+             * Daily Share Left
+             * @default 0
+             */
+            daily_share_left: number;
+            /** Eta Seconds */
+            eta_seconds?: number | null;
+        };
         /** TableCreate */
         TableCreate: {
             /** Name */
@@ -39259,6 +39368,24 @@ export interface components {
             /** Active */
             active?: boolean | null;
         };
+        /** Undo */
+        Undo: {
+            /** Change Id */
+            change_id: string;
+        };
+        /** UndoOut */
+        UndoOut: {
+            /** Reverted */
+            reverted: number;
+            /** Restored Rows */
+            restored_rows: number;
+            /** Removed Rows */
+            removed_rows: number;
+            /** Conflicts */
+            conflicts?: components["schemas"]["Conflict"][];
+            /** Change Id */
+            change_id: string;
+        };
         /** UnitCostApplyInput */
         UnitCostApplyInput: {
             /** Sheet */
@@ -39852,6 +39979,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Change Id */
+            change_id?: string | null;
         };
         /** Ok */
         apps__api__ai_table_schemas__Ok: {
@@ -39860,6 +39989,8 @@ export interface components {
              * @default true
              */
             ok: boolean;
+            /** Change Id */
+            change_id?: string | null;
         };
         /** Version */
         apps__api__ai_table_schemas__Version: {
@@ -66579,6 +66710,41 @@ export interface operations {
             };
         };
     };
+    undo_v3_tables__identity__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Undo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UndoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ai_estimate_v3_tables__identity__ai_estimate_post: {
         parameters: {
             query?: never;
@@ -66600,7 +66766,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AIEstimate"];
+                    "application/json": components["schemas"]["TableAIEstimate"];
                 };
             };
             /** @description Validation Error */
@@ -66655,6 +66821,10 @@ export interface operations {
                 status?: string | null;
                 limit?: number;
                 cursor?: string | null;
+                batch?: string | null;
+                launch?: string | null;
+                active?: boolean;
+                column?: string | null;
             };
             header?: never;
             path: {
@@ -66705,7 +66875,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RunsOut"];
+                    "application/json": components["schemas"]["DecisionOut"];
                 };
             };
             /** @description Validation Error */

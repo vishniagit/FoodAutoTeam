@@ -22,6 +22,7 @@ import {
   whatsNew,
   type HelpStep,
 } from "./content";
+import type { Article } from "./tables-article";
 export function FieldHelp({
   title,
   text,
@@ -93,6 +94,9 @@ export function HelpCenter() {
       </div>
       {results.map((g) => (
         <Card title={g.title} key={g.id}>
+          {g.article && (
+            <ArticleView article={g.article} open={section === g.id} />
+          )}
           <Steps steps={g.steps} />
         </Card>
       ))}
@@ -105,6 +109,57 @@ export function HelpCenter() {
         </ul>
       </Card>
     </div>
+  );
+}
+function ArticleView({ article, open }: { article: Article; open: boolean }) {
+  return (
+    <details
+      className="p23-help-article"
+      open={open}
+      data-testid="help-article"
+    >
+      <summary>{article.title}</summary>
+      <p>{article.lead}</p>
+      {article.sections.map((section) => (
+        <section key={section.heading}>
+          <h3>{section.heading}</h3>
+          {section.paragraphs?.map((text) => (
+            <p key={text}>{text}</p>
+          ))}
+          {section.table && (
+            <div className="p23-help-table">
+              <table>
+                <thead>
+                  <tr>
+                    {section.table.head.map((cell) => (
+                      <th key={cell} scope="col">
+                        {cell}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {section.table.rows.map((row) => (
+                    <tr key={row[0]}>
+                      {row.map((cell, i) => (
+                        <td key={i}>{cell}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {section.items && (
+            <ul>
+              {section.items.map((text) => (
+                <li key={text}>{text}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </details>
   );
 }
 function Steps({
@@ -151,7 +206,7 @@ export function SectionHelp({ section }: { section: string }) {
       return;
     const key = !progress["shell-v1"]
       ? "shell"
-      : !progress[`${section}-v1`]
+      : !progress[`${section}-v${guide.version ?? 1}`]
         ? section
         : null;
     if (!key) return;
@@ -203,7 +258,11 @@ export function SectionHelp({ section }: { section: string }) {
     if (tour) {
       suppress.current.add(section);
       context?.update({
-        help_progress: { ...progress, [`${tour}-v1`]: state },
+        help_progress: {
+          ...progress,
+          [`${tour}-v${guides.find((g) => g.id === tour)?.version ?? 1}`]:
+            state,
+        },
       });
     }
     setTour(null);

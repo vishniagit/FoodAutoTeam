@@ -95,6 +95,7 @@ PLATFORM_COLUMNS = {
     ('approval_policies', 'forbid_self_decision'), ('workspace_task_schedules', 'move_to_workday'),
     ('skus', 'status_reason'), ('skus', 'status_note'), ('skus', 'resume_on'),  # S7 switch-off
     ('tasks', 'stage'), ('custom_fields', 'scope'),  # release 10
+    ('ai_table_cell_history', 'change_id'),  # T21 undo
 }
 PLATFORM_INDEXES = {
     'ix_marketplace_stock_days_period', 'ix_marketplace_stock_days_tenant_id',
@@ -102,6 +103,7 @@ PLATFORM_INDEXES = {
     'ix_tasks_parent', 'uq_tasks_schedule_day',
     'ix_audit_business_version', 'ix_marketplace_jobs_tenant_updated',
     'ix_marketplace_facts_tenant_updated', 'ix_fact_sku_day_tenant_updated',
+    'ix_ai_history_change',  # T21 undo
 }
 
 

@@ -116,17 +116,40 @@ class AIRun(Input):
     column: str = Field(max_length=64)
     row_ids: list[str] | None = Field(default=None, min_length=1, max_length=10000)
     all_empty: bool = False
+    # empty — пустые ячейки; stale — ИИ-значения с изменившимся входом; selected — row_ids; sample — 5 пустых строк.
+    scope: Literal['empty', 'stale', 'selected', 'sample'] | None = None
+    filters: list[Filter] = Field(default_factory=list, max_length=20)
+    max_jobs: int | None = Field(default=None, ge=1, le=100, strict=True)
 
     @model_validator(mode='after')
     def selection(self):
-        if bool(self.row_ids) == self.all_empty: raise ValueError('Выберите строки или все пустые')
+        if self.scope is None:
+            if bool(self.row_ids) == self.all_empty: raise ValueError('Выберите строки или все пустые')
+            self.scope = 'selected' if self.row_ids else 'empty'
+        elif (self.scope == 'selected') != bool(self.row_ids): raise ValueError('Строки передаются только для выбранных')
         if self.row_ids and len(set(self.row_ids)) != len(self.row_ids): raise ValueError('Повтор строки')
         return self
 
 
+class AIDecisionFilter(Input):
+    column: str | None = Field(default=None, max_length=64)
+    confidence: Literal['high', 'medium', 'low'] | None = None
+    batch_id: str | None = Field(default=None, max_length=36)
+
+
 class AIDecision(Input):
-    run_ids: list[str] = Field(min_length=1, max_length=500)
+    run_ids: list[str] | None = Field(default=None, min_length=1, max_length=2000)
+    filter: AIDecisionFilter | None = None
     decision: Literal['accepted', 'rejected'] = 'accepted'
+
+    @model_validator(mode='after')
+    def target(self):
+        if (self.run_ids is None) == (self.filter is None): raise ValueError('Передайте предложения или фильтр')
+        return self
+
+
+class Undo(Input):
+    change_id: str = Field(min_length=1, max_length=36)
 
 
 class ImportData(Input):
@@ -222,6 +245,7 @@ class RowsOut(Input):
     next_cursor: str | None = None
     version: int
     reason: str | None = None
+    change_id: str | None = None
 
 
 class NumericSummary(Input):
@@ -257,15 +281,55 @@ class RunOut(Input):
     prompt_hash: str
     created_at: datetime
     finished_at: datetime | None
+    batch_id: str | None = None
+    launch_id: str | None = None
 
 
 class RunsOut(Input):
     items: list[RunOut]
     next_cursor: str | None = None
+    deferred: int = 0
 
 
 class Ok(Input):
     ok: bool = True
+    change_id: str | None = None
+
+
+class Conflict(Input):
+    run_id: str | None = None
+    row_id: str
+    column_key: str | None = None
+    reason: str
+
+
+class DecisionOut(Input):
+    items: list[RunOut]
+    conflicts: list[Conflict] = Field(default_factory=list)
+    change_id: str | None = None
+
+
+class UndoOut(Input):
+    reverted: int
+    restored_rows: int
+    removed_rows: int
+    conflicts: list[Conflict] = Field(default_factory=list)
+    change_id: str
+
+
+class TableAIEstimate(Input):
+    rows: int
+    batches: int
+    estimated_cost: str
+    budget_remaining: str
+    ready: bool
+    reason: str | None = None
+    jobs_now: int = 0
+    jobs_deferred: int = 0
+    skipped_empty: int = 0
+    skipped_manual: int = 0
+    daily_share_left: int = 0
+    eta_seconds: int | None = None
 
 
 class HistoryItem(Input):
@@ -277,6 +341,7 @@ class HistoryItem(Input):
     after: dict
     row_version: int
     created_at: datetime
+    change_id: str | None = None
 
 
 class HistoryOut(Input):

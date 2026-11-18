@@ -37714,6 +37714,59 @@
         }
       }
     },
+    "/v3/tables/{identity}/undo": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "tables"
+        ],
+        "summary": "Undo",
+        "operationId": "undo_v3_tables__identity__undo_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Undo"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UndoOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/tables/{identity}/ai-estimate": {
       "post": {
         "tags": [
@@ -37749,7 +37802,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AIEstimate"
+                  "$ref": "#/components/schemas/TableAIEstimate"
                 }
               }
             }
@@ -37827,6 +37880,7 @@
           "tables"
         ],
         "summary": "Ai Runs",
+        "description": "Newest first. `active` — only queued, deferred and running cells, for polling while a launch works.",
         "operationId": "ai_runs_v3_tables__identity__ai_runs_get",
         "parameters": [
           {
@@ -37882,6 +37936,67 @@
                 }
               ],
               "title": "Cursor"
+            }
+          },
+          {
+            "name": "batch",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 36
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Batch"
+            }
+          },
+          {
+            "name": "launch",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 36
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Launch"
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Active"
+            }
+          },
+          {
+            "name": "column",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Column"
             }
           }
         ],
@@ -37944,7 +38059,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RunsOut"
+                  "$ref": "#/components/schemas/DecisionOut"
                 }
               }
             }
@@ -81949,13 +82064,30 @@
       "AIDecision": {
         "properties": {
           "run_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "maxItems": 500,
-            "minItems": 1,
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 2000,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Run Ids"
+          },
+          "filter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AIDecisionFilter"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "decision": {
             "type": "string",
@@ -81969,10 +82101,54 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": [
-          "run_ids"
-        ],
         "title": "AIDecision"
+      },
+      "AIDecisionFilter": {
+        "properties": {
+          "column": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "batch_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AIDecisionFilter"
       },
       "AIEstimate": {
         "properties": {
@@ -82133,6 +82309,44 @@
             "type": "boolean",
             "title": "All Empty",
             "default": false
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "empty",
+                  "stale",
+                  "selected",
+                  "sample"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "filters": {
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Filters"
+          },
+          "max_jobs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Jobs"
           }
         },
         "additionalProperties": false,
@@ -89666,6 +89880,47 @@
         ],
         "title": "ConfirmationInput"
       },
+      "Conflict": {
+        "properties": {
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "row_id": {
+            "type": "string",
+            "title": "Row Id"
+          },
+          "column_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column Key"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "row_id",
+          "reason"
+        ],
+        "title": "Conflict"
+      },
       "Content": {
         "properties": {
           "sku_id": {
@@ -91529,6 +91784,41 @@
           "version"
         ],
         "title": "Decision"
+      },
+      "DecisionOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RunOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/Conflict"
+            },
+            "type": "array",
+            "title": "Conflicts"
+          },
+          "change_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "DecisionOut"
       },
       "DecisionPage": {
         "properties": {
@@ -112793,6 +113083,17 @@
               }
             ],
             "title": "Reason"
+          },
+          "change_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Id"
           }
         },
         "additionalProperties": false,
@@ -113075,6 +113376,28 @@
               }
             ],
             "title": "Finished At"
+          },
+          "batch_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id"
+          },
+          "launch_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Launch Id"
           }
         },
         "additionalProperties": false,
@@ -113112,6 +113435,11 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "deferred": {
+            "type": "integer",
+            "title": "Deferred",
+            "default": 0
           }
         },
         "additionalProperties": false,
@@ -118119,6 +118447,87 @@
         ],
         "title": "SyncRequest"
       },
+      "TableAIEstimate": {
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "batches": {
+            "type": "integer",
+            "title": "Batches"
+          },
+          "estimated_cost": {
+            "type": "string",
+            "title": "Estimated Cost"
+          },
+          "budget_remaining": {
+            "type": "string",
+            "title": "Budget Remaining"
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "jobs_now": {
+            "type": "integer",
+            "title": "Jobs Now",
+            "default": 0
+          },
+          "jobs_deferred": {
+            "type": "integer",
+            "title": "Jobs Deferred",
+            "default": 0
+          },
+          "skipped_empty": {
+            "type": "integer",
+            "title": "Skipped Empty",
+            "default": 0
+          },
+          "skipped_manual": {
+            "type": "integer",
+            "title": "Skipped Manual",
+            "default": 0
+          },
+          "daily_share_left": {
+            "type": "integer",
+            "title": "Daily Share Left",
+            "default": 0
+          },
+          "eta_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rows",
+          "batches",
+          "estimated_cost",
+          "budget_remaining",
+          "ready"
+        ],
+        "title": "TableAIEstimate"
+      },
       "TableCreate": {
         "properties": {
           "name": {
@@ -121635,6 +122044,58 @@
         ],
         "title": "TypeUpdate"
       },
+      "Undo": {
+        "properties": {
+          "change_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Change Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "change_id"
+        ],
+        "title": "Undo"
+      },
+      "UndoOut": {
+        "properties": {
+          "reverted": {
+            "type": "integer",
+            "title": "Reverted"
+          },
+          "restored_rows": {
+            "type": "integer",
+            "title": "Restored Rows"
+          },
+          "removed_rows": {
+            "type": "integer",
+            "title": "Removed Rows"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/Conflict"
+            },
+            "type": "array",
+            "title": "Conflicts"
+          },
+          "change_id": {
+            "type": "string",
+            "title": "Change Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reverted",
+          "restored_rows",
+          "removed_rows",
+          "change_id"
+        ],
+        "title": "UndoOut"
+      },
       "UnitCostApplyInput": {
         "properties": {
           "sheet": {
@@ -123295,6 +123756,17 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "change_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Id"
           }
         },
         "additionalProperties": false,
@@ -123317,6 +123789,17 @@
             "type": "boolean",
             "title": "Ok",
             "default": true
+          },
+          "change_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Id"
           }
         },
         "additionalProperties": false,

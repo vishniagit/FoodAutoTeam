@@ -221,7 +221,7 @@ class TaskSpec:
     personal: bool = False   # built with the requester's rights: only the requester sees it
 
 
-from .ai_table_ai import BatchOutput, source as table_source, prompt as table_prompt
+from .ai_table_ai import BatchOutput, source as table_source, prompt as table_prompt, check as table_check
 
 from .report_summary import Summary as ReportSummary, source as report_source, prompt as report_prompt
 from .platform_feedback import ReplyDraft, source as feedback_source, prompt as feedback_prompt, check_reply
@@ -262,7 +262,7 @@ TASKS = {
     'weekly_comment': TaskSpec('weekly_comment', 'Комментарий к отчёту в Telegram', 'marketplace_reports.read', 'week',
                                'internal', 'weekly_comment.v1', WeeklyComment, week_source, week_prompt),
     'table_ai_cell': TaskSpec('table_ai_cell', 'ИИ-колонка таблицы', 'tables.write', 'table_batch', 'internal',
-                              'table_ai_cell.v1', BatchOutput, table_source, table_prompt, personal=True),
+                              'table_ai_cell.v2', BatchOutput, table_source, table_prompt, table_check, personal=True),
     'report_summary': TaskSpec('report_summary', 'Вывод по отчёту', 'reports.read', 'report', 'internal',
                                'report_summary.v1', ReportSummary, report_source, report_prompt, personal=True),
     # Owner consent of 14.11.2026 covers customer free text for these two
@@ -483,10 +483,16 @@ async def run(session_factory: sessionmaker, providers, job_id):
                 allowed_numbers |= {Decimal(n) / 100 for n in range(101)}
             if job.task_code in ('block_explain', 'anomaly_explain'):
                 allowed_numbers |= block_ai.tokens(facts)
+            if job.task_code == 'table_ai_cell' and facts.get('kind') == 'score':
+                # A 0–100 score is the model's own judgement, like import confidence; its reason is checked per row.
+                allowed_numbers |= {Decimal(n) for n in range(101)}
             if len(allowed_numbers) > 500:
                 raise HTTPException(422, 'Слишком много числовых значений: сократите контекст ИИ')
         except HTTPException as error:
             job.status, job.error, job.finished_at, job.lease_until = 'failed', str(error.detail), now(), None
+            if job.task_code == 'table_ai_cell':
+                from .ai_table_ai import mark
+                mark(db, job, 'failed')
             report_audit(db, job)
             db.commit(); return
         identity = {'id': job.requested_by, 'tenant_id': job.tenant_id, 'roles': job.roles}

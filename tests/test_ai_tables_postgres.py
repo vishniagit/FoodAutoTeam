@@ -137,7 +137,7 @@ def test_concurrent_versions_have_one_winner_and_atomic_history(engine):
     assert sorted(results) == [200,409]
     with Session(engine) as db:
         assert db.get(AITableRow,row_id).version == 2
-        assert len(list(db.scalars(select(AITableCellHistory).where(AITableCellHistory.row_id == row_id)))) == 2
+        assert len(list(db.scalars(select(AITableCellHistory).where(AITableCellHistory.row_id == row_id, AITableCellHistory.column_key != '__row__')))) == 2
         obj = tables.table(db,user(),identity,True,True)
         tables.patch_cells(db,user(),obj,[s.CellEdit(row_id=row_id,key='name',value='Откат',version=2)])
         db.rollback()

@@ -44,8 +44,8 @@ class MockProvider:
             elif job.task_code == 'expense_classify':
                 payload = {'items': [{'id':'a9-expense', 'category_code':'design', 'confidence':'high', 'reason':'Печать этикеток'}]}
             elif job.task_code == 'table_ai_cell':
-                from apps.api.ai_table_models import AICellRun
-                payload = {'items':[{'row_id':r.row_id, 'value':'Краткий ответ A9'} for r in db.scalars(select(AICellRun).where(AICellRun.job_id == job.id))]}
+                from apps.api.services.ai_table_mock import answer
+                payload = {'items': [{**i, 'value': 'Краткий ответ A9'} for i in answer(request.input_text)['items']]}
             else: raise AssertionError('Unexpected mock task: '+job.task_code)
         return ProviderResult(payload=payload, cost=Decimal(0), tokens=1)
 

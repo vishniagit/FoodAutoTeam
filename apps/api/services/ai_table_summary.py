@@ -50,7 +50,7 @@ def summary(db, user, obj, filters, group_by=None, since=None, until=None):
     result = tables.get_rows(db, user, obj, filters, [], 10_000_001, since=since, until=until)
     rows = result['items']
     numeric = [c.key for c in cols if c.type in ('number', 'money', 'percent', 'formula', 'lookup') or
-               (c.type == 'ai' and c.config.get('result_type') == 'number')]
+               (c.type == 'ai' and tables.ai_result_type(c.config) == 'number')]
 
     def aggregate(items):
         values = {}

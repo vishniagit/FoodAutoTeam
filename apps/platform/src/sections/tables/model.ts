@@ -30,14 +30,28 @@ export function choices(column: Column): string[] {
     ? values.filter((v): v is string => typeof v === "string")
     : [];
 }
+const aiStorage: Record<string, string> = {
+  classify: "select",
+  tags: "multiselect",
+  extract: "json",
+  summarize: "text",
+  generate: "text",
+  score: "number",
+  match_sku: "text",
+};
+/** How a column stores its value; AI columns store by their kind (T21). */
+export function valueType(column: Partial<Pick<Column, "type" | "config">>) {
+  if (column.type !== "ai") return column.type ?? "text";
+  const kind = String(column.config?.kind ?? "custom");
+  return aiStorage[kind] ?? String(column.config?.result_type ?? "text");
+}
 export function editable(column: Column) {
   return !["formula", "lookup"].includes(column.type ?? "text");
 }
 export function parseCell(column: Column, raw: unknown): unknown {
   if (raw === null || raw === "") return null;
   const text = String(raw).trim();
-  const type =
-    column.type === "ai" ? (column.config?.result_type ?? "text") : column.type;
+  const type = valueType(column);
   if (type === "money") {
     const value = text.replace(/[\s\u00a0₽]/g, "").replace(",", ".");
     if (!/^-?\d+(\.\d{1,2})?$/.test(value)) throw new Error(t.invalidMoney);

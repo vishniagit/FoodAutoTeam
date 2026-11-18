@@ -4111,6 +4111,11 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.tables.add_rows"
   },
+  "POST /v3/tables/{identity}/undo": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.undo"
+  },
   "POST /v3/tables/{identity}/views": {
     "actor": true,
     "permissions": [],
