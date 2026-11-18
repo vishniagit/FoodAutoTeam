@@ -270,3 +270,12 @@ def test_analytics_permissions_provider_validation_and_tenant_boundary(client, m
     login(client,'viewer')
     assert client.get('/marketplace-work/analytics',params={'kind':'finance'}).status_code == 403
     assert client.get('/marketplace-work/analytics',params={'kind':'payments'}).status_code == 403
+
+
+def test_order_lines_removed_with_zero_count_do_not_fail_the_job(client, monkeypatch, settings):
+    """Prod 18.11.2026: DELIVERY orders carried items with count 0, and the whole orders job failed."""
+    account = setup(client, monkeypatch)['ym']
+    removed = order(4, 'DELIVERY')
+    removed['items'].append({'id': 99, 'offerId': 'C', 'count': 0})
+    done(capture(client, account, kind='orders'), [order(), removed])
+    assert metrics(get(client, 'orders'))['units'] == 10
