@@ -336,4 +336,6 @@ def test_a_comment_with_an_invented_figure_is_dropped_and_the_report_still_goes(
     codex['comment'] = 'Продажи выросли на 37 % благодаря новой рекламе на обеих площадках за неделю.'
     bot = Bot()
     assert run(monkeypatch, bot, 'send') == 0 and len(bot.calls) == 2
-    assert all('🤖' not in call['text'] for _, call in bot.calls) and len(codex['prompts']) == 1
+    # One corrective retry (R21b) names the invented figure; the second answer repeats it, so the comment is dropped.
+    assert all('🤖' not in call['text'] for _, call in bot.calls) and len(codex['prompts']) == 2
+    assert 'которых нет в фактах: 37' in codex['prompts'][1]
