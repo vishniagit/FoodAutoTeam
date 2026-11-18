@@ -1,4 +1,5 @@
 """Bounded workload pages preserving the existing task visibility policy."""
+from ..security import effective_roles
 from datetime import timedelta
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -39,7 +40,7 @@ def summary(response: Response, days: int = 30, user=Depends(require('tasks.read
     rows = facts(db, user, as_of)
     metrics = present_metrics(db.execute(select(*columns(db, rows, as_of, days))).mappings().one())
     return {'as_of': as_of.isoformat(), 'period_start': (as_of-timedelta(days=days)).isoformat(), 'days': days,
-        'scope': 'all_visible_tenant_tasks' if set(user['roles']) & {'head', 'admin', 'viewer'} else 'own_roles',
+        'scope': 'all_visible_tenant_tasks' if effective_roles(user) & {'head', 'admin', 'viewer'} else 'own_roles',
         'summary': metrics, 'limitations': {'closed_window': 'latest_unambiguous_registered_status_event',
         'duration': 'calendar_hours_created_to_registered_close_not_labour', 'saved_labour_hours': None,
         'missing_event_dates': 'unknown_not_inferred_from_updated_at', 'snapshot': 'current_rows_not_repeatable_read'}}

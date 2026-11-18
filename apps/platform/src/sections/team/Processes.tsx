@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { Choice } from "./Choice";
@@ -786,7 +787,7 @@ function Raci({ id, number, me }: { id: string; number: number; me: Me }) {
   });
   const canWrite =
     me.permissions.includes("automation.write") &&
-    me.roles.some((r) => r === "head" || r === "admin");
+    effectiveRoles(me).some((r) => r === "head" || r === "admin");
   const options = rows(query.data?.data.roles).map((r) => ({
     value: text(r.code),
     label: text(r.name),

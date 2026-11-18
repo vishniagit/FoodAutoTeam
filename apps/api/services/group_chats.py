@@ -1,4 +1,5 @@
 """Work-group membership, personal unread state and durable per-group cursors."""
+from ..security import effective_roles
 import hashlib
 import json
 from fastapi import HTTPException
@@ -14,7 +15,7 @@ from .sla import utc
 def digest(value): return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
-def leader(user): return bool(set(user['roles']) & {'head', 'admin'})
+def leader(user): return bool(effective_roles(user) & {'head', 'admin'})
 
 
 def person(db, user):

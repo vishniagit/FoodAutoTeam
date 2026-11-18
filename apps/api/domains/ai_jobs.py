@@ -1,4 +1,5 @@
 """AI drafts through the queue: settings per task, requests, status and decisions."""
+from ..security import effective_roles
 from datetime import timedelta
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -16,7 +17,7 @@ router = APIRouter(prefix='/v2/ai', tags=['ai-jobs'])
 
 
 def owner(user=Depends(require('team.write'))):
-    if 'admin' not in user['roles']: raise HTTPException(403, 'Настройки ИИ доступны администратору')
+    if 'admin' not in effective_roles(user): raise HTTPException(403, 'Настройки ИИ доступны администратору')
     return user
 
 
@@ -33,7 +34,7 @@ def status(response: Response, user=Depends(actor), db=Depends(db_session)):
         tasks.append({'code': task.code, 'label': task.label, 'enabled': images_ready() if task.code == 'card_images' else bool(config and config.enabled),
                       'version': config.version if config else 0, 'can_request': task.permission in allowed})
     return {'provider': 'codex', 'provider_ready': codex_cli.binary() is not None, 'daily_limit': service.daily_limit(),
-            'used_today': used, 'configurable': 'admin' in user['roles'] and 'team.write' in allowed, 'tasks': tasks}
+            'used_today': used, 'configurable': 'admin' in effective_roles(user) and 'team.write' in allowed, 'tasks': tasks}
 
 
 @router.get('/journal')

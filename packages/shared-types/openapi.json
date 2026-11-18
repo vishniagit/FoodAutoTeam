@@ -60146,6 +60146,59 @@
         }
       }
     },
+    "/v3/team/people/{identity}/roles": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-team"
+        ],
+        "summary": "Assign Roles",
+        "operationId": "assign_roles_v3_team_people__identity__roles_put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamRoleEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamData"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/autopilot/rules": {
       "get": {
         "tags": [
@@ -69169,6 +69222,430 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Applied"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/roles": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-roles"
+        ],
+        "summary": "Listing",
+        "operationId": "listing_v3_settings_roles_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleCatalog"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-roles"
+        ],
+        "summary": "Create",
+        "operationId": "create_v3_settings_roles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRole"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/roles/history": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-roles"
+        ],
+        "summary": "History",
+        "operationId": "history_v3_settings_roles_history_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleHistory"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/roles/{code}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-roles"
+        ],
+        "summary": "Detail",
+        "operationId": "detail_v3_settings_roles__code__get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "platform-v3",
+          "platform-roles"
+        ],
+        "summary": "Save",
+        "operationId": "save_v3_settings_roles__code__patch",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__services__role_policies__Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/roles/{code}/preview": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-roles"
+        ],
+        "summary": "Preview",
+        "operationId": "preview_v3_settings_roles__code__preview_post",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "reset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Reset"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__services__role_policies__Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolePreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/roles/{code}/reset": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-roles"
+        ],
+        "summary": "Reset",
+        "operationId": "reset_v3_settings_roles__code__reset_post",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reset"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/roles/{code}/archive": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-roles"
+        ],
+        "summary": "Archive",
+        "operationId": "archive_v3_settings_roles__code__archive_post",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Revision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/roles/{code}/restore": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-roles"
+        ],
+        "summary": "Restore",
+        "operationId": "restore_v3_settings_roles__code__restore_post",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Revision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDetail"
                 }
               }
             }
@@ -85821,45 +86298,6 @@
         ],
         "title": "CellsEdit"
       },
-      "Change": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "version": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Version"
-          },
-          "action": {
-            "type": "string",
-            "enum": [
-              "confirm",
-              "reject"
-            ],
-            "title": "Action"
-          },
-          "proposal": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Proposal"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "id",
-          "version",
-          "action"
-        ],
-        "title": "Change"
-      },
       "ChangeInput": {
         "properties": {
           "title": {
@@ -88623,14 +89061,7 @@
           },
           "roles": {
             "items": {
-              "type": "string",
-              "enum": [
-                "head",
-                "marketplace_manager",
-                "designer",
-                "admin",
-                "viewer"
-              ]
+              "type": "string"
             },
             "type": "array",
             "maxItems": 5,
@@ -98413,6 +98844,13 @@
             "type": "array",
             "title": "Roles"
           },
+          "effective_roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Effective Roles"
+          },
           "permissions": {
             "items": {
               "type": "string"
@@ -100212,6 +100650,27 @@
           "label"
         ],
         "title": "NewProductStage"
+      },
+      "NewRole": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Label"
+          },
+          "base_role": {
+            "type": "string",
+            "title": "Base Role"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "base_role"
+        ],
+        "title": "NewRole"
       },
       "NewTask": {
         "properties": {
@@ -102049,6 +102508,24 @@
         ],
         "title": "Period"
       },
+      "PermissionLabel": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "PermissionLabel"
+      },
       "Persist": {
         "properties": {
           "receipts": {
@@ -102115,6 +102592,61 @@
           "idempotency_key"
         ],
         "title": "Persist"
+      },
+      "PersonDiff": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "added": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Added"
+          },
+          "removed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Removed"
+          },
+          "opened_sections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Opened Sections"
+          },
+          "closed_sections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Closed Sections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "active",
+          "added",
+          "removed",
+          "opened_sections",
+          "closed_sections"
+        ],
+        "title": "PersonDiff"
       },
       "Photo-Input": {
         "properties": {
@@ -108146,6 +108678,34 @@
         ],
         "title": "RequirementInput"
       },
+      "Reset": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "maximum": 2147483646.0,
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "preview_hash": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Hash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "Reset"
+      },
       "ResetPassword": {
         "properties": {
           "version": {
@@ -108637,6 +109197,22 @@
         ],
         "title": "ReviseInput"
       },
+      "Revision": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "maximum": 2147483646.0,
+            "minimum": 0.0,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "Revision"
+      },
       "RevokeOwn": {
         "properties": {
           "include_current": {
@@ -108671,6 +109247,342 @@
           "provider_session_revoked"
         ],
         "title": "RevokedSessions"
+      },
+      "RoleArea": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "read": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read"
+          },
+          "write": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Write"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "read",
+          "write"
+        ],
+        "title": "RoleArea"
+      },
+      "RoleCatalog": {
+        "properties": {
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/RoleDetail"
+            },
+            "type": "array",
+            "title": "Roles"
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/RoleArea"
+            },
+            "type": "array",
+            "title": "Areas"
+          },
+          "extra_permissions": {
+            "items": {
+              "$ref": "#/components/schemas/PermissionLabel"
+            },
+            "type": "array",
+            "title": "Extra Permissions"
+          },
+          "can_write": {
+            "type": "boolean",
+            "title": "Can Write"
+          },
+          "organization_version": {
+            "type": "integer",
+            "title": "Organization Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "roles",
+          "areas",
+          "extra_permissions",
+          "can_write",
+          "organization_version"
+        ],
+        "title": "RoleCatalog"
+      },
+      "RoleDetail": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "base_role": {
+            "type": "string",
+            "title": "Base Role"
+          },
+          "base_label": {
+            "type": "string",
+            "title": "Base Label"
+          },
+          "builtin": {
+            "type": "boolean",
+            "title": "Builtin"
+          },
+          "grants": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Grants"
+          },
+          "denies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Denies"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Permissions"
+          },
+          "base_permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Base Permissions"
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "people_count": {
+            "type": "integer",
+            "title": "People Count"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/RolePerson"
+            },
+            "type": "array",
+            "title": "People"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "base_role",
+          "base_label",
+          "builtin",
+          "grants",
+          "denies",
+          "permissions",
+          "base_permissions",
+          "archived",
+          "changed",
+          "version",
+          "people_count",
+          "people"
+        ],
+        "title": "RoleDetail"
+      },
+      "RoleHistory": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RoleHistoryEntry"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "RoleHistory"
+      },
+      "RoleHistoryEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor"
+          },
+          "actor_name": {
+            "type": "string",
+            "title": "Actor Name"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "operation": {
+            "type": "string",
+            "title": "Operation"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "after": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "After"
+          },
+          "added": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Added"
+          },
+          "removed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Removed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "actor",
+          "actor_name",
+          "at",
+          "code",
+          "label",
+          "operation",
+          "before",
+          "after",
+          "added",
+          "removed"
+        ],
+        "title": "RoleHistoryEntry"
+      },
+      "RolePerson": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "active"
+        ],
+        "title": "RolePerson"
+      },
+      "RolePreview": {
+        "properties": {
+          "preview_hash": {
+            "type": "string",
+            "title": "Preview Hash"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/PersonDiff"
+            },
+            "type": "array",
+            "title": "People"
+          },
+          "added": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Added"
+          },
+          "removed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Removed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "preview_hash",
+          "people",
+          "added",
+          "removed"
+        ],
+        "title": "RolePreview"
       },
       "RollbackInput": {
         "properties": {
@@ -116265,12 +117177,29 @@
             "type": "string",
             "title": "Name"
           },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "default": 1
+          },
+          "can_assign_roles": {
+            "type": "boolean",
+            "title": "Can Assign Roles",
+            "default": false
+          },
           "roles": {
             "items": {
               "type": "string"
             },
             "type": "array",
             "title": "Roles"
+          },
+          "effective_roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Effective Roles"
           },
           "role_names": {
             "items": {
@@ -116329,6 +117258,31 @@
           "weeks"
         ],
         "title": "TeamPerson"
+      },
+      "TeamRoleEdit": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 9,
+            "minItems": 1,
+            "title": "Roles"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "roles"
+        ],
+        "title": "TeamRoleEdit"
       },
       "TeamWeek": {
         "properties": {
@@ -117307,14 +118261,7 @@
         "properties": {
           "roles": {
             "items": {
-              "type": "string",
-              "enum": [
-                "head",
-                "marketplace_manager",
-                "designer",
-                "admin",
-                "viewer"
-              ]
+              "type": "string"
             },
             "type": "array",
             "maxItems": 5,
@@ -123536,11 +124483,50 @@
         ],
         "title": "PlanInput"
       },
+      "apps__api__domains__platform_v3__fulfillment__Change": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "confirm",
+              "reject"
+            ],
+            "title": "Action"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Proposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "action"
+        ],
+        "title": "Change"
+      },
       "apps__api__domains__platform_v3__fulfillment__Review": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/Change"
+              "$ref": "#/components/schemas/apps__api__domains__platform_v3__fulfillment__Change"
             },
             "type": "array",
             "maxItems": 200,
@@ -127643,6 +128629,63 @@
           "items"
         ],
         "title": "ScenarioInput"
+      },
+      "apps__api__services__role_policies__Change": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "maximum": 2147483646.0,
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "grants": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Grants"
+          },
+          "denies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Denies"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "preview_hash": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Hash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "Change"
       },
       "apps__api__services__sales_decisions__CreateInput": {
         "properties": {

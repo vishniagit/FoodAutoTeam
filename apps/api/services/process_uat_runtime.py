@@ -1,4 +1,5 @@
 """Manual attestation with exact current-source binding, never approval execution."""
+from ..security import effective_roles
 from datetime import datetime
 from uuid import uuid4
 import json
@@ -27,11 +28,11 @@ def allowed(user, permission):
 
 
 def manager(user):
-    return bool(set(user['roles']) & {'head', 'admin'})
+    return bool(effective_roles(user) & {'head', 'admin'})
 
 
 def can_read_role(user, role):
-    return (manager(user) or role in user['roles']) and (role != 'finance' or 'finance.read' in permissions(user))
+    return (manager(user) or role in effective_roles(user)) and (role != 'finance' or 'finance.read' in permissions(user))
 
 
 def read_role(user, role):
@@ -253,7 +254,7 @@ def attest(db, user, identity, body):
     if map_id is None: raise HTTPException(404, 'План не найден')
     head = map_head(db, user, map_id, True)
     row = owned_plan(db, user, identity, True)
-    if row.role not in user['roles']: raise HTTPException(403, 'Подтвердить проверку можно только от своей роли')
+    if row.role not in effective_roles(user): raise HTTPException(403, 'Подтвердить проверку можно только от своей роли')
     payload = digest({'actor': user['id'], 'plan_id': row.id, 'body': body.model_dump(mode='json')})
     previous_record = db.scalar(select(ProcessUATEvidence).where(ProcessUATEvidence.tenant_id == user['tenant_id'], ProcessUATEvidence.idempotency_key == body.idempotency_key))
     if previous_record:

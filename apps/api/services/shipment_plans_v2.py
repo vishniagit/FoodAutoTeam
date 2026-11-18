@@ -2,6 +2,7 @@
 planned, sent and accepted, its history and the next step. Records are manual:
 nothing is sent to marketplaces and stock does not move. Writes go through the
 /shipment-plans endpoints."""
+from ..security import effective_roles
 from sqlalchemy import select
 from ..models import SKU
 from ..marketplace_work_models import MarketplaceAccount
@@ -22,7 +23,7 @@ def status(p):
 
 def listing(db, user):
     tenant = user['tenant_id']
-    can_write = 'procurement.write' in permissions(user) and bool(set(user['roles']) & {'logistician', 'head', 'admin'})
+    can_write = 'procurement.write' in permissions(user) and bool(effective_roles(user) & {'logistician', 'head', 'admin'})
     skus = {s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant))}
     plans = list(db.scalars(select(Plan).where(Plan.tenant_id == tenant).order_by(Plan.planned_on.desc(), Plan.created_at.desc()).limit(300)))
     history = {}

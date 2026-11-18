@@ -1,3 +1,4 @@
+from ..security import effective_roles
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
@@ -90,7 +91,7 @@ def regenerate(identity: str, body: LabelUpdate, user=Depends(require('design.wr
 
 @router.post('/{identity}/approve')
 def approve(identity: str, body: Decision, user=Depends(require('design.write')), db=Depends(db_session)):
-    if not set(user['roles']) & {'head', 'admin'}: raise HTTPException(403, 'Этикетку утверждает руководитель')
+    if not effective_roles(user) & {'head', 'admin'}: raise HTTPException(403, 'Этикетку утверждает руководитель')
     row = owned(db, PackagingLabel, identity, user['tenant_id'])
     snapshot = packaging.source(db, user['tenant_id'], row.sku_id, lock=True)
     if row.source_snapshot != snapshot: raise HTTPException(409, 'Источник изменился. Пересоберите макет.')

@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { responseEvidence } from "../../ui/BlockMenu-model";
 import Select from "./ReportSelect";
 import { useState } from "react";
@@ -131,7 +132,7 @@ export default function Dashboards({
         document={selected}
         reports={reports}
         writable={canEdit(selected, me)}
-        owner={selected.owner === me.id || me.roles.includes("admin")}
+        owner={selected.owner === me.id || effectiveRoles(me).includes("admin")}
         back={() => setId("")}
         go={go}
       />

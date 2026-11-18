@@ -1,4 +1,5 @@
 """Explicit manual RACI evidence, never task routing or process acceptance."""
+from ..security import effective_roles
 import hashlib
 import json
 import re
@@ -89,7 +90,7 @@ def matrix(nodes,assignments):
 
 def record(db,user,map_id,number,body):
     granted=permissions(user)
-    if not {'tasks.read','automation.write'}<=granted or not set(user['roles'])&{'head','admin'}:raise HTTPException(403,'RACI изменяет руководитель или администратор с доступом к автоматизации')
+    if not {'tasks.read','automation.write'}<=granted or not effective_roles(user)&{'head','admin'}:raise HTTPException(403,'RACI изменяет руководитель или администратор с доступом к автоматизации')
     if not text(user['id'],1024):raise HTTPException(422,'Некорректный автор RACI')
     if not text(body['source_note'],2000,3) or not text(body['idempotency_key'],100,3):raise HTTPException(422,'Укажите явное описание источника и ключ записи')
     if db.get_bind().dialect.name=='sqlite':db.execute(update(ProcessMap).where(False).values(version=ProcessMap.version))

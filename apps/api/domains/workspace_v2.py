@@ -1,4 +1,5 @@
 """New workspace API, preserving existing domain write contracts."""
+from ..security import effective_roles
 from datetime import date
 from decimal import Decimal
 from uuid import UUID
@@ -1225,7 +1226,7 @@ def settings_digest(user=Depends(require('notifications.read')),db=Depends(db_se
     """Morning digest preview: every role for those who configure automation, otherwise one's own roles."""
     from ..security import ROLES,permissions
     from ..services import morning_v2
-    roles=list(ROLES) if 'automation.write' in permissions(user) else [r for r in ROLES if r in user['roles']]
+    roles=list(ROLES) if 'automation.write' in permissions(user) else [r for r in ROLES if r in effective_roles(user)]
     return morning_v2.overview(db,user,roles)
 
 @router.get('/team/workload')

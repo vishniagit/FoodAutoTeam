@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../shell/model";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
@@ -24,7 +25,7 @@ export function InteractionHost({
     [title, setTitle] = useState(""),
     [due, setDue] = useState(""),
     [role, setRole] = useState(
-      me.roles.includes("designer") && !me.permissions.includes("team.write")
+      effectiveRoles(me).includes("designer") && !me.permissions.includes("team.write")
         ? "designer"
         : "marketplace_manager",
     );
@@ -156,7 +157,7 @@ export function InteractionHost({
               .filter(
                 ([role]) =>
                   me.permissions.includes("team.write") ||
-                  me.roles.includes(role),
+                  effectiveRoles(me).includes(role),
               )
               .map(([value, label]) => ({
                 value,

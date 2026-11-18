@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { decisionResult, DecisionError } from "../autopilot/decision-result";
 import DecisionPreview from "../autopilot/DecisionPreview";
 import { decisionName } from "../autopilot/decision-preview";
@@ -42,7 +43,7 @@ export default function Actions({
   const canRead = me.permissions.includes("mp_actions.read");
   const canConfirm =
     me.permissions.includes("mp_actions.write") &&
-    me.roles.some((role) =>
+    effectiveRoles(me).some((role) =>
       ["head", "admin", "marketplace_manager"].includes(role),
     );
   const drafts = useInfiniteQuery({

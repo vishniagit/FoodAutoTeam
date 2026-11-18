@@ -25,6 +25,12 @@ def native():
     engine=create_engine(url,connect_args={'options':f'-csearch_path={schema}'})
     try:
         Employee.__table__.create(engine)
+        from apps.api.role_policy_models import RolePolicy
+        RolePolicy.__table__.create(engine)
+        from apps.api.local_account_models import LocalAccount
+        from apps.api.models import OIDCSession
+        LocalAccount.__table__.create(engine)
+        OIDCSession.__table__.create(engine)
         with engine.begin() as connection:
             with Operations.context(MigrationContext.configure(connection)):ddl.upgrade()
         yield engine

@@ -3,6 +3,7 @@
 The inbox never changes the legacy role read marker or business resolution.
 SQL predicates are shared by pagination, bulk receipts and the full count.
 """
+from ..security import effective_roles
 from datetime import datetime
 from hashlib import sha256
 from typing import Literal
@@ -129,7 +130,7 @@ def visible_predicate(user):
                     conditions.append(visible_expense_predicate(user,model))
                 kinds.append(and_(Approval.object_type==kind,source_exists(model,user,Approval.object_id,*conditions)))
         ownership=Approval.requester==user['id']
-        if set(user['roles'])&{'head','admin'}:ownership=True
+        if effective_roles(user)&{'head','admin'}:ownership=True
         else:ownership=or_(ownership,*(cast(Approval.route,String).contains('"'+role+'"') for role in user['roles']))
         allowed.append(and_(Notice.kind.in_(APPROVAL_KINDS),exists(select(Approval.id).where(
             Approval.tenant_id==user['tenant_id'],approval_identity(),ownership,or_(*kinds)))))
@@ -167,7 +168,7 @@ def visible_predicate(user):
     if event_types:
         allowed.append(and_(Notice.kind=='event',exists(select(OutboxEvent.id).where(OutboxEvent.tenant_id==user['tenant_id'],
             func.substr(Notice.object_ref,66)==OutboxEvent.id,or_(*event_types)))))
-    role=True if 'admin' in user['roles'] else Notice.role.in_(user['roles'])
+    role=True if 'admin' in effective_roles(user) else Notice.role.in_(effective_roles(user))
     role=or_(Notice.subject==user['id'],and_(Notice.subject.is_(None),role))
     # Legacy result events also belong exclusively to the requester.
     allowed_result=or_(Notice.kind!='approval.result',exists(select(Approval.id).where(Approval.tenant_id==user['tenant_id'],Approval.id==Notice.object_ref,Approval.requester==user['id'])))
@@ -214,7 +215,7 @@ def contexts(db,user,rows):
     approval_ids={n.object_ref.rsplit(':',1)[0] if n.kind=='approval.waiting' else n.object_ref for n in notices if n.kind in APPROVAL_KINDS}
     approvals=batch(db,Approval,user,approval_ids,('id','title','status','current_step','route','mode','requester','object_type'))
     approvals={identity:row for identity,row in approvals.items() if approval_objects.can_read(row.object_type,user) and (
-        row.requester==user['id'] or set(user['roles'])&(set(row.route)|{'head','admin'}))}
+        row.requester==user['id'] or effective_roles(user)&(set(row.route)|{'head','admin'}))}
     searches=batch(db,DiscoverySearch,user,{n.object_ref for n in notices if n.kind=='discovery.completed'},('id','brief','status','progress'))
     events=batch(db,OutboxEvent,user,{n.object_ref[65:] for n in notices if n.kind=='event'},('id','event_type','payload'))
     milestones=batch(db,QualityExpiryMilestone,user,{n.object_ref.removeprefix('quality-expiry:') for n in notices if n.kind=='quality.expiry'},

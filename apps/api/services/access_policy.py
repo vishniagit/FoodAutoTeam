@@ -55,17 +55,36 @@ class EffectiveContext:
     policy_hash:str
     policy_state:str
     row_scope_active:bool=False
+    role_bases:tuple[tuple[str,str],...]=()
     _seal:object=field(default=None,repr=False,compare=False)
-def calculate(verified_actor,configuration=None,policy_version=0):
-    # Never trust supplied permissions/context fields or Employee roles.
+def calculate(verified_actor,configuration=None,policy_version=0,role_policies=None,role_version=0):
+    # Role policies are server-loaded; personal overrides cannot defeat a deny.
     roles=verified_actor.get('roles');tenant=verified_actor.get('tenant_id');subject=verified_actor.get('id')
-    if not isinstance(roles,(list,tuple,set,frozenset)) or not roles or any(role not in ROLES for role in roles) or not isinstance(tenant,str) or not tenant:raise ValueError('Verified tenant and finite roles required')
+    policies=role_policies or {}
+    if not isinstance(roles,(list,tuple,set,frozenset)) or not roles or not isinstance(tenant,str) or not tenant:
+        raise ValueError('Verified tenant and finite roles required')
+    bases={};seed=set();role_denies=set()
+    for role in roles:
+        row=policies.get(role)
+        base=row['base_role'] if row else role
+        if base not in ROLES or row and row.get('archived') or role not in ROLES and not role.startswith('custom_'):
+            raise ValueError('Unknown or archived role')
+        bases[role]=base
+        seed.update(PERMISSIONS[base])
+        if row:
+            grants=set(row['grants']);denies=set(row['denies'])
+            if not (grants|denies)<=CODES or any('payroll' in code or code=='audit.write' or code.startswith('system.') for code in grants|denies):
+                raise ValueError('Invalid role permission')
+            seed.update(grants);role_denies.update(denies)
     hashed=subject_hash(subject);parsed=Configuration.model_validate(configuration) if configuration is not None else Configuration(brands=Scope(mode='all'),categories=Scope(mode='all'))
-    if type(policy_version) is not int or policy_version<0 or (configuration is None)!=(policy_version==0):raise ValueError('Explicit configured policy version required')
-    seed=set().union(*(PERMISSIONS[role] for role in roles));codes=(seed|set(parsed.grants))-set(parsed.denies)
+    if type(policy_version) is not int or policy_version<0 or (configuration is None)!=(policy_version==0) or type(role_version) is not int or role_version<0:
+        raise ValueError('Explicit configured policy version required')
+    codes=(seed|set(parsed.grants))-role_denies-set(parsed.denies)
     if parsed.blocked:codes=set()
-    configuration=parsed.model_dump(mode='json');key=digest({'tenant':tenant,'subject':hashed,'roles':sorted(roles),'version':policy_version,'configuration':configuration})
-    return EffectiveContext(tenant,hashed,frozenset(roles),frozenset(codes),Dimension(parsed.brands.mode,frozenset(parsed.brands.values),parsed.brands.allow_unknown),Dimension(parsed.categories.mode,frozenset(parsed.categories.values),parsed.categories.allow_unknown),parsed.blocked,policy_version,key,'configured' if policy_version else 'legacy_default',False,_SEAL)
+    version=(role_version<<32)|policy_version
+    configuration=parsed.model_dump(mode='json');key=digest({'tenant':tenant,'subject':hashed,'roles':sorted(roles),'version':version,'configuration':configuration,'role_policies':policies})
+    return EffectiveContext(tenant,hashed,frozenset(roles),frozenset(codes),Dimension(parsed.brands.mode,frozenset(parsed.brands.values),parsed.brands.allow_unknown),Dimension(parsed.categories.mode,frozenset(parsed.categories.values),parsed.categories.allow_unknown),parsed.blocked,version,key,'configured' if version else 'legacy_default',False,tuple(sorted(bases.items())),_SEAL)
+
 def trusted(context):
     if not isinstance(context,EffectiveContext) or context._seal is not _SEAL:raise ValueError('Server-generated context required')
     return context

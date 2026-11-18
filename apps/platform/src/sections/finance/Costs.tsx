@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import PeriodPicker from "../../ui/PeriodPicker";
@@ -194,8 +195,8 @@ function MappingEditor({ table, me }: { table: Detail; me: Me }) {
     me.permissions.includes("finance.write") &&
     me.permissions.includes("tables.write") &&
     (table.owner === me.id ||
-      me.roles.includes("admin") ||
-      me.roles.some((r) => table.acl?.write?.includes(r)));
+      effectiveRoles(me).includes("admin") ||
+      effectiveRoles(me).some((r) => table.acl?.write?.includes(r)));
   const mappingValid =
     new Set(roles.map((role) => mapping[role])).size === roles.length &&
     roles.every(

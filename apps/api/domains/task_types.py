@@ -1,4 +1,5 @@
 """Internal typed templates. Manual copies never inherit automatic lifecycle hooks."""
+from ..security import effective_roles
 from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -48,7 +49,7 @@ CATALOG = {code: dict(code=code,title=title,role=role,calendar_sla_minutes=days*
 
 
 def visible(user, spec):
-    return bool(set(user['roles']) & {'head','admin','viewer'}) or spec['role'] in user['roles']
+    return bool(effective_roles(user) & {'head','admin','viewer'}) or spec['role'] in effective_roles(user)
 
 
 @router.get('')
@@ -83,8 +84,8 @@ def create(code: str, body: Create, user=Depends(require('tasks.write')),db=Depe
 def create_from_spec(code, body, user, db, *, template_steps=None):
     spec=CATALOG.get(code)
     if not spec: raise HTTPException(404,'Тип задачи не найден')
-    manager=bool(set(user['roles']) & {'head','admin'})
-    if not manager and spec['role'] not in user['roles']: raise HTTPException(403,'Можно создавать задачи только своей роли')
+    manager=bool(effective_roles(user) & {'head','admin'})
+    if not manager and spec['role'] not in effective_roles(user): raise HTTPException(403,'Можно создавать задачи только своей роли')
     if body.assignee_id:
         employee=assignee(db,body.assignee_id,spec['role'],user['tenant_id'])
         if not manager and employee.subject!=user['id']: raise HTTPException(403,'Можно назначить задачу только на себя')

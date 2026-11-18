@@ -248,3 +248,7 @@ export function actionNotice(kind: string, payload: Record<string, unknown>) {
     return "actionConfirmation";
   return null;
 }
+
+export function effectiveRoles(user: { roles: string[]; effective_roles?: string[] }) {
+  return user.effective_roles?.length ? user.effective_roles : user.roles;
+}

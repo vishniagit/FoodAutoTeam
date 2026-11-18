@@ -1,3 +1,4 @@
+import { effectiveRoles } from "./model";
 import { v6 } from "../i18n/v6";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -42,7 +43,7 @@ export default function Assistant({
   title: string;
 }) {
   // Owner decision 17.11.2026: the head uses the assistant too.
-  const admin = me.roles.some((role) => role === "admin" || role === "head");
+  const admin = effectiveRoles(me).some((role) => role === "admin" || role === "head");
   const [section, identity] = pathname.split("/").slice(1);
   const context = useQuery({
     queryKey: [...key, "context", pathname],

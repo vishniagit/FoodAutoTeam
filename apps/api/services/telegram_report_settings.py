@@ -4,6 +4,7 @@ Configuration revisions use the existing immutable calculation registry. A
 saved automation is delegated by a real active employee and checked afresh
 against their current roles and access policy before preview or delivery.
 """
+from ..security import effective_roles
 from calendar import monthrange
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
@@ -173,7 +174,7 @@ def connection(tenant):
 
 
 def authorize(user):
-    if not set(user['roles'])&{'head','admin'} or not {'team.write','marketplace_reports.read'}<=permissions(user):
+    if not effective_roles(user)&{'head','admin'} or not {'team.write','marketplace_reports.read'}<=permissions(user):
         raise HTTPException(403,'Настройки рассылки доступны руководителю и администратору с доступом к отчётам')
     from .calculation_center import whole_workspace
     whole_workspace(user)

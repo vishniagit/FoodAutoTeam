@@ -148,7 +148,10 @@ def create_task(db, user, chat, employee, message, body):
     if message.version != body.message_version: raise HTTPException(409, 'Исходное сообщение изменилось; проверьте новую версию перед созданием задачи')
     target = groups.employee_rows(db, user['tenant_id'], [body.assignee_id])[0]
     if not groups.membership(db, user, chat.id, target.id): raise HTTPException(422, 'Исполнитель должен быть участником группы')
-    if body.role not in target.roles or 'tasks.write' not in permissions({'roles': target.roles}): raise HTTPException(422, 'Выберите рабочую роль исполнителя')
+    from .role_policies import bases_for_codes
+    from .access_policy_runtime import resolve
+    target_context = resolve(db, {'id': target.subject or 'employee:'+target.id, 'tenant_id': user['tenant_id'], 'roles': target.roles})
+    if body.role not in bases_for_codes(db, user['tenant_id'], target.roles) or 'tasks.write' not in target_context.permissions: raise HTTPException(422, 'Выберите рабочую роль исполнителя')
     due = datetime.combine(body.due_on, time(18), tzinfo=ZoneInfo('Europe/Moscow'))
     if due <= now().astimezone(ZoneInfo('Europe/Moscow')): raise HTTPException(422, 'Укажите будущий срок задачи')
     if due > now().astimezone(ZoneInfo('Europe/Moscow')) + timedelta(days=366): raise HTTPException(422, 'Срок задачи не должен превышать год')

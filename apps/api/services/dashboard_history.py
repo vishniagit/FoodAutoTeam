@@ -1,4 +1,5 @@
 """Manual local observations and descriptive differences, never causal trends."""
+from ..security import effective_roles
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation, localcontext
 import hashlib
@@ -63,7 +64,7 @@ def save(db, user, key, expected_source_hash=None):
     payload = current(db, user)
     if expected_source_hash is not None and payload['source_hash'] != expected_source_hash:
         raise HTTPException(409, 'Dashboard sources changed; refresh before saving')
-    row = DashboardSnapshot(tenant_id=user['tenant_id'], actor=user['id'], roles=sorted(set(user['roles'])),
+    row = DashboardSnapshot(tenant_id=user['tenant_id'], actor=user['id'], roles=sorted(effective_roles(user)),
         permissions=sorted(permissions(user)), scope_hash=scope, as_of=utc(datetime.fromisoformat(payload['as_of'])),
         period_start=date.fromisoformat(payload['period_start']), period_end=date.fromisoformat(payload['period_end']),
         payload=payload, source_hash=payload['source_hash'], request_hash=request_hash, idempotency_key=key)

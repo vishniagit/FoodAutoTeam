@@ -391,9 +391,11 @@ def run(db,rule,instant=None):
                 if db.scalar(select(Task.id).join(Transition,and_(Transition.task_id==Task.id,Transition.tenant_id==Task.tenant_id)).where(Task.tenant_id==rule.tenant_id,Task.source==source,or_(Task.object_ref==ref,Task.sla_snapshot['signal_group']['week'].as_string()==ref.removeprefix('week:')),Transition.to_status.in_(('done','cancelled')),Transition.mode=='manual').limit(1)):
                     hold[ref]=instant
         people,load=owners(db,rule.tenant_id)
-        fixed = next((p.id for p in people if p.id == rule.assignee_id and CATALOG[rule.code]['role'] in (p.roles or [])), None)
+        from .role_policies import stored
+        role_bases={code:row['base_role'] for code,row in stored(db,rule.tenant_id).items() if not row['archived']}
+        fixed = next((p.id for p in people if p.id == rule.assignee_id and CATALOG[rule.code]['role'] in {role_bases.get(code,code) for code in (p.roles or [])}), None)
         def choose(role):
-            return fixed or pick(people,load,role)
+            return fixed or pick(people,load,role,role_bases)
         materialized={t.object_ref:t for t in tasks}
         # Open tasks nobody has taken go to an employee with the role, once there is one.
         for task in tasks:

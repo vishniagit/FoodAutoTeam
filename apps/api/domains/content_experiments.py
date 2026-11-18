@@ -1,4 +1,5 @@
 """Human recorded comparisons: descriptive rates, no randomisation or traffic delivery."""
+from ..security import effective_roles
 import hashlib
 import json
 from datetime import date
@@ -130,7 +131,7 @@ class Action(BaseModel):
 @router.patch('/{identity}')
 def action(identity:str,body:Action,user=Depends(require('content.write')),db=Depends(db_session)):
     row,current=locked_experiment(db,user['tenant_id'],identity)
-    if body.action!='start' and not set(user['roles'])&{'head','admin'}:raise HTTPException(403,'Завершение или отмену фиксирует руководитель')
+    if body.action!='start' and not effective_roles(user)&{'head','admin'}:raise HTTPException(403,'Завершение или отмену фиксирует руководитель')
     if row.status in {'completed','cancelled'}:raise HTTPException(422,'Сравнение уже закрыто')
     if body.action=='start':
         if row.status!='draft':raise HTTPException(422,'Сравнение уже начато')

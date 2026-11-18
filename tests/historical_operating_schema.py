@@ -4,6 +4,7 @@ Current-head drift is checked separately without this filter. Older tests keep
 checking every table, column and index belonging to their frozen revision.
 """
 POST_V60_TABLES = {
+    'role_policies',
     'task_approval_templates', 'task_approvals',
     'calculation_imports', 'calculation_source_rows', 'product_cost_versions', 'calculation_records',
     'cash_accounts', 'cash_categories', 'cash_imports', 'cash_rules', 'cash_recurring',

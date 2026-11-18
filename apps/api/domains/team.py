@@ -1,3 +1,4 @@
+from ..security import effective_roles
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, delete, func
@@ -30,7 +31,7 @@ class EmployeeInput(BaseModel):
     @field_validator('roles')
     @classmethod
     def valid_roles(cls, values):
-        if len(set(values)) != len(values) or any(r not in ROLES or r == 'viewer' for r in values):
+        if len(set(values)) != len(values) or any((r not in ROLES and not r.startswith('custom_')) or r == 'viewer' for r in values):
             raise ValueError('Укажите уникальные рабочие роли')
         return values
 
@@ -56,6 +57,8 @@ def employees(user=Depends(require('team.read')), db=Depends(db_session)):
 @router.post('/employees', status_code=201)
 def employee_create(body: EmployeeInput, user=Depends(require('team.write')), db=Depends(db_session)):
     lock_team(db, user['tenant_id'])
+    from ..services.role_policies import validate_assignment, bases_for_codes
+    validate_assignment(db, user['tenant_id'], body.roles)
     account = validate_local_edit(db, user, previous=None, subject=body.subject, roles=body.roles, active=True)
     employee = Employee(tenant_id=user['tenant_id'], **body.model_dump())
     db.add(employee)
@@ -78,17 +81,21 @@ class EmployeeEdit(EmployeeInput):
 @router.put('/employees/{employee_id}')
 def employee_edit(employee_id: str, body: EmployeeEdit, user=Depends(require('team.write')), db=Depends(db_session)):
     lock_team(db, user['tenant_id'])
+    from ..services.role_policies import validate_assignment, bases_for_codes
+    validate_assignment(db, user['tenant_id'], body.roles)
     e = owned(db, Employee, employee_id, user['tenant_id'])
     account = validate_local_edit(db, user, previous=e.subject, subject=body.subject, roles=body.roles, active=body.active)
     if e.subject == user['id'] and (not body.active or body.subject != e.subject):
         raise HTTPException(422, 'Нельзя отключить или отвязать собственный рабочий профиль')
+    from ..services.role_policies import protect_membership
+    protect_membership(db, user, e.subject, body.roles, body.active and body.subject == e.subject)
     previous_subject = e.subject
     claim(db, e, body.version)
     for key, value in body.model_dump(exclude={'version'}).items(): setattr(e, key, value)
     # Release incompatible assignments, keeping tasks and the audit history.
     released = []
     for task in db.scalars(select(Task).where(Task.tenant_id == user['tenant_id'], Task.assignee_id == e.id, Task.status.not_in(['done', 'cancelled'])).with_for_update()):
-        if not e.active or task.role not in e.roles or body.subject != previous_subject:
+        if not e.active or task.role not in bases_for_codes(db, e.tenant_id, e.roles) or body.subject != previous_subject:
             task.assignee_id = None
             task.version += 1
             released.append(task.id)
@@ -117,7 +124,7 @@ def assign(task_id: str, body: Assignment, user=Depends(require('tasks.write')),
     task = owned(db, Task, task_id, user['tenant_id'])
     manager = 'team.write' in permissions(user)
     if not manager:
-        if not employee or employee.subject != user['id'] or task.role not in user['roles'] or task.assignee_id not in (None, employee.id):
+        if not employee or employee.subject != user['id'] or task.role not in effective_roles(user) or task.assignee_id not in (None, employee.id):
             raise HTTPException(403, 'Можно взять только свободную задачу своей роли на себя')
     if task.status in ('done', 'cancelled'): raise HTTPException(422, 'Закрытая задача не переназначается')
     if employee: assignee(db, employee.id, task.role, user['tenant_id'])

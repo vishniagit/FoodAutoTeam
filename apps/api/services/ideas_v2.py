@@ -1,5 +1,6 @@
 """Ideas registry: every idea with its score broken down by factor, the
 economics and the committee decision. Draft ideas can be recalculated here."""
+from ..security import effective_roles
 from decimal import Decimal
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -47,7 +48,7 @@ def listing(db, user):
         row['research'] = sources.get(row['id'])
         row['economics_basis'] = 'preliminary_price_cost_commission'
     return {'items': items, 'factors': [{'key': k, 'label': label, 'weight': w} for k, label, w in FACTORS],
-            'can': {'edit': 'ideas.write' in permissions(user), 'decide': bool(set(user['roles']) & {'head', 'admin'})}}
+            'can': {'edit': 'ideas.write' in permissions(user), 'decide': bool(effective_roles(user) & {'head', 'admin'})}}
 
 
 def snapshot(i):

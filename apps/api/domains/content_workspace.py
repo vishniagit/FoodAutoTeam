@@ -1,4 +1,5 @@
 """Internal content workflow; external marketplace snapshots remain read-only."""
+from ..security import effective_roles
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -23,7 +24,7 @@ def workflow(identity: str, body: Decision, user=Depends(require('content.write'
     card = owned(db, ContentCard, identity, user['tenant_id'])
     if body.action == 'submit' and card.status not in ('draft', 'rejected'): raise HTTPException(422, 'Карточка уже на согласовании или утверждена')
     if body.action == 'reject':
-        if not set(user['roles']) & {'product_manager', 'head', 'admin'}: raise HTTPException(403, 'Решение принимает продакт-менеджер или руководитель')
+        if not effective_roles(user) & {'product_manager', 'head', 'admin'}: raise HTTPException(403, 'Решение принимает продакт-менеджер или руководитель')
         if card.status != 'in_review' or not body.reason.strip(): raise HTTPException(422, 'Укажите замечания к карточке на согласовании')
     if body.action == 'submit':
         from ..services.content_quality import require_ready

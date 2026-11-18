@@ -1,3 +1,4 @@
+from ..security import effective_roles
 import base64
 import binascii
 import hashlib
@@ -38,7 +39,7 @@ def can_upload(db, user, kind, row, *, identity=None):
     if SPECS[kind][1] + '.write' not in permissions(user): return False
     if kind == 'contract': return row.status not in {'approved', 'signed'}
     if kind == 'sample':
-        return row.status not in {'accepted', 'rejected'} and bool(set(user['roles']) & {'head', 'admin', 'product_manager'} or
+        return row.status not in {'accepted', 'rejected'} and bool(effective_roles(user) & {'head', 'admin', 'product_manager'} or
             can_work(db, Task(role='buyer', assignee_id=row.assignee_id), user))
     return row.status not in {'done', 'cancelled'} and can_work(db, row, user)
 

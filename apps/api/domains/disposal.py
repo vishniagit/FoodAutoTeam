@@ -1,3 +1,4 @@
+from ..security import effective_roles
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -89,7 +90,7 @@ def create_disposal(body: DisposalInput, user=Depends(require('procurement.write
 @router.patch('/inventory/disposals/{disposal_id}')
 def disposal_action(disposal_id: str, body: DisposalAction,
                     user=Depends(require('procurement.write')), db=Depends(db_session)):
-    if not set(user['roles']) & {'head', 'admin'}:
+    if not effective_roles(user) & {'head', 'admin'}:
         raise HTTPException(403, 'Списание согласует и фиксирует руководитель')
     receipt_id = db.scalar(select(InventoryDisposal.receipt_id).where(
         InventoryDisposal.id == disposal_id, InventoryDisposal.tenant_id == user['tenant_id']))

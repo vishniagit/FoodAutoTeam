@@ -1,4 +1,5 @@
 """P8 HTTP surface. Every mutation commits its audit in the same transaction."""
+from ...security import effective_roles
 import json
 from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -70,7 +71,7 @@ def copy_source(identity: str, body: s.SourceCopy, user=Depends(actor), db=Depen
 @router.patch('/{identity}', response_model=s.TableDetail)
 def edit_table(identity: str, body: s.TableEdit, user=Depends(actor), db=Depends(db_session)):
     obj = service.table(db, user, identity, True, True); service.version(obj, body.version)
-    if 'acl' in body.model_fields_set and body.acl.model_dump() != obj.acl and obj.owner != user['id'] and 'admin' not in user['roles']:
+    if 'acl' in body.model_fields_set and body.acl.model_dump() != obj.acl and obj.owner != user['id'] and 'admin' not in effective_roles(user):
         raise HTTPException(403, 'Доступ меняет владелец таблицы или администратор')
     for key, value in body.model_dump(exclude={'version'}, exclude_unset=True).items(): setattr(obj, key, value)
     service.changed(db, user, obj, kind='table_updated')
@@ -80,7 +81,7 @@ def edit_table(identity: str, body: s.TableEdit, user=Depends(actor), db=Depends
 @router.delete('/{identity}', response_model=s.Ok)
 def delete_table(identity: str, body: s.Version, user=Depends(actor), db=Depends(db_session)):
     obj = service.table(db, user, identity, True, True); service.version(obj, body.version)
-    if obj.owner != user['id'] and 'admin' not in user['roles']: raise HTTPException(403, 'Удаляет владелец таблицы или администратор')
+    if obj.owner != user['id'] and 'admin' not in effective_roles(user): raise HTTPException(403, 'Удаляет владелец таблицы или администратор')
     obj.deleted_at = now(); service.changed(db, user, obj, kind='table_deleted'); commit(db); return {'ok': True}
 
 

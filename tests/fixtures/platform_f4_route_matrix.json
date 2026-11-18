@@ -1566,6 +1566,27 @@
     ],
     "handler": "apps.api.domains.request_metrics.get_metrics"
   },
+  "GET /v3/settings/roles": {
+    "actor": true,
+    "permissions": [
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.roles.listing"
+  },
+  "GET /v3/settings/roles/history": {
+    "actor": true,
+    "permissions": [
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.roles.history"
+  },
+  "GET /v3/settings/roles/{code}": {
+    "actor": true,
+    "permissions": [
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.roles.detail"
+  },
   "GET /v3/settings/sessions": {
     "actor": true,
     "permissions": [],
@@ -2349,6 +2370,13 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.streams.request_action"
+  },
+  "PATCH /v3/settings/roles/{code}": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.roles.save"
   },
   "PATCH /v3/supply/procurement/inventory/disposals/{disposal_id}": {
     "actor": true,
@@ -3604,6 +3632,41 @@
     ],
     "handler": "apps.api.domains.queue_health.requeue"
   },
+  "POST /v3/settings/roles": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.roles.create"
+  },
+  "POST /v3/settings/roles/{code}/archive": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.roles.archive"
+  },
+  "POST /v3/settings/roles/{code}/preview": {
+    "actor": true,
+    "permissions": [
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.roles.preview"
+  },
+  "POST /v3/settings/roles/{code}/reset": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.roles.reset"
+  },
+  "POST /v3/settings/roles/{code}/restore": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.roles.restore"
+  },
   "POST /v3/settings/sessions/revoke-others": {
     "actor": true,
     "permissions": [],
@@ -4457,6 +4520,14 @@
       "tasks.write"
     ],
     "handler": "apps.api.domains.platform_v3.automations.task_stage"
+  },
+  "PUT /v3/team/people/{identity}/roles": {
+    "actor": true,
+    "permissions": [
+      "team.read",
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.assign_roles"
   },
   "PUT /v3/team/processes/{identity}": {
     "actor": true,

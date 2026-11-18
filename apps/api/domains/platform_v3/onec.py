@@ -2,6 +2,7 @@
 
     Delegates all key/freshness writes to core operations and their audit.
 """
+from ...security import effective_roles
 from typing import Any
 from datetime import timedelta
 from decimal import Decimal
@@ -136,7 +137,7 @@ class RollbackInput(BaseModel):
 
 @router.post('/supply/warehouse/rollback', response_model=dict[str, Any], dependencies=[Depends(whole_assortment)])
 def rollback_snapshot(body: RollbackInput, user=Depends(require('integrations.write')), db=Depends(db_session)):
-    if 'admin' not in user['roles']:
+    if 'admin' not in effective_roles(user):
         raise HTTPException(403, 'Откат снимка доступен администратору')
     writer_lease(db)
     onec_stock.integration_lock(db, user['tenant_id'])
@@ -260,7 +261,7 @@ def matching_task(body: MatchTask, user=Depends(require('tasks.write')), db=Depe
     if row['sku']:
         raise HTTPException(409, 'Артикул уже сопоставлен с товаром')
     ref = 'onec:' + body.code
-    role = 'head' if set(user['roles']) & {'head', 'admin'} else user['roles'][0]
+    role = 'head' if effective_roles(user) & {'head', 'admin'} else sorted(effective_roles(user))[0]
     existing = db.scalar(select(Task).where(Task.tenant_id == user['tenant_id'], Task.object_ref == ref,
         Task.source == 'manual', Task.role == role, Task.status.not_in(['done', 'cancelled'])))
     if existing:

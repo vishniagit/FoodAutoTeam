@@ -4,6 +4,7 @@ The key binds tenant, subject, roles, effective permissions, policy, payroll
 grant and Moscow business date. A worker re-resolves the actor before publishing.
 An old scope is never a fallback for a new one, including payroll revocation.
 """
+from ..security import effective_roles
 from copy import deepcopy
 from datetime import timedelta, timezone
 from hashlib import sha256
@@ -61,7 +62,7 @@ def authorize(user, kind, params):
     core.authorize(user, PERMISSIONS[kind])
     if kind == 'myday':
         role = params['role']
-        if role not in user['roles'] and not set(user['roles']) & {'head', 'admin'}:
+        if role not in effective_roles(user) and not effective_roles(user) & {'head', 'admin'}:
             raise HTTPException(403, 'Рабочая роль не назначена')
     elif kind in ('insights', 'insight_analyses'):
         from .reports_v3 import authorize as reports_authorize

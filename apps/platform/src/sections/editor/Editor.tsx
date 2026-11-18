@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import Start from "./Start";
 import { rememberProjects } from "./recent";
 import {
@@ -1090,7 +1091,7 @@ function Workspace({
             <p className="small muted">{e.limit}</p>
             <Publications
               sku={sku}
-              canRevoke={me.roles.some(
+              canRevoke={effectiveRoles(me).some(
                 (role) => role === "head" || role === "admin",
               )}
             />

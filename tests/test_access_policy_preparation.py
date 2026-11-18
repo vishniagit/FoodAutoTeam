@@ -11,6 +11,9 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from apps.api import security
 from apps.api.workspace_models import Employee
+from apps.api.role_policy_models import RolePolicy
+from apps.api.local_account_models import LocalAccount
+from apps.api.models import OIDCSession
 from apps.api.access_policy_models import AccessPolicy as Policy,AccessPolicyEvidence as Evidence
 from apps.api.services import access_policy as pure,access_policy_runtime as service
 from apps.api.domains import access_policies as domain,paged_lists
@@ -18,7 +21,7 @@ from scripts.migration_templates import access_policies as ddl
 
 def policy_metadata():
     metadata=MetaData()
-    for table in (Policy.__table__,Evidence.__table__):table.to_metadata(metadata)
+    for table in (Policy.__table__,Evidence.__table__,RolePolicy.__table__,LocalAccount.__table__,OIDCSession.__table__):table.to_metadata(metadata)
     return metadata
 
 AT=datetime(2026,10,6,12,tzinfo=timezone.utc)
@@ -124,6 +127,7 @@ def test_sql_guards_and_populated_downgrade_only_own_tables(monkeypatch):
     with engine.begin() as connection:
         monkeypatch.setattr(ddl,'op',Operations(MigrationContext.configure(connection)));ddl.upgrade()
         assert set(inspect(connection).get_table_names())=={'access_policies','access_policy_evidence'}
+        RolePolicy.__table__.create(connection)
         db=Session(bind=connection);saved,_=service.save(db,actor(),pure.subject_hash('buyer-subject'),service.Input.model_validate(body()));db.flush()
         for verb in ('UPDATE access_policy_evidence SET version=version','DELETE FROM access_policy_evidence'):
             with pytest.raises(Exception):

@@ -10,6 +10,9 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import DatabaseError
 from apps.api.models import Base,Task,Notification
 from apps.api.workspace_models import Employee
+from apps.api.role_policy_models import RolePolicy
+from apps.api.local_account_models import LocalAccount
+from apps.api.models import OIDCSession
 from apps.api.access_policy_models import AccessPolicy,AccessPolicyEvidence
 from apps.api.personal_delivery_models import PersonalDeliveryPolicy as Policy,PersonalDelivery as Delivery,PersonalDeliveryEvent as Event
 from apps.api.services import personal_delivery as service
@@ -23,7 +26,7 @@ def engine():
     with admin.begin() as connection:connection.execute(text('CREATE SCHEMA '+schema))
     engine=create_engine(url,connect_args={'options':'-csearch_path='+schema})
     try:
-        Base.metadata.create_all(engine,tables=[Employee.__table__,Task.__table__,Notification.__table__,AccessPolicy.__table__,AccessPolicyEvidence.__table__])
+        Base.metadata.create_all(engine,tables=[Employee.__table__,Task.__table__,Notification.__table__,AccessPolicy.__table__,AccessPolicyEvidence.__table__,RolePolicy.__table__,LocalAccount.__table__,OIDCSession.__table__])
         with engine.begin() as connection:template.upgrade(connection)
         yield engine
     finally:

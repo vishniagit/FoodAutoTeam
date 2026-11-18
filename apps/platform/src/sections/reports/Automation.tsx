@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import Select from "./ReportSelect";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -81,7 +82,7 @@ export default function Automation({
             {r.requestSummary}
           </Button>
           {canEdit(document, me) &&
-            me.roles.some((role) => ["head", "admin"].includes(role)) && (
+            effectiveRoles(me).some((role) => ["head", "admin"].includes(role)) && (
               <Button onClick={() => setSchedule(true)}>{r.schedule}</Button>
             )}
         </div>
@@ -138,7 +139,7 @@ export default function Automation({
           </details>
         )}
         {canEdit(document, me) &&
-          me.roles.some((role) => ["head", "admin"].includes(role)) && (
+          effectiveRoles(me).some((role) => ["head", "admin"].includes(role)) && (
             <Deliveries id={document.id} dirty={dirty} />
           )}
         {schedule && (

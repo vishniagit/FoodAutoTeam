@@ -1,4 +1,5 @@
 """Bounded sample metadata and structurally validated evidence projections."""
+from ..security import effective_roles
 import json
 from datetime import datetime
 from sqlalchemy import String, LargeBinary, and_, case, cast, func, select
@@ -44,7 +45,7 @@ def present(db, user, rows):
         linked = bool(row['linked_sku'] and row['linked_supplier'])
         item.update(parent_links_complete=linked, assignee_name=employee.name if employee else None,
             can_work=linked and can_work(db, Task(role='buyer', assignee_id=row['assignee_id']), user, employee=employee),
-            can_decide=linked and bool(set(user['roles']) & {'product_manager', 'head', 'admin'}))
+            can_decide=linked and bool(effective_roles(user) & {'product_manager', 'head', 'admin'}))
         item['tracking_state'] = 'available' if len(item['tracking']) <= 200 else 'source_limit_exceeded'
         if item['tracking_state'] != 'available': item['tracking'] = None
         result.append(item)

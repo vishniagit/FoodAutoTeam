@@ -1,4 +1,5 @@
 """Read-only task workload. Calendar elapsed times are observations, not labour hours."""
+from ..security import effective_roles
 from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import select
@@ -60,7 +61,7 @@ def workload(response: Response, days: int = Query(default=30),
     response.headers['Cache-Control'] = 'no-store'
     return {
         'as_of': as_of.isoformat(), 'period_start': start.isoformat(), 'days': days,
-        'scope': 'all_visible_tenant_tasks' if set(user['roles']) & {'head', 'admin', 'viewer'} else 'own_roles',
+        'scope': 'all_visible_tenant_tasks' if effective_roles(user) & {'head', 'admin', 'viewer'} else 'own_roles',
         'summary': metrics(tasks, start, as_of, norms),
         'business_sla_tasks': sum(t.sla_snapshot.get('basis') == 'business_minutes' for t in tasks),
         'by_role': [{'role': key, **metrics(group, start, as_of, norms)} for key, group in sorted(role_groups.items())],

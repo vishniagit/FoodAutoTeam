@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import AskData from "../ai-data/AskData";
 import { answerDraft, readAnswer, viewerKey } from "../ai-data/model";
 import Select from "./ReportSelect";
@@ -203,7 +204,7 @@ function Editor({
     ? canEdit(document, me)
     : me.permissions.includes("reports.write");
   const owner =
-    !document || document.owner === me.id || me.roles.includes("admin");
+    !document || document.owner === me.id || effectiveRoles(me).includes("admin");
   const dirty =
     !!document &&
     (name !== document.name ||
@@ -623,7 +624,7 @@ function Editor({
                   )
                 }
               />
-              {me.roles.some((role) => ["head", "admin"].includes(role)) &&
+              {effectiveRoles(me).some((role) => ["head", "admin"].includes(role)) &&
                 writable && (
                   <Button
                     disabled={!document || dirty}

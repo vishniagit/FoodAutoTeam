@@ -1,4 +1,5 @@
 """Cash operations, private bank previews, classifications and reconciliation."""
+from ..security import effective_roles
 import calendar
 from collections import defaultdict
 from datetime import date, timedelta
@@ -431,12 +432,12 @@ class AdsPolicy(Input):
 def policy(user=Depends(require('finance.read')), db=Depends(db_session)):
     row = db.scalar(select(CashPolicy).where(CashPolicy.tenant_id == user['tenant_id']))
     return {'version': row.version if row else 0, 'ads_source': row.ads_source if row else 'unresolved',
-            'can_edit': not user.get('demo', False) and 'admin' in user['roles'] and service.can_payroll(db, user)}
+            'can_edit': not user.get('demo', False) and 'admin' in effective_roles(user) and service.can_payroll(db, user)}
 
 
 @router.put('/policy')
 def set_policy(body: AdsPolicy, user=Depends(require('finance.write')), db=Depends(db_session)):
-    if user.get('demo', False) or 'admin' not in user['roles']: raise HTTPException(403, 'Решение принимает личный администратор')
+    if user.get('demo', False) or 'admin' not in effective_roles(user): raise HTTPException(403, 'Решение принимает личный администратор')
     service.payroll_required(db, user)
     row = db.scalar(select(CashPolicy).where(CashPolicy.tenant_id == user['tenant_id']).with_for_update())
     before = row.ads_source if row else 'unresolved'

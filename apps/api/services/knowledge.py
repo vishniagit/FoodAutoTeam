@@ -1,4 +1,5 @@
 """Tenant and role-filtered manual plaintext retrieval, without model or network."""
+from ..security import effective_roles
 import hashlib,json,re
 from ..models import now
 
@@ -7,7 +8,7 @@ def content_hash(values):
     return hashlib.sha256(json.dumps(values,sort_keys=True,ensure_ascii=False,separators=(',',':'),allow_nan=False).encode()).hexdigest()
 
 
-def can_read(user,roles):return bool(set(user['roles'])&set(roles))
+def can_read(user,roles):return bool(effective_roles(user)&set(roles))
 
 
 def tokens(text):return re.findall(r'[^\W_]{2,}',text.casefold().replace('ё','е'),re.UNICODE)

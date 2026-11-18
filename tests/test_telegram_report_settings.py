@@ -19,6 +19,7 @@ from apps.api import security
 from apps.api.models import Audit, SKU
 from apps.api.calculation_models import CalculationRecord as Record
 from apps.api.workspace_models import Employee
+from apps.api.role_policy_models import RolePolicy
 from apps.api.access_policy_models import AccessPolicy, AccessPolicyEvidence
 from apps.api.domains.telegram_reports import router
 from apps.api.services import telegram_report as tg, telegram_report_settings as config, telegram_report_delivery as delivery
@@ -39,7 +40,7 @@ def sales(_db,user,since,until):
 @pytest.fixture
 def configured_app(tmp_path,monkeypatch):
     engine=create_engine('sqlite:///'+str(tmp_path/'telegram.db'),connect_args={'check_same_thread':False})
-    for model in (SKU,Record,Audit,Employee,AccessPolicy,AccessPolicyEvidence):model.__table__.create(engine)
+    for model in (SKU,Record,Audit,Employee,AccessPolicy,AccessPolicyEvidence,RolePolicy):model.__table__.create(engine)
     with Session(engine) as db:
         db.add(Employee(tenant_id='one',subject='owner',name='Synthetic owner',roles=['head'],active=True));db.commit()
     actor={'id':'owner','tenant_id':'one','roles':['head'],'demo':False}

@@ -1,4 +1,5 @@
 """P15 catalog orchestration. No marketplace transports or new tables."""
+from ..security import effective_roles
 import base64
 from datetime import timezone, timedelta
 from io import BytesIO
@@ -163,7 +164,7 @@ def data(db, user, identity):
     for key, config in sku_attributes.KEYS.items():
         row = sku_attributes.row(db, user, identity, key)
         attrs.append({**config, **(sku_attributes.present(row, sku) if row else sku_attributes.missing(key)),
-            'owner_role': config['owner_role'], 'may_write': bool(set(user['roles']) & {config['owner_role'], 'head', 'admin'})})
+            'owner_role': config['owner_role'], 'may_write': bool(effective_roles(user) & {config['owner_role'], 'head', 'admin'})})
     return {'core': {**{k: getattr(sku, k) for k in ('id', 'code', 'name', 'category', 'brand', 'ean', 'status', 'version')},
                      'is_bundle': bool(detail and detail.is_bundle)},
             'spec': {k: v for k, v in food_specs.presentation(food_specs.owned_spec(db, identity, user['tenant_id']), sku).items() if k in food_specs.SpecInput.model_fields},

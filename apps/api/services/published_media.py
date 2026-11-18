@@ -1,4 +1,5 @@
 """No network I/O: explicit publication, public reads and human revocation."""
+from ..security import effective_roles
 import hashlib
 import io
 import os
@@ -125,7 +126,7 @@ def publish(db, user, asset_id, *, token=None):
 
 
 def revoke(db, user, identity):
-    if not set(user['roles']) & {'head', 'admin'}:
+    if not effective_roles(user) & {'head', 'admin'}:
         raise HTTPException(403, 'Отозвать публикацию может только руководитель или администратор')
     row = owned(db, PublishedMedia, identity, user['tenant_id'])
     changed = db.execute(update(PublishedMedia).where(PublishedMedia.id == row.id, PublishedMedia.revoked_at.is_(None))

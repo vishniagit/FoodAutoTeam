@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { TableRows } from "../../ui/TableRows";
 import { FormSection } from "../../ui/primitives";
 import { f1 } from "./f1-copy";
@@ -1084,7 +1085,7 @@ function OrderApprovals({ order, me }: { order: Row; me: Me }) {
                   label: p20.copy089,
                   options: Array.isArray(decision.approval.pending_roles)
                     ? decision.approval.pending_roles
-                        .filter((role) => me.roles.includes(String(role)))
+                        .filter((role) => effectiveRoles(me).includes(String(role)))
                         .map((role) => ({
                           value: String(role),
                           label:
@@ -1103,7 +1104,7 @@ function OrderApprovals({ order, me }: { order: Row; me: Me }) {
                 role: text(
                   Array.isArray(decision.approval.pending_roles)
                     ? decision.approval.pending_roles.find((role) =>
-                        me.roles.includes(String(role)),
+                        effectiveRoles(me).includes(String(role)),
                       )
                     : "",
                   "",

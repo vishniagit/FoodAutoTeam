@@ -1,3 +1,4 @@
+from ...security import effective_roles
 """P16 task rules, approvals, templates, schedules and working calendar."""
 from typing import Literal
 from fastapi import APIRouter, Depends, Response, Query
@@ -105,7 +106,7 @@ def from_template(code:str, body:s.TaskTemplateCreate, user=Depends(require('tas
 
 @router.get('/tasks/tools/schedules', response_model=s.RecurringTaskSchedules)
 def schedules(user=Depends(require('tasks.read')), db=Depends(db_session)):
-    return {**recurring_v2.listing(db,user),'roles':ROLES if recurring_v2.manager(user) else {r:ROLES[r] for r in user['roles'] if r in ROLES}}
+    return {**recurring_v2.listing(db,user),'roles':ROLES if recurring_v2.manager(user) else {r:ROLES[r] for r in effective_roles(user) if r in ROLES}}
 
 
 @router.post('/tasks/tools/schedules', response_model=s.TaskToolsIdentity, status_code=201)

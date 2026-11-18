@@ -1,4 +1,5 @@
 """Explicit manual operational annotations. No authoritative master-data writes."""
+from ..security import effective_roles
 from datetime import datetime,date,timezone
 from hashlib import sha256
 import json
@@ -64,7 +65,7 @@ def definition(key):
 
 def authorize(user,key):
     config=definition(key)
-    if 'catalog.read' not in permissions(user) or not set(user['roles']) & {config['owner_role'],'head','admin'}:
+    if 'catalog.read' not in permissions(user) or not effective_roles(user) & {config['owner_role'],'head','admin'}:
         raise HTTPException(403,'Изменять поле может назначенная роль владельца или руководитель')
 
 def owned_sku(db,user,identity,lock=False):

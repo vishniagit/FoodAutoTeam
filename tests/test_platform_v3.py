@@ -81,7 +81,7 @@ def test_user_invite_accept_password_roles_block_reset_and_audit(client):
         assert account.setup_token_hash == hashlib.sha256(token(invitation).encode()).hexdigest()
         assert account.setup_expires_at.replace(tzinfo=now().tzinfo) > now() + timedelta(hours=71)
     assert create_user(client).status_code == 409
-    assert create_user(client, 'invalid-role', ['finance']).status_code == 422
+    assert create_user(client, 'invalid-role', ['unknown_role']).status_code == 422
     assert client.post('/api/v3/auth/accept-invite', json={'token': token(invitation), 'password': PASSWORD}).status_code == 200
     assert client.post('/api/v3/auth/accept-invite', json={'token': token(invitation), 'password': PASSWORD}).status_code == 400
     assert client.get('/api/v3/admin/users').status_code == 403

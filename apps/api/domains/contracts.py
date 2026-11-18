@@ -1,3 +1,4 @@
+from ..security import effective_roles
 from datetime import date
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
@@ -69,7 +70,7 @@ class ContractEdit(ContractInput):
 
 
 def manager(user):
-    return bool(set(user['roles']) & {'head', 'admin'})
+    return bool(effective_roles(user) & {'head', 'admin'})
 
 
 def serialize(db, row, user):

@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { useState, type ComponentProps } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -339,7 +340,7 @@ export default function OnecMatching({
         ))}
       </Table>
       <Failure error={account.error} />
-      {me.roles.includes("admin") && (
+      {effectiveRoles(me).includes("admin") && (
         <>
           <Input
             label={t.rollbackReason}

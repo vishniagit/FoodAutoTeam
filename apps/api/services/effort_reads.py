@@ -1,4 +1,5 @@
 """SQL projections of historical effort facts; no labour saving attribution."""
+from ..security import effective_roles
 import json
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -20,7 +21,7 @@ ENTRY_FIELDS = ('id', 'task_id', 'operation_key', 'actor', 'role', 'type_code', 
 
 
 def manager(user):
-    return bool(set(user['roles']) & {'head', 'admin'})
+    return bool(effective_roles(user) & {'head', 'admin'})
 
 
 def entry_predicates(user, start=None, end=None, status='active'):
@@ -51,7 +52,7 @@ def present_tasks(db, user, rows):
 def baseline_query(user, exact=False):
     query = select(*(getattr(EffortBaseline, field) for field in BASE_FIELDS)).where(EffortBaseline.tenant_id == user['tenant_id'])
     if exact: query=query.add_columns(func.substr(EffortBaseline.source_note,1,2001).label('source_note'))
-    if not manager(user): query = query.where(EffortBaseline.role.in_(user['roles']))
+    if not manager(user): query = query.where(EffortBaseline.role.in_(effective_roles(user)))
     return query
 
 
@@ -164,7 +165,7 @@ def comparison_query(db, user, start=None, end=None):
     comparable = and_(complete, consistent, first.c.baseline_snapshot['basis'].as_string() == BASIS,
         valid_date(db, ended), ended < first_day, expected > 0, expected <= 100000)
     missing = first.c.baseline_snapshot.is_(None) | (first.c.baseline_snapshot['basis'].as_string().is_(None))
-    visible = literal(True) if set(user['roles']) & {'head','admin','viewer'} else Task.role.in_(user['roles'])
+    visible = literal(True) if effective_roles(user) & {'head','admin','viewer'} else Task.role.in_(effective_roles(user))
     return select(grouped, first.c.role, first.c.type_code, first.c.created_at, first.c.first_id,
         case((visible, Task.title),else_=None).label('current_task_title'), first.c.frozen_title,
         case((comparable, True), else_=False).label('comparable'), expected.label('baseline_minutes'),

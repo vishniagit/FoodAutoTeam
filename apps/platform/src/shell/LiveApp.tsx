@@ -1,3 +1,4 @@
+import { effectiveRoles } from "./model";
 import { announceTaskCreated } from "../sections/tasks/created";
 import { useCompanyTypes, typeDefaults } from "../sections/automation/data";
 import { k10 } from "../sections/automation/copy";
@@ -1241,7 +1242,7 @@ function CreateTask({
   const [typeCode, setTypeCode] = useState(""),
     [priority, setPriority] = useState<"normal" | "high">("normal");
   const [assignee, setAssignee] = useState("self"),
-    [role, setRole] = useState(me.roles[0]);
+    [role, setRole] = useState(effectiveRoles(me)[0]);
   const people = useQuery({
     queryKey: ["platform", "tasks", "filters"],
     queryFn: readFilters,
@@ -1310,7 +1311,7 @@ function CreateTask({
               .filter(
                 (type) =>
                   me.permissions.includes("team.write") ||
-                  me.roles.includes(type.role),
+                  effectiveRoles(me).includes(type.role),
               )
               .map((type) => ({ value: type.code, label: type.name })),
           ]}
@@ -1318,7 +1319,7 @@ function CreateTask({
             const type = types.data?.items.find((type) => type.code === value);
             const defaults = typeDefaults(type);
             setTypeCode(type?.code ?? "");
-            setRole(defaults.role || me.roles[0]);
+            setRole(defaults.role || effectiveRoles(me)[0]);
             setPriority(defaults.priority);
             setDue(defaults.due_on);
             setAssignee("none");
@@ -1351,7 +1352,7 @@ function CreateTask({
           onChange={setRole}
           options={(me.permissions.includes("team.write")
             ? Object.keys(me.available_roles)
-            : me.roles
+            : effectiveRoles(me)
           ).map((value) => ({
             value,
             label: me.available_roles[value] || value,

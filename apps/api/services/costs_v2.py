@@ -1,5 +1,6 @@
 """Unit cost for many products at once: typed in a list or pasted from a
 spreadsheet. Products that sell come first; without cost there is no profit."""
+from ..security import effective_roles
 from decimal import Decimal
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -10,7 +11,7 @@ from . import workspace_v2 as read
 
 
 def can_edit(user):
-    return 'catalog.write' in permissions(user) or 'finance' in user['roles']
+    return 'catalog.write' in permissions(user) or 'finance' in effective_roles(user)
 
 
 def listing(db, user):

@@ -1,3 +1,4 @@
+from ...security import effective_roles
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -12,7 +13,7 @@ router = APIRouter()
 
 
 def owner(user=Depends(require('team.write'))):
-    if user.get('demo') or not set(user['roles']) & {'head', 'admin'}:
+    if user.get('demo') or not effective_roles(user) & {'head', 'admin'}:
         raise HTTPException(403, 'Управлять входами может руководитель или администратор')
     return user
 

@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
@@ -57,7 +58,7 @@ export default function Reports({
       value={{
         ...defaults,
         ...me.prefs,
-        role: me.roles[0],
+        role: effectiveRoles(me)[0],
         theme: document.documentElement.dataset.theme ?? "light",
         chartPatterns: false,
         preference: () => {},

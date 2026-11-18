@@ -6,6 +6,9 @@ const people: Person[] = [
   {
     id: "one",
     name: "Анна",
+    version: 1,
+    can_assign_roles: false,
+    effective_roles: [],
     roles: ["designer"],
     role_names: ["Дизайнер"],
     responsibilities: ["контент карточек"],
@@ -19,6 +22,9 @@ const people: Person[] = [
   {
     id: "two",
     name: "Борис",
+    version: 1,
+    can_assign_roles: false,
+    effective_roles: [],
     roles: ["head"],
     role_names: ["Руководитель"],
     responsibilities: ["команду и доступ"],

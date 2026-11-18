@@ -2,6 +2,7 @@
 responsible role and the days it takes. Launching a process sets one task per
 step with deadlines one after another; the screen follows each launch by the
 state of those tasks."""
+from ..security import effective_roles
 from datetime import date
 from uuid import UUID
 from hashlib import sha256
@@ -59,11 +60,11 @@ class RunCancel(BaseModel):
 
 
 def manager(user):
-    return bool(set(user['roles']) & {'head', 'admin'})
+    return bool(effective_roles(user) & {'head', 'admin'})
 
 
 def can_launch(user, p):
-    return 'tasks.write' in permissions(user) and (manager(user) or p.owner_role in user['roles'])
+    return 'tasks.write' in permissions(user) and (manager(user) or p.owner_role in effective_roles(user))
 
 
 def schedule(steps, start):
@@ -105,8 +106,8 @@ def run_view(run, tasks, process_title=None, user=None, process=None, employees=
         person = (employees or {}).get(t.assignee_id) if t else None
         can_record = bool(user and process and t and person and person.active and t.role in person.roles and person.subject
             and person.id in (eligible_ids or set())
-            and 'tasks.write' in permissions(user) and (manager(user) or s.get('owner_role_snapshot', process.owner_role) in user['roles'] or t.role in user['roles'] and person.subject == user['id']))
-        reveal = user is None or bool(process and (manager(user) or 'viewer' in user['roles'] or t and t.role in user['roles'] or s.get('owner_role_snapshot', process.owner_role) in user['roles']))
+            and 'tasks.write' in permissions(user) and (manager(user) or s.get('owner_role_snapshot', process.owner_role) in effective_roles(user) or t.role in effective_roles(user) and person.subject == user['id']))
+        reveal = user is None or bool(process and (manager(user) or 'viewer' in effective_roles(user) or t and t.role in effective_roles(user) or s.get('owner_role_snapshot', process.owner_role) in effective_roles(user)))
         steps.append({'key': s['key'], 'title': s['title'], 'role': s['role'], 'role_name': ROLES.get(s['role'], s['role']), 'due_on': s['due_on'],
                       'task_id': s.get('task_id'), 'task_version': t.version if t else None, 'status': state, 'status_name': STATUS.get(state, 'Задача удалена'),
                       'result_required': required, 'result_label': s.get('result_label') or 'Документированный результат',
@@ -307,7 +308,7 @@ def record_result(db, user, run_id, step_key, body):
     task = db.scalar(select(Task).where(Task.tenant_id == user['tenant_id'], Task.id == step.get('task_id')))
     if not process or not task: raise HTTPException(404, 'Связанная задача недоступна')
     person = db.scalar(select(Employee).where(Employee.tenant_id == user['tenant_id'], Employee.id == task.assignee_id).with_for_update()) if task.assignee_id else None
-    allowed = manager(user) or step.get('owner_role_snapshot', process.owner_role) in user['roles'] or bool(person and task.role in user['roles'] and person.subject == user['id'])
+    allowed = manager(user) or step.get('owner_role_snapshot', process.owner_role) in effective_roles(user) or bool(person and task.role in effective_roles(user) and person.subject == user['id'])
     if 'tasks.write' not in permissions(user) or not allowed: raise HTTPException(403, 'Результат фиксирует исполнитель или ответственный за процесс')
     if not person or not person.active or not person.subject or task.role not in person.roles:
         raise HTTPException(422, 'Сначала назначьте задачу активному сотруднику с личным входом и ролью шага')

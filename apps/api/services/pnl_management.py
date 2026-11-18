@@ -1,4 +1,5 @@
 """Independent planning revisions, source review and bounded spreadsheet staging."""
+from ..security import effective_roles
 import base64
 import binascii
 from decimal import Decimal,InvalidOperation
@@ -10,7 +11,7 @@ from . import calculation_import
 from .audit import log
 
 
-def can_transition(user):return bool(set(user['roles'])&{'head','admin'} and 'finance.write' in permissions(user))
+def can_transition(user):return bool(effective_roles(user)&{'head','admin'} and 'finance.write' in permissions(user))
 
 
 def require_head(user):

@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import ApprovalTemplates from "./ApprovalTemplates";
 import { t1 } from "./t1-copy";
 import { useQueryClient } from "@tanstack/react-query";
@@ -14,7 +15,7 @@ import "./task-tools.css";
 export default function TaskTools() {
   const me = useQueryClient().getQueryData<Me>(sessionKey);
   const admin =
-    me?.roles.includes("admin") || me?.permissions.includes("tasks.admin");
+    me && effectiveRoles(me).includes("admin") || me?.permissions.includes("tasks.admin");
   const [tab, setTab] = useState("templates");
   return (
     <div className="stack p16-tools">

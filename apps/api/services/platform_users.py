@@ -41,6 +41,8 @@ def invite(db, user, row):
 
 def create(db, user, body):
     lock_team(db, user['tenant_id'])
+    from .role_policies import validate_assignment, bases_for_codes
+    validate_assignment(db, user['tenant_id'], body.roles)
     login = local_auth.normalize_login(body.login)
     if db.scalar(select(LocalAccount.id).where(LocalAccount.login == login)):
         raise HTTPException(409, 'Логин уже занят')
@@ -54,8 +56,12 @@ def create(db, user, body):
 
 def edit(db, user, identity, body):
     row = owned(db, user, identity, body.version)
-    if 'local:' + row.id == user['id'] and (not body.active or not set(body.roles) & {'head', 'admin'}):
+    from .role_policies import validate_assignment, bases_for_codes
+    validate_assignment(db, user['tenant_id'], body.roles)
+    if 'local:' + row.id == user['id'] and (not body.active or not bases_for_codes(db, user['tenant_id'], body.roles) & {'head', 'admin'}):
         raise HTTPException(422, 'Нельзя отключить собственный управляющий вход')
+    from .role_policies import protect_membership
+    protect_membership(db, user, 'local:' + row.id, body.roles, body.active)
     before = {'roles': row.roles, 'active': row.active}
     row.roles = sorted(set(body.roles))
     row.active = body.active

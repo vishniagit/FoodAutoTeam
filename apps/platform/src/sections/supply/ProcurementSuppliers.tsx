@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { CustomFields } from "../../ui/CustomFields";
@@ -680,7 +681,7 @@ function ContractCard({
     reject: p20.copy084,
     sign: p20.copy160,
   };
-  const manager = me.roles.some((role) => ["head", "admin"].includes(role));
+  const manager = effectiveRoles(me).some((role) => ["head", "admin"].includes(role));
   const actions = ["draft", "rejected"].includes(text(r.status))
     ? ["submit"]
     : manager && r.status === "review"

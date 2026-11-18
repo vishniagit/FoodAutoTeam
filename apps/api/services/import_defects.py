@@ -1,3 +1,4 @@
+from ..security import effective_roles
 from .task_transitions import change_status
 """Record explicit current XLSX previews; never auto-import or infer absent accounts."""
 from uuid import uuid4
@@ -27,7 +28,7 @@ SOURCE='import_defect'
 def validate_owner(db,user,role,employee_id):
     if role not in ROLES or role=='viewer':raise HTTPException(422,'Выберите рабочую роль')
     team='team.write' in permissions(user)
-    if not team and role not in user['roles']:raise HTTPException(403,'Назначение другой роли требует права управления командой')
+    if not team and role not in effective_roles(user):raise HTTPException(403,'Назначение другой роли требует права управления командой')
     if employee_id:
         employee=assignee(db,employee_id,role,user['tenant_id'])
         if not team and employee.subject!=user['id']:raise HTTPException(403,'Назначение другого сотрудника требует права управления командой')

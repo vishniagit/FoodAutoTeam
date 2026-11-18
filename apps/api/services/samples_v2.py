@@ -1,5 +1,6 @@
 """Supplier samples on one screen: where each one is, what to do next and who
 may do it. Read-only; actions go through the /samples endpoints."""
+from ..security import effective_roles
 from sqlalchemy import select
 from ..models import SKU, now
 from ..sample_models import SupplierSample
@@ -43,4 +44,4 @@ def listing(db, user, sku_id=None):
     suppliers = [{'id': s.id, 'name': s.name} for s in db.scalars(select(Supplier).where(Supplier.tenant_id == tenant, Supplier.status != 'blocked').order_by(Supplier.name))]
     product = next((p for p in products if p['id'] == sku_id), None) if sku_id else None
     return {'items': items, 'products': products, 'suppliers': suppliers, 'product': product,
-            'can': {'request': 'samples.write' in allowed, 'decide': 'samples.write' in allowed and bool(set(user['roles']) & {'product_manager', 'head', 'admin'})}}
+            'can': {'request': 'samples.write' in allowed, 'decide': 'samples.write' in allowed and bool(effective_roles(user) & {'product_manager', 'head', 'admin'})}}

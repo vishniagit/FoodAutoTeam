@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import type { components } from "../../api/schema";
 import { parseRussianDate, russianDate } from "../../ui/PeriodPicker";
 import { t } from "./copy";
@@ -132,7 +133,7 @@ export function canWrite(
     table.source_kind !== "system" &&
     user.permissions.includes("tables.write") &&
     (table.owner === user.id ||
-      user.roles.includes("admin") ||
-      user.roles.some((r) => table.acl?.write?.includes(r)))
+      effectiveRoles(user).includes("admin") ||
+      effectiveRoles(user).some((r) => table.acl?.write?.includes(r)))
   );
 }

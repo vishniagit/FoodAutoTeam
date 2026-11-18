@@ -1,3 +1,4 @@
+from ..security import effective_roles
 import base64
 import binascii
 import hashlib
@@ -184,7 +185,7 @@ class Decision(BaseModel):
 def decision(project_id: str,body: Decision,user=Depends(require('design.write')),db=Depends(db_session)):
     serialize_design_write(db,user)
     row=owned(db,DesignProject,project_id,user['tenant_id'])
-    if body.action!='submit' and not set(user['roles'])&{'product_manager','head','admin'}: raise HTTPException(403,'Макет утверждает продакт-менеджер')
+    if body.action!='submit' and not effective_roles(user)&{'product_manager','head','admin'}: raise HTTPException(403,'Макет утверждает продакт-менеджер')
     if body.action=='submit' and row.status not in ('draft','rejected'): raise HTTPException(422,'Макет уже отправлен')
     if body.action!='submit' and row.status!='review': raise HTTPException(422,'Макет не на согласовании')
     if body.action=='reject' and not body.comment.strip(): raise HTTPException(422,'Укажите причину возврата')

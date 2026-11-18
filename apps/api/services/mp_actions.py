@@ -1,4 +1,5 @@
 """Tenant-scoped, human-confirmed immutable drafts. Mutations include audit."""
+from ..security import effective_roles
 from uuid import uuid4
 from fastapi import HTTPException
 from sqlalchemy import and_, or_, select, update, case
@@ -15,19 +16,19 @@ from . import mp_action_safety as safety, decision_duties
 
 def access(user, *, kind=None, confirm=False):
     allowed = set(DOMAIN_ROLES['mp_actions']) | {'head', 'admin'}
-    if not set(user['roles']) & allowed or 'mp_actions.read' not in permissions(user):
+    if not effective_roles(user) & allowed or 'mp_actions.read' not in permissions(user):
         raise HTTPException(403, 'Нет доступа к действиям в кабинетах')
-    if confirm and ('mp_actions.write' not in permissions(user) or not set(user['roles']) & {'head', 'admin', 'marketplace_manager'}):
+    if confirm and ('mp_actions.write' not in permissions(user) or not effective_roles(user) & {'head', 'admin', 'marketplace_manager'}):
         raise HTTPException(403, 'Подтверждать может руководитель или менеджер маркетплейсов')
     if kind is not None and 'mp_actions.write' not in permissions(user):
         raise HTTPException(403, 'Нет права создавать действия')
-    if kind is not None and not set(user['roles']) & {'head', 'admin', 'marketplace_manager'} and not kind.startswith('card_'):
+    if kind is not None and not effective_roles(user) & {'head', 'admin', 'marketplace_manager'} and not kind.startswith('card_'):
         raise HTTPException(403, 'Дизайнер может создавать только действия с карточками')
 
 
 def visible(user):
     scope = MPAction.tenant_id == user['tenant_id']
-    if not set(user['roles']) & {'head', 'admin', 'marketplace_manager'}:
+    if not effective_roles(user) & {'head', 'admin', 'marketplace_manager'}:
         scope = and_(scope, MPAction.kind.in_(('card_create', 'card_update', 'card_media')))
     return scope
 
@@ -118,7 +119,7 @@ def mutate(db, user, row, version, target, reason=''):
         from .platform_factory import check_action
         errors = check_action(db, user, row.provider, row.kind, row.subject, row.payload)
         if errors: raise HTTPException(422, {'message': 'Повторите проверку карточки', 'errors': errors})
-    if target == 'cancelled' and not set(user['roles']) & {'head', 'admin', 'marketplace_manager'} and row.created_by != user['id']:
+    if target == 'cancelled' and not effective_roles(user) & {'head', 'admin', 'marketplace_manager'} and row.created_by != user['id']:
         raise HTTPException(403, 'Можно отменять только свои черновики')
     if target == 'confirmed' and row.preview.get('validation_errors'):
         raise HTTPException(422, {'message': 'Исправьте ошибки новым черновиком', 'errors': row.preview['validation_errors']})

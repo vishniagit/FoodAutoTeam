@@ -1,0 +1,386 @@
+[
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/settings?tab=roles",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/settings?tab=roles",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/settings?tab=roles",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/settings?tab=roles",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "admin",
+  "theme": "light",
+  "width": 1440,
+  "route": "/settings?tab=roles",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "admin",
+  "theme": "light",
+  "width": 1440,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "admin",
+  "theme": "light",
+  "width": 390,
+  "route": "/settings?tab=roles",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "admin",
+  "theme": "light",
+  "width": 390,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "admin",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/settings?tab=roles",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "admin",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "admin",
+  "theme": "dark",
+  "width": 390,
+  "route": "/settings?tab=roles",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "admin",
+  "theme": "dark",
+  "width": 390,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/settings?tab=roles",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/settings?tab=roles",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/settings?tab=roles",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/settings?tab=roles",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/team",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm"
+  ],
+  "defects": 0
+ }
+]

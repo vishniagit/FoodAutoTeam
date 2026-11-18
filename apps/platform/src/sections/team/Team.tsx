@@ -1,3 +1,4 @@
+import PersonRoles from "./PersonRoles";
 import { responseEvidence } from "../../ui/BlockMenu-model";
 import { system } from "../../i18n/system";
 import { FilterBar as Toolbar } from "../../ui/FilterBar";
@@ -95,6 +96,7 @@ function People({
     );
   const [activeOnly, setActiveOnly] = useState(true);
   const [person, setPerson] = useState<Person>();
+  const [roleDrafts, setRoleDrafts] = useState<Record<string, string[]>>({});
   const query = useQuery({
     queryKey: [...teamKey, "people", week],
     queryFn: ({ signal }) =>
@@ -110,7 +112,7 @@ function People({
       cell: ({ row }) => (
         <TaskDrop
           hint={false}
-          roles={row.original.roles}
+          roles={row.original.effective_roles ?? row.original.roles}
           disabled={
             !workload ||
             !me.permissions.includes("team.write") ||
@@ -253,6 +255,7 @@ function People({
             <Badge>{person.active ? t.active : t.inactive}</Badge>
             <p>{person.role_names.join(", ")}</p><DrillLink href={`/tasks?assignee_id=${encodeURIComponent(person.id)}`} title={`${t.open}: ${person.name}`}/>
             <p>{person.responsibilities.join(", ") || t.noArea}</p>
+            {person.can_assign_roles && <PersonRoles person={person} roles={roleDrafts[person.id] ?? person.roles} changed={(roles) => setRoleDrafts((drafts) => ({...drafts, [person.id]: roles}))} saved={() => {setRoleDrafts({});setPerson(undefined);}} />}
             <TaskList
               key={person.id}
               me={me}
@@ -362,7 +365,7 @@ function TaskList({
                   ...people
                     .filter(
                       (p) =>
-                        p.active && p.linked && p.roles.includes(task.role),
+                        p.active && p.linked && (p.effective_roles ?? p.roles).includes(task.role),
                     )
                     .map((p) => ({ value: p.id, label: p.name })),
                 ]}

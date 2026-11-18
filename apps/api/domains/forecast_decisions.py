@@ -1,3 +1,4 @@
+from ..security import effective_roles
 from copy import deepcopy
 from datetime import date
 from decimal import Decimal
@@ -91,7 +92,7 @@ def replay(row):
 
 def serialize(row, user):
     inputs = deepcopy(row.input_snapshot)
-    if not ('finance.read' in permissions(user) or 'buyer' in user['roles']): inputs['sku'].pop('cost', None)
+    if not ('finance.read' in permissions(user) or 'buyer' in effective_roles(user)): inputs['sku'].pop('cost', None)
     return {**{key: getattr(row, key) for key in ('id', 'sku_id', 'supplier_id', 'title', 'algorithm_version',
         'result_snapshot', 'status', 'selected_quantity', 'reason', 'decided_by', 'history', 'version', 'created_at')},
         'input_snapshot': inputs, 'external_writes': False}

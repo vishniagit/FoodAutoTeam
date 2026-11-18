@@ -4,6 +4,7 @@ Each decision and transition is a CalculationRecord with its own fingerprint.
 The task tracks work; neither task completion nor a before/after comparison
 constitutes an external action or evidence of a causal uplift.
 """
+from ..security import effective_roles
 from copy import deepcopy
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
@@ -216,7 +217,7 @@ def create(db, user, body):
     if existing:
         raise HTTPException(409, 'По предложению уже есть такое решение; откройте очередь задач')
     identity = str(uuid5(NAMESPACE_URL, user['tenant_id']+':sales-action:'+str(body.request_key)))
-    role = next((r for r in ('marketplace_manager','product_manager') if r in user['roles']), 'marketplace_manager')
+    role = next((r for r in ('marketplace_manager','product_manager') if r in effective_roles(user)), 'marketplace_manager')
     task = Task(tenant_id=user['tenant_id'], title=(metrics.KINDS[body.kind]+': '+item['name']+' · '+item['account'])[:200],
         role=role, source='sales.decision', object_ref=ref,
         due_at=datetime.combine(body.due_on, time(18), ZoneInfo('Europe/Moscow')), checklist=[{'key':None,'label':body.note, 'done':False}])

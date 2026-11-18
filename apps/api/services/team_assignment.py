@@ -31,8 +31,8 @@ def owners(db, tenant):
     return people, loads
 
 
-def pick(people, loads, role):
-    fit = [p for p in people if role in (p.roles or [])]
+def pick(people, loads, role, role_bases=None):
+    fit = [p for p in people if role in {((role_bases or {}).get(code, code)) for code in (p.roles or [])}]
     if not fit: return None
     person = min(fit, key=lambda p: (loads.get(p.id, 0), p.name, p.id))
     loads[person.id] = loads.get(person.id, 0) + 1
@@ -45,12 +45,14 @@ def assign_open(db, user, *, exclude=()):
     loads = dict(db.execute(select(Task.assignee_id, func.count(Task.id)).where(Task.tenant_id == tenant,
         Task.assignee_id.is_not(None), Task.status.not_in(('done', 'cancelled'))).group_by(Task.assignee_id)).all())
     assigned = 0
-    roles = {role for p in people for role in p.roles}
+    from .role_policies import stored
+    role_bases = {code: row['base_role'] for code, row in stored(db, tenant).items() if not row['archived']}
+    roles = {role_bases.get(role, role) for p in people for role in p.roles}
     if roles:
         tasks = db.scalars(select(Task).where(Task.tenant_id == tenant, Task.assignee_id.is_(None),
             Task.status.not_in(('done', 'cancelled')), Task.role.in_(roles)).order_by(Task.due_at, Task.id).with_for_update())
         for task in tasks:
-            person = pick(people, loads, task.role)
+            person = pick(people, loads, task.role, role_bases)
             if person is None: continue
             task.assignee_id = person; task.version += 1; assigned += 1
             from .personal_notifications import assigned as notify

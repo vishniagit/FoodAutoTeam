@@ -24,10 +24,12 @@ def present(rows,db,user):
     identities=[row.id for row in rows]
     loads=dict(db.execute(select(Task.assignee_id,func.count(Task.id)).where(*task_predicates(user),
         Task.assignee_id.in_(identities),Task.status.not_in(('done','cancelled'))).group_by(Task.assignee_id)).all()) if identities else {}
+    from ..services.role_policies import stored
+    policies=stored(db,user['tenant_id'])
     values=[]
     for row in rows:
         raw=row.roles
-        valid=isinstance(raw,list) and 1<=len(raw)<=MAX_ROLES and all(isinstance(role,str) and role in WORKING_ROLES for role in raw)
+        valid=isinstance(raw,list) and 1<=len(raw)<=MAX_ROLES and all(isinstance(role,str) and (role in WORKING_ROLES or role in policies and not policies[role]['archived']) for role in raw)
         valid=valid and len(set(raw))==len(raw)
         item={'id':row.id,'name':row.name,'roles':sorted(raw) if valid else [],'active':row.active,'version':row.version,
             'is_self':bool(row.is_self),'linked':bool(row.linked),'open_tasks':loads.get(row.id,0)}

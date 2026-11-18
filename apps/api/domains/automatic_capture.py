@@ -1,4 +1,5 @@
 """Standalone preparation router; scheduled role profiles are not personal actors."""
+from ..security import effective_roles
 from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, Request
 from sqlalchemy import select, and_, or_
@@ -24,9 +25,9 @@ def policies(response: Response, limit: int = Query(25, ge=1, le=100),
     at = bookmark.as_of if bookmark else utc(now())
     query = select(Policy.id, Policy.kind, Policy.profile_role, Policy.version, Policy.enabled, Policy.created_at,
                    Policy.last_attempt_at).where(Policy.tenant_id == user['tenant_id'], Policy.created_at <= at)
-    manager = bool(set(user['roles']) & {'head', 'admin'})
+    manager = bool(effective_roles(user) & {'head', 'admin'})
     if not manager:
-        query = query.where(Policy.kind == 'role_dashboard', Policy.profile_role.in_(user['roles']))
+        query = query.where(Policy.kind == 'role_dashboard', Policy.profile_role.in_(effective_roles(user)))
     if 'finance.read' not in permissions(user):
         query = query.where(Policy.requires_finance.is_(False), Policy.kind != 'monthly_adoption')
     if bookmark:
@@ -42,7 +43,7 @@ def policies(response: Response, limit: int = Query(25, ge=1, le=100),
 @router.get('/options')
 def options(response: Response, user=Depends(require('automation.write')), db=Depends(db_session)):
     response.headers['Cache-Control'] = 'no-store'
-    if not set(user['roles']) & {'head', 'admin'}:
+    if not effective_roles(user) & {'head', 'admin'}:
         raise HTTPException(403, 'Manager configuration only')
     profiles = [service.profile(role) for role in service.ROLES
                 if service.PERMISSIONS[role] <= permissions(user)]

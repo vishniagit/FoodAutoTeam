@@ -4,6 +4,7 @@ Writers, CAS, idempotency and ACLs are the core endpoints themselves. No worker
 or external provider is invoked by discovery admission; packaging uses only the
 existing Codex request runner, never the separate API-key image provider.
 """
+from ...security import effective_roles
 from typing import Any
 from types import SimpleNamespace
 from fastapi import APIRouter, Depends, HTTPException, Response, Query
@@ -87,7 +88,7 @@ def can_delete(db, user, item):
     if item.object_type not in {'task', 'product', 'approval', 'discussion_message'}: return False
     try: files.parent(db, user, item.object_type, item.object_id, write=True)
     except HTTPException: return False
-    return item.creator == user['id'] or bool(set(user['roles']) & {'head', 'admin'})
+    return item.creator == user['id'] or bool(effective_roles(user) & {'head', 'admin'})
 
 
 @router.get('/files/{attachment_id}/download')

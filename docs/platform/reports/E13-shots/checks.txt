@@ -1,0 +1,94 @@
+typecheck.log
+$ tsc --noEmit
+
+lint.log
+$ eslint . --max-warnings 0 && node scripts/lint-tokens.mjs
+PASS: semantic typography, no hex outside tokens, no arbitrary Tailwind geometry, CSS spacing follows 4px grid
+
+vitest.log
+$ vitest run
+
+ RUN  v5.0.3 /home/vishnia/Foodautoteam-wt/E13/apps/platform
+
+
+ Test Files  133 passed (133)
+      Tests  730 passed (730)
+   Start at  01:12:42
+   Duration  180.66s (environment 44%, import 31%, tests 22%, transform 3%, worker 1%)
+
+Environment  jsdom was created 133 times · 73.01s total, 44% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+
+vitest-final.log
+
+ RUN  v5.0.3 /home/vishnia/Foodautoteam-wt/E13/apps/platform
+
+
+ Test Files  9 passed (9)
+      Tests  32 passed (32)
+   Start at  01:31:34
+   Duration  15.80s (environment 37%, import 34%, tests 20%, transform 8%)
+
+Environment  jsdom was created 9 times · 5.46s total, 37% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+
+playwright-final.log
+
+Running 3 tests using 1 worker
+
+(node:35) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/e13.spec.ts:35:1 › admin: логист получает финансы со следующего запроса и теряет после сброса (5.6s)
+  ✓  2 e2e/e13.spec.ts:94:1 › своя роль на основе head назначается человеку и не даёт запись финансов (8.3s)
+  ✓  3 e2e/e13.spec.ts:178:1 › снимки ролей и команды: три входа, две ширины и две темы (38.9s)
+
+  3 passed (53.6s)
+
+pytest-acceptance.log
+....s..ss..sssss........................................................ [ 39%]
+...........s............................................................ [ 79%]
+......................................                                   [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /home/vishnia/Foodautoteam-wt/E13/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+173 passed, 9 skipped, 1 warning in 82.23s (0:01:22)
+
+pytest-queues.log
+........................................................................ [ 43%]
+........................................................................ [ 87%]
+..................s..                                                    [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /home/vishnia/Foodautoteam-wt/E13/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+164 passed, 1 skipped, 1 warning in 128.59s (0:02:08)
+
+pytest-final-role.log
+........................................................................ [ 68%]
+.s...............................                                        [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /home/vishnia/Foodautoteam-wt/E13/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+104 passed, 1 skipped, 1 warning in 51.31s
+
+pytest-personal.log
+...............................                                          [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /home/vishnia/Foodautoteam-wt/E13/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+31 passed, 1 warning in 2.90s

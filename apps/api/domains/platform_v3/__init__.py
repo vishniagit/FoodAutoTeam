@@ -103,3 +103,6 @@ from .insights import router as insights_router
 router.include_router(insights_router)
 from .ai import router as ai_router
 router.include_router(ai_router)
+
+from .roles import router as roles_router
+router.include_router(roles_router)

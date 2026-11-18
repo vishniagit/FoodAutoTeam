@@ -1,4 +1,5 @@
 """Manual declarations, frozen grounds, no physical stock mutation or commits."""
+from ..security import effective_roles
 from datetime import date,datetime,timezone
 from hashlib import sha256
 import json
@@ -18,7 +19,7 @@ def digest(value):return sha256(json.dumps(value,ensure_ascii=False,sort_keys=Tr
 def size(db,column):return func.octet_length(cast(column,String)) if db.get_bind().dialect.name=='postgresql' else func.length(cast(cast(column,String),LargeBinary))
 def authorize(user,write=False):
     if not {'catalog.read','procurement.read'}<=permissions(user):raise HTTPException(403,'Нет доступа к внутренним поставкам')
-    if write and ('procurement.write' not in permissions(user) or not set(user['roles'])&{'logistician','head','admin'}):raise HTTPException(403,'Ручные факты поставки записывает логист или руководитель')
+    if write and ('procurement.write' not in permissions(user) or not effective_roles(user)&{'logistician','head','admin'}):raise HTTPException(403,'Ручные факты поставки записывает логист или руководитель')
 class Grounds(BaseModel):
     model_config=ConfigDict(extra='forbid')
     sku_version:StrictInt=Field(ge=1,le=2147483647)

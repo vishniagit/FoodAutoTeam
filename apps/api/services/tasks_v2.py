@@ -1,5 +1,6 @@
 """Task queue: what is overdue, due today, this week or later, with the product
 and the screen each task is about, and the task's own history."""
+from ..security import effective_roles
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 from sqlalchemy import or_, select, func
@@ -204,7 +205,7 @@ def detail(db, user, task):
     result['history'] = sorted(result['history']+edits(db, user, task, staff), key=lambda h: h['at'])
     result['object_ref'] = task.object_ref
     result['assignee_id'] = task.assignee_id
-    result['assignees'] = assignees(user, task, staff)
+    result['assignees'] = assignees(user, task, staff, db)
     result['can_reschedule'] = task.status in ACTIVE and result['can_update'] and 'tasks.write' in permissions(user)
     result['due_on'] = utc(task.due_at).astimezone(ZONE).date().isoformat() if task.due_at else None
     result['checklist'] = [{'key': i['key'], 'label': i['label'], 'done': bool(i.get('done'))} for i in (task.checklist or []) if isinstance(i, dict) and 'key' in i and 'label' in i]
@@ -242,10 +243,11 @@ def edits(db, user, task, staff):
     return result
 
 
-def assignees(user, task, staff):
+def assignees(user, task, staff, db=None):
+    from .role_policies import bases_for_codes
     """Who the task may be given to: a manager picks anyone with its role, others take a free task."""
     if task.status not in ACTIVE or 'tasks.write' not in permissions(user): return []
-    people = sorted((e for e in staff.values() if e.active and task.role in (e.roles or [])), key=lambda e: e.name)
+    people = sorted((e for e in staff.values() if e.active and task.role in (bases_for_codes(db, e.tenant_id, e.roles or []) if db is not None else e.roles or [])), key=lambda e: e.name)
     if 'team.write' not in permissions(user):
         people = [e for e in people if e.subject == user['id'] and task.assignee_id in (None, e.id)]
     return [{'id': e.id, 'name': e.name, 'is_self': e.subject == user['id']} for e in people]
@@ -343,7 +345,7 @@ def create_for_product(db, user, sku, title, role, priority, due_days):
     from .audit import log
     from .task_transitions import record_created
     if role not in ROLES: raise HTTPException(422, 'Неизвестная роль')
-    if not set(user['roles']) & {'head', 'admin'} and 'catalog.write' not in permissions(user) and role not in user['roles']:
+    if not effective_roles(user) & {'head', 'admin'} and 'catalog.write' not in permissions(user) and role not in effective_roles(user):
         raise HTTPException(403, 'Можно поставить задачу только своей роли')
     task = Task(tenant_id=user['tenant_id'], title=title, role=role, priority=priority, source='manual', object_ref=sku.id,
                 due_at=now()+timedelta(days=due_days))

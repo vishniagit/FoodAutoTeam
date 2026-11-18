@@ -1,3 +1,4 @@
+from ...security import effective_roles
 from ...services.platform_read_session import read_session
 """Finance screens use the core's payroll boundary, CAS and transaction audit."""
 import json
@@ -93,7 +94,7 @@ def close_checklist(month: str, user=Depends(require('finance.read')), db=Depend
 
 @router.post('/pnl/{month}/close', response_model=s.CloseScreen)
 def close(month: str, body: PnlTransition, user=Depends(require('finance.write')), db=Depends(db_session)):
-    if 'head' not in user['roles']:
+    if 'head' not in effective_roles(user):
         raise HTTPException(403, 'Закрытие месяца доступно только руководителю')
     return persist(db, lambda: view.closing(pnl.transition(db, user, month, body, 'close')))
 
@@ -183,6 +184,6 @@ def costs(user=Depends(require('finance.read')), db=Depends(db_session)):
 
 @router.post('/pnl/{month}/reopen', response_model=s.CloseScreen)
 def reopen(month: str, body: PnlTransition, user=Depends(require('finance.write')), db=Depends(db_session)):
-    if 'head' not in user['roles']:
+    if 'head' not in effective_roles(user):
         raise HTTPException(403,'Корректировку открывает руководитель')
     return persist(db,lambda: view.closing(pnl.transition(db,user,month,body,'reopen')))

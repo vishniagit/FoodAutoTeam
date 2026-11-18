@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import type { components } from "../../api/schema";
 import { f } from "./copy";
 export type PnlMonth = components["schemas"]["PnlMonth"];
@@ -94,7 +95,7 @@ export function canClose(
   me: { roles: string[] },
   closing: { can_close: boolean },
 ) {
-  return me.roles.includes("head") && closing.can_close;
+  return effectiveRoles(me).includes("head") && closing.can_close;
 }
 export function errorMessage(error: unknown) {
   return error instanceof FinanceError ? error.message : f.network;

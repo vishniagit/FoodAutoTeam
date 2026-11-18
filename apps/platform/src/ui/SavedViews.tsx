@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../shell/model";
 import "./customization.css";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -146,7 +147,7 @@ export function SavedViews({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const canShare =
-    me.roles.some((r) => ["head", "admin"].includes(r)) &&
+    effectiveRoles(me).some((r) => ["head", "admin"].includes(r)) &&
     me.permissions.includes("automation.write");
   const chosen = query.data?.items.find((v) => v.id === selected);
   const viewTables = (me.prefs.registry_tables ?? {}) as Record<

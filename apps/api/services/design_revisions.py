@@ -1,4 +1,5 @@
 """Transactional append-only design evidence. No commits, restores or image writes."""
+from ..security import effective_roles
 from datetime import datetime
 import hashlib
 import json
@@ -136,7 +137,7 @@ def append(db,row,action,user=None,comment='',approval_execution=None):
         if user is None or user['tenant_id']!=row.tenant_id:raise HTTPException(404,'Дизайнерский проект не найден')
         if 'design.write' not in permissions(user):raise HTTPException(403,'Нет доступа к изменению дизайна')
         if not text(user['id'],1024,1):raise HTTPException(422,'Некорректный автор изменения')
-        if action in ('approved','rejected') and not set(user['roles']) & {'product_manager','head','admin'}:
+        if action in ('approved','rejected') and not effective_roles(user) & {'product_manager','head','admin'}:
             raise HTTPException(403,'Макет утверждает продакт-менеджер')
     db.flush()
     previous=latest(db,row)

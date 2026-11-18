@@ -1,4 +1,5 @@
 """Manage local cookie sessions. Identity-provider and bearer tokens are independent."""
+from ..security import effective_roles
 import hashlib
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -12,7 +13,7 @@ router = APIRouter(prefix='/sessions', tags=['sessions'])
 
 
 def administrator(user):
-    return bool(set(user['roles']) & {'head', 'admin'})
+    return bool(effective_roles(user) & {'head', 'admin'})
 
 
 def current_hash(request):

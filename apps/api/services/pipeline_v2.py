@@ -19,6 +19,7 @@ Every earlier stage says how many days the item has been there and is marked
 stuck after the usual time: an idea 14 days, the committee 7, a launch
 request 3, preparing a draft 30.
 Read-only; actions go through the idea, launch request and approval endpoints."""
+from ..security import effective_roles
 from datetime import timedelta
 from decimal import Decimal
 from sqlalchemy import select, func, case
@@ -226,5 +227,5 @@ def listing(db, user):
             'rejected': sum(1 for i in ideas if i.status == 'rejected'), 'launched': sum(1 for r in requests if r.status == 'draft_created'),
             'stuck': sum(1 for i in items if i['stale']), 'selling': {k: sum(1 for i in selling if i['status'] == k) for k in ('unknown', 'going', 'one_channel', 'falling', 'waiting', 'stalled')},
             'launch_days': LAUNCH_DAYS, 'stale_days': STALE,
-            'can': {'ideas': 'ideas.write' in allowed, 'decide': bool(set(user['roles']) & {'head', 'admin'}),
-                    'launch': 'catalog.write' in allowed and bool(set(user['roles']) & {'product_manager', 'head', 'admin'})}}
+            'can': {'ideas': 'ideas.write' in allowed, 'decide': bool(effective_roles(user) & {'head', 'admin'}),
+                    'launch': 'catalog.write' in allowed and bool(effective_roles(user) & {'product_manager', 'head', 'admin'})}}

@@ -1,4 +1,5 @@
 """Explicit manual operational conditions, no commercial price or ERP precedence."""
+from ..security import effective_roles
 from datetime import date,datetime,timezone
 from hashlib import sha256
 import json
@@ -23,7 +24,7 @@ def utc(value):return value.replace(tzinfo=timezone.utc) if value.tzinfo is None
 def digest(value):return sha256(json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
 def authorize(user,write=False):
     if 'catalog.read' not in permissions(user) or not permissions(user)&{'suppliers.read','procurement.read'}:raise HTTPException(403,'Нет доступа к условиям поставщика для SKU')
-    if write and ('suppliers.write' not in permissions(user) or not set(user['roles'])&{'buyer','head','admin'}):raise HTTPException(403,'Условия назначает закупщик или руководитель')
+    if write and ('suppliers.write' not in permissions(user) or not effective_roles(user)&{'buyer','head','admin'}):raise HTTPException(403,'Условия назначает закупщик или руководитель')
 class Replacement(BaseModel):
     model_config=ConfigDict(extra='forbid')
     binding_id:StrictStr=Field(min_length=1,max_length=100)

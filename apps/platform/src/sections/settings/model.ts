@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import type { components } from "../../api/schema";
 import type { Me } from "../../shell/model";
 import { numeric, record } from "../../ui/Operations";
@@ -6,6 +7,7 @@ export type Invitation = components["schemas"]["Invitation"];
 export type NotificationPrefs =
   components["schemas"]["apps__api__domains__notification_settings__Settings"];
 export type SettingsTab =
+  | "roles"
   | "fields"
   | "profile"
   | "users"
@@ -21,12 +23,13 @@ export type SettingsTab =
   | "task-types"
   | "system";
 export function availableTabs(
-  me: Pick<Me, "permissions" | "roles">,
+  me: Pick<Me, "permissions" | "roles"> & Partial<Pick<Me, "effective_roles">>,
 ): SettingsTab[] {
   return [
     "profile",
     "fields",
-    ...(me.roles.some((r) => ["head", "admin"].includes(r)) &&
+    ...(me.permissions.includes("team.read") && (me.effective_roles ?? me.roles).some((r) => ["head", "admin"].includes(r)) ? ["roles"] : []),
+    ...(effectiveRoles(me).some((r) => ["head", "admin"].includes(r)) &&
     me.permissions.includes("team.write")
       ? ["users"]
       : []),

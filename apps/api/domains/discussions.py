@@ -1,3 +1,4 @@
+from ..security import effective_roles
 from typing import Literal
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -93,7 +94,7 @@ def send(kind: Kind, identity: str, body: NewMessage,
     try:
         db.flush()
         recipients = set() if kind == 'product' else {object_row.role} if kind == 'task' else set(object_row.route) | set(object_row.requester_roles)
-        for role in sorted(recipients - set(user['roles'])):
+        for role in sorted(recipients - effective_roles(user)):
             kind_code = ('task' if kind == 'task' else 'approval') + '.discussion'
             notification = db.scalar(select(Notification).where(Notification.tenant_id == user['tenant_id'], Notification.kind == kind_code, Notification.object_ref == identity, Notification.role == role).with_for_update())
             if notification:

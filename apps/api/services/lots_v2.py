@@ -1,6 +1,7 @@
 """Lots on the own warehouse by shelf life: what remains of each received batch,
 how much of its life is left, what is in quarantine and what is being written
 off. Writes go through the quarantine and disposal endpoints."""
+from ..security import effective_roles
 from sqlalchemy import select
 from ..models import SKU
 from ..workspace_models import PurchaseOrder as Order, Receipt, Supplier
@@ -30,7 +31,7 @@ def listing(db, user):
     disposals = {}
     for d in db.scalars(select(Disposal).where(Disposal.tenant_id == tenant).order_by(Disposal.created_at.desc())):
         disposals.setdefault(d.receipt_id, []).append(d)
-    manager = bool(set(user['roles']) & {'head', 'admin'})
+    manager = bool(effective_roles(user) & {'head', 'admin'})
     costs = {c.receipt_id: c for c in db.scalars(select(LotCost).where(LotCost.tenant_id == tenant))} if 'finance.read' in perms else {}
     write = 'procurement.write' in perms
     items = []

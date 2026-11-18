@@ -1,3 +1,4 @@
+from ..security import effective_roles
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import select, and_, or_, exists
 from ..models import Approval, Notification, now
@@ -9,7 +10,7 @@ router=APIRouter(prefix='/notifications',tags=['notifications'])
 
 def visible_query(user):
     query=select(Notification).where(Notification.tenant_id==user['tenant_id'])
-    role = True if 'admin' in user['roles'] else Notification.role.in_(user['roles'])
+    role = True if 'admin' in effective_roles(user) else Notification.role.in_(effective_roles(user))
     query=query.where(or_(Notification.subject==user['id'],and_(Notification.subject.is_(None),role)))
     query=query.where(or_(Notification.kind!='task.assigned',Notification.subject==user['id']))
     query=query.where(or_(Notification.kind!='approval.result',exists(select(Approval.id).where(

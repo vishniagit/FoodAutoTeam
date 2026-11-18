@@ -3,6 +3,7 @@ closed settlement period comes from the marketplace reports (see payouts_v2);
 a person enters what arrived in the bank and decides about any difference.
 Records go through the payout reconciliation service with its unchangeable
 history; nothing is read from or sent to the bank."""
+from ..security import effective_roles
 from datetime import date, timedelta
 from decimal import Decimal
 from uuid import NAMESPACE_URL, uuid5, UUID
@@ -121,7 +122,7 @@ def receive(db, user, provider, since, body):
     difference=abs(Decimal(service.money(e.amount_minor-e.allocated_minor))-body.amount)
     threshold=min(Decimal('1000.00'),Decimal(service.money(e.amount_minor))*Decimal('.01'))
     if body.decision=='accept' and difference > threshold:
-        if 'head' not in user['roles'] or len(body.approval_reason.strip())<3:
+        if 'head' not in effective_roles(user) or len(body.approval_reason.strip())<3:
             raise HTTPException(409,'Расхождение выше порога: нужно подтверждение руководителя с причиной')
     r, _ = service.create(db, user, 'receipt', {'amount': f'{body.amount:.2f}', 'currency': 'RUB', 'reference': k, 'source_ref': body.document.strip(),
         'source_transaction_id': body.document.strip(), 'source_note': note if len(note) >= 3 else note+'...', 'idempotency_key': body.idempotency_key,

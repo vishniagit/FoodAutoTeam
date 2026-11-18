@@ -1,4 +1,5 @@
 """Versioned tables, role ACL, server queries and atomic cell history/audit."""
+from ..security import effective_roles
 import base64
 import hashlib
 import json
@@ -33,7 +34,7 @@ def allowed(user, write=False):
 def can_access(table, user, write=False, db=None):
     if table.tenant_id != user['tenant_id']: return False
     if write and table.source_kind == 'system': return False
-    roles = set(user['roles'])
+    roles = effective_roles(user)
     if table.binding and table.binding.get('target') == 'source_snapshot':
         if not set(table.binding['permissions']) <= permissions(user): return False
         if table.binding.get('payroll'):

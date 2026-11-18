@@ -1,6 +1,7 @@
 """Orders to suppliers on one screen: every order with its stage, what has been
 received against it, the tasks it raised and the next step. Writes go through
 the /purchase-orders endpoints; nothing here reaches marketplaces."""
+from ..security import effective_roles
 from datetime import date
 from decimal import Decimal
 from sqlalchemy import select
@@ -21,7 +22,7 @@ OPEN = ('draft', 'approved', 'in_transit')
 
 
 def manager(user):
-    return bool(set(user['roles']) & {'head', 'admin'})
+    return bool(effective_roles(user) & {'head', 'admin'})
 
 
 def next_step(o, late, accepted):
@@ -46,7 +47,7 @@ def actions(o, user):
 def listing(db, user, by_supplier=None, by_sku=None, order_id=None):
     tenant = user['tenant_id']
     perms = permissions(user)
-    cost = 'finance.read' in perms or 'buyer' in user['roles']
+    cost = 'finance.read' in perms or 'buyer' in effective_roles(user)
     query = select(Order).where(Order.tenant_id == tenant)
     if order_id is not None: query = query.where(Order.id == order_id)
     orders = list(db.scalars(query.order_by(Order.expected_on.desc(), Order.created_at.desc()).limit(500)))

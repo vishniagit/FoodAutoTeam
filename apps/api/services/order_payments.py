@@ -1,4 +1,5 @@
 """Standalone manual internal payment readiness, exact cents and source CAS."""
+from ..security import effective_roles
 from datetime import date,datetime,timezone,timedelta
 from decimal import Decimal,InvalidOperation
 from hashlib import sha256
@@ -28,7 +29,7 @@ def cents(value):
     scaled=number*100
     if not number.is_finite() or number<=0 or scaled!=scaled.to_integral_value() or scaled>MAX_UNITS:raise ValueError('Positive exact cents within bounds required')
     return int(scaled)
-def read_right(user):return 'finance.read' in permissions(user) or 'buyer' in user['roles'] and 'procurement.read' in permissions(user)
+def read_right(user):return 'finance.read' in permissions(user) or 'buyer' in effective_roles(user) and 'procurement.read' in permissions(user)
 def authorize(user,write=None):
     if not read_right(user):raise HTTPException(403,'Нет доступа к внутренним денежным обязательствам')
     allowed=bool(permissions(user)&{'procurement.order.write','finance.write'}) if write=='terms' else 'finance.write' in permissions(user)

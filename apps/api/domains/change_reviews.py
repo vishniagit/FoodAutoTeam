@@ -1,3 +1,4 @@
+from ..security import effective_roles
 import hashlib
 import json
 from decimal import Decimal
@@ -185,7 +186,7 @@ class Decision(BaseModel):
 @router.patch('/{kind}/{identity}')
 def decision(kind:str,identity:str,body:Decision,user=Depends(require('sales.write')),db=Depends(db_session)):
     model=model_for(kind)
-    if not set(user['roles'])&{'head','admin'}:raise HTTPException(403,'Внутреннее решение принимает руководитель')
+    if not effective_roles(user)&{'head','admin'}:raise HTTPException(403,'Внутреннее решение принимает руководитель')
     row=owned(db,model,identity,user['tenant_id'])
     if row.status!='draft':raise HTTPException(422,'Предпросмотр уже рассмотрен')
     from ..services.decision_duties import check as check_duties

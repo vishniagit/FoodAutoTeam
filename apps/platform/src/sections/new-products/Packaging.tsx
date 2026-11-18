@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { SectionCard as Card } from "./SectionCard";
@@ -443,7 +444,7 @@ function Studio({ sku, me }: { sku: string; me: Me }) {
               )}
               {available.data && !available.data.codex_available && (
                 <p className="muted">
-                  {me.roles.includes("admin")
+                  {effectiveRoles(me).includes("admin")
                     ? t.codexUnavailable
                     : n11.generatorAdmin}
                 </p>
@@ -760,7 +761,7 @@ function Labels({ source, me }: { source: Row; me: Me }) {
               {row.current === true &&
                 row.status === "draft" &&
                 food.technical_complete === true &&
-                me.roles.some((r) => ["head", "admin"].includes(r)) && (
+                effectiveRoles(me).some((r) => ["head", "admin"].includes(r)) && (
                   <Button
                     disabled={approve.isPending}
                     onClick={() => approve.mutate(row)}

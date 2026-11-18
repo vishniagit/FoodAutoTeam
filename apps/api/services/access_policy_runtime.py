@@ -88,11 +88,13 @@ def resolve(db,verified_actor):
     try:hashed=pure.subject_hash(verified_actor.get('id'))
     except ValueError:raise HTTPException(403,'Проверенная идентичность отсутствует') from None
     row=owned(db,verified_actor,hashed)
-    try:return pure.calculate(verified_actor,row.configuration if row else None,row.version if row else 0)
+    from .role_policies import runtime_policies
+    policies,version=runtime_policies(db,verified_actor)
+    try:return pure.calculate(verified_actor,row.configuration if row else None,row.version if row else 0,policies,version)
     except (TypeError,ValueError):raise HTTPException(403,'Проверенный контекст прав недоступен') from None
 def management(db,user):
     context=resolve(db,user)
-    if 'admin' not in context.roles or 'team.write' not in context.permissions:raise HTTPException(403,'Нужна проверенная роль администратора и право управления командой')
+    if 'admin' not in dict(context.role_bases).values() or 'team.write' not in context.permissions:raise HTTPException(403,'Нужна проверенная роль администратора и право управления командой')
     return context
 def source(db,user,body,lock=False):
     value=body.identity_source
@@ -105,6 +107,8 @@ def source(db,user,body,lock=False):
     if row['version']!=value.version:raise HTTPException(409,'Версия профиля изменилась')
     return pure.subject_hash(row['subject']),{'kind':'employee','employee_id':row['id'],'employee_version':row['version'],'authority':'linked_subject_only_not_employee_roles'}
 def writer_lease(db,user,subject):
+    from .team_assignment import lock_team
+    lock_team(db,user['tenant_id'])
     if db.get_bind().dialect.name=='sqlite':
         db.execute(update(Policy).where(False).values(version=Policy.version))
     elif db.get_bind().dialect.name=='postgresql':
@@ -131,6 +135,8 @@ def save(db,user,subject,body):
     if hashed!=subject:raise HTTPException(422,'Источники идентичности не совпали с выбранной политикой')
     cfg=body.configuration.model_dump(mode='json')
     if context.subject_hash==subject and (cfg['blocked'] or 'team.write' in cfg['denies']):raise HTTPException(422,'Самоблокировка управления собственной политикой запрещена')
+    from .role_policies import protect_personal_change
+    protect_personal_change(db,user,subject,body.configuration)
     before=payload(row) if row else None;prior=row.head_hash if row else None
     if row is None:
         row=Policy(id=str(uuid4()),tenant_id=user['tenant_id'],subject_hash=subject,version=1,head_hash='',created_at=now(),updated_at=now());db.add(row)

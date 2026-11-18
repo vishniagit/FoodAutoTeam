@@ -91,7 +91,7 @@ def verified_claims(token, audience):
 def claims_actor(claims):
     if not isinstance(claims.get('sub'), str) or not claims['sub'] or claims['sub'].startswith('local:'):
         raise HTTPException(403, 'Недопустимый идентификатор внешнего входа')
-    roles = set(claims.get('realm_access', {}).get('roles', [])) & ROLES.keys()
+    roles = {r for r in claims.get('realm_access', {}).get('roles', []) if isinstance(r, str) and (r in ROLES or r.startswith('custom_'))}
     tenant = claims.get('tenant_id')
     if not roles or not isinstance(tenant, str) or not tenant:
         raise HTTPException(403, 'Не назначена организация или роли')
@@ -100,15 +100,15 @@ def claims_actor(claims):
 def enabled_actor(db, user):
     if user['id'].startswith('local:'):
         from .local_account_models import LocalAccount
-        local = db.scalar(select(LocalAccount).where(LocalAccount.id == user['id'][6:], LocalAccount.tenant_id == user['tenant_id']))
+        local = db.scalar(select(LocalAccount).where(LocalAccount.id == user['id'][6:], LocalAccount.tenant_id == user['tenant_id']).execution_options(populate_existing=True))
         if local is None or not local.active or not local.password_hash:
             raise HTTPException(403, 'Личная учётная запись деактивирована')
-        if not local.roles or any(role not in ROLES for role in local.roles):
+        if not local.roles:
             raise HTTPException(403, 'Личной учётной записи не назначены роли')
         # Roles are read on every request, including already issued sessions.
         user = {**user, 'roles': list(local.roles)}
     from .workspace_models import Employee
-    employee = db.scalar(select(Employee).where(Employee.tenant_id == user['tenant_id'], Employee.subject == user['id']))
+    employee = db.scalar(select(Employee).where(Employee.tenant_id == user['tenant_id'], Employee.subject == user['id']).execution_options(populate_existing=True))
     if employee and not employee.active:
         raise HTTPException(403, 'Сотрудник деактивирован')
     return user
@@ -144,8 +144,29 @@ def actor(request: Request, db=Depends(db_session)):
             return request_actor(request, db, {'id': 'demo:' + s.role, 'roles': [s.role], 'tenant_id': 'demo', 'demo': True})
     raise HTTPException(401, 'Требуется вход')
 
+def effective_roles(user):
+    """Base roles for role gates; keep original codes in identity and storage.
+
+    Only a sealed per-request context can resolve a custom role. Internal
+    declared profiles continue using the built-in permission constants.
+    """
+    roles = frozenset(user.get('roles', ()))
+    context = user.get('_access_context')
+    if context is None:
+        return roles & ROLES.keys()
+    from .services.access_policy import trusted, subject_hash
+    try:
+        context = trusted(context)
+        if context.tenant_id != user['tenant_id'] or context.subject_hash != subject_hash(user['id']) or not roles <= context.roles:
+            raise ValueError('Context identity mismatch')
+        bases = dict(context.role_bases)
+        return frozenset(bases.get(role, role) for role in roles)
+    except (TypeError, ValueError, KeyError):
+        raise HTTPException(403, 'Проверенный контекст доступа недоступен') from None
+
+
 def permissions(user):
-    seeded = set().union(*(PERMISSIONS[r] for r in user['roles']))
+    seeded = set().union(*(PERMISSIONS.get(r, set()) for r in effective_roles(user)))
     context = user.get('_access_context')
     if context is None:
         return seeded  # Internal declared profiles and direct service callers.

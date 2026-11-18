@@ -1,4 +1,5 @@
 """Role home composition. The requested layout never changes actor authority."""
+from ..security import effective_roles
 from datetime import timedelta
 from decimal import Decimal
 from fastapi import HTTPException
@@ -50,8 +51,8 @@ def live_state(db, user, role):
 
 def myday(db, user, role=None):
     core.authorize(user, 'tasks.read')
-    role = role or next((r for r in ('head', 'marketplace_manager', 'designer') if r in user['roles']), user['roles'][0])
-    if role not in user['roles'] and not set(user['roles']) & {'head', 'admin'}:
+    role = role or next((r for r in ('head', 'marketplace_manager', 'designer') if r in effective_roles(user)), sorted(effective_roles(user))[0])
+    if role not in effective_roles(user) and not effective_roles(user) & {'head', 'admin'}:
         raise HTTPException(403, 'Рабочая роль не назначена')
     window = core.period(db=db, user=user)
     sales = platform_sales.overview(db, user, window, revenue_metric='revenue_operational')
@@ -77,7 +78,7 @@ def myday(db, user, role=None):
         mini = {'month': last_month, 'reason': None, 'groups': pnl_groups(result),
             'totals': [{**r, 'preliminary': not r['complete'] or result['status'] != 'closed'} for r in result['totals']]}
     decisions = []
-    if 'mp_actions.write' in permissions(user) and set(user['roles']) & {'head', 'admin', 'marketplace_manager'}:
+    if 'mp_actions.write' in permissions(user) and effective_roles(user) & {'head', 'admin', 'marketplace_manager'}:
         actions = db.scalars(select(MPAction).where(MPAction.tenant_id == user['tenant_id'], MPAction.status == 'draft')
                              .order_by(MPAction.created_at, MPAction.id).limit(100))
         decisions.extend({'id': a.id, 'kind': 'mp_action', 'title': a.kind+': '+a.subject, 'status': a.status, 'version': a.version} for a in actions)

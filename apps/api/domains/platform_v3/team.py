@@ -9,7 +9,7 @@ from ...chat_schemas import CreateChat, SendMessage
 from .. import discussions, knowledge, process_maps, process_raci
 from ..group_chats import commit
 from .ops_common import private_response, whole_assortment
-from .team_schemas import TeamData, TeamPeople
+from .team_schemas import TeamData, TeamPeople, TeamRoleEdit
 
 router = APIRouter(prefix='/team', tags=['platform-team'], dependencies=[Depends(require('team.read')), Depends(whole_assortment), Depends(private_response)])
 
@@ -140,3 +140,14 @@ def discussion(kind: Literal['task', 'product', 'approval'], identity: str, befo
 def discuss(kind: Literal['task', 'product', 'approval'], identity: str, body: discussions.NewMessage, user=Depends(require('tasks.write')), db=Depends(db_session)):
     service.validate_references(db, user, body.text)
     return {'data': discussions.send(kind, identity, body, user, db)}
+
+
+@router.put('/people/{identity}/roles', response_model=TeamData)
+def assign_roles(identity: str, body: 'TeamRoleEdit', user=Depends(require('team.write')), db=Depends(db_session)):
+    from ...workspace_models import Employee
+    from ...services.operations import owned
+    from ..team import EmployeeEdit, employee_edit
+    person = owned(db, Employee, identity, user['tenant_id'])
+    result = employee_edit(identity, EmployeeEdit(name=person.name, subject=person.subject, roles=body.roles,
+                           version=body.version, active=person.active), user, db)
+    return {'data': result}

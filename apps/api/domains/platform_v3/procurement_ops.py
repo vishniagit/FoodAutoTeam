@@ -3,6 +3,7 @@
 Read facades keep the existing, bounded contracts. Mutations whose core
 service does not audit are committed here with their audit event.
 """
+from ...security import effective_roles
 from datetime import date, datetime, timezone
 from functools import wraps
 from typing import Literal
@@ -61,7 +62,7 @@ def capabilities(user=Depends(actor), db=Depends(db_session)):
     rights = permissions(user)
     if 'catalog.read' not in rights or not rights & {'suppliers.read', 'procurement.read'}:
         raise HTTPException(403, 'Нет доступа к закупкам и условиям поставщиков')
-    roles = set(user['roles'])
+    roles = effective_roles(user)
     sku_rows = db.execute(select(SKU.id, SKU.code, SKU.name, SKU.version, SKU.stock)
         .where(*sku_predicates(db, context_for_actor(user)), SKU.status.not_in(('paused', 'archived')))
         .order_by(SKU.name, SKU.id).limit(1001)).mappings().all()

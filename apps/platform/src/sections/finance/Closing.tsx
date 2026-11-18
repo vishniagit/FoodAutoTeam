@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useState } from "react";
@@ -107,17 +108,17 @@ export default function Closing({
               </li>
             ))}
           </ol>
-          <Button
+          {me.permissions.includes("finance.write") && <Button
             variant="primary"
             disabled={
               query.data.status === "closed"
-                ? !me.roles.includes("head")
+                ? !effectiveRoles(me).includes("head")
                 : !canClose(me, query.data)
             }
             onClick={() => setConfirm(true)}
           >
             {query.data.status === "closed" ? f2.reopen : f.close}
-          </Button>
+          </Button>}
         </Card>
           </ScreenBlock>
         )}
@@ -145,7 +146,7 @@ export default function Closing({
             reason.trim().length < 3 ||
             !query.data ||
             (query.data.status === "closed"
-              ? !me.roles.includes("head")
+              ? !effectiveRoles(me).includes("head")
               : !canClose(me, query.data))
           }
           onClick={() => mutation.mutate(undefined)}

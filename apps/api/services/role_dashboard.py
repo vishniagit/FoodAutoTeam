@@ -1,4 +1,5 @@
 """Permission-scoped local dashboard; no external freshness or trend inference."""
+from ..security import effective_roles
 from datetime import timedelta
 
 from sqlalchemy import func, select
@@ -75,7 +76,7 @@ def report(db, user):
             ('catalog.read', SKU, SKU.status != 'archived', 'catalog_current', 'Неархивные SKU'),
         ]
         for permission, model, predicate, code, title in candidates:
-            if permission not in allowed or ('viewer' in user['roles'] and permission != 'catalog.read'):
+            if permission not in allowed or ('viewer' in effective_roles(user) and permission != 'catalog.read'):
                 continue
             value, fresh, reason = aggregate(db, tenant, model, predicate)
             cards.append(card(code, title, value, model.__tablename__, fresh, reason=reason))

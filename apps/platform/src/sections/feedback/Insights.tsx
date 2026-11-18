@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
@@ -22,7 +23,7 @@ export default function Insights({ me }: { me: Me }) {
       value={{
         ...me.prefs,
         theme: document.documentElement.dataset.theme || "light",
-        role: me.roles[0],
+        role: effectiveRoles(me)[0],
         chartPatterns: false,
         preference: () => {},
         productId: "",

@@ -1,3 +1,4 @@
+from ..security import effective_roles
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from typing import Literal
@@ -82,7 +83,7 @@ def is_visible(approval,user,db=None):
     if approval.object_type=='expense_request':
         from ..services.expense_requests import can_read_approval
         if not can_read_approval(db,user,approval):return False
-    return objects.can_read(approval.object_type,user) and (approval.requester==user['id'] or bool(set(user['roles']) & (set(approval.route)|{'head','admin'})))
+    return objects.can_read(approval.object_type,user) and (approval.requester==user['id'] or bool(effective_roles(user) & (set(approval.route)|{'head','admin'})))
 
 def pending_roles(a,decisions):
     if a.status!='pending':return []
@@ -99,7 +100,7 @@ def approval_dict(a,user,db):
     policy_current=a.object_type not in gates.KINDS or gates.binding_current(db,a)
     execution=db.scalar(select(ApprovalExecution).where(ApprovalExecution.tenant_id==a.tenant_id,ApprovalExecution.approval_id==a.id))
     effective='executed' if execution else 'invalidated' if (not valid or not policy_current) and a.status in {'pending','approved'} else a.status
-    return {**{k:getattr(a,k) for k in ('id','title','description','requester','route','mode','current_step','status','version','object_type','object_id','object_version','created_at')},'snapshot':snapshot,'object_current':valid,'policy_current':policy_current,'execution':{'action':execution.action,'actor':execution.actor,'created_at':execution.created_at} if execution else None,'effective_status':effective,'execution_policy':'sku_activation' if a.object_type=='sku' else 'separate_domain_action','current_role':waiting[0] if a.mode=='sequential' and waiting else None,'pending_roles':waiting,'can_decide':not (a.requester==user['id'] and decision_duties.forbidden(db,a.tenant_id,a.object_type)) and 'approvals.decide' in permissions(user) and valid and policy_current and bool(set(waiting)&set(user['roles'])),'decisions':[{k:getattr(d,k) for k in ('step','role','actor','decision','comment','created_at')} for d in decisions]}
+    return {**{k:getattr(a,k) for k in ('id','title','description','requester','route','mode','current_step','status','version','object_type','object_id','object_version','created_at')},'snapshot':snapshot,'object_current':valid,'policy_current':policy_current,'execution':{'action':execution.action,'actor':execution.actor,'created_at':execution.created_at} if execution else None,'effective_status':effective,'execution_policy':'sku_activation' if a.object_type=='sku' else 'separate_domain_action','current_role':waiting[0] if a.mode=='sequential' and waiting else None,'pending_roles':waiting,'can_decide':not (a.requester==user['id'] and decision_duties.forbidden(db,a.tenant_id,a.object_type)) and 'approvals.decide' in permissions(user) and valid and policy_current and bool(set(waiting)&effective_roles(user)),'decisions':[{k:getattr(d,k) for k in ('step','role','actor','decision','comment','created_at')} for d in decisions]}
 
 @router.get('/approvals')
 def approvals(user=Depends(require('approvals.read')),db=Depends(db_session)):
@@ -178,7 +179,7 @@ def decide(approval_id:str,body:DecisionInput,user=Depends(require('approvals.de
     if a.object_type in gates.KINDS and not gates.binding_current(db,a,row):raise HTTPException(409,'Правило согласования изменилось. Создайте новое согласование')
     decisions=db.scalars(select(ApprovalDecision).where(ApprovalDecision.tenant_id==a.tenant_id,ApprovalDecision.approval_id==a.id)).all()
     waiting=pending_roles(a,decisions)
-    eligible=[role for role in waiting if role in user['roles']]
+    eligible=[role for role in waiting if role in effective_roles(user)]
     if body.role is not None:
         if body.role not in eligible:raise HTTPException(403,'Роль не ожидается в маршруте или не назначена участнику')
         role=body.role

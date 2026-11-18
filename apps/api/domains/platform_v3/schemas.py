@@ -73,6 +73,7 @@ class Me(BaseModel):
     tenant_id: str
     name: str | None
     roles: list[str]
+    effective_roles: list[str] = Field(default_factory=list)
     permissions: list[str]
     sections: list[Section]
     domain_roles: dict[str, list[str]]
@@ -99,12 +100,12 @@ class CreateUser(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=200)
     login: str = Field(pattern=r'^[a-zA-Z0-9][a-zA-Z0-9._-]{2,79}$')
-    roles: list[PlatformRole] = Field(min_length=1, max_length=5)
+    roles: list[str] = Field(min_length=1, max_length=5)
 
 
 class UpdateUser(BaseModel):
     model_config = ConfigDict(extra='forbid')
-    roles: list[PlatformRole] = Field(min_length=1, max_length=5)
+    roles: list[str] = Field(min_length=1, max_length=5)
     active: bool = Field(strict=True)
     version: int = Field(ge=1, strict=True)
 

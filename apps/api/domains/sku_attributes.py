@@ -1,4 +1,5 @@
 """Future manual annotation routes, unmounted and no shared metadata registration."""
+from ..security import effective_roles
 from pydantic import BaseModel, Field
 from fastapi import APIRouter,Depends,HTTPException,Query,Response
 from sqlalchemy import select
@@ -12,7 +13,7 @@ from .paged_lists import page
 router=APIRouter(prefix='/sku-attributes',tags=['sku-attributes'])
 
 def may_write(user,key):
-    return bool(set(user['roles']) & {service.definition(key)['owner_role'],'head','admin'})
+    return bool(effective_roles(user) & {service.definition(key)['owner_role'],'head','admin'})
 
 def current(record,sku,user,key):
     return {**(service.present(record,sku) if record else service.missing(key)),

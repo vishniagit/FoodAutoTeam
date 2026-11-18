@@ -1,4 +1,5 @@
 """Semantic aggregates, completeness and tenant/role ACL. No external calls."""
+from ..security import effective_roles
 import calendar
 import json
 import re
@@ -335,8 +336,8 @@ def execute(db,user,body):
 
 
 def can_access(obj,user,write=False):
-    return obj.tenant_id==user['tenant_id'] and (obj.owner==user['id'] or 'admin' in user['roles'] or
-        bool(set(user['roles']) & set(obj.acl.get('write',[]))) or (not write and bool(set(user['roles']) & set(obj.acl.get('read',[])))))
+    return obj.tenant_id==user['tenant_id'] and (obj.owner==user['id'] or 'admin' in effective_roles(user) or
+        bool(effective_roles(user) & set(obj.acl.get('write',[]))) or (not write and bool(effective_roles(user) & set(obj.acl.get('read',[])))))
 
 
 def document(db,user,model,identity,write=False,check_widgets=True):

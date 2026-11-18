@@ -1,4 +1,5 @@
 """Sales controls, buyer inbox, idea committee and versioned content."""
+from ..security import effective_roles
 import hashlib
 import json
 import re
@@ -219,7 +220,7 @@ class IdeaAction(BaseModel):
 @router.patch('/ideas/{idea_id}')
 def idea_action(idea_id: str, body: IdeaAction, user=Depends(require('ideas.write')), db=Depends(db_session)):
     i = owned(db, Idea, idea_id, user['tenant_id'])
-    if body.action != 'submit' and not set(user['roles']) & {'head', 'admin'}: raise HTTPException(403, 'Решение принимает руководитель')
+    if body.action != 'submit' and not effective_roles(user) & {'head', 'admin'}: raise HTTPException(403, 'Решение принимает руководитель')
     if body.action == 'submit' and i.status != 'draft': raise HTTPException(422, 'Идея уже отправлена')
     if body.action != 'submit' and i.status != 'committee': raise HTTPException(422, 'Идея не на комитете')
     if body.action == 'reject' and not body.reason.strip(): raise HTTPException(422, 'Укажите причину отклонения')
@@ -294,7 +295,7 @@ class CardApprove(BaseModel):
 
 @router.post('/content-cards/{card_id}/approve')
 def card_approve(card_id: str, body: CardApprove, user=Depends(require('content.write')), db=Depends(db_session)):
-    if not set(user['roles']) & {'product_manager', 'head', 'admin'}: raise HTTPException(403, 'Карточку утверждает продакт-менеджер')
+    if not effective_roles(user) & {'product_manager', 'head', 'admin'}: raise HTTPException(403, 'Карточку утверждает продакт-менеджер')
     c = owned(db, ContentCard, card_id, user['tenant_id'])
     if c.status not in ('draft','in_review'): raise HTTPException(422, 'Карточка уже утверждена или возвращена на доработку')
     from ..services.recurring_v2 import today

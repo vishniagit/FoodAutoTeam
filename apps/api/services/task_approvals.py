@@ -1,4 +1,5 @@
 """Task approval commands: task ACL, task lock, CAS and audit in one transaction."""
+from ..security import effective_roles
 from hashlib import sha256
 import json
 from uuid import NAMESPACE_URL, uuid5
@@ -15,7 +16,7 @@ from .sla import utc
 
 def administer(user):
     grants = permissions(user)
-    if 'tasks.admin' not in grants and not ('admin' in user['roles'] and 'tasks.write' in grants):
+    if 'tasks.admin' not in grants and not ('admin' in effective_roles(user) and 'tasks.write' in grants):
         raise HTTPException(403, 'Шаблоны цепочек настраивает администратор задач')
 
 
@@ -74,7 +75,7 @@ def may_start(db, user, task):
 
 
 def is_approver(user, step):
-    return (step.approver_user_id == user['id'] if step.approver_user_id else step.approver_role in user['roles'])
+    return (step.approver_user_id == user['id'] if step.approver_user_id else step.approver_role in effective_roles(user))
 
 
 def rows(db, task):
@@ -98,7 +99,7 @@ def present(db, user, task, steps=None):
             'decided_at': utc(s.decided_at) if s.decided_at else None,
             'approver_name': names.get(s.approver_user_id, s.approver_user_id) if s.approver_user_id else ROLES.get(s.approver_role, s.approver_role),
             'can_decide': active and s.status == 'pending' and is_approver(user, s) and 'tasks.write' in permissions(user),
-            'can_skip': active and s.status == 'pending' and 'admin' in user['roles'] and 'tasks.write' in permissions(user)} for s in steps],
+            'can_skip': active and s.status == 'pending' and 'admin' in effective_roles(user) and 'tasks.write' in permissions(user)} for s in steps],
         'approval_templates': [template_view(t) for t in db.scalars(select(Template).where(
             Template.tenant_id == task.tenant_id, Template.active.is_(True)).order_by(Template.name, Template.id))],
     }
@@ -172,7 +173,7 @@ def decide(db, user, identity, step_id, body):
     step = db.scalar(select(Step).where(Step.tenant_id == task.tenant_id, Step.task_id == task.id, Step.id == step_id))
     if step is None: raise HTTPException(404, 'Шаг не найден')
     if body.decision == 'skipped':
-        if 'admin' not in user['roles']: raise HTTPException(403, 'Пропустить шаг может только администратор')
+        if 'admin' not in effective_roles(user): raise HTTPException(403, 'Пропустить шаг может только администратор')
     elif not is_approver(user, step): raise HTTPException(403, 'Решение принимает текущий согласующий')
     repeated, key, fingerprint = replay(db, user, task, body, 'decision:'+step.id)
     if repeated: return tasks.detail(db, user, task)

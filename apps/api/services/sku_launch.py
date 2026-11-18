@@ -1,4 +1,5 @@
 """Authored internal launch requests; never external code registration/activation."""
+from ..security import effective_roles
 from uuid import UUID,uuid4
 import hashlib
 import json
@@ -70,7 +71,7 @@ def digest(value):return hashlib.sha256(encoded(value)).hexdigest()
 def authorize(user,write=False):
     rights=permissions(user)
     if not {'catalog.read','ideas.read'}<=rights:raise HTTPException(403,'Нет доступа к заявкам SKU')
-    if write and ('catalog.write' not in rights or not set(user['roles'])&{'product_manager','head','admin'}):
+    if write and ('catalog.write' not in rights or not effective_roles(user)&{'product_manager','head','admin'}):
         raise HTTPException(403,'Заявку ведёт продакт-менеджер или руководитель с доступом к каталогу')
 
 

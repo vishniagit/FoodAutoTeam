@@ -152,3 +152,4 @@
   text-align: start;
   justify-content: flex-start;
 }
+.e13-person-roles { padding: var(--s4); border: 1px solid var(--border); border-radius: var(--r2); }

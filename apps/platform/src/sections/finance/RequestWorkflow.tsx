@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { FormSection } from "../../ui/primitives";
@@ -518,7 +519,7 @@ function RequestDetail({
               comment: reason,
               role: Array.isArray(review.pending_roles)
                 ? (review.pending_roles.find((r) =>
-                    me.roles.includes(String(r)),
+                    effectiveRoles(me).includes(String(r)),
                   ) as string)
                 : undefined,
             },

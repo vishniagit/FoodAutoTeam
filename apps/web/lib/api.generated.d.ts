@@ -17984,6 +17984,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/team/people/{identity}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Assign Roles */
+        put: operations["assign_roles_v3_team_people__identity__roles_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/autopilot/rules": {
         parameters: {
             query?: never;
@@ -20795,6 +20812,127 @@ export interface paths {
         put?: never;
         /** Apply Price */
         post: operations["apply_price_v3_ai_jobs__job_id__apply_price_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listing */
+        get: operations["listing_v3_settings_roles_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_v3_settings_roles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/roles/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History */
+        get: operations["history_v3_settings_roles_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/roles/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail */
+        get: operations["detail_v3_settings_roles__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Save */
+        patch: operations["save_v3_settings_roles__code__patch"];
+        trace?: never;
+    };
+    "/v3/settings/roles/{code}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_v3_settings_roles__code__preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/roles/{code}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset */
+        post: operations["reset_v3_settings_roles__code__reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/roles/{code}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive */
+        post: operations["archive_v3_settings_roles__code__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/roles/{code}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore */
+        post: operations["restore_v3_settings_roles__code__restore_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -26792,19 +26930,6 @@ export interface components {
             /** Edits */
             edits: components["schemas"]["CellEdit"][];
         };
-        /** Change */
-        Change: {
-            /** Id */
-            id: string;
-            /** Version */
-            version: number;
-            /**
-             * Action
-             * @enum {string}
-             */
-            action: "confirm" | "reject";
-            proposal?: components["schemas"]["Proposal"] | null;
-        };
         /** ChangeInput */
         ChangeInput: {
             /** Title */
@@ -27858,7 +27983,7 @@ export interface components {
             /** Login */
             login: string;
             /** Roles */
-            roles: ("head" | "marketplace_manager" | "designer" | "admin" | "viewer")[];
+            roles: string[];
         };
         /** Created */
         Created: {
@@ -31207,6 +31332,8 @@ export interface components {
             name: string | null;
             /** Roles */
             roles: string[];
+            /** Effective Roles */
+            effective_roles?: string[];
             /** Permissions */
             permissions: string[];
             /** Sections */
@@ -31802,6 +31929,13 @@ export interface components {
              * @default 0
              */
             count: number;
+        };
+        /** NewRole */
+        NewRole: {
+            /** Label */
+            label: string;
+            /** Base Role */
+            base_role: string;
         };
         /** NewTask */
         NewTask: {
@@ -32409,6 +32543,13 @@ export interface components {
              */
             until: string;
         };
+        /** PermissionLabel */
+        PermissionLabel: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+        };
         /** Persist */
         Persist: {
             /** Receipts */
@@ -32437,6 +32578,23 @@ export interface components {
             preview_hash: string;
             /** Idempotency Key */
             idempotency_key: string;
+        };
+        /** PersonDiff */
+        PersonDiff: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Active */
+            active: boolean;
+            /** Added */
+            added: string[];
+            /** Removed */
+            removed: string[];
+            /** Opened Sections */
+            opened_sections: string[];
+            /** Closed Sections */
+            closed_sections: string[];
         };
         /** Photo */
         "Photo-Input": {
@@ -34605,6 +34763,13 @@ export interface components {
             /** Source Note */
             source_note: string;
         };
+        /** Reset */
+        Reset: {
+            /** Version */
+            version: number;
+            /** Preview Hash */
+            preview_hash?: string | null;
+        };
         /** ResetPassword */
         ResetPassword: {
             /** Version */
@@ -34802,6 +34967,11 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** Revision */
+        Revision: {
+            /** Version */
+            version: number;
+        };
         /** RevokeOwn */
         RevokeOwn: {
             /**
@@ -34818,6 +34988,118 @@ export interface components {
             current_revoked: boolean;
             /** Provider Session Revoked */
             provider_session_revoked: boolean;
+        };
+        /** RoleArea */
+        RoleArea: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Read */
+            read: string | null;
+            /** Write */
+            write: string | null;
+        };
+        /** RoleCatalog */
+        RoleCatalog: {
+            /** Roles */
+            roles: components["schemas"]["RoleDetail"][];
+            /** Areas */
+            areas: components["schemas"]["RoleArea"][];
+            /** Extra Permissions */
+            extra_permissions: components["schemas"]["PermissionLabel"][];
+            /** Can Write */
+            can_write: boolean;
+            /** Organization Version */
+            organization_version: number;
+        };
+        /** RoleDetail */
+        RoleDetail: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+            /** Base Role */
+            base_role: string;
+            /** Base Label */
+            base_label: string;
+            /** Builtin */
+            builtin: boolean;
+            /** Grants */
+            grants: string[];
+            /** Denies */
+            denies: string[];
+            /** Permissions */
+            permissions: string[];
+            /** Base Permissions */
+            base_permissions: string[];
+            /** Archived */
+            archived: boolean;
+            /** Changed */
+            changed: boolean;
+            /** Version */
+            version: number;
+            /** People Count */
+            people_count: number;
+            /** People */
+            people: components["schemas"]["RolePerson"][];
+        };
+        /** RoleHistory */
+        RoleHistory: {
+            /** Items */
+            items: components["schemas"]["RoleHistoryEntry"][];
+        };
+        /** RoleHistoryEntry */
+        RoleHistoryEntry: {
+            /** Id */
+            id: string;
+            /** Actor */
+            actor: string;
+            /** Actor Name */
+            actor_name: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+            /** Operation */
+            operation: string;
+            /** Before */
+            before: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
+            /** After */
+            after: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Added */
+            added: string[];
+            /** Removed */
+            removed: string[];
+        };
+        /** RolePerson */
+        RolePerson: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Active */
+            active: boolean;
+        };
+        /** RolePreview */
+        RolePreview: {
+            /** Preview Hash */
+            preview_hash: string;
+            /** People */
+            people: components["schemas"]["PersonDiff"][];
+            /** Added */
+            added: string[];
+            /** Removed */
+            removed: string[];
         };
         /** RollbackInput */
         RollbackInput: {
@@ -37504,8 +37786,20 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
+            /**
+             * Can Assign Roles
+             * @default false
+             */
+            can_assign_roles: boolean;
             /** Roles */
             roles: string[];
+            /** Effective Roles */
+            effective_roles?: string[];
             /** Role Names */
             role_names: string[];
             /** Responsibilities */
@@ -37522,6 +37816,13 @@ export interface components {
             overdue: number;
             /** Weeks */
             weeks: components["schemas"]["TeamWeek"][];
+        };
+        /** TeamRoleEdit */
+        TeamRoleEdit: {
+            /** Version */
+            version: number;
+            /** Roles */
+            roles: string[];
         };
         /** TeamWeek */
         TeamWeek: {
@@ -37860,7 +38161,7 @@ export interface components {
         /** UpdateUser */
         UpdateUser: {
             /** Roles */
-            roles: ("head" | "marketplace_manager" | "designer" | "admin" | "viewer")[];
+            roles: string[];
             /** Active */
             active: boolean;
             /** Version */
@@ -40072,10 +40373,23 @@ export interface components {
             /** Amount */
             amount: number | string;
         };
+        /** Change */
+        apps__api__domains__platform_v3__fulfillment__Change: {
+            /** Id */
+            id: string;
+            /** Version */
+            version: number;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "confirm" | "reject";
+            proposal?: components["schemas"]["Proposal"] | null;
+        };
         /** Review */
         apps__api__domains__platform_v3__fulfillment__Review: {
             /** Items */
-            items: components["schemas"]["Change"][];
+            items: components["schemas"]["apps__api__domains__platform_v3__fulfillment__Change"][];
         };
         /** Cost */
         apps__api__domains__platform_v3__ops_schemas__Cost: {
@@ -41472,6 +41786,19 @@ export interface components {
             general_expenses?: components["schemas"]["GeneralExpense"][];
             /** Adjustments */
             adjustments?: components["schemas"]["Adjustment"][];
+        };
+        /** Change */
+        apps__api__services__role_policies__Change: {
+            /** Version */
+            version: number;
+            /** Grants */
+            grants?: string[];
+            /** Denies */
+            denies?: string[];
+            /** Label */
+            label?: string | null;
+            /** Preview Hash */
+            preview_hash?: string | null;
         };
         /** CreateInput */
         apps__api__services__sales_decisions__CreateInput: {
@@ -78841,6 +79168,41 @@ export interface operations {
             };
         };
     };
+    assign_roles_v3_team_people__identity__roles_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamRoleEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rules_v3_autopilot_rules_get: {
         parameters: {
             query?: never;
@@ -84743,6 +85105,298 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Applied"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listing_v3_settings_roles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleCatalog"];
+                };
+            };
+        };
+    };
+    create_v3_settings_roles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewRole"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    history_v3_settings_roles_history_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleHistory"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detail_v3_settings_roles__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_v3_settings_roles__code__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__services__role_policies__Change"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_v3_settings_roles__code__preview_post: {
+        parameters: {
+            query?: {
+                reset?: boolean;
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__services__role_policies__Change"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RolePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_v3_settings_roles__code__reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reset"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_v3_settings_roles__code__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Revision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_v3_settings_roles__code__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Revision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleDetail"];
                 };
             };
             /** @description Validation Error */

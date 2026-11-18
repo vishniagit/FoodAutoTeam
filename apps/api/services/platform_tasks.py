@@ -1,4 +1,6 @@
 """Versioned task screen operations using the existing visibility and writers."""
+from ..security import effective_roles
+from .role_policies import bases_for_codes
 from datetime import date, datetime, time, timedelta, timezone
 from fastapi import HTTPException
 from sqlalchemy import and_, func, or_, select
@@ -74,7 +76,7 @@ def listing(db, user, *, scope='team', role='', source='', status='active', q=''
     if view in ('approvals_mine', 'approvals_sent'):
         conditions = [TaskApproval.tenant_id == user['tenant_id'], TaskApproval.task_id == Task.id]
         if view == 'approvals_mine':
-            conditions += [TaskApproval.status == 'pending', or_(TaskApproval.approver_user_id == user['id'], TaskApproval.approver_role.in_(user['roles']))]
+            conditions += [TaskApproval.status == 'pending', or_(TaskApproval.approver_user_id == user['id'], TaskApproval.approver_role.in_(effective_roles(user)))]
         else: conditions += [TaskApproval.requested_by == user['id']]
         query = query.where(select(TaskApproval.id).where(*conditions).exists())
     today = now().astimezone(tasks_v2.ZONE).date()
@@ -196,10 +198,10 @@ def filter_options(db, user):
     from .workload_v2 import source_name
     sources = db.scalars(visible.with_only_columns(Task.source).order_by(Task.source).distinct())
     return {'assignees': [{'value': e.id, 'label': e.name} for e in staff],
-            'people': [{'id': e.id, 'name': e.name, 'roles': e.roles, 'is_self': e.subject == user['id'], 'subject': e.subject}
+            'people': [{'id': e.id, 'name': e.name, 'roles': sorted(bases_for_codes(db, user['tenant_id'], e.roles)), 'is_self': e.subject == user['id'], 'subject': e.subject}
                        for e in db.scalars(select(Employee).where(Employee.tenant_id == user['tenant_id'],
                            Employee.active.is_(True), Employee.subject.is_not(None)).order_by(Employee.name, Employee.id))
-                       if set(user['roles']) & {'head', 'admin'} or set(e.roles) & set(user['roles'])],
+                       if effective_roles(user) & {'head', 'admin'} or bases_for_codes(db, user['tenant_id'], e.roles) & effective_roles(user)],
             'sources': [{'value': s, 'label': 'Поставлена вручную' if s == 'manual' else source_name(s)} for s in sources]}
 
 
@@ -212,8 +214,8 @@ def due(value):
 def create(db, user, body):
     core.authorize(user, 'tasks.write')
     if body.role not in ROLES: raise HTTPException(422, 'Неизвестная роль')
-    manager = bool(set(user['roles']) & {'head', 'admin'})
-    if not manager and body.role not in user['roles']: raise HTTPException(403, 'Можно создавать задачи только своей роли')
+    manager = bool(effective_roles(user) & {'head', 'admin'})
+    if not manager and body.role not in effective_roles(user): raise HTTPException(403, 'Можно создавать задачи только своей роли')
     if body.assignee_id:
         person = assignee(db, body.assignee_id, body.role, user['tenant_id'])
         if not manager and person.subject != user['id']: raise HTTPException(403, 'Можно назначить задачу только себе')
@@ -223,7 +225,7 @@ def create(db, user, body):
     if not chosen and 'assignee_id' not in body.model_fields_set:
         # No assignee given: the author takes it when they work in that role.
         chosen = next((e.id for e in db.scalars(select(Employee).where(Employee.tenant_id == user['tenant_id'],
-            Employee.subject == user['id'], Employee.active.is_(True))) if body.role in (e.roles or [])), None)
+            Employee.subject == user['id'], Employee.active.is_(True))) if body.role in bases_for_codes(db, user['tenant_id'], e.roles or [])), None)
     from .company_task_types import defaults as company_type
     kind = company_type(db, user['tenant_id'], getattr(body, 'type_code', None))
     due_on = body.due_on
@@ -256,7 +258,7 @@ def patch(db, user, identity, body):
     if task.version != body.version: raise HTTPException(409, 'Задача изменилась. Обновите страницу')
     if 'assignee_id' in fields:
         if 'team.write' not in permissions(user) and (not person or person.subject != user['id'] or
-                task.role not in user['roles'] or task.assignee_id not in (None, person.id)):
+                task.role not in effective_roles(user) or task.assignee_id not in (None, person.id)):
             raise HTTPException(403, 'Можно взять только свободную задачу своей роли на себя')
         if person: assignee(db, person.id, task.role, user['tenant_id'])
         if task.status in tasks_v2.CLOSED: raise HTTPException(422, 'Закрытая задача не переназначается')

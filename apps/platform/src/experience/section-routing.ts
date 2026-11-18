@@ -57,6 +57,7 @@ export const sectionTabs = {
   team: ["people", "workload", "processes", "knowledge", "chats"],
   "new-products": ["funnel", "research", "packaging", "samples", "launch"],
   settings: [
+    "roles",
     "profile",
     "fields",
     "task-types",

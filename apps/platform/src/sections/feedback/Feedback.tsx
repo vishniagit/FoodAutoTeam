@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useScreenParams } from "../../experience/Navigation";
@@ -97,7 +98,7 @@ export default function Feedback({
   }, [linked.data]);
   const canConfirm =
     me.permissions.includes("mp_actions.write") &&
-    me.roles.some((r) => ["head", "admin", "marketplace_manager"].includes(r));
+    effectiveRoles(me).some((r) => ["head", "admin", "marketplace_manager"].includes(r));
   const putReply = (item: Item, reply: Reply) =>
     setReplies((old) => ({ ...old, [item.id]: reply }));
   const queue = useDraftQueue(putReply);

@@ -1,4 +1,5 @@
 """Manual evidence radar, with explicit missing values and decimal arithmetic."""
+from ..security import effective_roles
 from decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
@@ -61,7 +62,7 @@ def get_config(user=Depends(require('ideas.read')), db=Depends(db_session)):
 
 @router.put('/config')
 def put_config(body: ConfigInput, user=Depends(require('ideas.write')), db=Depends(db_session)):
-    if not set(user['roles']) & {'head', 'admin', 'product_manager'}:
+    if not effective_roles(user) & {'head', 'admin', 'product_manager'}:
         raise HTTPException(403, 'Политику радара изменяет руководитель или продакт-менеджер')
     row = db.scalar(select(RadarConfig).where(RadarConfig.tenant_id == user['tenant_id']).with_for_update())
     factors = {k: v.model_dump(mode='json') for k, v in body.factors.items()}

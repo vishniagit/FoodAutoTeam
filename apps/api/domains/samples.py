@@ -1,3 +1,4 @@
+from ..security import effective_roles
 import hashlib
 import json
 from datetime import date, datetime, time, timezone
@@ -43,7 +44,7 @@ def operational(db, sample, user, *, employee=_UNSET):
 
 
 def decision_access(user):
-    return bool(set(user['roles']) & {'product_manager', 'head', 'admin'})
+    return bool(effective_roles(user) & {'product_manager', 'head', 'admin'})
 
 
 def serialize(db, sample, user, *, employee=_UNSET):
@@ -92,7 +93,7 @@ def create_sample(body:SampleInput,response:Response,user=Depends(require('sampl
     if supplier.status == 'blocked' or sku.status == 'archived': raise HTTPException(422,'Поставщик заблокирован или товар архивирован')
     if body.assignee_id:
         person = assignee(db,body.assignee_id,'buyer',user['tenant_id'])
-        if not set(user['roles']) & {'head','admin'} and (person.subject != user['id'] or 'buyer' not in user['roles']):
+        if not effective_roles(user) & {'head','admin'} and (person.subject != user['id'] or 'buyer' not in effective_roles(user)):
             raise HTTPException(403,'Другого исполнителя назначает руководитель')
     if body.due_on < now().date(): raise HTTPException(422,'Срок запроса не может быть в прошлом')
     sample = SupplierSample(tenant_id=user['tenant_id'],request_hash=fingerprint,**body.model_dump())
@@ -121,7 +122,7 @@ class Assignment(BaseModel):
 @router.put('/{sample_id}/assignment')
 def assign_sample(sample_id:str,body:Assignment,user=Depends(require('samples.write')),db=Depends(db_session)):
     sample = owned(db,SupplierSample,sample_id,user['tenant_id'])
-    if not set(user['roles']) & {'head','admin'}: raise HTTPException(403,'Ответственного меняет руководитель')
+    if not effective_roles(user) & {'head','admin'}: raise HTTPException(403,'Ответственного меняет руководитель')
     if sample.status in {'evaluated','accepted','rejected'}: raise HTTPException(422,'Операционная работа с образцом уже завершена')
     if body.assignee_id: assignee(db,body.assignee_id,'buyer',user['tenant_id'])
     claim(db,sample,body.version)

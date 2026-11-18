@@ -1,3 +1,5 @@
+import Roles from "./Roles";
+import { e13 } from "../../i18n/e13";
 import { FormSection } from "../../ui/primitives";
 import CustomFieldSettings from "./CustomFieldSettings";
 import { q9 } from "../../i18n/q9";
@@ -87,7 +89,7 @@ export default function Settings({
           items={availableTabs(me).map((value) => ({
             value,
             label:
-              value === "task-types"
+              value === "roles" ? e13.title : value === "task-types"
                 ? k10.types
                 : value === "fields"
                   ? q9.fields
@@ -97,7 +99,7 @@ export default function Settings({
             content:
               tab === value ? (
                 <div className="stack dashboard-gap" data-p12-settings={value}>
-                  {value === "task-types" ? (
+                  {value === "roles" ? (<Roles />) : value === "task-types" ? (
                     <TaskTypes me={me} />
                   ) : value === "fields" ? (
                     <CustomFieldSettings me={me} />
@@ -333,7 +335,7 @@ function Users({ me }: { me: Me }) {
             {(!action || action.kind === "roles") && (
               <fieldset className="p12-roles">
                 <legend>{t.role}</legend>
-                {Object.entries(t.roles).map(([value, label]) => (
+                {Object.entries(me.available_roles).map(([value, label]) => (
                   <label key={value}>
                     <Checkbox
                       label={label}

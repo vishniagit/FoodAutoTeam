@@ -1,4 +1,5 @@
 """Team role schedules and protected internal deliveries; no external transport."""
+from ..security import effective_roles
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, field_validator
@@ -53,10 +54,10 @@ def policies(response: Response, user=Depends(require('notifications.read')), db
     query = select(DigestSchedule).where(DigestSchedule.tenant_id == user['tenant_id'])
     configure = 'automation.write' in permissions(user)
     if not configure:
-        query = query.where(DigestSchedule.role.in_(user['roles']))
+        query = query.where(DigestSchedule.role.in_(effective_roles(user)))
     response.headers['Cache-Control'] = 'no-store'
     configured = {row.role: row for row in db.scalars(query.order_by(DigestSchedule.role).limit(10))}
-    selected_roles = sorted(ROLES if configure else set(user['roles']) & set(ROLES))
+    selected_roles = sorted(ROLES if configure else effective_roles(user) & set(ROLES))
     items = [data(configured[role]) if role in configured else {**PolicyInput(version=0).model_dump(), 'id': None, 'role': role, 'role_name': ROLES[role]} for role in selected_roles]
     return {'items': items,
             'can_configure': configure, 'defaults': PolicyInput(version=0).model_dump(),
@@ -112,7 +113,7 @@ def run(role: str, body: RunInput, user=Depends(require('automation.write')), db
 @router.get('/deliveries')
 def deliveries(response: Response, limit: int = Query(25, ge=1, le=100), user=Depends(require('notifications.read')), db=Depends(db_session)):
     query = select(DigestDelivery).where(DigestDelivery.tenant_id == user['tenant_id'])
-    if 'admin' not in user['roles']:
-        query = query.where(DigestDelivery.role.in_(user['roles']))
+    if 'admin' not in effective_roles(user):
+        query = query.where(DigestDelivery.role.in_(effective_roles(user)))
     response.headers['Cache-Control'] = 'no-store'
     return {'items': [service.delivery_data(row, user) for row in db.scalars(query.order_by(DigestDelivery.as_of.desc(), DigestDelivery.id.desc()).limit(limit))], 'limit': limit}

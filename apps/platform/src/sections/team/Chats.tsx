@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { p22 } from "../../i18n/p22";
@@ -340,7 +341,7 @@ function GroupThread({
             {!!group.data?.data.can_send &&
               !message.deleted &&
               (message.mine === true ||
-                me.roles.some((r) => ["head", "admin"].includes(r))) && (
+                effectiveRoles(me).some((r) => ["head", "admin"].includes(r))) && (
                 <Button
                   variant="ghost"
                   disabled={removeMessage.isPending}

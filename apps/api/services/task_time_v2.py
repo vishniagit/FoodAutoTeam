@@ -1,6 +1,7 @@
 """Time spent on tasks, in words: who worked how long on a task, and where the
 team's hours went over a period. Entries are the effort records (task_efforts);
 writing goes through /effort/measurements, which checks access and dates."""
+from ..security import effective_roles
 from datetime import date, timedelta
 from decimal import Decimal
 from sqlalchemy import select
@@ -14,7 +15,7 @@ from ..domains.task_types import CATALOG
 
 
 def manager(user):
-    return bool(set(user['roles']) & {'head', 'admin'})
+    return bool(effective_roles(user) & {'head', 'admin'})
 
 
 def people(db, tenant):

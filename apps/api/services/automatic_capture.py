@@ -1,4 +1,5 @@
 """Standalone opt-in role aggregates/monthly capture; no personal impersonation."""
+from ..security import effective_roles
 from collections import defaultdict
 from contextlib import contextmanager
 from dataclasses import replace
@@ -101,17 +102,17 @@ def authorize_read(user, kind, role):
     allowed = permissions(user)
     if 'tasks.read' not in allowed:
         raise HTTPException(403, 'No aggregate read access')
-    if kind == 'monthly_adoption' and (not set(user['roles']) & {'head', 'admin'} or 'finance.read' not in allowed):
+    if kind == 'monthly_adoption' and (not effective_roles(user) & {'head', 'admin'} or 'finance.read' not in allowed):
         raise HTTPException(403, 'Manager finance access required')
     if kind == 'role_dashboard':
-        if role not in user['roles'] and not set(user['roles']) & {'head', 'admin'}:
+        if role not in effective_roles(user) and not effective_roles(user) & {'head', 'admin'}:
             raise HTTPException(403, 'Role profile is outside current access')
         if 'finance.read' in profile(role)['permissions'] and 'finance.read' not in allowed:
             raise HTTPException(403, 'Current finance access required before snapshot access')
 
 
 def authorize_write(user, body):
-    if not set(user['roles']) & {'head', 'admin'} or 'automation.write' not in permissions(user):
+    if not effective_roles(user) & {'head', 'admin'} or 'automation.write' not in permissions(user):
         raise HTTPException(403, 'Explicit manager automation access required')
     authorize_read(user, body.kind, body.profile_role)
     if not set(body.accepted_permissions) <= permissions(user):
@@ -373,7 +374,7 @@ def dashboard_source(db, user, instant):
             ('procurement.read', PurchaseOrder, PurchaseOrder.status.in_(['approved', 'ordered', 'in_transit']), 'orders_active', 'Заказы в работе'),
             ('suppliers.read', Supplier, Supplier.status == 'found', 'suppliers_found', 'Новые поставщики'),
             ('catalog.read', SKU, SKU.status != 'archived', 'catalog_current', 'Неархивные SKU')):
-            if permission not in allowed or ('viewer' in user['roles'] and permission != 'catalog.read'):
+            if permission not in allowed or ('viewer' in effective_roles(user) and permission != 'catalog.read'):
                 continue
             value, fresh, reason = aggregate(db, user['tenant_id'], model, predicate)
             result.append(card(code, title, value, model.__tablename__, fresh, reason=reason))
@@ -490,7 +491,7 @@ def evidence_exact(db, user, identity):
 def configuration_exact(db, user, policy_id, identity):
     # Configuration declarations can contain a previously financial profile.
     # Require manager finance access before selecting any historical JSON.
-    if not set(user['roles']) & {'head', 'admin'} or not {'automation.write', 'finance.read'} <= permissions(user):
+    if not effective_roles(user) & {'head', 'admin'} or not {'automation.write', 'finance.read'} <= permissions(user):
         raise HTTPException(403, 'Manager financial configuration access required')
     own_policy(db, user, policy_id)
     row = db.scalar(select(Configuration).where(Configuration.tenant_id == user['tenant_id'], Configuration.policy_id == policy_id,

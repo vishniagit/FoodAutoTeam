@@ -17,7 +17,7 @@ from ..models import SKU
 from .access_policy import EffectiveContext,Dimension,CODES,subject_hash,trusted,calculate
 from .access_policy_runtime import resolve
 
-Capability=Literal['self_identity','self_session','access_management','module_visibility','catalog_read','unsupported']
+Capability=Literal['self_identity','self_session','access_management','module_visibility','catalog_read','roles_management','unsupported']
 # Mirrors Python str.strip's finite Unicode White_Space/control separators.
 WHITESPACE=''.join(chr(value) for value in range(0x3100) if chr(value).isspace())
 _HASH=re.compile(r'[a-f0-9]{64}')
@@ -34,7 +34,12 @@ def classify(method:str,path:str,query:Sequence[tuple[str,str]]=())->Capability:
     """Fixed exact routes, not a path-prefix or caller-supplied capability bypass."""
     if not clean_target(method,path,query):return 'unsupported'
     values=dict(query)
-    if method=='GET' and path in {'/me','/access-policies/me'} and not values:return 'self_identity'
+    parts=path.split('/')
+    if path=='/v3/settings/roles' and method in {'GET','POST'} and not values:return 'roles_management'
+    if len(parts) in {5,6} and parts[1:4]==['v3','settings','roles'] and re.fullmatch(r'[A-Za-z0-9_]{1,80}',parts[4]):
+        if len(parts)==5 and method in {'GET','PATCH'} and set(values)<={'limit'}:return 'roles_management'
+        if len(parts)==6 and parts[5] in {'preview','reset','archive','restore'} and method=='POST' and set(values)<={'reset'}:return 'roles_management'
+    if method=='GET' and path in {'/me','/v3/me','/access-policies/me'} and not values:return 'self_identity'
     if method in {'GET','PUT'} and path=='/v2/settings/modules' and not values:return 'module_visibility'
     if method=='POST' and path in {'/auth/logout','/sessions/revoke-own'} and not values:return 'self_session'
     if method=='GET' and path=='/sessions' and set(values)<={'scope'} and values.get('scope','own')=='own':return 'self_session'
@@ -82,8 +87,12 @@ def enforce(context:EffectiveContext,method:str,path:str,query:Sequence[tuple[st
         return capability
     if capability=='catalog_read':
         require_permission(context,'catalog.read');return capability
+    bases={dict(context.role_bases).get(role,role) for role in context.roles}
+    if capability=='roles_management':
+        if not bases & {'head','admin'} or context.blocked:raise HTTPException(403,'Управление ролями недоступно')
+        return capability
     if capability=='access_management':
-        if 'admin' not in context.roles or 'team.write' not in context.permissions or context.blocked:raise HTTPException(403,'Управление политикой недоступно')
+        if 'admin' not in bases or 'team.write' not in context.permissions or context.blocked:raise HTTPException(403,'Управление политикой недоступно')
         return capability
     if context.blocked or restricted:raise HTTPException(403,'Область доступа ещё не поддерживается этим маршрутом')
     return capability

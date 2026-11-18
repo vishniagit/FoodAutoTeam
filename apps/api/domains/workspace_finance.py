@@ -3,6 +3,7 @@
 Included by workspace_v2.router; legacy ledger, OPEX and payment command routers
 keep their existing ownership. This module only isolates the financial workspace.
 """
+from ..security import effective_roles
 
 from datetime import date
 from decimal import Decimal
@@ -201,7 +202,7 @@ def edit_cost(
 ):
     from .catalog import invalidate_approvals
 
-    if "catalog.write" not in permissions(user) and "finance" not in user["roles"]:
+    if "catalog.write" not in permissions(user) and "finance" not in effective_roles(user):
         raise HTTPException(403, "Нет права менять себестоимость")
     sku = db.scalar(
         select(SKU)

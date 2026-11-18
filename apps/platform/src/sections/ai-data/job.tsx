@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { useEffect, useRef, useState } from "react";
 import type { Me } from "../../shell/model";
 import { a9 as t } from "../../i18n/a9";
@@ -117,7 +118,7 @@ export function AIState({
       {error && (
         <p role="alert">
           {disabled ? t.disabled : error.message}
-          {disabled && me.roles.includes("admin") && (
+          {disabled && effectiveRoles(me).includes("admin") && (
             <>
               {" "}
               <a href="/settings?tab=ai">{t.settings}</a>

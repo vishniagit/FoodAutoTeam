@@ -1,4 +1,5 @@
 """Unregistered bounded operational supplier/SKU conditions API."""
+from ..security import effective_roles
 from typing import Literal
 from fastapi import APIRouter,Depends,HTTPException,Query,Response
 from sqlalchemy import select
@@ -55,7 +56,7 @@ def pair(sku_id:str,supplier_id:str,response:Response,user=Depends(actor),db=Dep
     service.authorize(user);sku,supplier=service.parents(db,user,sku_id,supplier_id)
     identity=db.scalar(select(Binding.id).where(Binding.tenant_id==user['tenant_id'],Binding.sku_id==sku_id,Binding.supplier_id==supplier_id))
     response.headers['Cache-Control']='no-store'
-    return {'sku':sku,'supplier':supplier,'binding':service.present(db,user,service.owned(db,user,identity)) if identity else None,'configured':identity is not None,'may_write':'suppliers.write' in service.permissions(user) and bool(set(user['roles'])&{'buyer','head','admin'}),'supplier_defaults_used':False}
+    return {'sku':sku,'supplier':supplier,'binding':service.present(db,user,service.owned(db,user,identity)) if identity else None,'configured':identity is not None,'may_write':'suppliers.write' in service.permissions(user) and bool(effective_roles(user)&{'buyer','head','admin'}),'supplier_defaults_used':False}
 
 @router.put('/pair/{sku_id}/{supplier_id}')
 def save(sku_id:str,supplier_id:str,body:service.Input,response:Response,user=Depends(actor),db=Depends(db_session)):

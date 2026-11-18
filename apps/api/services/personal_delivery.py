@@ -2,6 +2,7 @@
 from datetime import datetime,timedelta,timezone
 from hashlib import sha256
 import json
+import re
 from uuid import UUID,uuid4
 from zoneinfo import ZoneInfo,ZoneInfoNotFoundError
 from types import SimpleNamespace
@@ -11,7 +12,7 @@ from sqlalchemy import select,update,func,cast,String,LargeBinary,and_,or_,exist
 from sqlalchemy.orm import load_only
 from ..models import Notification,Task
 from ..workspace_models import Employee
-from ..security import ROLES,permissions
+from ..security import ROLES,permissions,effective_roles
 from ..personal_delivery_models import PersonalDeliveryPolicy as Policy,PersonalDelivery as Delivery,PersonalDeliveryEvent as Event
 from .sla import halfway_reached
 
@@ -29,7 +30,7 @@ def size(db,column):
     value=cast(column,String)
     return func.octet_length(value) if db.get_bind().dialect.name=='postgresql' else func.length(cast(value,LargeBinary))
 def role_set(value):
-    return set(value) if isinstance(value,list) and len(value)<=10 and all(isinstance(role,str) and role in ROLES for role in value) and len(set(value))==len(value) else set()
+    return set(value) if isinstance(value,list) and len(value)<=10 and all(isinstance(role,str) and (role in ROLES or re.fullmatch(r'custom_[a-z0-9_]{1,73}',role)) for role in value) and len(set(value))==len(value) else set()
 def lease(db):
     if db.get_bind().dialect.name=='sqlite':db.execute(update(Policy).where(False).values(version=Policy.version))
 
@@ -202,11 +203,11 @@ def worker_actor(db,policy,lock=False):
 def source(db,policy,narrowed,person,notification_id,lock=False,at=None):
     at=utc(at or now())
     meta=db.execute(select(Notification.id,Notification.object_ref,Notification.role,Notification.kind).where(Notification.tenant_id==policy.tenant_id,Notification.id==notification_id,func.length(Notification.object_ref)<=100,Notification.kind.in_(KINDS),Notification.role.in_(ROLES))).first()
-    if meta is None or meta.kind not in policy.kinds or meta.role not in narrowed['roles']:return None
+    if meta is None or meta.kind not in policy.kinds or meta.role not in effective_roles(narrowed):return None
     query=select(Task.id,Task.role,Task.source,Task.status,Task.version,Task.assignee_id,Task.due_at,Task.created_at,Task.sla_snapshot).where(Task.tenant_id==policy.tenant_id,Task.id==meta.object_ref,Task.source.in_(SOURCES),Task.role.in_(ROLES),Task.status.in_(['open','in_progress','waiting']),size(db,Task.sla_snapshot)<=16384,or_(Task.assignee_id.is_(None),func.length(Task.assignee_id)<=100))
     task=db.execute(query.with_for_update() if lock else query).mappings().first()
-    if task is None or task['role'] not in narrowed['roles'] and meta.kind!='task.escalation':return None
-    if task['assignee_id']!=person['id'] and not (policy.include_unassigned and task['assignee_id'] is None and task['role'] in narrowed['roles']):return None
+    if task is None or task['role'] not in effective_roles(narrowed) and meta.kind!='task.escalation':return None
+    if task['assignee_id']!=person['id'] and not (policy.include_unassigned and task['assignee_id'] is None and task['role'] in effective_roles(narrowed)):return None
     if (task['source'] in FINANCIAL or task['role']=='finance') and 'finance.read' not in permissions(narrowed):return None
     if not isinstance(task['sla_snapshot'],dict):return None
     try:sla_hash=digest(task['sla_snapshot'])

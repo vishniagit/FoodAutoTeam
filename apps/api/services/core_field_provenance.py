@@ -1,4 +1,5 @@
 """Manual bindings to actual core SKU fields. Never accepts replacement values."""
+from ..security import effective_roles
 from datetime import datetime,date,timezone
 from hashlib import sha256
 import json
@@ -24,8 +25,8 @@ def size(db,column):
 def definition(key):
     if key not in KEYS:raise HTTPException(404,'Поле основного SKU не поддерживается')
     return KEYS[key]
-def manager(user):return bool(set(user['roles']) & {'head','admin'})
-def may_write(user,owner):return 'catalog.read' in permissions(user) and (manager(user) or owner is not None and owner in user['roles'])
+def manager(user):return bool(effective_roles(user) & {'head','admin'})
+def may_write(user,owner):return 'catalog.read' in permissions(user) and (manager(user) or owner is not None and owner in effective_roles(user))
 def may_assign(user):return manager(user) and 'team.write' in permissions(user)
 
 class Input(BaseModel):

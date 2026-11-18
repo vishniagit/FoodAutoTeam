@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { useBlockProjection } from "../../experience/block-context";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { OverflowActions } from "../../ui/OverflowActions";
@@ -99,7 +100,7 @@ export default function Finance({ me }: { me: Me }) {
       value={{
         ...defaults,
         ...me.prefs,
-        role: me.roles[0],
+        role: effectiveRoles(me)[0],
         chartPatterns: false,
         preference: () => {},
         productId: "",

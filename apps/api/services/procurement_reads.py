@@ -1,4 +1,5 @@
 """Minimal bounded procurement projections; no mutations or stock recalculation."""
+from ..security import effective_roles
 import json
 from datetime import date
 from decimal import Decimal
@@ -16,7 +17,7 @@ MAX_ALLOCATIONS=1000
 MAX_JSON_BYTES=2*1024*1024
 
 def costs(user):
-    return 'finance.read' in permissions(user) or 'buyer' in user['roles']
+    return 'finance.read' in permissions(user) or 'buyer' in effective_roles(user)
 
 def query(model, fields, user, extra=()):
     return select(model).options(load_only(*(getattr(model,key) for key in (*fields,*extra)),raiseload=True)).where(model.tenant_id==user['tenant_id'])

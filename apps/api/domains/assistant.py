@@ -1,3 +1,4 @@
+from ..security import effective_roles
 import asyncio
 import logging
 import time
@@ -28,13 +29,13 @@ USERS = {'admin', 'head'}  # owner decision 17.11.2026: open to the head as well
 
 def admin(user=Depends(require('team.write'))):
     # Using the assistant: administrators and the head. Its tools read with the user's own rights.
-    if not USERS & set(user['roles']): raise HTTPException(403, 'Помощник доступен руководителю и администратору')
+    if not USERS & effective_roles(user): raise HTTPException(403, 'Помощник доступен руководителю и администратору')
     return user
 
 
 def configure_admin(user=Depends(require('team.write'))):
     # Assistant settings stay with administrators.
-    if 'admin' not in user['roles']: raise HTTPException(403, 'Настройки помощника меняет администратор')
+    if 'admin' not in effective_roles(user): raise HTTPException(403, 'Настройки помощника меняет администратор')
     return user
 
 

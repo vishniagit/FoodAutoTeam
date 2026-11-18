@@ -1,3 +1,4 @@
+from ..security import effective_roles
 from datetime import date, datetime
 from decimal import Decimal
 from fastapi import HTTPException
@@ -68,7 +69,7 @@ def visible_snapshot(approval, user, db=None):
         from .change_reviews import visible_price_sources
         result = visible_price_sources(result,user)
     if approval.object_type == 'sku' and not permissions(user) & {'finance.read','catalog.write'}: result.pop('cost',None)
-    if approval.object_type == 'purchase_order' and 'finance.read' not in permissions(user) and 'buyer' not in user['roles']: result.pop('unit_cost',None)
+    if approval.object_type == 'purchase_order' and 'finance.read' not in permissions(user) and 'buyer' not in effective_roles(user): result.pop('unit_cost',None)
     return result
 
 def check_create(db, kind, identity, version, user):

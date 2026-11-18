@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { responseEvidence } from "../../ui/BlockMenu-model";
 import { downloadBlockWorkbook } from "../../ui/BlockMenu-export";
 import { BlockMenu } from "../../ui/BlockMenu";
@@ -915,7 +916,7 @@ function Content({
                 }
               />
               {aiEstimate.reason?.includes("выключена") &&
-                me.roles.includes("admin") && (
+                effectiveRoles(me).includes("admin") && (
                   <a href="/settings?tab=ai">{a9.settings}</a>
                 )}
             </>
@@ -1267,7 +1268,7 @@ function TableSettings({
       table.acl?.read?.length ? "team" : "private",
     );
   const action = useAction(tableKey),
-    owner = table.owner === me.id || me.roles.includes("admin");
+    owner = table.owner === me.id || effectiveRoles(me).includes("admin");
   return (
     <Dialog
       open

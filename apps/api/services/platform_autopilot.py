@@ -1,4 +1,5 @@
 """Local rule projections and P7 drafts. No executor, HTTP or live-write flags."""
+from ..security import effective_roles
 from copy import deepcopy
 from decimal import Decimal, InvalidOperation
 from types import SimpleNamespace
@@ -27,7 +28,7 @@ def access(user, write=False):
     grants = permissions(user)
     if 'autopilot.read' not in grants:
         raise HTTPException(403, 'Нет доступа к Автопилоту')
-    if write and ('automation.write' not in grants or not set(user['roles']) & {'head', 'admin'}):
+    if write and ('automation.write' not in grants or not effective_roles(user) & {'head', 'admin'}):
         raise HTTPException(403, 'Настраивать правила может руководитель')
 
 
@@ -64,8 +65,8 @@ def rules(db, user):
     grants = permissions(user)
     accounts = db.scalars(select(MarketplaceAccount).where(MarketplaceAccount.tenant_id == user['tenant_id']).order_by(MarketplaceAccount.label))
     return {'items': [rule_output(db, user, row) for row in rows],
-            'can_configure': 'automation.write' in grants and bool(set(user['roles']) & {'head', 'admin'}),
-            'can_decide': 'mp_actions.write' in grants and bool(set(user['roles']) & {'head', 'admin', 'marketplace_manager'}),
+            'can_configure': 'automation.write' in grants and bool(effective_roles(user) & {'head', 'admin'}),
+            'can_decide': 'mp_actions.write' in grants and bool(effective_roles(user) & {'head', 'admin', 'marketplace_manager'}),
             'accounts': [{'id': row.id, 'provider': row.provider, 'label': row.label} for row in accounts]}
 
 

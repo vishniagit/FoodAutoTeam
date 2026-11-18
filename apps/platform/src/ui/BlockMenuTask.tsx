@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../shell/model";
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -32,7 +33,7 @@ export default function BlockMenuTask({
         api.POST("/v3/tasks", {
           body: {
             title: String(fields.get("title")),
-            role: experience.me.roles[0],
+            role: effectiveRoles(experience.me)[0],
             priority: "normal",
             description: `${t.screen}: ${new URL(href, location.origin).href}`,
           },

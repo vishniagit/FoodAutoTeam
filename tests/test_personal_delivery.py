@@ -11,6 +11,9 @@ from sqlalchemy.exc import DatabaseError
 from apps.api import security
 from apps.api.models import Base,Task,Notification
 from apps.api.workspace_models import Employee
+from apps.api.role_policy_models import RolePolicy
+from apps.api.local_account_models import LocalAccount
+from apps.api.models import OIDCSession
 from apps.api.access_policy_models import AccessPolicy,AccessPolicyEvidence
 from apps.api.personal_delivery_models import PersonalDeliveryBase,PersonalDeliveryPolicy as Policy,PersonalDelivery as Delivery,PersonalDeliveryEvent as Event
 from apps.api.domains import personal_delivery as domain
@@ -30,7 +33,7 @@ def seed(db):
 @pytest.fixture
 def fixture(monkeypatch):
     engine=create_engine('sqlite://',connect_args={'check_same_thread':False},poolclass=StaticPool)
-    Base.metadata.create_all(engine,tables=[Employee.__table__,Task.__table__,Notification.__table__,AccessPolicy.__table__,AccessPolicyEvidence.__table__]);PersonalDeliveryBase.metadata.create_all(engine,tables=[PersonalDeliveryBase.metadata.tables[name] for name in ('personal_delivery_policies','personal_deliveries','personal_delivery_events')])
+    Base.metadata.create_all(engine,tables=[Employee.__table__,Task.__table__,Notification.__table__,AccessPolicy.__table__,AccessPolicyEvidence.__table__,RolePolicy.__table__,LocalAccount.__table__,OIDCSession.__table__]);PersonalDeliveryBase.metadata.create_all(engine,tables=[PersonalDeliveryBase.metadata.tables[name] for name in ('personal_delivery_policies','personal_deliveries','personal_delivery_events')])
     with Session(engine) as db:seed(db)
     user={'id':'subject-one','tenant_id':'tenant','roles':['buyer'],'demo':False}
     app=FastAPI();app.state.engine=engine;app.include_router(domain.router);app.dependency_overrides[security.actor]=lambda:user

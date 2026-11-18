@@ -1,4 +1,5 @@
 """A small team setup wizard, backed by the existing employee and task records."""
+from ..security import effective_roles
 from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -26,7 +27,7 @@ class Member(BaseModel):
     @field_validator('roles')
     @classmethod
     def roles_valid(cls, values):
-        if len(set(values)) != len(values) or any(role not in ROLES or role == 'viewer' for role in values):
+        if len(set(values)) != len(values) or any((role not in ROLES and not role.startswith('custom_')) or role == 'viewer' for role in values):
             raise ValueError('Выберите уникальные рабочие роли')
         return values
 
@@ -78,12 +79,13 @@ def member(body: Member, user=Depends(require('team.write')), db=Depends(db_sess
 @router.post('/self', status_code=201)
 def self_profile(body: SelfProfile, user=Depends(require('team.write')), db=Depends(db_session)):
     service.require_owner(user); lock_team(db, user['tenant_id'])
-    if 'admin' not in body.roles: raise HTTPException(422, 'Сохраните собственную роль администратора')
+    from ..services.role_policies import bases_for_codes
+    if 'admin' not in bases_for_codes(db, user['tenant_id'], body.roles): raise HTTPException(422, 'Сохраните собственную роль администратора')
     if db.scalar(select(Employee.id).where(Employee.tenant_id == user['tenant_id'], Employee.subject == user['id'])):
         raise HTTPException(409, 'Ваш профиль уже есть в команде')
     account = service.local_account(db, user['tenant_id'], user['id'])
     # An OIDC owner cannot manufacture roles beyond those asserted by its IdP.
-    if account is None and not set(body.roles) <= set(user['roles']): raise HTTPException(422, 'Роли входа управляются системой авторизации')
+    if account is None and not set(body.roles) <= effective_roles(user): raise HTTPException(422, 'Роли входа управляются системой авторизации')
     service.update_local(account, body.roles, True)
     employee = Employee(tenant_id=user['tenant_id'], name=body.name, subject=user['id'], roles=sorted(body.roles), active=True)
     db.add(employee)

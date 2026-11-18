@@ -1,3 +1,4 @@
+from .security import effective_roles
 import hashlib
 import os
 import secrets
@@ -486,11 +487,11 @@ class NewTask(BaseModel):
 def create_task(body: NewTask, user=Depends(require('tasks.write')), db=Depends(db_session)):
     if body.role not in ROLES or body.priority not in ('normal', 'high'):
         raise HTTPException(422, 'Неверная роль или приоритет')
-    if not set(user['roles']) & {'head', 'admin'} and body.role not in user['roles']:
+    if not effective_roles(user) & {'head', 'admin'} and body.role not in effective_roles(user):
         raise HTTPException(403, 'Можно создавать задачи только для своей роли')
     if body.assignee_id:
         e = assignee(db, body.assignee_id, body.role, user['tenant_id'])
-        if not set(user['roles']) & {'head', 'admin'} and e.subject != user['id']:
+        if not effective_roles(user) & {'head', 'admin'} and e.subject != user['id']:
             raise HTTPException(403, 'Можно назначить задачу только на себя')
     t = Task(tenant_id=user['tenant_id'], assignee_id=body.assignee_id, title=body.title, role=body.role, priority=body.priority, due_at=now() + timedelta(days=body.due_days))
     db.add(t)

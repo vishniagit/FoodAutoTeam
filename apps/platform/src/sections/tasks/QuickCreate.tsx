@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { announceTaskCreated } from "./created";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -47,7 +48,7 @@ export function QuickCreate({
   const role =
     overrides.role ??
     parsed.assignee?.roles?.[0] ??
-    (defaults.role || me.roles[0]);
+    (defaults.role || effectiveRoles(me)[0]);
   const priority =
     overrides.priority ??
     (parsed.tokens.some((token) => token.kind === "priority")
@@ -123,7 +124,7 @@ export function QuickCreate({
               .filter(
                 (type) =>
                   me.permissions.includes("team.write") ||
-                  me.roles.includes(type.role),
+                  effectiveRoles(me).includes(type.role),
               )
               .map((type) => ({ value: type.code, label: type.name })),
           ]}
@@ -140,7 +141,7 @@ export function QuickCreate({
               disabled={busy}
               options={(me.permissions.includes("team.write")
                 ? Object.keys(me.available_roles)
-                : me.roles
+                : effectiveRoles(me)
               ).map((role) => ({
                 value: role,
                 label: me.available_roles[role] || role,

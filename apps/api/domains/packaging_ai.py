@@ -1,4 +1,5 @@
 """One action builds a brief, generates variants and saves design drafts atomically."""
+from ..security import effective_roles
 import json
 import hashlib
 import io
@@ -179,7 +180,7 @@ def status(response: Response, user=Depends(require('design.read'))):
 
 def codex_available(user):
     return bool((demo_enabled() and user.get('demo', False)) or
-                (not user.get('demo', False) and 'admin' in user['roles'] and
+                (not user.get('demo', False) and 'admin' in effective_roles(user) and
                  user['tenant_id'] == os.getenv('PACKAGING_CODEX_TENANT_ID', 'demo')))
 
 

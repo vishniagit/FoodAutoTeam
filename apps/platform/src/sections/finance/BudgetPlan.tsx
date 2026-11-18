@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { FormSection } from "../../ui/primitives";
@@ -251,7 +252,7 @@ function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
         </FormSection>
       </form>
       {writeAllowed(me) &&
-        me.roles.some((r) => ["head", "admin"].includes(r)) && (
+        effectiveRoles(me).some((r) => ["head", "admin"].includes(r)) && (
           <>
             <Note value={reason} onChange={setReason} />
             <Button

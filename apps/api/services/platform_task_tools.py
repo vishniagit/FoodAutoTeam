@@ -1,4 +1,6 @@
 """Task automation projections over the existing domain services."""
+from ..security import effective_roles
+from .role_policies import bases_for_codes
 from copy import deepcopy
 from types import SimpleNamespace
 from fastapi import HTTPException
@@ -20,7 +22,7 @@ def rules(db, user):
     return {'items': [{**item, 'version': saved[item['code']].version if item['code'] in saved else 0,
         'config': {**signals.CATALOG[item['code']]['config'], **(saved[item['code']].config if item['code'] in saved else {})},
         'assignee_id': saved[item['code']].assignee_id if item['code'] in saved else None} for item in report['items']],
-        'people': [{'value': p.id, 'label': p.name, 'roles': p.roles} for p in people],
+        'people': [{'value': p.id, 'label': p.name, 'roles': sorted(bases_for_codes(db, user['tenant_id'], p.roles))} for p in people],
         'can_configure': 'automation.write' in permissions(user)}
 
 
@@ -76,7 +78,7 @@ def trial(db, user, body):
 
 def templates(db, user):
     saved = {t.code: t for t in db.scalars(select(Template).where(Template.tenant_id == user['tenant_id']))}
-    manager = bool(set(user['roles']) & {'head', 'admin'})
+    manager = bool(effective_roles(user) & {'head', 'admin'})
     from .sla import workday_minutes
     minutes = workday_minutes(db,user['tenant_id'])
     return {'items': [template(s, saved.get(code), user, manager, minutes) for code,s in task_types.CATALOG.items() if task_types.visible(user,s)],
@@ -87,7 +89,7 @@ def template(spec, saved, user, manager, minutes=540):
     return {'code':spec['code'], 'title':saved.title if saved else spec['title'], 'role':spec['role'],
         'role_name':ROLES.get(spec['role'],spec['role']), 'steps':saved.checklist if saved else [r['label'] for r in spec['checklist']],
         'business_minutes':saved.business_minutes if saved else max(1, spec['calendar_sla_minutes']//1440)*minutes, 'minutes_per_day':minutes,
-        'version':saved.version if saved else 0, 'can_create':'tasks.write' in permissions(user) and (manager or spec['role'] in user['roles'])}
+        'version':saved.version if saved else 0, 'can_create':'tasks.write' in permissions(user) and (manager or spec['role'] in effective_roles(user))}
 
 
 def save_template(db, user, code, body):

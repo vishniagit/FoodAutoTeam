@@ -1,4 +1,5 @@
 """Personal invitations are returned once to the signed-in owner, never audited."""
+from ..security import effective_roles
 from datetime import timedelta
 from hashlib import sha256
 import secrets
@@ -11,7 +12,7 @@ from .local_auth import normalize_login
 
 
 def personal_admin(user):
-    return not user.get('demo', False) and not user['id'].startswith('demo:') and 'admin' in user['roles']
+    return not user.get('demo', False) and not user['id'].startswith('demo:') and 'admin' in effective_roles(user)
 
 
 def require_owner(user):
@@ -30,8 +31,12 @@ def validate_local_edit(db, user, *, previous, subject, roles, active):
         raise HTTPException(422, 'Личный вход нельзя перепривязать: измените роли или отключите сотрудника')
     if not subject or not subject.startswith('local:'): return None
     require_owner(user)
+    from .role_policies import validate_assignment, bases_for_codes
+    validate_assignment(db, user['tenant_id'], roles)
+    from .role_policies import protect_membership
+    protect_membership(db, user, subject, roles, active)
     row = local_account(db, user['tenant_id'], subject)
-    if subject == user['id'] and (not active or 'admin' not in roles):
+    if subject == user['id'] and (not active or 'admin' not in bases_for_codes(db, user['tenant_id'], roles)):
         raise HTTPException(422, 'Сохраните собственную роль администратора и активный вход')
     return row
 
@@ -52,6 +57,8 @@ def invitation(account):
 
 def create_member(db, user, *, identity, name, login, roles):
     require_owner(user)
+    from .role_policies import validate_assignment, bases_for_codes
+    validate_assignment(db, user['tenant_id'], roles)
     try: login = normalize_login(login)
     except ValueError as error: raise HTTPException(422, str(error)) from None
     if db.scalar(select(LocalAccount.id).where(LocalAccount.login == login)):

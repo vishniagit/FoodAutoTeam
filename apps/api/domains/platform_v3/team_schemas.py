@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from typing import Literal
-from pydantic import BaseModel, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 
 
 class TeamWeek(BaseModel):
@@ -11,7 +11,10 @@ class TeamWeek(BaseModel):
 class TeamPerson(BaseModel):
     id: str
     name: str
+    version: int = 1
+    can_assign_roles: bool = False
     roles: list[str]
+    effective_roles: list[str] = Field(default_factory=list)
     role_names: list[str]
     responsibilities: list[str]
     active: bool
@@ -41,3 +44,9 @@ class TeamData(BaseModel):
     def encoded(cls, value):
         from fastapi.encoders import jsonable_encoder
         return jsonable_encoder(value)
+
+
+class TeamRoleEdit(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    version: int = Field(ge=1, strict=True)
+    roles: list[str] = Field(min_length=1, max_length=9)

@@ -1,3 +1,4 @@
+from ..security import effective_roles
 from ..services.supplier_quote_page import quote_totals
 from datetime import date
 from decimal import Decimal
@@ -157,7 +158,7 @@ def order_create(body: OrderInput, user=Depends(require('procurement.order.write
 @router.get('/purchase-orders')
 def orders(user=Depends(require('procurement.read')), db=Depends(db_session)):
     result = []
-    cost_visible = 'finance.read' in permissions(user) or 'buyer' in user['roles']
+    cost_visible = 'finance.read' in permissions(user) or 'buyer' in effective_roles(user)
     for o in db.scalars(select(PurchaseOrder).where(PurchaseOrder.tenant_id == user['tenant_id']).order_by(PurchaseOrder.expected_on)):
         accepted = sum(r.received for r in db.scalars(select(Receipt).where(Receipt.tenant_id == user['tenant_id'], Receipt.order_id == o.id)))
         item = {'accepted': accepted, 'outstanding': max(0, o.quantity - accepted), **{k: getattr(o, k) for k in ('id', 'supplier_id', 'sku_id', 'quantity', 'expected_on', 'status', 'version', 'approved_by', 'note')}}
@@ -184,7 +185,7 @@ def order_action(order_id: str, body: OrderAction, user=Depends(require('procure
     # Shared lock chain Order -> SKU: incoming-date/status writers must
     # serialize with supply risk and receipt inventory source snapshots.
     owned(db, SKU, o.sku_id, user['tenant_id'])
-    if body.action == 'approve' and not set(user['roles']) & {'head', 'admin'}: raise HTTPException(403, 'Заказ утверждает руководитель')
+    if body.action == 'approve' and not effective_roles(user) & {'head', 'admin'}: raise HTTPException(403, 'Заказ утверждает руководитель')
     targets = {'approve': ('draft', 'approved'), 'ship': ('approved', 'in_transit')}
     if body.action in targets and o.status != targets[body.action][0]: raise HTTPException(422, 'Недопустимый переход заказа')
     if o.status in {'received', 'cancelled'}: raise HTTPException(422, 'Заказ уже закрыт')

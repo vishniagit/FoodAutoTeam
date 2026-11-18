@@ -1,3 +1,4 @@
+from ..security import effective_roles
 import hashlib,json
 from datetime import date
 from decimal import Decimal
@@ -17,7 +18,7 @@ from .task_types import CATALOG
 router=APIRouter(prefix='/effort',tags=['effort'])
 
 
-def manager(user):return bool(set(user['roles'])&{'head','admin'})
+def manager(user):return bool(effective_roles(user)&{'head','admin'})
 
 
 class BaselineInput(BaseModel):
@@ -78,7 +79,7 @@ def measurement_dict(row):
 def baselines(response:Response,user=Depends(require('tasks.read')),db=Depends(db_session)):
     response.headers['Cache-Control']='no-store'
     query=select(EffortBaseline).where(EffortBaseline.tenant_id==user['tenant_id'])
-    if not manager(user):query=query.where(EffortBaseline.role.in_(user['roles']))
+    if not manager(user):query=query.where(EffortBaseline.role.in_(effective_roles(user)))
     return {'rows':[baseline_dict(row) for row in db.scalars(query.order_by(EffortBaseline.period_end.desc()))],
         'basis':BASIS,'types':[{'code':'manual','title':'Ручная задача'},*list(CATALOG.values())]}
 

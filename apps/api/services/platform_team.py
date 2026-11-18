@@ -8,7 +8,7 @@ from ..models import Task, now
 from ..workspace_models import Employee
 from ..chat_models import GroupChat, ChatEvent
 from ..discussion_models import DiscussionMessage
-from ..security import ROLES, permissions
+from ..security import ROLES, permissions, effective_roles
 from . import group_chats, processes_v2
 from .people_v2 import role_view
 from .sla import utc
@@ -22,13 +22,17 @@ def people(db, user, week):
     by_person = defaultdict(list)
     for task in tasks:
         by_person[task.assignee_id].append(task)
+    from .role_policies import stored, role_seed, role_rights
+    from .people_v2 import AREAS
+    policies = stored(db, user['tenant_id']) if not user.get('demo') else {}
+    labels = {**ROLES, **{code: row['label'] for code, row in policies.items()}}
     items = []
     for employee in db.scalars(select(Employee).where(Employee.tenant_id == user['tenant_id']).order_by(Employee.active.desc(), Employee.name, Employee.id)):
         mine = by_person[employee.id]
-        items.append({'id': employee.id, 'name': employee.name, 'roles': employee.roles,
-            'role_names': [ROLES.get(r, r) for r in employee.roles], 'active': employee.active,
+        items.append({'id': employee.id, 'name': employee.name, 'version': employee.version, 'can_assign_roles': 'team.write' in permissions(user) and 'admin' in effective_roles(user) and not user.get('demo') and bool(employee.subject and employee.subject.startswith('local:')), 'roles': employee.roles, 'effective_roles': sorted({role_seed(code, policies)['base_role'] for code in employee.roles}),
+            'role_names': [labels.get(r, r) for r in employee.roles], 'active': employee.active,
             'is_self': employee.subject == user['id'], 'linked': bool(employee.subject),
-            'responsibilities': sorted({area for role in employee.roles if role in ROLES for area in role_view(role)['changes']}),
+            'responsibilities': sorted({label for role in employee.roles for right, label in AREAS.items() if right in role_rights(role_seed(role, policies))}),
             'open_tasks': len(mine), 'overdue': sum(bool(t.due_at and utc(t.due_at) < at) for t in mine),
             'weeks': [{'start': week+timedelta(weeks=i), 'tasks': sum(bool(t.due_at and
                 week+timedelta(weeks=i) <= (utc(t.due_at)+timedelta(hours=3)).date() < week+timedelta(weeks=i+1)) for t in mine)} for i in range(4)]})

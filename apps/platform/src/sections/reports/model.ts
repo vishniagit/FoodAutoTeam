@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import type { components } from "../../api/schema";
 import { russianDate } from "../../ui/PeriodPicker";
 import { r } from "./copy";
@@ -154,7 +155,7 @@ export function canEdit(
   return (
     me.permissions.includes("reports.write") &&
     (doc.owner === me.id ||
-      me.roles.includes("admin") ||
-      me.roles.some((role) => doc.acl.write?.includes(role)))
+      effectiveRoles(me).includes("admin") ||
+      effectiveRoles(me).some((role) => doc.acl.write?.includes(role)))
   );
 }

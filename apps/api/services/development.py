@@ -1,4 +1,5 @@
 """A development dossier references the existing operational records."""
+from ..security import effective_roles
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from fastapi import HTTPException
@@ -119,7 +120,7 @@ def present(db, user, row):
     result = {k: getattr(row, k) for k in ('id', 'title', 'owner', 'candidate_id', 'supplier_id', 'sku_id', 'order_id', 'stage', 'specification',
         'revision', 'decisions', 'due_on', 'history', 'launched_on', 'version')}
     result.update(supplier_name=supplier.name if supplier else None, sku_name=sku.name if sku else None,
-        blocker=blocker(db, row, facts), can_advance='ideas.write' in perms and (row.stage != 'approval' or bool(set(user['roles']) & {'head', 'admin', 'product_manager'})),
+        blocker=blocker(db, row, facts), can_advance='ideas.write' in perms and (row.stage != 'approval' or bool(effective_roles(user) & {'head', 'admin', 'product_manager'})),
         next_stage=STAGES[[s[0] for s in STAGES].index(row.stage) + 1][0] if row.stage != 'launched' else None,
         sample_count=len(samples) if 'samples.read' in perms else None, accepted_samples=len(accepted) if 'samples.read' in perms else None,
         quote_count=len(quotes) if 'suppliers.read' in perms else None,
@@ -161,7 +162,7 @@ def advance(db, user, row, note):
     if problem: raise HTTPException(422, problem)
     if row.stage == 'launched': raise HTTPException(409, 'Продукт уже запущен')
     if row.stage == 'approval':
-        if not set(user['roles']) & {'head', 'admin', 'product_manager'}: raise HTTPException(403, 'Нужно решение руководителя или продакт-менеджера')
+        if not effective_roles(user) & {'head', 'admin', 'product_manager'}: raise HTTPException(403, 'Нужно решение руководителя или продакт-менеджера')
         row.decisions = {**row.decisions, 'revision': row.revision, 'actor': user['id'], 'at': now().isoformat(), 'note': note, 'source_hash': evidence(db, row)[-1]}
     old = row.stage
     row.stage = STAGES[[s[0] for s in STAGES].index(old) + 1][0]

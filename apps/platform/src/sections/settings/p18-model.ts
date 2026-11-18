@@ -1,7 +1,8 @@
+import { effectiveRoles } from "../../shell/model";
 import type { Me } from "../../shell/model";
 export const adminKey = ["platform", "admin"] as const;
 export const isAdmin = (me: Pick<Me, "roles" | "permissions">) =>
-  me.roles.includes("admin") && me.permissions.includes("team.write");
+  effectiveRoles(me).includes("admin") && me.permissions.includes("team.write");
 export function toggleValue<T extends string>(
   values: T[],
   value: T,

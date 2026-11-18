@@ -1,4 +1,5 @@
 """Local projections for product discovery and launch. Never fetch remote data."""
+from ..security import effective_roles
 from sqlalchemy import select, func, literal, union_all, case, and_
 from fastapi import HTTPException
 from ..models import SKU, Audit
@@ -114,7 +115,7 @@ def detail(db, user, kind, identity):
         # Only the same actor/current idea version is linked. The jobs endpoint
         # rechecks the full TaskSpec source before exposing the result.
         data['research_job_id'] = personal_job.id if personal_job else None
-        actions = ['submit'] if row.status == 'draft' and 'ideas.write' in perms else ['approve', 'reject'] if row.status == 'committee' and 'ideas.write' in perms and set(user['roles']) & {'head', 'admin'} else []
+        actions = ['submit'] if row.status == 'draft' and 'ideas.write' in perms else ['approve', 'reject'] if row.status == 'committee' and 'ideas.write' in perms and effective_roles(user) & {'head', 'admin'} else []
         history = []
         for event in db.scalars(select(Audit).where(Audit.tenant_id == user['tenant_id'], Audit.action == 'idea.decision', Audit.detail['id'].as_string() == identity).order_by(Audit.created_at.desc()).limit(100)):
             if event.detail.get('id') == identity:
@@ -213,7 +214,7 @@ def research(db, user, limit=50, offset=0):
 
 
 def pending(db, user):
-    if not set(user['roles']) & {'head', 'admin'} or 'ideas.read' not in permissions(user): return None
+    if not effective_roles(user) & {'head', 'admin'} or 'ideas.read' not in permissions(user): return None
     from .calculation_center import whole_workspace
     try: whole_workspace(user)
     except HTTPException: return None

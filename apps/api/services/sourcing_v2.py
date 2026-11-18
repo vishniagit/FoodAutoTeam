@@ -1,6 +1,7 @@
 """Who supplies each product: the primary supplier and reserves with the terms
 for that product (lead time, minimum order, pack). Products without a primary
 supplier are shown first. Writes go through /supplier-sku-conditions/pair."""
+from ..security import effective_roles
 from sqlalchemy import select
 from ..models import SKU
 from ..workspace_models import Supplier, Quote
@@ -47,6 +48,6 @@ def listing(db, user):
     items.sort(key=lambda i: (rank[i['state']], i['name'].casefold()))
     choices = [{'id': s.id, 'name': s.name, 'version': s.version, 'lead_days': s.lead_days, 'moq': s.moq, 'pack_size': s.pack_size}
                for s in sorted(suppliers.values(), key=lambda s: s.name) if s.status != 'blocked']
-    write = 'suppliers.write' in permissions(user) and bool(set(user['roles']) & {'buyer', 'head', 'admin'})
+    write = 'suppliers.write' in permissions(user) and bool(effective_roles(user) & {'buyer', 'head', 'admin'})
     return {'items': items, 'suppliers': choices, 'prices': [{'supplier_id': k[0], 'sku_id': k[1], 'unit': v} for k, v in prices.items()],
             'summary': {k: sum(i['state'] == k for i in items) for k in STATE}, 'today': today().isoformat(), 'can': {'write': write}}

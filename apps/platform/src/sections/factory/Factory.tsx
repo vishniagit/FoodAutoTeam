@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../../shell/model";
 import { useEffect, useRef, useState } from "react";
 import {
   useMutation,
@@ -75,7 +76,7 @@ export default function Factory({ me }: { me: Me }) {
     () => new URLSearchParams(location.search).get("sku") ?? "",
   );
   const canConfirm =
-    me.roles.some((r) =>
+    effectiveRoles(me).some((r) =>
       ["head", "admin", "marketplace_manager"].includes(r),
     ) && me.permissions.includes("mp_actions.write");
   const products = useQuery({

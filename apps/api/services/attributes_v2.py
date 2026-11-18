@@ -1,6 +1,7 @@
 """Handling notes by product: dispatch lead time, pack and pallet sizes, fragile
 handling and notes for the designer and positioning. Each field has an owner
 role and a source. Writes go through /sku-attributes/{sku}/attributes/{key}."""
+from ..security import effective_roles
 from sqlalchemy import select
 from ..models import SKU
 from ..sku_attribute_models import SKUAttribute as Attribute
@@ -11,7 +12,7 @@ NAMES = {'package_length_mm': 'Длина упаковки, мм', 'package_widt
 
 
 def listing(db, user):
-    tenant, roles = user['tenant_id'], set(user['roles'])
+    tenant, roles = user['tenant_id'], effective_roles(user)
     rows = {}
     for a in db.scalars(select(Attribute).where(Attribute.tenant_id == tenant)):
         rows.setdefault(a.sku_id, {})[a.key] = a

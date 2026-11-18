@@ -1,4 +1,5 @@
 """Prepared local manual surveys and immutable monthly summaries; no scheduler."""
+from ..security import effective_roles
 from collections import defaultdict
 from contextlib import contextmanager
 from datetime import date, datetime, timezone
@@ -38,13 +39,13 @@ def finish_auth_reads(db):
 
 
 def own_role(user,role,write=False):
-    if role not in user['roles'] or role not in pure.ROLES:raise HTTPException(403,'Можно ответить только за свою текущую роль')
+    if role not in effective_roles(user) or role not in pure.ROLES:raise HTTPException(403,'Можно ответить только за свою текущую роль')
     if write and ('tasks.write' not in permissions(user) or role=='viewer'):raise HTTPException(403,'Роль не может записывать анкету')
     if role=='finance' and 'finance.read' not in permissions(user):raise HTTPException(403,'Нет доступа к финансовой роли')
 
 
 def manager(user):
-    if not set(user['roles'])&{'head','admin'} or 'finance.read' not in permissions(user):raise HTTPException(403,'Месячный отчёт доступен руководителю или администратору с финансовым доступом')
+    if not effective_roles(user)&{'head','admin'} or 'finance.read' not in permissions(user):raise HTTPException(403,'Месячный отчёт доступен руководителю или администратору с финансовым доступом')
 
 
 @contextmanager

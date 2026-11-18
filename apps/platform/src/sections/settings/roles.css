@@ -1,0 +1,85 @@
+.e13-roles,
+.e13-roles > *,
+.e13-layout > * {
+  min-width: 0;
+}
+.e13-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 3fr);
+  gap: var(--s4);
+  align-items: start;
+}
+.e13-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.e13-list {
+  display: grid;
+  gap: var(--s4);
+}
+.e13-role-choice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  white-space: normal;
+  text-align: left;
+  padding: var(--s3);
+  gap: var(--s2);
+}
+.e13-role-choice span {
+  overflow-wrap: anywhere;
+}
+.e13-role-choice[aria-current="true"],
+.e13-segments button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.e13-matrix {
+  display: grid;
+  gap: var(--s3);
+}
+.e13-area {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: var(--s3);
+  margin: 0;
+}
+.e13-area legend {
+  padding-inline: var(--s2);
+  font-weight: 500;
+}
+.e13-segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.e13-segments button {
+  flex: 1;
+}
+.e13-dot {
+  color: var(--accent);
+}
+.e13-extras {
+  display: grid;
+  gap: var(--s4);
+}
+.e13-person-diff,
+.e13-preview {
+  padding: var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  overflow-wrap: anywhere;
+}
+.e13-person-diff p {
+  margin-block: var(--s2);
+}
+@media (max-width: 760px) {
+  .e13-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from datetime import date
 from pydantic import BaseModel, Field, model_validator
-from ..security import require,db_session
+from ..security import effective_roles, require,db_session
 from ..pnl_schemas import PnlSave,PnlTransition,PnlArticleCreate,PnlArticleUpdate,PnlBudgetSave,PnlBudgetApprove,PnlForecastSave,PnlImportPreview
 from ..pnl_models import PnlRevision as Revision
 from ..services import pnl,pnl_articles,pnl_export,pnl_management
@@ -24,7 +24,7 @@ class NormalizationRequest(BaseModel):
 
 
 def normalization_access(user):
-    if not set(user.get('roles', [])).intersection({'head','admin'}):
+    if not effective_roles(user).intersection({'head','admin'}):
         raise HTTPException(403,'Пересчёт источников доступен руководителю и администратору')
 
 
