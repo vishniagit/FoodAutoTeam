@@ -71145,6 +71145,1610 @@
         }
       }
     },
+    "/v3/marketing/creators": {
+      "get": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Creators",
+        "operationId": "creators_v3_marketing_creators_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MarketingCreatorView"
+                  },
+                  "type": "array",
+                  "title": "Response Creators V3 Marketing Creators Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Create Creator",
+        "operationId": "create_creator_v3_marketing_creators_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketingCreatorInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingCreatorView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/creators/{identity}": {
+      "get": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Creator",
+        "operationId": "creator_v3_marketing_creators__identity__get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingCreatorView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Update Creator",
+        "operationId": "update_creator_v3_marketing_creators__identity__put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketingCreatorUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingCreatorView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Archive Creator",
+        "operationId": "archive_creator_v3_marketing_creators__identity__delete",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingCreatorView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/products": {
+      "get": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Products",
+        "operationId": "products_v3_marketing_products_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MarketingSku"
+                  },
+                  "type": "array",
+                  "title": "Response Products V3 Marketing Products Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/placements": {
+      "get": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Placements",
+        "operationId": "placements_v3_marketing_placements_get",
+        "parameters": [
+          {
+            "name": "creator_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Creator Id"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "instagram",
+                    "telegram",
+                    "youtube",
+                    "vk",
+                    "dzen",
+                    "tiktok",
+                    "seeding",
+                    "other"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "sku_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sku Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "planned",
+                    "agreed",
+                    "published",
+                    "cancelled"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MarketingPlacementView"
+                  },
+                  "title": "Response Placements V3 Marketing Placements Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Create Placement",
+        "operationId": "create_placement_v3_marketing_placements_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketingPlacementInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingPlacementView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/placements/bulk-status": {
+      "post": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Bulk Status",
+        "operationId": "bulk_status_v3_marketing_placements_bulk_status_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketingBulkStatus"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MarketingPlacementView"
+                  },
+                  "type": "array",
+                  "title": "Response Bulk Status V3 Marketing Placements Bulk Status Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/placements/{identity}": {
+      "get": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Placement",
+        "operationId": "placement_v3_marketing_placements__identity__get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingPlacementView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Update Placement",
+        "operationId": "update_placement_v3_marketing_placements__identity__put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketingPlacementUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingPlacementView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Change Placement",
+        "operationId": "change_placement_v3_marketing_placements__identity__patch",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketingPlacementChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingPlacementView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Cancel Placement",
+        "operationId": "cancel_placement_v3_marketing_placements__identity__delete",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingPlacementView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/placements/{identity}/items": {
+      "put": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Update Items",
+        "operationId": "update_items_v3_marketing_placements__identity__items_put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketingItemsUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingPlacementView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/calendar": {
+      "get": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Calendar",
+        "operationId": "calendar_v3_marketing_calendar_get",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Until"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Month"
+            }
+          },
+          {
+            "name": "creator_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Creator Id"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "instagram",
+                    "telegram",
+                    "youtube",
+                    "vk",
+                    "dzen",
+                    "tiktok",
+                    "seeding",
+                    "other"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "sku_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sku Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "planned",
+                    "agreed",
+                    "published",
+                    "cancelled"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingCalendarView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/week": {
+      "get": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Week",
+        "operationId": "week_v3_marketing_week_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingWeekView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/markers": {
+      "get": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Markers",
+        "operationId": "markers_v3_marketing_markers_get",
+        "parameters": [
+          {
+            "name": "sku_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sku Id"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Until"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingMarkers"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/expenses": {
+      "get": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Expense Search",
+        "operationId": "expense_search_v3_marketing_expenses_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 300,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          },
+          {
+            "name": "placement_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Placement Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 250,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingExpensePage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/expenses/attach": {
+      "post": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Attach",
+        "operationId": "attach_v3_marketing_expenses_attach_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketingAttachExpense"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingConfirmed"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/expenses/detach": {
+      "post": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Detach",
+        "operationId": "detach_v3_marketing_expenses_detach_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketingExpensePair"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingConfirmed"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/expenses/dismiss": {
+      "post": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Dismiss",
+        "operationId": "dismiss_v3_marketing_expenses_dismiss_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketingExpensePair"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingConfirmed"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/import/preview": {
+      "get": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Import Preview",
+        "operationId": "import_preview_v3_marketing_import_preview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingImportPreview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/import/apply": {
+      "post": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Import Apply",
+        "operationId": "import_apply_v3_marketing_import_apply_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketingImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingImportResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/links": {
+      "get": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "List Links",
+        "operationId": "list_links_v3_marketing_links_get",
+        "parameters": [
+          {
+            "name": "sku_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sku Id"
+            }
+          },
+          {
+            "name": "placement_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Placement Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MarketingLinkView"
+                  },
+                  "title": "Response List Links V3 Marketing Links Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Create Link",
+        "operationId": "create_link_v3_marketing_links_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketingLinkInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingLinkView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/links/days": {
+      "get": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Click Days",
+        "operationId": "click_days_v3_marketing_links_days_get",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Until"
+            }
+          },
+          {
+            "name": "link_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Link Id"
+            }
+          },
+          {
+            "name": "sku_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sku Id"
+            }
+          },
+          {
+            "name": "placement_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Placement Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MarketingClickDay"
+                  },
+                  "title": "Response Click Days V3 Marketing Links Days Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/links/xlsx": {
+      "get": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Xlsx",
+        "operationId": "xlsx_v3_marketing_links_xlsx_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/links/{identity}/qr": {
+      "get": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Qr",
+        "operationId": "qr_v3_marketing_links__identity__qr_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/svg+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/links/catalog": {
+      "post": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Generate Catalog",
+        "operationId": "generate_catalog_v3_marketing_links_catalog_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingCatalogResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/links/{identity}": {
+      "delete": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Deactivate Link",
+        "operationId": "deactivate_link_v3_marketing_links__identity__delete",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingLinkView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/marketing/expenses/associations": {
+      "get": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Expense Associations",
+        "operationId": "expense_associations_v3_marketing_expenses_associations_get",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 6700,
+              "title": "Ids"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/MarketingAssociation"
+                    }
+                  },
+                  "title": "Response Expense Associations V3 Marketing Expenses Associations Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/settings/modules": {
       "get": {
         "tags": [
@@ -81707,1610 +83311,6 @@
             "content": {
               "application/json": {
                 "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/creators": {
-      "get": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Creators",
-        "operationId": "creators_v3_marketing_creators_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/MarketingCreatorView"
-                  },
-                  "type": "array",
-                  "title": "Response Creators V3 Marketing Creators Get"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Create Creator",
-        "operationId": "create_creator_v3_marketing_creators_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarketingCreatorInput"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingCreatorView"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/creators/{identity}": {
-      "get": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Creator",
-        "operationId": "creator_v3_marketing_creators__identity__get",
-        "parameters": [
-          {
-            "name": "identity",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Identity"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingCreatorView"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Update Creator",
-        "operationId": "update_creator_v3_marketing_creators__identity__put",
-        "parameters": [
-          {
-            "name": "identity",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Identity"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarketingCreatorUpdate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingCreatorView"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Archive Creator",
-        "operationId": "archive_creator_v3_marketing_creators__identity__delete",
-        "parameters": [
-          {
-            "name": "identity",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Identity"
-            }
-          },
-          {
-            "name": "version",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "title": "Version"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingCreatorView"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/products": {
-      "get": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Products",
-        "operationId": "products_v3_marketing_products_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/MarketingSku"
-                  },
-                  "type": "array",
-                  "title": "Response Products V3 Marketing Products Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/placements": {
-      "get": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Placements",
-        "operationId": "placements_v3_marketing_placements_get",
-        "parameters": [
-          {
-            "name": "creator_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Creator Id"
-            }
-          },
-          {
-            "name": "channel",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "instagram",
-                    "telegram",
-                    "youtube",
-                    "vk",
-                    "dzen",
-                    "tiktok",
-                    "seeding",
-                    "other"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Channel"
-            }
-          },
-          {
-            "name": "sku_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Sku Id"
-            }
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "planned",
-                    "agreed",
-                    "published",
-                    "cancelled"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Status"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/MarketingPlacementView"
-                  },
-                  "title": "Response Placements V3 Marketing Placements Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Create Placement",
-        "operationId": "create_placement_v3_marketing_placements_post",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarketingPlacementInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingPlacementView"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/placements/bulk-status": {
-      "post": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Bulk Status",
-        "operationId": "bulk_status_v3_marketing_placements_bulk_status_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarketingBulkStatus"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/MarketingPlacementView"
-                  },
-                  "type": "array",
-                  "title": "Response Bulk Status V3 Marketing Placements Bulk Status Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/placements/{identity}": {
-      "get": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Placement",
-        "operationId": "placement_v3_marketing_placements__identity__get",
-        "parameters": [
-          {
-            "name": "identity",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Identity"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingPlacementView"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Update Placement",
-        "operationId": "update_placement_v3_marketing_placements__identity__put",
-        "parameters": [
-          {
-            "name": "identity",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Identity"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarketingPlacementUpdate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingPlacementView"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Change Placement",
-        "operationId": "change_placement_v3_marketing_placements__identity__patch",
-        "parameters": [
-          {
-            "name": "identity",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Identity"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarketingPlacementChange"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingPlacementView"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Cancel Placement",
-        "operationId": "cancel_placement_v3_marketing_placements__identity__delete",
-        "parameters": [
-          {
-            "name": "identity",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Identity"
-            }
-          },
-          {
-            "name": "version",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "title": "Version"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingPlacementView"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/placements/{identity}/items": {
-      "put": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Update Items",
-        "operationId": "update_items_v3_marketing_placements__identity__items_put",
-        "parameters": [
-          {
-            "name": "identity",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Identity"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarketingItemsUpdate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingPlacementView"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/calendar": {
-      "get": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Calendar",
-        "operationId": "calendar_v3_marketing_calendar_get",
-        "parameters": [
-          {
-            "name": "since",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "date",
-              "title": "Since"
-            }
-          },
-          {
-            "name": "until",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "date",
-              "title": "Until"
-            }
-          },
-          {
-            "name": "month",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "date",
-              "title": "Month"
-            }
-          },
-          {
-            "name": "creator_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Creator Id"
-            }
-          },
-          {
-            "name": "channel",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "instagram",
-                    "telegram",
-                    "youtube",
-                    "vk",
-                    "dzen",
-                    "tiktok",
-                    "seeding",
-                    "other"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Channel"
-            }
-          },
-          {
-            "name": "sku_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Sku Id"
-            }
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "planned",
-                    "agreed",
-                    "published",
-                    "cancelled"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Status"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingCalendarView"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/week": {
-      "get": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Week",
-        "operationId": "week_v3_marketing_week_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingWeekView"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/markers": {
-      "get": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Markers",
-        "operationId": "markers_v3_marketing_markers_get",
-        "parameters": [
-          {
-            "name": "sku_id",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Sku Id"
-            }
-          },
-          {
-            "name": "since",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "date",
-              "title": "Since"
-            }
-          },
-          {
-            "name": "until",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "date",
-              "title": "Until"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingMarkers"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/expenses": {
-      "get": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Expense Search",
-        "operationId": "expense_search_v3_marketing_expenses_get",
-        "parameters": [
-          {
-            "name": "q",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "maxLength": 300,
-              "default": "",
-              "title": "Q"
-            }
-          },
-          {
-            "name": "since",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Since"
-            }
-          },
-          {
-            "name": "until",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Until"
-            }
-          },
-          {
-            "name": "placement_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Placement Id"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 250,
-              "minimum": 1,
-              "default": 50,
-              "title": "Limit"
-            }
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0,
-              "title": "Offset"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingExpensePage"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/expenses/attach": {
-      "post": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Attach",
-        "operationId": "attach_v3_marketing_expenses_attach_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarketingAttachExpense"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingConfirmed"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/expenses/detach": {
-      "post": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Detach",
-        "operationId": "detach_v3_marketing_expenses_detach_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarketingExpensePair"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingConfirmed"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/expenses/dismiss": {
-      "post": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Dismiss",
-        "operationId": "dismiss_v3_marketing_expenses_dismiss_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarketingExpensePair"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingConfirmed"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/import/preview": {
-      "get": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Import Preview",
-        "operationId": "import_preview_v3_marketing_import_preview_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingImportPreview"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/import/apply": {
-      "post": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Import Apply",
-        "operationId": "import_apply_v3_marketing_import_apply_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarketingImportRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingImportResult"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/links": {
-      "get": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "List Links",
-        "operationId": "list_links_v3_marketing_links_get",
-        "parameters": [
-          {
-            "name": "sku_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Sku Id"
-            }
-          },
-          {
-            "name": "placement_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Placement Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/MarketingLinkView"
-                  },
-                  "title": "Response List Links V3 Marketing Links Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Create Link",
-        "operationId": "create_link_v3_marketing_links_post",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarketingLinkInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingLinkView"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/links/days": {
-      "get": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Click Days",
-        "operationId": "click_days_v3_marketing_links_days_get",
-        "parameters": [
-          {
-            "name": "since",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "date",
-              "title": "Since"
-            }
-          },
-          {
-            "name": "until",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "date",
-              "title": "Until"
-            }
-          },
-          {
-            "name": "link_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Link Id"
-            }
-          },
-          {
-            "name": "sku_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Sku Id"
-            }
-          },
-          {
-            "name": "placement_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Placement Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/MarketingClickDay"
-                  },
-                  "title": "Response Click Days V3 Marketing Links Days Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/links/xlsx": {
-      "get": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Xlsx",
-        "operationId": "xlsx_v3_marketing_links_xlsx_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/links/{identity}/qr": {
-      "get": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Qr",
-        "operationId": "qr_v3_marketing_links__identity__qr_get",
-        "parameters": [
-          {
-            "name": "identity",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Identity"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "image/svg+xml": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/links/catalog": {
-      "post": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Generate Catalog",
-        "operationId": "generate_catalog_v3_marketing_links_catalog_post",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingCatalogResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/links/{identity}": {
-      "delete": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Deactivate Link",
-        "operationId": "deactivate_link_v3_marketing_links__identity__delete",
-        "parameters": [
-          {
-            "name": "identity",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Identity"
-            }
-          },
-          {
-            "name": "version",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "title": "Version"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MarketingLinkView"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/marketing/expenses/associations": {
-      "get": {
-        "tags": [
-          "platform-v3"
-        ],
-        "summary": "Expense Associations",
-        "operationId": "expense_associations_v3_marketing_expenses_associations_get",
-        "parameters": [
-          {
-            "name": "ids",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 6700,
-              "title": "Ids"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/MarketingAssociation"
-                    }
-                  },
-                  "title": "Response Expense Associations V3 Marketing Expenses Associations Get"
-                }
               }
             }
           },
@@ -102628,6 +102628,1888 @@
           "status"
         ],
         "title": "MappingJobOut"
+      },
+      "MarketingAssociation": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "amount_share": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "amount_share"
+        ],
+        "title": "MarketingAssociation"
+      },
+      "MarketingAttachExpense": {
+        "properties": {
+          "opex_entry_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Opex Entry Id"
+          },
+          "placement_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Placement Id"
+          },
+          "amount_share": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Share"
+          },
+          "matched_by": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "auto_confirmed"
+            ],
+            "title": "Matched By",
+            "default": "manual"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "opex_entry_id",
+          "placement_id"
+        ],
+        "title": "MarketingAttachExpense"
+      },
+      "MarketingAttachedExpense": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "counterparty": {
+            "type": "string",
+            "title": "Counterparty"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "planned": {
+            "type": "boolean",
+            "title": "Planned"
+          },
+          "journal_href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal Href"
+          },
+          "amount_share": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount Share"
+          },
+          "matched_by": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "auto_confirmed"
+            ],
+            "title": "Matched By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "day",
+          "counterparty",
+          "note",
+          "amount",
+          "planned",
+          "journal_href",
+          "amount_share",
+          "matched_by"
+        ],
+        "title": "MarketingAttachedExpense"
+      },
+      "MarketingBudget": {
+        "properties": {
+          "plan": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
+          },
+          "actual": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual"
+          },
+          "linked": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked"
+          },
+          "unlinked": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unlinked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan",
+          "actual",
+          "linked",
+          "unlinked"
+        ],
+        "title": "MarketingBudget"
+      },
+      "MarketingBulkRow": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "id"
+        ],
+        "title": "MarketingBulkRow"
+      },
+      "MarketingBulkStatus": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketingBulkRow"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "agreed",
+              "published",
+              "cancelled"
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "status"
+        ],
+        "title": "MarketingBulkStatus"
+      },
+      "MarketingCalendarView": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketingPlacementView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/MarketingBudget"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "budget"
+        ],
+        "title": "MarketingCalendarView"
+      },
+      "MarketingCatalogResult": {
+        "properties": {
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MarketingMissingCatalog"
+            },
+            "type": "array",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created",
+          "missing"
+        ],
+        "title": "MarketingCatalogResult"
+      },
+      "MarketingClickDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "clicks": {
+            "type": "integer",
+            "title": "Clicks"
+          },
+          "unique_visitors": {
+            "type": "integer",
+            "title": "Unique Visitors"
+          },
+          "bot_clicks": {
+            "type": "integer",
+            "title": "Bot Clicks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "clicks",
+          "unique_visitors",
+          "bot_clicks"
+        ],
+        "title": "MarketingClickDay"
+      },
+      "MarketingConfirmed": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true,
+            "title": "Ok"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "title": "MarketingConfirmed"
+      },
+      "MarketingCreatorInput": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "instagram",
+              "telegram",
+              "youtube",
+              "vk",
+              "dzen",
+              "tiktok",
+              "seeding",
+              "other"
+            ],
+            "title": "Platform"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 1000,
+            "pattern": "^(https?://[^\\s]+)?$",
+            "title": "Url",
+            "default": ""
+          },
+          "audience": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audience"
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Contact",
+            "default": ""
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Note",
+            "default": ""
+          },
+          "aliases": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Aliases"
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "platform"
+        ],
+        "title": "MarketingCreatorInput"
+      },
+      "MarketingCreatorUpdate": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "instagram",
+              "telegram",
+              "youtube",
+              "vk",
+              "dzen",
+              "tiktok",
+              "seeding",
+              "other"
+            ],
+            "title": "Platform"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 1000,
+            "pattern": "^(https?://[^\\s]+)?$",
+            "title": "Url",
+            "default": ""
+          },
+          "audience": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audience"
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Contact",
+            "default": ""
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Note",
+            "default": ""
+          },
+          "aliases": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Aliases"
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "name",
+          "platform"
+        ],
+        "title": "MarketingCreatorUpdate"
+      },
+      "MarketingCreatorView": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "instagram",
+              "telegram",
+              "youtube",
+              "vk",
+              "dzen",
+              "tiktok",
+              "seeding",
+              "other"
+            ],
+            "title": "Platform"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 1000,
+            "pattern": "^(https?://[^\\s]+)?$",
+            "title": "Url",
+            "default": ""
+          },
+          "audience": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audience"
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Contact",
+            "default": ""
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Note",
+            "default": ""
+          },
+          "aliases": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Aliases"
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived",
+            "default": false
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "placements": {
+            "type": "integer",
+            "title": "Placements"
+          },
+          "clicks": {
+            "type": "integer",
+            "title": "Clicks"
+          },
+          "planned_cost": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Cost"
+          },
+          "last_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "name",
+          "platform",
+          "id",
+          "placements",
+          "clicks",
+          "planned_cost",
+          "last_day"
+        ],
+        "title": "MarketingCreatorView"
+      },
+      "MarketingExpensePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketingExpenseView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "has_more"
+        ],
+        "title": "MarketingExpensePage"
+      },
+      "MarketingExpensePair": {
+        "properties": {
+          "opex_entry_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Opex Entry Id"
+          },
+          "placement_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Placement Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "opex_entry_id",
+          "placement_id"
+        ],
+        "title": "MarketingExpensePair"
+      },
+      "MarketingExpenseView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "counterparty": {
+            "type": "string",
+            "title": "Counterparty"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "planned": {
+            "type": "boolean",
+            "title": "Planned"
+          },
+          "journal_href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal Href"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining"
+          },
+          "placements": {
+            "items": {
+              "$ref": "#/components/schemas/MarketingAssociation"
+            },
+            "type": "array",
+            "title": "Placements"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/MarketingSuggestion"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "day",
+          "counterparty",
+          "note",
+          "amount",
+          "planned",
+          "journal_href",
+          "remaining",
+          "placements",
+          "suggestions"
+        ],
+        "title": "MarketingExpenseView"
+      },
+      "MarketingImportPreview": {
+        "properties": {
+          "preview_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Preview Hash"
+          },
+          "creators": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Creators"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketingImportRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "preview_hash",
+          "creators",
+          "items",
+          "skipped"
+        ],
+        "title": "MarketingImportPreview"
+      },
+      "MarketingImportRequest": {
+        "properties": {
+          "preview_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Preview Hash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "preview_hash"
+        ],
+        "title": "MarketingImportRequest"
+      },
+      "MarketingImportResult": {
+        "properties": {
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "creators": {
+            "type": "integer",
+            "title": "Creators"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created",
+          "creators"
+        ],
+        "title": "MarketingImportResult"
+      },
+      "MarketingImportRow": {
+        "properties": {
+          "expense_id": {
+            "type": "string",
+            "title": "Expense Id"
+          },
+          "creator_name": {
+            "type": "string",
+            "title": "Creator Name"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount"
+          },
+          "amount_share": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expense_id",
+          "creator_name",
+          "day",
+          "amount",
+          "amount_share"
+        ],
+        "title": "MarketingImportRow"
+      },
+      "MarketingItemInput": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Sku Id"
+          },
+          "providers": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "wb",
+                "ozon"
+              ]
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Providers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku_id",
+          "providers"
+        ],
+        "title": "MarketingItemInput"
+      },
+      "MarketingItemView": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Sku Id"
+          },
+          "providers": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "wb",
+                "ozon"
+              ]
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Providers"
+          },
+          "sku_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Name"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MarketingMissing"
+            },
+            "type": "array",
+            "title": "Missing"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku_id",
+          "providers",
+          "sku_name",
+          "missing"
+        ],
+        "title": "MarketingItemView"
+      },
+      "MarketingItemsUpdate": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketingItemInput"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "MarketingItemsUpdate"
+      },
+      "MarketingLinkInput": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Sku Id"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon"
+            ],
+            "title": "Provider"
+          },
+          "placement_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Placement Id"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Label",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku_id",
+          "provider"
+        ],
+        "title": "MarketingLinkInput"
+      },
+      "MarketingLinkView": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "sku_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Sku Id"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon"
+            ],
+            "title": "Provider"
+          },
+          "placement_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Placement Id"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Label",
+            "default": ""
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "sku_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Name"
+          },
+          "auto": {
+            "type": "boolean",
+            "title": "Auto"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "clicks": {
+            "type": "integer",
+            "title": "Clicks"
+          },
+          "clicks_7": {
+            "type": "integer",
+            "title": "Clicks 7"
+          },
+          "clicks_30": {
+            "type": "integer",
+            "title": "Clicks 30"
+          },
+          "unique_visitors": {
+            "type": "integer",
+            "title": "Unique Visitors"
+          },
+          "unique_30": {
+            "type": "integer",
+            "title": "Unique 30"
+          },
+          "last_click_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Click At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "sku_id",
+          "provider",
+          "id",
+          "code",
+          "url",
+          "sku_name",
+          "auto",
+          "active",
+          "created_at",
+          "clicks",
+          "clicks_7",
+          "clicks_30",
+          "unique_visitors",
+          "unique_30",
+          "last_click_at"
+        ],
+        "title": "MarketingLinkView"
+      },
+      "MarketingMarker": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "placement_id": {
+            "type": "string",
+            "title": "Placement Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "instagram",
+              "telegram",
+              "youtube",
+              "vk",
+              "dzen",
+              "tiktok",
+              "seeding",
+              "other"
+            ],
+            "title": "Channel"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "placement_id",
+          "title",
+          "channel"
+        ],
+        "title": "MarketingMarker"
+      },
+      "MarketingMarkers": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketingMarker"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/MarketingClickDay"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "days"
+        ],
+        "title": "MarketingMarkers"
+      },
+      "MarketingMissing": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon"
+            ],
+            "title": "Provider"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "reason"
+        ],
+        "title": "MarketingMissing"
+      },
+      "MarketingMissingCatalog": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon"
+            ],
+            "title": "Provider"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "sku_id": {
+            "type": "string",
+            "title": "Sku Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "reason",
+          "sku_id"
+        ],
+        "title": "MarketingMissingCatalog"
+      },
+      "MarketingPlacementChange": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "planned_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned On"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "planned",
+                  "agreed",
+                  "published",
+                  "cancelled"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "MarketingPlacementChange"
+      },
+      "MarketingPlacementInput": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketingItemInput"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Items"
+          },
+          "creator_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Creator Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "story",
+              "post",
+              "video",
+              "integration",
+              "reels",
+              "seeding",
+              "other"
+            ],
+            "title": "Format"
+          },
+          "planned_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Planned On"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "agreed",
+              "published",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "planned_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Cost"
+          },
+          "erid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erid"
+          },
+          "reach": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reach"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "creator_id",
+          "title",
+          "format",
+          "planned_on",
+          "status"
+        ],
+        "title": "MarketingPlacementInput"
+      },
+      "MarketingPlacementUpdate": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketingItemInput"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Items"
+          },
+          "creator_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Creator Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "story",
+              "post",
+              "video",
+              "integration",
+              "reels",
+              "seeding",
+              "other"
+            ],
+            "title": "Format"
+          },
+          "planned_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Planned On"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "agreed",
+              "published",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "planned_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Cost"
+          },
+          "erid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erid"
+          },
+          "reach": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reach"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "creator_id",
+          "title",
+          "format",
+          "planned_on",
+          "status"
+        ],
+        "title": "MarketingPlacementUpdate"
+      },
+      "MarketingPlacementView": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketingItemView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "creator_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Creator Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "story",
+              "post",
+              "video",
+              "integration",
+              "reels",
+              "seeding",
+              "other"
+            ],
+            "title": "Format"
+          },
+          "planned_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Planned On"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "agreed",
+              "published",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "planned_cost": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Cost"
+          },
+          "erid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erid"
+          },
+          "reach": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reach"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Note",
+            "default": ""
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "creator_name": {
+            "type": "string",
+            "title": "Creator Name"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "instagram",
+              "telegram",
+              "youtube",
+              "vk",
+              "dzen",
+              "tiktok",
+              "seeding",
+              "other"
+            ],
+            "title": "Channel"
+          },
+          "paid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid"
+          },
+          "clicks": {
+            "type": "integer",
+            "title": "Clicks"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/MarketingLinkView"
+            },
+            "type": "array",
+            "title": "Links"
+          },
+          "expenses": {
+            "items": {
+              "$ref": "#/components/schemas/MarketingAttachedExpense"
+            },
+            "type": "array",
+            "title": "Expenses"
+          },
+          "needs_review": {
+            "type": "boolean",
+            "title": "Needs Review"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "items",
+          "creator_id",
+          "title",
+          "format",
+          "planned_on",
+          "status",
+          "id",
+          "day",
+          "creator_name",
+          "channel",
+          "paid",
+          "clicks",
+          "links",
+          "expenses",
+          "needs_review"
+        ],
+        "title": "MarketingPlacementView"
+      },
+      "MarketingSku": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "providers": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "wb",
+                "ozon"
+              ]
+            },
+            "type": "array",
+            "title": "Providers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "code",
+          "providers"
+        ],
+        "title": "MarketingSku"
+      },
+      "MarketingSuggestion": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "amount_share": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Share"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "amount_share",
+          "days"
+        ],
+        "title": "MarketingSuggestion"
+      },
+      "MarketingWeekView": {
+        "properties": {
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/MarketingPlacementView"
+            },
+            "type": "array",
+            "title": "Upcoming"
+          },
+          "yesterday": {
+            "items": {
+              "$ref": "#/components/schemas/MarketingPlacementView"
+            },
+            "type": "array",
+            "title": "Yesterday"
+          }
+        },
+        "type": "object",
+        "required": [
+          "upcoming",
+          "yesterday"
+        ],
+        "title": "MarketingWeekView"
       },
       "MarketplaceReport": {
         "properties": {
@@ -134886,1888 +136768,6 @@
           "until"
         ],
         "title": "ProductPage"
-      },
-      "MarketingAssociation": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "amount_share": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount Share"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "title",
-          "amount_share"
-        ],
-        "title": "MarketingAssociation"
-      },
-      "MarketingAttachExpense": {
-        "properties": {
-          "opex_entry_id": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Opex Entry Id"
-          },
-          "placement_id": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Placement Id"
-          },
-          "amount_share": {
-            "anyOf": [
-              {
-                "type": "number",
-                "exclusiveMinimum": 0.0
-              },
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount Share"
-          },
-          "matched_by": {
-            "type": "string",
-            "enum": [
-              "manual",
-              "auto_confirmed"
-            ],
-            "title": "Matched By",
-            "default": "manual"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "opex_entry_id",
-          "placement_id"
-        ],
-        "title": "MarketingAttachExpense"
-      },
-      "MarketingAttachedExpense": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "day": {
-            "type": "string",
-            "format": "date",
-            "title": "Day"
-          },
-          "counterparty": {
-            "type": "string",
-            "title": "Counterparty"
-          },
-          "note": {
-            "type": "string",
-            "title": "Note"
-          },
-          "amount": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount"
-          },
-          "planned": {
-            "type": "boolean",
-            "title": "Planned"
-          },
-          "journal_href": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Journal Href"
-          },
-          "amount_share": {
-            "type": "string",
-            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
-            "title": "Amount Share"
-          },
-          "matched_by": {
-            "type": "string",
-            "enum": [
-              "manual",
-              "auto_confirmed"
-            ],
-            "title": "Matched By"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "day",
-          "counterparty",
-          "note",
-          "amount",
-          "planned",
-          "journal_href",
-          "amount_share",
-          "matched_by"
-        ],
-        "title": "MarketingAttachedExpense"
-      },
-      "MarketingBudget": {
-        "properties": {
-          "plan": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Plan"
-          },
-          "actual": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Actual"
-          },
-          "linked": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Linked"
-          },
-          "unlinked": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Unlinked"
-          }
-        },
-        "type": "object",
-        "required": [
-          "plan",
-          "actual",
-          "linked",
-          "unlinked"
-        ],
-        "title": "MarketingBudget"
-      },
-      "MarketingBulkRow": {
-        "properties": {
-          "version": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Version"
-          },
-          "id": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Id"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "version",
-          "id"
-        ],
-        "title": "MarketingBulkRow"
-      },
-      "MarketingBulkStatus": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/MarketingBulkRow"
-            },
-            "type": "array",
-            "maxItems": 100,
-            "minItems": 1,
-            "title": "Items"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "planned",
-              "agreed",
-              "published",
-              "cancelled"
-            ],
-            "title": "Status"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "items",
-          "status"
-        ],
-        "title": "MarketingBulkStatus"
-      },
-      "MarketingCalendarView": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/MarketingPlacementView"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "budget": {
-            "$ref": "#/components/schemas/MarketingBudget"
-          }
-        },
-        "type": "object",
-        "required": [
-          "items",
-          "budget"
-        ],
-        "title": "MarketingCalendarView"
-      },
-      "MarketingCatalogResult": {
-        "properties": {
-          "created": {
-            "type": "integer",
-            "title": "Created"
-          },
-          "missing": {
-            "items": {
-              "$ref": "#/components/schemas/MarketingMissingCatalog"
-            },
-            "type": "array",
-            "title": "Missing"
-          }
-        },
-        "type": "object",
-        "required": [
-          "created",
-          "missing"
-        ],
-        "title": "MarketingCatalogResult"
-      },
-      "MarketingClickDay": {
-        "properties": {
-          "day": {
-            "type": "string",
-            "format": "date",
-            "title": "Day"
-          },
-          "clicks": {
-            "type": "integer",
-            "title": "Clicks"
-          },
-          "unique_visitors": {
-            "type": "integer",
-            "title": "Unique Visitors"
-          },
-          "bot_clicks": {
-            "type": "integer",
-            "title": "Bot Clicks"
-          }
-        },
-        "type": "object",
-        "required": [
-          "day",
-          "clicks",
-          "unique_visitors",
-          "bot_clicks"
-        ],
-        "title": "MarketingClickDay"
-      },
-      "MarketingConfirmed": {
-        "properties": {
-          "ok": {
-            "type": "boolean",
-            "const": true,
-            "title": "Ok"
-          }
-        },
-        "type": "object",
-        "required": [
-          "ok"
-        ],
-        "title": "MarketingConfirmed"
-      },
-      "MarketingCreatorInput": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 300,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "platform": {
-            "type": "string",
-            "enum": [
-              "instagram",
-              "telegram",
-              "youtube",
-              "vk",
-              "dzen",
-              "tiktok",
-              "seeding",
-              "other"
-            ],
-            "title": "Platform"
-          },
-          "url": {
-            "type": "string",
-            "maxLength": 1000,
-            "pattern": "^(https?://[^\\s]+)?$",
-            "title": "Url",
-            "default": ""
-          },
-          "audience": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 2147483647.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Audience"
-          },
-          "contact": {
-            "type": "string",
-            "maxLength": 500,
-            "title": "Contact",
-            "default": ""
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 4000,
-            "title": "Note",
-            "default": ""
-          },
-          "aliases": {
-            "items": {
-              "type": "string",
-              "maxLength": 300,
-              "minLength": 1
-            },
-            "type": "array",
-            "maxItems": 50,
-            "title": "Aliases"
-          },
-          "archived": {
-            "type": "boolean",
-            "title": "Archived",
-            "default": false
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "name",
-          "platform"
-        ],
-        "title": "MarketingCreatorInput"
-      },
-      "MarketingCreatorUpdate": {
-        "properties": {
-          "version": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Version"
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 300,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "platform": {
-            "type": "string",
-            "enum": [
-              "instagram",
-              "telegram",
-              "youtube",
-              "vk",
-              "dzen",
-              "tiktok",
-              "seeding",
-              "other"
-            ],
-            "title": "Platform"
-          },
-          "url": {
-            "type": "string",
-            "maxLength": 1000,
-            "pattern": "^(https?://[^\\s]+)?$",
-            "title": "Url",
-            "default": ""
-          },
-          "audience": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 2147483647.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Audience"
-          },
-          "contact": {
-            "type": "string",
-            "maxLength": 500,
-            "title": "Contact",
-            "default": ""
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 4000,
-            "title": "Note",
-            "default": ""
-          },
-          "aliases": {
-            "items": {
-              "type": "string",
-              "maxLength": 300,
-              "minLength": 1
-            },
-            "type": "array",
-            "maxItems": 50,
-            "title": "Aliases"
-          },
-          "archived": {
-            "type": "boolean",
-            "title": "Archived",
-            "default": false
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "version",
-          "name",
-          "platform"
-        ],
-        "title": "MarketingCreatorUpdate"
-      },
-      "MarketingCreatorView": {
-        "properties": {
-          "version": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Version"
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 300,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "platform": {
-            "type": "string",
-            "enum": [
-              "instagram",
-              "telegram",
-              "youtube",
-              "vk",
-              "dzen",
-              "tiktok",
-              "seeding",
-              "other"
-            ],
-            "title": "Platform"
-          },
-          "url": {
-            "type": "string",
-            "maxLength": 1000,
-            "pattern": "^(https?://[^\\s]+)?$",
-            "title": "Url",
-            "default": ""
-          },
-          "audience": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 2147483647.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Audience"
-          },
-          "contact": {
-            "type": "string",
-            "maxLength": 500,
-            "title": "Contact",
-            "default": ""
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 4000,
-            "title": "Note",
-            "default": ""
-          },
-          "aliases": {
-            "items": {
-              "type": "string",
-              "maxLength": 300,
-              "minLength": 1
-            },
-            "type": "array",
-            "maxItems": 50,
-            "title": "Aliases"
-          },
-          "archived": {
-            "type": "boolean",
-            "title": "Archived",
-            "default": false
-          },
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "placements": {
-            "type": "integer",
-            "title": "Placements"
-          },
-          "clicks": {
-            "type": "integer",
-            "title": "Clicks"
-          },
-          "planned_cost": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Planned Cost"
-          },
-          "last_day": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Day"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "version",
-          "name",
-          "platform",
-          "id",
-          "placements",
-          "clicks",
-          "planned_cost",
-          "last_day"
-        ],
-        "title": "MarketingCreatorView"
-      },
-      "MarketingExpensePage": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/MarketingExpenseView"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "has_more": {
-            "type": "boolean",
-            "title": "Has More"
-          }
-        },
-        "type": "object",
-        "required": [
-          "items",
-          "has_more"
-        ],
-        "title": "MarketingExpensePage"
-      },
-      "MarketingExpensePair": {
-        "properties": {
-          "opex_entry_id": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Opex Entry Id"
-          },
-          "placement_id": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Placement Id"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "opex_entry_id",
-          "placement_id"
-        ],
-        "title": "MarketingExpensePair"
-      },
-      "MarketingExpenseView": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "day": {
-            "type": "string",
-            "format": "date",
-            "title": "Day"
-          },
-          "counterparty": {
-            "type": "string",
-            "title": "Counterparty"
-          },
-          "note": {
-            "type": "string",
-            "title": "Note"
-          },
-          "amount": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount"
-          },
-          "planned": {
-            "type": "boolean",
-            "title": "Planned"
-          },
-          "journal_href": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Journal Href"
-          },
-          "remaining": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Remaining"
-          },
-          "placements": {
-            "items": {
-              "$ref": "#/components/schemas/MarketingAssociation"
-            },
-            "type": "array",
-            "title": "Placements"
-          },
-          "suggestions": {
-            "items": {
-              "$ref": "#/components/schemas/MarketingSuggestion"
-            },
-            "type": "array",
-            "title": "Suggestions"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "day",
-          "counterparty",
-          "note",
-          "amount",
-          "planned",
-          "journal_href",
-          "remaining",
-          "placements",
-          "suggestions"
-        ],
-        "title": "MarketingExpenseView"
-      },
-      "MarketingImportPreview": {
-        "properties": {
-          "preview_hash": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Preview Hash"
-          },
-          "creators": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Creators"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/MarketingImportRow"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "skipped": {
-            "type": "integer",
-            "title": "Skipped"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "preview_hash",
-          "creators",
-          "items",
-          "skipped"
-        ],
-        "title": "MarketingImportPreview"
-      },
-      "MarketingImportRequest": {
-        "properties": {
-          "preview_hash": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Preview Hash"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "preview_hash"
-        ],
-        "title": "MarketingImportRequest"
-      },
-      "MarketingImportResult": {
-        "properties": {
-          "created": {
-            "type": "integer",
-            "title": "Created"
-          },
-          "creators": {
-            "type": "integer",
-            "title": "Creators"
-          }
-        },
-        "type": "object",
-        "required": [
-          "created",
-          "creators"
-        ],
-        "title": "MarketingImportResult"
-      },
-      "MarketingImportRow": {
-        "properties": {
-          "expense_id": {
-            "type": "string",
-            "title": "Expense Id"
-          },
-          "creator_name": {
-            "type": "string",
-            "title": "Creator Name"
-          },
-          "day": {
-            "type": "string",
-            "format": "date",
-            "title": "Day"
-          },
-          "amount": {
-            "type": "string",
-            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
-            "title": "Amount"
-          },
-          "amount_share": {
-            "type": "string",
-            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
-            "title": "Amount Share"
-          }
-        },
-        "type": "object",
-        "required": [
-          "expense_id",
-          "creator_name",
-          "day",
-          "amount",
-          "amount_share"
-        ],
-        "title": "MarketingImportRow"
-      },
-      "MarketingItemInput": {
-        "properties": {
-          "sku_id": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Sku Id"
-          },
-          "providers": {
-            "items": {
-              "type": "string",
-              "enum": [
-                "wb",
-                "ozon"
-              ]
-            },
-            "type": "array",
-            "maxItems": 2,
-            "minItems": 1,
-            "title": "Providers"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "sku_id",
-          "providers"
-        ],
-        "title": "MarketingItemInput"
-      },
-      "MarketingItemView": {
-        "properties": {
-          "sku_id": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Sku Id"
-          },
-          "providers": {
-            "items": {
-              "type": "string",
-              "enum": [
-                "wb",
-                "ozon"
-              ]
-            },
-            "type": "array",
-            "maxItems": 2,
-            "minItems": 1,
-            "title": "Providers"
-          },
-          "sku_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sku Name"
-          },
-          "missing": {
-            "items": {
-              "$ref": "#/components/schemas/MarketingMissing"
-            },
-            "type": "array",
-            "title": "Missing"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "sku_id",
-          "providers",
-          "sku_name",
-          "missing"
-        ],
-        "title": "MarketingItemView"
-      },
-      "MarketingItemsUpdate": {
-        "properties": {
-          "version": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Version"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/MarketingItemInput"
-            },
-            "type": "array",
-            "maxItems": 100,
-            "title": "Items"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "version"
-        ],
-        "title": "MarketingItemsUpdate"
-      },
-      "MarketingLinkInput": {
-        "properties": {
-          "sku_id": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Sku Id"
-          },
-          "provider": {
-            "type": "string",
-            "enum": [
-              "wb",
-              "ozon"
-            ],
-            "title": "Provider"
-          },
-          "placement_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 120,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Placement Id"
-          },
-          "label": {
-            "type": "string",
-            "maxLength": 300,
-            "title": "Label",
-            "default": ""
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "sku_id",
-          "provider"
-        ],
-        "title": "MarketingLinkInput"
-      },
-      "MarketingLinkView": {
-        "properties": {
-          "version": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Version"
-          },
-          "sku_id": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Sku Id"
-          },
-          "provider": {
-            "type": "string",
-            "enum": [
-              "wb",
-              "ozon"
-            ],
-            "title": "Provider"
-          },
-          "placement_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 120,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Placement Id"
-          },
-          "label": {
-            "type": "string",
-            "maxLength": 300,
-            "title": "Label",
-            "default": ""
-          },
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "code": {
-            "type": "string",
-            "title": "Code"
-          },
-          "url": {
-            "type": "string",
-            "title": "Url"
-          },
-          "sku_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sku Name"
-          },
-          "auto": {
-            "type": "boolean",
-            "title": "Auto"
-          },
-          "active": {
-            "type": "boolean",
-            "title": "Active"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "clicks": {
-            "type": "integer",
-            "title": "Clicks"
-          },
-          "clicks_7": {
-            "type": "integer",
-            "title": "Clicks 7"
-          },
-          "clicks_30": {
-            "type": "integer",
-            "title": "Clicks 30"
-          },
-          "unique_visitors": {
-            "type": "integer",
-            "title": "Unique Visitors"
-          },
-          "unique_30": {
-            "type": "integer",
-            "title": "Unique 30"
-          },
-          "last_click_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Click At"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "version",
-          "sku_id",
-          "provider",
-          "id",
-          "code",
-          "url",
-          "sku_name",
-          "auto",
-          "active",
-          "created_at",
-          "clicks",
-          "clicks_7",
-          "clicks_30",
-          "unique_visitors",
-          "unique_30",
-          "last_click_at"
-        ],
-        "title": "MarketingLinkView"
-      },
-      "MarketingMarker": {
-        "properties": {
-          "day": {
-            "type": "string",
-            "format": "date",
-            "title": "Day"
-          },
-          "placement_id": {
-            "type": "string",
-            "title": "Placement Id"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "channel": {
-            "type": "string",
-            "enum": [
-              "instagram",
-              "telegram",
-              "youtube",
-              "vk",
-              "dzen",
-              "tiktok",
-              "seeding",
-              "other"
-            ],
-            "title": "Channel"
-          }
-        },
-        "type": "object",
-        "required": [
-          "day",
-          "placement_id",
-          "title",
-          "channel"
-        ],
-        "title": "MarketingMarker"
-      },
-      "MarketingMarkers": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/MarketingMarker"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "days": {
-            "items": {
-              "$ref": "#/components/schemas/MarketingClickDay"
-            },
-            "type": "array",
-            "title": "Days"
-          }
-        },
-        "type": "object",
-        "required": [
-          "items",
-          "days"
-        ],
-        "title": "MarketingMarkers"
-      },
-      "MarketingMissing": {
-        "properties": {
-          "provider": {
-            "type": "string",
-            "enum": [
-              "wb",
-              "ozon"
-            ],
-            "title": "Provider"
-          },
-          "reason": {
-            "type": "string",
-            "title": "Reason"
-          }
-        },
-        "type": "object",
-        "required": [
-          "provider",
-          "reason"
-        ],
-        "title": "MarketingMissing"
-      },
-      "MarketingMissingCatalog": {
-        "properties": {
-          "provider": {
-            "type": "string",
-            "enum": [
-              "wb",
-              "ozon"
-            ],
-            "title": "Provider"
-          },
-          "reason": {
-            "type": "string",
-            "title": "Reason"
-          },
-          "sku_id": {
-            "type": "string",
-            "title": "Sku Id"
-          }
-        },
-        "type": "object",
-        "required": [
-          "provider",
-          "reason",
-          "sku_id"
-        ],
-        "title": "MarketingMissingCatalog"
-      },
-      "MarketingPlacementChange": {
-        "properties": {
-          "version": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Version"
-          },
-          "planned_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Planned On"
-          },
-          "status": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "planned",
-                  "agreed",
-                  "published",
-                  "cancelled"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Status"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "version"
-        ],
-        "title": "MarketingPlacementChange"
-      },
-      "MarketingPlacementInput": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/MarketingItemInput"
-            },
-            "type": "array",
-            "maxItems": 100,
-            "title": "Items"
-          },
-          "creator_id": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Creator Id"
-          },
-          "title": {
-            "type": "string",
-            "maxLength": 300,
-            "minLength": 1,
-            "title": "Title"
-          },
-          "format": {
-            "type": "string",
-            "enum": [
-              "story",
-              "post",
-              "video",
-              "integration",
-              "reels",
-              "seeding",
-              "other"
-            ],
-            "title": "Format"
-          },
-          "planned_on": {
-            "type": "string",
-            "format": "date",
-            "title": "Planned On"
-          },
-          "published_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Published At"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "planned",
-              "agreed",
-              "published",
-              "cancelled"
-            ],
-            "title": "Status"
-          },
-          "planned_cost": {
-            "anyOf": [
-              {
-                "type": "number",
-                "minimum": 0.0
-              },
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Planned Cost"
-          },
-          "erid": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 200
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Erid"
-          },
-          "reach": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 2147483647.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reach"
-          },
-          "views": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 2147483647.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Views"
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 4000,
-            "title": "Note",
-            "default": ""
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "creator_id",
-          "title",
-          "format",
-          "planned_on",
-          "status"
-        ],
-        "title": "MarketingPlacementInput"
-      },
-      "MarketingPlacementUpdate": {
-        "properties": {
-          "version": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Version"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/MarketingItemInput"
-            },
-            "type": "array",
-            "maxItems": 100,
-            "title": "Items"
-          },
-          "creator_id": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Creator Id"
-          },
-          "title": {
-            "type": "string",
-            "maxLength": 300,
-            "minLength": 1,
-            "title": "Title"
-          },
-          "format": {
-            "type": "string",
-            "enum": [
-              "story",
-              "post",
-              "video",
-              "integration",
-              "reels",
-              "seeding",
-              "other"
-            ],
-            "title": "Format"
-          },
-          "planned_on": {
-            "type": "string",
-            "format": "date",
-            "title": "Planned On"
-          },
-          "published_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Published At"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "planned",
-              "agreed",
-              "published",
-              "cancelled"
-            ],
-            "title": "Status"
-          },
-          "planned_cost": {
-            "anyOf": [
-              {
-                "type": "number",
-                "minimum": 0.0
-              },
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Planned Cost"
-          },
-          "erid": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 200
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Erid"
-          },
-          "reach": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 2147483647.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reach"
-          },
-          "views": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 2147483647.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Views"
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 4000,
-            "title": "Note",
-            "default": ""
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "version",
-          "creator_id",
-          "title",
-          "format",
-          "planned_on",
-          "status"
-        ],
-        "title": "MarketingPlacementUpdate"
-      },
-      "MarketingPlacementView": {
-        "properties": {
-          "version": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Version"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/MarketingItemView"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "creator_id": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Creator Id"
-          },
-          "title": {
-            "type": "string",
-            "maxLength": 300,
-            "minLength": 1,
-            "title": "Title"
-          },
-          "format": {
-            "type": "string",
-            "enum": [
-              "story",
-              "post",
-              "video",
-              "integration",
-              "reels",
-              "seeding",
-              "other"
-            ],
-            "title": "Format"
-          },
-          "planned_on": {
-            "type": "string",
-            "format": "date",
-            "title": "Planned On"
-          },
-          "published_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Published At"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "planned",
-              "agreed",
-              "published",
-              "cancelled"
-            ],
-            "title": "Status"
-          },
-          "planned_cost": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Planned Cost"
-          },
-          "erid": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 200
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Erid"
-          },
-          "reach": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 2147483647.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reach"
-          },
-          "views": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 2147483647.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Views"
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 4000,
-            "title": "Note",
-            "default": ""
-          },
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "day": {
-            "type": "string",
-            "format": "date",
-            "title": "Day"
-          },
-          "creator_name": {
-            "type": "string",
-            "title": "Creator Name"
-          },
-          "channel": {
-            "type": "string",
-            "enum": [
-              "instagram",
-              "telegram",
-              "youtube",
-              "vk",
-              "dzen",
-              "tiktok",
-              "seeding",
-              "other"
-            ],
-            "title": "Channel"
-          },
-          "paid": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Paid"
-          },
-          "clicks": {
-            "type": "integer",
-            "title": "Clicks"
-          },
-          "links": {
-            "items": {
-              "$ref": "#/components/schemas/MarketingLinkView"
-            },
-            "type": "array",
-            "title": "Links"
-          },
-          "expenses": {
-            "items": {
-              "$ref": "#/components/schemas/MarketingAttachedExpense"
-            },
-            "type": "array",
-            "title": "Expenses"
-          },
-          "needs_review": {
-            "type": "boolean",
-            "title": "Needs Review"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "version",
-          "items",
-          "creator_id",
-          "title",
-          "format",
-          "planned_on",
-          "status",
-          "id",
-          "day",
-          "creator_name",
-          "channel",
-          "paid",
-          "clicks",
-          "links",
-          "expenses",
-          "needs_review"
-        ],
-        "title": "MarketingPlacementView"
-      },
-      "MarketingSku": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "code": {
-            "type": "string",
-            "title": "Code"
-          },
-          "providers": {
-            "items": {
-              "type": "string",
-              "enum": [
-                "wb",
-                "ozon"
-              ]
-            },
-            "type": "array",
-            "title": "Providers"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "code",
-          "providers"
-        ],
-        "title": "MarketingSku"
-      },
-      "MarketingSuggestion": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "amount_share": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount Share"
-          },
-          "days": {
-            "type": "integer",
-            "title": "Days"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "title",
-          "amount_share",
-          "days"
-        ],
-        "title": "MarketingSuggestion"
-      },
-      "MarketingWeekView": {
-        "properties": {
-          "upcoming": {
-            "items": {
-              "$ref": "#/components/schemas/MarketingPlacementView"
-            },
-            "type": "array",
-            "title": "Upcoming"
-          },
-          "yesterday": {
-            "items": {
-              "$ref": "#/components/schemas/MarketingPlacementView"
-            },
-            "type": "array",
-            "title": "Yesterday"
-          }
-        },
-        "type": "object",
-        "required": [
-          "upcoming",
-          "yesterday"
-        ],
-        "title": "MarketingWeekView"
       }
     }
   }
