@@ -36840,7 +36840,7 @@ export interface components {
              * @default full
              * @enum {string}
              */
-            width: "full" | "half" | "third";
+            width: "full" | "large" | "half" | "third";
             /**
              * Hidden
              * @default false
