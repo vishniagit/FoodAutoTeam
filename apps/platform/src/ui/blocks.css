@@ -558,11 +558,16 @@
   letter-spacing: var(--type-footnote-tracking);
 }
 :root .live-shell .card.kpi > .kpi-service :is(button, .button) {
+  display: inline;
+  max-width: 100%;
   min-width: 0;
   min-height: 0;
   height: auto;
   padding: 0;
-  vertical-align: middle;
+  white-space: normal;
+  text-align: start;
+  vertical-align: baseline;
+  outline-offset: -2px;
 }
 :root .live-shell .card.kpi > .kpi-service:empty::before {
   content: "\00a0";

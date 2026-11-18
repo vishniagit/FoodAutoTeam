@@ -11,6 +11,18 @@ function blockRules() {
     const r = el.getBoundingClientRect();
     return r.width > 1 && r.height > 1;
   };
+  // Part of a control scrolled out of an inner scroller is not on screen: measure only what the clip boxes show.
+  const visibleRect = el => {
+    const r = el.getBoundingClientRect();
+    let left = r.left, top = r.top, right = r.right, bottom = r.bottom;
+    for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+      const o = getComputedStyle(a);
+      if (o.overflowX === 'visible' && o.overflowY === 'visible') continue;
+      const c = a.getBoundingClientRect();
+      left = Math.max(left, c.left); top = Math.max(top, c.top); right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom);
+    }
+    return right - left > 1 && bottom - top > 1 ? new DOMRect(left, top, right - left, bottom - top) : null;
+  };
   const box = el => { const r = el.getBoundingClientRect(); return {x: r.x + scrollX, y: r.y + scrollY, w: r.width, h: r.height}; };
   const path = el => { const parts = []; for (let n = el; n && n !== root && parts.length < 4; n = n.parentElement) parts.unshift([n.tagName.toLowerCase(), ...[...n.classList].slice(0, 2)].join('.')); return parts.join(' > '); };
   const label = el => (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60);
@@ -31,8 +43,8 @@ function blockRules() {
   for (let i = 0; i < buttons.length; i++) for (let j = i + 1; j < buttons.length; j++) {
     const a = buttons[i], b = buttons[j];
     if (host(a) !== host(b) || a.contains(b) || b.contains(a)) continue;
-    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
-    if (!sameLine(ra, rb)) continue;
+    const ra = visibleRect(a), rb = visibleRect(b);
+    if (!ra || !rb || !sameLine(ra, rb)) continue;
     const gap = Math.max(ra.left, rb.left) - Math.min(ra.right, rb.right);
     if (gap < 6 && gap > -Math.min(ra.width, rb.width)) add('button-tight', ra.left < rb.left ? a : b, `${round(gap)} px between «${label(a)}» and «${label(b)}»; minimum 6`);
     else if (gap < 6) add('button-tight', a, `«${label(a)}» overlaps «${label(b)}»`);

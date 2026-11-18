@@ -399,6 +399,17 @@ export default function Feedback({
                 }
                 open={setInspected}
               />
+                  {feed.hasNextPage && (
+                    <div className="p11-feed-more">
+                      <Button
+                        variant="ghost"
+                        disabled={feed.isFetchingNextPage}
+                        onClick={() => void feed.fetchNextPage()}
+                      >
+                        {f.more}
+                      </Button>
+                    </div>
+                  )}
                 </ScreenBlock>
               ) : (
               <EmptyState
@@ -406,14 +417,7 @@ export default function Feedback({
                 reason={feed.data?.pages[0]?.reason ?? f.emptyHint}
               />
             ))}
-          {feed.hasNextPage && (
-            <Button
-              disabled={feed.isFetchingNextPage}
-              onClick={() => void feed.fetchNextPage()}
-            >
-              {f.more}
-            </Button>
-          )}
+
           {canConfirm && (
             <Actions
               feedback={rows}

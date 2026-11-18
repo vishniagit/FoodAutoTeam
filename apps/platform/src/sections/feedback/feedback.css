@@ -145,3 +145,19 @@
 .live-shell .p11-feedback.block-menu-host > .block-menu-trigger {
   display: none;
 }
+
+/* «Загрузить ещё» is the footer of the feed frame, not a loose button under it. */
+.p11-feed:has(+ .p11-feed-more) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.p11-feed-more {
+  display: flex;
+  justify-content: center;
+  padding: var(--s2);
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-bottom-left-radius: var(--r2);
+  border-bottom-right-radius: var(--r2);
+  background: var(--surface);
+}
