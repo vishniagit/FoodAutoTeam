@@ -10,6 +10,9 @@ import { useScreenState, useScreenParams } from "../../experience/Navigation";
 import RevenueBasis from "../../ui/RevenueBasis";
 import { f as factoryCopy } from "../factory/copy";
 import { Suspense } from "react";
+import { m as marketingCopy } from "../marketing/copy";
+import { marketingKey } from "../marketing/shared";
+import type { Guidance } from "../../ui/use-chart-guidance";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -100,6 +103,18 @@ export default function ProductScreen({ id }: { id: string }) {
   });
   const d = query.data;
   const finance = me.data?.permissions.includes("finance.read");
+  const salesPeriod = d?.sales_period;
+  const markers = useQuery({
+    queryKey: [...marketingKey, "markers", id, salesPeriod],
+    enabled: tab === "sales" && !!salesPeriod && !!me.data?.permissions.includes("marketing.read"),
+    queryFn: () => result(api.GET("/v3/marketing/markers", {
+      params: { query: { sku_id: id, since: salesPeriod!.since, until: salesPeriod!.until } },
+    })),
+  });
+  const clickDays = new Map(markers.data?.days?.map(row => [row.day, row.clicks]));
+  const annotations = markers.data?.items?.map(row => ({
+    day: row.day, label: `${row.title} · ${marketingCopy.clicks} ${clickDays.get(row.day) ?? 0}`,
+  }));
   return (
     <ScreenLayout
       page={`products:${tab}:${id}`}
@@ -429,6 +444,7 @@ export default function ProductScreen({ id }: { id: string }) {
                 {date(d.sales_period.since)}–{date(d.sales_period.until)}
               </p>
               <SalesChart
+                annotations={annotations}
                 points={d.daily}
                 finance={!!finance}
                 label={period ? p.sales : p.sales90}
@@ -730,18 +746,21 @@ function Economics({ data: d }: { data: Detail }) {
 function SalesChart({
   points,
   finance,
+  annotations,
   label = p.sales90,
 }: {
   points: Point[];
   finance: boolean;
+  annotations?: Guidance["annotations"];
   label?: string;
 }) {
-  const days = [...new Set(points.map((v) => v.day))].sort();
+  const days = [...new Set([...points.map((v) => v.day), ...(annotations ?? []).map(row => row.day)])].sort();
   const metrics = ["units", ...(finance ? ["revenue"] : [])].map((metric) => ({
     id: metric,
     label: metric === "units" ? p.units : p.revenue,
     data: {
       labels: days.map(date),
+      dates: days,
       unit: metric === "units" ? chartCopy.units : p.rubles,
       series: (["wb", "ozon", "ym"] as const).map((provider) => ({
         id: provider,
@@ -759,6 +778,7 @@ function SalesChart({
     <Suspense fallback={<Skeleton rows={5} />}>
       <Chart
         id="product.sales"
+        annotations={annotations}
         label={label}
         values={metrics[0].data.series[0].values}
         metrics={metrics}

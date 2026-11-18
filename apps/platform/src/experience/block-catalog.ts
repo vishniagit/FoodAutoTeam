@@ -134,6 +134,7 @@ const screens: Record<BlockFamily, string[]> = {
     "content",
     "attention",
     "urgent-replenishment",
+    "marketing-week",
   ],
   sales: ["summary-0", "summary-1", "trend", "providers", "movers"],
   finance: ["summary", "trend", "registry", "totals"],
@@ -344,6 +345,34 @@ blockCatalog["reports.marketplaces.urgent-replenishment"] = {
   ...blockCatalog["reports.urgent-replenishment"],
   id: "reports.marketplaces.urgent-replenishment",
 };
+blockCatalog["home.marketing-week"] = {
+  ...blockCatalog["home.card"],
+  id: "home.marketing-week",
+  title: "Реклама на этой неделе",
+  what: "Запланированные размещения на ближайшие семь дней и вышедшие вчера.",
+  how: "Переходы покупателей учитываются по коротким ссылкам размещения.",
+  sources: [source("Календарь рекламы", "/sales?tab=ads&marketing=calendar")],
+  code: ["marketing.py"],
+  refresh: "После сохранения размещения или регистрации перехода.",
+};
+const marketingBlocks = [
+  ["calendar", "calendar", "Календарь рекламы", "Дата выхода берётся из публикации или плана."],
+  ["calendar", "budget", "Бюджет месяца", "План берётся из размещений, факт — из журнала расходов по дате оплаты."],
+  ["placements", "registry", "Размещения", "Товары, короткие ссылки, клики и привязанные строки журнала."],
+  ["creators", "registry", "Блогеры", "Размещения и переходы по каждому блогеру или каналу."],
+  ["links", "registry", "Короткие ссылки", "Коды, цели и счётчики переходов."],
+  ["links", "chart", "Клики по дням", "Дневные итоги по Москве. Предпросмотры и боты исключены из кликов."],
+  ["expenses", "registry", "Расходы рекламы", "Подходящие размещения предложены по имени, дате и близости суммы."],
+] as const;
+for (const [tab, slot, title, how] of marketingBlocks) {
+  const id = `sales.marketing-${tab}.${slot}`;
+  const entry = {
+    ...blockCatalog["home.marketing-week"], id, title, what: title, how,
+    sources: [source("Реклама", `/sales?tab=ads&marketing=${tab}`)],
+  };
+  blockCatalog[id] = entry;
+  blockCatalog[`marketing.${slot}`] ??= entry;
+}
 export function blockFamily(page: string): BlockFamily | undefined {
   const key = page.replace(/^\//, "").split(/[/?#:]/)[0];
   if (key.startsWith("supply-")) return "supply";

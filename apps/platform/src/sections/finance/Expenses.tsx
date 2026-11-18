@@ -63,6 +63,9 @@ import ExpenseSummary from "./ExpenseSummary";
 import ExpenseDestinations from "./ExpenseDestinations";
 import { x7 } from "./x7-copy";
 import { ScreenActive, useScreenActive } from "../../experience/address";
+import { placementHref } from "../marketing/model";
+import { m as marketingCopy } from "../marketing/copy";
+import { marketingKey } from "../marketing/shared";
 import NewArticles from "./NewArticles";
 type Dictionary = components["schemas"]["FinanceDictionary"];
 type Rule = components["schemas"]["LabelRule"];
@@ -276,6 +279,20 @@ const Journal = memo(function Journal({
         }),
       ),
   });
+  const marketingIds = [...new Set([...(query.data?.items ?? []).map(row => row.id), ...(selected ? [selected.id] : [])])];
+  const marketing = useQuery({
+    queryKey: [...marketingKey, "journal", marketingIds],
+    enabled: me.permissions.includes("marketing.read") && marketingIds.length > 0,
+    queryFn: async () => {
+      const keys = await Promise.all([marketingIds.slice(0, 50), marketingIds.slice(50)]
+        .filter(ids => ids.length)
+        .map(ids => result(api.GET("/v3/marketing/expenses/associations", { params: { query: { ids: ids.join(",") } } }))));
+      return Object.assign({}, ...keys) as typeof keys[number];
+    },
+  });
+  const marketingLinks = (id: string) => (marketing.data?.[id] ?? []).map(placement => (
+    <a key={placement.id} className="text-link" href={placementHref(placement.id)}>{marketingCopy.place(placement.title)}</a>
+  ));
   const selectionScope = JSON.stringify({
     month,
     category,
@@ -644,6 +661,7 @@ const Journal = memo(function Journal({
                         ? f.edit
                         : f.history}
                     </Button>
+                    <div className="m19-journal-links">{marketingLinks(row.id)}</div>
                   </td>
                 </ContextTableRow>
               ))}
@@ -688,6 +706,7 @@ const Journal = memo(function Journal({
               canWrite={me.permissions.includes("finance.write")}
             />
             <ExpenseDestinations row={selected} />
+            <div className="m19-journal-links">{marketingLinks(selected.id)}</div>
             {me.permissions.includes("finance.write") &&
               selected.direction === "out" && (
                 <RecurringCreate expense={selected} dictionary={dictionary} />

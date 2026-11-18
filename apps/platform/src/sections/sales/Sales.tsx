@@ -52,6 +52,7 @@ import Signals from "./Signals";
 import { ExportButton } from "../reports/ExportPrint";
 import { response } from "../tables/shared";
 import type { components } from "../../api/schema";
+import Marketing, { useMarketingTab } from "../marketing/Marketing";
 import "./sales.css";
 export type SelectProduct = (item: SearchItem) => void;
 export default function Sales({
@@ -75,10 +76,14 @@ export default function Sales({
         : {}),
     });
   });
-  const [tab, setTab] = useScreenState(
+  const salesAccess = me.permissions.includes("sales.read");
+  const [storedTab, setTab] = useScreenState(
     "tab",
     (params) => params.get("tab") || "overview",
   );
+  const tab = salesAccess ? storedTab : "ads";
+  const [marketingTab, setMarketingTab] = useMarketingTab(me);
+  const showSalesFilters = tab !== "ads" || marketingTab === "campaigns";
   const [periodTouched, setPeriodTouched] = useState(() => new URLSearchParams(location.search).has("period"));
   const change = (patch: Partial<Filters>) => {
     if (patch.period) setPeriodTouched(true);
@@ -90,7 +95,7 @@ export default function Sales({
     <div className="p5-sales stack dashboard-gap">
       <div className="p5-tabs">
         <Tabs
-          afterList={<>
+          afterList={showSalesFilters ? <>
       <Toolbar actions={<OverflowActions>      {!["marketplaces", "signals", "elasticity"].includes(tab) && (
         <ExportButton
           run={() =>
@@ -139,11 +144,11 @@ export default function Sales({
         </div>
       </Toolbar>
 
-          </>}
+          </> : undefined}
           value={tab}
           onChange={setTab}
           label={t.title}
-          items={t.tabs.filter(item => item.value !== "elasticity" || me.permissions.includes("finance.read")).map((item) => ({
+          items={t.tabs.filter(item => (salesAccess || item.value === "ads") && (item.value !== "elasticity" || me.permissions.includes("finance.read"))).map((item) => ({
             ...item,
             content:
               tab === item.value ? (
@@ -166,7 +171,7 @@ export default function Sales({
                 ) : item.value === "signals" ? (
                   <Signals filters={filters} me={me} onDefaultPeriod={projection || periodTouched ? undefined : period => change({period})}/>
                 ) : (
-                  <Ads filters={filters} select={select} />
+                  <Marketing me={me} tab={marketingTab} setTab={setMarketingTab} campaigns={<Ads filters={filters} select={select} />} />
                 )
               ) : undefined,
           }))}

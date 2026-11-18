@@ -1203,7 +1203,7 @@ def settings_overview(user=Depends(require('integrations.read')),db=Depends(db_s
 
 # Sections of the permission table as an owner reads them, in screen order.
 ACCESS_AREAS=[('catalog','Товары и карточки'),('content','Контент карточек'),('design','Дизайн и упаковка'),('ideas','Идеи и новинки'),
-    ('sales','Продажи, цены, реклама'),('marketplace_reports','Отчёты маркетплейсов'),('reviews','Отзывы и вопросы'),('crm','Покупатели'),
+    ('sales','Продажи, цены, реклама'),('marketing','Маркетинг'),('marketplace_reports','Отчёты маркетплейсов'),('reviews','Отзывы и вопросы'),('crm','Покупатели'),
     ('procurement','Закупки и склад'),('suppliers','Поставщики'),('samples','Образцы'),('compliance','Документы качества'),
     ('finance','Финансы'),('tasks','Задачи'),('team','Команда'),('automation','Автоматизация'),('integrations','Подключения'),('audit','Журнал изменений')]
 

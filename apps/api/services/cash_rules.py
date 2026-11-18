@@ -156,7 +156,9 @@ def unknown_labels(db,user,source_id=None):
     for model,purpose in ((OpexEntry,'actual'),(CashMonthlyPlan,'plan')):
         query=select(model).where(model.tenant_id==user['tenant_id'],model.kind=='unclassified')
         if purpose=='actual':query=query.where(model.deleted_at.is_(None))
-        for row in db.scalars(query):
+        # The earliest operation supplies the display spelling when variants normalize to one key.
+        day = model.day if purpose == 'actual' else model.period
+        for row in db.scalars(query.order_by(day, model.created_at, model.id)):
             source=row.source or {};scope=source.get('linked_source_id') or getattr(row,'source_id',None)
             if source_id is not None and scope!=source_id:continue
             original=(operation_label({'source':source,'category':row.category}) or '').strip()

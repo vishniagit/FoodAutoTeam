@@ -16,9 +16,11 @@ from apps.api.discovery_models import DiscoverySearch
 from apps.api.digest_models import DigestDelivery
 from apps.api.forecast_quality_models import ForecastQualityEvidence
 from apps.api.quality_expiry_models import QualityExpiryMilestone
+from apps.api.marketing_models import MarketingCreator, MarketingPlacement
 from apps.api.ai_models import AIBudget, AIBudgetAlert
 from apps.api.services import notification_inbox as inbox
 from apps.api.services.event_worker import _handle_event
+from apps.api.services.marketing_worker import reminders
 
 ROOT='/notifications/inbox'
 TENANT='personal-inbox'
@@ -141,6 +143,12 @@ def seed_supported(db):
     db.add(evidence);notice('forecast.quality.weekly',evidence.id)
     db.add_all([AIBudget(tenant_id=TENANT,scope='tenant',scope_key='all',monthly_limit=100),AIBudgetAlert(tenant_id=TENANT,scope='tenant',scope_key='all',month='2026-11')])
     notice('ai.budget80','tenant:all:2026-11')
+    creator = MarketingCreator(tenant_id=TENANT, name='Маркетинг', platform='telegram')
+    db.add(creator); db.flush()
+    for offset in (-1, 1):
+        db.add(MarketingPlacement(tenant_id=TENANT, creator_id=creator.id, title=f'Размещение {offset}',
+            format='post', status='agreed', planned_on=inbox.marketing_today()+timedelta(days=offset), created_by='alice'))
+    reminders(db, TENANT, inbox.marketing_today())
     batch=ImportBatch(tenant_id=TENANT,stream='finance:manual',source_key='fixture',payload_hash='0'*64,payload={},row_count=0,revision=1)
     order=PurchaseOrder(tenant_id=TENANT,supplier_id='fixture',sku_id=sku.id,quantity=1,unit_cost=Decimal(10),expected_on=date(2026,12,1),status='ordered')
     review=Review(tenant_id=TENANT,source_id='fixture',channel='WB',sku_id=sku.id,text='Synthetic review',rating=1,safety_flag=False)
@@ -161,8 +169,8 @@ def test_every_active_notification_kind_has_verified_context_and_a_real_target(r
     assert response.status_code==200,response.text
     rows=response.json()['items']
     assert {row['kind'] for row in rows}==set(inbox.SUPPORTED_KINDS)
-    assert len(rows)==24 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
-    assert api.get(ROOT+'/summary').json()['unread_count']==24
+    assert len(rows)==26 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
+    assert api.get(ROOT+'/summary').json()['unread_count']==26
     research=next(row for row in rows if row['kind']=='discovery.completed')
     assert research['href']=='/products/discovery?research='+ids['search'] and research['status_label']=='Нужно проверить источники'
     waiting=next(row for row in rows if row['kind']=='approval.waiting')
