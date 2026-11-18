@@ -10,7 +10,6 @@ import { Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { Me, SearchItem } from "../../shell/model";
-import type { components } from "../../api/schema";
 import {
   Button,
   Card,
@@ -23,12 +22,13 @@ import {
 import { Dialog } from "../../ui/overlays";
 import { Tabs } from "../../ui/ContentTabs";
 import { t } from "./copy";
-import { display, tableKey, type Table } from "./model";
-import { Data, response, State, useAction } from "./shared";
+import { tableKey, type Table } from "./model";
+import { response, State, useAction } from "./shared";
 import "./tables.css";
 import TablesIntro from "./TablesIntro";
+import TemplateGallery from "./TemplateGallery";
+import { t24 } from "../../i18n/t24";
 const TableScreen = lazy(() => import("./TableScreen"));
-type Preview = components["schemas"]["ImportPreviewOut"];
 export default function Tables({
   me,
   id,
@@ -49,7 +49,6 @@ export default function Tables({
       () => new URLSearchParams(location.search).get("tab") || "all",
     ),
     [creating, setCreating] = useState(false),
-    [importing, setImporting] = useState(false),
     [name, setName] = useState("");
   const [template, setTemplate] = useState("blank");
   const action = useAction(tableKey);
@@ -61,6 +60,8 @@ export default function Tables({
         <TableScreen key={id} id={id} me={me} go={go} />
       </Suspense>
     );
+  // No own or shared tables yet: the explainer by example comes first, then the gallery.
+  const firstTime = !!query.data && !query.data.items.some((table) => table.source_kind !== "system");
   const rows = query.data?.items.filter(
     (table) =>
       scope === "all" ||
@@ -71,7 +72,8 @@ export default function Tables({
   );
   return (
     <BlockMenu kind="table"><div className="stack p89-tables" data-testid="tables-list">
-      <TablesIntro go={go} />
+      <TablesIntro go={go} empty={firstTime} />
+      {me.permissions.includes("tables.write") && <TemplateGallery open={open} />}
       <Toolbar>
         <Tabs
           value={scope}
@@ -100,6 +102,8 @@ export default function Tables({
         {rows?.map((table) => (
           <li key={table.id}>
             <Card>
+              {/* Own wrapper: the block «⋯» trigger is not in the title's button group (block rules §9). */}
+              <div className="t24-card-main">
               <button className="p89-open" onClick={() => open(table)}>
                 <strong title={table.name}>{table.name}</strong>
                 <span className="muted small">
@@ -108,6 +112,7 @@ export default function Tables({
                     : table.description}
                 </span>
               </button>
+              </div>
               <Badge>
                 {table.source_kind === "system"
                   ? t.system
@@ -118,28 +123,28 @@ export default function Tables({
               {table.binding?.target === "product_costs" && (
                 <Badge tone="info">{t.binding}</Badge>
               )}
+              {table.binding?.target === "source_sync" && (
+                <Badge tone="info">{t24.source.label}: {String(table.binding.source_title ?? "")}</Badge>
+              )}
               {table.source_kind === "system" &&
-                ["system:products", "system:sales", "system:expenses"].includes(
-                  table.id,
-                ) &&
                 me.permissions.includes("tables.write") && (
                   <Button
                     disabled={action.busy}
-                    title={a9.copyHint}
+                    title={t24.copyHint}
                     onClick={() =>
                       void action.run(
                         () =>
                           aiResponse(
                             api.POST("/v3/tables/{identity}/copy", {
                               params: { path: { identity: table.id } },
-                              body: { name: `${table.name} · ${a9.snapshot}` },
+                              body: { name: table.name, refresh: true },
                             }),
                           ),
                         open,
                       )
                     }
                   >
-                    {a9.copy}
+                    {t24.copy}
                   </Button>
                 )}
             </Card>
@@ -229,129 +234,6 @@ export default function Tables({
           </FormSection>
         </form>
       </Dialog>
-      {importing && <Import open={open} close={() => setImporting(false)} />}
     </div></BlockMenu>
-  );
-}
-function Import({
-  open,
-  close,
-}: {
-  open: (table: Table) => void;
-  close: () => void;
-}) {
-  const [file, setFile] = useState<File | null>(null),
-    [preview, setPreview] = useState<Preview | null>(null),
-    [name, setName] = useState("");
-  const action = useAction(tableKey);
-  async function inspect(sheet?: string) {
-    if (!file) return;
-    await action.run(
-      () =>
-        response(
-          api.POST("/v3/tables/import", {
-            params: {
-              query: { filename: file.name, ...(sheet ? { sheet } : {}) },
-            },
-            body: "",
-            bodySerializer: () => file,
-            headers: { "Content-Type": "application/octet-stream" },
-          }),
-        ),
-      setPreview,
-    );
-  }
-  return (
-    <Dialog
-      open
-      onOpenChange={(value) => {
-        if (!value) close();
-      }}
-      title={t.import}
-      description={t.formulas}
-    >
-      <div className="stack">
-        <Input
-          label={t.file}
-          type="file"
-          accept=".xlsx,.csv"
-          onChange={(e) => {
-            const value = e.target.files?.[0] ?? null;
-            setFile(value);
-            setPreview(null);
-            setName(value?.name.replace(/\.(csv|xlsx)$/i, "") ?? "");
-          }}
-        />
-        <Button disabled={!file || action.busy} onClick={() => void inspect()}>
-          {t.preview}
-        </Button>
-        {preview && (
-          <>
-            <Select
-              label={t.sheet}
-              value={preview.preview.sheet}
-              onChange={(sheet) => void inspect(sheet)}
-              options={preview.preview.sheets.map((value) => ({
-                value,
-                label: value,
-              }))}
-            />
-            <Input
-              label={t.name}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-            <p>
-              {t.rows}: {preview.row_count} · {t.errors}:{" "}
-              {preview.preview.errors?.length ?? 0} · {t.rounding}:{" "}
-              {preview.preview.rounding?.length ?? 0}
-            </p>
-            <Data tableId="tables.tables.1"
-              caption={t.preview}
-              headings={preview.preview.columns.map((c) => c.title)}
-            >
-              {preview.preview.rows.slice(0, 8).map((row, i) => (
-                <tr key={i}>
-                  {preview.preview.columns.map((c) => (
-                    <td key={c.key}>{display(c, row.cells?.[c.key])}</td>
-                  ))}
-                </tr>
-              ))}
-            </Data>
-            {!!preview.preview.errors?.length && (
-              <p role="alert">{JSON.stringify(preview.preview.errors)}</p>
-            )}
-            <Button
-              variant="primary"
-              disabled={
-                action.busy || !name || !!preview.preview.errors?.length
-              }
-              onClick={() =>
-                void action.run(
-                  () =>
-                    response(
-                      api.POST("/v3/tables/import/apply", {
-                        body: {
-                          name,
-                          preview: preview.preview,
-                          preview_hash: preview.preview_hash,
-                          acl: { read: [], write: [] },
-                        },
-                      }),
-                    ),
-                  (table) => {
-                    close();
-                    open(table);
-                  },
-                )
-              }
-            >
-              {t.apply}
-            </Button>
-          </>
-        )}
-        {action.error && <p role="alert">{action.error}</p>}
-      </div>
-    </Dialog>
   );
 }

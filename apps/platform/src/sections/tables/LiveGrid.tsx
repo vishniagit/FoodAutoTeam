@@ -39,6 +39,7 @@ import {
 } from "./adaptive";
 import { t } from "./copy";
 import { u22 } from "../../i18n/u22";
+import { t24 } from "../../i18n/t24";
 import {
   choices,
   display,
@@ -495,13 +496,17 @@ export default function LiveGrid({
     // The grid's accessible table reads `data`: read-only cells carry the formatted
     // value (₽, groups, marketplace names); editable cells keep the edit text.
     const readOnlyCell = !writable || !editable(column);
+    // T24: an accepted AI value whose input changed since — «устарело».
+    const stale = !suggestion && !!row.stale?.includes(column.key);
     return {
       kind: GridCellKind.Text,
       column,
       data: readOnlyCell ? display(column, value) : editText(column, value),
       displayData: suggestion
         ? `${t.done}: ${display(column, suggestion.output?.value)}`
-        : display(column, value),
+        : stale
+          ? `${display(column, value)} · ${t24.stale}`
+          : display(column, value),
       allowWrapping: layout.wrap_columns.includes(column.key),
       allowOverlay: writable && editable(column),
       readonly: !writable || !editable(column),
@@ -511,6 +516,8 @@ export default function LiveGrid({
         ...(numeric ? { fontFamily: "Inter Tabular, monospace" } : {}),
         ...(suggestion
           ? { bgCell: theme.accentLight }
+          : stale
+            ? { bgCell: color("--warning-soft") }
           : String(value).startsWith("#ОШИБКА")
             ? { textDark: color("--danger"), bgCell: color("--danger-soft") }
             : {}),

@@ -11274,6 +11274,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/tables/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Templates
+         * @description T24 gallery: ready tables whose source this user can read.
+         */
+        get: operations["templates_v3_tables_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/tables/from-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * From Template
+         * @description One step: table, source rows, AI columns with rules and examples, view. Same request_key → same table (200).
+         */
+        post: operations["from_template_v3_tables_from_template_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/tables/import": {
         parameters: {
             query?: never;
@@ -11342,6 +11382,46 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v3/tables/{identity}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Source
+         * @description T24 «Обновить сейчас»: new source rows are added, source cells updated; people's and AI columns stay.
+         */
+        post: operations["sync_source_v3_tables__identity__sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/tables/{identity}/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Source Settings
+         * @description T24: daily or manual refresh, auto-run of AI on new rows (off by default), period.
+         */
+        patch: operations["source_settings_v3_tables__identity__source_patch"];
         trace?: never;
     };
     "/v3/tables/{identity}/columns": {
@@ -37648,6 +37728,8 @@ export interface components {
             missing?: {
                 [key: string]: string;
             };
+            /** Stale */
+            stale?: string[];
         };
         /** RowsCreate */
         RowsCreate: {
@@ -38883,6 +38965,11 @@ export interface components {
         SourceCopy: {
             /** Name */
             name: string;
+            /**
+             * Refresh
+             * @default false
+             */
+            refresh: boolean;
         };
         /** SourceHistory */
         SourceHistory: {
@@ -38942,6 +39029,20 @@ export interface components {
             idempotency_key: string;
             /** Reason */
             reason: string;
+        };
+        /**
+         * SourceSettings
+         * @description T24: how a refreshing table follows its source.
+         */
+        SourceSettings: {
+            /** Version */
+            version: number;
+            /** Schedule */
+            schedule?: ("manual" | "daily") | null;
+            /** Auto Run */
+            auto_run?: boolean | null;
+            /** Since Days */
+            since_days?: number | null;
         };
         /** Sources */
         Sources: {
@@ -39562,6 +39663,26 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** SyncOut */
+        SyncOut: {
+            /** Added */
+            added: number;
+            /** Updated */
+            updated: number;
+            /** Total */
+            total: number;
+            /** Synced At */
+            synced_at: string;
+            /** Change Id */
+            change_id?: string | null;
+            /**
+             * Auto Jobs
+             * @default 0
+             */
+            auto_jobs: number;
+            /** Version */
+            version: number;
+        };
         /** SyncRequest */
         SyncRequest: {
             /**
@@ -39752,6 +39873,72 @@ export interface components {
             version: number;
             /** Reason */
             reason?: string | null;
+        };
+        /** TableTemplateColumn */
+        TableTemplateColumn: {
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            /** Rule */
+            rule: string;
+        };
+        /** TableTemplateCreate */
+        TableTemplateCreate: {
+            /** Template */
+            template: string;
+            /** Name */
+            name?: string | null;
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key: string;
+            preview?: components["schemas"]["ImportData"] | null;
+            /** Preview Hash */
+            preview_hash?: string | null;
+            /** Input Column */
+            input_column?: string | null;
+        };
+        /** TableTemplateOut */
+        TableTemplateOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Outcome */
+            outcome: string;
+            /** Source */
+            source: string;
+            /** Source Title */
+            source_title: string;
+            /** Columns */
+            columns: components["schemas"]["TableTemplateColumn"][];
+            /** Preview */
+            preview: components["schemas"]["TableTemplatePreview"][];
+            /**
+             * Needs File
+             * @default false
+             */
+            needs_file: boolean;
+            /**
+             * Refresh
+             * @default daily
+             * @enum {string}
+             */
+            refresh: "daily" | "manual" | "none";
+        };
+        /** TableTemplatePreview */
+        TableTemplatePreview: {
+            /** Input */
+            input: string;
+            /** Result */
+            result: string;
+        };
+        /** TableTemplatesOut */
+        TableTemplatesOut: {
+            /** Items */
+            items: components["schemas"]["TableTemplateOut"][];
         };
         /** TablesOut */
         TablesOut: {
@@ -67486,6 +67673,59 @@ export interface operations {
             };
         };
     };
+    templates_v3_tables_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableTemplatesOut"];
+                };
+            };
+        };
+    };
+    from_template_v3_tables_from_template_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TableTemplateCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     import_preview_v3_tables_import_post: {
         parameters: {
             query: {
@@ -67675,6 +67915,72 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_source_v3_tables__identity__sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    source_settings_v3_tables__identity__source_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
