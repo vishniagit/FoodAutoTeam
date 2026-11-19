@@ -244,3 +244,16 @@
     flex-basis: 100%;
   }
 }
+/* E26: on a phone the three modes stay one row; the row scrolls instead of wrapping. */
+@media (max-width: 480px) {
+  .photo-modes {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .photo-modes > .button {
+    flex: 1 0 auto;
+    padding-inline: var(--s2);
+    font-size: var(--type-subhead-size);
+  }
+}

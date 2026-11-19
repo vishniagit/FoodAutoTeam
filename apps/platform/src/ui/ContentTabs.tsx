@@ -67,7 +67,7 @@ export function Tabs({
     <Tab.Root className="content-tabs" value={value} onValueChange={onChange}>
       <Tab.List ref={list} className="tabs content-tab-list" aria-label={label}>
         {items.map((item) => (
-          <Tab.Trigger className="tab" key={item.value} value={item.value}>
+          <Tab.Trigger className="tab" key={item.value} value={item.value} data-tab={item.value}>
             {item.label}
           </Tab.Trigger>
         ))}

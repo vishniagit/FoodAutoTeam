@@ -37,7 +37,13 @@ Category=Literal['all','tasks','approvals','events']
 State=Literal['unread','all']
 TASK_KINDS=('task.mention','task.unblocked','task.halfway','task.overdue','task.escalation','task.discussion','task.assigned','task.approval_waiting','task.approval_result')
 APPROVAL_KINDS=('approval.waiting','approval.result','approval.discussion')
-OTHER_KINDS=('ai.job','discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event','marketing.tomorrow','marketing.overdue')
+INTEGRATION_TITLES={
+    'integration.onec_stock_stale': 'Склад фулфилмента: остатки по API устарели',
+    'integration.key_issued': 'Склад фулфилмента: выпущен новый ключ',
+    'integration.key_revoked': 'Склад фулфилмента: ключ отозван',
+}
+INTEGRATION_KINDS=tuple(INTEGRATION_TITLES)
+OTHER_KINDS=('ai.job','discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event','marketing.tomorrow','marketing.overdue')+INTEGRATION_KINDS
 SUPPORTED_KINDS=TASK_KINDS+APPROVAL_KINDS+OTHER_KINDS
 EVENTS={
     'payout.mismatch':('finance.read','Обнаружено расхождение выплаты','/finance','Проверить выплаты'),
@@ -121,6 +127,8 @@ def approval_identity():
 
 def visible_predicate(user):
     grants=permissions(user);allowed=[]
+    if 'integrations.read' in grants:
+        allowed.append(Notice.kind.in_(INTEGRATION_KINDS))
     if 'tasks.read' in grants:
         allowed.append(and_(Notice.kind.in_(TASK_KINDS),exists(select(Task.id).where(*task_predicates(user),Task.id==Notice.object_ref))))
     if 'approvals.read' in grants:
@@ -315,6 +323,11 @@ def item(row,user,context):
     elif n.kind=='ai.budget80':
         result.update(href='/tools/ai-gateway',action_label='Проверить AI-бюджет',priority='warning',
             description='Проверьте использование месячного бюджета и действующие ограничения.')
+    elif n.kind in INTEGRATION_KINDS:
+        result.update(title=INTEGRATION_TITLES[n.kind],
+            href='/supply?tab=warehouse' if 'catalog.read' in permissions(user) else '/settings/onec',
+            action_label='Открыть склад фулфилмента',
+            priority='warning' if n.kind == 'integration.onec_stock_stale' else 'normal')
     return result
 
 

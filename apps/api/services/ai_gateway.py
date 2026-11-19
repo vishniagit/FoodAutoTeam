@@ -5,6 +5,7 @@ must match the route's provider and region. Cache is ephemeral process memory;
 the gateway writes no input or generated text to the database.
 """
 import asyncio
+import contextvars
 import hashlib
 import json
 import time
@@ -19,6 +20,25 @@ from ..models import Notification,now
 from .ai_policy import numbers_from_source, foreign_numbers,Route,permitted_route
 
 Q=Decimal('.0001')
+# Seconds the route allows one attempt; a provider with its own clock (Codex) stops a little earlier,
+# so its timeout is a retryable failure rather than an uncertain one.
+ATTEMPT_TIMEOUT=contextvars.ContextVar('ai_attempt_timeout',default=None)
+
+
+def grounder(task_code):
+    """Task-specific number grounding instead of the plain «numbers from the facts» check."""
+    if task_code=='idea_market_research':
+        from .idea_market_research import ground
+        return ground
+    return None
+
+
+def correction(task_code,invented):
+    if task_code=='idea_market_research':
+        from .idea_market_research import correction as market
+        return market(invented)
+    return ('\n\nПредыдущий ответ отклонён: в нём числа, которых нет в фактах: '+', '.join(invented[:12])+
+            '. Перепиши ответ, используя только числа из фактов в том же виде; новых чисел не добавляй.')
 
 
 def units(value):
@@ -219,6 +239,7 @@ class Gateway:
                 row=settle(db,user['tenant_id'],identity,Decimal(0),'completed');db.commit()
                 return GatewayOutcome(metadata(row),output,True)
         cost=Decimal(0);tokens=0;output=None;status='failed';failure='provider_failure';started=time.monotonic();attempts=0
+        ground=grounder(request.task_code);best=None
         for index in range(config['retries']+1):
             attempts=index+1
             allowance=((request.estimated_cost-cost)/(config['retries']+1-index)).quantize(Q,rounding='ROUND_DOWN')
@@ -228,7 +249,9 @@ class Gateway:
                     fresh=route_config(db,user['tenant_id'],request.task_code,request.data_class)
                 if fresh!=config:failure='route_changed';break
                 attempt_request=request.model_copy(update={'estimated_cost':allowance})
-                result=await asyncio.wait_for(provider.invoke(attempt_request,config['model']),timeout=float(config['timeout_seconds']))
+                token=ATTEMPT_TIMEOUT.set(float(config['timeout_seconds']))
+                try:result=await asyncio.wait_for(provider.invoke(attempt_request,config['model']),timeout=float(config['timeout_seconds']))
+                finally:ATTEMPT_TIMEOUT.reset(token)
                 if not isinstance(result,ProviderResult):raise RuntimeError('Provider billing contract mismatch')
                 try:result=ProviderResult.model_validate(result.model_dump(),strict=True)
                 except Exception:raise RuntimeError('Provider billing contract invalid') from None
@@ -238,14 +261,22 @@ class Gateway:
                     output=schema.model_validate(result.payload,strict=True)
                 except (ValueError,TypeError):
                     failure='output_validation_failed';break
-                if request.operation in {'complete','chat','extract'}:
+                if ground is not None:
+                    # Items without a returned source are dropped with a note; a large loss asks for one corrective attempt
+                    # and the cleaned report stays as the fallback.
+                    output,invented,again=ground(output,request.allowed_numbers)
+                    if again and index<config['retries'] and cost<request.estimated_cost:
+                        best=output;output=None;failure='output_validation_failed'
+                        note=correction(request.task_code,invented)
+                        request=request.model_copy(update={'input_text':(request.input_text[:20000-len(note)]+note)})
+                        continue
+                elif request.operation in {'complete','chat','extract'}:
                     invented=foreign_numbers(json.dumps(output.model_dump(mode='json'),ensure_ascii=False),request.allowed_numbers)
                     if invented:
                         output=None;failure='output_validation_failed'
                         # One corrective attempt: tell the model which numbers are not in the data.
                         if index<config['retries'] and cost<request.estimated_cost:
-                            note=('\n\nПредыдущий ответ отклонён: в нём числа, которых нет в фактах: '+', '.join(invented[:12])+
-                                  '. Перепиши ответ, используя только числа из фактов в том же виде; новых чисел не добавляй.')
+                            note=correction(request.task_code,invented)
                             request=request.model_copy(update={'input_text':(request.input_text[:20000-len(note)]+note)})
                             continue
                         break
@@ -256,12 +287,17 @@ class Gateway:
                 if error.retryable and index<config['retries'] and cost<request.estimated_cost:continue
                 break
             except Exception:
+                if best is not None:
+                    # The corrective attempt did not finish; the cleaned first report stands.
+                    output,status,failure=best,'completed',None;break
                 # A timeout or unknown exception cannot prove zero billing.
                 with self.sessions() as db:
                     row=db.scalar(select(AICall).where(AICall.tenant_id==user['tenant_id'],AICall.id==identity).with_for_update())
                     row.status='uncertain';row.incurred_cost=cost;row.incurred_cost_units=units(cost);row.tokens=tokens;row.attempts=attempts
                     row.failure_code='billing_uncertain';row.latency_ms=int((time.monotonic()-started)*1000);db.commit()
                     return GatewayOutcome(metadata(row),None)
+        if status!='completed' and best is not None and failure not in {'provider_cost_limit_exceeded','route_changed'}:
+            output,status,failure=best,'completed',None
         with self.sessions() as db:
             row=settle(db,user['tenant_id'],identity,cost,status,tokens,attempts,int((time.monotonic()-started)*1000),failure);db.commit()
             if status=='completed' and request.deterministic and request.data_class=='public':

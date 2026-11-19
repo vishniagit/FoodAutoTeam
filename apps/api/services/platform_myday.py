@@ -11,6 +11,7 @@ from ..marketplace_work_models import MarketplaceStream
 from ..security import permissions
 from . import platform_core as core, platform_sales, platform_tasks, platform_products
 from . import attention_v2, content_v2, platform_finance, platform_snapshots, tasks_v2
+from .onec_stock import freshness
 
 
 def pnl_groups(result):
@@ -55,8 +56,12 @@ def live_state(db, user, role):
     if 'mp_actions.read' in permissions(user) or 'approvals.read' in permissions(user): blocks.append('decisions')
     if role == 'marketplace_manager' and 'reviews.read' in permissions(user): blocks.append('reviews')
     counts = tasks_v2.queue(db, user, limit=1)
+    grants = permissions(user)
+    stock_stale = {'catalog.read', 'integrations.read'} <= grants and freshness(
+        db, user['tenant_id'])['status'] in ('warning', 'overdue')
     return {'visible_blocks': blocks, 'task_counts': {'total': counts['total'], 'overdue': counts['buckets']['overdue']},
             'fulfillment_pending': ff_pending,
+            'fulfillment_stock_stale': stock_stale,
             'tasks': platform_tasks.listing(db, user, scope='mine', limit=20),
             'new_products': pending(db, user) if role in ('head', 'admin') else None}
 

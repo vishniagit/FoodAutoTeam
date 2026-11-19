@@ -17,7 +17,7 @@ import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useScreenState, useScreenParams } from "../../experience/Navigation";
 import { p23 as motionCopy } from "../../i18n/p23";
 import { p20 } from "../../i18n/p20";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { api } from "../../api/client";
@@ -40,6 +40,7 @@ import {
   Missing,
   State,
   Status,
+  Table,
   Value,
   numeric,
   record,
@@ -62,11 +63,12 @@ import { ProcurementSuppliers } from "./ProcurementSuppliers";
 import ProcurementOperations from "./ProcurementOperations";
 import { procurementTabs, type ProcurementTab } from "./procurement-model";
 import "./supply.css";
-import WarehouseImport from "./WarehouseImport";
+import WarehouseImport, { MatchingTask } from "./WarehouseImport";
+import OnecStock from "../settings/OnecStock";
 import MarketplaceStock from "./MarketplaceStock";
 import { marketplaceGroup, marketplaceGroups, marketplaceProvider, type MarketplaceGroup } from "./marketplace-model";
 import { u22 } from "../../i18n/u22";
-import { FreshnessBadge, StockReceipt } from "../settings/OnecStatus";
+import { StockReceipt } from "../settings/OnecStatus";
 import { p27 } from "../../i18n/p27";
 import { charts as chartCopy } from "../../i18n/charts";
 import { Skeleton } from "../../ui/primitives";
@@ -873,7 +875,7 @@ function SupplyView({
               id="warehouse"
               title={motionCopy.blockTitles.warehouse}
             >
-              <Warehouse search={search} select={select} me={me} />
+              <Warehouse search={search} select={select} me={me} embedded />
             </ScreenBlock>
           )}
         </>
@@ -907,10 +909,12 @@ function Warehouse({
   search,
   select,
   me,
+  embedded = false,
 }: {
   search: string;
   me: Me;
   select: (item: SearchItem) => void;
+  embedded?: boolean;
 }) {
   const query = useQuery({
     queryKey: [...supplyKey, "warehouse"],
@@ -919,8 +923,13 @@ function Warehouse({
     staleTime: 60_000,
   });
   const data = record(query.data?.data),
-    snapshot = record(data.snapshot),
-    products = filterRows(rows(data.products), search);
+    warehouses = rows(data.warehouses),
+    products = filterRows(rows(data.products).map((row) => ({
+      ...row, name: [text(row.name_1c, ""), text(record(row.sku).name, "")].join(" "),
+    })), search);
+  const [matchCode, setMatchCode] = useState<string>();
+  const matchingPanel = useRef<HTMLDivElement>(null);
+  const canReview = me.permissions.includes("procurement.write");
   const columns: ColumnDef<Row>[] = [
     {
       id: "name",
@@ -942,12 +951,36 @@ function Warehouse({
           </button>
         ) : (
           <span>
-            {text(r.name_1c)}
+            {text(r.name_1c, "") || text(r.code)}
             <small>
               {text(r.code)} · {t.unlinked}
             </small>
           </span>
         ),
+    },
+    {
+      id: "match",
+      header: p27.linked,
+      cell: ({ row: { original: r } }) => {
+        if (record(r.sku).id) return <Badge tone="success">{p27.linked}</Badge>;
+        if (embedded) return <Badge tone="warning">{t.unlinked}</Badge>;
+        if (canReview) {
+          return r.has_decision ? (
+            <a className="p27-link" href="/supply?tab=fulfillment">{p27.matchArticle}</a>
+          ) : (
+            <Button onClick={() => {
+              setMatchCode(text(r.code));
+              matchingPanel.current?.scrollIntoView({ block: "start" });
+              matchingPanel.current?.focus({ preventScroll: true });
+            }}>
+              {p27.matchArticle}
+            </Button>
+          );
+        }
+        return me.permissions.includes("tasks.write")
+          ? <MatchingTask code={text(r.code)} />
+          : <Badge tone="warning">{t.unlinked}</Badge>;
+      },
     },
     {
       id: "total",
@@ -966,66 +999,69 @@ function Warehouse({
         )),
     },
   ];
+  const productTable = query.data && (products.length ? (
+    <DataTable
+      defaultVisible={(ids) => ids.slice(0, 6)}
+      tableId="supply.warehouse"
+      caption={p27.byProduct}
+      data={products}
+      columns={columns}
+      virtual={products.length > 40}
+    />
+  ) : (
+    <EmptyState
+      title={t.empty}
+      reason={search ? t.noMatches : (query.data.reason ?? t.emptyReason)}
+    />
+  ));
+  if (embedded) {
+    return (
+      <Card title={p27.title} footer={<a className="p27-link" href="/supply?tab=warehouse">{p27.openWarehouse}</a>}>
+        <State query={query} />
+        {data.snapshot != null && <div className="p27-body"><StockReceipt value={data.freshness} /></div>}
+        {productTable}
+      </Card>
+    );
+  }
   return (
     <ScreenLayout page="supply:warehouse">
-      <>
-      <StockReceipt value={data.freshness} />
-      {me.permissions.includes("procurement.read") && (
-          <OnecMatching me={me} warehouse={data} />
-        )}
-        <WarehouseImport me={me} data={data} />
-        <ScreenBlock
-          id="details"
-          title={blockTitle(t.warehouse, layoutCopy.details)}
+      <OnecStock me={me} warehouse />
+      <WarehouseImport me={me} data={data} />
+      <ScreenBlock id="details" title={blockTitle(t.warehouse, layoutCopy.details)}>
+        <Card title={p27.byWarehouse}>
+          <State query={query} />
+          {query.data && (
+            <div className="p27-body">
+              {warehouses.length ? (
+                <>
+                  <StockReceipt value={data.freshness} />
+                  <Table label={p27.byWarehouse} headings={[p27.warehouseName, p27.positions, p27.units]}>
+                    {warehouses.map((row) => (
+                      <tr key={text(row.name)}>
+                        <th scope="row">{text(row.name)}</th>
+                        <td><Value value={row.articles} /></td>
+                        <td><Value value={row.total} /></td>
+                      </tr>
+                    ))}
+                  </Table>
+                </>
+              ) : <p className="muted">{p27.noSnapshot}</p>}
+            </div>
+          )}
+        </Card>
+        <Card
+          title={p27.byProduct}
+          footer={me.permissions.includes("procurement.read")
+            && <a className="p27-link" href="/supply?tab=fulfillment">{ff.open}</a>}
         >
-          <Card
-        title={t.warehouse}
-        aside={
-          <span>
-            <DateValue value={snapshot.as_of} />
-            <FreshnessBadge value={data.freshness} />
-          </span>
-        }
-        // H17: links of the block live in its footer, not between cards.
-        footer={
-          me.permissions.includes("integrations.read") ||
-          me.permissions.includes("procurement.read") ? (
-            <>
-              {me.permissions.includes("integrations.read") && (
-                <a className="p27-link" href="/settings/onec">
-                  {p27.openSettings}
-                </a>
-              )}
-              {me.permissions.includes("procurement.read") && (
-                <a className="p27-link" href="/supply?tab=fulfillment">
-                  {ff.open}
-                </a>
-              )}
-            </>
-          ) : undefined
-        }
-      >
-        <State query={query} />
-        {query.data &&
-          (products.length ? (
-            <DataTable
-                  defaultVisible={(ids) => ids.slice(0, 6)} tableId="supply.warehouse"
-              caption={t.warehouse}
-              data={products}
-              columns={columns}
-              virtual={products.length > 40}
-            />
-          ) : (
-            <EmptyState
-              title={t.empty}
-              reason={
-                search ? t.noMatches : (query.data.reason ?? t.emptyReason)
-              }
-            />
-          ))}
-      </Card>
-        </ScreenBlock>
-      </>
+          {productTable}
+        </Card>
+      </ScreenBlock>
+      {me.permissions.includes("procurement.read") && (
+        <div ref={matchingPanel} tabIndex={-1}>
+          <OnecMatching me={me} warehouse={data} focusCode={matchCode} onClearFocus={() => setMatchCode(undefined)} />
+        </div>
+      )}
     </ScreenLayout>
   );
 }

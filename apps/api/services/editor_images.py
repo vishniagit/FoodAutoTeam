@@ -1,9 +1,10 @@
 """Typed platform facade over packaging_ai's request, runner and saved projects."""
 import os
+from datetime import datetime, timezone
 from uuid import UUID, uuid5, NAMESPACE_URL
 
 from fastapi import HTTPException, Response
-from sqlalchemy import select
+from sqlalchemy import and_, select
 
 from ..models import SKU, Audit, now
 from ..workspace_models import DesignAsset, DesignProject
@@ -12,6 +13,7 @@ from ..domains import packaging_ai as core
 from ..domains.design import serialize_design_write
 from ..domains.platform_v3 import editor_schemas as s
 from . import codex_design, codex_runner, platform_editor, ai_jobs
+from .platform_editor import PUBLISHABLE_ACTIONS
 from .ai_gateway import lock_budgets, user_key, units
 from .audit import log
 from .operations import owned
@@ -60,7 +62,17 @@ def present(db, user, value):
     asset_id = projects[0]['result_asset_id'] if projects else None
     error = ('Товар изменился. Обновите его и создайте новый вариант.' if state['status'] == 'needs_update' else
              str(run.get('error') or 'Не удалось создать изображение. Попробуйте новый вариант.') if phase == 'failed' else None)
+    sku = db.get(SKU, value['input']['sku_id'])
+    created = None
+    if run.get('started_at'):
+        created = datetime.fromtimestamp(run['started_at'], timezone.utc)
+    elif asset_id:
+        created = db.scalar(select(DesignProject.created_at).where(DesignProject.tenant_id == user['tenant_id'],
+            DesignProject.result_asset_id == asset_id).limit(1))
     return s.StudioImageJob(id=value['request_id'], sku_id=value['input']['sku_id'], status=phase,
+        sku_code=sku.code if sku else None, sku_name=sku.name if sku else None, created_at=instant(created),
+        card_kind=value['input'].get('card_kind'), prompt=value['input'].get('instructions'),
+        saved=bool(asset_id and saved_assets(db, user, [asset_id])),
         message={'queued': 'Задание в очереди. Если раннер занят, генерация начнётся после текущей работы.',
                  'running': 'Создаём изображение. Это может занять несколько минут.',
                  'done': 'Изображение готово. Проверьте детали товара перед сохранением.',
@@ -68,22 +80,67 @@ def present(db, user, value):
         asset_id=asset_id, image_url=platform_editor.asset_url(asset_id) if asset_id else None, error=error)
 
 
-def history(db, user, sku_id):
+def instant(value):
+    """ISO time in UTC; SQLite returns naive datetimes that are UTC."""
+    if value is None:
+        return None
+    return (value.astimezone(timezone.utc) if value.tzinfo else value.replace(tzinfo=timezone.utc)).isoformat()
+
+
+def saved_assets(db, user, ids):
+    """Asset IDs already in the product media (saved, exported or PhotoCraft-saved)."""
+    if not ids:
+        return set()
+    return set(db.scalars(select(Audit.detail['asset_id'].as_string()).where(Audit.tenant_id == user['tenant_id'],
+        Audit.action.in_(PUBLISHABLE_ACTIONS), Audit.detail['asset_id'].as_string().in_(ids))))
+
+
+def history(db, user, sku_id=None, limit=4):
+    """One product's latest AI card images, or (E26, no `sku_id`) the tenant-wide gallery and queue."""
+    tenant = user['tenant_id']
+    if sku_id:
+        owned(db, SKU, sku_id, tenant)
+    prefix = 'AI карточка · запуск '
     # The v2 projection includes older work, even when its local request manifest is gone.
-    value = core.history(Response(), sku_id=sku_id, offset=0, limit=4, kind='product_card', user=user, db=db)
-    items = []
-    for p in value['items']:
-        brief = db.scalar(select(DesignProject.brief).where(DesignProject.id == p['id'], DesignProject.tenant_id == user['tenant_id']))
-        identity = brief.splitlines()[0].removeprefix('AI карточка · запуск ')
-        items.append(s.StudioImageJob(id=identity, sku_id=sku_id, status='done', message=p['title'],
-            asset_id=p['result_asset_id'], image_url=platform_editor.asset_url(p['result_asset_id']), error=None))
-    # Pending work survives a reload, with the same job ID for subsequent polling.
-    for manifest in reversed(codex_design.recent(user['tenant_id'], sku_id, limit=4)):
-        job = present(db, user, manifest) if manifest['input'].get('deliverable') == 'product_card' else None
-        if job and job.status != 'done':
-            items.insert(0, job)
-    items = items[:4]
-    return s.StudioHistory(items=items, reason=None if items else 'Нет данных: для товара ещё не создавали изображения.')
+    query = select(DesignProject.sku_id, DesignProject.title, DesignProject.result_asset_id, DesignProject.brief,
+        DesignProject.created_at, SKU.code, SKU.name).join(SKU, and_(SKU.id == DesignProject.sku_id,
+        SKU.tenant_id == tenant)).where(DesignProject.tenant_id == tenant, DesignProject.brief.startswith(prefix))
+    if sku_id:
+        query = query.where(DesignProject.sku_id == sku_id)
+    rows = db.execute(query.order_by(DesignProject.created_at.desc(), DesignProject.id.desc()).limit(limit)).all()
+    stored = saved_assets(db, user, [row.result_asset_id for row in rows])
+    done = []
+    for row in rows:
+        identity = row.brief.splitlines()[0].removeprefix(prefix)
+        try:
+            manifest = codex_design.read(tenant, identity)['input']
+        except (HTTPException, ValueError):
+            manifest = {}
+        done.append(s.StudioImageJob(id=identity, sku_id=row.sku_id, status='done', message=row.title,
+            asset_id=row.result_asset_id, image_url=platform_editor.asset_url(row.result_asset_id), error=None,
+            sku_code=row.code, sku_name=row.name, created_at=instant(row.created_at),
+            card_kind=manifest.get('card_kind'), prompt=manifest.get('instructions'),
+            saved=row.result_asset_id in stored))
+    # Pending and failed work survives a reload, with the same job ID for subsequent polling.
+    active, failed = [], []
+    for manifest in codex_design.recent(tenant, sku_id, limit=max(limit, 8)):
+        if manifest['input'].get('deliverable') != 'product_card':
+            continue
+        try:
+            job = present(db, user, manifest)
+        except HTTPException:
+            continue  # A product of another tenant or one removed since the request.
+        if job.status in ('queued', 'running'):
+            active.append(job)
+        elif job.status == 'failed':
+            failed.append(job)
+    rest = sorted(done + failed, key=lambda job: job.created_at or '', reverse=True)
+    # Running first, then the queue oldest first: the client numbers queue positions in this order.
+    active.sort(key=lambda job: (job.status != 'running', job.created_at or ''))
+    items = active + rest[:max(0, limit - len(active))]
+    empty = ('Нет данных: для товара ещё не создавали изображения.' if sku_id else
+             'Нет данных: изображения ещё не создавали.')
+    return s.StudioHistory(items=items, reason=None if items else empty)
 
 
 def create(db, user, body):

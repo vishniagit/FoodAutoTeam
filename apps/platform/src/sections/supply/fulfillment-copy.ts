@@ -7,10 +7,10 @@ export const ff = {
   allStatuses: "Все статусы",
   allConfidences: "Любая уверенность",
   status: "Статус решения",
-  confidence: "Уверенность Claude",
+  confidence: "Уверенность ИИ",
   statuses: {
     pending: "Требует подтверждения",
-    confirmed_claude: "Подтверждено Claude",
+    confirmed_claude: "Подтверждено ИИ",
     confirmed_human: "Подтверждено человеком",
     rejected: "Отклонено",
   },
@@ -48,10 +48,15 @@ export const ff = {
   noParts: "Состав не задан",
   empty: "Нет решений по выбранным условиям",
   missing: "Нет текущего снимка или решение не подтверждено",
-  explanation: "Пояснение Claude",
+  explanation: "Пояснение ИИ",
   done: "Решения сохранены",
   pending: "Сопоставление фулфилмента требует подтверждения",
   prepare: "Подготовить новый компонент",
   prepared:
     "Артикул передан на экран «Подтверждение»: выберите товар или создайте компонент.",
 } as const;
+
+/** R25: decisions stored as «Claude …» (the system actor of the owner's import) read as «ИИ …» on screen. */
+export function actorLabel(name: string) {
+  return name.replace(/^Claude(:?)\s*/, (_match, colon: string) => (colon ? "ИИ: " : "ИИ ")).trim();
+}

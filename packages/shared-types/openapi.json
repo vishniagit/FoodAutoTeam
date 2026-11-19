@@ -36470,6 +36470,72 @@
         }
       }
     },
+    "/v3/tables/templates": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "tables"
+        ],
+        "summary": "Templates",
+        "description": "T24 gallery: ready tables whose source this user can read.",
+        "operationId": "templates_v3_tables_templates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableTemplatesOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tables/from-template": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "tables"
+        ],
+        "summary": "From Template",
+        "description": "One step: table, source rows, AI columns with rules and examples, view. Same request_key → same table (200).",
+        "operationId": "from_template_v3_tables_from_template_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableTemplateCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/tables/import": {
       "post": {
         "tags": [
@@ -36773,6 +36839,104 @@
         },
         "responses": {
           "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tables/{identity}/sync": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "tables"
+        ],
+        "summary": "Sync Source",
+        "description": "T24 «Обновить сейчас»: new source rows are added, source cells updated; people's and AI columns stay.",
+        "operationId": "sync_source_v3_tables__identity__sync_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tables/{identity}/source": {
+      "patch": {
+        "tags": [
+          "platform-v3",
+          "tables"
+        ],
+        "summary": "Source Settings",
+        "description": "T24: daily or manual refresh, auto-run of AI on new rows (off by default), period.",
+        "operationId": "source_settings_v3_tables__identity__source_patch",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -57271,6 +57435,182 @@
         }
       }
     },
+    "/v3/new-products/market-research": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-new-products"
+        ],
+        "summary": "Market Overview",
+        "operationId": "market_overview_v3_new_products_market_research_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketOverview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/new-products/market-research/{identity}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-new-products"
+        ],
+        "summary": "Market Run",
+        "operationId": "market_run_v3_new_products_market_research__identity__get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/new-products/ideas/{identity}/market-research": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-new-products"
+        ],
+        "summary": "Idea Market Research",
+        "operationId": "idea_market_research_v3_new_products_ideas__identity__market_research_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketIdeaResearch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-new-products"
+        ],
+        "summary": "Start Market Research",
+        "operationId": "start_market_research_v3_new_products_ideas__identity__market_research_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketResearchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/new-products/ideas": {
       "post": {
         "tags": [
@@ -61541,12 +61881,31 @@
           {
             "name": "sku_id",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 100,
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "Sku Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 24,
+              "minimum": 1,
+              "default": 4,
+              "title": "Limit"
             }
           }
         ],
@@ -61818,6 +62177,37 @@
               "type": "boolean",
               "default": false,
               "title": "Without Projects"
+            }
+          },
+          {
+            "name": "without_images",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Without Images"
+            }
+          },
+          {
+            "name": "recent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Recent"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Category"
             }
           },
           {
@@ -68243,6 +68633,50 @@
                   },
                   "type": "object",
                   "title": "Response Revoke V3 Settings Onec Stock Key Delete"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/onec-stock/check-key": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-onec"
+        ],
+        "summary": "Check Key",
+        "operationId": "check_key_v3_settings_onec_stock_check_key_post",
+        "parameters": [
+          {
+            "name": "X-Integration-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Integration-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyCheck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -81565,32 +81999,194 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RowsInput"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response From Onec Integrations Onec Stock Post"
+                }
               }
             }
           },
-          "422": {
-            "description": "Validation Error",
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/PushError"
                 }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushError"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushError"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "as_of": {
+                    "format": "date",
+                    "title": "As Of",
+                    "type": "string"
+                  },
+                  "rows": {
+                    "items": {
+                      "properties": {
+                        "warehouse": {
+                          "default": "",
+                          "maxLength": 200,
+                          "pattern": "^[^\\x00]*$",
+                          "title": "Warehouse",
+                          "type": "string"
+                        },
+                        "code": {
+                          "maxLength": 64,
+                          "minLength": 1,
+                          "pattern": "^[^\\x00]*$",
+                          "title": "Code",
+                          "type": "string"
+                        },
+                        "name": {
+                          "default": "",
+                          "maxLength": 500,
+                          "pattern": "^[^\\x00]*$",
+                          "title": "Name",
+                          "type": "string"
+                        },
+                        "quantity": {
+                          "anyOf": [
+                            {
+                              "maximum": 1000000000.0,
+                              "minimum": -1000000000.0,
+                              "type": "number"
+                            },
+                            {
+                              "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,15}|(?=[\\d.]{1,19}0*$)\\d{0,15}\\.\\d{0,3}0*$)",
+                              "type": "string"
+                            }
+                          ],
+                          "title": "Quantity"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "quantity"
+                      ],
+                      "title": "RowInput",
+                      "type": "object"
+                    },
+                    "maxItems": 20000,
+                    "minItems": 1,
+                    "title": "Rows",
+                    "type": "array"
+                  },
+                  "dry_run": {
+                    "default": false,
+                    "title": "Dry Run",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "as_of",
+                  "rows"
+                ],
+                "title": "RowsInput",
+                "type": "object"
               }
             }
           }
@@ -95339,6 +95935,33 @@
               }
             ],
             "title": "Photo Url"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "images": {
+            "type": "integer",
+            "title": "Images",
+            "default": 0
+          },
+          "last_image_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Image At"
           }
         },
         "additionalProperties": false,
@@ -95381,6 +96004,14 @@
               }
             ],
             "title": "Reason"
+          },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Categories",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -99266,6 +99897,30 @@
             "type": "object",
             "title": "Components"
           },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "audience": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audience"
+          },
           "cluster_id": {
             "type": "string",
             "title": "Cluster Id"
@@ -99505,6 +100160,30 @@
             },
             "type": "object",
             "title": "Components"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "audience": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audience"
           }
         },
         "type": "object",
@@ -102168,6 +102847,34 @@
         "title": "JournalEvent"
       },
       "JsonValue": {},
+      "KeyCheck": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "key_valid",
+              "invalid_key",
+              "revoked_key"
+            ],
+            "title": "Code"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "code",
+          "detail"
+        ],
+        "title": "KeyCheck"
+      },
       "LabelInput": {
         "properties": {
           "sku_id": {
@@ -103130,6 +103837,1009 @@
           "status"
         ],
         "title": "MappingJobOut"
+      },
+      "MarketCompetitor": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "marketplace": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym",
+              "other"
+            ],
+            "title": "Marketplace",
+            "default": "other"
+          },
+          "price_rub": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Rub"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 5.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "reviews": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviews"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "MarketCompetitor"
+      },
+      "MarketCostLine": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "raw",
+              "packaging",
+              "production",
+              "fulfillment",
+              "logistics",
+              "commission",
+              "ads",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Label"
+          },
+          "amount_rub": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Rub"
+          },
+          "percent_of_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent Of Price"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "our_data",
+              "market"
+            ],
+            "title": "Basis"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "label",
+          "basis"
+        ],
+        "title": "MarketCostLine"
+      },
+      "MarketEconomics": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/MarketCostLine"
+            },
+            "type": "array",
+            "maxItems": 14,
+            "title": "Lines"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Assumptions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MarketEconomics"
+      },
+      "MarketIdeaOption": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "status"
+        ],
+        "title": "MarketIdeaOption"
+      },
+      "MarketIdeaResearch": {
+        "properties": {
+          "idea_id": {
+            "type": "string",
+            "title": "Idea Id"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/MarketRun"
+            },
+            "type": "array",
+            "title": "Runs"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quota": {
+            "$ref": "#/components/schemas/MarketQuota"
+          }
+        },
+        "type": "object",
+        "required": [
+          "idea_id",
+          "runs",
+          "active",
+          "current",
+          "quota"
+        ],
+        "title": "MarketIdeaResearch"
+      },
+      "MarketOverview": {
+        "properties": {
+          "quota": {
+            "$ref": "#/components/schemas/MarketQuota"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/MarketRun"
+            },
+            "type": "array",
+            "title": "Recent"
+          },
+          "ideas": {
+            "items": {
+              "$ref": "#/components/schemas/MarketIdeaOption"
+            },
+            "type": "array",
+            "title": "Ideas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quota",
+          "recent",
+          "ideas"
+        ],
+        "title": "MarketOverview"
+      },
+      "MarketPage": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Url"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "url",
+          "title"
+        ],
+        "title": "MarketPage"
+      },
+      "MarketPoint": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "demand",
+              "query",
+              "season",
+              "trend"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 3,
+            "title": "Text"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "MarketPoint"
+      },
+      "MarketQuota": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "can_request": {
+            "type": "boolean",
+            "title": "Can Request"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "daily_limit": {
+            "type": "integer",
+            "title": "Daily Limit"
+          },
+          "used_today": {
+            "type": "integer",
+            "title": "Used Today"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          },
+          "expected": {
+            "type": "string",
+            "title": "Expected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "can_request",
+          "available",
+          "reason",
+          "daily_limit",
+          "used_today",
+          "remaining",
+          "expected"
+        ],
+        "title": "MarketQuota"
+      },
+      "MarketRecommendation": {
+        "properties": {
+          "price_rub": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Price Rub"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "price_rub",
+          "reason"
+        ],
+        "title": "MarketRecommendation"
+      },
+      "MarketReportView": {
+        "properties": {
+          "summary": {
+            "type": "string",
+            "maxLength": 700,
+            "minLength": 1,
+            "title": "Summary"
+          },
+          "market": {
+            "$ref": "#/components/schemas/MarketSection"
+          },
+          "competitors": {
+            "items": {
+              "$ref": "#/components/schemas/MarketCompetitor"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Competitors"
+          },
+          "shelf_price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketShelf"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketRecommendation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "economics": {
+            "$ref": "#/components/schemas/MarketEconomics"
+          },
+          "risks": {
+            "items": {
+              "$ref": "#/components/schemas/MarketRisk"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Risks"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/MarketVerdict"
+          },
+          "opened_pages": {
+            "items": {
+              "$ref": "#/components/schemas/MarketPage"
+            },
+            "type": "array",
+            "maxItems": 600,
+            "title": "Opened Pages"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Notes"
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketTotals"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "economics_hidden": {
+            "type": "boolean",
+            "title": "Economics Hidden",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "market",
+          "verdict"
+        ],
+        "title": "MarketReportView"
+      },
+      "MarketResearchRequest": {
+        "properties": {
+          "request_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request_key"
+        ],
+        "title": "MarketResearchRequest"
+      },
+      "MarketRisk": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "certification",
+              "labeling",
+              "claims",
+              "competition",
+              "supply",
+              "seasonality",
+              "other"
+            ],
+            "title": "Kind",
+            "default": "other"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Text"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "MarketRisk"
+      },
+      "MarketRun": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "idea_id": {
+            "type": "string",
+            "title": "Idea Id"
+          },
+          "idea_title": {
+            "type": "string",
+            "title": "Idea Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "sources_count": {
+            "type": "integer",
+            "title": "Sources Count"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "go",
+                  "check",
+                  "no"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketReportView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "idea_id",
+          "idea_title",
+          "status",
+          "created_at",
+          "finished_at",
+          "started_at",
+          "model",
+          "sources_count",
+          "decision",
+          "error",
+          "mine",
+          "report"
+        ],
+        "title": "MarketRun"
+      },
+      "MarketSection": {
+        "properties": {
+          "summary": {
+            "type": "string",
+            "maxLength": 700,
+            "minLength": 1,
+            "title": "Summary"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/MarketPoint"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Points"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "summary"
+        ],
+        "title": "MarketSection"
+      },
+      "MarketShelf": {
+        "properties": {
+          "low_rub": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low Rub"
+          },
+          "high_rub": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High Rub"
+          },
+          "typical_rub": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typical Rub"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source_urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Source Urls"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MarketShelf"
+      },
+      "MarketTotals": {
+        "properties": {
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "price_basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "recommended",
+                  "shelf_typical",
+                  "shelf_middle"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Basis"
+          },
+          "line_rub": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Line Rub"
+          },
+          "production_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Cost"
+          },
+          "fixed_per_unit": {
+            "type": "number",
+            "title": "Fixed Per Unit"
+          },
+          "percent_of_price": {
+            "type": "number",
+            "title": "Percent Of Price"
+          },
+          "full_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Cost"
+          },
+          "margin_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Rub"
+          },
+          "margin_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Pct"
+          },
+          "break_even_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Break Even Price"
+          },
+          "complete": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "type": "object",
+            "title": "Complete"
+          }
+        },
+        "type": "object",
+        "required": [
+          "price",
+          "price_basis",
+          "line_rub",
+          "production_cost",
+          "fixed_per_unit",
+          "percent_of_price",
+          "full_cost",
+          "margin_rub",
+          "margin_pct",
+          "break_even_price",
+          "complete"
+        ],
+        "title": "MarketTotals"
+      },
+      "MarketVerdict": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "go",
+              "check",
+              "no"
+            ],
+            "title": "Decision"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "next_steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Next Steps"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision",
+          "reason"
+        ],
+        "title": "MarketVerdict"
       },
       "MarketingAssociation": {
         "properties": {
@@ -106834,6 +108544,11 @@
             "type": "integer",
             "title": "Fulfillment Pending",
             "default": 0
+          },
+          "fulfillment_stock_stale": {
+            "type": "boolean",
+            "title": "Fulfillment Stock Stale",
+            "default": false
           },
           "role": {
             "type": "string",
@@ -113556,6 +115271,24 @@
         ],
         "title": "PublicationView"
       },
+      "PushError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "detail"
+        ],
+        "title": "PushError"
+      },
       "Quality": {
         "properties": {
           "documents": {
@@ -116858,7 +118591,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 300.0,
+                "maximum": 900.0,
                 "minimum": 0.01
               },
               {
@@ -116983,6 +118716,7 @@
           "warehouse": {
             "type": "string",
             "maxLength": 200,
+            "pattern": "^[^\\x00]*$",
             "title": "Warehouse",
             "default": ""
           },
@@ -116990,11 +118724,13 @@
             "type": "string",
             "maxLength": 64,
             "minLength": 1,
+            "pattern": "^[^\\x00]*$",
             "title": "Code"
           },
           "name": {
             "type": "string",
             "maxLength": 500,
+            "pattern": "^[^\\x00]*$",
             "title": "Name",
             "default": ""
           },
@@ -117045,6 +118781,13 @@
             },
             "type": "object",
             "title": "Missing"
+          },
+          "stale": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Stale"
           }
         },
         "additionalProperties": false,
@@ -120438,6 +122181,11 @@
             "maxLength": 200,
             "minLength": 1,
             "title": "Name"
+          },
+          "refresh": {
+            "type": "boolean",
+            "title": "Refresh",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -120620,6 +122368,61 @@
           "reason"
         ],
         "title": "SourceReviewInput"
+      },
+      "SourceSettings": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "manual",
+                  "daily"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule"
+          },
+          "auto_run": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Run"
+          },
+          "since_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 367.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "SourceSettings",
+        "description": "T24: how a refreshing table follows its source."
       },
       "Sources": {
         "properties": {
@@ -121585,6 +123388,71 @@
               }
             ],
             "title": "Error"
+          },
+          "sku_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Code"
+          },
+          "sku_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Name"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "card_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "hero",
+                  "features",
+                  "lifestyle"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Kind"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
+          },
+          "saved": {
+            "type": "boolean",
+            "title": "Saved",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -122478,6 +124346,56 @@
         ],
         "title": "SyncJob"
       },
+      "SyncOut": {
+        "properties": {
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "synced_at": {
+            "type": "string",
+            "title": "Synced At"
+          },
+          "change_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Id"
+          },
+          "auto_jobs": {
+            "type": "integer",
+            "title": "Auto Jobs",
+            "default": 0
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "added",
+          "updated",
+          "total",
+          "synced_at",
+          "version"
+        ],
+        "title": "SyncOut"
+      },
       "SyncRequest": {
         "properties": {
           "since": {
@@ -122917,6 +124835,200 @@
           "version"
         ],
         "title": "TableSummary"
+      },
+      "TableTemplateColumn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "rule": {
+            "type": "string",
+            "title": "Rule"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "kind",
+          "rule"
+        ],
+        "title": "TableTemplateColumn"
+      },
+      "TableTemplateCreate": {
+        "properties": {
+          "template": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Template"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "request_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Key"
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImportData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "preview_hash": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Hash"
+          },
+          "input_column": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Column"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "template",
+          "request_key"
+        ],
+        "title": "TableTemplateCreate"
+      },
+      "TableTemplateOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "source_title": {
+            "type": "string",
+            "title": "Source Title"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/TableTemplateColumn"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "preview": {
+            "items": {
+              "$ref": "#/components/schemas/TableTemplatePreview"
+            },
+            "type": "array",
+            "title": "Preview"
+          },
+          "needs_file": {
+            "type": "boolean",
+            "title": "Needs File",
+            "default": false
+          },
+          "refresh": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "manual",
+              "none"
+            ],
+            "title": "Refresh",
+            "default": "daily"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "outcome",
+          "source",
+          "source_title",
+          "columns",
+          "preview"
+        ],
+        "title": "TableTemplateOut"
+      },
+      "TableTemplatePreview": {
+        "properties": {
+          "input": {
+            "type": "string",
+            "title": "Input"
+          },
+          "result": {
+            "type": "string",
+            "title": "Result"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "input",
+          "result"
+        ],
+        "title": "TableTemplatePreview"
+      },
+      "TableTemplatesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TableTemplateOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "TableTemplatesOut"
       },
       "TablesOut": {
         "properties": {

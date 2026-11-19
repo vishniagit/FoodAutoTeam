@@ -11274,6 +11274,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/tables/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Templates
+         * @description T24 gallery: ready tables whose source this user can read.
+         */
+        get: operations["templates_v3_tables_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/tables/from-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * From Template
+         * @description One step: table, source rows, AI columns with rules and examples, view. Same request_key → same table (200).
+         */
+        post: operations["from_template_v3_tables_from_template_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/tables/import": {
         parameters: {
             query?: never;
@@ -11342,6 +11382,46 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v3/tables/{identity}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Source
+         * @description T24 «Обновить сейчас»: new source rows are added, source cells updated; people's and AI columns stay.
+         */
+        post: operations["sync_source_v3_tables__identity__sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/tables/{identity}/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Source Settings
+         * @description T24: daily or manual refresh, auto-run of AI on new rows (off by default), period.
+         */
+        patch: operations["source_settings_v3_tables__identity__source_patch"];
         trace?: never;
     };
     "/v3/tables/{identity}/columns": {
@@ -16972,6 +17052,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/new-products/market-research": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Market Overview */
+        get: operations["market_overview_v3_new_products_market_research_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/new-products/market-research/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Market Run */
+        get: operations["market_run_v3_new_products_market_research__identity__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/new-products/ideas/{identity}/market-research": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Idea Market Research */
+        get: operations["idea_market_research_v3_new_products_ideas__identity__market_research_get"];
+        put?: never;
+        /** Start Market Research */
+        post: operations["start_market_research_v3_new_products_ideas__identity__market_research_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/new-products/ideas": {
         parameters: {
             query?: never;
@@ -20493,6 +20625,23 @@ export interface paths {
         post: operations["issue_v3_settings_onec_stock_key_post"];
         /** Revoke */
         delete: operations["revoke_v3_settings_onec_stock_key_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/onec-stock/check-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Key */
+        post: operations["check_key_v3_settings_onec_stock_check_key_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -29977,6 +30126,15 @@ export interface components {
             name: string;
             /** Photo Url */
             photo_url: string | null;
+            /** Category */
+            category?: string | null;
+            /**
+             * Images
+             * @default 0
+             */
+            images: number;
+            /** Last Image At */
+            last_image_at?: string | null;
         };
         /** EditorProducts */
         EditorProducts: {
@@ -29986,6 +30144,11 @@ export interface components {
             next_cursor: string | null;
             /** Reason */
             reason: string | null;
+            /**
+             * Categories
+             * @default []
+             */
+            categories: string[];
         };
         /** EditorWorkspace */
         EditorWorkspace: {
@@ -31364,6 +31527,10 @@ export interface components {
             components?: {
                 [key: string]: number | string;
             };
+            /** Category */
+            category?: string | null;
+            /** Audience */
+            audience?: string | null;
             /** Cluster Id */
             cluster_id: string;
         };
@@ -31414,6 +31581,10 @@ export interface components {
             components?: {
                 [key: string]: number | string;
             };
+            /** Category */
+            category?: string | null;
+            /** Audience */
+            audience?: string | null;
         };
         /** ImageInput */
         ImageInput: {
@@ -32221,6 +32392,18 @@ export interface components {
             created_at: string;
         };
         JsonValue: unknown;
+        /** KeyCheck */
+        KeyCheck: {
+            /** Ok */
+            ok: boolean;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "key_valid" | "invalid_key" | "revoked_key";
+            /** Detail */
+            detail: string;
+        };
         /** LabelInput */
         LabelInput: {
             /** Sku Id */
@@ -32548,6 +32731,270 @@ export interface components {
             result?: components["schemas"]["ImportMapping"] | null;
             /** Error */
             error?: string | null;
+        };
+        /** MarketCompetitor */
+        MarketCompetitor: {
+            /** Name */
+            name: string;
+            /** Brand */
+            brand?: string | null;
+            /**
+             * Marketplace
+             * @default other
+             * @enum {string}
+             */
+            marketplace: "wb" | "ozon" | "ym" | "other";
+            /** Price Rub */
+            price_rub?: number | null;
+            /** Rating */
+            rating?: number | null;
+            /** Reviews */
+            reviews?: number | null;
+            /** Weight */
+            weight?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+        };
+        /** MarketCostLine */
+        MarketCostLine: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "raw" | "packaging" | "production" | "fulfillment" | "logistics" | "commission" | "ads" | "other";
+            /** Label */
+            label: string;
+            /** Amount Rub */
+            amount_rub?: number | null;
+            /** Percent Of Price */
+            percent_of_price?: number | null;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "our_data" | "market";
+            /** Source */
+            source?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** MarketEconomics */
+        MarketEconomics: {
+            /** Lines */
+            lines?: components["schemas"]["MarketCostLine"][];
+            /** Assumptions */
+            assumptions?: string[];
+        };
+        /** MarketIdeaOption */
+        MarketIdeaOption: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+        };
+        /** MarketIdeaResearch */
+        MarketIdeaResearch: {
+            /** Idea Id */
+            idea_id: string;
+            /** Runs */
+            runs: components["schemas"]["MarketRun"][];
+            active: components["schemas"]["MarketRun"] | null;
+            current: components["schemas"]["MarketRun"] | null;
+            quota: components["schemas"]["MarketQuota"];
+        };
+        /** MarketOverview */
+        MarketOverview: {
+            quota: components["schemas"]["MarketQuota"];
+            /** Recent */
+            recent: components["schemas"]["MarketRun"][];
+            /** Ideas */
+            ideas: components["schemas"]["MarketIdeaOption"][];
+        };
+        /** MarketPage */
+        MarketPage: {
+            /** Url */
+            url: string;
+            /** Title */
+            title: string;
+        };
+        /** MarketPoint */
+        MarketPoint: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "demand" | "query" | "season" | "trend";
+            /** Text */
+            text: string;
+            /** Source Url */
+            source_url?: string | null;
+        };
+        /** MarketQuota */
+        MarketQuota: {
+            /** Enabled */
+            enabled: boolean;
+            /** Can Request */
+            can_request: boolean;
+            /** Available */
+            available: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Daily Limit */
+            daily_limit: number;
+            /** Used Today */
+            used_today: number;
+            /** Remaining */
+            remaining: number;
+            /** Expected */
+            expected: string;
+        };
+        /** MarketRecommendation */
+        MarketRecommendation: {
+            /** Price Rub */
+            price_rub: number;
+            /** Reason */
+            reason: string;
+        };
+        /** MarketReportView */
+        MarketReportView: {
+            /** Summary */
+            summary: string;
+            market: components["schemas"]["MarketSection"];
+            /** Competitors */
+            competitors?: components["schemas"]["MarketCompetitor"][];
+            shelf_price?: components["schemas"]["MarketShelf"] | null;
+            recommendation?: components["schemas"]["MarketRecommendation"] | null;
+            economics?: components["schemas"]["MarketEconomics"];
+            /** Risks */
+            risks?: components["schemas"]["MarketRisk"][];
+            verdict: components["schemas"]["MarketVerdict"];
+            /** Opened Pages */
+            opened_pages?: components["schemas"]["MarketPage"][];
+            /** Notes */
+            notes?: string[];
+            totals?: components["schemas"]["MarketTotals"] | null;
+            /**
+             * Economics Hidden
+             * @default false
+             */
+            economics_hidden: boolean;
+        };
+        /** MarketResearchRequest */
+        MarketResearchRequest: {
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key: string;
+        };
+        /** MarketRisk */
+        MarketRisk: {
+            /**
+             * Kind
+             * @default other
+             * @enum {string}
+             */
+            kind: "certification" | "labeling" | "claims" | "competition" | "supply" | "seasonality" | "other";
+            /** Text */
+            text: string;
+            /** Source Url */
+            source_url?: string | null;
+        };
+        /** MarketRun */
+        MarketRun: {
+            /** Id */
+            id: string;
+            /** Idea Id */
+            idea_id: string;
+            /** Idea Title */
+            idea_title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "failed";
+            /** Created At */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Started At */
+            started_at: string | null;
+            /** Model */
+            model: string | null;
+            /** Sources Count */
+            sources_count: number;
+            /** Decision */
+            decision: ("go" | "check" | "no") | null;
+            /** Error */
+            error: string | null;
+            /** Mine */
+            mine: boolean;
+            report: components["schemas"]["MarketReportView"] | null;
+        };
+        /** MarketSection */
+        MarketSection: {
+            /** Summary */
+            summary: string;
+            /** Points */
+            points?: components["schemas"]["MarketPoint"][];
+        };
+        /** MarketShelf */
+        MarketShelf: {
+            /** Low Rub */
+            low_rub?: number | null;
+            /** High Rub */
+            high_rub?: number | null;
+            /** Typical Rub */
+            typical_rub?: number | null;
+            /** Note */
+            note?: string | null;
+            /** Source Urls */
+            source_urls?: string[];
+        };
+        /** MarketTotals */
+        MarketTotals: {
+            /** Price */
+            price: number | null;
+            /** Price Basis */
+            price_basis: ("recommended" | "shelf_typical" | "shelf_middle") | null;
+            /** Line Rub */
+            line_rub: (number | null)[];
+            /** Production Cost */
+            production_cost: number | null;
+            /** Fixed Per Unit */
+            fixed_per_unit: number;
+            /** Percent Of Price */
+            percent_of_price: number;
+            /** Full Cost */
+            full_cost: number | null;
+            /** Margin Rub */
+            margin_rub: number | null;
+            /** Margin Pct */
+            margin_pct: number | null;
+            /** Break Even Price */
+            break_even_price: number | null;
+            /** Complete */
+            complete: {
+                [key: string]: boolean;
+            };
+        };
+        /** MarketVerdict */
+        MarketVerdict: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "go" | "check" | "no";
+            /** Reason */
+            reason: string;
+            /** Next Steps */
+            next_steps?: string[];
         };
         /** MarketingAssociation */
         MarketingAssociation: {
@@ -33777,6 +34224,11 @@ export interface components {
              * @default 0
              */
             fulfillment_pending: number;
+            /**
+             * Fulfillment Stock Stale
+             * @default false
+             */
+            fulfillment_stock_stale: boolean;
             /** Role */
             role: string;
             /**
@@ -36098,6 +36550,13 @@ export interface components {
             /** Revoked At */
             revoked_at: string | null;
         };
+        /** PushError */
+        PushError: {
+            /** Code */
+            code: string;
+            /** Detail */
+            detail: string;
+        };
         /** Quality */
         Quality: {
             /** Documents */
@@ -37398,6 +37857,8 @@ export interface components {
             missing?: {
                 [key: string]: string;
             };
+            /** Stale */
+            stale?: string[];
         };
         /** RowsCreate */
         RowsCreate: {
@@ -38633,6 +39094,11 @@ export interface components {
         SourceCopy: {
             /** Name */
             name: string;
+            /**
+             * Refresh
+             * @default false
+             */
+            refresh: boolean;
         };
         /** SourceHistory */
         SourceHistory: {
@@ -38692,6 +39158,20 @@ export interface components {
             idempotency_key: string;
             /** Reason */
             reason: string;
+        };
+        /**
+         * SourceSettings
+         * @description T24: how a refreshing table follows its source.
+         */
+        SourceSettings: {
+            /** Version */
+            version: number;
+            /** Schedule */
+            schedule?: ("manual" | "daily") | null;
+            /** Auto Run */
+            auto_run?: boolean | null;
+            /** Since Days */
+            since_days?: number | null;
         };
         /** Sources */
         Sources: {
@@ -38973,6 +39453,21 @@ export interface components {
             image_url: string | null;
             /** Error */
             error: string | null;
+            /** Sku Code */
+            sku_code?: string | null;
+            /** Sku Name */
+            sku_name?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Card Kind */
+            card_kind?: ("hero" | "features" | "lifestyle") | null;
+            /** Prompt */
+            prompt?: string | null;
+            /**
+             * Saved
+             * @default false
+             */
+            saved: boolean;
         };
         /** StudioImageRequest */
         StudioImageRequest: {
@@ -39299,6 +39794,26 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** SyncOut */
+        SyncOut: {
+            /** Added */
+            added: number;
+            /** Updated */
+            updated: number;
+            /** Total */
+            total: number;
+            /** Synced At */
+            synced_at: string;
+            /** Change Id */
+            change_id?: string | null;
+            /**
+             * Auto Jobs
+             * @default 0
+             */
+            auto_jobs: number;
+            /** Version */
+            version: number;
+        };
         /** SyncRequest */
         SyncRequest: {
             /**
@@ -39489,6 +40004,72 @@ export interface components {
             version: number;
             /** Reason */
             reason?: string | null;
+        };
+        /** TableTemplateColumn */
+        TableTemplateColumn: {
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            /** Rule */
+            rule: string;
+        };
+        /** TableTemplateCreate */
+        TableTemplateCreate: {
+            /** Template */
+            template: string;
+            /** Name */
+            name?: string | null;
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key: string;
+            preview?: components["schemas"]["ImportData"] | null;
+            /** Preview Hash */
+            preview_hash?: string | null;
+            /** Input Column */
+            input_column?: string | null;
+        };
+        /** TableTemplateOut */
+        TableTemplateOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Outcome */
+            outcome: string;
+            /** Source */
+            source: string;
+            /** Source Title */
+            source_title: string;
+            /** Columns */
+            columns: components["schemas"]["TableTemplateColumn"][];
+            /** Preview */
+            preview: components["schemas"]["TableTemplatePreview"][];
+            /**
+             * Needs File
+             * @default false
+             */
+            needs_file: boolean;
+            /**
+             * Refresh
+             * @default daily
+             * @enum {string}
+             */
+            refresh: "daily" | "manual" | "none";
+        };
+        /** TableTemplatePreview */
+        TableTemplatePreview: {
+            /** Input */
+            input: string;
+            /** Result */
+            result: string;
+        };
+        /** TableTemplatesOut */
+        TableTemplatesOut: {
+            /** Items */
+            items: components["schemas"]["TableTemplateOut"][];
         };
         /** TablesOut */
         TablesOut: {
@@ -67223,6 +67804,59 @@ export interface operations {
             };
         };
     };
+    templates_v3_tables_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableTemplatesOut"];
+                };
+            };
+        };
+    };
+    from_template_v3_tables_from_template_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TableTemplateCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     import_preview_v3_tables_import_post: {
         parameters: {
             query: {
@@ -67412,6 +68046,72 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_source_v3_tables__identity__sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    source_settings_v3_tables__identity__source_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -79613,6 +80313,125 @@ export interface operations {
             };
         };
     };
+    market_overview_v3_new_products_market_research_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketOverview"];
+                };
+            };
+        };
+    };
+    market_run_v3_new_products_market_research__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    idea_market_research_v3_new_products_ideas__identity__market_research_get: {
+        parameters: {
+            query?: {
+                run?: string | null;
+            };
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketIdeaResearch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_market_research_v3_new_products_ideas__identity__market_research_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketResearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_idea_v3_new_products_ideas_post: {
         parameters: {
             query?: never;
@@ -82577,8 +83396,9 @@ export interface operations {
     };
     images_history_v3_editor_images_history_get: {
         parameters: {
-            query: {
-                sku_id: string;
+            query?: {
+                sku_id?: string | null;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -82742,6 +83562,9 @@ export interface operations {
             query?: {
                 q?: string;
                 without_projects?: boolean;
+                without_images?: boolean;
+                recent?: boolean;
+                category?: string;
                 limit?: number;
                 cursor?: string | null;
             };
@@ -87126,6 +87949,37 @@ export interface operations {
                     "application/json": {
                         [key: string]: boolean;
                     };
+                };
+            };
+        };
+    };
+    check_key_v3_settings_onec_stock_check_key_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Integration-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -96889,7 +97743,35 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RowsInput"];
+                "application/json": {
+                    /**
+                     * As Of
+                     * Format: date
+                     */
+                    as_of: string;
+                    /** Rows */
+                    rows: {
+                        /**
+                         * Warehouse
+                         * @default
+                         */
+                        warehouse?: string;
+                        /** Code */
+                        code: string;
+                        /**
+                         * Name
+                         * @default
+                         */
+                        name?: string;
+                        /** Quantity */
+                        quantity: number | string;
+                    }[];
+                    /**
+                     * Dry Run
+                     * @default false
+                     */
+                    dry_run?: boolean;
+                };
             };
         };
         responses: {
@@ -96899,16 +97781,99 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
-            /** @description Validation Error */
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushError"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushError"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushError"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushError"];
+                };
+            };
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["PushError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushError"];
                 };
             };
         };

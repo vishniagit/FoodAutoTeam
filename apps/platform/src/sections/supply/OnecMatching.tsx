@@ -17,14 +17,20 @@ import {
 import { supplyKey } from "./queries";
 import { f1 as t } from "./f1-copy";
 import { ff } from "./fulfillment-copy";
+import { p27 } from "../../i18n/p27";
+import { p12 } from "../../i18n/p12";
 
 type Selection = Record<string, { sku_id: string; factor: string }>;
 export default function OnecMatching({
   me,
   warehouse,
+  focusCode,
+  onClearFocus,
 }: {
   me: Me;
   warehouse: Row;
+  focusCode?: string;
+  onClearFocus?: () => void;
 }) {
   const client = useQueryClient();
   const query = useQuery({
@@ -45,7 +51,11 @@ export default function OnecMatching({
   const view = record(query.data),
     articles = rows(view.items),
     products = rows(view.products);
-  const shown = articles.filter((a) => !record(a.sku).id);
+  const shown = articles.filter(
+    (a) => !record(a.sku).id && (!focusCode || a.code === focusCode),
+  );
+  const shipmentRows = rows(movements.data?.shipments);
+  const pending = rows(movements.data?.items);
   const filtered = products.filter((p) =>
     `${text(p.code)} ${text(p.name)}`
       .toLocaleLowerCase("ru")
@@ -54,6 +64,7 @@ export default function OnecMatching({
   const refresh = async () => {
     setSelected({});
     setConfirmed(false);
+    onClearFocus?.();
     await Promise.all([
       client.invalidateQueries({ queryKey: supplyKey }),
       client.invalidateQueries({ queryKey: ["platform", "products"] }),
@@ -106,12 +117,15 @@ export default function OnecMatching({
     setSelected((old) => ({ ...old, [code]: value }));
     setConfirmed(false);
   };
-  return (
+  const matching = (
     <Card title={t.mapping} className="f1-matching">
       <p className="muted">{t.master}</p>
       <State query={query} />
       {query.data && (
         <>
+          {focusCode && (
+            <Button onClick={onClearFocus}>{p27.clearArticle}</Button>
+          )}
           <Input
             label={t.search}
             value={search}
@@ -124,9 +138,10 @@ export default function OnecMatching({
                 setConfirmed(false);
                 setSelected(
                   Object.fromEntries(
-                    articles
+                    shown
                       .filter(
-                        (a) => !record(a.sku).id && rows(a.suggestions).length,
+                        (a) =>
+                          !record(a.sku).id && rows(a.suggestions).length,
                       )
                       .map((a) => [
                         text(a.code),
@@ -149,7 +164,13 @@ export default function OnecMatching({
           ) : (
             <Table
               label={t.mapping}
-              headings={[t.selectLink, t.code, t.quantity, t.product, t.factor]}
+              headings={[
+                t.selectLink,
+                t.code,
+                t.quantity,
+                t.product,
+                t.factor,
+              ]}
             >
               {shown.map((a) => {
                 const code = text(a.code),
@@ -300,45 +321,50 @@ export default function OnecMatching({
           {save.isSuccess && <p role="status">{t.done}</p>}
         </>
       )}
-      <h3>{t.pending}</h3>
+      {pending.length > 0 && <h3>{t.pending}</h3>}
       <Failure error={movements.error} />
-      {canWrite && (
+      {canWrite && pending.length > 0 && (
         <Input
           label={t.reconcileReason}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
         />
       )}
-      <Table label={t.pending} headings={[t.product, t.quantity, t.pending]}>
-        {rows(record(movements.data).items).map((m) => (
-          <tr key={text(m.id)}>
-            <th scope="row">
-              {text(
-                products.find((p) => p.id === m.sku_id)?.name,
-                text(m.sku_id),
-              )}
-              <small>{text(m.reference)}</small>
-            </th>
-            <td>
-              <Value value={m.quantity} />
-            </td>
-            <td>
-              {canWrite && (
-                <Button
-                  disabled={
-                    reason.trim().length < 3 ||
-                    account.isPending ||
-                    m.snapshot_id === record(warehouse.snapshot).id
-                  }
-                  onClick={() => account.mutate(text(m.id))}
-                >
-                  {t.accounted}
-                </Button>
-              )}
-            </td>
-          </tr>
-        ))}
-      </Table>
+      {pending.length > 0 && (
+        <Table
+          label={t.pending}
+          headings={[t.product, t.quantity, t.pending]}
+        >
+          {pending.map((m) => (
+            <tr key={text(m.id)}>
+              <th scope="row">
+                {text(
+                  products.find((p) => p.id === m.sku_id)?.name,
+                  text(m.sku_id),
+                )}
+                <small>{text(m.reference)}</small>
+              </th>
+              <td>
+                <Value value={m.quantity} />
+              </td>
+              <td>
+                {canWrite && (
+                  <Button
+                    disabled={
+                      reason.trim().length < 3 ||
+                      account.isPending ||
+                      m.snapshot_id === record(warehouse.snapshot).id
+                    }
+                    onClick={() => account.mutate(text(m.id))}
+                  >
+                    {t.accounted}
+                  </Button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </Table>
+      )}
       <Failure error={account.error} />
       {effectiveRoles(me).includes("admin") && (
         <>
@@ -361,6 +387,46 @@ export default function OnecMatching({
         </>
       )}
     </Card>
+  );
+  return (
+    <div className="stack dashboard-gap">
+      {matching}
+      <Card title={p27.reconcile}>
+        <div className="p27-body">
+          <p>{p27.reconcileSource}</p>
+          <State query={movements} />
+          {movements.data &&
+            (shipmentRows.length ? (
+              <Table
+                label={p27.reconcile}
+                headings={[
+                  p12.provider,
+                  p27.inTransit,
+                  p27.shipped,
+                  p27.afterSnapshot,
+                ]}
+              >
+                {shipmentRows.map((row) => (
+                  <tr key={text(row.channel)}>
+                    <th scope="row">{text(row.channel)}</th>
+                    <td>
+                      <Value value={row.in_transit} />
+                    </td>
+                    <td>
+                      <Value value={row.shipped} />
+                    </td>
+                    <td>
+                      <Value value={row.after_snapshot} />
+                    </td>
+                  </tr>
+                ))}
+              </Table>
+            ) : (
+              <p className="muted">{p27.noShipments}</p>
+            ))}
+        </div>
+      </Card>
+    </div>
   );
 }
 

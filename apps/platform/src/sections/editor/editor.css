@@ -302,10 +302,12 @@
   }
 }
 .editor-start {
-  margin-top: 24px;
+  display: grid;
+  gap: var(--s4);
+  min-width: 0;
 }
-.editor-start h2 {
-  margin-bottom: 16px;
+.editor-start-anchor {
+  scroll-margin-top: var(--s4);
 }
 .editor-start-heading {
   display: flex;
@@ -317,19 +319,19 @@
 .editor-product-grid,
 .editor-template-gallery {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--s3);
 }
 .editor-template-gallery {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 }
 .editor-start-tile {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
+  gap: var(--s1);
   text-align: left;
-  padding: 16px;
+  padding: var(--s2);
   border: 1px solid var(--border);
   border-radius: var(--r2);
   background: var(--surface);
@@ -379,29 +381,19 @@
 }
 .editor-start .toolbar {
   flex-wrap: wrap;
-  margin-block: 16px;
+  align-items: end;
+  gap: var(--s2);
+  margin: 0;
 }
 .editor-start .toolbar .field {
   min-width: min(280px, 100%);
-}
-@media (max-width: 1200px) {
-  .editor-start-grid,
-  .editor-product-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .editor-template-gallery {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 @media (max-width: 700px) {
   .editor-start-grid,
   .editor-product-grid,
   .editor-template-gallery {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-  .editor-start-tile {
-    padding: 12px;
+    gap: var(--s2);
   }
   .editor-start .toolbar {
     align-items: stretch;

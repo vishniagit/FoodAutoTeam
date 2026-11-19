@@ -334,3 +334,26 @@ def test_recent_project_export_status_and_product_paging(setup):
     second=c.get('/v3/editor/products',params={'limit':1,'cursor':page['next_cursor']}).json()
     assert second['items'][0]['id']!=page['items'][0]['id'] and second['next_cursor'] is None
     assert [p['id'] for p in c.get('/v3/editor/products?q=extra&without_projects=true').json()['items']]==['extra']
+
+
+def test_e26_product_picker_status_and_filters(setup):
+    c, engine, user = setup
+    with Session(engine) as db:
+        db.add(SKU(id='extra', tenant_id='one', code='EXTRA', name='Ещё товар', category='Напитки', price=0, cost=0, stock=0))
+        db.commit()
+    page = c.get('/v3/editor/products').json()
+    assert page['categories'] == ['Еда', 'Напитки']
+    assert {p['id']: (p['images'], p['last_image_at'], p['category']) for p in page['items']} == {
+        'sku-one': (0, None, 'Еда'), 'extra': (0, None, 'Напитки')}
+    assert c.get('/v3/editor/products?recent=true').json()['items'] == []
+    project = create(c).json()
+    c.post('/v3/editor/projects/' + project['id'] + '/export', json={'version': 1, 'format': 'wb', 'encoding': 'png', 'quality': 1, 'image': png()})
+    items = {p['id']: p for p in c.get('/v3/editor/products').json()['items']}
+    assert items['sku-one']['images'] == 1 and items['extra']['images'] == 0
+    assert [p['id'] for p in c.get('/v3/editor/products?without_images=true').json()['items']] == ['extra']
+    assert [p['id'] for p in c.get('/v3/editor/products?recent=true').json()['items']] == ['sku-one']
+    assert [p['id'] for p in c.get('/v3/editor/products', params={'category': 'Напитки'}).json()['items']] == ['extra']
+    first = c.get('/v3/editor/products?limit=1&without_images=true').json()
+    assert first['next_cursor'] is None
+    paged = c.get('/v3/editor/products?limit=1').json()
+    assert c.get('/v3/editor/products', params={'limit': 1, 'cursor': paged['next_cursor'], 'category': 'Еда'}).status_code == 422

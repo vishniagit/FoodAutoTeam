@@ -136,7 +136,8 @@ it("просмотр не показывает запись, история оп
   expect(screen.queryByRole("button", { name: t.confirm })).toBeNull();
   await user.click(screen.getByRole("button", { name: t.history }));
   expect(
-    await within(screen.getByRole("dialog")).findByText("Claude"),
+    // R25: the system actor «Claude» reads as «ИИ» on screen.
+    await within(screen.getByRole("dialog")).findByText("ИИ"),
   ).toBeTruthy();
   expect(within(screen.getByRole("dialog")).getByText(t.initial)).toBeTruthy();
 });

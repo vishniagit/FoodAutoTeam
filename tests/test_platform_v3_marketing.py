@@ -19,7 +19,7 @@ from apps.api.models import Audit, Base, Notification, SKU, now
 from apps.api.opex_models import OpexEntry
 from apps.api.platform_main import create_app
 from apps.api.security import actor
-from apps.api.services import marketing_links, marketing_worker
+from apps.api.services import marketing_links, marketing_worker, notification_inbox
 from apps.api.services.published_media import PublicMediaLimiter
 
 P = '/v3/marketing'
@@ -237,6 +237,7 @@ def test_expense_suggestions_split_import_and_calendar(market):
 
 def test_worker_catalog_retention_and_inbox(market, monkeypatch):
     monkeypatch.setattr(marketing_worker, 'today', lambda: DAY)
+    monkeypatch.setattr(notification_inbox, 'marketing_today', lambda: DAY)
     c = market.client
     who = creator(c)
     placement(c, who, title='Завтрашний выход', planned_on=str(DAY+timedelta(days=1)), items=[])

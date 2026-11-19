@@ -43,6 +43,9 @@ AI_TASKS = {
     'expense_classify': ('ИИ разносит расходы по статьям за {month}', 'Статьи расходов за {month}', '/finance?tab=expenses&month={id}'),
     'article_suggest': ('ИИ подбирает статьи расходов', 'Подсказка статей расходов', '/finance?tab=expenses'),
     'idea_research': ('ИИ делает вывод по идее «{name}»', 'Вывод по идее «{name}»', '/new-products?kind=idea&selected={id}'),
+    # R24 (IR23): Codex with live web search, up to ~25 minutes.
+    'idea_market_research': ('ИИ исследует рынок для идеи «{name}»', 'Исследование рынка для идеи «{name}»',
+                             '/new-products?kind=idea&selected={id}'),
     'import_mapping': ('ИИ сопоставляет колонки импорта', 'Сопоставление колонок импорта', None),
     'weekly_comment': ('ИИ пишет комментарий к недельному отчёту', 'Комментарий к недельному отчёту', None),
 }
@@ -131,7 +134,7 @@ def _subject(db, job):
     if code in ('content_draft', 'price_advice'):
         sku = db.get(SKU, subject)
         return {'id': subject, 'name': short(sku.name) if sku and sku.tenant_id == tenant else 'товар'}
-    if code == 'idea_research':
+    if code in ('idea_research', 'idea_market_research'):
         from ..workspace_models import Idea
         identity = subject.rpartition(':')[0] or subject
         idea = db.get(Idea, identity)
@@ -161,7 +164,8 @@ def _ai_item(db, job):
     status = job.status if job.status in ('queued', 'running', 'done', 'failed') else 'queued'
     started = None
     if status == 'running':
-        started = aware(job.lease_until) - LEASE if job.lease_until else aware(job.updated_at)
+        from .ai_jobs import LONG_LEASE
+        started = aware(job.lease_until) - LONG_LEASE.get(job.task_code, LEASE) if job.lease_until else aware(job.updated_at)
     return {'id': job.id, 'source': 'ai', 'code': job.task_code, 'label': label, 'result_title': title, 'status': status,
             'created_at': aware(job.created_at), 'started_at': started, 'finished_at': aware(job.finished_at),
             'error': human_error(job.error) if status == 'failed' else None,
@@ -227,6 +231,64 @@ def _syncs(db, user, at):
     return items
 
 
+def _table_refreshes(db, user, at):
+    """R24 (T24): refreshes of the person's tables from a platform source — a daily refresh runs in the background."""
+    from ..ai_table_models import AITable
+    items = []
+    tables = db.scalars(select(AITable).where(AITable.tenant_id == user['tenant_id'], AITable.owner == user['id'],
+                                              AITable.deleted_at.is_(None), AITable.binding.is_not(None)))
+    for table in tables:
+        binding = table.binding or {}
+        if binding.get('target') != 'source_sync':
+            continue
+        def stamp(key):
+            try:
+                return aware(datetime.fromisoformat(binding[key])) if binding.get(key) else None
+            except (TypeError, ValueError):
+                return None
+        synced, attempted = stamp('last_synced_at'), stamp('last_attempt_at')
+        name, source = short(table.name), binding.get('source_title') or 'источника'
+        href = f"/tables/{quote(table.id, safe='')}"
+        label = f'Обновление таблицы «{name}» из источника «{source}»'
+        failed_at = attempted if binding.get('last_error') and attempted and (not synced or attempted > synced) else None
+        if failed_at and failed_at >= at - SYNC_RECENT:
+            items.append({'id': table.id, 'source': 'sync', 'code': 'table.refresh', 'label': label, 'result_title': label,
+                          'status': 'failed', 'created_at': failed_at, 'started_at': None, 'finished_at': failed_at,
+                          'error': human_error(binding.get('last_error'), sync=True), 'href': None, 'page': href, 'notice_id': None})
+        elif synced and synced >= at - SYNC_DONE:
+            result = binding.get('last_result') or {}
+            added, updated = int(result.get('added') or 0), int(result.get('updated') or 0)
+            title = f'Таблица «{name}» обновлена: +{added} {plural(added, "строка", "строки", "строк")}, изменено {updated}'
+            items.append({'id': table.id, 'source': 'sync', 'code': 'table.refresh', 'label': label, 'result_title': title,
+                          'status': 'done', 'created_at': synced, 'started_at': None, 'finished_at': synced,
+                          'error': None, 'href': href, 'page': href, 'notice_id': None})
+    return items
+
+
+def _stock_receipts(db, user, at):
+    """R24 (FF23): 1C pushes of fulfilment stock — not a person's job, but a load the warehouse screen depends on."""
+    if 'procurement.read' not in permissions(user):
+        return []
+    from ..warehouse_stock_models import OnecStockAttempt as Attempt
+    rows = db.scalars(select(Attempt).where(Attempt.tenant_id == user['tenant_id'], Attempt.created_at >= at - SYNC_RECENT)
+                      .order_by(Attempt.created_at.desc()).limit(10))
+    items, done = [], 0
+    for row in rows:
+        ok = 200 <= (row.status or 0) < 300
+        if ok and (done >= 1 or aware(row.created_at) < at - SYNC_DONE):
+            continue  # only the latest successful receipt, and only a fresh one
+        done += ok
+        lines = f' · {row.row_count} {plural(row.row_count, "строка", "строки", "строк")}' if ok and row.row_count else ''
+        label = 'Приём остатков склада фулфилмента из 1С'
+        items.append({'id': row.id, 'source': 'sync', 'code': 'onec.stock', 'label': label, 'result_title': label + lines,
+                      'status': 'done' if ok else 'failed', 'created_at': aware(row.created_at), 'started_at': None,
+                      'finished_at': aware(row.created_at), 'error': None if ok else human_error(row.reason, sync=True),
+                      'href': '/supply?tab=warehouse' if ok else None, 'page': '/supply?tab=warehouse', 'notice_id': None})
+        if len(items) >= 3:
+            break
+    return items
+
+
 def queue(db, user):
     """The current person's background work: active first, then what finished recently."""
     at = now()
@@ -234,7 +296,8 @@ def queue(db, user):
     jobs = db.scalars(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.requested_by == user['id'],
         or_(AIJob.status.in_(('queued', 'running')), AIJob.created_at >= since))
         .order_by(AIJob.created_at.desc(), AIJob.id).limit(30))
-    items = [_ai_item(db, job) for job in jobs] + _research(db, user, since) + _syncs(db, user, at)
+    items = ([_ai_item(db, job) for job in jobs] + _research(db, user, since) + _syncs(db, user, at)
+             + _table_refreshes(db, user, at) + _stock_receipts(db, user, at))
     for item in items:
         item.setdefault('note', None)
     order = {'running': 0, 'queued': 1}
@@ -247,6 +310,18 @@ def queue(db, user):
 # Bell: one personal notification when the person's own AI job finishes. The page that shows the
 # result marks it read at once, so the bell only keeps it when the person had left that page.
 def notify(db, job):
+    """The bell notice is a side effect: if it cannot be written, the job still finishes (savepoint, logged)."""
+    from sqlalchemy.exc import SQLAlchemyError
+    try:
+        with db.begin_nested():
+            return _notify(db, job)
+    except SQLAlchemyError:
+        import logging
+        logging.getLogger(__name__).warning('ai job %s: bell notice not written', job.id, exc_info=True)
+        return None
+
+
+def _notify(db, job):
     if job.status not in ('done', 'failed') or not job.requested_by or (job.idempotency_key or '').startswith('system:'):
         return None
     if job.task_code in ('weekly_comment', 'import_mapping'):

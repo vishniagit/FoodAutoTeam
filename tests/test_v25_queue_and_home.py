@@ -2,7 +2,7 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from test_platform_api_core import client, engine, populated, offline, user  # noqa: F401
 
@@ -82,6 +82,32 @@ def test_queue_names_each_job_and_counts_active_only(client, populated, engine):
     assert [i['status'] for i in data['items']][:2] == ['running', 'queued']
 
 
+def test_r24_jobs_market_research_table_refresh_and_1c_receipts(client, populated, engine):
+    from apps.api.warehouse_stock_models import OnecStockAttempt
+    from apps.api.workspace_models import Idea
+    stamp = now().isoformat()
+    with Session(engine) as db:
+        db.add(Idea(id="idea", tenant_id="pa1", title="Протеиновые чипсы", concept="", price=Decimal(300), cost=Decimal(90),
+                    fees_pct=Decimal(30), min_margin_pct=Decimal(20), components={}))
+        db.add(AIJob(id='market', tenant_id='pa1', task_code='idea_market_research', subject_type='idea', subject_id='idea',
+                     requested_by='person', roles=['head'], idempotency_key='k-market', status='running',
+                     lease_until=now() + timedelta(minutes=20)))
+        db.add(AITable(id='reviews-table', tenant_id='pa1', name='Отзывы · темы', owner='person',
+                       binding={'target': 'source_sync', 'source': 'reviews', 'source_title': 'Отзывы', 'last_synced_at': stamp,
+                                'last_result': {'added': 3, 'updated': 1}, 'last_error': None}))
+        db.add(OnecStockAttempt(tenant_id='pa1', status=200, code='accepted', reason='Принято', row_count=42))
+        db.add(OnecStockAttempt(tenant_id='pa1', status=422, code='bad_rows', reason='В файле нет колонки «Количество»'))
+        db.commit()
+    items = {(i['code'], i['status']): i for i in client.get('/v3/jobs').json()['items']}
+    market = items[('idea_market_research', 'running')]
+    assert market['label'] == 'ИИ исследует рынок для идеи «Протеиновые чипсы»'
+    assert market['page'] == '/new-products?kind=idea&selected=idea' and market['started_at']
+    refresh = items[('table.refresh', 'done')]
+    assert refresh['href'] == '/tables/reviews-table' and '+3 строки' in refresh['result_title']
+    assert items[('onec.stock', 'done')]['result_title'].endswith('42 строки')
+    assert items[('onec.stock', 'failed')]['error'] == 'В файле нет колонки «Количество»'
+
+
 def test_sync_labels_and_reasons():
     assert platform_jobs.sync_label('orders', 'ym') == ('Загрузка заказов Я.Маркета', '/sales')
     assert 'Интеграции' in platform_jobs.human_error('HTTP 401 Unauthorized', sync=True)
@@ -130,3 +156,38 @@ def test_health_names_failing_marketplace_loads(client, populated, engine):
         db.commit()
     rows = {r['provider']: r for r in client.get('/v3/health').json()['marketplaces']}
     assert rows['ym']['failing'] == ['заказов'] and rows['wb']['failing'] == []
+
+
+def test_editor_thumbnails_saved_image_then_wb_then_ozon(client, populated, engine):
+    """R25: the editor picker shows a real photo: saved image → WB card photo → Ozon photo → none."""
+    from datetime import date as day
+    from apps.api.models import Audit, SKU
+    from apps.api.workspace_models import DesignAsset
+    from apps.api.marketplace_work_models import MarketplaceJob as Job, MarketplaceOffer as Offer, MarketplacePage as Page
+    from apps.api.services.platform_editor import product_photos
+    wb = 'https://basket-01.wbbasket.ru/vol1/part1/1/images/c246x328/1.webp'
+    ozon = 'https://cdn1.ozone.ru/s3/multimedia-1/6000000001.jpg'
+    with Session(engine) as db:
+        for identity in ('saved', 'ozon-only', 'nothing'):
+            db.add(SKU(id=identity, tenant_id='pa1', code=identity, name='Товар ' + identity, category='Еда', stock=1, price=1, cost=1, status='active'))
+        db.add(Offer(id='o-saved', tenant_id='pa1', account_id='wb', external_sku='3', sku_id='saved', unit_factor=1, confirmed_by='person'))
+        db.add(Offer(id='o-ozon', tenant_id='pa1', account_id='ozon', external_sku='77', sku_id='ozon-only', unit_factor=1, confirmed_by='person'))
+        # Source pages are append-only: a newer catalog load replaces the fixture's one.
+        db.add(Job(id='wb-cat', tenant_id='pa1', account_id='wb', stream_id='wb-catalog', kind='catalog', status='done',
+                   since=day(2026, 11, 13), until=day(2026, 11, 13), next_attempt_at=now(), updated_at=now() + timedelta(minutes=5)))
+        db.add(Page(tenant_id='pa1', job_id='wb-cat', number=1, request_cursor={}, next_cursor={}, payload_hash='h', payload=[{'nmID': 1, 'title': 'Карточка WB', 'photos': [{'c246x328': wb}]},
+                        {'nmID': 3, 'title': 'С сохранённым', 'photos': [{'c246x328': wb}]},
+                        {'nmID': 2, 'title': 'Чужой CDN', 'photos': [{'c246x328': 'https://evil.example/1.jpg'}]}]))
+        db.add(Job(id='ozon-cat', tenant_id='pa1', account_id='ozon', stream_id='ozon-catalog', kind='catalog', status='done',
+                   since=day(2026, 11, 13), until=day(2026, 11, 13), next_attempt_at=now()))
+        db.add(Page(tenant_id='pa1', job_id='ozon-cat', number=1, request_cursor={}, next_cursor={}, payload_hash='h',
+                    payload=[{'id': 5, 'sku': 77, 'offer_id': 'ozon-only', 'name': 'Ozon', 'primary_image': [ozon]},
+                             {'id': 5, 'attributes': []}]))
+        db.add(DesignAsset(id='asset', tenant_id='pa1', sku_id='saved', name='Фото', kind='image', rights='own', data=b'x',
+                           width=1, height=1, sha256='0' * 64, creator='person'))
+        db.add(Audit(tenant_id='pa1', actor='person', action='editor.image_saved', detail={'asset_id': 'asset'}))
+        db.commit()
+        photos = product_photos(db, 'pa1', ['sku', 'saved', 'ozon-only', 'nothing', 'empty'])
+    assert photos['saved'] == '/api/v3/editor/assets/asset/image'  # a saved image wins over the WB photo
+    assert photos['sku'] == wb and photos['ozon-only'] == ozon
+    assert 'nothing' not in photos and 'empty' not in photos  # a foreign CDN never reaches the page

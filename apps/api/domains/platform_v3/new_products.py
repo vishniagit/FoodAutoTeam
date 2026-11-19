@@ -75,6 +75,32 @@ def enqueue_research(identity: str, body: s.NewProductResearchRequest, user=Depe
     commit(db)
     return ai_jobs.present(job)
 
+@router.get('/market-research', response_model=s.MarketOverview)
+def market_overview(user=Depends(require('ideas.read')), db=Depends(db_session)):
+    from ...services import idea_market_research as market
+    view.authorize(user)
+    return market.overview(db, user)
+
+@router.get('/market-research/{identity}', response_model=s.MarketRun)
+def market_run(identity: str, user=Depends(require('ideas.read')), db=Depends(db_session)):
+    from ...services import idea_market_research as market
+    view.authorize(user)
+    return market.run_detail(db, user, identity)
+
+@router.get('/ideas/{identity}/market-research', response_model=s.MarketIdeaResearch)
+def idea_market_research(identity: str, run: str | None = Query(None, max_length=64), user=Depends(require('ideas.read')), db=Depends(db_session)):
+    from ...services import idea_market_research as market
+    view.authorize(user)
+    return market.runs_for(db, user, identity, run)
+
+@router.post('/ideas/{identity}/market-research', response_model=s.MarketRun, status_code=202)
+def start_market_research(identity: str, body: s.MarketResearchRequest, user=Depends(require('ideas.read')), db=Depends(db_session)):
+    from ...services import idea_market_research as market
+    view.authorize(user, 'ideas.write')
+    run, job = market.start(db, user, identity, body.request_key)
+    commit(db)
+    return market.present(db, user, run, job)
+
 @router.post('/ideas', response_model=s.NewProductRecord, status_code=201)
 def create_idea(body: growth.IdeaInput, user=Depends(require('ideas.write')), db=Depends(db_session)):
     return {'data': growth.idea_create(body, user, db)}

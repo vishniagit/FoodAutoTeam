@@ -129,6 +129,8 @@ export type RegistryTableState = {
   supplyFilters?: { threshold?: number; ending?: boolean; sort?: string };
   /** U22: a page explainer the user collapsed (e.g. tables.intro). */
   introHidden?: boolean;
+  /** T24: the three-step coach mark of template tables was finished or skipped (tables.coach). */
+  coachDone?: boolean;
   sorting?: { id: string; desc: boolean }[];
   search?: string;
   groupBy?: string;

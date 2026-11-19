@@ -66,6 +66,26 @@ class AITableView(Entity, Base):
                       Index('ix_ai_views_table', 'tenant_id', 'table_id'))
 
 
+class AITableSourceView(Entity, Base):
+    """T24: a saved view of a read-only system source (`system:<key>`), personal to its owner.
+
+    Same shape as AITableView; system sources are not rows of ai_tables, so they get their own table."""
+    __tablename__ = 'ai_table_source_views'
+    source: Mapped[str] = mapped_column(String(64))
+    owner: Mapped[str] = mapped_column(String(200))
+    name: Mapped[str] = mapped_column(String(200))
+    kind: Mapped[str] = mapped_column(String(20), default='grid')
+    filters: Mapped[list] = mapped_column(J, default=list)
+    sorts: Mapped[list] = mapped_column(J, default=list)
+    group_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    hidden_columns: Mapped[list] = mapped_column(J, default=list)
+    column_widths: Mapped[dict] = mapped_column(J, default=dict)
+    layout: Mapped[dict] = mapped_column(J, default=dict)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    __table_args__ = (CheckConstraint("kind IN ('grid','kanban','gallery','chart')", name='ck_ai_source_view_kind'),
+                      Index('ix_ai_source_views_owner', 'tenant_id', 'source', 'owner'))
+
+
 class AICellRun(Entity, Base):
     __tablename__ = 'ai_cell_runs'
     table_id: Mapped[str] = mapped_column(ForeignKey('ai_tables.id'))

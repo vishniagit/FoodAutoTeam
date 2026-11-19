@@ -7,8 +7,8 @@ import { useExperience } from "../../experience/context";
 import {
   Badge,
   Button,
+  Card,
   Checkbox,
-  EmptyState,
   Input,
   Skeleton,
 } from "../../ui/primitives";
@@ -21,6 +21,7 @@ import { start as t } from "./start-copy";
 import { projectAge } from "./project-age";
 import TemplatePreview from "./TemplatePreview";
 import type { Document } from "./model";
+import "./images.css";
 
 export default function Start({ me }: { me: Me }) {
   const params = useScreenParams();
@@ -100,250 +101,303 @@ export default function Start({ me }: { me: Me }) {
   const photo = (url: string | null, name: string) => (
     <Photo key={url ?? name} product={{ photo_url: url, name }} large />
   );
+  const scrollToProducts = () =>
+    document
+      .getElementById("editor-products")
+      ?.scrollIntoView?.({ block: "start" });
+  const productFilter = !!params.get("product_q") || without;
+  // E26: every section is a card with a one-row header; empty states are one line with an action.
   return (
-    <div className="editor-start stack dashboard-gap">
-      <section aria-label={t.continue}>
-        <div className="editor-start-heading">
-          <h2>{all ? t.all : t.continue}</h2>
+    <div className="editor-start">
+      <Card
+        title={all ? t.all : t.continue}
+        className="e26-card"
+        aside={
           <Button
+            size="compact"
             onClick={() =>
               go({ view: all ? null : "projects", cursor: null, q: null })
             }
           >
             {all ? t.recent : t.all}
           </Button>
-        </div>
-        {all && (
-          <form
-            className="toolbar"
-            onSubmit={(event) => {
-              event.preventDefault();
-              go({ q, cursor: null });
-            }}
-          >
-            <Input
-              label={t.searchProjects}
-              value={q}
-              onChange={(event) => setQ(event.target.value)}
-            />
-            <Button type="submit">{t.find}</Button>
-          </form>
-        )}
-        <QueryState
-          pending={projects.isPending}
-          error={projects.error}
-          retry={() => void projects.refetch()}
-        />
-        {projects.data && !projects.data.items.length && (
-          <EmptyState
-            title={t.noProjects}
-            reason={projects.data.reason ?? t.projectsReason}
-            action={
-              <Button
-                onClick={() =>
-                  document
-                    .getElementById("editor-products")
-                    ?.scrollIntoView({ block: "start" })
-                }
-              >
+        }
+      >
+        <div className="e26-body">
+          {all && (
+            <form
+              className="toolbar"
+              onSubmit={(event) => {
+                event.preventDefault();
+                go({ q, cursor: null });
+              }}
+            >
+              <Input
+                label={t.searchProjects}
+                value={q}
+                onChange={(event) => setQ(event.target.value)}
+              />
+              <Button type="submit">{t.find}</Button>
+            </form>
+          )}
+          <QueryState
+            pending={projects.isPending}
+            error={projects.error}
+            retry={() => void projects.refetch()}
+          />
+          {projects.data && !projects.data.items.length && (
+            <p className="e26-line" role="status">
+              <span>
+                <strong>{t.noProjects}.</strong>{" "}
+                {projects.data.reason ?? t.projectsReason}
+              </span>
+              <Button size="compact" onClick={scrollToProducts}>
                 {t.products}
               </Button>
-            }
-          />
-        )}
-        {all ? (
-          projects.data &&
-          !!projects.data.items.length && (
-            <DataTable
-              defaultVisible={(ids) => ids.slice(0, 6)}
-              tableId="editor.start.1"
-              caption={t.all}
-              data={projects.data.items}
-              onOpen={(p) => open(p.id, p.sku_id)}
-              columns={[
-                {
-                  accessorKey: "title",
-                  header: e.name,
-                  cell: ({ row: { original: p } }) => (
+            </p>
+          )}
+          {all ? (
+            projects.data &&
+            !!projects.data.items.length && (
+              <DataTable
+                defaultVisible={(ids) => ids.slice(0, 6)}
+                tableId="editor.start.1"
+                caption={t.all}
+                data={projects.data.items}
+                onOpen={(p) => open(p.id, p.sku_id)}
+                columns={[
+                  {
+                    accessorKey: "title",
+                    header: e.name,
+                    cell: ({ row: { original: p } }) => (
+                      <strong title={p.title}>{p.title}</strong>
+                    ),
+                  },
+                  { accessorKey: "sku_code", header: e.product },
+                  {
+                    accessorKey: "updated_at",
+                    header: t.changed,
+                    cell: ({ row }) => date(row.original.updated_at),
+                  },
+                  { accessorKey: "updated_by_name", header: t.author },
+                  {
+                    accessorKey: "publication_status",
+                    header: t.status,
+                    cell: ({ row }) => (
+                      <Badge>
+                        {t.publication[row.original.publication_status]}
+                      </Badge>
+                    ),
+                  },
+                ]}
+              />
+            )
+          ) : (
+            !!projects.data?.items.length && (
+              <div className="editor-start-grid">
+                {projects.data.items.map((p) => (
+                  <button
+                    type="button"
+                    className="editor-start-tile"
+                    key={p.id}
+                    onClick={() => open(p.id, p.sku_id)}
+                  >
+                    <div className="editor-project-photo">
+                      {photo(
+                        p.preview_asset_id
+                          ? `/api/v3/editor/assets/${encodeURIComponent(p.preview_asset_id)}/image`
+                          : p.photo_url,
+                        p.sku_name,
+                      )}
+                    </div>
                     <strong title={p.title}>{p.title}</strong>
-                  ),
-                },
-                { accessorKey: "sku_code", header: e.product },
-                {
-                  accessorKey: "updated_at",
-                  header: t.changed,
-                  cell: ({ row }) => date(row.original.updated_at),
-                },
-                { accessorKey: "updated_by_name", header: t.author },
-                {
-                  accessorKey: "publication_status",
-                  header: t.status,
-                  cell: ({ row }) => (
-                    <Badge>
-                      {t.publication[row.original.publication_status]}
+                    <span className="e26-meta e26-clamp" title={`${p.sku_code} · ${p.sku_name}`}>
+                      {p.sku_code} · {p.sku_name}
+                    </span>
+                    <span className="e26-meta">
+                      {t.changed}{" "}
+                      <time dateTime={p.updated_at} title={date(p.updated_at)}>
+                        {projectAge(p.updated_at)}
+                      </time>{" "}
+                      · {p.updated_by_name ?? t.unknownAuthor}
+                    </span>
+                    <Badge
+                      tone={
+                        p.publication_status === "published"
+                          ? "success"
+                          : p.publication_status === "exported"
+                            ? "info"
+                            : "neutral"
+                      }
+                    >
+                      {t.publication[p.publication_status]}
                     </Badge>
-                  ),
-                },
-              ]}
-            />
-          )
-        ) : (
-          <div className="editor-start-grid">
-            {projects.data?.items.map((p) => (
-              <button
-                type="button"
-                className="editor-start-tile"
-                key={p.id}
-                onClick={() => open(p.id, p.sku_id)}
+                  </button>
+                ))}
+              </div>
+            )
+          )}
+          {all && (
+            <div className="button-group">
+              <Button
+                disabled={!params.has("cursor")}
+                onClick={() => go({ cursor: null })}
               >
-                <div className="editor-project-photo">
-                  {photo(
-                    p.preview_asset_id
-                      ? `/api/v3/editor/assets/${encodeURIComponent(p.preview_asset_id)}/image`
-                      : p.photo_url,
-                    p.sku_name,
-                  )}
-                </div>
-                <strong title={p.title}>{p.title}</strong>
-                <span className="muted">
-                  {p.sku_code} · {p.sku_name}
-                </span>
-                <span className="small muted">
-                  {t.changed}{" "}
-                  <time dateTime={p.updated_at} title={date(p.updated_at)}>
-                    {projectAge(p.updated_at)}
-                  </time>{" "}
-                  · {p.updated_by_name ?? t.unknownAuthor}
-                </span>
-                <Badge>{t.publication[p.publication_status]}</Badge>
-              </button>
-            ))}
-          </div>
-        )}
-        {all && (
-          <div className="toolbar">
-            <Button
-              disabled={!params.has("cursor")}
-              onClick={() => go({ cursor: null })}
-            >
-              {t.first}
-            </Button>
-            <Button
-              disabled={!projects.data?.next_cursor}
-              onClick={() => go({ cursor: projects.data!.next_cursor })}
-            >
-              {t.next}
-            </Button>
-          </div>
-        )}
-      </section>
-      <section id="editor-products" aria-label={t.products}>
-        <h2>{t.products}</h2>
-        {selectedTemplate && (
-          <p role="status">
-            {t.choose}: <strong>{e.templateNames[selectedTemplate]}</strong>
-          </p>
-        )}
-        {!writable && <p className="small muted">{t.readonly}</p>}
-        <form
-          className="toolbar"
-          onSubmit={(event) => {
-            event.preventDefault();
-            go({ product_q: productQ, product_cursor: null });
-          }}
-        >
-          <Input
-            label={t.searchProducts}
-            value={productQ}
-            onChange={(event) => setProductQ(event.target.value)}
-          />
-          <Button type="submit">{t.find}</Button>
-          <label className="editor-start-check">
-            <Checkbox
-              label={t.without}
-              checked={without}
-              onChange={(value) =>
-                go({
-                  without_projects: value ? "true" : null,
-                  product_cursor: null,
-                })
-              }
-            />
-            <span>{t.without}</span>
-          </label>
-        </form>
-        <QueryState
-          pending={products.isPending}
-          error={products.error}
-          retry={() => void products.refetch()}
-        />
-        {products.data && !products.data.items.length && (
-          <EmptyState
-            title={t.noProducts}
-            reason={products.data.reason ?? e.emptyReason}
-          />
-        )}
-        {products.isPending ? (
-          <Skeleton rows={2} />
-        ) : (
-          <div className="editor-product-grid">
-            {products.data?.items.map((p) => (
-              <button
-                type="button"
-                className="editor-start-tile editor-product-tile"
-                key={p.id}
-                disabled={!writable}
-                title={!writable ? t.readonly : undefined}
-                onClick={() => go({ sku: p.id, project: null, new: "true" })}
+                {t.first}
+              </Button>
+              <Button
+                disabled={!projects.data?.next_cursor}
+                onClick={() => go({ cursor: projects.data!.next_cursor })}
               >
-                <div className="editor-product-photo">
-                  {photo(p.photo_url, p.name)}
-                </div>
-                <strong title={p.name}>{p.name}</strong>
-                <span className="muted">{p.code}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="toolbar">
-          <Button
-            disabled={!params.has("product_cursor")}
-            onClick={() => go({ product_cursor: null })}
-          >
-            {t.first}
-          </Button>
-          <Button
-            disabled={!products.data?.next_cursor}
-            onClick={() => go({ product_cursor: products.data!.next_cursor })}
-          >
-            {t.next}
-          </Button>
-        </div>
-      </section>
-      <section aria-label={t.templates}>
-        <h2>{t.templates}</h2>
-        <div className="editor-template-gallery">
-          {(Object.keys(e.templateNames) as Document["template"][]).map(
-            (key) => (
-              <button
-                type="button"
-                key={key}
-                className="editor-start-tile"
-                disabled={!writable}
-                aria-pressed={selectedTemplate === key}
-                onClick={() => go({ template: key, product_cursor: null })}
-              >
-                <TemplatePreview name={key} title={e.templateNames[key]} />
-                <strong title={e.templateNames[key]}>
-                  {e.templateNames[key]}
-                </strong>
-                <span>{t.descriptions[key][0]}</span>
-                <span className="small muted">{t.descriptions[key][1]}</span>
-              </button>
-            ),
+                {t.next}
+              </Button>
+            </div>
           )}
         </div>
-      </section>
+      </Card>
+      <div id="editor-products" className="editor-start-anchor">
+        <Card
+          title={t.products}
+          subtitle={!writable ? t.readonly : undefined}
+          className="e26-card"
+        >
+          <div className="e26-body">
+            {selectedTemplate && (
+              <p role="status" className="e26-line e26-template-notice">
+                <span>
+                  {t.choose}: <strong>{e.templateNames[selectedTemplate]}</strong>
+                </span>
+              </p>
+            )}
+            <form
+              className="toolbar"
+              onSubmit={(event) => {
+                event.preventDefault();
+                go({ product_q: productQ, product_cursor: null });
+              }}
+            >
+              <Input
+                label={t.searchProducts}
+                value={productQ}
+                onChange={(event) => setProductQ(event.target.value)}
+              />
+              <Button type="submit">{t.find}</Button>
+              <label className="editor-start-check">
+                <Checkbox
+                  label={t.without}
+                  checked={without}
+                  onChange={(value) =>
+                    go({
+                      without_projects: value ? "true" : null,
+                      product_cursor: null,
+                    })
+                  }
+                />
+                <span>{t.without}</span>
+              </label>
+            </form>
+            <QueryState
+              pending={false}
+              error={products.error}
+              retry={() => void products.refetch()}
+            />
+            {products.data && !products.data.items.length && (
+              <p className="e26-line" role="status">
+                <span>
+                  <strong>{t.noProducts}.</strong>{" "}
+                  {products.data.reason ?? e.emptyReason}
+                </span>
+                {productFilter && (
+                  <Button
+                    size="compact"
+                    onClick={() => {
+                      setProductQ("");
+                      go({
+                        product_q: null,
+                        without_projects: null,
+                        product_cursor: null,
+                      });
+                    }}
+                  >
+                    {t.reset}
+                  </Button>
+                )}
+              </p>
+            )}
+            {products.isPending ? (
+              <Skeleton rows={2} />
+            ) : (
+              !!products.data?.items.length && (
+                <div className="editor-product-grid">
+                  {products.data.items.map((p) => (
+                    <button
+                      type="button"
+                      className="editor-start-tile editor-product-tile"
+                      key={p.id}
+                      disabled={!writable}
+                      title={!writable ? t.readonly : undefined}
+                      onClick={() =>
+                        go({ sku: p.id, project: null, new: "true" })
+                      }
+                    >
+                      <div className="editor-product-photo">
+                        {photo(p.photo_url, p.name)}
+                      </div>
+                      <strong title={p.name}>{p.name}</strong>
+                      <span className="e26-meta">{p.code}</span>
+                    </button>
+                  ))}
+                </div>
+              )
+            )}
+            {(params.has("product_cursor") || !!products.data?.next_cursor) && (
+              <div className="button-group">
+                <Button
+                  disabled={!params.has("product_cursor")}
+                  onClick={() => go({ product_cursor: null })}
+                >
+                  {t.first}
+                </Button>
+                <Button
+                  disabled={!products.data?.next_cursor}
+                  onClick={() =>
+                    go({ product_cursor: products.data!.next_cursor })
+                  }
+                >
+                  {t.next}
+                </Button>
+              </div>
+            )}
+          </div>
+        </Card>
+      </div>
+      <Card title={t.templates} subtitle={t.templatesHint} className="e26-card">
+        <div className="e26-body">
+          <div className="editor-template-gallery">
+            {(Object.keys(e.templateNames) as Document["template"][]).map(
+              (key) => (
+                <button
+                  type="button"
+                  key={key}
+                  className="editor-start-tile"
+                  disabled={!writable}
+                  aria-pressed={selectedTemplate === key}
+                  onClick={() => {
+                    go({ template: key, product_cursor: null });
+                    scrollToProducts();
+                  }}
+                >
+                  <TemplatePreview name={key} title={e.templateNames[key]} />
+                  <strong title={e.templateNames[key]}>
+                    {e.templateNames[key]}
+                  </strong>
+                  <span className="e26-meta">{t.descriptions[key][0]}</span>
+                </button>
+              ),
+            )}
+          </div>
+        </div>
+      </Card>
     </div>
   );
 }

@@ -12,6 +12,7 @@ Articles unknown to the catalog are kept in the snapshot and match as soon
 as a SKU with that code appears.
 """
 import hashlib
+import csv
 import io
 import json
 import re
@@ -20,7 +21,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import PurePosixPath
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 from ..models import SKU, now
 from ..warehouse_stock_models import WarehouseStockSnapshot as Snapshot, WarehouseStockRow as Row, IntegrationKey, OnecStockSettings
 from ..workspace_models import ImportBatch, ProductLink
@@ -42,11 +43,21 @@ CODE = re.compile(r'[0-9A-Za-zА-Яа-яЁё._/\-]{1,64}')
 
 
 class StockError(ValueError):
-    pass
+    safe_reason = 'Снимок не принят. Проверьте данные и настройки сопоставления в SlimTeam'
 
 
 class Stale(StockError):
     """A snapshot older than the one already loaded."""
+
+
+class FutureDate(StockError):
+    """The sender used a business date after today in Moscow."""
+
+
+class InvalidRow(StockError):
+    @property
+    def safe_reason(self):
+        return str(self)
 
 
 def text(value):
@@ -153,15 +164,21 @@ def xls_rows(data):
     return [[sheet.cell_value(r, c) if sheet.cell_type(r, c) in (xlrd.XL_CELL_TEXT, xlrd.XL_CELL_NUMBER) else None for c in range(sheet.ncols)] for r in range(sheet.nrows)]
 
 
-def text_rows(data):
+def text_rows(data, delimiter=None):
     for encoding in ('utf-8-sig', 'cp1251'):
         try: content = data.decode(encoding); break
         except UnicodeDecodeError: continue
+    else:
+        raise StockError('Текст отчёта должен быть в UTF-8 или Windows-1251') from None
     if '\x00' in content: raise StockError('Поддерживаются файлы XLS, XLSX или текст отчёта')
     lines = content.splitlines()
     if len(lines) > MAX_ROWS*2: raise StockError(f'Максимум {MAX_ROWS} строк')
-    if '\t' in content: return [line.split('\t') for line in lines]
-    if content.count(';') > len(lines): return [line.split(';') for line in lines]
+    delimiter = delimiter or ('\t' if '\t' in content else ';' if content.count(';') > len(lines) else None)
+    if delimiter:
+        try:
+            return list(csv.reader(io.StringIO(content), delimiter=delimiter))
+        except csv.Error:
+            raise StockError('Не удалось прочитать CSV или TSV. Проверьте разделители, кавычки и длину полей') from None
     # Copied report text: the balance is the number after the last wide gap.
     result = []
     for line in lines:
@@ -176,7 +193,8 @@ def file_rows(data, filename=''):
     if data[:4] == b'PK\x03\x04': return xlsx_rows(data)
     if data[:8] == OLE: return xls_rows(data)
     if filename.lower().endswith(('.xls', '.xlsx')) and b'<html' in data[:2000].lower(): raise StockError('Этот .xls — веб-страница: сохраните отчёт фулфилмента как «Лист Excel»')
-    return text_rows(data)
+    delimiter = ';' if filename.lower().endswith('.csv') else '\t' if filename.lower().endswith('.tsv') else None
+    return text_rows(data, delimiter)
 
 
 # Report layout ---------------------------------------------------------------
@@ -233,8 +251,8 @@ def normalized(items):
     for number, raw in enumerate(items, 1):
         code, warehouse = text(raw.get('code')), text(raw.get('warehouse')) or 'Склад'
         amount = quantity(raw.get('quantity'))
-        if not code or len(code) > 64: raise StockError(f'Строка {number}: нужен артикул до 64 символов')
-        if amount is None: raise StockError(f'Строка {number}: количество должно быть числом')
+        if not code or len(code) > 64: raise InvalidRow(f'Строка {number}: нужен артикул до 64 символов')
+        if amount is None: raise InvalidRow(f'Строка {number}: количество должно быть числом')
         key = (warehouse[:200], code)
         if key in merged: merged[key]['quantity'] += amount
         else: merged[key] = {'warehouse': key[0], 'code': code, 'name': text(raw.get('name'))[:500], 'quantity': amount}
@@ -281,7 +299,7 @@ def validate_date(as_of):
     if as_of is None:
         raise StockError('Не найдена дата отчёта: укажите её')
     if as_of > now().astimezone(MSK).date():
-        raise StockError('Дата снимка фулфилмента не может быть в будущем (МСК)')
+        raise FutureDate('Дата снимка фулфилмента не может быть в будущем (МСК)')
 
 
 def snapshot_items(db, tenant, snapshot):
@@ -339,7 +357,15 @@ def load(db, user, items, as_of, *, source, filename='', warnings=(), dry_run=Tr
     digest = hashlib.sha256(json.dumps({'as_of': as_of.isoformat(), 'items': [[i['warehouse'], i['code'], fmt(i['quantity'])] for i in items]},
                                        ensure_ascii=False).encode()).hexdigest()
     previous = latest(db, tenant)
+    replay = None
+    if source == 'integration':
+        replay = db.scalar(select(Snapshot).where(Snapshot.tenant_id == tenant, Snapshot.source == 'integration',
+            Snapshot.as_of == as_of, Snapshot.payload_hash == digest).order_by(Snapshot.created_at.desc(), Snapshot.id.desc()).limit(1))
+    if previous and previous.as_of > as_of and replay is None:
+        raise Stale(f'Уже загружены остатки на {previous.as_of:%d.%m.%Y}; отчёт на {as_of:%d.%m.%Y} старше')
     skus, matched, sku_totals, totals, names = totals_by_sku(db, tenant, items)
+    if any(units(qty) > 2**31-1 for qty in sku_totals.values()):
+        raise InvalidRow('После сопоставления остаток одного товара превысил допустимый предел 2 147 483 647 шт.')
     # Full 1C snapshots are authoritative for the whole own warehouse, even
     # on the first load: old manually entered balances must not survive.
     affected = {s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant))}
@@ -352,6 +378,10 @@ def load(db, user, items, as_of, *, source, filename='', warnings=(), dry_run=Tr
     changes = [{'code': s.code, 'name': s.name, 'before': s.stock, 'after': units(sku_totals.get(sid, 0))}
         for sid, s in sorted(affected.items()) if s.stock != units(sku_totals.get(sid, 0))]
     warnings = list(warnings)+[f'{code}: отрицательный остаток {fmt(q)}, в товар записан 0' for code, q in totals.items() if q < 0]
+    unmatched = [{'code': c, 'name': names[c], 'quantity': fmt(q)}
+                 for c, q in sorted(totals.items(), key=lambda item: (-item[1], item[0])) if c not in matched]
+    if unmatched and source == 'integration':
+        warnings.append(f'Есть артикулы без сопоставления с товарами ({len(unmatched)}). Снимок сохраняет их для проверки')
     warehouses = {}
     for i in items:
         w = warehouses.setdefault(i['warehouse'], {'name': i['warehouse'], 'rows': 0, 'total': Decimal(0)})
@@ -359,12 +389,13 @@ def load(db, user, items, as_of, *, source, filename='', warnings=(), dry_run=Tr
     report = {'as_of': as_of.isoformat(), 'rows': len(items), 'articles': len(totals), 'total': fmt(sum(totals.values(), Decimal(0))),
               'warehouses': [{**w, 'total': fmt(w['total'])} for w in warehouses.values()],
               'matched': len(matched),
-              'unmatched': [{'code': c, 'name': names[c], 'quantity': fmt(q)} for c, q in sorted(totals.items(), key=lambda item: (-item[1], item[0])) if c not in matched],
+              'unmatched': unmatched,
               'changes': changes, 'zeroed': sum(1 for sid in before if affected[sid].stock),
               'warnings': warnings, 'dry_run': dry_run, 'unchanged': False}
-    if previous and previous.as_of > as_of:
-        raise Stale(f'Уже загружены остатки на {previous.as_of:%d.%m.%Y}; отчёт на {as_of:%d.%m.%Y} старше')
-    if previous and previous.payload_hash == digest and not changes:
+    if replay:
+        return {**report, 'unchanged': True, 'snapshot_id': replay.id, 'changes': [], 'zeroed': 0,
+                'historical_replay': replay.id != previous.id}
+    if source != 'integration' and previous and previous.payload_hash == digest and not changes:
         if not dry_run:
             from .inventory import reconcile_lots
             lot_changes = []
@@ -395,18 +426,23 @@ def load(db, user, items, as_of, *, source, filename='', warnings=(), dry_run=Tr
 
 
 def overview(db, tenant):
+    from .queue_health import utc
     snapshot = latest(db, tenant)
-    history = [{'id': s.id, 'as_of': s.as_of, 'source': s.source, 'filename': s.filename, 'rows': s.row_count, 'total': fmt(s.total), 'author': s.author, 'loaded_at': s.created_at}
+    history = [{'id': s.id, 'as_of': s.as_of, 'source': s.source, 'filename': s.filename, 'rows': s.row_count, 'total': fmt(s.total), 'author': s.author, 'loaded_at': utc(s.created_at)}
                for s in db.scalars(select(Snapshot).where(Snapshot.tenant_id == tenant).order_by(Snapshot.created_at.desc()).limit(10))]
     if not snapshot: return {'snapshot': None, 'warehouses': [], 'products': [], 'history': history}
     skus = catalog(db, tenant)
     links = article_links(db, tenant)
+    from ..warehouse_stock_models import FulfillmentDecision
+    reviewed = set(db.scalars(select(FulfillmentDecision.code).where(
+        FulfillmentDecision.tenant_id == tenant, FulfillmentDecision.kind == 'article')))
     config = monitor_settings(db, tenant)
     excluded = set(config.excluded_warehouses if config else [])
     products, warehouses = {}, {}
     for r in db.scalars(select(Row).where(Row.tenant_id == tenant, Row.snapshot_id == snapshot.id).order_by(Row.code)):
         sku = skus.get(r.code)
         p = products.setdefault(r.code, {'code': r.code, 'name_1c': r.name, 'sku': {'id': sku.id, 'name': sku.name, 'status': sku.status, 'stock': sku.stock} if sku else None,
+                                         'has_decision': r.code in reviewed,
                                          'factor': fmt(links[r.code].unit_factor) if r.code in links else '1',
                                          'link_id': links[r.code].id if r.code in links else None,
                                          'total': Decimal(0), 'warehouses': {}})
@@ -416,11 +452,26 @@ def overview(db, tenant):
         w = warehouses.setdefault(r.warehouse, {'name': r.warehouse, 'included': r.warehouse not in excluded, 'total': Decimal(0), 'articles': 0})
         w['total'] += r.quantity; w['articles'] += 1
     return {'snapshot': {'id': snapshot.id, 'as_of': snapshot.as_of, 'source': snapshot.source, 'filename': snapshot.filename, 'author': snapshot.author,
-                         'loaded_at': snapshot.created_at, 'total': fmt(snapshot.total), 'warnings': (snapshot.summary or {}).get('warnings', [])},
+                         'loaded_at': utc(snapshot.created_at), 'total': fmt(snapshot.total), 'warnings': (snapshot.summary or {}).get('warnings', [])},
             'warehouses': [{**w, 'total': fmt(w['total'])} for w in warehouses.values()],
             'products': [{**p, 'total': fmt(p['total'])} for p in sorted(products.values(), key=lambda p: (-p['total'], p['code']))], 'history': history,
             'stock_mode': 'onec_master', 'settings_version': config.version if config else 0}
 
+
+def fulfillment_totals(db, tenant, snapshot):
+    """Dispatched stock and open marketplace acceptance in the manual register."""
+    from ..shipment_models import ShipmentPlan as Plan
+    from .queue_health import utc
+    after_snapshot = True if snapshot is None else (
+        (Plan.updated_at > utc(snapshot.created_at)) |
+        (Plan.updated_at >= datetime.combine(snapshot.as_of + timedelta(days=1), time.min, tzinfo=MSK).astimezone(timezone.utc)))
+    query = select(
+        Plan.channel,
+        func.sum(Plan.sent_units).label('shipped'),
+        func.sum(case((Plan.accepted_final.is_(False), Plan.sent_units - Plan.accepted_units), else_=0)).label('in_transit'),
+        func.sum(case((after_snapshot, Plan.sent_units), else_=0)).label('after_snapshot'),
+    ).where(Plan.tenant_id == tenant, Plan.cancelled.is_(False), Plan.sent_units > 0).group_by(Plan.channel).order_by(Plan.channel)
+    return [dict(row) for row in db.execute(query).mappings()]
 
 # Receipt health -------------------------------------------------------------
 
@@ -482,6 +533,22 @@ def received(db, tenant):
     monitor_settings(db, tenant, create=True).last_received_at = now()
 
 
+def last_integration_snapshot(db, tenant):
+    return db.scalar(select(Snapshot).where(Snapshot.tenant_id == tenant, Snapshot.source == 'integration').order_by(
+        Snapshot.created_at.desc(), Snapshot.id.desc()).limit(1))
+
+
+def last_load(db, tenant):
+    from .queue_health import utc
+    snapshot = last_integration_snapshot(db, tenant)
+    if snapshot is None:
+        return None
+    articles = db.scalar(select(func.count(func.distinct(Row.code))).where(
+        Row.tenant_id == tenant, Row.snapshot_id == snapshot.id))
+    return {'as_of': snapshot.as_of, 'loaded_at': utc(snapshot.created_at), 'rows': snapshot.row_count,
+            'articles': articles, 'total': fmt(snapshot.total)}
+
+
 def freshness(db, tenant, instant=None):
     from .queue_health import utc
     instant = utc(instant or now())
@@ -489,9 +556,8 @@ def freshness(db, tenant, instant=None):
     config = monitor_dict(row)
     key = db.scalar(select(IntegrationKey).where(IntegrationKey.tenant_id == tenant,
         IntegrationKey.system == 'onec_stock', IntegrationKey.revoked_at.is_(None)))
-    snapshot = db.scalar(select(Snapshot).where(Snapshot.tenant_id == tenant,
-        Snapshot.source == 'integration').order_by(Snapshot.created_at.desc()).limit(1))
-    receipt = row.last_received_at if row and row.last_received_at else snapshot.created_at if snapshot else None
+    snapshot = last_integration_snapshot(db, tenant)
+    receipt = utc(row.last_received_at) if row and row.last_received_at else utc(snapshot.created_at) if snapshot else None
     baseline = receipt or (key.created_at if key else None)
     receipt_age = max(0, int((instant-utc(baseline)).total_seconds())) if baseline else None
     data_age = max(0, int((instant-datetime.combine(snapshot.as_of + timedelta(days=1), time.min, tzinfo=MSK)).total_seconds())) if snapshot else None
@@ -499,31 +565,62 @@ def freshness(db, tenant, instant=None):
     status = 'unconfigured' if not key else 'overdue' if age is not None and age >= config['task_hours']*3600 else 'warning' if age is not None and age >= config['warning_hours']*3600 else 'waiting' if not receipt else 'current'
     if key and snapshot and snapshot.as_of > instant.astimezone(MSK).date():
         status = 'overdue'
-    return {'status': status, 'settings': config, 'last_request_at': key.last_used_at if key else None,
+    return {'status': status, 'settings': config, 'last_request_at': utc(key.last_used_at) if key and key.last_used_at else None,
         'last_received_at': receipt, 'receipt_recorded': bool(row and row.last_received_at),
         'snapshot_as_of': snapshot.as_of if snapshot else None,
-        'receipt_age_seconds': receipt_age, 'data_age_seconds': data_age,
+        'receipt_age_seconds': receipt_age, 'data_age_seconds': data_age, 'age_seconds': age,
         'next_expected_at': (utc(receipt)+timedelta(hours=config['warning_hours'])).isoformat() if receipt else None,
         'detail': 'Последний запрос включает предпросмотры. Получение — только успешные полные снимки; дата остатков проверяется отдельно.'}
 
 
 def freshness_tick(engine, instant=None):
     from sqlalchemy.orm import Session
+    from ..models import Notification
     from .operations import exception_task, resolve_task
     instant = instant or now()
     checked = overdue = 0
     with Session(engine) as db:
         tenants = set(db.scalars(select(IntegrationKey.tenant_id).where(IntegrationKey.system == 'onec_stock', IntegrationKey.revoked_at.is_(None))))
         tenants.update(db.scalars(select(OnecStockSettings.tenant_id)))
+        tenants.update(db.scalars(select(Notification.tenant_id).where(
+            Notification.kind == 'integration.onec_stock_stale', Notification.resolved_at.is_(None))))
         for tenant in sorted(tenants):
-            monitor_settings(db, tenant, create=True)
+            integration_lock(db, tenant)
             state = freshness(db, tenant, instant)
+            sync_freshness_notice(db, tenant, state, instant)
             if state['status'] == 'overdue':
                 exception_task(db, tenant, 'onec_stock_stale', 'onec_stock',
-                    'Фулфилмент: проверьте отправку полного снимка и дату складских остатков', state['settings']['notification_role'])
+                    'Склад фулфилмента: проверьте отправку остатков по API', state['settings']['notification_role'])
                 overdue += 1
             else:
                 resolve_task(db, tenant, 'onec_stock_stale', 'onec_stock')
             checked += 1
         db.commit()
     return {'checked': checked, 'overdue': overdue, 'status': 'complete' if checked else 'not_configured'}
+
+
+def sync_freshness_notice(db, tenant, state, instant):
+    from ..models import Notification
+    kind, ref = 'integration.onec_stock_stale', 'onec_stock'
+    role = state['settings']['notification_role'] if state['status'] in ('warning', 'overdue') else None
+    known = False
+    changed = False
+    for notice in db.scalars(select(Notification).where(
+            Notification.tenant_id == tenant, Notification.kind == kind, Notification.object_ref == ref)):
+        if notice.role == role:
+            known = True
+            if notice.resolved_at is not None:
+                notice.resolved_at = notice.read_at = notice.read_by = None
+                notice.event_count += 1
+                notice.last_event_at = instant
+                changed = True
+        elif notice.resolved_at is None:
+            notice.resolved_at = instant
+            changed = True
+    if role and not known:
+        db.add(Notification(tenant_id=tenant, kind=kind, object_ref=ref, role=role,
+                            title='Склад фулфилмента: остатки по API устарели', last_event_at=instant, created_at=instant))
+        changed = True
+    if changed:
+        log(db, {'id': 'worker:onec_freshness', 'tenant_id': tenant}, 'integration.onec_freshness_notice',
+            {'status': state['status'], 'role': role})

@@ -28,7 +28,7 @@ import {
   type Row,
 } from "../../ui/Operations";
 import { supplyKey } from "./queries";
-import { ff as t } from "./fulfillment-copy";
+import { actorLabel, ff as t } from "./fulfillment-copy";
 import "./fulfillment.css";
 import UnitArticles from "./UnitArticles";
 import { unitSync } from "../finance/unit-sync-copy";
@@ -522,7 +522,7 @@ function History({ row, products }: { row: Row; products: Row[] }) {
         {rows(query.data?.items).map((h) => (
           <tr key={text(h.id)}>
             <td>
-              {text(h.actor_name, text(h.actor))}
+              {actorLabel(text(h.actor_name, text(h.actor)))}
               <br />
               <time dateTime={text(h.at)}>
                 {new Intl.DateTimeFormat("ru-RU", {

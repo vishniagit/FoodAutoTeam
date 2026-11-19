@@ -200,6 +200,13 @@ class StudioImageJob(Strict):
     asset_id: str | None
     image_url: str | None
     error: str | None
+    # E26: the tenant-wide gallery and queue show the product, time, settings and save state.
+    sku_code: str | None = None
+    sku_name: str | None = None
+    created_at: str | None = None
+    card_kind: Literal['hero', 'features', 'lifestyle'] | None = None
+    prompt: str | None = None
+    saved: bool = False
 
 
 class StudioHistory(Strict):
@@ -233,9 +240,14 @@ class EditorProduct(Strict):
     code: str
     name: str
     photo_url: str | None
+    # E26 picker status: images saved to the product and the latest AI card generation.
+    category: str | None = None
+    images: int = 0
+    last_image_at: str | None = None
 
 
 class EditorProducts(Strict):
     items: list[EditorProduct]
     next_cursor: str | None
     reason: str | None
+    categories: list[str] = []

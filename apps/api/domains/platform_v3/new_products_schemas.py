@@ -78,3 +78,79 @@ class NewProductResearchJob(BaseModel):
     rating: int | None
     created_at: str
     finished_at: str | None
+
+
+# ---- IR23: market research of an idea ----
+from pydantic import ConfigDict
+from ...services.idea_market_research import MarketReport
+
+
+class MarketTotals(BaseModel):
+    price: float | None
+    price_basis: Literal['recommended', 'shelf_typical', 'shelf_middle'] | None
+    line_rub: list[float | None]
+    production_cost: float | None
+    fixed_per_unit: float
+    percent_of_price: float
+    full_cost: float | None
+    margin_rub: float | None
+    margin_pct: float | None
+    break_even_price: float | None
+    complete: dict[str, bool]
+
+
+class MarketReportView(MarketReport):
+    model_config = ConfigDict(extra='ignore')
+    totals: MarketTotals | None = None
+    economics_hidden: bool = False
+
+
+class MarketQuota(BaseModel):
+    enabled: bool
+    can_request: bool
+    available: bool
+    reason: str | None
+    daily_limit: int
+    used_today: int
+    remaining: int
+    expected: str
+
+
+class MarketRun(BaseModel):
+    id: str
+    idea_id: str
+    idea_title: str
+    status: Literal['queued', 'running', 'done', 'failed']
+    created_at: str
+    finished_at: str | None
+    started_at: str | None
+    model: str | None
+    sources_count: int
+    decision: Literal['go', 'check', 'no'] | None
+    error: str | None
+    mine: bool
+    report: MarketReportView | None
+
+
+class MarketIdeaResearch(BaseModel):
+    idea_id: str
+    runs: list[MarketRun]
+    active: MarketRun | None
+    current: MarketRun | None
+    quota: MarketQuota
+
+
+class MarketIdeaOption(BaseModel):
+    id: str
+    title: str
+    status: str
+
+
+class MarketOverview(BaseModel):
+    quota: MarketQuota
+    recent: list[MarketRun]
+    ideas: list[MarketIdeaOption]
+
+
+class MarketResearchRequest(BaseModel):
+    request_key: UUID

@@ -505,6 +505,7 @@ class NewProductDecisions(BaseModel):
 class MyDay(SnapshotState):
     new_products: NewProductDecisions | None = None
     fulfillment_pending: int = 0
+    fulfillment_stock_stale: bool = False
     role: str
     generated_at: datetime
     sales: SalesOverview

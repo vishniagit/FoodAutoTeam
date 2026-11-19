@@ -2068,6 +2068,11 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.tables.listing"
   },
+  "GET /v3/tables/templates": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.templates"
+  },
   "GET /v3/tables/{identity}": {
     "actor": true,
     "permissions": [],
@@ -2495,6 +2500,11 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.tables.edit_column"
+  },
+  "PATCH /v3/tables/{identity}/source": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.source_settings"
   },
   "PATCH /v3/tables/{identity}/views/{view_id}": {
     "actor": true,
@@ -3747,6 +3757,13 @@
     "permissions": [],
     "handler": "apps.api.domains.streams.request_reprocess"
   },
+  "POST /v3/settings/onec-stock/check-key": {
+    "actor": true,
+    "permissions": [
+      "integrations.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.onec.check_key"
+  },
   "POST /v3/settings/onec-stock/key": {
     "actor": true,
     "permissions": [
@@ -4061,6 +4078,11 @@
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.tables.create"
   },
+  "POST /v3/tables/from-template": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.from_template"
+  },
   "POST /v3/tables/import": {
     "actor": true,
     "permissions": [],
@@ -4110,6 +4132,11 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.tables.add_rows"
+  },
+  "POST /v3/tables/{identity}/sync": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.sync_source"
   },
   "POST /v3/tables/{identity}/undo": {
     "actor": true,
@@ -4948,6 +4975,34 @@
       "marketing.read"
     ],
     "handler": "apps.api.domains.platform_v3.marketing.qr"
+  },
+  "GET /v3/new-products/ideas/{identity}/market-research": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.idea_market_research"
+  },
+  "GET /v3/new-products/market-research": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.market_overview"
+  },
+  "GET /v3/new-products/market-research/{identity}": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.market_run"
+  },
+  "POST /v3/new-products/ideas/{identity}/market-research": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.start_market_research"
   },
   "GET /v3/jobs": {
     "actor": true,

@@ -23,11 +23,12 @@ def images_status(response: Response, user=Depends(reader)):
 
 
 @router.get('/images/history', response_model=s.StudioHistory)
-def images_history(response: Response, sku_id: str = Query(min_length=1, max_length=100),
-                   user=Depends(reader), db=Depends(db_session)):
+def images_history(response: Response, sku_id: str | None = Query(None, min_length=1, max_length=100),
+                   limit: int = Query(4, ge=1, le=24), user=Depends(reader), db=Depends(db_session)):
     from ...services import editor_images
     response.headers['Cache-Control'] = 'no-store'
-    return editor_images.history(db, user, sku_id)
+    # E26: without a product the history is the tenant-wide gallery and queue.
+    return editor_images.history(db, user, sku_id, limit=limit)
 
 
 @router.post('/images', response_model=s.StudioImageJob, status_code=202)
@@ -51,9 +52,11 @@ def projects(q: str = Query('', max_length=120), sku_id: str | None = Query(None
 
 @router.get('/products', response_model=s.EditorProducts)
 def products(q: str = Query('', max_length=120), without_projects: bool = False,
+             without_images: bool = False, recent: bool = False, category: str = Query('', max_length=200),
              limit: int = Query(12, ge=1, le=100), cursor: str | None = Query(None, max_length=2048),
              user=Depends(reader), db=Depends(db_session)):
-    return service.products_page(db, user, q=q, without_projects=without_projects, limit=limit, cursor=cursor)
+    return service.products_page(db, user, q=q, without_projects=without_projects, without_images=without_images,
+                                 recent=recent, category=category, limit=limit, cursor=cursor)
 
 
 @router.get('/workspace/{sku_id}', response_model=s.EditorWorkspace)

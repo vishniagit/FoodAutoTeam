@@ -8,6 +8,8 @@ import { describeAnomaly } from "./sections/ai/anomaly-model";
 import { columnKind, isMeasure } from "./ui/table-meta";
 import { monthName, v25 } from "./i18n/v25";
 import { Kpi } from "./ui/primitives";
+import { overflowTabs } from "./ui/section-tabs-model";
+import { actorLabel, ff } from "./sections/supply/fulfillment-copy";
 
 const job = (over: Partial<JobItem>): JobItem => ({
   id: "j", source: "ai", code: "day_summary", label: "ИИ пишет сводку дня", result_title: "Сводка дня",
@@ -103,5 +105,22 @@ describe("V25 skip link", () => {
     link.focus();
     fireEvent.pointerDown(screen.getByText("Кнопка"));
     expect(document.activeElement).not.toBe(link);
+  });
+});
+
+describe("R25 follow-ups", () => {
+  it("moves the last section tabs into «Ещё» but never the active one", () => {
+    const order = ["replenishment", "stock", "warehouse", "fulfillment", "marketplace", "stuck", "turnover"];
+    const widths = new Map(order.map((value) => [value, 140]));
+    expect(overflowTabs(order, widths, "stock", 2000, 8, 96)).toEqual([]);
+    expect(overflowTabs(order, widths, "stock", 800, 8, 96)).toEqual(["marketplace", "stuck", "turnover"]);
+    expect(overflowTabs(order, widths, "turnover", 800, 8, 96)).toEqual(["fulfillment", "marketplace", "stuck"]);
+    expect(overflowTabs(order, widths, "stock", 0, 8, 96)).toEqual([]);
+  });
+  it("says «ИИ», not «Claude», on the fulfilment matching screen", () => {
+    expect(JSON.stringify(ff)).not.toMatch(/Claude/);
+    expect(actorLabel("Claude по поручению владельца")).toBe("ИИ по поручению владельца");
+    expect(actorLabel("Claude: точное соответствие в файле владельца")).toBe("ИИ: точное соответствие в файле владельца");
+    expect(actorLabel("Мария")).toBe("Мария");
   });
 });

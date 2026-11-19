@@ -33,6 +33,7 @@ def read(tenant, request_id):
 
 
 def recent(tenant, sku_id, limit=10):
+    """Latest manifests of one product; `sku_id=None` reads every product (E26 tenant-wide queue)."""
     folder = directory(tenant)
     # This is a local demo bridge; inspect only the latest 200 small manifests.
     files = heapq.nlargest(200, folder.glob('*.json'), key=lambda path: path.stat().st_mtime_ns)
@@ -42,7 +43,7 @@ def recent(tenant, sku_id, limit=10):
             value = read(tenant, UUID(path.stem))
         except (HTTPException, ValueError):
             continue
-        if value['input'].get('sku_id') == sku_id:
+        if sku_id is None or value['input'].get('sku_id') == sku_id:
             result.append(value)
             if len(result) == limit:
                 break

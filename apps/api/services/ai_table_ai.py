@@ -168,6 +168,36 @@ def examples(db, user, obj, col, cols, exclude=()):
     return result
 
 
+def cash_hints_wanted(obj, col):
+    """R25: the article column of «Расходы: разнести по статьям» (config flag, or a table made from the template before it)."""
+    return col.config.get('hints') == 'cash_categories' or (
+        (obj.binding or {}).get('template') == 'expenses' and col.key == 'article')
+
+
+def cash_hints(db, user, choices):
+    """The company's own article words: built-in aliases of the articles and its cash rules (match text → article).
+    Only articles offered in choices; words with digits are left out so the prompt brings no new numbers."""
+    import re
+    from ..opex_models import CashRule
+    from .cash_categories import dictionary
+    from .cash_import import CATEGORIES as BUILTIN, normalize
+    allowed = {normalize(c) for c in choices}
+    names = {item['code']: item['name'] for item in dictionary(db, user)}
+    words = {}
+    for code, (_, _, aliases) in BUILTIN.items():
+        words.setdefault(code, []).extend(aliases)
+    for rule in db.scalars(select(CashRule).where(CashRule.tenant_id == user['tenant_id']).order_by(CashRule.match_text)):
+        words.setdefault(rule.category_code, []).append(rule.match_text)
+    hints = []
+    for code, values in words.items():
+        name = names.get(code)
+        if not name or normalize(name) not in allowed: continue
+        clean = [w for w in dict.fromkeys(normalize(v)[:60] for v in values)
+                 if w and w != normalize(name) and not re.search(r'\d', w)][:20]
+        if clean: hints.append({'article': name, 'words': clean})
+    return hints[:100]
+
+
 def facts_for(db, user, obj, col, cols, items, learned):
     """items: [(row, cells)] in run order; row ids are replaced by short refs r1..rN (no UUID digits)."""
     rows = []
@@ -184,6 +214,12 @@ def facts_for(db, user, obj, col, cols, items, learned):
         if skus is not None and len(skus) > CATALOG_LIMIT: entry['candidates'] = candidates_for(skus, entry['input'])
         rows.append(entry)
     facts = {'rows': rows, **spec(col)}
+    if cash_hints_wanted(obj, col):
+        hints = cash_hints(db, user, col.config.get('choices') or [])
+        if hints:
+            facts['hints'] = hints
+            facts['hints_rule'] = ('hints — правила компании: если в контрагенте, назначении или подписи есть слово из words, '
+                                   'выбери статью article этого правила; иначе решай по смыслу.')
     if skus is not None and len(skus) <= CATALOG_LIMIT: facts['catalog'] = skus
     if col.config.get('example'): facts['example'] = col.config['example']
     if learned: facts['examples'] = learned

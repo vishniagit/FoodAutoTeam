@@ -3,7 +3,7 @@ import { DateValue, record, text } from "../../ui/Operations";
 import { p27 as t } from "../../i18n/p27";
 import "./onec.css";
 
-export function FreshnessBadge({ value }: { value: unknown }) {
+export function FreshnessBadge({ value, label }: { value: unknown; label?: string }) {
   const status = text(record(value).status, "no_data");
   return (
     <Badge
@@ -17,7 +17,7 @@ export function FreshnessBadge({ value }: { value: unknown }) {
               : "neutral"
       }
     >
-      {t.status[status as keyof typeof t.status] ?? t.status.no_data}
+      {label ?? t.status[status as keyof typeof t.status] ?? t.status.no_data}
     </Badge>
   );
 }

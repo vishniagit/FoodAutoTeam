@@ -11,17 +11,21 @@ import time
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from apps.api.database import require_current_schema
-from apps.api.services import ai_jobs, ai_table_ai, discovery
+from apps.api.services import ai_jobs, ai_table_ai, ai_table_sync, discovery
 from apps.api.services.ai_codex import CodexProvider
 
 log = logging.getLogger('slimteam.ai_jobs')
 
 
 def table_tick(sessions):
-    """AI tables: start deferred batches whose day has come; finish cells whose job ended without them."""
+    """AI tables: start deferred batches whose day has come; finish cells whose job ended without them;
+    refresh daily source tables once a Moscow day (T24, with auto-run of AI on new rows when a table asks for it)."""
     with sessions() as db:
         ai_table_ai.sweep_orphans(db)
-        return ai_table_ai.release_deferred(db)
+        released = ai_table_ai.release_deferred(db)
+    with sessions() as db:
+        ai_table_sync.due(db)
+    return released
 
 
 async def loop(sessions, providers, slots=2, idle=3.0, stop=None, research_every=30.0, tables_every=60.0):

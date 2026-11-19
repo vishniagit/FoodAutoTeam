@@ -181,3 +181,33 @@ def test_openapi_contract(studio):
     for path, method in [('status', 'get'), ('history', 'get'), ('{job_id}', 'get'), ('{job_id}/save', 'post')]:
         assert paths['/v3/editor/images/' + path][method]['responses']['200']
     assert paths['/v3/editor/images']['post']['responses']['202']
+
+
+def test_e26_tenant_wide_history_queue_and_saved(studio):
+    """E26: without sku_id the history is the gallery across products, with product, time, prompt and save state."""
+    c, engine, user, _ = studio
+    with Session(engine) as db:
+        db.add(SKU(id='sku-extra', tenant_id='one', code='EXTRA', name='Ещё продукт', category='Еда', brand='', price=0, cost=0, stock=0))
+        db.commit()
+    empty = c.get('/v3/editor/images/history')
+    assert empty.status_code == 200 and empty.json()['items'] == [] and empty.json()['reason']
+    first = post(c, body(prompt='Товар крупно на светлом фоне', card_kind='features'))
+    second = post(c, body(sku_id='sku-extra'))
+    queue = c.get('/v3/editor/images/history').json()['items']
+    assert [job['id'] for job in queue] == [first['id'], second['id']]  # Oldest first: queue positions.
+    assert queue[0]['status'] == 'queued' and queue[0]['created_at'] and queue[0]['sku_name'] == 'Тестовый продукт'
+    assert queue[0]['card_kind'] == 'features' and queue[0]['prompt'] == 'Товар крупно на светлом фоне'
+    codex_runner.main(user['tenant_id'], first['id'])
+    items = c.get('/v3/editor/images/history?limit=12').json()['items']
+    assert items[0]['id'] == second['id'] and items[0]['status'] == 'queued'
+    done = items[1]
+    assert done['id'] == first['id'] and done['status'] == 'done' and done['sku_code'] == 'one'
+    assert done['saved'] is False and done['card_kind'] == 'features' and done['created_at']
+    assert c.post('/v3/editor/images/' + first['id'] + '/save').status_code == 200
+    assert c.get('/v3/editor/images/history').json()['items'][1]['saved'] is True
+    assert c.get('/v3/editor/images/' + first['id']).json()['saved'] is True
+    scoped = c.get('/v3/editor/images/history?sku_id=sku-extra').json()['items']
+    assert [job['id'] for job in scoped] == [second['id']]
+    assert c.get('/v3/editor/images/history?limit=25').status_code == 422
+    user['tenant_id'] = 'two'
+    assert c.get('/v3/editor/images/history').json()['items'] == []

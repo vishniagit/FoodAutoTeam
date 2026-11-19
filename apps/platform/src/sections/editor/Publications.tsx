@@ -50,6 +50,9 @@ export default function Publications({
   return (
     <>
       {exports.isError && <p role="alert">{e.error}</p>}
+      {exports.data && !exports.data.length && (
+        <p className="small muted">{e.noExports}</p>
+      )}
       <ul className="live-list p10c-exports" aria-label={e.exports}>
         {exports.data?.map((asset) => (
           <li key={asset.id}>

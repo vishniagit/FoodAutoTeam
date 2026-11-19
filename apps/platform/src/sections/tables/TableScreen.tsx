@@ -62,6 +62,10 @@ import {
 } from "./shared";
 import ColumnDialog from "./ColumnDialog";
 import AIReview, { type Decision } from "./AIReview";
+import SourceBar from "./SourceBar";
+import CoachMarks from "./CoachMarks";
+import { FRESH_KEY } from "./TemplateGallery";
+import { t24 } from "../../i18n/t24";
 import AIConfirmation from "../reports/AIConfirmation";
 import LayoutTools from "./LayoutTools";
 import RowCards from "./RowCards";
@@ -123,7 +127,21 @@ function Content({
     writable = canWrite(table, me),
     client = useQueryClient();
   const action = useAction([...tableKey, id]);
-  const savedView = useView(table, me.id, writable);
+  // T24: a read-only system source keeps personal views for anyone who may write tables.
+  const viewsWritable =
+    writable || (table.source_kind === "system" && me.permissions.includes("tables.write"));
+  const savedView = useView(table, me.id, viewsWritable);
+  const [fresh] = useState(() => {
+    try {
+      const value = sessionStorage.getItem(FRESH_KEY) === id;
+      if (value) sessionStorage.removeItem(FRESH_KEY);
+      return value;
+    } catch {
+      return false;
+    }
+  });
+  const [screen, setScreen] = useState<HTMLDivElement | null>(null);
+  const template = (table.binding as { template?: string } | null)?.template;
   const { draft, layout, viewId } = savedView;
   const {
     kind = "grid",
@@ -309,6 +327,15 @@ function Content({
   const options = table.columns.map((c) => ({ value: c.key, label: c.title }));
   const aiColumns = table.columns.filter((c) => c.type === "ai"),
     aiKey = aiColumn || aiColumns[0]?.key;
+  const aiConfig = (aiColumns.find((c) => c.key === aiKey)?.config ?? {}) as {
+    instruction?: string;
+    prompt?: string;
+    inputs?: string[];
+  };
+  const aiRule = aiConfig.instruction || aiConfig.prompt || "";
+  const aiInputs = (aiConfig.inputs ?? [])
+    .map((key) => table.columns.find((c) => c.key === key)?.title ?? key)
+    .join(", ");
   const loadMore = () => {
     if (rowsQuery.hasNextPage) {
       loadTarget.current = Math.max(loadTarget.current, rows.length + 1);
@@ -518,7 +545,7 @@ function Content({
         ].join("\n")
       }
     >
-      <div>
+      <div ref={setScreen}>
         <div className="toolbar p1089-table-toolbar">
           {!workspace.narrow && viewControls}
           <span className="grow" />
@@ -588,8 +615,19 @@ function Content({
           />
         </div>
         {!workspace.narrow && layoutTools}
+        <SourceBar table={table} writable={writable} />
+        {writable && template && aiColumns.length > 0 && <CoachMarks root={screen} />}
         {writable && aiColumns.length > 0 && (
           <div className="stack a9-ai-tools" role="group" aria-label={t.ai}>
+            {aiRule && (
+              <p className="t24-rule small" data-coach="rule">
+                <strong>
+                  {t24.ai.rule} «{aiColumns.find((c) => c.key === aiKey)?.title}»:
+                </strong>{" "}
+                {aiRule}
+                {aiInputs ? <span className="muted"> · {t24.ai.inputs}: {aiInputs}</span> : null}
+              </p>
+            )}
             <div className="p89-controls">
               <Select
                 label={t.column}
@@ -600,6 +638,30 @@ function Content({
                   label: c.title,
                 }))}
               />
+              <Button
+                variant="primary"
+                data-coach="sample"
+                className={fresh && !aiEstimate && !launch ? "t24-highlight" : undefined}
+                title={t24.ai.sampleHint}
+                busy={action.busy && aiSelection?.scope === "sample"}
+                disabled={action.busy}
+                onClick={() => {
+                  const body = { column: aiKey, all_empty: false, scope: "sample" as const, filters };
+                  setAiSelection(body);
+                  void action.run(
+                    () =>
+                      aiResponse(
+                        api.POST("/v3/tables/{identity}/ai-estimate", {
+                          params: { path: { identity: id } },
+                          body,
+                        }),
+                      ),
+                    setAiEstimate,
+                  );
+                }}
+              >
+                {t24.ai.sample}
+              </Button>
               <Select
                 label={t21.scope}
                 value={aiScope}
@@ -610,7 +672,7 @@ function Content({
                 }))}
               />
               <Button
-                busy={action.busy}
+                busy={action.busy && aiSelection?.scope !== "sample"}
                 disabled={
                   action.busy || (aiScope === "selected" && !selected.length)
                 }
@@ -733,7 +795,7 @@ function Content({
                     options={[{ value: "none", label: t.noPhoto }, ...options]}
                   />
                 )}{" "}
-                {writable && (
+                {viewsWritable && (
                   <>
                     <Button
                       disabled={action.busy || !viewName}
@@ -794,7 +856,7 @@ function Content({
               : writeError ||
                 (savedView.state === "error"
                   ? t.saveFailed
-                  : writable
+                  : viewsWritable
                     ? t.saved
                     : t.localView)}
           </span>
@@ -818,6 +880,7 @@ function Content({
         <div
           className="p26-viewport"
           data-testid="table-viewport"
+          data-coach="data"
           data-kind={kind === "grid" && !(workspace.narrow && layout.narrow_kind !== "grid") ? "grid" : "other"}
           data-group-count={group ? (summary.data?.groups?.length ?? 0) : 0}
         >
@@ -1067,7 +1130,7 @@ function Content({
                 </dl>
               </>
             }
-            title={a9.fill}
+            title={aiSelection?.scope === "sample" ? t24.ai.sample : a9.fill}
             close={() => setAiEstimate(null)}
             busy={action.busy}
             confirm={() =>
@@ -1104,6 +1167,7 @@ function Content({
             writable={writable}
             busy={deciding}
             decide={decide}
+            narrow={workspace.narrow}
           />
         )}
         <details
