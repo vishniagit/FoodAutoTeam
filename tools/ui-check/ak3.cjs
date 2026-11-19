@@ -33,12 +33,18 @@ async function onState({page, role, width, route}) {
     await page.getByRole('heading', {name: 'Овсяные батончики с яблоком', exact: true}).waitFor();
     await page.getByRole('tab', {name: 'Запуск', exact: true}).waitFor();
     await page.getByText('Вводим', {exact: true}).first().waitFor();
+    await page.getByText('Фабрика «Овсяная линия»', {exact: true}).waitFor();
   } else if (route === calendar) {
     await page.locator(`a.t1-calendar-meeting[href$="${fixture.meeting}"]`).waitFor();
     assert.match(await page.locator(`a.t1-calendar-meeting[href$="${fixture.meeting}"]`).innerText(), /Назначено/);
   } else {
     await page.getByRole('heading', {name: 'Ближайшие заседания', exact: true}).waitFor();
   }
+  await page.mouse.move(2, 2);
+  await page.evaluate(() => {
+    document.activeElement?.blur();
+    window.scrollTo(0, 0);
+  });
   await page.screenshot({path: path.join(shots, `${routes.get(route)}-${role}-${width}.png`), fullPage: true});
 }
 
@@ -74,14 +80,23 @@ async function afterSweep(browser) {
     await page.getByRole('tab', {name: 'Запуск', exact: true}).click();
     await page.getByRole('heading', {name: 'Вехи запуска', exact: true}).waitFor();
     await page.getByRole('button', {name: 'Изменить · Карточка', exact: true}).click();
+    const deadline = page.getByLabel('Срок', {exact: true});
+    const nextDay = new Date(await deadline.inputValue());
+    nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+    await deadline.fill(nextDay.toISOString().slice(0, 10));
     const reason = 'Согласовать фото с дизайнером';
     await page.getByRole('textbox', {name: 'Причина изменения'}).fill(reason);
     await page.getByRole('button', {name: 'Сохранить', exact: true}).click();
-    await page.getByText(reason, {exact: true}).waitFor();
+    const updated = page.locator('.ak3-narrow li').filter({hasText: reason});
+    await updated.waitFor();
+    assert.ok((await updated.innerText()).includes(nextDay.toLocaleDateString('ru-RU', {timeZone: 'UTC'})));
     await page.goto(base + calendar);
     await page.locator(`a.t1-calendar-meeting[href$="${fixture.meeting}"]`).click();
     await page.getByRole('heading', {name: 'Заседание комитета', exact: true}).waitFor();
-    console.log('AK3 Playwright: решение, вкладка запуска, правка вехи, покрытие сверки и переход из календаря');
+    await page.goto(base + '/home');
+    await page.getByRole('heading', {name: 'События комитета', exact: true}).waitFor();
+    await page.locator(`a[href="${committee}&launch=${fixture.plan}&milestone=card"]`).waitFor();
+    console.log('AK3 Playwright: решение, вкладка запуска, перенос срока, покрытие сверки, календарь и «Мой день»');
   } finally {
     await page.context().close();
   }

@@ -11,7 +11,7 @@
 
 .ak3-table :is(th, td) {
   text-align: start;
-  padding: var(--space-2);
+  padding: 8px;
   border-block-end: 1px solid var(--border);
   vertical-align: middle;
   overflow-wrap: normal;
@@ -19,7 +19,7 @@
 
 .ak3-milestone-name {
   display: grid;
-  gap: var(--space-1);
+  gap: 4px;
 }
 
 .ak3-narrow {
@@ -38,8 +38,8 @@
 .ak3-budget-line {
   display: grid;
   grid-template-columns: minmax(9rem, 1.35fr) repeat(4, minmax(6.5rem, 1fr));
-  gap: var(--space-2);
-  padding: var(--space-2) 0;
+  gap: 8px;
+  padding: 8px 0;
   margin: 0;
   border-block-end: 1px solid var(--border);
 }
@@ -61,7 +61,7 @@
 .ak3-review-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
+  gap: 8px;
 }
 
 .ak3-budget-line dd {
@@ -76,15 +76,15 @@
 .ak3-period + .ak3-period,
 .ak3-snapshot + .ak3-snapshot {
   border-block-start: 1px solid var(--border);
-  padding-block-start: var(--space-3);
-  margin-block-start: var(--space-3);
+  padding-block-start: 12px;
+  margin-block-start: 12px;
 }
 
 .ak3-period-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: 8px;
 }
 
 .ak3-period-heading h3,
@@ -95,7 +95,7 @@
 .ak3-channel,
 .ak3-review-metrics dl {
   display: grid;
-  gap: var(--space-1);
+  gap: 4px;
 }
 
 .ak3-snapshot a,

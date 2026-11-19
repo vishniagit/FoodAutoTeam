@@ -12,6 +12,7 @@ from . import platform_tasks as tasks, task_transitions
 from .audit import log
 from .operations import claim
 from .sla import utc
+from .task_visibility import COMMITTEE_LAUNCH_SOURCE_PREFIX
 
 
 def administer(user):
@@ -69,6 +70,8 @@ def author(db, task):
 
 
 def may_start(db, user, task):
+    if task.source.startswith(COMMITTEE_LAUNCH_SOURCE_PREFIX):
+        return False
     own = db.scalar(select(Employee.id).where(Employee.tenant_id == task.tenant_id,
         Employee.id == task.assignee_id, Employee.subject == user['id'], Employee.active.is_(True))) if task.assignee_id else None
     return 'tasks.write' in permissions(user) or bool(own) or author(db, task) == user['id']

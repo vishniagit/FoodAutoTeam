@@ -6,7 +6,7 @@ from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 
 from ..committee_launch_models import LaunchExpense, LaunchMilestone, LaunchOverage, LaunchPlan
 from ..committee_models import CommitteeCase, CommitteeDecision, CommitteeItem, CommitteeMember
@@ -97,7 +97,7 @@ def create_plan(db, user, idea, decision, meeting, snapshot):
 
 
 def task_deadline(db, plan, day):
-    return datetime.combine(day, time(18), ZoneInfo(timezone(db, plan.tenant_id))) if day else None
+    return utc(datetime.combine(day, time(18), ZoneInfo(timezone(db, plan.tenant_id)))) if day else None
 
 
 def plan_for_idea(db, tenant, idea_id, idea_version=None, lock=False):
@@ -238,12 +238,28 @@ def expense_options(db, user, plan, search):
             for entry in db.scalars(query.order_by(OpexEntry.day.desc(), OpexEntry.id).limit(50))]
 
 
-def order_rows(db, plan):
+def order_rows(db, plan, through=None):
     request = launch_request(db, plan)
     if not request or not request.sku_id:
         return []
-    return list(db.scalars(rows(PurchaseOrder, plan.tenant_id).where(PurchaseOrder.sku_id == request.sku_id,
-        PurchaseOrder.status.in_((*ORDER_STATES, 'draft'))).order_by(PurchaseOrder.id)))
+    decision = get(db, CommitteeDecision, plan.tenant_id, plan.decision_id)
+    launch_id = Audit.detail['launch_plan_id'].as_string()
+    approval = rows(Audit, plan.tenant_id).where(
+        Audit.action == 'purchase.changed', Audit.detail['action'].as_string() == 'approve',
+        Audit.detail['id'].as_string() == PurchaseOrder.id, Audit.created_at >= utc(decision.created_at),
+        # AK12 approvals did not record a plan. Their SKU is bound to the versioned launch request.
+        or_(launch_id == plan.id, launch_id.is_(None)),
+    )
+    end_dates = [day for day in (plan.launched_on, through + timedelta(days=1) if through else None) if day is not None]
+    if end_dates:
+        zone = ZoneInfo(timezone(db, plan.tenant_id))
+        cutoff = utc(datetime.combine(min(end_dates), time.min, zone))
+        approval = approval.where(Audit.created_at < cutoff)
+    eligible = and_(PurchaseOrder.status.in_(ORDER_STATES), approval.exists())
+    if plan.launched_on is None and through is None:
+        eligible = or_(eligible, and_(PurchaseOrder.status == 'draft', PurchaseOrder.created_at >= utc(decision.created_at)))
+    return list(db.scalars(rows(PurchaseOrder, plan.tenant_id).where(
+        PurchaseOrder.sku_id == request.sku_id, eligible).order_by(PurchaseOrder.id)))
 
 
 def add_expense(db, user, plan, body):
@@ -266,17 +282,8 @@ def add_expense(db, user, plan, body):
 
 
 def budget(db, plan, candidate=None, through=None):
-    orders = order_rows(db, plan)
+    orders = order_rows(db, plan, through)
     committed = {o.id: o for o in orders if o.status in ORDER_STATES or (candidate and o.id == candidate.id)}
-    if through and committed:
-        # Orders are recognized in the review window when the approval event occurred.
-        zone = ZoneInfo(timezone(db, plan.tenant_id))
-        until = datetime.combine(through + timedelta(days=1), time.min, zone)
-        approved = set(db.scalars(select(Audit.detail['id'].as_string()).where(
-            Audit.tenant_id == plan.tenant_id, Audit.action == 'purchase.changed',
-            Audit.detail['action'].as_string() == 'approve', Audit.detail['id'].as_string().in_(committed),
-            Audit.created_at < until)))
-        committed = {identity: order for identity, order in committed.items() if identity in approved}
     query = eligible_cash(db, plan.tenant_id).add_columns(LaunchExpense).join(LaunchExpense,
         (LaunchExpense.source_id == OpexEntry.id) & (LaunchExpense.tenant_id == OpexEntry.tenant_id)
     ).where(LaunchExpense.plan_id == plan.id).order_by(OpexEntry.id)

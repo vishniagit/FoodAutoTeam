@@ -10,7 +10,7 @@ from ..marketplace_work_models import MarketplaceOffer as Offer, MarketplaceAcco
 from ..task_transition_models import TaskTransitionFact as Transition
 from ..workspace_models import Employee, Review
 from .task_access import can_work
-from .task_visibility import query_visible_tasks
+from .task_visibility import COMMITTEE_LAUNCH_SOURCE_PREFIX, query_visible_tasks
 from .sla import utc
 from .workload_v2 import source_name
 
@@ -60,7 +60,7 @@ def link(task, sku_id):
     ref, source = task.object_ref or '', task.source
     if (task.sla_snapshot or {}).get('signal_group'):
         return LINKS.get(source, ('/operations', 'Все сигналы'))
-    if source.startswith('committee_launch_'):
+    if source.startswith(COMMITTEE_LAUNCH_SOURCE_PREFIX):
         return (task.sla_snapshot or {}).get('committee_launch', {}).get('href'), 'План запуска'
     if source.startswith('development_') and ref: return f'/products/development?dossier={ref}', 'Досье разработки'
     if source.startswith('discovery_check_') and ref: return f'/products/discovery?candidate={ref}', 'Кандидат исследования'
@@ -286,6 +286,8 @@ def reschedule(db, user, task, due_on, version):
     from fastapi import HTTPException
     from .operations import claim
     from .audit import log
+    if task.source.startswith(COMMITTEE_LAUNCH_SOURCE_PREFIX):
+        raise HTTPException(409, 'Измените срок в плане запуска')
     if task.status not in ACTIVE: raise HTTPException(422, 'Срок закрытой задачи не меняется')
     if not can_work(db, task, user): raise HTTPException(403, 'Задача назначена другому исполнителю')
     today = utc(now()).astimezone(ZONE).date()

@@ -15,7 +15,7 @@ from sqlalchemy import select,update,func,inspect
 from ..models import Task
 from ..security import ROLES
 from ..task_transition_models import TaskTransitionFact
-from .task_visibility import task_predicates
+from .task_visibility import COMMITTEE_LAUNCH_SOURCE_PREFIX, task_predicates
 
 STATUSES={'open','in_progress','waiting','done','cancelled'}
 TERMINAL={'done','cancelled'}
@@ -96,6 +96,8 @@ def change_status(db,task,expected_version,to_status,*,mode,source_kind,actor=No
     version(expected_version)
     if expected_version==2147483647:raise ValueError('Task version limit reached')
     validate(mode,source_kind,actor);event_at=instant(at or now())
+    if task.source.startswith(COMMITTEE_LAUNCH_SOURCE_PREFIX) and (mode != 'domain_condition' or source_kind != task.source):
+        raise HTTPException(409, 'Измените состояние в плане запуска')
     if to_status not in STATUSES or to_status==task.status:raise ValueError('An actual distinct task status is required')
     if task.approval_state == 'in_review':raise HTTPException(409,'Завершите цепочку согласований')
     from .task_collaboration import ensure_can_close, blocked

@@ -202,6 +202,36 @@ def test_mention_delivery_and_global_personal_optout(client, engine, telegram):
     assert len(sent)==2
 
 
+def test_committee_milestones_stay_out_of_task_telegram(engine, telegram):
+    from apps.api.models import TaskApproval
+    from apps.api.services import automation, platform_tasks
+
+    user = {'id': 'person', 'tenant_id': 'pa1', 'roles': ['marketplace_manager']}
+    with Session(engine) as db:
+        overdue = platform_tasks.assortment_milestone(db, user, 'launch', 'card', 'Веха запуска просрочена',
+            'marketplace_manager', 'employee', NOW - timedelta(days=1), '/new-products?launch=launch')
+        today = platform_tasks.assortment_milestone(db, user, 'launch', 'review_30', 'Веха запуска на сегодня',
+            'marketplace_manager', 'employee', NOW + timedelta(hours=1), '/new-products?launch=launch')
+        today.created_at = NOW - timedelta(hours=1)
+        db.add(TaskApproval(tenant_id='pa1', task_id=today.id, round_no=1, step_order=1, approver_user_id='person',
+            label='Проверить веху', status='pending', requested_by='head', requested_role='head'))
+        task_telegram.enqueue_mention(db, today, db.get(Employee, 'employee'), 'new-mention')
+        assert not db.scalar(select(TaskTelegramDelivery))
+        db.add(TaskTelegramDelivery(tenant_id='pa1', subject='person', kind='mention', window_key='old-mention',
+            task_id=today.id, text=today.title))
+        automation.check_overdue(db, 'pa1', NOW)
+        assert db.scalar(select(Notification).where(Notification.kind == 'task.overdue', Notification.object_ref == overdue.id))
+        db.commit()
+
+    sent = []
+    assert task_telegram.dispatch(engine, transport=lambda *args: sent.append(args), at=NOW) == {'sent': 1}
+    message = sent[0][2]['text']
+    assert 'Задача на сегодня' in message
+    assert 'Веха запуска' not in message
+    with Session(engine) as db:
+        assert db.scalar(select(TaskTelegramDelivery).where(TaskTelegramDelivery.window_key == 'old-mention')).state == 'cancelled'
+
+
 def test_settings_default_cas_and_admin_switch(client, populated):
     root='/v3/settings/task-telegram'
     r=client.get(root)

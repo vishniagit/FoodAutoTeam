@@ -122,6 +122,9 @@ def assign(task_id: str, body: Assignment, user=Depends(require('tasks.write')),
     # Employee -> task lock order matches deactivation.
     employee = owned(db, Employee, body.employee_id, user['tenant_id']) if body.employee_id else None
     task = owned(db, Task, task_id, user['tenant_id'])
+    from ..services.task_visibility import COMMITTEE_LAUNCH_SOURCE_PREFIX
+    if task.source.startswith(COMMITTEE_LAUNCH_SOURCE_PREFIX):
+        raise HTTPException(409, 'Ответственный закреплён за вехой плана запуска')
     manager = 'team.write' in permissions(user)
     if not manager:
         if not employee or employee.subject != user['id'] or task.role not in effective_roles(user) or task.assignee_id not in (None, employee.id):

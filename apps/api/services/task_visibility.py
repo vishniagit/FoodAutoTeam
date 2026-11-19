@@ -4,6 +4,8 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import aliased
 from ..models import Task
 
+COMMITTEE_LAUNCH_SOURCE_PREFIX = 'committee_launch_'
+
 
 def task_predicates(user):
     predicates = (Task.tenant_id == user['tenant_id'],)

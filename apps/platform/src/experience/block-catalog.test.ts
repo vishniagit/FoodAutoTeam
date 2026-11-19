@@ -64,6 +64,12 @@ describe("catalogue coverage", () => {
     }
     expect(count).toBeGreaterThan(25);
   });
+  it("provides the committee card on My Day with an id and source metadata", () => {
+    const block = catalogBlock("home", "committee-events");
+    expect(block?.id).toBe("home.committee-events");
+    expect(block?.sources.length).toBeGreaterThan(0);
+    expect(metricBlock(block!, "События комитета").what).toContain("задачи запуска");
+  });
   it("covers cards, KPI, charts and table headers in all required sections with real code sources", () => {
     for (const family of [
       "home",

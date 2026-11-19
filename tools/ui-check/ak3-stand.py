@@ -57,8 +57,10 @@ from apps.api.models import now
 from apps.api.report_models import BITS, FactSKUDay
 from apps.api.security import actor
 from apps.api.services import committee_launch as launch
+from apps.api.services import insights_v3, platform_snapshots
 from apps.api.services.committee_launch_reviews import capture
 from apps.api.services.local_auth import hash_password
+from apps.api.supplier_research_models import SupplierResearchShortlist
 from apps.api.workspace_models import Employee
 from test_assortment_committee_ideas import (
     API, STAFF, action, admitted, get, person, seed_staff, send, settings, ticket,
@@ -92,7 +94,15 @@ def seed_actor(request: Request):
 seed_app.dependency_overrides[actor] = seed_actor
 with TestClient(seed_app) as client:
     settings(client)
-    admitted(client, 'Овсяные батончики с яблоком')
+    _, case = admitted(client, 'Овсяные батончики с яблоком')
+    with Session(engine) as db:
+        db.add(SupplierResearchShortlist(tenant_id='test', idea_id=case['idea_id'], idea_version=case['idea_version'],
+            brief_id='fixture-brief', brief_version=1, run_id='fixture-run', revision=1, created_by='local:buyer',
+            request_key='ak3-fixture-shortlist', request_hash='fixture', entries=[{
+                'candidate_id': 'fixture-supplier', 'name': 'Фабрика «Овсяная линия»', 'candidate_version': 1,
+                'rationale': 'Линия батончиков и выпуск пробной партии', 'evidence': [],
+            }]))
+        db.commit()
     draft = get(client, API + '/meetings')['items'][0]
     meeting = action(client, action(client, draft, 'publish'), 'open')
     item_id = meeting['agenda'][0]['id']
@@ -131,6 +141,19 @@ with Session(engine) as db:
     capture(db, identity, plan, 60)
     db.commit()
 
+
+def warm_home():
+    for subject in ('local:chair', 'local:manager'):
+        with Session(engine) as db:
+            user = platform_snapshots.current_actor(db, subject, 'test')
+            params = insights_v3.parameters(db, user)
+        analyses = {key: params[key] for key in ('since', 'until', 'provider')}
+        for kind, query in [('insights', params), ('insight_analyses', {**analyses, 'threshold': 90})]:
+            key = platform_snapshots.enqueue(engine, user, kind, query)
+            platform_snapshots.refresh(engine, key)
+
+
+warm_home()
 (directory / 'routes.json').write_text(json.dumps({'item': item_id, 'plan': plan_id, 'meeting': scheduled['id']}))
 engine.dispose()
 base_lifespan = app.router.lifespan_context

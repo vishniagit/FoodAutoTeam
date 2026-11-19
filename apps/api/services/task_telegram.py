@@ -16,7 +16,7 @@ from ..workspace_models import Employee
 from ..security import effective_roles
 from . import telegram_report as tg, telegram_report_settings as config, telegram_report_bot as bot
 from .task_mentions import employee_actor
-from .task_visibility import query_visible_tasks
+from .task_visibility import COMMITTEE_LAUNCH_SOURCE_PREFIX, query_visible_tasks
 from .tasks_v2 import ZONE
 from .sla import utc
 from .audit import log
@@ -105,12 +105,16 @@ def revoke_link(db, user):
     log(db, user, 'task.telegram_link_revoked', {})
 
 
+def telegram_tasks(actor):
+    return query_visible_tasks(actor).where(~Task.source.startswith(COMMITTEE_LAUNCH_SOURCE_PREFIX, autoescape=True))
+
+
 def build_text(db, actor, at):
     local = utc(at).astimezone(ZONE)
     start = datetime.combine(local.date(), time(), ZONE).astimezone(timezone.utc)
     end = start+timedelta(days=1)
     own = select(Employee.id).where(Employee.tenant_id == actor['tenant_id'], Employee.subject == actor['id'], Employee.active.is_(True))
-    visible = query_visible_tasks(actor)
+    visible = telegram_tasks(actor)
     active = visible.where(Task.assignee_id.in_(own), Task.status.not_in(('done','cancelled')))
     pending = select(TaskApproval.id).where(TaskApproval.tenant_id == actor['tenant_id'], TaskApproval.task_id == Task.id,
         TaskApproval.status == 'pending', or_(TaskApproval.approver_user_id == actor['id'], TaskApproval.approver_role.in_(effective_roles(actor)))).exists()
@@ -133,6 +137,7 @@ def build_text(db, actor, at):
 
 
 def enqueue_mention(db, task, person, comment_id):
+    if task.source.startswith(COMMITTEE_LAUNCH_SOURCE_PREFIX): return
     if not global_policy(db, task.tenant_id)['enabled'] or not personal(db, task.tenant_id, person.subject)['mentions_enabled']: return
     if not binding(db, task.tenant_id, person.subject): return
     db.add(Delivery(tenant_id=task.tenant_id, subject=person.subject, kind='mention', window_key=comment_id,
@@ -177,7 +182,7 @@ def dispatch(engine, *, transport=None, at=None):
             pref = personal(db, row.tenant_id, row.subject)
             current = binding(db, row.tenant_id, row.subject) if global_policy(db, row.tenant_id)['enabled'] else None
             valid = actor and current and pref['digest_enabled' if row.kind == 'digest' else 'mentions_enabled']
-            if valid and row.task_id: valid = db.scalar(query_visible_tasks(actor).where(Task.id == row.task_id)) is not None
+            if valid and row.task_id: valid = db.scalar(telegram_tasks(actor).where(Task.id == row.task_id)) is not None
             if valid and row.kind == 'digest':
                 from ..domains.business_calendar import calendar_for
                 from .calendar_presets import working_day

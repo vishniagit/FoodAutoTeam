@@ -4,6 +4,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from uuid import uuid4
 from zoneinfo import ZoneInfo
+from fastapi import HTTPException
 from sqlalchemy import select, func, update, or_
 from sqlalchemy.orm import Session
 from ..models import SKU, now
@@ -76,24 +77,43 @@ def internal(db, policy, action, user, at):
         return {'state': 'succeeded', 'scope': 'next_task_created', 'external_writes': 0}
     if action.kind == 'purchase':
         from .approval_gates import requirements, consume_gate
+        from .committee_launch import plan_for_sku
         from .operations import exception_task, emit
+        from . import procurement_conditions
+        product = db.scalar(select(SKU).where(SKU.tenant_id == action.tenant_id,
+            SKU.id == action.sku_id).with_for_update())
+        if product is None or product.status in ('paused', 'archived'):
+            return {'state': 'blocked', 'reason': 'sku_switched_off'}
         supplier = db.scalar(select(Supplier).where(Supplier.tenant_id == action.tenant_id,
             Supplier.id == action.payload['supplier_id']).with_for_update())
         if not supplier or supplier.status in ('blocked', 'found'):
             return {'state': 'blocked', 'reason': 'supplier_terms_unconfirmed'}
-        product = db.get(SKU, action.sku_id)
-        if product is None or product.status in ('paused', 'archived'):
-            return {'state': 'blocked', 'reason': 'sku_switched_off'}
         quantity = action.payload['quantity']
         if not 1 <= quantity <= 10000000 or quantity < supplier.moq or quantity % supplier.pack_size or Decimal(action.payload['unit_cost']) <= 0:
             return {'state': 'blocked', 'reason': 'order_quantity_invalid'}
+        try:
+            plan = plan_for_sku(db, user, product.id, 'before_purchase')
+        except HTTPException as error:
+            if error.status_code not in (403, 409, 422):
+                raise
+            return {'state': 'blocked', 'reason': 'committee_purchase_blocked'}
+        requires_launch_approval = plan is not None and plan.launched_on is None
+        basis = {}
+        if requires_launch_approval:
+            basis = procurement_conditions.locked(db, action.tenant_id, product.id, supplier.id)
+            try:
+                procurement_conditions.validate_quantity(basis, quantity, require_complete=True)
+            except HTTPException as error:
+                if error.status_code != 422:
+                    raise
+                return {'state': 'blocked', 'reason': 'supplier_terms_unconfirmed'}
         row = PurchaseOrder(tenant_id=action.tenant_id, sku_id=action.sku_id, **{
             k: action.payload[k] for k in ('supplier_id', 'quantity')},
             unit_cost=Decimal(action.payload['unit_cost']), expected_on=date.fromisoformat(action.payload['expected_on']),
-            status='draft', note='Автопилот: ' + action.id)
+            status='draft', note='Автопилот: ' + action.id, conditions_basis=basis)
         db.add(row)
         db.flush()
-        if requirements(db, action.tenant_id, 'purchase_order', row)['enabled']:
+        if requires_launch_approval or requirements(db, action.tenant_id, 'purchase_order', row)['enabled']:
             exception_task(db, action.tenant_id, 'purchase_order_approve', row.id, 'Утвердить заказ автопилота', 'head')
         else:
             consume_gate(db, user, 'purchase_order', row, 'approve')

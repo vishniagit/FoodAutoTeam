@@ -1,9 +1,12 @@
 """AK3 transaction, authorization, purchasing and dated evidence on SQLite."""
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import func, inspect, select
 from sqlalchemy.orm import Session
 
@@ -15,9 +18,11 @@ from apps.api.domains.platform_v3.tasks import router as tasks_router
 from apps.api.models import Audit, Notification, Task, now
 from apps.api.opex_models import OpexEntry
 from apps.api.report_models import BITS, FactSKUDay
-from apps.api.services import committee_launch as launch, committee_worker, development
+from apps.api.services import autopilot_worker, committee_launch as launch, committee_worker, development, task_transitions, tasks_v2
+from apps.api.services.committee_launch_reviews import evidence
 from apps.api.services.procurement_conditions import locked
-from apps.api.workspace_models import Supplier
+from apps.api.services.sla import utc
+from apps.api.workspace_models import PurchaseOrder, Supplier
 from test_assortment_committee_ideas import (
     API, PRODUCTS, action, admitted, client, get, idea, open_sitting, person, scores, send, settings, ticket, vote,
 )
@@ -116,6 +121,13 @@ def test_launch_creation_rollback_acl_and_weekday_milestone(stand, monkeypatch):
         assert db.scalar(select(func.count()).select_from(LaunchPlan)) == 1
         assert db.scalar(select(func.count()).select_from(Task).where(Task.source.like('committee_launch_%'))) == len(launch.MILESTONES)
         assert len(launch.myday(db, person('manager'))) == 1
+        card = db.scalar(select(Task).where(Task.source == 'committee_launch_card'))
+        notice = db.scalar(select(Notification).where(Notification.kind == 'task.assigned', Notification.object_ref == card.id))
+        assert notice.subject == 'manager'
+        with pytest.raises(HTTPException, match='срок в плане запуска'):
+            tasks_v2.reschedule(db, person('manager'), card, date.fromisoformat(sku['due_on']), card.version)
+        with pytest.raises(HTTPException, match='состояние в плане запуска'):
+            task_transitions.change_status(db, card, card.version, 'in_progress', mode='manual', source_kind='task.manual_transition')
 
 
 def test_purchase_guards_budget_overage_versions_and_financial_sources(stand, monkeypatch):
@@ -172,6 +184,66 @@ def test_purchase_guards_budget_overage_versions_and_financial_sources(stand, mo
     plan = set_estimate(stand, path, batch='250')
     assert plan['budget']['confirmed_at'] is None and plan['budget']['overage_id'] is None
     send(stand, '/purchase-orders', order, 'buyer', status=409)
+
+
+def test_launch_commitments_end_at_day_zero(stand, monkeypatch):
+    _, _, _, path = introduced(stand)
+    plan = get(stand, path)
+    sku_id = make_sku(stand, plan)
+    engine = stand.app.state.engine
+    with Session(engine) as db:
+        db.add(Supplier(id='launch-factory', tenant_id='test', name='Производство', country='Россия', language='Русский',
+                        status='active', lead_days=7, moq=1, pack_size=1))
+        register(db, 'test', sku_id, 'launch-factory', moq=1, pack=1)
+        db.commit()
+        zone = ZoneInfo(launch.timezone(db, 'test'))
+        day_zero = launch.local_today(db, 'test') + timedelta(days=1)
+        cutoff = utc(datetime.combine(day_zero, time.min, zone))
+    order = {'sku_id': sku_id, 'supplier_id': 'launch-factory', 'quantity': 2, 'unit_cost': '40',
+             'expected_on': str(day_zero + timedelta(days=1))}
+    proposal = SimpleNamespace(kind='purchase', id='fixture-proposal', tenant_id='test', sku_id=sku_id, payload=order)
+    with Session(engine) as db:
+        assert autopilot_worker.internal(db, None, proposal, person('chair'), now()) == {
+            'state': 'blocked', 'reason': 'committee_purchase_blocked'}
+        assert db.scalar(select(PurchaseOrder)) is None
+    plan = set_estimate(stand, path)
+    plan = send(stand, path + '/estimate/confirm', ticket(plan['version']), 'finance')
+    with Session(engine) as db:
+        first = autopilot_worker.internal(db, None, proposal, person('chair'), now())
+        assert first['order_status'] == 'draft'
+        db.commit()
+    first_id = first['order_id']
+    send(stand, '/purchase-orders/' + first_id, {'action': 'approve', 'version': 1}, method='PATCH')
+    draft = send(stand, '/purchase-orders', {**order, 'quantity': 10}, 'buyer', status=201)
+    with Session(engine) as db:
+        launch_plan = db.get(LaunchPlan, plan['id'])
+        stamped = db.scalar(select(Audit).where(Audit.action == 'purchase.changed', Audit.detail['id'].as_string() == first_id))
+        assert stamped.detail['launch_plan_id'] == launch_plan.id
+        # A historical approval at the start of the local day must be excluded even without the new audit key.
+        same_day = PurchaseOrder(tenant_id='test', supplier_id='launch-factory', sku_id=sku_id, quantity=1,
+                                 unit_cost=10, expected_on=day_zero, status='approved', approved_by='chair')
+        db.add(same_day)
+        db.flush()
+        db.add(Audit(tenant_id='test', actor='chair', action='purchase.changed', created_at=cutoff,
+                     detail={'id': same_day.id, 'action': 'approve'}))
+        dossier = DevelopmentDossier(tenant_id='test', title='Запуск', owner='author', creator='author',
+                                     request_key='fixture-budget-dossier', stage='launched', sku_id=sku_id)
+        db.add(dossier)
+        db.flush()
+        launch.record_launch(db, person('author'), launch_plan, dossier, day_zero=day_zero)
+        db.commit()
+        original = evidence(db, launch_plan, 30)
+    monkeypatch.setattr(launch, 'local_today', lambda *_: day_zero + timedelta(days=1))
+    send(stand, '/purchase-orders/' + draft['id'], {'action': 'approve', 'version': draft['version']}, method='PATCH')
+    replenishment = send(stand, '/purchase-orders', {**order, 'quantity': 20}, 'buyer', status=201)
+    plan = get(stand, path)
+    assert [row['id'] for row in plan['budget']['orders']] == [first_id]
+    assert plan['budget']['draft_orders'] == []
+    assert next(line for line in plan['budget']['lines'] if line['article'] == 'batch')['committed'] == '80.00'
+    send(stand, path + '/overage', ticket(plan['version'], order_id=replenishment['id'], reason='Пополнение'), 'buyer', status=404)
+    with Session(engine) as db:
+        launch_plan = db.get(LaunchPlan, plan['id'])
+        assert evidence(db, launch_plan, 30) == original
 
 
 def test_sales_guard_and_reviews_with_partial_facts_and_immutable_history(stand, monkeypatch):
@@ -262,6 +334,7 @@ def test_ak3_migration_up_down(tmp_path):
     from alembic import command
     from alembic.config import Config
     from sqlalchemy import create_engine, text
+    from sqlalchemy.exc import IntegrityError
     from historical_operating_schema import AK3_TABLES
 
     engine = create_engine(f'sqlite:///{tmp_path / "ak3.sqlite"}')
@@ -275,10 +348,24 @@ def test_ak3_migration_up_down(tmp_path):
         connection.commit()
         assert AK3_TABLES <= set(inspect(connection).get_table_names())
         assert connection.scalar(text('SELECT version_num FROM alembic_version')) == 'ak3a1b2c3d4e'
+        samples = {
+            'assortment_launch_reviews': ('days, fingerprint, snapshot, author', "30, 'hash', '{}', 'author'"),
+            'assortment_launch_overages': ('estimate_version, fingerprint, amount, details, title, status, version',
+                                           "1, 'hash', 100, '{}', 'Смета', 'requested', 1"),
+        }
+        for table, (columns, values) in samples.items():
+            connection.execute(text(f'INSERT INTO {table} (id, tenant_id, plan_id, created_at, updated_at, {columns}) '
+                                    f"VALUES ('row', 'test', 'plan', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, {values})"))
+            for change in (f'UPDATE {table} SET updated_at = created_at', f'DELETE FROM {table}'):
+                with pytest.raises(IntegrityError, match='Launch evidence is append-only'):
+                    connection.execute(text(change))
         connection.commit()
         command.downgrade(config, 'pp1a1b2c3d4e')
+        connection.commit()
         assert AK3_TABLES.isdisjoint(inspect(connection).get_table_names())
         assert 'supplier_research_shortlists' in inspect(connection).get_table_names()
+        assert connection.scalar(text('SELECT version_num FROM alembic_version')) == 'pp1a1b2c3d4e'
+        assert not connection.scalar(text("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name LIKE 'assortment_launch_%'"))
     engine.dispose()
 
 

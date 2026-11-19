@@ -193,6 +193,7 @@ def order_action(order_id: str, body: OrderAction, user=Depends(require('procure
     if o.status in {'received', 'cancelled'}: raise HTTPException(422, 'Заказ уже закрыт')
     if body.action == 'reschedule' and body.expected_on and body.expected_on < today(): raise HTTPException(422, 'Дата поступления не может быть в прошлом (МСК)')
     if body.action == 'reschedule' and (not body.expected_on or not body.note.strip()): raise HTTPException(422, 'Укажите новую дату и причину')
+    audit = {'id': o.id, **body.model_dump(mode='json')}
     if body.action in {'approve', 'refresh_conditions'}:
         if o.status != 'draft': raise HTTPException(422, 'Основания обновляются только у черновика заказа')
         basis = purchase_conditions.locked(db, user['tenant_id'], o.sku_id, o.supplier_id)
@@ -211,7 +212,9 @@ def order_action(order_id: str, body: OrderAction, user=Depends(require('procure
         from ..services.committee_launch import plan_for_sku, set_milestone
         plan = plan_for_sku(db, user, o.sku_id, 'before_purchase', candidate=o, authorize_spend=True)
         consume_gate(db, user, 'purchase_order', o, 'approve')
+        audit['launch_plan_id'] = ''
         if plan and not plan.launched_on:
+            audit['launch_plan_id'] = plan.id
             set_milestone(db, user, plan, 'purchase', status='in_progress', due=o.expected_on,
                           assign_initial_due=True, reason='Срок из согласованного заказа')
     claim(db, o, body.version)
@@ -236,7 +239,7 @@ def order_action(order_id: str, body: OrderAction, user=Depends(require('procure
         db.flush()
         risk = auto_reschedule(db, user, o, previous)
     o.note = body.note or o.note
-    log(db, user, 'purchase.changed', {'id': o.id, **body.model_dump(mode='json')})
+    log(db, user, 'purchase.changed', audit)
     db.commit()
     return {'status': o.status, 'version': o.version, **({'supply_risk': risk} if risk else {})}
 
