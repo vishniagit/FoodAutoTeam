@@ -95,7 +95,7 @@ export function criteria(item: Candidate, finance: boolean) {
   if (finance) columns.push(
     { key: "unit", value: rub(e?.tco_unit), note: e?.reasons?.join(" ") || item.reason },
     { key: "tco", value: rub(e?.tco_batch) },
-    { key: "rate", value: e?.rate && e.currency && e.rate_on ? `${number.format(Number(e.rate))} ₽/${e.currency} · ${date(e.rate_on)}` : null },
+    { key: "rate", value: e?.currency === "RUB" ? "Рубли, без пересчёта" : e?.rate && e.currency && e.rate_on ? `${number.format(Number(e.rate))} ₽/${e.currency} · ${date(e.rate_on)}` : null },
     { key: "tax", value: e?.tax_version ?? null },
     { key: "ir23", value: rub(e?.ir23_unit) },
     { key: "delta", value: rub(e?.delta_unit) },

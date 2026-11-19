@@ -10,6 +10,7 @@ import { result, State } from "./request";
 import { formText, root, queryKey, today } from "./supplier-offer-model";
 import { sampleHref, trialOrderHref, type Sample, type SampleCommand, type SelectionComparison } from "./supplier-selection-model";
 import { record, rows, text } from "../../ui/Operations";
+import { withoutLabel } from "./supplier-research-model";
 import "./supplier-selection.css";
 
 export const samplesKey = ["supplier-research-samples"] as const;
@@ -92,10 +93,10 @@ function SampleCard({ sample }: { sample: Sample }) {
       <div className="pp3-selection-links">
         <strong>{t.kinds[sample.kind]} · {t.states[sample.status]}</strong>
         <span>{sample.quantity} шт.</span>
-        <span>{t.due} {date(sample.due_on)}</span>
-        {sample.amount != null && <span>{formatMoney(Number(sample.amount))}</span>}
-        {sample.tracking && <span>{sample.tracking}</span>}
-        {sample.lot && <span>{t.lot} {sample.lot}</span>}
+        <span>{t.due} · {date(sample.due_on)}</span>
+        {sample.amount != null && <span>{t.costShort} · {formatMoney(Number(sample.amount))}</span>}
+        {sample.tracking && <span>{t.trackShort} · {withoutLabel(sample.tracking, t.trackShort)}</span>}
+        {sample.lot && <span>{t.lot} · {withoutLabel(sample.lot, t.lot)}</span>}
       </div>
       {!sample.funded && <p className="muted">{sample.kind === "sample" ? t.waitingBudget : t.waitingTrial}</p>}
       {sample.trial_order && <a href={trialOrderHref(sample.id)}>{t.orders}</a>}

@@ -94,7 +94,7 @@ def prepare_sample(db, offer, *, accepted):
         return supplier_research_samples.command(db, head, current.id,
             s.SampleCommand(action=name, request_key=key(), expected_version=current.version, **fields))
     sample = action(sample, 'assign', quality_id='pp3-head', tasters=['pp3-head'])
-    sample = action(sample, 'shipped', tracking='Трек PP3-102')
+    sample = action(sample, 'shipped', tracking='СДЭК 1029384756')
     sample = action(sample, 'received', lot='Осень 26 / 18')
     if accepted:
         sample = action(sample, 'evaluate', scores=[s.SampleScore(criterion=criterion, score=5, comment='Сверено с ТЗ')
