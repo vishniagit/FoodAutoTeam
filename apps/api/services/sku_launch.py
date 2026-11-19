@@ -272,7 +272,10 @@ def action(db,user,identity,body):
         log(db,user,'catalog.created',{'id':sku.id,'code':sku.code,'launch_request_id':row.id})
         complete_sku_task(db,user,row)
         from .committee_launch import plan_for_idea, set_milestone
-        plan = plan_for_idea(db, row.tenant_id, row.idea_id, row.idea_version, lock=True)
+        # Only committee-managed ideas have a launch plan; legacy approvals keep their route untouched.
+        idea = db.get(Idea, row.idea_id)
+        plan = (plan_for_idea(db, row.tenant_id, row.idea_id, row.idea_version, lock=True)
+                if idea is not None and idea.committee_managed else None)
         if plan:
             set_milestone(db, user, plan, 'sku', status='done')
     else:row.status='approved' if body.action=='approve' else 'rejected'
