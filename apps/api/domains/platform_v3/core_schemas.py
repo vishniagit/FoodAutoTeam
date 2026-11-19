@@ -502,7 +502,11 @@ class NewProductDecisions(BaseModel):
     reason: str | None
 
 
+from ...committee_schemas import DayNotice
+
+
 class MyDay(SnapshotState):
+    committee: list[DayNotice] = Field(default_factory=list)
     new_products: NewProductDecisions | None = None
     fulfillment_pending: int = 0
     fulfillment_stock_stale: bool = False

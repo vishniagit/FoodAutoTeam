@@ -60,8 +60,13 @@ export function useLiveEvents(subject: string, pathname = location.pathname) {
           if (seen.has(key)) return;
           seen.add(key);
           if (seen.size > 500) seen.delete(seen.values().next().value!);
-          if (kind === "notification")
+          if (kind === "notification") {
             window.dispatchEvent(new CustomEvent("platform:notification", { detail: payload }));
+            if (typeof payload.kind === "string" && payload.kind.startsWith("committee.")) {
+              void client.invalidateQueries({ queryKey: ["platform", "myday"] }, { cancelRefetch: false });
+              void client.invalidateQueries({ queryKey: ["platform", "committee"] }, { cancelRefetch: false });
+            }
+          }
           if (kind === "snapshot_updated") {
             const affected: Record<string, string[]> = {
               myday: ["myday"], insights: ["insights"],

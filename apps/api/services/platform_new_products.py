@@ -27,7 +27,7 @@ def item(row, kind):
     return {'id': row.id, 'kind': kind, 'title': row.title, 'stage': row.status if kind == 'idea' else row.stage,
             'version': row.version, 'owner': None if kind == 'idea' else row.owner,
             'due_on': None if kind == 'idea' else row.due_on, 'sku_id': None if kind == 'idea' else row.sku_id,
-            'updated_at': row.updated_at}
+            'updated_at': row.updated_at, 'committee_managed': kind == 'idea' and row.committee_managed}
 
 
 def listing(db, user, q='', stage=None, limit=50, offset=0):
@@ -39,7 +39,8 @@ def listing(db, user, q='', stage=None, limit=50, offset=0):
         query = select(model.id, literal(kind).label('kind'), model.title, status.label('stage'), model.version,
                        (literal(None) if kind == 'idea' else model.owner).label('owner'),
                        (literal(None) if kind == 'idea' else model.due_on).label('due_on'),
-                       (literal(None) if kind == 'idea' else model.sku_id).label('sku_id'), model.updated_at).where(model.tenant_id == user['tenant_id'])
+                       (literal(None) if kind == 'idea' else model.sku_id).label('sku_id'), model.updated_at,
+                       (model.committee_managed if kind == 'idea' else literal(False)).label('committee_managed')).where(model.tenant_id == user['tenant_id'])
         if q: query = query.where(contains_text(db, [model.title], q))
         queries.append(query)
     base = union_all(*queries).subquery()
@@ -117,6 +118,8 @@ def detail(db, user, kind, identity):
         # rechecks the full TaskSpec source before exposing the result.
         data['research_job_id'] = personal_job.id if personal_job else None
         actions = ['submit'] if row.status == 'draft' and 'ideas.write' in perms else ['approve', 'reject'] if row.status == 'committee' and 'ideas.write' in perms and effective_roles(user) & {'head', 'admin'} else []
+        if row.committee_managed:
+            actions = []
         history = []
         for event in db.scalars(select(Audit).where(Audit.tenant_id == user['tenant_id'], Audit.action == 'idea.decision', Audit.detail['id'].as_string() == identity).order_by(Audit.created_at.desc()).limit(100)):
             if event.detail.get('id') == identity:

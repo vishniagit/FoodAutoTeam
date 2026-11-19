@@ -209,6 +209,8 @@ def create(db,user,body):
     guard_codes(db,user['tenant_id'],[body.product.code])
     source=idea_source(db,user,body.idea_id,True)
     if source['status']!='approved' or source['version']!=body.idea_version:raise HTTPException(409,'Нужна текущая утверждённая версия идеи')
+    from .committee_admission import launch_guard
+    launch_guard(db, user, body.idea_id)
     if db.scalar(select(SKU.id).where(SKU.tenant_id==user['tenant_id'],SKU.code==body.product.code)):raise HTTPException(409,'Внутренний код уже занят товаром')
     product=body.product.model_dump(mode='json');grounds={'idea':source,'source_note':body.source_note,
         'price_source_ref':body.price_source_ref,'cost_source_ref':body.cost_source_ref,'values_basis':'manual_authored_not_verified_estimates'}
@@ -254,6 +256,9 @@ def action(db,user,identity,body):
         .values(version=Request.version+1,updated_at=now()),execution_options={'synchronize_session':False})
     if claimed.rowcount!=1:raise HTTPException(409,'Заявка изменена другим участником')
     db.refresh(row)
+    if body.action in ('approve', 'create_draft'):
+        from .committee_admission import launch_guard
+        launch_guard(db, user, row.idea_id)
     if body.action=='create_draft':
         guard_codes(db,user['tenant_id'],[row.internal_code],owner_request_id=row.id)
         validated=AuthoredProduct.model_validate(row.product)

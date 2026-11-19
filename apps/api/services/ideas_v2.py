@@ -58,11 +58,18 @@ def snapshot(i):
 
 def edit(db, user, idea_id, body):
     i = owned(db, Idea, idea_id, user['tenant_id'])
-    if i.status != 'draft': raise HTTPException(422, 'Править можно только черновик идеи; после отправки на комитет оценка фиксируется')
+    committee = None
+    if i.committee_managed:
+        from .committee_admission import before_edit
+        committee = before_edit(db, user, i)
+    elif i.status != 'draft': raise HTTPException(422, 'Править можно только черновик идеи; после отправки на комитет оценка фиксируется')
     before = snapshot(i)
     claim(db, i, body.version)
     for k in ('title', 'concept', 'price', 'cost', 'fees_pct', 'min_margin_pct'): setattr(i, k, getattr(body, k))
     i.components = {k: str(Decimal(str(v)).normalize()) for k, v in body.components.items()}
+    if committee:
+        from .committee_admission import after_edit
+        after_edit(db, user, i, committee)
     after = snapshot(i)
     log(db, user, 'idea.updated', {'id': i.id, 'before': {k: v for k, v in before.items() if after[k] != v}, 'after': {k: v for k, v in after.items() if before[k] != v}})
     result = item(i)

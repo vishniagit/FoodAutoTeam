@@ -200,6 +200,8 @@ def idea_create(body: IdeaInput, user=Depends(require('ideas.write')), db=Depend
              category=(body.category or '').strip(), audience=(body.audience or '').strip())
     db.add(i)
     db.flush()
+    from ..services.committee_admission import enroll_new
+    enroll_new(db, user, i)
     if body.request_id: db.add(ImportBatch(tenant_id=user['tenant_id'], stream='ideas:creation', source_key=body.request_id, payload_hash=fingerprint, payload={'id':i.id}, row_count=1))
     log(db, user, 'idea.created', {'title': body.title})
     db.commit()
@@ -223,6 +225,11 @@ class IdeaAction(BaseModel):
 @router.patch('/ideas/{idea_id}')
 def idea_action(idea_id: str, body: IdeaAction, user=Depends(require('ideas.write')), db=Depends(db_session)):
     i = owned(db, Idea, idea_id, user['tenant_id'])
+    if i.committee_managed:
+        from ..services.committee_admission import legacy_transition
+        legacy_transition(db, user, i, body)
+        db.commit()
+        return idea_dict(i)
     if body.action != 'submit' and not effective_roles(user) & {'head', 'admin'}: raise HTTPException(403, 'Решение принимает руководитель')
     if body.action == 'submit' and i.status != 'draft': raise HTTPException(422, 'Идея уже отправлена')
     if body.action != 'submit' and i.status != 'committee': raise HTTPException(422, 'Идея не на комитете')

@@ -17,6 +17,7 @@ from sqlalchemy.orm import load_only
 
 from ..marketing_models import MarketingPlacement
 from .marketing_links import today as marketing_today
+from .committee_meetings import NOTICE_KINDS as COMMITTEE_KINDS
 from ..models import Approval, Notification as Notice, NotificationRead as Receipt, SKU, Task, now
 from ..security import ROLES, permissions
 from ..workspace_models import Employee, ImportBatch, OutboxEvent, PurchaseOrder, QualityDocument, Review
@@ -43,7 +44,7 @@ INTEGRATION_TITLES={
     'integration.key_revoked': 'Склад фулфилмента: ключ отозван',
 }
 INTEGRATION_KINDS=tuple(INTEGRATION_TITLES)
-OTHER_KINDS=('ai.job','discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event','marketing.tomorrow','marketing.overdue')+INTEGRATION_KINDS
+OTHER_KINDS=('ai.job','discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event','marketing.tomorrow','marketing.overdue')+INTEGRATION_KINDS+COMMITTEE_KINDS
 SUPPORTED_KINDS=TASK_KINDS+APPROVAL_KINDS+OTHER_KINDS
 EVENTS={
     'payout.mismatch':('finance.read','Обнаружено расхождение выплаты','/finance','Проверить выплаты'),
@@ -145,6 +146,8 @@ def visible_predicate(user):
         else:ownership=or_(ownership,*(cast(Approval.route,String).contains('"'+role+'"') for role in user['roles']))
         allowed.append(and_(Notice.kind.in_(APPROVAL_KINDS),exists(select(Approval.id).where(
             Approval.tenant_id==user['tenant_id'],approval_identity(),ownership,or_(*kinds)))))
+    if 'committee.read' in grants:
+        allowed.append(and_(Notice.kind.in_(COMMITTEE_KINDS), Notice.subject == user['id']))
     if 'marketing.read' in grants:
         day = marketing_today()
         allowed.append(and_(Notice.kind.in_(('marketing.tomorrow', 'marketing.overdue')), Notice.subject == user['id'],
@@ -317,6 +320,9 @@ def item(row,user,context):
     elif n.kind in ('marketing.tomorrow', 'marketing.overdue'):
         result.update(href='/sales?tab=ads&marketing=placements&placement='+quote(n.object_ref,safe=''),
                       action_label='Открыть размещение', priority='warning' if n.kind.endswith('overdue') else 'normal')
+    elif n.kind in COMMITTEE_KINDS:
+        result.update(role_label='Комитет', href='/new-products?tab=committee&meeting='+target,
+                      action_label='Открыть заседание', priority='warning' if n.kind == 'committee.vote_requested' else 'normal')
     elif n.kind=='ai.job':
         from .platform_jobs import inbox_item
         return inbox_item(context['db'],user,n,result,context['ai_jobs'].get(n.object_ref))

@@ -168,6 +168,8 @@ def create_idea(identity: str, body: IdeaCreate, user=Depends(require('reviews.r
     idea = Idea(tenant_id=user['tenant_id'], **body.model_dump(exclude={'cluster_id','concept','components','request_id'}),
         concept=concept, components={key: str(value) for key, value in body.components.items()})
     db.add(idea); db.flush()
+    from ..services.committee_admission import enroll_new
+    enroll_new(db, user, idea)
     db.add(ReviewIdeaLink(tenant_id=user['tenant_id'], analysis_id=row.id, cluster_id=body.cluster_id,
         idea_id=idea.id, request_fingerprint=request_key))
     log(db, user, 'review.idea_created', {'analysis_id': row.id, 'cluster_id': body.cluster_id, 'idea_id': idea.id, 'status': 'draft'})

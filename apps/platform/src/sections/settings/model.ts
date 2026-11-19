@@ -7,6 +7,7 @@ export type Invitation = components["schemas"]["Invitation"];
 export type NotificationPrefs =
   components["schemas"]["apps__api__domains__notification_settings__Settings"];
 export type SettingsTab =
+  | "assortment-committee"
   | "import"
   | "dictionaries"
   | "roles"
@@ -29,6 +30,7 @@ export function availableTabs(
 ): SettingsTab[] {
   return [
     "profile",
+    ...(me.permissions.some(permission => ["committee.manage", "settings.write"].includes(permission)) ? ["assortment-committee"] : []),
     ...(["catalog.write", "finance.write", "procurement.write", "tables.write"].some((p) => me.permissions.includes(p)) ? ["import"] : []),
     ...(["catalog.read", "finance.read"].some((p) => me.permissions.includes(p)) ? ["dictionaries"] : []),
     "fields",

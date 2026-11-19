@@ -54,7 +54,7 @@ export const sectionTabs = {
     "source",
   ],
   team: ["people", "workload", "processes", "knowledge", "chats"],
-  "new-products": ["funnel", "research", "packaging", "samples", "launch"],
+  "new-products": ["funnel", "research", "packaging", "samples", "launch", "committee"],
   settings: [
     "import",
     "dictionaries",
@@ -72,6 +72,7 @@ export const sectionTabs = {
     "automation",
     "calendar",
     "system",
+    "assortment-committee",
   ],
   autopilot: ["rules", "queue", "journal", "task-rules", "automations"],
   feedback: ["feed", "insights", "templates"],

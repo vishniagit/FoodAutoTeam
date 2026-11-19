@@ -1,0 +1,173 @@
+.ak12-stack,
+.ak12-form {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+
+.ak12-stack p,
+.ak12-form p {
+  margin: 0;
+}
+
+.ak12-form fieldset {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: 12px;
+  margin: 0;
+}
+
+.ak12-fields {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.ak12-fields > * {
+  min-width: 0;
+}
+
+.ak12-list {
+  display: grid;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.ak12-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 44px;
+  gap: 8px 16px;
+  padding: 8px 0;
+}
+
+.ak12-list > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.ak12-list > li > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ak12-list .muted {
+  display: block;
+}
+
+.ak12-ballot {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+}
+
+.ak12-ballot label {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.ak12-ballot label:has(:checked) {
+  border-color: var(--accent);
+}
+
+.ak12-fields .field,
+.ak12-form .field {
+  min-width: 0;
+}
+
+.ak12-meta {
+  overflow-wrap: anywhere;
+}
+
+.ak12-preprint {
+  display: none;
+}
+
+.ak12-seat {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(
+      0,
+      1.6fr
+    ) auto auto;
+  align-items: end;
+  gap: 8px 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ak12-seat > * {
+  min-width: 0;
+}
+
+.ak12-stack:has(> .ak12-seat) {
+  container-type: inline-size;
+}
+
+.ak12-seat > .checkbox-label {
+  min-height: var(--control, 36px);
+  align-self: end;
+  display: flex;
+  align-items: center;
+}
+
+@container (max-width: 680px) {
+  .ak12-seat {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .ak12-seat > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 680px) {
+  .ak12-form .button,
+  .ak12-list .button {
+    min-height: 40px;
+  }
+
+  .ak12-list > li {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .ak12-vote-submit .button {
+    width: 100%;
+  }
+}
+
+@media print {
+  body:has(.ak12-protocol) {
+    background: white;
+  }
+
+  body:has(.ak12-protocol) #root {
+    display: none;
+  }
+
+  .ak12-preprint {
+    display: block;
+    background: white;
+    color: black;
+  }
+
+  .ak12-preprint section {
+    break-inside: avoid;
+    margin-bottom: 1rem;
+  }
+
+  .ak12-preprint a {
+    color: black;
+  }
+}

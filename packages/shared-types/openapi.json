@@ -73335,6 +73335,999 @@
         }
       }
     },
+    "/v3/settings/assortment-committee": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Policy",
+        "operationId": "policy_v3_settings_assortment_committee_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Update Policy",
+        "operationId": "update_policy_v3_settings_assortment_committee_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/new-products/ideas/{identity}/committee": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Idea Case",
+        "operationId": "idea_case_v3_new_products_ideas__identity__committee_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/new-products/ideas/{identity}/committee/concept": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Idea Concept",
+        "operationId": "idea_concept_v3_new_products_ideas__identity__committee_concept_put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConceptEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/new-products/ideas/{identity}/committee/triage": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Triage",
+        "operationId": "triage_v3_new_products_ideas__identity__committee_triage_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Triage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/new-products/ideas/{identity}/committee/market-review": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Market Review",
+        "operationId": "market_review_v3_new_products_ideas__identity__committee_market_review_put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/new-products/ideas/{identity}/committee/finance-review": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Finance Review",
+        "operationId": "finance_review_v3_new_products_ideas__identity__committee_finance_review_put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinanceReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/new-products/ideas/{identity}/committee/filter": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Filter Idea",
+        "operationId": "filter_idea_v3_new_products_ideas__identity__committee_filter_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdmissionFilter"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/assortment-committee/intake": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Intake",
+        "operationId": "intake_v3_assortment_committee_intake_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/assortment-committee/eligible": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Eligible",
+        "operationId": "eligible_v3_assortment_committee_eligible_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/assortment-committee/meetings": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Meeting List",
+        "operationId": "meeting_list_v3_assortment_committee_meetings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Create Meeting",
+        "operationId": "create_meeting_v3_assortment_committee_meetings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeetingCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/assortment-committee/meetings/{identity}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Meeting Detail",
+        "operationId": "meeting_detail_v3_assortment_committee_meetings__identity__get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/assortment-committee/meetings/{identity}/actions": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Meeting Action",
+        "operationId": "meeting_action_v3_assortment_committee_meetings__identity__actions_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeetingAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/assortment-committee/meetings/{identity}/agenda": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Meeting Agenda",
+        "operationId": "meeting_agenda_v3_assortment_committee_meetings__identity__agenda_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgendaCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/assortment-committee/meetings/{identity}/protocol": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Protocol",
+        "operationId": "protocol_v3_assortment_committee_meetings__identity__protocol_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Revision"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProtocolView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/assortment-committee/items/{identity}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Item Detail",
+        "operationId": "item_detail_v3_assortment_committee_items__identity__get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/assortment-committee/items/{identity}/actions": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Item Action",
+        "operationId": "item_action_v3_assortment_committee_items__identity__actions_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/assortment-committee/items/{identity}/scores": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Scores",
+        "operationId": "scores_v3_assortment_committee_items__identity__scores_put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Scores"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/assortment-committee/items/{identity}/vote": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Vote",
+        "operationId": "vote_v3_assortment_committee_items__identity__vote_put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vote"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/assortment-committee/items/{identity}/finalize": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Finalize",
+        "operationId": "finalize_v3_assortment_committee_items__identity__finalize_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitteeFinalize"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/assortment-committee/conditions/{identity}/verify": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-assortment-committee"
+        ],
+        "summary": "Verify",
+        "operationId": "verify_v3_assortment_committee_conditions__identity__verify_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConditionVerification"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/settings/modules": {
       "get": {
         "tags": [
@@ -85272,6 +86265,57 @@
         ],
         "title": "Adjustment"
       },
+      "AdmissionFilter": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "rework",
+              "fail"
+            ],
+            "title": "Outcome"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "request_key",
+          "outcome",
+          "reason"
+        ],
+        "title": "AdmissionFilter"
+      },
       "Ads": {
         "properties": {
           "period": {
@@ -85493,6 +86537,92 @@
         ],
         "title": "AdvertisingSettings"
       },
+      "AgendaCommand": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "case_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Case Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "request_key"
+        ],
+        "title": "AgendaCommand"
+      },
+      "AgendaEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "idea_id": {
+            "type": "string",
+            "title": "Idea Id"
+          },
+          "idea_version": {
+            "type": "integer",
+            "title": "Idea Version"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "round_no": {
+            "type": "integer",
+            "title": "Round No"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "idea_id",
+          "idea_version",
+          "state",
+          "position",
+          "round_no",
+          "reason",
+          "changed"
+        ],
+        "title": "AgendaEntry"
+      },
       "Alias": {
         "properties": {
           "id": {
@@ -85558,6 +86688,108 @@
           "month"
         ],
         "title": "Allocation"
+      },
+      "Analog": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Sku Id"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym",
+              "other"
+            ],
+            "title": "Channel"
+          },
+          "selection_basis": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Selection Basis"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku_id",
+          "channel",
+          "selection_basis"
+        ],
+        "title": "Analog"
+      },
+      "AnalogView": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Sku Id"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym",
+              "other"
+            ],
+            "title": "Channel"
+          },
+          "selection_basis": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Selection Basis"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "covered_days": {
+            "type": "integer",
+            "title": "Covered Days"
+          },
+          "median_daily": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Daily"
+          },
+          "days_of_stock": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Of Stock"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku_id",
+          "channel",
+          "selection_basis",
+          "name",
+          "covered_days",
+          "median_daily",
+          "days_of_stock"
+        ],
+        "title": "AnalogView"
       },
       "Analyses": {
         "properties": {
@@ -89424,6 +90656,252 @@
         ],
         "title": "CardUpdate"
       },
+      "CaseView": {
+        "properties": {
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          },
+          "idea_id": {
+            "type": "string",
+            "title": "Idea Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "idea_version": {
+            "type": "integer",
+            "title": "Idea Version"
+          },
+          "managed": {
+            "type": "boolean",
+            "title": "Managed"
+          },
+          "concept": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "audience": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audience"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "title": "Can Edit",
+            "default": false
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "owner_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Id"
+          },
+          "triage_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Triage By"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "filter_result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filter Result"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed"
+          },
+          "research_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Research Ref"
+          },
+          "research_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Research At"
+          },
+          "research_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Research Reason"
+          },
+          "research_preview": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResearchPreview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "market_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finance_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          },
+          "can_submit": {
+            "type": "boolean",
+            "title": "Can Submit"
+          },
+          "can_triage": {
+            "type": "boolean",
+            "title": "Can Triage"
+          },
+          "can_market_review": {
+            "type": "boolean",
+            "title": "Can Market Review"
+          },
+          "can_finance_review": {
+            "type": "boolean",
+            "title": "Can Finance Review"
+          },
+          "can_filter": {
+            "type": "boolean",
+            "title": "Can Filter"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "idea_id",
+          "title",
+          "idea_version",
+          "managed",
+          "version",
+          "state",
+          "owner_id",
+          "triage_by",
+          "due_at",
+          "filter_result",
+          "reason",
+          "changed",
+          "research_ref",
+          "research_at",
+          "research_reason",
+          "market_review",
+          "finance_review",
+          "can_manage",
+          "can_submit",
+          "can_triage",
+          "can_market_review",
+          "can_finance_review",
+          "can_filter"
+        ],
+        "title": "CaseView"
+      },
       "CashInput": {
         "properties": {
           "day": {
@@ -91674,6 +93152,338 @@
         ],
         "title": "CommentView"
       },
+      "CommitteeFinalize": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "introduce",
+                  "rework",
+                  "reject"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Reason",
+            "default": ""
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/LaunchCondition"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Conditions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "request_key"
+        ],
+        "title": "CommitteeFinalize"
+      },
+      "CommitteeIREconomics": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/MarketCostLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/CommitteeIRTotals"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lines",
+          "totals"
+        ],
+        "title": "CommitteeIREconomics"
+      },
+      "CommitteeIRTotals": {
+        "properties": {
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "line_rub": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Line Rub"
+          },
+          "full_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Cost"
+          },
+          "margin_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Rub"
+          },
+          "margin_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Pct"
+          },
+          "break_even_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Break Even Price"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "price",
+          "line_rub",
+          "full_cost",
+          "margin_rub",
+          "margin_pct",
+          "break_even_price"
+        ],
+        "title": "CommitteeIRTotals"
+      },
+      "CommitteeScenario": {
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym",
+              "other"
+            ],
+            "title": "Channel"
+          },
+          "scenario": {
+            "type": "string",
+            "enum": [
+              "base",
+              "conservative",
+              "optimistic"
+            ],
+            "title": "Scenario"
+          },
+          "seller_revenue": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              }
+            ],
+            "title": "Seller Revenue"
+          },
+          "purchase": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              }
+            ],
+            "title": "Purchase"
+          },
+          "packaging": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              }
+            ],
+            "title": "Packaging"
+          },
+          "delivery": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              }
+            ],
+            "title": "Delivery"
+          },
+          "marketplace_fees": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              }
+            ],
+            "title": "Marketplace Fees"
+          },
+          "ads": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              }
+            ],
+            "title": "Ads"
+          },
+          "returns": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              }
+            ],
+            "title": "Returns"
+          },
+          "tax": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              }
+            ],
+            "title": "Tax"
+          },
+          "fixed_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Cost"
+          },
+          "basis": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Basis"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "channel",
+          "scenario",
+          "seller_revenue",
+          "purchase",
+          "packaging",
+          "delivery",
+          "marketplace_fees",
+          "ads",
+          "returns",
+          "tax",
+          "basis"
+        ],
+        "title": "CommitteeScenario"
+      },
       "ComparisonColumn": {
         "properties": {
           "sheet": {
@@ -91959,6 +93769,149 @@
           "headline"
         ],
         "title": "Composition"
+      },
+      "ConceptEdit": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Title"
+          },
+          "concept": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 3,
+            "title": "Concept"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Category",
+            "default": ""
+          },
+          "audience": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Audience",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "request_key",
+          "title",
+          "concept"
+        ],
+        "title": "ConceptEdit"
+      },
+      "ConditionVerification": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Evidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "request_key",
+          "evidence"
+        ],
+        "title": "ConditionVerification"
+      },
+      "ConditionView": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Description"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "before_sku",
+              "before_purchase",
+              "before_sales"
+            ],
+            "title": "Stage"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Due On"
+          },
+          "assignee_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Assignee Id"
+          },
+          "verifier_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Verifier Id"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "can_verify": {
+            "type": "boolean",
+            "title": "Can Verify"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "description",
+          "stage",
+          "due_on",
+          "assignee_id",
+          "verifier_id",
+          "id",
+          "status",
+          "version",
+          "can_verify"
+        ],
+        "title": "ConditionView"
       },
       "ConfigInput": {
         "properties": {
@@ -93782,6 +95735,36 @@
         ],
         "title": "DashboardWidgetData"
       },
+      "DayNotice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "href": {
+            "type": "string",
+            "title": "Href"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "href",
+          "date"
+        ],
+        "title": "DayNotice"
+      },
       "DayOverride": {
         "properties": {
           "date": {
@@ -94198,6 +96181,108 @@
           "object_type"
         ],
         "title": "DecisionPolicy"
+      },
+      "DecisionView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "introduce",
+                  "rework",
+                  "reject"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "postponed"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "system_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Reason"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "quorum": {
+            "$ref": "#/components/schemas/QuorumView"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "introduce",
+                  "rework",
+                  "reject"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/ConditionView"
+            },
+            "type": "array",
+            "title": "Conditions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "outcome",
+          "reason",
+          "system_reason",
+          "author",
+          "quorum",
+          "score",
+          "recommendation",
+          "conditions"
+        ],
+        "title": "DecisionView"
       },
       "Defect": {
         "properties": {
@@ -98904,6 +100989,55 @@
         "type": "object",
         "title": "FinanceObject"
       },
+      "FinanceReview": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "research_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Research Ref"
+          },
+          "conclusion": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Conclusion"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/CommitteeScenario"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Scenarios"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "request_key",
+          "research_ref",
+          "conclusion",
+          "confirmed"
+        ],
+        "title": "FinanceReview"
+      },
       "FloorInput": {
         "properties": {
           "version": {
@@ -99179,6 +101313,68 @@
           "request_key"
         ],
         "title": "ForecastRecordInput"
+      },
+      "ForecastView": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "analogs": {
+            "items": {
+              "$ref": "#/components/schemas/AnalogView"
+            },
+            "type": "array",
+            "title": "Analogs"
+          },
+          "projections": {
+            "additionalProperties": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Projections"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "manual": {
+            "type": "string",
+            "title": "Manual"
+          },
+          "basis": {
+            "type": "string",
+            "title": "Basis"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "analogs",
+          "projections",
+          "reason",
+          "manual",
+          "basis"
+        ],
+        "title": "ForecastView"
       },
       "Funnel": {
         "properties": {
@@ -102452,6 +104648,236 @@
         ],
         "title": "IssueInput"
       },
+      "ItemAction": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "postpone",
+              "withdraw"
+            ],
+            "title": "Action"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "request_key",
+          "action",
+          "reason"
+        ],
+        "title": "ItemAction"
+      },
+      "ItemView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "idea_id": {
+            "type": "string",
+            "title": "Idea Id"
+          },
+          "idea_version": {
+            "type": "integer",
+            "title": "Idea Version"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "round_no": {
+            "type": "integer",
+            "title": "Round No"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed"
+          },
+          "meeting_id": {
+            "type": "string",
+            "title": "Meeting Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/MemberView"
+            },
+            "type": "array",
+            "title": "Members"
+          },
+          "employee_options": {
+            "items": {
+              "$ref": "#/components/schemas/Staff"
+            },
+            "type": "array",
+            "title": "Employee Options"
+          },
+          "policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Policy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "material": {
+            "$ref": "#/components/schemas/MaterialView"
+          },
+          "scores": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ScoreEvidence"
+            },
+            "propertyNames": {
+              "enum": [
+                "demand",
+                "margin",
+                "fit",
+                "supply",
+                "risks",
+                "packaging"
+              ]
+            },
+            "type": "object",
+            "title": "Scores"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "introduce",
+                  "rework",
+                  "reject"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation"
+          },
+          "my_vote": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VoteView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_vote": {
+            "type": "boolean",
+            "title": "Can Vote"
+          },
+          "can_score": {
+            "type": "boolean",
+            "title": "Can Score"
+          },
+          "can_finalize": {
+            "type": "boolean",
+            "title": "Can Finalize"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          },
+          "votes": {
+            "items": {
+              "$ref": "#/components/schemas/VoteView"
+            },
+            "type": "array",
+            "title": "Votes"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "idea_id",
+          "idea_version",
+          "state",
+          "position",
+          "round_no",
+          "reason",
+          "changed",
+          "meeting_id",
+          "version",
+          "members",
+          "employee_options",
+          "policy",
+          "material",
+          "scores",
+          "score",
+          "recommendation",
+          "my_vote",
+          "can_vote",
+          "can_score",
+          "can_finalize",
+          "can_manage",
+          "votes",
+          "decision"
+        ],
+        "title": "ItemView"
+      },
       "Items": {
         "properties": {
           "items": {
@@ -103108,6 +105534,52 @@
           "job"
         ],
         "title": "LatestDraft"
+      },
+      "LaunchCondition": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Description"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "before_sku",
+              "before_purchase",
+              "before_sales"
+            ],
+            "title": "Stage"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Due On"
+          },
+          "assignee_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Assignee Id"
+          },
+          "verifier_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Verifier Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "description",
+          "stage",
+          "due_on",
+          "assignee_id",
+          "verifier_id"
+        ],
+        "title": "LaunchCondition"
       },
       "LedgerImport": {
         "properties": {
@@ -104419,6 +106891,119 @@
           "request_key"
         ],
         "title": "MarketResearchRequest"
+      },
+      "MarketReview": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "research_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Research Ref"
+          },
+          "conclusion": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Conclusion"
+          },
+          "price_verified": {
+            "type": "boolean",
+            "title": "Price Verified"
+          },
+          "category_exception": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Category Exception",
+            "default": ""
+          },
+          "critical_blocker": {
+            "type": "boolean",
+            "title": "Critical Blocker"
+          },
+          "conflict_disclosure": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Conflict Disclosure",
+            "default": ""
+          },
+          "risks": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Risks",
+            "default": ""
+          },
+          "cannibalization": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Cannibalization",
+            "default": ""
+          },
+          "packaging": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Packaging",
+            "default": ""
+          },
+          "analogs": {
+            "items": {
+              "$ref": "#/components/schemas/Analog"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Analogs"
+          },
+          "manual_forecast": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Manual Forecast",
+            "default": ""
+          },
+          "season_start_factor": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Season Start Factor"
+          },
+          "forecast_basis": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Forecast Basis",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "request_key",
+          "research_ref",
+          "conclusion",
+          "price_verified",
+          "critical_blocker"
+        ],
+        "title": "MarketReview"
       },
       "MarketRisk": {
         "properties": {
@@ -107437,6 +110022,169 @@
         ],
         "title": "Matching"
       },
+      "MaterialView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version"
+          },
+          "content_hash": {
+            "type": "string",
+            "title": "Content Hash"
+          },
+          "research_ref": {
+            "type": "string",
+            "title": "Research Ref"
+          },
+          "research_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Research At"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "concept": {
+            "type": "string",
+            "title": "Concept"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "audience": {
+            "type": "string",
+            "title": "Audience"
+          },
+          "market": {
+            "type": "string",
+            "title": "Market"
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/PriceObservation"
+            },
+            "type": "array",
+            "title": "Observations"
+          },
+          "shelf_price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShelfPrice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "risks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Risks"
+          },
+          "cannibalization": {
+            "type": "string",
+            "title": "Cannibalization"
+          },
+          "packaging": {
+            "type": "string",
+            "title": "Packaging"
+          },
+          "conflict_disclosure": {
+            "type": "string",
+            "title": "Conflict Disclosure"
+          },
+          "market_review": {
+            "$ref": "#/components/schemas/ReviewView"
+          },
+          "finance_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finance_hidden": {
+            "type": "boolean",
+            "title": "Finance Hidden"
+          },
+          "idea_economics": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idea Economics"
+          },
+          "ir23_economics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommitteeIREconomics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioView"
+            },
+            "type": "array",
+            "title": "Scenarios"
+          },
+          "forecast": {
+            "$ref": "#/components/schemas/ForecastView"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "schema_version",
+          "content_hash",
+          "research_ref",
+          "research_at",
+          "sources",
+          "concept",
+          "category",
+          "audience",
+          "market",
+          "observations",
+          "shelf_price",
+          "risks",
+          "cannibalization",
+          "packaging",
+          "conflict_disclosure",
+          "market_review",
+          "finance_review",
+          "finance_hidden",
+          "idea_economics",
+          "ir23_economics",
+          "scenarios",
+          "forecast"
+        ],
+        "title": "MaterialView"
+      },
       "Matrix": {
         "properties": {
           "provider": {
@@ -107674,6 +110422,249 @@
         ],
         "title": "Measurement"
       },
+      "MeetingAction": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "publish",
+              "open",
+              "close",
+              "reschedule",
+              "cancel",
+              "replace",
+              "amend_protocol"
+            ],
+            "title": "Action"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          },
+          "replacements": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Replacements"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "request_key",
+          "action"
+        ],
+        "title": "MeetingAction"
+      },
+      "MeetingCreate": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "request_key",
+          "starts_at"
+        ],
+        "title": "MeetingCreate"
+      },
+      "MeetingView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "extraordinary": {
+            "type": "boolean",
+            "title": "Extraordinary"
+          },
+          "policy_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Version"
+          },
+          "policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Policy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/MemberView"
+            },
+            "type": "array",
+            "title": "Members"
+          },
+          "agenda": {
+            "items": {
+              "$ref": "#/components/schemas/AgendaEntry"
+            },
+            "type": "array",
+            "title": "Agenda"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          },
+          "can_finalize": {
+            "type": "boolean",
+            "title": "Can Finalize"
+          },
+          "protocol_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol Revision"
+          },
+          "replacements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Replacements"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "state",
+          "starts_at",
+          "ends_at",
+          "timezone",
+          "extraordinary",
+          "policy_version",
+          "policy",
+          "members",
+          "agenda",
+          "can_manage",
+          "can_finalize",
+          "protocol_revision"
+        ],
+        "title": "MeetingView"
+      },
+      "MeetingsView": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MeetingView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "can_create": {
+            "type": "boolean",
+            "title": "Can Create"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "policy_saved": {
+            "type": "boolean",
+            "title": "Policy Saved"
+          },
+          "can_review_intake": {
+            "type": "boolean",
+            "title": "Can Review Intake"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "can_create",
+          "timezone",
+          "policy_saved",
+          "can_review_intake"
+        ],
+        "title": "MeetingsView"
+      },
       "Member": {
         "properties": {
           "id": {
@@ -107711,6 +110702,53 @@
           "roles"
         ],
         "title": "Member"
+      },
+      "MemberView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roles"
+          },
+          "voting": {
+            "type": "boolean",
+            "title": "Voting"
+          },
+          "chair": {
+            "type": "boolean",
+            "title": "Chair"
+          },
+          "substitute": {
+            "type": "boolean",
+            "title": "Substitute"
+          },
+          "responded": {
+            "type": "boolean",
+            "title": "Responded",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "roles",
+          "voting",
+          "chair",
+          "substitute"
+        ],
+        "title": "MemberView"
       },
       "MentionPeople": {
         "properties": {
@@ -108530,6 +111568,13 @@
             "title": "Refreshing",
             "default": false
           },
+          "committee": {
+            "items": {
+              "$ref": "#/components/schemas/DayNotice"
+            },
+            "type": "array",
+            "title": "Committee"
+          },
           "new_products": {
             "anyOf": [
               {
@@ -109213,6 +112258,17 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "committee_managed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committee Managed"
           }
         },
         "type": "object",
@@ -112636,6 +115692,97 @@
         ],
         "title": "PnlTransition"
       },
+      "Policy": {
+        "properties": {
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/Seat"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Members"
+          },
+          "quorum": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Quorum",
+            "default": 3
+          },
+          "require_head": {
+            "type": "boolean",
+            "title": "Require Head",
+            "default": true
+          },
+          "require_finance": {
+            "type": "boolean",
+            "title": "Require Finance",
+            "default": true
+          },
+          "introduce_at": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Introduce At",
+            "default": 75
+          },
+          "rework_at": {
+            "type": "integer",
+            "maximum": 99.0,
+            "minimum": 0.0,
+            "title": "Rework At",
+            "default": 55
+          },
+          "weights": {
+            "additionalProperties": {
+              "type": "integer",
+              "maximum": 100.0,
+              "minimum": 0.0
+            },
+            "propertyNames": {
+              "enum": [
+                "demand",
+                "margin",
+                "fit",
+                "supply",
+                "risks",
+                "packaging"
+              ]
+            },
+            "type": "object",
+            "title": "Weights"
+          },
+          "weekday": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Weekday",
+            "default": 1
+          },
+          "local_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Local Time",
+            "default": "11:00:00"
+          },
+          "secretary_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secretary Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Policy"
+      },
       "PolicySave": {
         "properties": {
           "kind": {
@@ -113076,6 +116223,61 @@
           "promotion"
         ],
         "title": "PriceItem"
+      },
+      "PriceObservation": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "marketplace": {
+            "type": "string",
+            "title": "Marketplace"
+          },
+          "price_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Rub"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "marketplace",
+          "price_rub",
+          "weight",
+          "source_url"
+        ],
+        "title": "PriceObservation"
       },
       "PricePreview": {
         "properties": {
@@ -115094,6 +118296,77 @@
         ],
         "title": "ProtocolCheck"
       },
+      "ProtocolView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Approved At"
+          },
+          "content_hash": {
+            "type": "string",
+            "title": "Content Hash"
+          },
+          "amendment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amendment"
+          },
+          "previous_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Revision"
+          },
+          "meeting": {
+            "$ref": "#/components/schemas/MeetingView"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemView"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "revision",
+          "author",
+          "approved_at",
+          "content_hash",
+          "amendment",
+          "previous_revision",
+          "meeting",
+          "items"
+        ],
+        "title": "ProtocolView"
+      },
       "Provenance": {
         "properties": {
           "field_key": {
@@ -115743,6 +119016,23 @@
         ],
         "title": "QueueItem"
       },
+      "QueueView": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CaseView"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "QueueView"
+      },
       "Queued": {
         "properties": {
           "queued": {
@@ -115761,6 +119051,55 @@
           "requested_at"
         ],
         "title": "Queued"
+      },
+      "QuorumView": {
+        "properties": {
+          "counted": {
+            "type": "integer",
+            "title": "Counted"
+          },
+          "minimum": {
+            "type": "integer",
+            "title": "Minimum"
+          },
+          "head_present": {
+            "type": "boolean",
+            "title": "Head Present"
+          },
+          "finance_present": {
+            "type": "boolean",
+            "title": "Finance Present"
+          },
+          "met": {
+            "type": "boolean",
+            "title": "Met"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "introduce",
+                "rework",
+                "reject"
+              ]
+            },
+            "type": "object",
+            "title": "Counts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "counted",
+          "minimum",
+          "head_present",
+          "finance_present",
+          "met",
+          "counts"
+        ],
+        "title": "QuorumView"
       },
       "QuoteInput": {
         "properties": {
@@ -117608,6 +120947,58 @@
         ],
         "title": "RequirementInput"
       },
+      "ResearchPreview": {
+        "properties": {
+          "market": {
+            "type": "string",
+            "title": "Market"
+          },
+          "shelf_price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShelfPrice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/PriceObservation"
+            },
+            "type": "array",
+            "title": "Observations"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "economics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommitteeIREconomics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "market",
+          "shelf_price",
+          "observations",
+          "sources",
+          "economics"
+        ],
+        "title": "ResearchPreview"
+      },
       "Reset": {
         "properties": {
           "version": {
@@ -118020,6 +121411,59 @@
           "rating"
         ],
         "title": "ReviewInput"
+      },
+      "ReviewView": {
+        "properties": {
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At"
+          },
+          "conclusion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conclusion"
+          },
+          "confirmed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed"
+          },
+          "critical_blocker": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Critical Blocker"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "author",
+          "recorded_at"
+        ],
+        "title": "ReviewView"
       },
       "ReviseInput": {
         "properties": {
@@ -120293,6 +123737,137 @@
         ],
         "title": "ScenarioSave"
       },
+      "ScenarioView": {
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym",
+              "other"
+            ],
+            "title": "Channel"
+          },
+          "scenario": {
+            "type": "string",
+            "enum": [
+              "base",
+              "conservative",
+              "optimistic"
+            ],
+            "title": "Scenario"
+          },
+          "seller_revenue": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
+            "title": "Seller Revenue"
+          },
+          "purchase": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
+            "title": "Purchase"
+          },
+          "packaging": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
+            "title": "Packaging"
+          },
+          "delivery": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
+            "title": "Delivery"
+          },
+          "marketplace_fees": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
+            "title": "Marketplace Fees"
+          },
+          "ads": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
+            "title": "Ads"
+          },
+          "returns": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
+            "title": "Returns"
+          },
+          "tax": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
+            "title": "Tax"
+          },
+          "fixed_cost": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Cost"
+          },
+          "basis": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Basis"
+          },
+          "margin_rub": {
+            "type": "string",
+            "title": "Margin Rub"
+          },
+          "margin_pct": {
+            "type": "string",
+            "title": "Margin Pct"
+          },
+          "break_even_units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Break Even Units"
+          },
+          "break_even_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Break Even Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "channel",
+          "scenario",
+          "seller_revenue",
+          "purchase",
+          "packaging",
+          "delivery",
+          "marketplace_fees",
+          "ads",
+          "returns",
+          "tax",
+          "basis",
+          "margin_rub",
+          "margin_pct",
+          "break_even_units",
+          "break_even_reason"
+        ],
+        "title": "ScenarioView"
+      },
       "ScheduleDestination": {
         "properties": {
           "key": {
@@ -120696,6 +124271,89 @@
         ],
         "title": "Scope"
       },
+      "ScoreEvidence": {
+        "properties": {
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "benchmark": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Benchmark",
+            "default": ""
+          },
+          "basis": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Basis",
+            "default": ""
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Comment"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "score",
+          "comment"
+        ],
+        "title": "ScoreEvidence"
+      },
+      "Scores": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "scores": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ScoreEvidence"
+            },
+            "propertyNames": {
+              "enum": [
+                "demand",
+                "margin",
+                "fit",
+                "supply",
+                "risks",
+                "packaging"
+              ]
+            },
+            "type": "object",
+            "minProperties": 1,
+            "title": "Scores"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "request_key",
+          "scores"
+        ],
+        "title": "Scores"
+      },
       "ScreenBlock": {
         "properties": {
           "id": {
@@ -120901,6 +124559,45 @@
           "index"
         ],
         "title": "SeasonalityItem"
+      },
+      "Seat": {
+        "properties": {
+          "employee_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Employee Id"
+          },
+          "voting": {
+            "type": "boolean",
+            "title": "Voting",
+            "default": true
+          },
+          "chair": {
+            "type": "boolean",
+            "title": "Chair",
+            "default": false
+          },
+          "deputy_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deputy Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "employee_id"
+        ],
+        "title": "Seat"
       },
       "Section-Input": {
         "properties": {
@@ -121300,6 +124997,32 @@
         ],
         "title": "Sessions"
       },
+      "SettingsCommand": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/Policy"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "request_key",
+          "policy"
+        ],
+        "title": "SettingsCommand"
+      },
       "SettingsInput": {
         "properties": {
           "enabled": {
@@ -121335,6 +125058,47 @@
         ],
         "title": "SettingsInput"
       },
+      "SettingsView": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "recommended": {
+            "type": "boolean",
+            "title": "Recommended"
+          },
+          "default_voting_seats": {
+            "type": "integer",
+            "title": "Default Voting Seats",
+            "default": 4
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/Policy"
+          },
+          "employees": {
+            "items": {
+              "$ref": "#/components/schemas/Staff"
+            },
+            "type": "array",
+            "title": "Employees"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "recommended",
+          "timezone",
+          "policy",
+          "employees"
+        ],
+        "title": "SettingsView"
+      },
       "Settle": {
         "properties": {
           "version": {
@@ -121362,6 +125126,71 @@
           "actual_version"
         ],
         "title": "Settle"
+      },
+      "ShelfPrice": {
+        "properties": {
+          "low_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low Rub"
+          },
+          "high_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High Rub"
+          },
+          "typical_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typical Rub"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source_urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Source Urls"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "low_rub",
+          "high_rub",
+          "typical_rub",
+          "note",
+          "source_urls"
+        ],
+        "title": "ShelfPrice"
       },
       "ShipmentExport": {
         "properties": {
@@ -122865,6 +126694,33 @@
           "period"
         ],
         "title": "SplitPart"
+      },
+      "Staff": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roles"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "roles"
+        ],
+        "title": "Staff"
       },
       "Starter": {
         "properties": {
@@ -127958,6 +131814,57 @@
         ],
         "title": "Transition"
       },
+      "Triage": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "enroll",
+              "submit",
+              "approve",
+              "return"
+            ],
+            "title": "Action"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Reason",
+            "default": ""
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "request_key",
+          "action"
+        ],
+        "title": "Triage"
+      },
       "Trial": {
         "properties": {
           "rule_id": {
@@ -129473,6 +133380,119 @@
           "reason"
         ],
         "title": "Void"
+      },
+      "Vote": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "choice": {
+            "type": "string",
+            "enum": [
+              "introduce",
+              "rework",
+              "reject",
+              "abstain",
+              "recuse"
+            ],
+            "title": "Choice"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Comment"
+          },
+          "special_opinion": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Special Opinion",
+            "default": ""
+          },
+          "include_opinion": {
+            "type": "boolean",
+            "title": "Include Opinion",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "request_key",
+          "choice",
+          "comment"
+        ],
+        "title": "Vote"
+      },
+      "VoteView": {
+        "properties": {
+          "member": {
+            "type": "string",
+            "title": "Member"
+          },
+          "choice": {
+            "type": "string",
+            "enum": [
+              "introduce",
+              "rework",
+              "reject",
+              "abstain",
+              "recuse"
+            ],
+            "title": "Choice"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "special_opinion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Special Opinion"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "member",
+          "choice",
+          "revision",
+          "comment",
+          "special_opinion",
+          "created_at"
+        ],
+        "title": "VoteView"
       },
       "WarehouseFile": {
         "properties": {

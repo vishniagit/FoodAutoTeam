@@ -22,6 +22,7 @@ class NewProductItem(BaseModel):
     due_on: str | None = None
     sku_id: str | None = None
     updated_at: datetime
+    committee_managed: bool | None = None
 
 class NewProductPage(BaseModel):
     items: list[NewProductItem]

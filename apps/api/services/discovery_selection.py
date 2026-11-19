@@ -196,6 +196,8 @@ def create_idea(db, user, row, body):
     idea = Idea(tenant_id=row.tenant_id, title=body.title, concept=body.concept, price=inputs.price, cost=inputs.cost,
                 fees_pct=inputs.fees_pct, min_margin_pct=20, components={}, status='draft')
     db.add(idea); db.flush()
+    from ..services.committee_admission import enroll_new
+    enroll_new(db, user, idea)
     db.add(IdeaLink(tenant_id=row.tenant_id, candidate_id=row.id, idea_id=idea.id, assessment_id=record.id,
                    snapshot={'search_id': search.id, 'candidate': candidate_data(row), 'assessment': record.snapshot}))
     log(db, user, 'discovery.idea_created', {'candidate_id': row.id, 'idea_id': idea.id, 'assessment_id': record.id})

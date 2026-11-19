@@ -1222,7 +1222,7 @@ export function PageHeader({
 }) {
   const Heading = level === 1 ? "h1" : "h2";
   return (
-    <header className="page-header">
+    <header className="page-header" data-level={level}>
       <div>
         <Heading>
           {level === 1 && (

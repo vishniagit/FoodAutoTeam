@@ -4,6 +4,7 @@ from apps.api.services.facts_v3 import tick as facts_tick
 from apps.api.services.marketplace_analytics_worker import tick as marketplace_analytics_tick
 from apps.api.services.report_schedules import tick as report_schedules_tick
 from apps.api.models import now
+from apps.api.services.committee_worker import tick as committee_tick
 from apps.api.services.marketing_worker import tick as marketing_tick
 from apps.api.services.automation import scheduler_tick
 from apps.api.services.event_worker import operations_delivery_tick, operations_scan_tick
@@ -47,7 +48,7 @@ def run_cycle(engine):
         ('autopilot', autopilot_tick), ('telegram_reports', telegram_report_tick),
         ('mp_actions', mp_actions_tick), ('mp_catalog', mp_catalog_tick),
         ('telegram_menu', telegram_menu_tick), ('onec_freshness', onec_freshness_tick),
-        ('financial_validation', financial_validation_tick), ('marketing', marketing_tick), ('anomalies', anomalies_tick), ('automations', automations_tick),
+        ('financial_validation', financial_validation_tick), ('marketing', marketing_tick), ('committee', committee_tick), ('anomalies', anomalies_tick), ('automations', automations_tick),
     ):
         if stage == 'platform_snapshots' and os.getenv('PLATFORM_SNAPSHOTS_IN_SHARED_WORKER', 'false').lower() != 'true':
             results[stage] = {'status': 'dedicated_service'}
@@ -79,4 +80,4 @@ def run_cycle(engine):
     return {**{stage: results.get(stage, {}) for stage in (
         'scheduler', 'delivery', 'digests', 'sales_signals', 'forecast_quality', 'personal_delivery',
         'automatic_capture', 'marketplace', 'workspace_signals', 'discovery', 'lifecycle', 'autopilot', 'mp_actions', 'mp_catalog',
-        'telegram_reports', 'telegram_menu', 'onec_freshness', 'financial_validation', 'facts_v3', 'marketplace_analytics', 'platform_snapshots', 'report_schedules', 'anomalies', 'automations', 'marketing')}, 'errors': errors}
+        'telegram_reports', 'telegram_menu', 'onec_freshness', 'financial_validation', 'facts_v3', 'marketplace_analytics', 'platform_snapshots', 'report_schedules', 'anomalies', 'automations', 'marketing', 'committee')}, 'errors': errors}

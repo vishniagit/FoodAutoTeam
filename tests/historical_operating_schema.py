@@ -7,6 +7,13 @@ M19_TABLES = {'marketing_creators', 'marketing_placements', 'marketing_placement
               'marketing_expense_links', 'marketing_dismissals', 'marketing_daily_runs',
               'short_links', 'short_link_clicks', 'short_link_days'}
 
+AK12_TABLES = {
+    'idea_committee_cases', 'assortment_committee_policies', 'assortment_material_snapshots',
+    'assortment_meetings', 'assortment_meeting_members', 'assortment_agenda_items',
+    'assortment_scores', 'assortment_votes', 'assortment_decisions',
+    'assortment_decision_conditions', 'assortment_protocols', 'assortment_committee_commands',
+}
+
 POST_V60_TABLES = {
     'marketplace_stock_days', 'marketplace_analytics_snapshots', 'marketplace_analytics_controls',
     'task_dependencies', 'task_mentions', 'task_telegram_deliveries',
@@ -71,7 +78,7 @@ def _created_after_v60():
     return names
 
 
-POST_V60_TABLES = POST_V60_TABLES | _created_after_v60() | M19_TABLES
+POST_V60_TABLES = POST_V60_TABLES | _created_after_v60() | M19_TABLES | AK12_TABLES
 
 # Tables of the new platform; frozen head-pinned comparisons ignore them.
 A16_TABLES = {'marketplace_stock_days', 'marketplace_analytics_snapshots', 'marketplace_analytics_controls'}
@@ -86,7 +93,7 @@ PLATFORM_TABLES = {'task_dependencies', 'task_mentions', 'task_telegram_deliveri
                    'company_task_types', 'automations', 'automation_runs', 'automation_cursors',
                    'import_templates', 'import_mapping_contexts', 'dictionary_entries',
                    'idea_research_runs',  # IR23
-                   'ai_table_source_views'} | A16_TABLES | M19_TABLES  # T24 system source views
+                   'ai_table_source_views'} | A16_TABLES | M19_TABLES | AK12_TABLES  # T24 system source views
 
 
 # Platform columns added to shared tables after the historical heads these tests pin.
@@ -104,6 +111,7 @@ PLATFORM_COLUMNS = {
     ('skus', 'status_reason'), ('skus', 'status_note'), ('skus', 'resume_on'),  # S7 switch-off
     ('tasks', 'stage'), ('custom_fields', 'scope'),  # release 10
     ('ai_table_cell_history', 'change_id'),  # T21 undo
+    ('ideas', 'committee_managed'),
     ('ideas', 'category'), ('ideas', 'audience'),  # IR23 market research inputs
 }
 PLATFORM_INDEXES = {

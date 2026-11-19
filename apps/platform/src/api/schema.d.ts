@@ -11410,6 +11410,348 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/settings/assortment-committee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Policy */
+        get: operations["policy_v3_settings_assortment_committee_get"];
+        /** Update Policy */
+        put: operations["update_policy_v3_settings_assortment_committee_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/new-products/ideas/{identity}/committee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Idea Case */
+        get: operations["idea_case_v3_new_products_ideas__identity__committee_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/new-products/ideas/{identity}/committee/concept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Idea Concept */
+        put: operations["idea_concept_v3_new_products_ideas__identity__committee_concept_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/new-products/ideas/{identity}/committee/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Triage */
+        post: operations["triage_v3_new_products_ideas__identity__committee_triage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/new-products/ideas/{identity}/committee/market-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Market Review */
+        put: operations["market_review_v3_new_products_ideas__identity__committee_market_review_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/new-products/ideas/{identity}/committee/finance-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Finance Review */
+        put: operations["finance_review_v3_new_products_ideas__identity__committee_finance_review_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/new-products/ideas/{identity}/committee/filter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Filter Idea */
+        post: operations["filter_idea_v3_new_products_ideas__identity__committee_filter_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/assortment-committee/intake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Intake */
+        get: operations["intake_v3_assortment_committee_intake_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/assortment-committee/eligible": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Eligible */
+        get: operations["eligible_v3_assortment_committee_eligible_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/assortment-committee/meetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Meeting List */
+        get: operations["meeting_list_v3_assortment_committee_meetings_get"];
+        put?: never;
+        /** Create Meeting */
+        post: operations["create_meeting_v3_assortment_committee_meetings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/assortment-committee/meetings/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Meeting Detail */
+        get: operations["meeting_detail_v3_assortment_committee_meetings__identity__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/assortment-committee/meetings/{identity}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Meeting Action */
+        post: operations["meeting_action_v3_assortment_committee_meetings__identity__actions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/assortment-committee/meetings/{identity}/agenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Meeting Agenda */
+        post: operations["meeting_agenda_v3_assortment_committee_meetings__identity__agenda_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/assortment-committee/meetings/{identity}/protocol": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Protocol */
+        get: operations["protocol_v3_assortment_committee_meetings__identity__protocol_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/assortment-committee/items/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Item Detail */
+        get: operations["item_detail_v3_assortment_committee_items__identity__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/assortment-committee/items/{identity}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Item Action */
+        post: operations["item_action_v3_assortment_committee_items__identity__actions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/assortment-committee/items/{identity}/scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Scores */
+        put: operations["scores_v3_assortment_committee_items__identity__scores_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/assortment-committee/items/{identity}/vote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Vote */
+        put: operations["vote_v3_assortment_committee_items__identity__vote_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/assortment-committee/items/{identity}/finalize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finalize */
+        post: operations["finalize_v3_assortment_committee_items__identity__finalize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/assortment-committee/conditions/{identity}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify */
+        post: operations["verify_v3_assortment_committee_conditions__identity__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notification-settings/digest": {
         parameters: {
             query?: never;
@@ -14181,6 +14523,8 @@ export interface components {
              * @default false
              */
             refreshing: boolean;
+            /** Committee */
+            committee?: components["schemas"]["DayNotice"][];
             new_products?: components["schemas"]["NewProductDecisions"] | null;
             /**
              * Fulfillment Pending
@@ -14227,6 +14571,20 @@ export interface components {
             task_counts: {
                 [key: string]: number;
             };
+        };
+        /** DayNotice */
+        DayNotice: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Href */
+            href: string;
+            /**
+             * Date
+             * Format: date-time
+             */
+            date: string;
         };
         /** NewProductDecisions */
         NewProductDecisions: {
@@ -19980,6 +20338,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Committee Managed */
+            committee_managed?: boolean | null;
         };
         /** NewProductStage */
         NewProductStage: {
@@ -26535,6 +26895,952 @@ export interface components {
             reason: string;
             /** Sku Id */
             sku_id: string;
+        };
+        /** SettingsView */
+        SettingsView: {
+            /** Version */
+            version: number;
+            /** Recommended */
+            recommended: boolean;
+            /**
+             * Default Voting Seats
+             * @default 4
+             */
+            default_voting_seats: number;
+            /** Timezone */
+            timezone: string;
+            policy: components["schemas"]["Policy"];
+            /** Employees */
+            employees: components["schemas"]["Staff"][];
+        };
+        /** Policy */
+        Policy: {
+            /** Members */
+            members?: components["schemas"]["Seat"][];
+            /**
+             * Quorum
+             * @default 3
+             */
+            quorum: number;
+            /**
+             * Require Head
+             * @default true
+             */
+            require_head: boolean;
+            /**
+             * Require Finance
+             * @default true
+             */
+            require_finance: boolean;
+            /**
+             * Introduce At
+             * @default 75
+             */
+            introduce_at: number;
+            /**
+             * Rework At
+             * @default 55
+             */
+            rework_at: number;
+            /** Weights */
+            weights?: {
+                [key: string]: number;
+            };
+            /**
+             * Weekday
+             * @default 1
+             */
+            weekday: number;
+            /**
+             * Local Time
+             * Format: time
+             * @default 11:00:00
+             */
+            local_time: string;
+            /** Secretary Id */
+            secretary_id?: string | null;
+        };
+        /** Seat */
+        Seat: {
+            /** Employee Id */
+            employee_id: string;
+            /**
+             * Voting
+             * @default true
+             */
+            voting: boolean;
+            /**
+             * Chair
+             * @default false
+             */
+            chair: boolean;
+            /** Deputy Id */
+            deputy_id?: string | null;
+        };
+        /** Staff */
+        Staff: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Roles */
+            roles: string[];
+        };
+        /** SettingsCommand */
+        SettingsCommand: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            policy: components["schemas"]["Policy"];
+        };
+        /** CaseView */
+        CaseView: {
+            /** Case Id */
+            case_id?: string | null;
+            /** Idea Id */
+            idea_id: string;
+            /** Title */
+            title: string;
+            /** Idea Version */
+            idea_version: number;
+            /** Managed */
+            managed: boolean;
+            /** Concept */
+            concept?: string | null;
+            /** Category */
+            category?: string | null;
+            /** Audience */
+            audience?: string | null;
+            /**
+             * Can Edit
+             * @default false
+             */
+            can_edit: boolean;
+            /** Version */
+            version: number;
+            /** State */
+            state: string;
+            /** Owner Id */
+            owner_id: string | null;
+            /** Triage By */
+            triage_by: string | null;
+            /** Due At */
+            due_at: string | null;
+            /** Filter Result */
+            filter_result: string | null;
+            /** Reason */
+            reason: string;
+            /** Changed */
+            changed: boolean;
+            /** Research Ref */
+            research_ref: string | null;
+            /** Research At */
+            research_at: string | null;
+            /** Research Reason */
+            research_reason: string | null;
+            research_preview?: components["schemas"]["ResearchPreview"] | null;
+            market_review: components["schemas"]["ReviewView"] | null;
+            finance_review: components["schemas"]["ReviewView"] | null;
+            /** Can Manage */
+            can_manage: boolean;
+            /** Can Submit */
+            can_submit: boolean;
+            /** Can Triage */
+            can_triage: boolean;
+            /** Can Market Review */
+            can_market_review: boolean;
+            /** Can Finance Review */
+            can_finance_review: boolean;
+            /** Can Filter */
+            can_filter: boolean;
+        };
+        /** ResearchPreview */
+        ResearchPreview: {
+            /** Market */
+            market: string;
+            shelf_price: components["schemas"]["ShelfPrice"] | null;
+            /** Observations */
+            observations: components["schemas"]["PriceObservation"][];
+            /** Sources */
+            sources: string[];
+            economics: components["schemas"]["CommitteeIREconomics"] | null;
+        };
+        /** ShelfPrice */
+        ShelfPrice: {
+            /** Low Rub */
+            low_rub: number | null;
+            /** High Rub */
+            high_rub: number | null;
+            /** Typical Rub */
+            typical_rub: number | null;
+            /** Note */
+            note: string | null;
+            /** Source Urls */
+            source_urls: string[];
+        };
+        /** PriceObservation */
+        PriceObservation: {
+            /** Name */
+            name: string;
+            /** Marketplace */
+            marketplace: string;
+            /** Price Rub */
+            price_rub: number | null;
+            /** Weight */
+            weight: string | null;
+            /** Source Url */
+            source_url: string | null;
+        };
+        /** CommitteeIREconomics */
+        CommitteeIREconomics: {
+            /** Lines */
+            lines: components["schemas"]["MarketCostLine"][];
+            totals: components["schemas"]["CommitteeIRTotals"];
+        };
+        /** CommitteeIRTotals */
+        CommitteeIRTotals: {
+            /** Price */
+            price: number | null;
+            /** Line Rub */
+            line_rub: (number | null)[];
+            /** Full Cost */
+            full_cost: number | null;
+            /** Margin Rub */
+            margin_rub: number | null;
+            /** Margin Pct */
+            margin_pct: number | null;
+            /** Break Even Price */
+            break_even_price: number | null;
+        };
+        /** ReviewView */
+        ReviewView: {
+            /** Author */
+            author: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /** Conclusion */
+            conclusion?: string | null;
+            /** Confirmed */
+            confirmed?: boolean | null;
+            /** Critical Blocker */
+            critical_blocker?: boolean | null;
+        };
+        /** ConceptEdit */
+        ConceptEdit: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /** Title */
+            title: string;
+            /** Concept */
+            concept: string;
+            /**
+             * Category
+             * @default
+             */
+            category: string;
+            /**
+             * Audience
+             * @default
+             */
+            audience: string;
+        };
+        /** Triage */
+        Triage: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "enroll" | "submit" | "approve" | "return";
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Due At */
+            due_at?: string | null;
+        };
+        /** MarketReview */
+        MarketReview: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /** Research Ref */
+            research_ref: string;
+            /** Conclusion */
+            conclusion: string;
+            /** Price Verified */
+            price_verified: boolean;
+            /**
+             * Category Exception
+             * @default
+             */
+            category_exception: string;
+            /** Critical Blocker */
+            critical_blocker: boolean;
+            /**
+             * Conflict Disclosure
+             * @default
+             */
+            conflict_disclosure: string;
+            /**
+             * Risks
+             * @default
+             */
+            risks: string;
+            /**
+             * Cannibalization
+             * @default
+             */
+            cannibalization: string;
+            /**
+             * Packaging
+             * @default
+             */
+            packaging: string;
+            /** Analogs */
+            analogs?: components["schemas"]["Analog"][];
+            /**
+             * Manual Forecast
+             * @default
+             */
+            manual_forecast: string;
+            /** Season Start Factor */
+            season_start_factor?: number | string | null;
+            /**
+             * Forecast Basis
+             * @default
+             */
+            forecast_basis: string;
+        };
+        /** Analog */
+        Analog: {
+            /** Sku Id */
+            sku_id: string;
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "wb" | "ozon" | "ym" | "other";
+            /** Selection Basis */
+            selection_basis: string;
+        };
+        /** FinanceReview */
+        FinanceReview: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /** Research Ref */
+            research_ref: string;
+            /** Conclusion */
+            conclusion: string;
+            /** Confirmed */
+            confirmed: boolean;
+            /** Scenarios */
+            scenarios?: components["schemas"]["CommitteeScenario"][];
+        };
+        /** CommitteeScenario */
+        CommitteeScenario: {
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "wb" | "ozon" | "ym" | "other";
+            /**
+             * Scenario
+             * @enum {string}
+             */
+            scenario: "base" | "conservative" | "optimistic";
+            /** Seller Revenue */
+            seller_revenue: number | string;
+            /** Purchase */
+            purchase: number | string;
+            /** Packaging */
+            packaging: number | string;
+            /** Delivery */
+            delivery: number | string;
+            /** Marketplace Fees */
+            marketplace_fees: number | string;
+            /** Ads */
+            ads: number | string;
+            /** Returns */
+            returns: number | string;
+            /** Tax */
+            tax: number | string;
+            /** Fixed Cost */
+            fixed_cost?: number | string | null;
+            /** Basis */
+            basis: string;
+        };
+        /** AdmissionFilter */
+        AdmissionFilter: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "pass" | "rework" | "fail";
+            /** Reason */
+            reason: string;
+            /** Due At */
+            due_at?: string | null;
+        };
+        /** QueueView */
+        QueueView: {
+            /** Items */
+            items: components["schemas"]["CaseView"][];
+        };
+        /** MeetingsView */
+        MeetingsView: {
+            /** Items */
+            items: components["schemas"]["MeetingView"][];
+            /** Can Create */
+            can_create: boolean;
+            /** Timezone */
+            timezone: string;
+            /** Policy Saved */
+            policy_saved: boolean;
+            /** Can Review Intake */
+            can_review_intake: boolean;
+        };
+        /** MeetingView */
+        MeetingView: {
+            /** Id */
+            id: string;
+            /** Version */
+            version: number;
+            /** State */
+            state: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Timezone */
+            timezone: string;
+            /** Extraordinary */
+            extraordinary: boolean;
+            /** Policy Version */
+            policy_version: number | null;
+            policy: components["schemas"]["Policy"] | null;
+            /** Members */
+            members: components["schemas"]["MemberView"][];
+            /** Agenda */
+            agenda: components["schemas"]["AgendaEntry"][];
+            /** Can Manage */
+            can_manage: boolean;
+            /** Can Finalize */
+            can_finalize: boolean;
+            /** Protocol Revision */
+            protocol_revision: number | null;
+            /** Replacements */
+            replacements?: string[];
+        };
+        /** MemberView */
+        MemberView: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Roles */
+            roles: string[];
+            /** Voting */
+            voting: boolean;
+            /** Chair */
+            chair: boolean;
+            /** Substitute */
+            substitute: boolean;
+            /**
+             * Responded
+             * @default false
+             */
+            responded: boolean;
+        };
+        /** AgendaEntry */
+        AgendaEntry: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Idea Id */
+            idea_id: string;
+            /** Idea Version */
+            idea_version: number;
+            /** State */
+            state: string;
+            /** Position */
+            position: number;
+            /** Round No */
+            round_no: number;
+            /** Reason */
+            reason: string;
+            /** Changed */
+            changed: boolean;
+        };
+        /** MeetingCreate */
+        MeetingCreate: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+        };
+        /** MeetingAction */
+        MeetingAction: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "publish" | "open" | "close" | "reschedule" | "cancel" | "replace" | "amend_protocol";
+            /** Starts At */
+            starts_at?: string | null;
+            /** Replacements */
+            replacements?: string[];
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /** AgendaCommand */
+        AgendaCommand: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /** Case Ids */
+            case_ids?: string[];
+        };
+        /** ProtocolView */
+        ProtocolView: {
+            /** Id */
+            id: string;
+            /** Revision */
+            revision: number;
+            /** Author */
+            author: string;
+            /**
+             * Approved At
+             * Format: date-time
+             */
+            approved_at: string;
+            /** Content Hash */
+            content_hash: string;
+            /** Amendment */
+            amendment: string | null;
+            /** Previous Revision */
+            previous_revision: number | null;
+            meeting: components["schemas"]["MeetingView"];
+            /** Items */
+            items: components["schemas"]["ItemView"][];
+        };
+        /** ItemView */
+        ItemView: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Idea Id */
+            idea_id: string;
+            /** Idea Version */
+            idea_version: number;
+            /** State */
+            state: string;
+            /** Position */
+            position: number;
+            /** Round No */
+            round_no: number;
+            /** Reason */
+            reason: string;
+            /** Changed */
+            changed: boolean;
+            /** Meeting Id */
+            meeting_id: string;
+            /** Version */
+            version: number;
+            /** Members */
+            members: components["schemas"]["MemberView"][];
+            /** Employee Options */
+            employee_options: components["schemas"]["Staff"][];
+            policy: components["schemas"]["Policy"] | null;
+            material: components["schemas"]["MaterialView"];
+            /** Scores */
+            scores: {
+                [key: string]: components["schemas"]["ScoreEvidence"];
+            };
+            /** Score */
+            score: number | null;
+            /** Recommendation */
+            recommendation: ("introduce" | "rework" | "reject") | null;
+            my_vote: components["schemas"]["VoteView"] | null;
+            /** Can Vote */
+            can_vote: boolean;
+            /** Can Score */
+            can_score: boolean;
+            /** Can Finalize */
+            can_finalize: boolean;
+            /** Can Manage */
+            can_manage: boolean;
+            /** Votes */
+            votes: components["schemas"]["VoteView"][];
+            decision: components["schemas"]["DecisionView"] | null;
+        };
+        /** MaterialView */
+        MaterialView: {
+            /** Id */
+            id: string;
+            /** Schema Version */
+            schema_version: number;
+            /** Content Hash */
+            content_hash: string;
+            /** Research Ref */
+            research_ref: string;
+            /**
+             * Research At
+             * Format: date-time
+             */
+            research_at: string;
+            /** Sources */
+            sources: string[];
+            /** Concept */
+            concept: string;
+            /** Category */
+            category: string;
+            /** Audience */
+            audience: string;
+            /** Market */
+            market: string;
+            /** Observations */
+            observations: components["schemas"]["PriceObservation"][];
+            shelf_price: components["schemas"]["ShelfPrice"] | null;
+            /** Risks */
+            risks: string[];
+            /** Cannibalization */
+            cannibalization: string;
+            /** Packaging */
+            packaging: string;
+            /** Conflict Disclosure */
+            conflict_disclosure: string;
+            market_review: components["schemas"]["ReviewView"];
+            finance_review: components["schemas"]["ReviewView"] | null;
+            /** Finance Hidden */
+            finance_hidden: boolean;
+            /** Idea Economics */
+            idea_economics: {
+                [key: string]: string;
+            } | null;
+            ir23_economics: components["schemas"]["CommitteeIREconomics"] | null;
+            /** Scenarios */
+            scenarios: components["schemas"]["ScenarioView"][];
+            forecast: components["schemas"]["ForecastView"];
+        };
+        /** ScenarioView */
+        ScenarioView: {
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "wb" | "ozon" | "ym" | "other";
+            /**
+             * Scenario
+             * @enum {string}
+             */
+            scenario: "base" | "conservative" | "optimistic";
+            /** Seller Revenue */
+            seller_revenue: string;
+            /** Purchase */
+            purchase: string;
+            /** Packaging */
+            packaging: string;
+            /** Delivery */
+            delivery: string;
+            /** Marketplace Fees */
+            marketplace_fees: string;
+            /** Ads */
+            ads: string;
+            /** Returns */
+            returns: string;
+            /** Tax */
+            tax: string;
+            /** Fixed Cost */
+            fixed_cost?: string | null;
+            /** Basis */
+            basis: string;
+            /** Margin Rub */
+            margin_rub: string;
+            /** Margin Pct */
+            margin_pct: string;
+            /** Break Even Units */
+            break_even_units: number | null;
+            /** Break Even Reason */
+            break_even_reason: string | null;
+        };
+        /** ForecastView */
+        ForecastView: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Analogs */
+            analogs: components["schemas"]["AnalogView"][];
+            /** Projections */
+            projections: {
+                [key: string]: number[];
+            };
+            /** Reason */
+            reason: string | null;
+            /** Manual */
+            manual: string;
+            /** Basis */
+            basis: string;
+        };
+        /** AnalogView */
+        AnalogView: {
+            /** Sku Id */
+            sku_id: string;
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "wb" | "ozon" | "ym" | "other";
+            /** Selection Basis */
+            selection_basis: string;
+            /** Name */
+            name: string;
+            /** Covered Days */
+            covered_days: number;
+            /** Median Daily */
+            median_daily: number | null;
+            /** Days Of Stock */
+            days_of_stock: number | null;
+        };
+        /** ScoreEvidence */
+        ScoreEvidence: {
+            /** Score */
+            score: number | null;
+            /**
+             * Benchmark
+             * @default
+             */
+            benchmark: string;
+            /**
+             * Basis
+             * @default
+             */
+            basis: string;
+            /** Comment */
+            comment: string;
+        };
+        /** VoteView */
+        VoteView: {
+            /** Member */
+            member: string;
+            /**
+             * Choice
+             * @enum {string}
+             */
+            choice: "introduce" | "rework" | "reject" | "abstain" | "recuse";
+            /** Revision */
+            revision: number;
+            /** Comment */
+            comment: string | null;
+            /** Special Opinion */
+            special_opinion: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** DecisionView */
+        DecisionView: {
+            /** Id */
+            id: string;
+            /** Outcome */
+            outcome: ("introduce" | "rework" | "reject") | "postponed";
+            /** Reason */
+            reason: string | null;
+            /** System Reason */
+            system_reason: string | null;
+            /** Author */
+            author: string;
+            quorum: components["schemas"]["QuorumView"];
+            /** Score */
+            score: number | null;
+            /** Recommendation */
+            recommendation: ("introduce" | "rework" | "reject") | null;
+            /** Conditions */
+            conditions: components["schemas"]["ConditionView"][];
+        };
+        /** QuorumView */
+        QuorumView: {
+            /** Counted */
+            counted: number;
+            /** Minimum */
+            minimum: number;
+            /** Head Present */
+            head_present: boolean;
+            /** Finance Present */
+            finance_present: boolean;
+            /** Met */
+            met: boolean;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+        };
+        /** ConditionView */
+        ConditionView: {
+            /** Description */
+            description: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "before_sku" | "before_purchase" | "before_sales";
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /** Assignee Id */
+            assignee_id: string;
+            /** Verifier Id */
+            verifier_id: string;
+            /** Id */
+            id: string;
+            /** Status */
+            status: string;
+            /** Version */
+            version: number;
+            /** Can Verify */
+            can_verify: boolean;
+        };
+        /** ItemAction */
+        ItemAction: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "postpone" | "withdraw";
+            /** Reason */
+            reason: string;
+        };
+        /** Scores */
+        Scores: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /** Scores */
+            scores: {
+                [key: string]: components["schemas"]["ScoreEvidence"];
+            };
+        };
+        /** Vote */
+        Vote: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /**
+             * Choice
+             * @enum {string}
+             */
+            choice: "introduce" | "rework" | "reject" | "abstain" | "recuse";
+            /** Comment */
+            comment: string;
+            /**
+             * Special Opinion
+             * @default
+             */
+            special_opinion: string;
+            /**
+             * Include Opinion
+             * @default false
+             */
+            include_opinion: boolean;
+        };
+        /** CommitteeFinalize */
+        CommitteeFinalize: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /** Outcome */
+            outcome?: ("introduce" | "rework" | "reject") | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Conditions */
+            conditions?: components["schemas"]["LaunchCondition"][];
+        };
+        /** LaunchCondition */
+        LaunchCondition: {
+            /** Description */
+            description: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "before_sku" | "before_purchase" | "before_sales";
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /** Assignee Id */
+            assignee_id: string;
+            /** Verifier Id */
+            verifier_id: string;
+        };
+        /** ConditionVerification */
+        ConditionVerification: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /** Evidence */
+            evidence: string;
         };
     };
     responses: never;
@@ -51070,6 +52376,698 @@ export interface operations {
                     "application/json": {
                         [key: string]: components["schemas"]["MarketingAssociation"][];
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    policy_v3_settings_assortment_committee_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsView"];
+                };
+            };
+        };
+    };
+    update_policy_v3_settings_assortment_committee_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    idea_case_v3_new_products_ideas__identity__committee_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    idea_concept_v3_new_products_ideas__identity__committee_concept_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConceptEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    triage_v3_new_products_ideas__identity__committee_triage_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Triage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    market_review_v3_new_products_ideas__identity__committee_market_review_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketReview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finance_review_v3_new_products_ideas__identity__committee_finance_review_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceReview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    filter_idea_v3_new_products_ideas__identity__committee_filter_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdmissionFilter"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    intake_v3_assortment_committee_intake_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueView"];
+                };
+            };
+        };
+    };
+    eligible_v3_assortment_committee_eligible_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueView"];
+                };
+            };
+        };
+    };
+    meeting_list_v3_assortment_committee_meetings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingsView"];
+                };
+            };
+        };
+    };
+    create_meeting_v3_assortment_committee_meetings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeetingCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    meeting_detail_v3_assortment_committee_meetings__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    meeting_action_v3_assortment_committee_meetings__identity__actions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeetingAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    meeting_agenda_v3_assortment_committee_meetings__identity__agenda_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgendaCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    protocol_v3_assortment_committee_meetings__identity__protocol_get: {
+        parameters: {
+            query?: {
+                revision?: number | null;
+            };
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProtocolView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    item_detail_v3_assortment_committee_items__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    item_action_v3_assortment_committee_items__identity__actions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scores_v3_assortment_committee_items__identity__scores_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Scores"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vote_v3_assortment_committee_items__identity__vote_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Vote"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finalize_v3_assortment_committee_items__identity__finalize_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitteeFinalize"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_v3_assortment_committee_conditions__identity__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConditionVerification"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemView"];
                 };
             };
             /** @description Validation Error */

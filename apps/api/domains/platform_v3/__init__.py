@@ -25,6 +25,7 @@ from .settings import router as settings_router
 from .search import router as search_router
 from .factory import router as factory_router
 from .new_products import router as new_products_router
+from .assortment_committee import router as committee_router
 from .team import router as team_router
 from .autopilot import router as autopilot_router
 from .admin_knowledge import router as admin_knowledge_router
@@ -116,3 +117,4 @@ from .task_telegram import router as task_telegram_router
 router.include_router(task_telegram_router)
 from .marketing import router as marketing_router
 router.include_router(marketing_router)
+router.include_router(committee_router)

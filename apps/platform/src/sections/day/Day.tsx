@@ -27,6 +27,7 @@ import { ArrowRight, TriangleAlert } from "lucide-react";
 import { api } from "../../api/client";
 import { charts as chartCopy } from "../../i18n/charts";
 import { p3 as t } from "../../i18n/p3";
+import { ak12 } from "../../i18n/ak12";
 import { result, type Me, type SearchItem } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
 import {
@@ -225,6 +226,11 @@ export default function Day({
       )}
       {day && (
         <>
+          {!!day.committee?.length && <ScreenBlock id="committee-events" title={ak12.day} defaultWidth="full">
+            <Card title={ak12.day}><ul className="p3-list">
+              {day.committee.map(event => <li key={event.id}><DrillLink href={event.href} title={event.title} /></li>)}
+            </ul></Card>
+          </ScreenBlock>}
           {day.new_products && day.new_products.count > 0 && (
             <ScreenBlock id="new-products" title={motionCopy.blockTitles.newProducts} href={day.new_products.href}>
               <Card
