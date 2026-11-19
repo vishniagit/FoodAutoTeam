@@ -56,7 +56,8 @@ for role in ('head', 'admin', 'buyer'):
     PERMISSIONS[role].add('procurement.order.write')
 PERMISSIONS['product_manager'].add('marketing.read')
 # Procurement reads the source idea and the published supplier shortlist.
-PERMISSIONS['buyer'].add('supplier_research.read')
+for role in ("head", "admin", "buyer"):
+    PERMISSIONS[role].add("supplier_research.read")
 
 for role in ('head', 'admin', 'finance', 'analyst', 'marketplace_manager', 'product_manager'):
     PERMISSIONS[role].add('marketplace_reports.read')
