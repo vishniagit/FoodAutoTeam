@@ -14,6 +14,7 @@ def upgrade():
     sa.Column('candidate_name', sa.String(length=300), nullable=False),
     sa.Column('linked_rfq_id', sa.String(), nullable=True),
     sa.Column('target', sa.JSON(), nullable=False),
+    sa.Column('idea_min_margin_pct', sa.Numeric(precision=8, scale=2), nullable=True),
     sa.Column('sample_units', sa.Integer(), nullable=True),
     sa.Column('deadline', sa.Date(), nullable=False),
     sa.Column('subject', sa.String(length=500), nullable=False),

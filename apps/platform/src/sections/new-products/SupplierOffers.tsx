@@ -30,7 +30,12 @@ export function SupplierOffers({ brief, me, current }: { brief: SupplierBrief; m
     queryFn: () => result(api.GET(`${root}/idea-rfqs`, { params: { query: { brief_id: brief.id } } })),
   });
   const manage = canManageOffers(me);
-  const rfq = list.data?.items.find((item) => item.id === rfqId) ?? list.data?.items[0];
+  const requests = list.data?.items ?? [];
+  const rfq = requests.find((item) => item.id === rfqId) ?? requests[0];
+  const requestCounts = new Map<string, number>();
+  for (const item of requests) {
+    requestCounts.set(item.candidate_id, (requestCounts.get(item.candidate_id) ?? 0) + 1);
+  }
   const loaded = Boolean(list.data);
   useEffect(() => {
     if (rfqId && loaded && new URLSearchParams(location.search).has("supplierJob"))
@@ -49,10 +54,11 @@ export function SupplierOffers({ brief, me, current }: { brief: SupplierBrief; m
         setNewRfq(false);
         await refresh();
       }} />}
-      {list.data.items.length ? <Field label={t.request}>
+      {requests.length ? <Field label={t.request}>
         <select className="select" value={rfq?.id ?? ""} onChange={(event) => setRfqId(event.currentTarget.value)}>
-          {list.data.items.map((item) => <option key={item.id} value={item.id}>
-            {item.candidate_name} · {t.requestStatus[item.status]} · {date(item.deadline)}
+          {requests.map((item) => <option key={item.id} value={item.id}>
+            {item.candidate_name}
+            {(requestCounts.get(item.candidate_id) ?? 0) > 1 && ` · ${t.requestStatus[item.status]} · ${date(item.deadline)}`}
           </option>)}
         </select>
       </Field> : <p className="muted">{t.noRequests}</p>}

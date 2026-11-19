@@ -41783,7 +41783,7 @@ export interface components {
             /** Margin Pct */
             margin_pct: string;
             /** Gap Pp */
-            gap_pp: string;
+            gap_pp?: string | null;
         };
         /** SupplierQuoteComparison */
         SupplierQuoteComparison: {
@@ -41896,6 +41896,8 @@ export interface components {
             margin_pct?: string | null;
             /** Min Margin Pct */
             min_margin_pct?: string | null;
+            /** Margin Goal Reason */
+            margin_goal_reason?: string | null;
             /** Margin Gap Pp */
             margin_gap_pp?: string | null;
             /** Channel Margins */

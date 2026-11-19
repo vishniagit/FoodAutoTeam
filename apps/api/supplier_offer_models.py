@@ -1,7 +1,8 @@
 """RFQs and private quote revisions before a candidate has a supplier and SKU."""
 from datetime import date, datetime
+from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, JSON, String, Text, UniqueConstraint, text
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, JSON, Numeric, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .models import Base, Entity
@@ -25,6 +26,7 @@ class SupplierIdeaRFQ(Entity, Base):
     candidate_name: Mapped[str] = mapped_column(String(300))
     linked_rfq_id: Mapped[str | None] = mapped_column(ForeignKey('rfq_requests.id'))
     target: Mapped[dict] = mapped_column(JSON)
+    idea_min_margin_pct: Mapped[Decimal | None] = mapped_column(Numeric(8, 2))
     sample_units: Mapped[int | None]
     deadline: Mapped[date] = mapped_column(Date)
     subject: Mapped[str] = mapped_column(String(500))

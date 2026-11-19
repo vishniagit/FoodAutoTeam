@@ -39,6 +39,10 @@ function ComparisonView({ data }: { data: Comparison }) {
     {candidates.length === 0 ? <p className="muted">{t.noComparison}</p> : <>
       <div className="pp2-wide" tabIndex={0} role="region" aria-label={t.comparisonLabel}>
         <table className="pp2-matrix">
+          <colgroup>
+            <col className="pp2-criterion" />
+            {candidates.map((item) => <col key={item.candidate_id} />)}
+          </colgroup>
           <thead><tr>
             <th scope="col">{t.comparisonLabel}</th>
             {candidates.map((item) => <th key={item.candidate_id} scope="col">{item.name}</th>)}

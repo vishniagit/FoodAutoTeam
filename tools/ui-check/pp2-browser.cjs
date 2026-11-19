@@ -23,6 +23,7 @@ const screenshot = async (page, anchor, name) => {
 const future = (days) => new Date(Date.now() + 86400000 * days).toISOString().slice(0, 10);
 
 async function capture({ page, role, theme, width, route }) {
+  page.setDefaultTimeout(12000);
   const view = route.endsWith('pp2=rfq') ? 'rfq' : 'comparison';
   const block = supplierBlock(page);
   await open(page, view === 'rfq' ? 'RFQ и КП' : 'Сравнение');
@@ -31,6 +32,10 @@ async function capture({ page, role, theme, width, route }) {
     await scope.getByText('Расчёт подтверждён', { exact: true }).filter({ visible: true }).first().waitFor();
     assert.equal(await scope.locator('.pp2-matrix').isVisible(), width === 1440);
     assert.equal(await scope.locator('.pp2-narrow').isVisible(), width === 390);
+    if (width === 1440) {
+      assert.ok(await scope.locator('.pp2-wide').evaluate(table => table.scrollWidth <= table.clientWidth + 1),
+        'Both candidate columns fit the inspector');
+    }
     if (role === 'head') {
       await scope.getByText('Полная стоимость единицы', { exact: true }).filter({ visible: true }).waitFor();
       await scope.getByText(/67,50\s₽/).filter({ visible: true }).waitFor();
@@ -44,15 +49,20 @@ async function capture({ page, role, theme, width, route }) {
   }
   assert.ok(await scope.evaluate(element => element.scrollWidth <= element.clientWidth + 1), 'PP2 content fits its container');
   await screenshot(page, block, `${role}-${view}-${width}-${theme}`);
+  if (view === 'comparison' && role === 'head' && width === 390) {
+    await screenshot(page, scope.locator('.pp2-metrics > div').filter({ hasText: 'Полная стоимость единицы' }),
+      'head-comparison-economics-390-dark');
+    await block.evaluate(element => element.scrollIntoView({ block: 'start' }));
+  }
 }
 
 async function session(browser, role, width) {
   const page = await browser.newPage({ viewport: { width, height: 900 }, serviceWorkers: 'block',
     colorScheme: 'dark', timezoneId: 'Europe/Moscow', permissions: ['clipboard-read', 'clipboard-write'], acceptDownloads: true });
+  page.setDefaultTimeout(12000);
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.origin !== base && !['blob:', 'data:'].includes(url.protocol)) return route.abort();
-    if (url.pathname === '/api/v3/events') return route.fulfill({contentType:'text/event-stream', body:': offline fixture\n\n'});
     return route.continue();
   });
   await page.route('**/api/v3/me', async route => {
@@ -126,8 +136,9 @@ async function manualFlow(browser) {
     await pick(tier, 'Цена за единицу · основание', 'fragment');
     await fill(tier, 'Цена за единицу · страница', '1');
     await fill(tier, 'Цена за единицу · строка', '2');
-    await tier.getByText('Цена 10,00 EUR за упаковку').waitFor();
-    await screenshot(buyer, tier, 'buyer-quote-fragment-390-dark');
+    const fragment = tier.getByText('Цена 10,00 EUR за упаковку');
+    await fragment.waitFor();
+    await screenshot(buyer, fragment.locator('..').locator('..'), 'buyer-quote-fragment-390-dark');
     await click(scope, 'Подтвердить КП');
 
     const downloaded = buyer.waitForEvent('download');
@@ -165,6 +176,25 @@ async function manualFlow(browser) {
       await open(finance, 'Сравнение');
       await panel(finance, 'comparison').getByText(/67,50\s₽/).filter({ visible: true }).waitFor();
     } finally { await finance.close(); }
+
+    await click(scope, 'Создать новую редакцию');
+    await scope.locator('input[type=file]').setInputFiles({
+      name: 'КП с печатью.pdf', mimeType: 'application/pdf',
+      buffer: fs.readFileSync(process.env.PP2_FIXTURE_PDF),
+    });
+    const fallback = scope.getByText(/Текст из PDF не извлечён: на сервере нет модуля разбора PDF|В документе нет текстового слоя/);
+    await fallback.waitFor();
+    await screenshot(buyer, fallback.locator('..'), 'buyer-pdf-manual-390-dark');
+    const pdfDownload = buyer.waitForEvent('download');
+    await click(scope, 'Скачать исходный файл');
+    assert.equal((await pdfDownload).suggestedFilename(), 'КП с печатью.pdf');
+    await fill(scope, 'Условия оплаты', 'Оплата из PDF внесена вручную');
+    await click(scope, 'Подтвердить КП');
+    await scope.getByText('Оплата из PDF внесена вручную', { exact: false }).filter({ visible: true }).waitFor();
+    await click(scope, 'Закрыть запрос');
+    await click(scope, 'Записать событие');
+    await scope.getByText('Запрос закрыт', { exact: true }).waitFor();
+    console.log('PP2 Playwright: RFQ, copied letter, correspondence, manual and TXT quotes, finance, comparison, PDF fallback and closure');
   } finally { await buyer.close(); }
 }
 

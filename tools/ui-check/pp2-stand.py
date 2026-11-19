@@ -30,6 +30,7 @@ socket.socket.connect = forbidden
 socket.create_connection = forbidden
 
 from fastapi import HTTPException
+from reportlab.pdfgen.canvas import Canvas
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from apps.api.database import migrate
@@ -51,6 +52,10 @@ engine = create_engine(url, connect_args={'check_same_thread': False})
 sessions = sessionmaker(bind=engine)
 migrate(engine)
 head = {'id': 'local:pp2-head', 'tenant_id': 'pp2-visual', 'roles': ['head'], 'demo': False}
+
+pdf = Canvas(str(directory / 'quote.pdf'))
+pdf.rect(120, 640, 280, 75)
+pdf.save()
 
 
 def visual_quotes(db):

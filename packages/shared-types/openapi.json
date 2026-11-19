@@ -131188,8 +131188,15 @@
             "title": "Margin Pct"
           },
           "gap_pp": {
-            "type": "string",
-            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Gap Pp"
           }
         },
@@ -131197,8 +131204,7 @@
         "type": "object",
         "required": [
           "label",
-          "margin_pct",
-          "gap_pp"
+          "margin_pct"
         ],
         "title": "SupplierQuoteChannelMargin"
       },
@@ -131792,6 +131798,17 @@
               }
             ],
             "title": "Min Margin Pct"
+          },
+          "margin_goal_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Goal Reason"
           },
           "margin_gap_pp": {
             "anyOf": [

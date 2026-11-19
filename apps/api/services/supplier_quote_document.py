@@ -1,4 +1,5 @@
 """Local text extraction with a bounded PDF parser and a manual fallback."""
+from importlib.util import find_spec
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,8 @@ def extract(attachment):
     records, limited, failure = [], False, None
     if attachment.mime_type == 'text/plain':
         records, limited = lines([attachment.data.decode('utf-8-sig')])
+    elif find_spec('pypdfium2') is None:
+        failure = 'Текст из PDF не извлечён: на сервере нет модуля разбора PDF. Введите КП вручную'
     else:
         try:
             output = subprocess.run(

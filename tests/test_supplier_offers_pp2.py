@@ -15,13 +15,16 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from apps.api.ai_job_models import AIJob
 from apps.api.ai_models import AIRouteConfig
+from apps.api.committee_models import CommitteeCase, CommitteeSnapshot
 from apps.api.domains import ai_jobs as jobs_api, attachments
 from apps.api.domains.platform_v3 import jobs, supplier_offers as routes
 from apps.api.models import Audit, now
 from apps.api.services import ai_jobs, supplier_offer_ai as ai, supplier_offer_comparison as compare
 from apps.api.services import supplier_offer_contracts as s
+from apps.api.services import supplier_quote_document
 from apps.api.services.ai_gateway import ProviderResult
-from apps.api.workspace_models import Employee
+from apps.api.supplier_offer_models import SupplierIdeaRFQ
+from apps.api.workspace_models import Employee, Idea
 
 from supplier_offers_fixture import DELIVERY, PACKING, seed
 from test_platform_ops import client as ops_client, offline  # noqa: F401
@@ -220,12 +223,12 @@ def test_attachments_local_extraction_and_revision_history(client):
     assert attach(client, first, b'bad', 'quote.pdf', 'text/plain').status_code == 422
     assert attach(client, first, b'not PDF').status_code == 422
     assert attach(client, first, b'a' * (5 * 1024 * 1024 + 1), 'q.txt', 'text/plain').status_code in (413, 422)
-    content = pdf()
-    uploaded = ok(attach(client, first, content), 201)
+    content = '\nЦена 10 EUR\n\nМОК 100'.encode()
+    uploaded = ok(attach(client, first, content, 'quote.txt', 'text/plain'), 201)
     assert uploaded['document']['status'] == 'text'
-    assert [(x['page'], x['line']) for x in uploaded['document']['lines']] == [(1, 1), (2, 1)]
-    assert ok(attach(client, first, content), 201) == uploaded
-    assert attach(client, uploaded, pdf(scanned=True)).status_code == 422
+    assert [(x['page'], x['line']) for x in uploaded['document']['lines']] == [(1, 2), (1, 4)]
+    assert ok(attach(client, first, content, 'quote.txt', 'text/plain'), 201) == uploaded
+    assert attach(client, uploaded, b'Another quote', 'quote.txt', 'text/plain').status_code == 422
     path = f'{OFFERS}/{first["id"]}/attachments/download'
     downloaded = client.get(path)
     assert downloaded.content == content and downloaded.headers['cache-control'] == 'no-store'
@@ -241,9 +244,10 @@ def test_attachments_local_extraction_and_revision_history(client):
     key = 'tiers.0.unit_price'
     data['basis'][key] = {'kind': 'fragment', 'page': 3, 'line': 1}
     assert edit(client, uploaded, data).status_code == 422
-    data['basis'][key]['page'] = 2
+    data['basis'][key]['page'] = 1
+    data['basis'][key]['line'] = 2
     edited = ok(edit(client, uploaded, data))
-    assert edited['terms']['basis'][key] == {'kind': 'fragment', 'page': 2, 'line': 1}
+    assert edited['terms']['basis'][key] == {'kind': 'fragment', 'page': 1, 'line': 2}
     ok(action(client, edited, 'confirm'))
 
     second = make_offer(client, rfq)
@@ -251,15 +255,68 @@ def test_attachments_local_extraction_and_revision_history(client):
     as_role(client, 'head')
     assert ok(client.get(COMPARE))['candidates'][0]['offer_revision'] == 1
     as_role(client, 'buyer')
-    scan = ok(attach(client, second, pdf(scanned=True)), 201)
-    assert scan['document']['status'] == 'empty' and scan['document']['lines'] == []
-    ok(action(client, ok(edit(client, scan, terms())), 'confirm'))
+    ok(action(client, ok(edit(client, second, terms())), 'confirm'))
     items = ok(client.get(OFFERS, params={'idea_rfq_id': rfq['id']}))
     assert [item['status'] for item in items] == ['confirmed', 'superseded']
     assert client.get(path).content == content
-    third = make_offer(client, rfq)
-    text = ok(attach(client, third, '\nЦена 10 EUR\n\nМОК 100'.encode(), 'quotes.txt', 'text/plain'), 201)
-    assert [row['line'] for row in text['document']['lines']] == [2, 4]
+
+
+def test_pdf_without_parser_saves_original_and_allows_manual_entry(client, monkeypatch):
+    monkeypatch.setattr(supplier_quote_document, 'find_spec', lambda _: None)
+    offer = make_offer(client, make_rfq(client))
+    content = pdf()
+    uploaded = ok(attach(client, offer, content), 201)
+    document = uploaded['document']
+    assert document['status'] == 'unavailable' and document['lines'] == []
+    assert document['reason'] == 'Текст из PDF не извлечён: на сервере нет модуля разбора PDF. Введите КП вручную'
+    assert client.get(f'{OFFERS}/{offer["id"]}/attachments/download').content == content
+    confirmed = ok(action(client, ok(edit(client, uploaded, terms())), 'confirm'))
+    assert confirmed['terms']['basis']['tiers.0.unit_price'] == MANUAL
+
+
+@pytest.mark.parametrize('scanned', [False, True])
+def test_pdf_extraction(client, scanned):
+    pytest.importorskip('pypdfium2')
+    offer = make_offer(client, make_rfq(client))
+    document = ok(attach(client, offer, pdf(scanned=scanned)), 201)['document']
+    if scanned:
+        assert document['status'] == 'empty' and document['lines'] == []
+    else:
+        assert document['status'] == 'text'
+        assert [(x['page'], x['line']) for x in document['lines']] == [(1, 1), (2, 1)]
+
+
+@pytest.mark.parametrize(('source', 'goal', 'gap'), [
+    ('rfq', '30.00', '18.50'), ('committee', '25.00', '23.50'), ('missing', None, None),
+])
+def test_historical_brief_uses_matching_idea_version(client, source, goal, gap):
+    rfq = make_rfq(client)
+    offer = make_offer(client, rfq)
+    confirmed = ok(action(client, ok(edit(client, offer, terms())), 'confirm'))
+    as_role(client, 'finance')
+    ok(action(client, confirmed, 'finance', inputs=finance_inputs()))
+
+    with Session(client.app.state.engine) as db:
+        idea = db.get(Idea, 'pp2-idea')
+        idea.version = 2
+        idea.min_margin_pct = Decimal('60.00')
+        if source != 'rfq':
+            db.get(SupplierIdeaRFQ, rfq['id']).idea_min_margin_pct = None
+        case = CommitteeCase(id='pp2-case', tenant_id='test', idea_id=idea.id, idea_version=2, owner_id='manager')
+        db.add(case)
+        db.flush()
+        for version, margin in ((1, '25.00' if source == 'committee' else None), (2, '60.00')):
+            db.add(CommitteeSnapshot(tenant_id='test', case_id=case.id, idea_version=version,
+                                     research_ref='pp2-ir23', content_hash='a' * 64,
+                                     content={'idea_economics': {'min_margin_pct': margin}}))
+        db.commit()
+
+    actual = ok(client.get(COMPARE))['candidates'][0]['economics']
+    assert (actual['margin_pct'], actual['min_margin_pct'], actual['margin_gap_pp']) == ('48.50', goal, gap)
+    if source == 'missing':
+        assert 'целевая маржа не сохранена' in actual['margin_goal_reason']
+    else:
+        assert actual['margin_goal_reason'] is None
 
 
 @pytest.mark.parametrize(('changes', 'message'), [

@@ -29,4 +29,3 @@ export function JobStatus({ job }: { job: ReturnType<typeof useOfferJob> }) {
   return job.data?.status === "queued" || job.data?.status === "running"
     ? <p role="status" className="muted">{t.aiPending}</p> : null;
 }
-

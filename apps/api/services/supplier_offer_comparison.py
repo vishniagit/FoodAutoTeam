@@ -1,5 +1,5 @@
 """Normalize confirmed quote terms to one target before comparing economics."""
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from sqlalchemy import select
 
@@ -103,11 +103,35 @@ def ir23_report(db, brief):
     return run.report if run else None
 
 
-def matched_scenarios(db, brief):
-    snapshot = db.scalar(select(CommitteeSnapshot).join(CommitteeCase, CommitteeCase.snapshot_id == CommitteeSnapshot.id)
+def committee_snapshots(brief):
+    return (select(CommitteeSnapshot).join(CommitteeCase, CommitteeCase.id == CommitteeSnapshot.case_id)
         .where(CommitteeCase.tenant_id == brief.tenant_id, CommitteeSnapshot.tenant_id == brief.tenant_id,
-               CommitteeCase.idea_id == brief.idea_id, CommitteeSnapshot.idea_version == brief.idea_version,
-               CommitteeSnapshot.research_ref == brief.market_research_ref))
+               CommitteeCase.idea_id == brief.idea_id, CommitteeSnapshot.idea_version == brief.idea_version)
+        .order_by(CommitteeSnapshot.created_at.desc(), CommitteeSnapshot.id))
+
+
+def margin_goal(db, idea, brief, rfqs):
+    for rfq in rfqs:
+        if rfq.idea_min_margin_pct is not None:
+            return rfq.idea_min_margin_pct
+    if idea.version == brief.idea_version:
+        return idea.min_margin_pct
+    for snapshot in db.scalars(committee_snapshots(brief)):
+        value = (snapshot.content.get('idea_economics') or {}).get('min_margin_pct')
+        if value is None:
+            continue
+        try:
+            goal = Decimal(str(value))
+        except InvalidOperation:
+            continue
+        if goal.is_finite() and 0 <= goal <= 100:
+            return goal
+    return None
+
+
+def matched_scenarios(db, brief):
+    snapshot = db.scalar(committee_snapshots(brief)
+                         .where(CommitteeSnapshot.research_ref == brief.market_research_ref).limit(1))
     if not snapshot or not (snapshot.content.get('finance_review') or {}).get('confirmed'):
         return []
     return [CommitteeScenario.model_validate({k: raw[k] for k in CommitteeScenario.model_fields if k in raw})
@@ -116,6 +140,8 @@ def matched_scenarios(db, brief):
 
 def add_benchmarks(e, finance, report, goal, scenarios):
     e.min_margin_pct = goal
+    if goal is None:
+        e.margin_goal_reason = 'Для версии идеи, к которой относится ТЗ, целевая маржа не сохранена'
     if e.tco_unit is None:
         return
     if not report:
@@ -139,7 +165,8 @@ def add_benchmarks(e, finance, report, goal, scenarios):
                     if line.get('percent_of_price') is None and line.get('amount_rub') is not None)
         share = sum(Decimal(str(line['percent_of_price'])) for line in remaining if line.get('percent_of_price') is not None)
         e.margin_pct = Decimal(unit_economics(revenue, e.tco_unit + fixed, share)['margin_pct'])
-        e.margin_gap_pp = money(e.margin_pct - goal)
+        if goal is not None:
+            e.margin_gap_pp = money(e.margin_pct - goal)
     else:
         e.reasons.append('Для маржи нет цены реализации или сопоставимой структуры затрат IR23')
 
@@ -153,7 +180,8 @@ def add_benchmarks(e, finance, report, goal, scenarios):
         delivery = Decimal(0) if 'logistics' in finance.replaces_ir23 else scenario.delivery
         expenses = e.tco_unit + delivery + scenario.marketplace_fees + scenario.ads + scenario.returns + scenario.tax
         margin = Decimal(unit_economics(scenario.seller_revenue, expenses, Decimal(0))['margin_pct'])
-        e.channel_margins.append(s.SupplierQuoteChannelMargin(label=scenario.channel, margin_pct=margin, gap_pp=money(margin - goal)))
+        gap = money(margin - goal) if goal is not None else None
+        e.channel_margins.append(s.SupplierQuoteChannelMargin(label=scenario.channel, margin_pct=margin, gap_pp=gap))
 
 
 def comparison(db, user, identity):
@@ -181,6 +209,7 @@ def comparison(db, user, identity):
 
     report = ir23_report(db, brief) if private_finance else None
     scenarios = matched_scenarios(db, brief) if private_finance else []
+    goal = margin_goal(db, idea, brief, rfqs) if private_finance else None
     for candidate in service.candidates(snapshot):
         offer = offers.get(selected.get(candidate.id))
         item = s.ComparableCandidate(candidate_id=candidate.id, name=candidate.name, status='missing', reason='КП ещё не получено')
@@ -204,5 +233,5 @@ def comparison(db, user, identity):
         if private_finance:
             finance = s.FinanceInputs.model_validate(offer.finance) if offer.finance else None
             item.economics = normalize(target, terms, finance, today=service.today())
-            add_benchmarks(item.economics, finance, report, idea.min_margin_pct, scenarios)
+            add_benchmarks(item.economics, finance, report, goal, scenarios)
     return result

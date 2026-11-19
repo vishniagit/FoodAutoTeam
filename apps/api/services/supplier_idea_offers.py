@@ -163,6 +163,7 @@ def create_rfq(db, user, body):
     subject, message = letter(brief, body)
     rfq = SupplierIdeaRFQ(tenant_id=tenant, brief_id=brief.id, shortlist_id=snapshot.id,
         candidate_id=candidate.id, candidate_name=candidate.name, deadline=body.deadline,
+        idea_min_margin_pct=idea.min_margin_pct,
         sample_units=body.sample_units, target=target, subject=subject, letter=message,
         letter_hash=digest([subject, message]), actor=user['id'], request_key=body.request_key, request_hash=fingerprint)
     db.add(rfq)
@@ -345,11 +346,9 @@ def confirm(db, user, identity, body):
 
 
 def confirm_finance(db, user, identity, body):
-    offer = get_offer(db, user, identity, write=True)
+    offer = editable(db, user, identity)
     if offer.status != 'confirmed':
         raise HTTPException(422, 'Сначала закупщик должен подтвердить текущую редакцию КП')
-    if get_rfq(db, user, offer.idea_rfq_id).status == 'cancelled':
-        raise HTTPException(422, 'Запрос отменён')
     if offer.finance is not None:
         raise HTTPException(422, 'Расчёт уже подтверждён. Для изменения создайте новую редакцию КП')
     if body.inputs.rate_on > today():

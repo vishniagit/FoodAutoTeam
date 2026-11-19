@@ -100,11 +100,12 @@ export function criteria(item: Candidate, finance: boolean) {
     { key: "ir23", value: rub(e?.ir23_unit) },
     { key: "delta", value: rub(e?.delta_unit) },
     { key: "margin", value: pct(e?.margin_pct) },
-    { key: "goal", value: pct(e?.min_margin_pct) },
+    { key: "goal", value: pct(e?.min_margin_pct), note: e?.margin_goal_reason },
     { key: "gap", value: e?.margin_gap_pp == null ? null : points(e.margin_gap_pp) },
     { key: "channels", value: e?.channel_margins?.map((entry) => {
       const name = t.channelNames[entry.label as keyof typeof t.channelNames] ?? entry.label;
-      return `${name} · ${pct(entry.margin_pct)} (${points(entry.gap_pp)})`;
+      const margin = `${name} · ${pct(entry.margin_pct)}`;
+      return entry.gap_pp == null ? margin : `${margin} (${points(entry.gap_pp)})`;
     }).join(" · ") || null },
   );
   return columns;

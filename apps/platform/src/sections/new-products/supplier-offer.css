@@ -93,17 +93,26 @@
 .pp2-matrix {
   inline-size: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
   text-align: start;
+}
+
+.pp2-matrix col {
+  inline-size: 8rem;
+}
+
+.pp2-matrix .pp2-criterion {
+  inline-size: 9rem;
 }
 
 .pp2-matrix th,
 .pp2-matrix td {
-  min-inline-size: 7.5rem;
   padding: var(--s2);
   border-block-end: 1px solid var(--border);
   text-align: start;
   vertical-align: top;
-  overflow-wrap: normal;
+  white-space: normal;
+  overflow-wrap: break-word;
   word-break: normal;
 }
 

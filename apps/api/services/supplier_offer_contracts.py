@@ -277,7 +277,7 @@ class SupplierRFQCandidate(Strict):
 class SupplierQuoteChannelMargin(Strict):
     label: str
     margin_pct: Decimal
-    gap_pp: Decimal
+    gap_pp: Decimal | None = None
 
 
 class SupplierQuoteEconomics(Strict):
@@ -292,6 +292,7 @@ class SupplierQuoteEconomics(Strict):
     delta_unit: Decimal | None = None
     margin_pct: Decimal | None = None
     min_margin_pct: Decimal | None = None
+    margin_goal_reason: str | None = None
     margin_gap_pp: Decimal | None = None
     channel_margins: list[SupplierQuoteChannelMargin] = Field(default_factory=list)
     reasons: list[str] = Field(default_factory=list)

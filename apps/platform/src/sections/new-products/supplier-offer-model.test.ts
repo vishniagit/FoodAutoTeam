@@ -29,6 +29,16 @@ describe("supplier offer comparison", () => {
     expect(items.find(({ key }) => key === "unit")).toMatchObject({ value: null, note: "Курс не подтверждён" });
   });
 
+  it("shows the reason for a missing historic margin goal and keeps the calculated channel margin", () => {
+    const reason = "Для версии идеи, к которой относится ТЗ, целевая маржа не сохранена";
+    const items = new Map(criteria({ ...candidate, economics: {
+      margin_goal_reason: reason, channel_margins: [{ label: "wb", margin_pct: "45", gap_pp: null }],
+    } }, true).map((entry) => [entry.key, entry]));
+    expect(items.get("goal")).toMatchObject({ value: null, note: reason });
+    expect(items.get("gap")?.value).toBeNull();
+    expect(items.get("channels")?.value).toBe("Wildberries · 45,00 %");
+  });
+
   it("keeps the two mobile choices distinct even after a shortlist update", () => {
     const second = { ...candidate, candidate_id: "new" };
     expect(selectedPair([candidate, second], "missing", "first").left).toBe(candidate);
