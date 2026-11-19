@@ -10,6 +10,40 @@ from ..marketplace_work_models import MarketplaceFact as Fact
 from .yandex_market import day, identity, integer, money, prune
 
 
+MONTHS = {'январь': 1, 'февраль': 2, 'март': 3, 'апрель': 4, 'май': 5, 'июнь': 6, 'июль': 7,
+          'август': 8, 'сентябрь': 9, 'октябрь': 10, 'ноябрь': 11, 'декабрь': 12}
+AD_COUNTS = ('shows', 'showsWithFee', 'clicks', 'clicksVendorWithFee', 'orderedCount', 'orderItemsWithFee', 'orderItemsDeliveredWithFee')
+AD_MONEY = ('orderedAmount', 'ordersGvmDeliveredWithFee', 'cost', 'realCost', 'billedAmount', 'deductedBonuses')
+
+
+def is_total(value):
+    """Key indicators end with a cumulative «Итого с DD.MM.YYYY» line; it is not a calendar period."""
+    return isinstance(value, str) and value.strip().lower().startswith('итого')
+
+
+def merge_ad_rows(values):
+    """Market may return one offer on several lines of the same sheet (e.g. a nameless
+    legacy line with a few shows). Sum such lines instead of rejecting the whole report."""
+    merged, order = {}, []
+    for raw in values:
+        key = (raw.get('_report_type'), raw.get('_sheet'), raw.get('saleCampaignId'),
+               str(raw.get('offerId') or raw.get('shopSku') or ''), raw.get('date'))
+        if key not in merged:
+            merged[key] = dict(raw); order.append(key); continue
+        row = merged[key]
+        for field in AD_COUNTS:
+            if raw.get(field) is not None:
+                row[field] = integer(row.get(field) or 0, zero=True)+integer(raw[field], zero=True)
+        for field in AD_MONEY:
+            if raw.get(field) is not None:
+                row[field] = float(numeric(row.get(field) or 0)+numeric(raw[field]))
+        for field in ('offerName', 'saleCampaignName'):
+            if not row.get(field) and raw.get(field): row[field] = raw[field]
+        row['costRevenueRatio'] = None
+        row['_merged_rows'] = row.get('_merged_rows', 1)+1
+    return [merged[key] for key in order]
+
+
 def period(value, aggregation):
     """Only explicit calendar ranges are accepted; no distribution by day."""
     if not isinstance(value, str): raise ResponseError('invalid_yandex_indicator_period')
@@ -18,6 +52,9 @@ def period(value, aggregation):
         start, end = map(day, dates)
     elif aggregation == 'MONTH' and re.fullmatch(r'\d{4}-\d{2}', value):
         start = date.fromisoformat(value+'-01')
+        end = date(start.year+start.month//12, start.month%12+1, 1)-timedelta(days=1)
+    elif aggregation == 'MONTH' and (named := re.fullmatch(r'([А-Яа-яЁё]+)\s+(\d{4})', value.strip())) and named.group(1).lower() in MONTHS:
+        start = date(int(named.group(2)), MONTHS[named.group(1).lower()], 1)
         end = date(start.year+start.month//12, start.month%12+1, 1)-timedelta(days=1)
     elif aggregation == 'WEEK' and re.fullmatch(r'\d{4}-W\d{2}', value):
         start = date.fromisocalendar(int(value[:4]), int(value[-2:]), 1); end = start+timedelta(days=6)
@@ -40,12 +77,14 @@ def capture(db, job, account, rows):
     missing = [r for r in rows if r.get('_sheet') == 'report_unavailable']
     available = [r for r in rows if r.get('_sheet') == 'report_available']
     values = [r for r in rows if r.get('_sheet') not in ('report_unavailable', 'report_available')]
+    if job.kind == 'ads': values = merge_ad_rows(values)
     records = {}
     for raw in values:
         sku, when, amount, quantity = '', job.since, None, None
         if job.kind == 'funnel':
             aggregation = raw.get('_aggregation')
             if aggregation not in ('WEEK', 'MONTH'): raise ResponseError('invalid_yandex_indicator_period')
+            if is_total(raw.get('period')): continue
             start, end = period(raw.get('period'), aggregation)
             # Retain complete source periods, even outside the selected local
             # window. The reader selects fully contained weeks/months.

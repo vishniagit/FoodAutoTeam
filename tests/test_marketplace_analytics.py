@@ -184,6 +184,33 @@ def test_funnel_keeps_week_and_month_separate_and_does_not_invent_absolute_count
     assert not month['rows']  # the month is not fully inside the requested range
 
 
+def test_funnel_skips_cumulative_total_and_reads_russian_month_names(client, monkeypatch, settings):
+    account = setup(client, monkeypatch)['ym']
+    done(capture(client, account, kind='funnel'), [
+        {'_sheet':'report_available','_aggregation':'WEEK'},
+        {'_sheet':'key_indicators_full','_aggregation':'WEEK','period':'Итого с 24.08.2026','shows':529467,'ordersDelivered':673,'gmv':1136555},
+        {'_sheet':'key_indicators_full','_aggregation':'WEEK','period':'05.10.2026 \u2014 11.10.2026','shows':100,'ordersDelivered':3,'gmv':300},
+        {'_sheet':'key_indicators_full','_aggregation':'MONTH','period':'Итого с 01.09.2026','shows':529490,'ordersDelivered':673,'gmv':1136555},
+        {'_sheet':'key_indicators_full','_aggregation':'MONTH','period':'Октябрь 2026','shows':900,'ordersDelivered':10,'gmv':1000},
+    ])
+    week = get(client,'funnel',since='2026-10-01',until='2026-10-31')
+    assert len(week['rows']) == 1 and Decimal(metrics(week)['shows']) == 100
+    month = get(client,'funnel',since='2026-10-01',until='2026-10-31',aggregation='MONTH')
+    assert len(month['rows']) == 1 and Decimal(metrics(month)['shows']) == 900
+
+
+def test_ad_offer_split_into_two_lines_is_summed_not_rejected(client, monkeypatch, settings):
+    account = setup(client, monkeypatch)['ym']
+    job = capture(client, account, kind='ads')
+    done(job, [{'_report_type':'shows-boost','_sheet':'report_available'},
+               {'_report_type':'shows-boost','_sheet':'business_shows_boost_consolidated_offers','offerId':'A','offerName':None,'shows':1,'clicks':None,'cost':0.06},
+               {'_report_type':'shows-boost','_sheet':'business_shows_boost_consolidated_offers','offerId':'A','offerName':'Набор','shows':1635,'clicks':19,'cost':83.34}])
+    with Session(app.state.engine) as db:
+        assert db.get(Job, job).status == 'done'
+        facts = list(db.scalars(select(Fact).where(Fact.kind == 'ads')))
+    assert len(facts) == 1 and facts[0].raw['shows'] == 1636 and facts[0].raw['offerName'] == 'Набор'
+
+
 def test_ad_sheet_representations_and_overlapping_windows_are_not_added_twice(client, monkeypatch, settings):
     account = setup(client, monkeypatch)['ym']
     rows = [{'_report_type':'shows-boost','_sheet':'business_shows_boost_consolidated_campaigns','date':str(DAY),'saleCampaignId':1,'realCost':25},
