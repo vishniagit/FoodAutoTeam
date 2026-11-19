@@ -112,16 +112,22 @@ kbd {
   white-space: nowrap;
   border: 0;
 }
+/* V25: shown only while focused; fixed, so appearing never shifts the layout. */
 .skip-link {
   position: fixed;
-  top: -80px;
+  top: 8px;
   left: 16px;
   z-index: 200;
   padding: 12px;
   background: var(--surface);
+  clip-path: inset(50%);
+  opacity: 0;
+  pointer-events: none;
 }
-.skip-link:focus-visible {
-  top: 8px;
+.skip-link:focus {
+  clip-path: none;
+  opacity: 1;
+  pointer-events: auto;
 }
 .grow {
   flex: 1;

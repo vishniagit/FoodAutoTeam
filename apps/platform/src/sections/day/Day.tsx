@@ -50,6 +50,9 @@ import {
 import Actions from "./Actions";
 import { ProductThumb } from "./ProductThumb";
 import "./day.css";
+import { AttentionIcon, AttentionMark, attentionProps, type AttentionLevel } from "../../ui/Attention";
+import { v25 } from "../../i18n/v25";
+import { attentionLevel, syncProblem } from "./model";
 import "../tasks/tasks.css";
 const InsightsHome = reactLazy(() => loadWithRetry(() => import("../insights/Insights")).then(m => ({ default: m.InsightsHome })));
 const AnalysesHome = reactLazy(() => loadWithRetry(() => import("../insights/Analyses")).then(m => ({ default: m.AnalysesHome })));
@@ -286,6 +289,7 @@ export default function Day({
                   {allowed("tasks") && (
                     <Kpi
                       label={system.overdueAccessible} navigate={drill} href={"/tasks?overdue=true"}
+                      attention={day.task_counts.overdue > 0 ? { level: "critical", label: v25.overdue } : undefined}
                       value={day.task_counts.overdue}
                       hint={`${t.totalTasks}: ${day.task_counts.total}`}
                     />
@@ -301,7 +305,8 @@ export default function Day({
               )}
               {financial && (
                 <Kpi
-                  label={t.profit} navigate={drill} href={`/finance?tab=pnl&month=${day.pnl.month}`}
+                  label={t.profit} note={v25.profitPeriod(day.pnl.month)} navigate={drill} href={`/finance?tab=pnl&month=${day.pnl.month}`}
+                  attention={profitAmount !== null && profitAmount < 0 ? { level: "critical", label: v25.loss } : undefined}
                   value={
                     profitAmount === null ? (
                       t.noData
@@ -315,12 +320,12 @@ export default function Day({
                       </span>
                     )
                   }
-                  hintTitle={profit?.preliminary
-                    ? `${t.preliminary} · ${t.known} · ${day.pnl.month}`
-                    : day.pnl.reason || day.pnl.month}
+                  hintTitle={`${profit?.preliminary
+                    ? v25.profitReason(day.pnl.preliminary_reason)
+                    : day.pnl.reason || v25.profitFinal(day.pnl.month)}. ${v25.profitWhy}`}
                   hint={profit?.preliminary
-                    ? `${t.preliminary} · ${day.pnl.month}`
-                    : day.pnl.reason || day.pnl.month}
+                    ? v25.profitPreliminary(day.pnl.preliminary_reason)
+                    : day.pnl.reason || v25.profitFinal(day.pnl.month)}
                 />
               )}
               {allowed("content") && (
@@ -335,6 +340,7 @@ export default function Day({
               {allowed("tasks") && !allowed("sales") && (
                 <Kpi
                   label={system.overdueAccessible} navigate={drill} href={"/tasks?overdue=true"}
+                  attention={day.task_counts.overdue > 0 ? { level: "critical", label: v25.overdue } : undefined}
                   value={day.task_counts.overdue}
                   hint={`${t.totalTasks}: ${day.task_counts.total}`}
                 />
@@ -584,7 +590,7 @@ export default function Day({
       )}
       {me.permissions.includes("marketing.read") && (
         <ScreenBlock id="marketing-week" title={marketingCopy.weekTitle} defaultWidth="half">
-          <MarketingWeek />
+          <MarketingWeek canWrite={me.permissions.includes("marketing.write")} finance={me.permissions.includes("finance.read")} />
         </ScreenBlock>
       )}
       {me.permissions.includes("marketplace_reports.read") && !me.prefs.pinned_blocks?.some((pin) => pin.block_id === "reports.marketplaces.urgent-replenishment") && (
@@ -595,12 +601,24 @@ export default function Day({
       {pinnedDayBlocks(me)}
       <div className="p3-sync muted small" aria-label={t.sync}>
         {t.sync}:{" "}
-        {health.data?.marketplaces
-          .map(
-            (row) =>
-              `${t.providersNames[row.provider as keyof typeof t.providersNames] || row.provider} — ${row.last_success_at ? date(row.last_success_at) : row.reason || t.syncMissing}`,
-          )
-          .join(" · ") || t.syncMissing}
+        {health.data?.marketplaces.length
+          ? health.data.marketplaces.map((row, index) => {
+              const problem = syncProblem(row);
+              return (
+                <span key={row.provider}>
+                  {index > 0 && " · "}
+                  {t.providersNames[row.provider as keyof typeof t.providersNames] || row.provider} —{" "}
+                  {row.last_success_at ? date(row.last_success_at) : row.reason || t.syncMissing}
+                  {problem && (
+                    <>
+                      {" "}
+                      <AttentionMark level="critical" title={problem}>{problem}</AttentionMark>
+                    </>
+                  )}
+                </span>
+              );
+            })
+          : t.syncMissing}
       </div>
     </ScreenLayout>
     </>
@@ -616,12 +634,13 @@ const compactMoney = (n: number) =>
 function Attention({ day, go }: { day: DayData; go: (path: string) => void }) {
   const rows = [
     ...(day.fulfillment_pending
-      ? [{ key: "fulfillment", label: ff.pending, count: day.fulfillment_pending, href: "/supply?tab=fulfillment" }]
+      ? [{ key: "fulfillment", label: ff.pending, count: day.fulfillment_pending, href: "/supply?tab=fulfillment", level: undefined as AttentionLevel | undefined }]
       : []),
     ...day.attention.map((row) => ({
       key: row.key,
       label: row.label,
       count: row.count,
+      level: attentionLevel(row.key),
       href: `/products?attention=${encodeURIComponent(row.key === "cost" ? "no_cost" : row.key)}`,
     })),
   ];
@@ -632,9 +651,11 @@ function Attention({ day, go }: { day: DayData; go: (path: string) => void }) {
     >
       <ul className="block-list">
         {rows.slice(0, 5).map((row) => (
-          <li className="block-row" key={row.key}>
-            <TriangleAlert size={18} aria-hidden="true" />
-            <span className="block-row-text"><span title={row.label}>{row.label}</span></span>
+          <li className="block-row" key={row.key} {...attentionProps(row.level)}>
+            {row.level ? <AttentionIcon level={row.level} /> : <TriangleAlert size={18} aria-hidden="true" />}
+            <span className="block-row-text">
+              <span title={row.label} className={row.level ? "attention-text" : undefined} data-attention={row.level}>{row.label}</span>
+            </span>
             <span className="row-count"><Badge>{row.count}</Badge></span>
             <RowActions>
               <IconButton

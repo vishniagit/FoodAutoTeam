@@ -242,7 +242,7 @@ TASKS = {
                                'import_mapping.v1', import_mapping.ImportMapping, import_mapping.source, import_mapping.prompt, import_mapping.check, personal=True),
     'block_explain': TaskSpec('block_explain', 'Спросить ИИ об этом блоке', 'reports.read', 'block', 'internal',
                               'block_explain.v1', block_ai.Explanation, block_ai.source, block_ai.prompt, personal=True),
-    'anomaly_explain': TaskSpec('anomaly_explain', 'Объяснение аномалий', 'reports.read', 'day', 'internal',
+    'anomaly_explain': TaskSpec('anomaly_explain', 'Объяснение резких скачков и падений', 'reports.read', 'day', 'internal',
                                 'anomaly_explain.v1', block_ai.Explanation, anomalies.source, anomalies.prompt, personal=True),
     'article_suggest': TaskSpec('article_suggest', 'Подсказка статей из таблиц', 'finance.write', 'finance_labels', 'internal',
                                 'article_suggest.v1', article_suggest.Suggestions, article_suggest.source, article_suggest.prompt,
@@ -428,6 +428,8 @@ FAILURES = {'output_validation_failed': 'Ответ модели не прошё
 
 
 def report_audit(db,job):
+    from .platform_jobs import notify
+    notify(db, job)
     if job.task_code in FACT_CHECKS or job.task_code in ('day_summary', 'weekly_comment'):
         from .audit import log
         log(db, {'id': job.requested_by, 'tenant_id': job.tenant_id}, 'ai.job_status',

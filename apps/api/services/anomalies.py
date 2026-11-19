@@ -166,7 +166,7 @@ def source(db, user, identity):
     user = fresh_user(db, user)
     try: end = date.fromisoformat(identity)
     except ValueError: raise HTTPException(422, 'Нужна дата расчёта') from None
-    if end != today()-timedelta(days=1): raise HTTPException(422, 'Объясняются аномалии последнего дня расчёта')
+    if end != today()-timedelta(days=1): raise HTTPException(422, 'Объясняются резкие скачки и падения последнего дня расчёта')
     return {'day': identity, 'items': calculate(db, user, end=end)['items'][:5]}
 
 

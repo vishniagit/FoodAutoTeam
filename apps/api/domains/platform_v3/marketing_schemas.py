@@ -235,9 +235,35 @@ class MarketingCalendarView(BaseModel):
     budget: MarketingBudget
 
 
+class MarketingWeekSource(BaseModel):
+    key: Literal['wb', 'ozon', 'ym', 'journal']
+    label: str
+    amount: Decimal | None
+    previous: Decimal | None
+    note: str
+    reason: str | None
+
+
+class MarketingWeekSpend(BaseModel):
+    """V25: ad spend of the last 7 loaded days; amounts are None without finance access."""
+    since: date
+    until: date
+    previous_since: date
+    previous_until: date
+    total: Decimal | None
+    previous_total: Decimal | None
+    change_pct: Decimal | None
+    revenue: Decimal | None
+    drr: Decimal | None
+    placements: int
+    sources: list[MarketingWeekSource]
+    reason: str | None
+
+
 class MarketingWeekView(BaseModel):
     upcoming: list[MarketingPlacementView]
     yesterday: list[MarketingPlacementView]
+    spend: MarketingWeekSpend | None = None
 
 
 class MarketingClickDay(BaseModel):

@@ -153,7 +153,7 @@ export default function MarketplaceStock({
               header: c.deficit,
               accessorFn: (r) => (r.deficit ? 1 : 0),
               cell: ({ row: { original: r } }) =>
-                r.deficit ? <Badge tone="warning">{c.deficitYes}</Badge> : <span className="muted">{c.deficitNo}</span>,
+                r.deficit ? <Badge tone="danger">{c.deficitYes}</Badge> : <span className="muted">{c.deficitNo}</span>,
             },
           ]
         : [

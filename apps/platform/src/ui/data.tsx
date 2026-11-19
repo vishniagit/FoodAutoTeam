@@ -78,6 +78,14 @@ const cellClasses = (source: string | undefined, kind: string | undefined) =>
   [...new Set([...(source?.split(/\s+/) ?? []), ...(kind?.split(" ") ?? [])])]
     .filter(Boolean)
     .join(" ") || undefined;
+/** V25: a column's sample value; display columns without an accessor fall back to the row object's field. */
+function sampleOf<T>(rows: { getValue: (id: string) => unknown; original: T }[], id: string) {
+  for (const row of rows) {
+    const value = row.getValue(id) ?? (row.original as Record<string, unknown> | null)?.[id];
+    if (value != null) return value;
+  }
+  return undefined;
+}
 /** H18: classes that size and align a column by its kind. */
 const kindClasses = (kind: ColumnKind | "select") =>
   kind === "select"
@@ -357,9 +365,7 @@ function BaseDataTable<T>({
             column.columnDef,
             column.id,
             descriptors.find((c) => c.id === column.id)?.label,
-            rows
-              .find((row) => row.getValue(column.id) != null)
-              ?.getValue(column.id),
+            sampleOf(rows, column.id),
           ),
     ]),
   );

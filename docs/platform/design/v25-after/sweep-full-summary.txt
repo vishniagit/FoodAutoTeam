@@ -1,0 +1,6 @@
+defects: 2
+by type:
+  kpi-overflow: 1
+  touch-text-cut: 1
+by screen:
+  /home: 2

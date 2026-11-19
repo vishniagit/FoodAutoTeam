@@ -25,6 +25,7 @@ from ..digest_models import DigestDelivery
 from ..forecast_quality_models import ForecastQualityEvidence
 from ..quality_expiry_models import QualityExpiryMilestone
 from ..ai_models import AIBudget, AIBudgetAlert
+from ..ai_job_models import AIJob
 from . import approval_objects
 from .access_scope_guard import context_for_actor
 from .audit import log
@@ -36,7 +37,7 @@ Category=Literal['all','tasks','approvals','events']
 State=Literal['unread','all']
 TASK_KINDS=('task.mention','task.unblocked','task.halfway','task.overdue','task.escalation','task.discussion','task.assigned','task.approval_waiting','task.approval_result')
 APPROVAL_KINDS=('approval.waiting','approval.result','approval.discussion')
-OTHER_KINDS=('discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event','marketing.tomorrow','marketing.overdue')
+OTHER_KINDS=('ai.job','discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event','marketing.tomorrow','marketing.overdue')
 SUPPORTED_KINDS=TASK_KINDS+APPROVAL_KINDS+OTHER_KINDS
 EVENTS={
     'payout.mismatch':('finance.read','Обнаружено расхождение выплаты','/finance','Проверить выплаты'),
@@ -144,6 +145,9 @@ def visible_predicate(user):
                         MarketingPlacement.status.in_(('planned', 'agreed'))),
                     and_(Notice.kind == 'marketing.overdue', MarketingPlacement.planned_on < day,
                          MarketingPlacement.status == 'agreed')))))
+    # V25: a finished AI job belongs to its requester only.
+    allowed.append(and_(Notice.kind=='ai.job',Notice.subject==user['id'],exists(select(AIJob.id).where(
+        AIJob.tenant_id==user['tenant_id'],AIJob.id==Notice.object_ref,AIJob.requested_by==user['id']))))
     if 'ideas.read' in grants:
         allowed.append(and_(Notice.kind=='discovery.completed',source_exists(DiscoverySearch,user,Notice.object_ref)))
     if 'compliance.read' in grants or 'tasks.read' in grants:
@@ -235,7 +239,8 @@ def contexts(db,user,rows):
     docs=batch(db,QualityDocument,user,{m.document_id for m in milestones.values()},('id','number','valid_until'))
     evidence=batch(db,ForecastQualityEvidence,user,{n.object_ref for n in notices if n.kind=='forecast.quality.weekly'},('id','sku_id','week_start'))
     assignees=batch(db,Employee,user,{tasks[n.object_ref].assignee_id for n in notices if n.kind=='task.assigned' and n.object_ref in tasks and tasks[n.object_ref].assignee_id},('id','subject','active'))
-    return {'tasks':tasks,'assignees':assignees,'approvals':approvals,'searches':searches,'events':events,'milestones':milestones,'docs':docs,'evidence':evidence}
+    return {'tasks':tasks,'assignees':assignees,'approvals':approvals,'searches':searches,'events':events,'milestones':milestones,'docs':docs,'evidence':evidence,'db':db,
+        'ai_jobs':batch(db,AIJob,user,{n.object_ref for n in notices if n.kind=='ai.job'})}
 
 
 def item(row,user,context):
@@ -304,6 +309,9 @@ def item(row,user,context):
     elif n.kind in ('marketing.tomorrow', 'marketing.overdue'):
         result.update(href='/sales?tab=ads&marketing=placements&placement='+quote(n.object_ref,safe=''),
                       action_label='Открыть размещение', priority='warning' if n.kind.endswith('overdue') else 'normal')
+    elif n.kind=='ai.job':
+        from .platform_jobs import inbox_item
+        return inbox_item(context['db'],user,n,result,context['ai_jobs'].get(n.object_ref))
     elif n.kind=='ai.budget80':
         result.update(href='/tools/ai-gateway',action_label='Проверить AI-бюджет',priority='warning',
             description='Проверьте использование месячного бюджета и действующие ограничения.')

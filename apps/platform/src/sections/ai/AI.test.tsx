@@ -240,9 +240,10 @@ it("F21: keeps the product name apart from the platform and metric of an anomaly
   const name = await screen.findByText("Хлебцы новое ассорти суперфудов");
   expect(name.className).toContain("ai-anomaly-name");
   // U22: the second line says what happened against the usual level.
-  expect(
-    screen.getByText("Продажи Ozon упали до 0 шт. за день при обычных 1 шт.").className,
-  ).toContain("ai-anomaly-what");
+  // V25: a drop is marked with the shared attention look (icon + text) inside that line.
+  const what = screen.getByText("Продажи Ozon упали до 0 шт. за день при обычных 1 шт.");
+  expect(what.closest(".ai-anomaly-what")).not.toBeNull();
+  expect(what.closest(".attention-mark")?.getAttribute("data-attention")).toBeTruthy();
 });
 
 it("shows names for budget users and task limit and spend together", async () => {

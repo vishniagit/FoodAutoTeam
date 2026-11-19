@@ -18,6 +18,8 @@ from apps.api.forecast_quality_models import ForecastQualityEvidence
 from apps.api.quality_expiry_models import QualityExpiryMilestone
 from apps.api.marketing_models import MarketingCreator, MarketingPlacement
 from apps.api.ai_models import AIBudget, AIBudgetAlert
+from apps.api.ai_job_models import AIJob
+from apps.api.services.platform_jobs import notify as notify_job
 from apps.api.services import notification_inbox as inbox
 from apps.api.services.event_worker import _handle_event
 from apps.api.services.marketing_worker import reminders
@@ -143,6 +145,9 @@ def seed_supported(db):
     db.add(evidence);notice('forecast.quality.weekly',evidence.id)
     db.add_all([AIBudget(tenant_id=TENANT,scope='tenant',scope_key='all',monthly_limit=100),AIBudgetAlert(tenant_id=TENANT,scope='tenant',scope_key='all',month='2026-11')])
     notice('ai.budget80','tenant:all:2026-11')
+    # V25: a finished AI job of the reader rings the bell with a link to its result.
+    job=AIJob(tenant_id=TENANT,task_code='day_summary',subject_type='day',subject_id='2026-11-13',requested_by='alice',roles=['head'],idempotency_key='inbox-ai',status='done')
+    db.add(job);db.flush();notify_job(db,job)
     creator = MarketingCreator(tenant_id=TENANT, name='Маркетинг', platform='telegram')
     db.add(creator); db.flush()
     for offset in (-1, 1):
@@ -169,8 +174,8 @@ def test_every_active_notification_kind_has_verified_context_and_a_real_target(r
     assert response.status_code==200,response.text
     rows=response.json()['items']
     assert {row['kind'] for row in rows}==set(inbox.SUPPORTED_KINDS)
-    assert len(rows)==26 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
-    assert api.get(ROOT+'/summary').json()['unread_count']==26
+    assert len(rows)==27 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
+    assert api.get(ROOT+'/summary').json()['unread_count']==27
     research=next(row for row in rows if row['kind']=='discovery.completed')
     assert research['href']=='/products/discovery?research='+ids['search'] and research['status_label']=='Нужно проверить источники'
     waiting=next(row for row in rows if row['kind']=='approval.waiting')

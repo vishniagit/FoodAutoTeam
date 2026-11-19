@@ -202,6 +202,8 @@
 }
 .p3-day .p3-sync {
   padding: 0;
+  white-space: normal;
+  overflow: visible;
 }
 .p3-day .mover .product-cell {
   padding: 0;

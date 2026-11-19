@@ -508,6 +508,7 @@ export function Funnel({ filters }: { filters: Filters }) {
                         {
                           id: "conversion",
                           header: chartCopy.conversion,
+                          meta: { kind: "percent" },
                           cell: ({ row }) => {
                             const previous = stages[row.index - 1]?.current,
                               current = numeric(row.original.current),
@@ -524,6 +525,7 @@ export function Funnel({ filters }: { filters: Filters }) {
                         {
                           id: "current",
                           header: t.current,
+                          meta: { kind: "number" },
                           cell: ({ row }) => (
                             <Value value={row.original.current} />
                           ),
@@ -531,6 +533,7 @@ export function Funnel({ filters }: { filters: Filters }) {
                         {
                           id: "previous",
                           header: t.previous,
+                          meta: { kind: "number" },
                           cell: ({ row }) => (
                             <Value value={row.original.previous} />
                           ),

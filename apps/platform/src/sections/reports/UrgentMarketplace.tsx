@@ -1,3 +1,5 @@
+import { AttentionMark } from "../../ui/Attention";
+import { v25 } from "../../i18n/v25";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { Me, SearchItem } from "../../shell/model";
@@ -69,7 +71,9 @@ export function UrgentMarketplace({
                 ) : (
                   <span title={row.name}>{row.name}</span>
                 )}
-                <small>{t[row.provider]}</small>
+                <small>
+                  {t[row.provider]} · <AttentionMark level="critical">{v25.urgent}</AttentionMark>
+                </small>
               </span>
               <span className="row-count">
                 {number.format(row.quantity)} {t.units}

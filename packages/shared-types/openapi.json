@@ -65427,6 +65427,28 @@
         }
       }
     },
+    "/v3/jobs": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-jobs"
+        ],
+        "summary": "Jobs",
+        "operationId": "jobs_v3_jobs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobQueue"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/new-products/discovery": {
       "get": {
         "tags": [
@@ -101865,6 +101887,181 @@
         ],
         "title": "Job"
       },
+      "JobItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "research",
+              "sync"
+            ],
+            "title": "Source"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "result_title": {
+            "type": "string",
+            "title": "Result Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Href"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "notice_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "code",
+          "label",
+          "result_title",
+          "status",
+          "created_at",
+          "started_at",
+          "finished_at",
+          "error",
+          "note",
+          "href",
+          "page",
+          "notice_id"
+        ],
+        "title": "JobItem"
+      },
+      "JobQueue": {
+        "properties": {
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/JobItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          }
+        },
+        "type": "object",
+        "required": [
+          "active",
+          "items",
+          "as_of"
+        ],
+        "title": "JobQueue"
+      },
       "JobRequest": {
         "properties": {
           "task_code": {
@@ -104792,6 +104989,196 @@
         ],
         "title": "MarketingSuggestion"
       },
+      "MarketingWeekSource": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym",
+              "journal"
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "amount",
+          "previous",
+          "note",
+          "reason"
+        ],
+        "title": "MarketingWeekSource"
+      },
+      "MarketingWeekSpend": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since"
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until"
+          },
+          "previous_since": {
+            "type": "string",
+            "format": "date",
+            "title": "Previous Since"
+          },
+          "previous_until": {
+            "type": "string",
+            "format": "date",
+            "title": "Previous Until"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "previous_total": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Total"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "revenue": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue"
+          },
+          "drr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drr"
+          },
+          "placements": {
+            "type": "integer",
+            "title": "Placements"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/MarketingWeekSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "until",
+          "previous_since",
+          "previous_until",
+          "total",
+          "previous_total",
+          "change_pct",
+          "revenue",
+          "drr",
+          "placements",
+          "sources",
+          "reason"
+        ],
+        "title": "MarketingWeekSpend",
+        "description": "V25: ad spend of the last 7 loaded days; amounts are None without finance access."
+      },
       "MarketingWeekView": {
         "properties": {
           "upcoming": {
@@ -104807,6 +105194,16 @@
             },
             "type": "array",
             "title": "Yesterday"
+          },
+          "spend": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketingWeekSpend"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -106047,6 +106444,17 @@
             },
             "type": "array",
             "title": "Groups"
+          },
+          "preliminary_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preliminary Reason"
           }
         },
         "type": "object",
@@ -122029,6 +122437,13 @@
               }
             ],
             "title": "Reason"
+          },
+          "failing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failing"
           }
         },
         "type": "object",

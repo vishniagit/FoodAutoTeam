@@ -1,0 +1,7 @@
+head dark 1440 /home: 0 (17893ms)
+head dark 390 /home: 0 (19438ms)
+manager dark 1440 /home: 0 (16283ms)
+manager dark 390 /home: 0 (17250ms)
+defects: 0
+by type:
+by screen:

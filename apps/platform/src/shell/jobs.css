@@ -1,0 +1,94 @@
+/* V25 background queue panel. */
+.job-queue {
+  display: grid;
+  gap: 16px;
+  margin-top: 8px;
+}
+.job-group h3 {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: var(--type-subhead-size);
+  line-height: var(--type-subhead-line);
+  font-weight: 600;
+}
+.job-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.job-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.job-row:last-child {
+  border-bottom: 0;
+}
+.job-icon {
+  color: var(--muted);
+}
+.job-row[data-status="running"] .job-icon {
+  color: var(--info);
+  animation: job-spin 1.2s linear infinite;
+}
+.job-row[data-status="done"] .job-icon {
+  color: var(--success);
+}
+.job-row[data-status="failed"] .job-icon {
+  color: var(--danger);
+}
+@media (prefers-reduced-motion: reduce) {
+  .job-row[data-status="running"] .job-icon {
+    animation: none;
+  }
+}
+:root[data-reduced-motion="true"] .job-row[data-status="running"] .job-icon {
+  animation: none;
+}
+@keyframes job-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.job-text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.job-text > strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.job-text > small {
+  color: var(--muted);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+}
+.job-state {
+  font-variant-numeric: tabular-nums;
+}
+.job-error {
+  overflow-wrap: anywhere;
+}
+.job-empty {
+  margin: 8px 0 0;
+}
+@media (max-width: 520px) {
+  .job-row {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+  .job-row > .button {
+    grid-column: 2;
+    justify-self: start;
+    min-height: 40px;
+  }
+}

@@ -60,6 +60,9 @@ import {
   Switch,
 } from "../ui/primitives";
 import { Dialog, Inspector, Popover } from "../ui/overlays";
+import { JobQueuePanel, useJobs } from "./JobQueue";
+import { jobCopy } from "./jobs-model";
+import { SkipLink } from "./SkipLink";
 import { Auth } from "./Auth";
 const Commands = reactLazy(() =>
   loadWithRetry(() => import("./Commands")).then((m) => ({
@@ -377,15 +380,7 @@ function Workspace({
   }, []);
   const dismiss = useCallback(() => setSelected(null), []);
   const canNotice = me.permissions.includes("notifications.read");
-  const health = useQuery({
-    queryKey: ["platform", "health"],
-    queryFn: () => result(api.GET("/v3/health")),
-  });
-  const ai = useQuery({
-    queryKey: ["platform", "ai"],
-    enabled: canNotice && queue,
-    queryFn: () => result(api.GET("/v3/settings/ai")),
-  });
+  const jobs = useJobs(queue, go);
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -495,9 +490,7 @@ function Workspace({
         open={openObject}
         dismiss={dismiss}
       >
-        <a className="skip-link" href="#content">
-          {p23.skipToContent}
-        </a>
+        <SkipLink>{p23.skipToContent}</SkipLink>
         <div
           className={`app-shell live-shell ${me.prefs.collapsed ? "collapsed" : ""} ${mobile ? "mobile-nav-open" : ""}`}
         >
@@ -783,13 +776,12 @@ function Workspace({
                 {s[connection]}
               </span>
               <Button
-                aria-label={`${s.queue}: ${health.data ? health.data.ai.queued + health.data.ai.running : s.noData}`}
+                aria-label={jobs.data ? jobCopy.badge(jobs.data.active) : `${s.queue}: ${s.noData}`}
+                title={s.queue}
                 onClick={() => setQueue(true)}
               >
                 <Layers size={16} />
-                {health.data
-                  ? health.data.ai.queued + health.data.ai.running
-                  : s.noData}
+                {jobs.data ? jobs.data.active : s.noData}
               </Button>
               {canNotice && (
                 <Notifications
@@ -1175,34 +1167,10 @@ function Workspace({
         <Dialog
           open={queue}
           onOpenChange={setQueue}
-          title={s.queue}
-          description={health.data?.ai.reason || s.assistantHint}
+          title={jobCopy.title}
+          description={jobCopy.description}
         >
-          <p>
-            {s.jobs}: {health.data?.ai.queued ?? s.noData} · {s.running}:{" "}
-            {health.data?.ai.running ?? s.noData}
-          </p>
-          {canNotice && (
-            <QueryState
-              pending={ai.isPending}
-              error={ai.error}
-              retry={() => void ai.refetch()}
-            />
-          )}
-          <ul className="live-list">
-            {ai.data?.queue.map((job) => (
-              <li key={String(job.id)}>
-                <span>
-                  {s.aiTasks[job.task_code as keyof typeof s.aiTasks] ||
-                    s.aiTask}
-                </span>
-                <span>
-                  {s.statuses[job.status as keyof typeof s.statuses] ||
-                    String(job.status)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <JobQueuePanel query={jobs} open={queue} go={go} close={() => setQueue(false)} />
         </Dialog>
         <CreateTask
           key={insightTask?.sku_id}

@@ -75,7 +75,7 @@ export const p23 = {
   blockTitles: {
     ask: "Спросить данные",
     aiSummary: "Сводка дня",
-    anomalies: "Аномалии",
+    anomalies: "Резкие скачки и падения",
     analyses: "Анализы",
     changes: "Главные изменения",
     newProducts: "Решения по новым продуктам",

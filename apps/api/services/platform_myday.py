@@ -31,6 +31,18 @@ def pnl_groups(result):
     return values
 
 
+def preliminary_reason(result):
+    """One plain line: why the month is not final yet (V25)."""
+    if result.get('status') == 'closed' and all(t.get('complete', True) for t in result.get('totals', [])):
+        return None
+    blockers = [b['title'] for b in result.get('blockers', []) if b.get('title')]
+    if not blockers:
+        return 'Месяц не закрыт: суммы могут измениться'
+    first = blockers[0].rstrip('.')
+    more = f' (и ещё {len(blockers) - 1})' if len(blockers) > 1 else ''
+    return f'Месяц не закрыт: {first[0].lower() + first[1:]}{more}'
+
+
 def live_state(db, user, role):
     from .platform_new_products import pending
     from ..warehouse_stock_models import FulfillmentDecision
@@ -75,7 +87,7 @@ def myday(db, user, role=None):
         # recalculate P&L that the finance screen/worker has already published.
         result = platform_snapshots.read(db, user, 'pnl_month', {'month': last_month},
                                          lambda: platform_finance.monthly(db, user, last_month))
-        mini = {'month': last_month, 'reason': None, 'groups': pnl_groups(result),
+        mini = {'month': last_month, 'reason': None, 'groups': pnl_groups(result), 'preliminary_reason': preliminary_reason(result),
             'totals': [{**r, 'preliminary': not r['complete'] or result['status'] != 'closed'} for r in result['totals']]}
     decisions = []
     if 'mp_actions.write' in permissions(user) and effective_roles(user) & {'head', 'admin', 'marketplace_manager'}:

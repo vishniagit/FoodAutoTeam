@@ -10,9 +10,11 @@ export function FreshnessBadge({ value }: { value: unknown }) {
       tone={
         status === "current"
           ? "success"
-          : ["warning", "overdue"].includes(status)
-            ? "warning"
-            : "neutral"
+          : status === "overdue"
+            ? "serious"
+            : status === "warning"
+              ? "warning"
+              : "neutral"
       }
     >
       {t.status[status as keyof typeof t.status] ?? t.status.no_data}

@@ -44,6 +44,7 @@ import {
   Info,
 } from "lucide-react";
 import { layoutCopy as l1 } from "../i18n/layout";
+import { AttentionMark, attentionProps, type AttentionLevel } from "./Attention";
 import { money, delta } from "../lib/format";
 
 export type Tone =
@@ -628,8 +629,11 @@ export function Card({
   children,
   className = "",
   blockMenu,
+  attention,
 }: {
   blockMenu?: Omit<BlockMenuProps, "children">;
+  /** V25: the block needs action (status stripe); pair it with an `AttentionMark`. */
+  attention?: AttentionLevel;
   title?: ReactNode;
   subtitle?: ReactNode;
   aside?: ReactNode;
@@ -641,7 +645,7 @@ export function Card({
   const heading = useRef<HTMLDivElement>(null);
   const overflow = useHeaderOverflow(heading, !!aside);
   return (
-    <BlockMenu title={text} {...blockMenu}><section className={`card ${className}`}>
+    <BlockMenu title={text} {...blockMenu}><section className={`card ${className}`} {...attentionProps(attention)}>
       {title && (
         <div className="card-heading" ref={heading}>
           <div className="card-heading-text">
@@ -940,9 +944,15 @@ export function Kpi({
   navigate,
   evidence,
   inverse,
+  attention,
+  note,
 }: {
   /** H18: a rise is bad for this measure (returns). */
   inverse?: boolean;
+  /** V25: the tile needs action — value in the status colour plus an icon and a word. */
+  attention?: { level: AttentionLevel; label: string; title?: string };
+  /** V25: what period or object the value is for, shown in the comparison row of a tile without a comparison. */
+  note?: string;
   evidence?: import("./BlockMenu-model").BlockEvidence;
   aggregation?: import("./chart-model").ChartDataset["aggregation"];
   seriesId?: string;
@@ -963,7 +973,7 @@ export function Kpi({
   const valueRef = useRef<HTMLElement>(null);
   useKpiFit(valueRef);
   return (
-    <Card className="kpi" blockMenu={{ title: label, kind: "kpi", href, evidence }}>
+    <Card className="kpi" attention={attention?.level} blockMenu={{ title: label, kind: "kpi", href, evidence }}>
       {href && (
         <a
           className="kpi-link"
@@ -1002,6 +1012,17 @@ export function Kpi({
         </KpiNumberScope.Provider>
       </strong>
       <div className="kpi-bottom kpi-trend">
+        {(attention || note) && change == null && !values && (
+          <div className="kpi-comparison">
+            {attention ? (
+              <AttentionMark level={attention.level} title={attention.title}>
+                {note ? `${attention.label} ${note}` : attention.label}
+              </AttentionMark>
+            ) : (
+              <span className="kpi-note">{note}</span>
+            )}
+          </div>
+        )}
         {(change != null || values) && (
           <div className="kpi-comparison">
             {change != null ? <Delta value={change} inverse={inverse} /> : <span />}

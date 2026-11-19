@@ -88,6 +88,8 @@ router.include_router(catalog_router)
 
 from .task_tools import router as task_tools_router
 router.include_router(task_tools_router)
+from .jobs import router as jobs_router
+router.include_router(jobs_router)
 from .files_research import router as files_research_router
 router.include_router(files_research_router)
 from .charts import router as charts_router

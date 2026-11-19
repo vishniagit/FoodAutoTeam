@@ -110,9 +110,11 @@ export function Status({ value }: { value: unknown }) {
       tone={
         ["ok", "done", "succeeded", "active"].includes(key)
           ? "success"
-          : ["error", "failed", "expired", "out"].includes(key)
+          : ["error", "failed", "expired", "out", "deficit"].includes(key)
             ? "danger"
-            : "neutral"
+            : ["stale", "ship"].includes(key)
+              ? "serious"
+              : "neutral"
       }
     >
       {(t.states[key as keyof typeof t.states] ?? key) || t.unknown}

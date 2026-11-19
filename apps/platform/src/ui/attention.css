@@ -1,0 +1,60 @@
+/* V25 «needs action»: status tokens only (--danger = critical, --serious), icon + word, never colour alone. */
+.attention-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--danger);
+  font-weight: 600;
+  vertical-align: baseline;
+}
+.attention-mark[data-attention="serious"] {
+  color: var(--serious);
+}
+.attention-mark > svg {
+  flex: 0 0 auto;
+}
+/* Long text wraps in full (no cut on phones); short marks stay on one line where they live. */
+.attention-mark-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.attention-icon,
+.attention-text {
+  color: var(--danger);
+}
+.attention-icon[data-attention="serious"],
+.attention-text[data-attention="serious"] {
+  color: var(--serious);
+}
+.attention-text {
+  font-weight: 600;
+}
+/* Rows and tiles: a 3 px stripe on the start edge, inside the box (no layout shift). */
+:root .live-shell :is(li, .block-row, .card)[data-attention] {
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+:root .live-shell :is(li, .block-row, .card)[data-attention="serious"] {
+  box-shadow: inset 3px 0 0 var(--serious);
+}
+:root .live-shell .card.kpi .kpi-comparison > .kpi-note {
+  color: var(--muted);
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+}
+/* A KPI that needs action: its value is in the status colour; the mark under it names why. */
+:root .live-shell .card.kpi[data-attention] > .kpi-value {
+  color: var(--danger);
+}
+:root .live-shell .card.kpi[data-attention="serious"] > .kpi-value {
+  color: var(--serious);
+}
+/* Up to two short lines in the 32 px comparison row (e.g. «Убыток за октябрь» on a phone tile). */
+:root .live-shell .card.kpi .kpi-comparison > :is(.attention-mark, .kpi-note) {
+  flex: 1 1 auto;
+  max-height: 32px;
+  overflow: hidden;
+  font-size: var(--type-footnote-size);
+  line-height: var(--type-footnote-line);
+}

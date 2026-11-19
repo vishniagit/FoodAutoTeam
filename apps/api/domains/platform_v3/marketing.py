@@ -143,15 +143,20 @@ def calendar(request: Request, since: date, until: date, month: date, creator_id
 def week(request: Request, user=Depends(reader), db=Depends(db_session)):
     day = links.today()
     yesterday = day - timedelta(days=1)
-    upcoming, finished = [], []
+    from ...services import marketing_week, platform_core
+    window = platform_core.period('7d', db, user)
+    upcoming, finished, placed = [], [], 0
     for row in service.list_rows(db, user):
         when = service.placement_day(row)
+        if row.status != 'cancelled' and window.since <= when <= window.until:
+            placed += 1
         if row.status in ('planned', 'agreed', 'published') and day <= when < day + timedelta(days=7):
             upcoming.append(row)
         elif row.status == 'published' and row.published_at is not None and when == yesterday:
             finished.append(row)
     return {'upcoming': service.placement_views(db, user, upcoming[::-1], base(request)),
-            'yesterday': service.placement_views(db, user, finished, base(request))}
+            'yesterday': service.placement_views(db, user, finished, base(request)),
+            'spend': marketing_week.spend(db, user, placed)}
 
 
 @router.get('/markers', response_model=s.MarketingMarkers)

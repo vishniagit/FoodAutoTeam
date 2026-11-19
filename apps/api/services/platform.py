@@ -64,7 +64,14 @@ def health(db, user, version):
     reason = {'no_data': 'Нет данных о заданиях ИИ', 'queued': 'Есть очередь; доступность воркера не подтверждена',
               'idle': 'Нет активных заданий; доступность воркера не подтверждена',
               'lease_expired': 'Истёк срок аренды выполняемого задания'}.get(state)
+    from .platform_jobs import SYNC_KINDS
+    failing = {}
+    for provider, kind in db.execute(select(MarketplaceAccount.provider, MarketplaceStream.kind)
+            .join(MarketplaceStream, (MarketplaceStream.account_id == MarketplaceAccount.id) & (MarketplaceStream.tenant_id == MarketplaceAccount.tenant_id))
+            .where(MarketplaceAccount.tenant_id == user['tenant_id'], MarketplaceStream.enabled.is_(True), MarketplaceStream.error.is_not(None))
+            .order_by(MarketplaceStream.kind)):
+        failing.setdefault(provider, []).append(SYNC_KINDS.get(kind, (kind,))[0])
     return {'status': 'ok', 'version': version,
-            'marketplaces': [{'provider': provider, 'last_success_at': syncs.get(provider),
+            'marketplaces': [{'provider': provider, 'last_success_at': syncs.get(provider), 'failing': failing.get(provider, []),
                               'reason': None if syncs.get(provider) else 'Нет данных об успешной синхронизации'} for provider in ('wb', 'ozon', 'ym')],
             'ai': {'state': state, 'queued': queued, 'running': running, 'last_activity_at': last, 'reason': reason}}

@@ -4948,5 +4948,10 @@
       "marketing.read"
     ],
     "handler": "apps.api.domains.platform_v3.marketing.qr"
+  },
+  "GET /v3/jobs": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.jobs.jobs"
   }
 }

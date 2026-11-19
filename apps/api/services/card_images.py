@@ -122,6 +122,8 @@ def run_sync(sessions, job_id):
                     'Сгенерировано Codex; проверьте достоверность и права перед публикацией', png)
                 job.status, job.result, job.finished_at, job.lease_until = 'done', {'asset_id': asset.id, 'request_id': request_id}, now(), None
                 log(db, user, 'editor.image_done', {'job_id': job.id, 'asset_id': asset.id})
+                from .platform_jobs import notify
+                notify(db, job)
                 db.commit()
             codex_runner.write_run(tenant, request_id, {'state': 'done', 'pid': os.getpid(), 'finished_at': time.time()})
     except Exception:
@@ -130,6 +132,8 @@ def run_sync(sessions, job_id):
             job = db.get(AIJob, job_id)
             job.status, job.error, job.finished_at, job.lease_until = 'failed', 'Codex не создал изображение. Проверьте доступность раннера и повторите вручную.', now(), None
             log(db, user, 'editor.image_failed', {'job_id': job.id})
+            from .platform_jobs import notify
+            notify(db, job)
             db.commit()
         try:
             codex_runner.write_run(tenant, request_id, {'state': 'failed', 'pid': os.getpid(), 'finished_at': time.time(), 'error': 'Генерация не завершена'})

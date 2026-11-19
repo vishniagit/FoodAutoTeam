@@ -129,6 +129,8 @@ class SyncHealth(BaseModel):
     provider: str
     last_success_at: datetime | None
     reason: str | None
+    # V25: enabled streams whose last run failed, in plain words («заказов», «остатков»).
+    failing: list[str] = Field(default_factory=list)
 
 
 class AIHealth(BaseModel):

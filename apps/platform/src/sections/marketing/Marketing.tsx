@@ -39,7 +39,7 @@ function MarketingTabs({ me, campaigns, tab, setTab }: {
   const canWrite = me.permissions.includes("marketing.write");
   const finance = me.permissions.includes("finance.read");
   const [initialPlacement] = useScreenState("marketing-placement", p => p.get("placement") ?? "", true);
-  const [panel, setPanel] = useState<Panel | null>(() => initialPlacement ? { kind: "placement", id: initialPlacement } : null);
+  const [panel, setPanel] = useState<Panel | null>(() => initialPlacement ? { kind: "placement", id: initialPlacement === "new" ? "" : initialPlacement } : null);
   const [linkPlacement, setLinkPlacement] = useState("all");
   const [expensePlacement, setExpensePlacement] = useState("");
   const creators = useQuery({ queryKey: [...marketingKey, "creators"], enabled: tab !== "campaigns" || !!panel,

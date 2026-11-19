@@ -19621,6 +19621,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Jobs */
+        get: operations["jobs_v3_jobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/new-products/discovery": {
         parameters: {
             query?: never;
@@ -32119,6 +32136,55 @@ export interface components {
             /** Finished At */
             finished_at: string | null;
         };
+        /** JobItem */
+        JobItem: {
+            /** Id */
+            id: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "ai" | "research" | "sync";
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+            /** Result Title */
+            result_title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "failed";
+            /** Created At */
+            created_at: string | null;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Error */
+            error: string | null;
+            /** Note */
+            note: string | null;
+            /** Href */
+            href: string | null;
+            /** Page */
+            page: string | null;
+            /** Notice Id */
+            notice_id: string | null;
+        };
+        /** JobQueue */
+        JobQueue: {
+            /** Active */
+            active: number;
+            /** Items */
+            items: components["schemas"]["JobItem"][];
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+        };
         /** JobRequest */
         JobRequest: {
             /** Task Code */
@@ -33104,12 +33170,73 @@ export interface components {
             /** Days */
             days: number;
         };
+        /** MarketingWeekSource */
+        MarketingWeekSource: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "wb" | "ozon" | "ym" | "journal";
+            /** Label */
+            label: string;
+            /** Amount */
+            amount: string | null;
+            /** Previous */
+            previous: string | null;
+            /** Note */
+            note: string;
+            /** Reason */
+            reason: string | null;
+        };
+        /**
+         * MarketingWeekSpend
+         * @description V25: ad spend of the last 7 loaded days; amounts are None without finance access.
+         */
+        MarketingWeekSpend: {
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+            /**
+             * Previous Since
+             * Format: date
+             */
+            previous_since: string;
+            /**
+             * Previous Until
+             * Format: date
+             */
+            previous_until: string;
+            /** Total */
+            total: string | null;
+            /** Previous Total */
+            previous_total: string | null;
+            /** Change Pct */
+            change_pct: string | null;
+            /** Revenue */
+            revenue: string | null;
+            /** Drr */
+            drr: string | null;
+            /** Placements */
+            placements: number;
+            /** Sources */
+            sources: components["schemas"]["MarketingWeekSource"][];
+            /** Reason */
+            reason: string | null;
+        };
         /** MarketingWeekView */
         MarketingWeekView: {
             /** Upcoming */
             upcoming: components["schemas"]["MarketingPlacementView"][];
             /** Yesterday */
             yesterday: components["schemas"]["MarketingPlacementView"][];
+            spend?: components["schemas"]["MarketingWeekSpend"] | null;
         };
         /**
          * MarketplaceDay
@@ -33517,6 +33644,8 @@ export interface components {
             reason: string | null;
             /** Groups */
             groups?: components["schemas"]["Measure"][];
+            /** Preliminary Reason */
+            preliminary_reason?: string | null;
         };
         /** MiniPnlTotal */
         MiniPnlTotal: {
@@ -39153,6 +39282,8 @@ export interface components {
             last_success_at: string | null;
             /** Reason */
             reason: string | null;
+            /** Failing */
+            failing?: string[];
         };
         /** SyncJob */
         SyncJob: {
@@ -84993,6 +85124,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    jobs_v3_jobs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobQueue"];
                 };
             };
         };

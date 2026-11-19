@@ -13,6 +13,7 @@ import Explanation from "./Explanation";
 import BlockMenuTask from "../../ui/BlockMenuTask";
 import { ai } from "./copy";
 import { anomalyCopy, describeAnomaly } from "./anomaly-model";
+import { AttentionMark, attentionProps } from "../../ui/Attention";
 import "./ai.css";
 export default function Anomalies({
   me,
@@ -66,10 +67,12 @@ export default function Anomalies({
           const story = describeAnomaly(item);
           const meta = `${date(item.day)} · ${story.severity} · ${story.action}`;
           return (
-            <li key={i} className="block-row ai-anomaly-item">
+            <li key={i} className="block-row ai-anomaly-item" {...attentionProps(story.attention)}>
               <div className="block-row-text">
                 <strong className="ai-anomaly-name" title={story.name}>{story.name}</strong>
-                <span className="ai-anomaly-what">{story.event}</span>
+                <span className="ai-anomaly-what">
+                  {story.attention ? <AttentionMark level={story.attention}>{story.event}</AttentionMark> : story.event}
+                </span>
                 <small title={story.basis}>{meta}</small>
               </div>
               <RowActions>

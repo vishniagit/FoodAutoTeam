@@ -87,7 +87,9 @@ def test_empty_and_permissions(market):
         assert successful(c.get(f'{P}/{path}')) == []
     assert successful(c.get(P+'/expenses')) == {'items': [], 'has_more': False}
     week = successful(c.get(P+'/week'))
-    assert week == {'upcoming': [], 'yesterday': []}
+    assert {k: week[k] for k in ('upcoming', 'yesterday')} == {'upcoming': [], 'yesterday': []}
+    # V25: the week block always says what was spent on ads (zero here) and why.
+    assert week['spend']['placements'] == 0 and week['spend']['reason']
     who = creator(c)
     row = placement(c, who, planned_cost='100')
     add_expense(market.db, 'expense')

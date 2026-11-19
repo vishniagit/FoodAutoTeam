@@ -482,6 +482,8 @@ class MiniPnl(BaseModel):
     totals: list[MiniPnlTotal]
     reason: str | None
     groups: list[Measure] = Field(default_factory=list)
+    # V25: one line why the month's figures are preliminary (first blocker of the month close).
+    preliminary_reason: str | None = None
 
 
 class Attention(BaseModel):

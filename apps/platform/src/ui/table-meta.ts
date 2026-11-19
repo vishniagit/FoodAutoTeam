@@ -83,6 +83,12 @@ const LONG_IDS =
 const DATE_IDS = /(?:^|_)(?:date|day|at|on|due|since|until|period)$/i;
 const CODE_IDS = /(?:^|_)(?:sku|code|article|barcode|inn|external_sku)$/i;
 
+/** V25: a report measure `{value: "3340", …}` whose value is a finite number. */
+export function isMeasure(sample: unknown) {
+  if (!sample || typeof sample !== "object" || !("value" in sample)) return false;
+  const value = (sample as { value: unknown }).value;
+  return (typeof value === "number" || (typeof value === "string" && value.trim() !== "")) && Number.isFinite(Number(value));
+}
 /** The column's kind: explicit `meta.kind`, else inferred from id, header and a sample value. */
 export function columnKind<T>(
   column: ColumnDef<T, unknown>,
@@ -96,7 +102,7 @@ export function columnKind<T>(
   const text = `${label}`;
   if (meta?.numeric !== false) {
     const numeric =
-      meta?.numeric === true || numericIds.has(id) || typeof sample === "number";
+      meta?.numeric === true || numericIds.has(id) || typeof sample === "number" || isMeasure(sample);
     if (MONEY.test(text)) return "money";
     if (PERCENT.test(text) && (numeric || /%/.test(text))) return "percent";
     if (COUNT.test(text)) return "number";

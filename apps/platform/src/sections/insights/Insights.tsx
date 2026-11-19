@@ -1,3 +1,5 @@
+import { AttentionMark } from "../../ui/Attention";
+import { v25 } from "../../i18n/v25";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { responseEvidence } from "../../ui/BlockMenu-model";
@@ -159,7 +161,7 @@ function ChangeCard({
           <small>{item.code}</small>
         </span>
         <span className="insight-amount">
-          <strong>{amount(item.delta, unit, true)}</strong>
+          <strong>{Number(item.delta) < 0 ? <AttentionMark level="serious" title={v25.drop}>{amount(item.delta, unit, true)}</AttentionMark> : amount(item.delta, unit, true)}</strong>
           <small>{amount(item.delta_pct, "%", true)}</small>
         </span>
       </button>

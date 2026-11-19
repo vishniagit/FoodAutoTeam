@@ -684,7 +684,7 @@ function SupplyView({
                 />
               </span>
               {Boolean(data.updated_at) && stale(data.updated_at, 2) && (
-                <Badge tone="warning">{t.stale}</Badge>
+                <Badge tone="serious">{t.stale}</Badge>
               )}
             </div>
             <Button
@@ -700,7 +700,7 @@ function SupplyView({
                 <span key={i}>
                   {text(source.name)} · <DateValue value={source.updated_at} />
                   {(stale(source.updated_at, 2) || source.error === true) && (
-                    <Badge tone="warning">{t.stale}</Badge>
+                    <Badge tone={source.error === true ? "danger" : "serious"}>{t.stale}</Badge>
                   )}
                 </span>
               ))}

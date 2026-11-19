@@ -193,3 +193,64 @@
   overflow: visible;
   white-space: normal;
 }
+
+/* V25 «Реклама на этой неделе»: spend, change, ДРР, sources. */
+.m25-spend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.m25-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.m25-figure > strong {
+  font-size: var(--type-title2-size);
+  line-height: var(--type-title2-line);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.m25-figure > small {
+  overflow-wrap: anywhere;
+}
+.m25-sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.m25-sources li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+.m25-sources li:last-child {
+  border-bottom: 0;
+}
+.m25-sources li > :last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.m25-sources li > small {
+  max-width: 60%;
+}
+.m25-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.m25-empty > p {
+  margin: 0;
+}
+@media (max-width: 520px) {
+  .m25-spend {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

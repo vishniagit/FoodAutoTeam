@@ -14,15 +14,15 @@ export type AnomalyItem = {
 
 export const anomalyCopy = {
   intro:
-    "Аномалия — резкое отклонение показателя от обычного уровня: продажи, выручка, остаток или расход. Платформа проверяет это каждый день сама.",
+    "Резкий скачок или падение — день, когда продажи, выручка, остаток или расход товара ушли далеко от обычного уровня. Платформа проверяет это каждый день сама.",
   methodTitle: "Как считается «обычно» и важность",
   method: [
-    "Продажи и выручка: «обычно» — среднее за 28 предыдущих дней товара на площадке. Аномалия — день, который отличается от среднего больше чем на 3 стандартных отклонения; от 5 — «сильное отклонение».",
+    "Продажи и выручка: «обычно» — среднее за 28 предыдущих дней товара на площадке. Резким считается день, который отличается от среднего больше чем на 3 стандартных отклонения; от 5 — «сильное отклонение».",
     "Остаток: товар продавался, а остаток на площадке стал 0 — «обычно» здесь остаток накануне. Это всегда срочно.",
     "Расходы: месяц больше 20 000 ₽ и минимум вдвое выше среднего за 3 прошлых месяца.",
     "Товары с продажами меньше 5 шт. в день и неполные дни не проверяются, чтобы не было ложных тревог.",
   ],
-  whyHint: "ИИ разбирает пять главных аномалий последнего дня и предлагает, что сделать",
+  whyHint: "ИИ разбирает пять главных скачков и падений последнего дня и предлагает, что сделать",
   task: "Задача",
   urgent: "срочно",
   strong: "сильное отклонение",
@@ -31,6 +31,9 @@ export const anomalyCopy = {
   open: "Открыть",
   expenses: "К расходам",
 };
+
+/** V25: out of stock and drops need action; growth and expense spikes stay uncoloured. */
+export type AnomalyAttention = "critical" | "serious" | undefined;
 
 const providers: Record<string, string> = { wb: "WB", ozon: "Ozon", ym: "ЯМ" };
 const units = (v: string) => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 }).format(Number(v));
@@ -49,6 +52,7 @@ export function describeAnomaly(item: AnomalyItem) {
       title: `Остаток ${provider} упал до 0 (накануне ${units(item.expected)} шт.): ${name}`,
       action: "пополнить поставку или проверить связь карточки",
       severity: anomalyCopy.urgent,
+      attention: "critical" as AnomalyAttention,
       basis: "Товар продавался, а остаток на площадке закончился",
       href: `/supply?tab=replenishment${sku ? `&selected=${encodeURIComponent(sku)}` : ""}`,
       go: anomalyCopy.replenish,
@@ -61,6 +65,7 @@ export function describeAnomaly(item: AnomalyItem) {
       title: `Расход «${name}» за месяц ${money(value)} — ${ratio ? `в ${ratio} раза больше` : "больше"} обычных ${money(expected)}`,
       action: "проверить платежи и статью расхода",
       severity: expected > 0 && value / expected >= 3 ? anomalyCopy.strong : anomalyCopy.notable,
+      attention: undefined as AnomalyAttention,
       basis: "Обычно — среднее за 3 прошлых месяца",
       href: item.href,
       go: anomalyCopy.expenses,
@@ -79,6 +84,7 @@ export function describeAnomaly(item: AnomalyItem) {
       ? "проверить остаток, чтобы хватило, и закрепить причину роста"
       : "проверить цену, остаток, рекламу и карточку",
     severity: Math.abs(item.z ?? 0) >= 5 ? anomalyCopy.strong : anomalyCopy.notable,
+    attention: (up ? undefined : Math.abs(item.z ?? 0) >= 5 ? "critical" : "serious") as AnomalyAttention,
     basis: "Обычно — среднее за 28 предыдущих дней",
     href: item.href,
     go: anomalyCopy.open,

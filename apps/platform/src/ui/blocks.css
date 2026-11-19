@@ -474,8 +474,9 @@
     --kpi-columns: 1;
   }
 }
-/* F21 (V20 №15): set by Kpi when a value does not fit its tile. */
-:root .live-shell .kpi-grid.kpi-grid[data-fit="single"] {
+/* F21 (V20 №15): set by Kpi when a value does not fit its tile.
+   V25: one more class so it also beats the phone two-column rule for six tiles (shell/mobile.css :has()). */
+:root .live-shell .kpi-grid.kpi-grid.kpi-grid[data-fit="single"] {
   --kpi-columns: 1;
   grid-template-columns: minmax(0, 1fr);
 }
