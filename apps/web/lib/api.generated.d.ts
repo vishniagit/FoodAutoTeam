@@ -17342,6 +17342,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/supplier-research/ideas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Eligible Ideas */
+        get: operations["eligible_ideas_v3_supplier_research_ideas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/new-products/ideas/{identity}/supplier-research/briefs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Workspace */
+        get: operations["workspace_v3_new_products_ideas__identity__supplier_research_briefs_get"];
+        put?: never;
+        /** Save Brief */
+        post: operations["save_brief_v3_new_products_ideas__identity__supplier_research_briefs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/briefs/{identity}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Brief */
+        post: operations["confirm_brief_v3_supplier_research_briefs__identity__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/briefs/{identity}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Run */
+        post: operations["start_run_v3_supplier_research_briefs__identity__runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/runs/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run */
+        get: operations["get_run_v3_supplier_research_runs__identity__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/runs/{identity}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Action */
+        post: operations["run_action_v3_supplier_research_runs__identity__actions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/runs/{identity}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Candidates */
+        get: operations["get_candidates_v3_supplier_research_runs__identity__candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/candidates/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Review Candidate */
+        patch: operations["review_candidate_v3_supplier_research_candidates__identity__patch"];
+        trace?: never;
+    };
+    "/v3/supplier-research/shortlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish Shortlist */
+        post: operations["publish_shortlist_v3_supplier_research_shortlists_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/shortlists/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Shortlist */
+        get: operations["get_shortlist_v3_supplier_research_shortlists__identity__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/settings/ai/tasks": {
         parameters: {
             query?: never;
@@ -40833,6 +41004,78 @@ export interface components {
             /** Finished At */
             finished_at: string | null;
         };
+        /** SupplierBrief */
+        SupplierBrief: {
+            /** Id */
+            id: string;
+            /** Idea Version */
+            idea_version: number;
+            /** Revision */
+            revision: number;
+            /** Market Research Ref */
+            market_research_ref: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "confirmed" | "superseded";
+            public_search_brief: components["schemas"]["SupplierPublicBrief"];
+            internal_rfq_brief: components["schemas"]["SupplierInternalBrief"] | null;
+        };
+        /** SupplierBriefInput */
+        SupplierBriefInput: {
+            /** Request Key */
+            request_key: string;
+            /** Idea Version */
+            idea_version: number;
+            /** Expected Revision */
+            expected_revision: number;
+            /** Market Research Ref */
+            market_research_ref?: string | null;
+            public_search_brief: components["schemas"]["SupplierPublicBrief"];
+            internal_rfq_brief?: components["schemas"]["SupplierInternalBrief"] | null;
+        };
+        /** SupplierCandidate */
+        SupplierCandidate: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Version */
+            version: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "verified" | "rejected" | "clarify";
+            /** Comment */
+            comment: string;
+            /** Checked By */
+            checked_by: string | null;
+            /** Checked At */
+            checked_at: string | null;
+            /** Evidence */
+            evidence: components["schemas"]["SupplierEvidence"][];
+        };
+        /** SupplierCandidates */
+        SupplierCandidates: {
+            /** Items */
+            items: components["schemas"]["SupplierCandidate"][];
+            /** Sources */
+            sources: components["schemas"]["SupplierSource"][];
+            /** Leads */
+            leads: components["schemas"]["SupplierLead"][];
+        };
+        /** SupplierConfirm */
+        SupplierConfirm: {
+            /** Expected Revision */
+            expected_revision: number;
+        };
         /** SupplierCreate */
         SupplierCreate: {
             /** Name */
@@ -40889,6 +41132,49 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** SupplierEvidence */
+        SupplierEvidence: {
+            /** Id */
+            id: string;
+            /**
+             * Field
+             * @enum {string}
+             */
+            field: "name" | "plant" | "country" | "city" | "kind" | "product" | "composition" | "packaging" | "capacity" | "documents" | "legal_id" | "registry_status" | "price" | "moq" | "lead_time" | "contact";
+            /** Value */
+            value: string | null;
+            /** Excerpt */
+            excerpt: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "verified" | "missing" | "conflict";
+            /** Confidence */
+            confidence: ("high" | "medium" | "low") | null;
+            /** What To Check */
+            what_to_check: string;
+            source: components["schemas"]["SupplierSource"] | null;
+        };
+        /** SupplierHint */
+        SupplierHint: {
+            /** Name */
+            name: string;
+            /** Source */
+            source: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "import" | "directory";
+        };
+        /** SupplierIdeaOption */
+        SupplierIdeaOption: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+        };
         /** SupplierInput */
         SupplierInput: {
             /** Name */
@@ -40916,6 +41202,255 @@ export interface components {
              */
             pack_size: number;
         };
+        /** SupplierInternalBrief */
+        SupplierInternalBrief: {
+            /**
+             * Documents
+             * @default
+             */
+            documents: string;
+            /**
+             * Delivery
+             * @default
+             */
+            delivery: string;
+            /**
+             * Target Date
+             * @default
+             */
+            target_date: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
+        /** SupplierLead */
+        SupplierLead: {
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+        };
+        /** SupplierPublicBrief */
+        SupplierPublicBrief: {
+            /** Product */
+            product: string;
+            /**
+             * Composition
+             * @default
+             */
+            composition: string;
+            /**
+             * Format
+             * @default
+             */
+            format: string;
+            /**
+             * Volume
+             * @default
+             */
+            volume: string;
+            /**
+             * Requirements
+             * @default
+             */
+            requirements: string;
+            /**
+             * Shelf Life
+             * @default
+             */
+            shelf_life: string;
+            /**
+             * Storage
+             * @default
+             */
+            storage: string;
+            /**
+             * Geography
+             * @default russia
+             * @enum {string}
+             */
+            geography: "russia" | "eaeu";
+        };
+        /** SupplierPublish */
+        SupplierPublish: {
+            /** Run Id */
+            run_id: string;
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /** Entries */
+            entries: components["schemas"]["SupplierSelection"][];
+        };
+        /** SupplierQuota */
+        SupplierQuota: {
+            /** Daily Limit */
+            daily_limit: number;
+            /** Remaining */
+            remaining: number;
+            /** Active Limit */
+            active_limit: number;
+            /** Active Count */
+            active_count: number;
+            /** Can Start */
+            can_start: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Expected */
+            expected: string;
+        };
+        /** SupplierReview */
+        SupplierReview: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "verified" | "rejected" | "clarify";
+            /** Comment */
+            comment: string;
+        };
+        /** SupplierRun */
+        SupplierRun: {
+            /** Id */
+            id: string;
+            /** Brief Id */
+            brief_id: string;
+            /** Brief Version */
+            brief_version: number;
+            /** Idea Version */
+            idea_version: number;
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "partial" | "done" | "failed" | "cancelled";
+            /** Phase */
+            phase: ("search" | "read" | "extract") | null;
+            /** Version */
+            version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Error */
+            error: string | null;
+            /** Notes */
+            notes: string[];
+            /** Metrics */
+            metrics: {
+                [key: string]: number;
+            };
+            /** Refresh Reason */
+            refresh_reason: string | null;
+        };
+        /** SupplierRunAction */
+        SupplierRunAction: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "cancel" | "retry" | "refresh";
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** SupplierSelection */
+        SupplierSelection: {
+            /** Candidate Id */
+            candidate_id: string;
+            /** Candidate Version */
+            candidate_version: number;
+        };
+        /** SupplierShortlist */
+        SupplierShortlist: {
+            shortlist_ref: components["schemas"]["SupplierShortlistRef"];
+            /** Revision */
+            revision: number;
+            /** Run Id */
+            run_id: string;
+            /** Entries */
+            entries: components["schemas"]["SupplierShortlistEntry"][];
+        };
+        /** SupplierShortlistEntry */
+        SupplierShortlistEntry: {
+            /** Candidate Id */
+            candidate_id: string;
+            /** Candidate Version */
+            candidate_version: number;
+            /** Name */
+            name: string;
+            /** Rationale */
+            rationale: string;
+            /** Evidence */
+            evidence: components["schemas"]["SupplierEvidence"][];
+        };
+        /** SupplierShortlistRef */
+        SupplierShortlistRef: {
+            /** Id */
+            id: string;
+            /** Idea Id */
+            idea_id: string;
+            /** Idea Version */
+            idea_version: number;
+            /** Brief Version */
+            brief_version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** SupplierSource */
+        SupplierSource: {
+            /** Id */
+            id: string;
+            /** Requested Url */
+            requested_url: string;
+            /** Url */
+            url: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "opened" | "unavailable" | "blocked" | "unsupported" | "timeout";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "manufacturer" | "registry" | "directory" | "other";
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+        };
+        /** SupplierStart */
+        SupplierStart: {
+            /** Expected Revision */
+            expected_revision: number;
+            /** Request Key */
+            request_key: string;
+            /** Refresh Reason */
+            refresh_reason?: string | null;
+        };
         /** SupplierStatus */
         SupplierStatus: {
             /** Version */
@@ -40940,6 +41475,26 @@ export interface components {
             moq: number;
             /** Pack Size */
             pack_size: number;
+        };
+        /** SupplierWorkspace */
+        SupplierWorkspace: {
+            /** Idea Version */
+            idea_version: number;
+            /** Idea Stage */
+            idea_stage: string;
+            /** Idea Title */
+            idea_title: string;
+            suggestion: components["schemas"]["SupplierPublicBrief"];
+            /** Market Research Ref */
+            market_research_ref: string | null;
+            /** Briefs */
+            briefs: components["schemas"]["SupplierBrief"][];
+            /** Runs */
+            runs: components["schemas"]["SupplierRun"][];
+            shortlist_ref: components["schemas"]["SupplierShortlistRef"] | null;
+            /** Hints */
+            hints: components["schemas"]["SupplierHint"][];
+            quota: components["schemas"]["SupplierQuota"];
         };
         /**
          * SupplyScreen
@@ -82202,6 +82757,358 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewProductDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eligible_ideas_v3_supplier_research_ideas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierIdeaOption"][];
+                };
+            };
+        };
+    };
+    workspace_v3_new_products_ideas__identity__supplier_research_briefs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierWorkspace"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_brief_v3_new_products_ideas__identity__supplier_research_briefs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierBriefInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierBrief"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_brief_v3_supplier_research_briefs__identity__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierConfirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierBrief"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_run_v3_supplier_research_briefs__identity__runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_run_v3_supplier_research_runs__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_action_v3_supplier_research_runs__identity__actions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierRunAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_candidates_v3_supplier_research_runs__identity__candidates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierCandidates"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_candidate_v3_supplier_research_candidates__identity__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierReview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierCandidate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_shortlist_v3_supplier_research_shortlists_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierPublish"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierShortlist"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_shortlist_v3_supplier_research_shortlists__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierShortlist"];
                 };
             };
             /** @description Validation Error */

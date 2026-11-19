@@ -109,3 +109,30 @@ def stock_check(db,user):
     return {'items':result,'summary':{state:sum(r['state']==state for r in result) for state in ('match','mismatch','unknown')},
             'basis':'retained_complete_ozon_capture_on_document_capture_moscow_date',
             'note':'Дата документа — дата его зафиксированного снимка. Сравниваются только полные сохранённые снимки API за тот же день МСК и подтверждённые единицы. Текущий остаток не заменяет исторический. Данные документа не меняют остатки API.'}
+
+
+def supplier_search_hints(db, user, product):
+    """Publicity is unknown: display relevant import rows locally as unverified hints."""
+    from .idea_market_research import words
+
+    tenant = user['tenant_id']
+    terms = set(words(product))
+    visible = select(SKU.id).where(*sku_predicates(db, context_for_actor(user)))
+    matches = []
+    for row in db.scalars(select(Row).where(
+        Row.tenant_id == tenant,
+        ((Row.sheet == 'Производители') & (Row.source_line > 1)) |
+        ((Row.kind == 'candidate') & Row.sheet.not_in(('закуп', 'Производители'))),
+        Row.sku_id.is_(None) | Row.sku_id.in_(visible),
+    ).order_by(Row.sheet, Row.source_line, Row.id).limit(5000)):
+        payload = row.payload or {}
+        raw = payload.get('raw') or {}
+        name = str(raw.get('B') if row.sheet == 'Производители' else payload.get('supplier') or '').strip()
+        item = str((raw.get('D') or raw.get('C') or '') if row.sheet == 'Производители' else payload.get('name') or '')
+        common = terms & set(words(item + ' ' + name))
+        if name and name != 'None' and common:
+            matches.append((len(common), name, row.sheet, row.source_line))
+    found = {}
+    for _, name, sheet, line in sorted(matches, key=lambda entry: (-entry[0], entry[1], entry[2], entry[3])):
+        found.setdefault(name.casefold(), {'name': name[:200], 'source': f'{sheet} · строка {line}', 'kind': 'import'})
+    return list(found.values())[:12]

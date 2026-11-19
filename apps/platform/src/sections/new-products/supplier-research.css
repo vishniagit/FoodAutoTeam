@@ -1,0 +1,149 @@
+.pp1-page {
+  max-inline-size: 56rem;
+}
+
+[data-pp1] {
+  container-type: inline-size;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  scroll-margin-block-start: var(--s3);
+}
+
+.pp1-group,
+.pp1-candidate-detail {
+  display: grid;
+  gap: var(--s2);
+  min-inline-size: 0;
+}
+
+.pp1-group {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: var(--s3);
+}
+
+[data-pp1] details > summary {
+  color: var(--text);
+  cursor: pointer;
+  padding-block: var(--s2);
+}
+
+.pp1-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
+
+.pp1-form {
+  min-inline-size: 0;
+  padding-block: var(--s2);
+}
+
+.pp1-form > .button,
+.pp1-group > .button {
+  justify-self: start;
+  width: fit-content;
+  max-inline-size: 100%;
+}
+
+.pp1-form select {
+  inline-size: 100%;
+}
+
+.pp1-form .field,
+.pp1-filters .field {
+  min-inline-size: 0;
+}
+
+.pp1-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--s2);
+}
+
+.pp1-candidates {
+  min-inline-size: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+}
+
+.pp1-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, .7fr) minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: start;
+  padding: var(--s2);
+  gap: var(--s2);
+}
+
+.pp1-table-head {
+  color: var(--muted);
+  font-size: var(--type-caption-size);
+}
+
+.pp1-candidate {
+  min-inline-size: 0;
+  border-block-start: 1px solid var(--border);
+}
+
+.pp1-candidate-detail {
+  padding: 0 var(--s2) var(--s2);
+}
+
+.pp1-candidate .badge {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.pp1-mobile-label {
+  display: none;
+}
+
+.pp1-facts {
+  display: grid;
+  margin: var(--s2) 0;
+  gap: var(--s2);
+}
+
+.pp1-facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  border-block-start: 1px solid var(--border);
+  padding-block-start: var(--s2);
+  gap: var(--s2);
+}
+
+.pp1-facts dd {
+  display: grid;
+  justify-items: start;
+  margin: 0;
+  gap: var(--s1);
+  min-inline-size: 0;
+}
+
+/* The block lives both on a page and in the narrow side panel: switch to cards by its own width. */
+@container (max-width: 600px) {
+  .pp1-candidates {
+    display: grid;
+    gap: var(--s3);
+    border: 0;
+  }
+
+  .pp1-candidate {
+    border: 1px solid var(--border);
+    border-radius: var(--r2);
+  }
+
+  .pp1-row,
+  .pp1-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pp1-table-head {
+    display: none;
+  }
+
+  .pp1-mobile-label {
+    display: block;
+    color: var(--muted);
+  }
+}

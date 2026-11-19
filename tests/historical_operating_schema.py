@@ -52,6 +52,11 @@ POST_V60_TABLES = {
     'report_schedules_v3', 'report_deliveries_v3', 'report_questions_v3', 'unit_article_links', 'ff_norms',
     'idea_research_runs',  # IR23 market research of an idea
     'ai_table_source_views',  # T24
+    'supplier_research_briefs',
+    'supplier_research_runs',
+    'supplier_research_sources',
+    'supplier_candidate_evidence',
+    'supplier_research_shortlists',
 }
 
 FIRST_POST_V60 = 'd5b0a2f83c71'
@@ -93,7 +98,13 @@ PLATFORM_TABLES = {'task_dependencies', 'task_mentions', 'task_telegram_deliveri
                    'company_task_types', 'automations', 'automation_runs', 'automation_cursors',
                    'import_templates', 'import_mapping_contexts', 'dictionary_entries',
                    'idea_research_runs',  # IR23
-                   'ai_table_source_views'} | A16_TABLES | M19_TABLES | AK12_TABLES  # T24 system source views
+                   'ai_table_source_views',  # T24 system source views
+                   'supplier_research_briefs',
+                   'supplier_research_runs',
+                   'supplier_research_sources',
+                   'supplier_candidate_evidence',
+                   'supplier_research_shortlists',
+                   } | A16_TABLES | M19_TABLES | AK12_TABLES
 
 
 # Platform columns added to shared tables after the historical heads these tests pin.

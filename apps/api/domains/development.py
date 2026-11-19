@@ -7,7 +7,8 @@ from pydantic import Field, StrictBool, field_validator
 from sqlalchemy import select
 from ..models import SKU
 from ..workspace_models import Supplier, PurchaseOrder
-from ..discovery_models import DevelopmentDossier, DiscoveryCandidate
+from ..discovery_models import DevelopmentDossier
+from ..services.discovery import discovery_candidate
 from ..security import db_session, require, permissions
 from ..services import development as service
 from ..services.discovery_contracts import Strict
@@ -102,7 +103,7 @@ def create(body: Create, user=Depends(require('ideas.write')), db=Depends(db_ses
         if fingerprint != service.digest(body.model_dump(mode='json')): raise HTTPException(409, 'Ключ уже использован с другими параметрами')
         return service.present(db, user, previous)
     if body.candidate_id:
-        candidate = owned(db, DiscoveryCandidate, body.candidate_id, user['tenant_id'])
+        candidate = discovery_candidate(db, body.candidate_id, user['tenant_id'])
         if not candidate.supplier_id: raise HTTPException(422, 'Сначала добавьте кандидата в поставщики')
         if body.supplier_id and body.supplier_id != candidate.supplier_id: raise HTTPException(422, 'Производитель не соответствует кандидату')
         values['supplier_id'] = candidate.supplier_id

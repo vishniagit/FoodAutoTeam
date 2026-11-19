@@ -13,6 +13,7 @@ from decimal import Decimal
 from ..connectors import codex_cli
 from ..connectors.http import ConnectorError, TransientError
 from .ai_gateway import ATTEMPT_TIMEOUT, GatewayRequest, ProviderFailure, ProviderResult
+from .supplier_research_contracts import TASK as SUPPLIER_TASK
 
 FRAME = '''Ты — модуль системы FoodAutoTeam. Выполни задачу ниже и ответь ОДНИМ JSON-объектом
 по описанной схеме: без пояснений, без Markdown, без текста до или после JSON.
@@ -80,6 +81,9 @@ class CodexProvider:
     region = 'foreign'
 
     async def invoke(self, request: GatewayRequest, model: str) -> ProviderResult:
+        if request.task_code == SUPPLIER_TASK:
+            from .supplier_research_provider import research as supplier_research
+            return await supplier_research(request, model)
         if request.task_code == 'idea_market_research':
             return await research(request, model)
         try:

@@ -46,6 +46,8 @@ AI_TASKS = {
     # R24 (IR23): Codex with live web search, up to ~25 minutes.
     'idea_market_research': ('ИИ исследует рынок для идеи «{name}»', 'Исследование рынка для идеи «{name}»',
                              '/new-products?kind=idea&selected={id}'),
+    'supplier_deep_research': ('ИИ ищет производителей для идеи «{name}»', 'Поставщики для идеи «{name}»',
+                               '/new-products?kind=idea&selected={id}&supplierRun={run}'),
     'import_mapping': ('ИИ сопоставляет колонки импорта', 'Сопоставление колонок импорта', None),
     'weekly_comment': ('ИИ пишет комментарий к недельному отчёту', 'Комментарий к недельному отчёту', None),
 }
@@ -134,6 +136,15 @@ def _subject(db, job):
     if code in ('content_draft', 'price_advice'):
         sku = db.get(SKU, subject)
         return {'id': subject, 'name': short(sku.name) if sku and sku.tenant_id == tenant else 'товар'}
+    if code == 'supplier_deep_research':
+        from ..supplier_research_models import SupplierResearchBrief, SupplierResearchRun
+        from ..workspace_models import Idea
+        brief = db.get(SupplierResearchBrief, subject)
+        idea = db.get(Idea, brief.idea_id) if brief and brief.tenant_id == tenant else None
+        run = db.scalar(select(SupplierResearchRun.id).where(
+            SupplierResearchRun.tenant_id == tenant, SupplierResearchRun.job_id == job.id))
+        return {'id': idea.id if idea and idea.tenant_id == tenant else '',
+                'name': short(idea.title) if idea and idea.tenant_id == tenant else 'идея', 'run': run or ''}
     if code in ('idea_research', 'idea_market_research'):
         from ..workspace_models import Idea
         identity = subject.rpartition(':')[0] or subject
@@ -176,7 +187,9 @@ def _ai_item(db, job):
 def _research(db, user, since):
     from ..discovery_models import DiscoverySearch
     from .discovery import ERRORS
+    from ..supplier_research_models import DISCOVERY_STATUS
     rows = db.scalars(select(DiscoverySearch).where(DiscoverySearch.tenant_id == user['tenant_id'], DiscoverySearch.creator == user['id'],
+        DiscoverySearch.status != DISCOVERY_STATUS,
         or_(DiscoverySearch.status.in_(('queued', 'running')), DiscoverySearch.created_at >= since))
         .order_by(DiscoverySearch.created_at.desc()).limit(10))
     items = []
@@ -294,6 +307,8 @@ def queue(db, user):
     at = now()
     since = at - AI_RECENT
     jobs = db.scalars(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.requested_by == user['id'],
+        AIJob.status != 'cancelled',
+        AIJob.task_code != 'supplier_deep_research' if not {'ideas.read', 'supplier_research.read'} & permissions(user) else True,
         or_(AIJob.status.in_(('queued', 'running')), AIJob.created_at >= since))
         .order_by(AIJob.created_at.desc(), AIJob.id).limit(30))
     items = ([_ai_item(db, job) for job in jobs] + _research(db, user, since) + _syncs(db, user, at)

@@ -5158,5 +5158,66 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.assortment_committee.update_policy"
+  },
+  "GET /v3/new-products/ideas/{identity}/supplier-research/briefs": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.supplier_research.workspace"
+  },
+  "GET /v3/supplier-research/ideas": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.supplier_research.eligible_ideas"
+  },
+  "GET /v3/supplier-research/runs/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.supplier_research.get_run"
+  },
+  "GET /v3/supplier-research/runs/{identity}/candidates": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.supplier_research.get_candidates"
+  },
+  "GET /v3/supplier-research/shortlists/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.supplier_research.get_shortlist"
+  },
+  "PATCH /v3/supplier-research/candidates/{identity}": {
+    "actor": true,
+    "permissions": [
+      "procurement.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.supplier_research.review_candidate"
+  },
+  "POST /v3/new-products/ideas/{identity}/supplier-research/briefs": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.supplier_research.save_brief"
+  },
+  "POST /v3/supplier-research/briefs/{identity}/confirm": {
+    "actor": true,
+    "permissions": [
+      "ideas.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.supplier_research.confirm_brief"
+  },
+  "POST /v3/supplier-research/briefs/{identity}/runs": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.supplier_research.start_run"
+  },
+  "POST /v3/supplier-research/runs/{identity}/actions": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.supplier_research.run_action"
+  },
+  "POST /v3/supplier-research/shortlists": {
+    "actor": true,
+    "permissions": [
+      "procurement.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.supplier_research.publish_shortlist"
   }
 }

@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 from ..models import Notification, now
+from ..supplier_research_models import DISCOVERY_STATUS
 from ..discovery_models import DiscoveryPolicy, DiscoverySearch, DiscoveryCandidate, SavedDiscovery
 from ..workspace_models import Employee
 from ..security import permissions
@@ -79,6 +80,21 @@ def enqueue(db, user, brief, key):
     db.add(result); db.flush()
     log(db, user, 'discovery.queued', {'id': result.id})
     return result
+
+
+def discovery_search(db, identity, tenant):
+    from .operations import owned
+    search = owned(db, DiscoverySearch, identity, tenant)
+    if search.status == DISCOVERY_STATUS:
+        raise HTTPException(404, 'Поиск не найден')
+    return search
+
+
+def discovery_candidate(db, identity, tenant):
+    from .operations import owned
+    candidate = owned(db, DiscoveryCandidate, identity, tenant)
+    discovery_search(db, candidate.search_id, tenant)
+    return candidate
 
 
 def candidate_present(row):

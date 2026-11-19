@@ -29,7 +29,7 @@ def me(db, user):
             'roles': user['roles'], 'effective_roles': sorted(effective_roles(user)), 'permissions': sorted(grants),
             'sections': [section for section, permission in SECTION_PERMISSIONS.items()
                          if permission in grants or (section == 'sales' and 'marketing.read' in grants)
-                         or (section == 'new-products' and 'committee.read' in grants)],
+                         or (section == 'new-products' and ('committee.read' in grants or 'supplier_research.read' in grants))],
             'domain_roles': {domain: sorted(roles | {'head', 'admin'}) for domain, roles in DOMAIN_ROLES.items()},
             'available_roles': {**{role: ROLES[role] for role in ROLES}, **{code: row['label'] for code, row in role_rows.items() if not row['archived']}}, 'prefs': readable_prefs(row.prefs) if row else {}}
 
