@@ -370,10 +370,10 @@ function CandidateRow({ item, canReview, reviewed, checked, toggle }: {
       <div className="pp1-row" role="row">
         <div role="cell"><strong>{item.name}</strong></div>
         <div role="cell"><span className="pp1-mobile-label">{t.field.country}</span>
-          {fieldValues(item, "country").join(" / ") || t.missing}
+          {fieldValues(item, "country", t.field.country).join(" / ") || t.missing}
         </div>
         <div role="cell"><span className="pp1-mobile-label">{t.field.moq}</span>
-          {fieldValues(item, "moq").join(" / ") || t.missing}
+          {fieldValues(item, "moq", t.field.moq).join(" / ") || t.missing}
         </div>
         <div role="cell"><Badge tone={item.status === "verified" ? "success" : item.status === "clarify" ? "warning" : "neutral"}>
           {t.reviewState[item.status]}

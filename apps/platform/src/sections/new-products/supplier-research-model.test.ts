@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   activeRun, candidateKind, candidateMatches, currentRun, fieldValues, selection,
-  type SupplierCandidate, type SupplierRun, type SupplierWorkspace,
+  type SupplierCandidate, type SupplierRun, type SupplierWorkspace, withoutLabel,
 } from "./supplier-research-model";
 
 const factory: SupplierCandidate = {
@@ -42,4 +42,10 @@ describe("поиск поставщиков", () => {
     expect(activeRun("running")).toBe(true);
     expect(activeRun("partial")).toBe(false);
   });
+});
+
+it("value does not repeat the column name", () => {
+  expect(withoutLabel("Минимальная партия: 1 500 шт. для фасовки 300 г", "Минимальная партия")).toBe("1 500 шт. для фасовки 300 г");
+  expect(withoutLabel("1 500 шт.", "Минимальная партия")).toBe("1 500 шт.");
+  expect(withoutLabel("Минимальная партиями", "Минимальная партия")).toBe("Минимальная партиями");
 });

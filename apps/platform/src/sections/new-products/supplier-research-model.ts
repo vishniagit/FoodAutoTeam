@@ -19,9 +19,19 @@ export function currentRun(run: SupplierRun, workspace: SupplierWorkspace) {
     workspace.briefs.some((brief) => brief.id === run.brief_id && brief.status === "confirmed");
 }
 
-export function fieldValues(candidate: SupplierCandidate, field: SupplierEvidence["field"]) {
+export function fieldValues(candidate: SupplierCandidate, field: SupplierEvidence["field"], label?: string) {
   return [...new Set(candidate.evidence.filter((entry) => entry.field === field)
-    .flatMap((entry) => (entry.value ? [entry.value] : [])))];
+    .flatMap((entry) => (entry.value ? [withoutLabel(entry.value, label)] : [])))];
+}
+
+/** Values sometimes repeat the column name («Минимальная партия: 1 500 шт.»); the column already says it. */
+export function withoutLabel(value: string, label?: string) {
+  if (!label) return value;
+  const prefix = label.trim().toLocaleLowerCase("ru");
+  const text = value.trimStart();
+  if (!text.toLocaleLowerCase("ru").startsWith(prefix)) return value;
+  const rest = text.slice(prefix.length).replace(/^\s*[:—–-]\s*/, "");
+  return rest && rest !== text.slice(prefix.length) ? rest : value;
 }
 
 export function candidateKind(candidate: SupplierCandidate) {

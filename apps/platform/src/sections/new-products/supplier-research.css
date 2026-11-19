@@ -3,6 +3,7 @@
 }
 
 [data-pp1] {
+  container-type: inline-size;
   min-inline-size: 0;
   overflow-wrap: anywhere;
   scroll-margin-block-start: var(--s3);
@@ -119,7 +120,8 @@
   min-inline-size: 0;
 }
 
-@media (max-width: 600px) {
+/* The block lives both on a page and in the narrow side panel: switch to cards by its own width. */
+@container (max-width: 600px) {
   .pp1-candidates {
     display: grid;
     gap: var(--s3);
