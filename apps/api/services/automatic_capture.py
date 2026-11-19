@@ -57,10 +57,15 @@ def bounded(value, limit=MAX_BYTES):
     return value
 
 
+PROFILE_EXCLUDED = ('committee.', 'supplier_research.')
+
+
 def profile(role):
     if role not in ROLES:
         raise HTTPException(422, 'Unknown declared application role')
-    allowed = sorted(PERMISSIONS[role])
+    # Committee and supplier-research rights gate actions, not captured dashboard data;
+    # keeping them out leaves accepted profiles stable when those packages change.
+    allowed = sorted(code for code in PERMISSIONS[role] if not code.startswith(PROFILE_EXCLUDED))
     return {'role': role, 'permissions': allowed, 'profile_hash': digest({'role': role, 'permissions': allowed})}
 
 
