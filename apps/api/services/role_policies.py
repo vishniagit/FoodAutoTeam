@@ -29,6 +29,8 @@ EXTRA_LABELS = {
     'committee.filter': 'Допускать идеи к комитету', 'committee.market_review': 'Давать заключение аналитика для комитета',
     'committee.finance_review': 'Давать заключение финансов для комитета',
     'supplier_research.read': 'Просматривать поиск поставщиков',
+    'supplier_research.manage': 'Вести запросы и подтверждать КП поставщиков',
+    'supplier_research.finance': 'Просматривать КП и подтверждать расчёт поставщиков',
 }
 
 

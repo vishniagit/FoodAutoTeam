@@ -149,6 +149,10 @@ def seed_supported(db):
     # V25: a finished AI job of the reader rings the bell with a link to its result.
     job=AIJob(tenant_id=TENANT,task_code='day_summary',subject_type='day',subject_id='2026-11-13',requested_by='alice',roles=['head'],idempotency_key='inbox-ai',status='done')
     db.add(job);db.flush();notify_job(db,job)
+    quote_job = AIJob(tenant_id=TENANT, task_code='supplier_quote_extract', subject_type='supplier_idea_offer',
+                      subject_id='fixture-offer:1', requested_by='alice', roles=['head'],
+                      idempotency_key='inbox-supplier-quote', status='done')
+    db.add(quote_job);db.flush();notify_job(db,quote_job)
     notice('integration.onec_stock_stale', 'onec_stock')
     notice('integration.key_issued', 'onec-stock-test-issued')
     notice('integration.key_revoked', 'onec-stock-test-revoked')
@@ -180,8 +184,9 @@ def test_every_active_notification_kind_has_verified_context_and_a_real_target(r
     assert response.status_code==200,response.text
     rows=response.json()['items']
     assert {row['kind'] for row in rows}==set(inbox.SUPPORTED_KINDS)
-    assert len(rows)==36 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
-    assert api.get(ROOT+'/summary').json()["unread_count"]==36
+    assert len(rows)==37 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
+    assert api.get(ROOT+'/summary').json()['unread_count']==37
+    assert any('Разбор коммерческого предложения' in row['title'] for row in rows if row['kind'] == 'ai.job')
     fulfillment = [row for row in rows if row['kind'].startswith('integration.')]
     assert all(row['href'] == '/supply?tab=warehouse' and row['title'].startswith('Склад фулфилмента') for row in fulfillment)
     research=next(row for row in rows if row['kind']=='discovery.completed')

@@ -6936,6 +6936,230 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/supplier-research/idea-rfqs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rfqs */
+        get: operations["list_rfqs_v3_supplier_research_idea_rfqs_get"];
+        put?: never;
+        /** Create Rfq */
+        post: operations["create_rfq_v3_supplier_research_idea_rfqs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/idea-rfqs/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rfq */
+        get: operations["get_rfq_v3_supplier_research_idea_rfqs__identity__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/idea-rfqs/{identity}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Event */
+        post: operations["record_event_v3_supplier_research_idea_rfqs__identity__events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/idea-rfqs/{identity}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft Letter */
+        post: operations["draft_letter_v3_supplier_research_idea_rfqs__identity__draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Offers */
+        get: operations["list_offers_v3_supplier_research_offers_get"];
+        put?: never;
+        /** Create Offer */
+        post: operations["create_offer_v3_supplier_research_offers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/offers/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Offer */
+        get: operations["get_offer_v3_supplier_research_offers__identity__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit Offer */
+        patch: operations["edit_offer_v3_supplier_research_offers__identity__patch"];
+        trace?: never;
+    };
+    "/v3/supplier-research/offers/{identity}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach */
+        post: operations["attach_v3_supplier_research_offers__identity__attachments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/offers/{identity}/attachments/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Offer */
+        get: operations["download_offer_v3_supplier_research_offers__identity__attachments_download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/offers/{identity}/extract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Extract Quote */
+        post: operations["extract_quote_v3_supplier_research_offers__identity__extract_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/offers/{identity}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Offer */
+        post: operations["confirm_offer_v3_supplier_research_offers__identity__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/offers/{identity}/finance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Finance */
+        post: operations["confirm_finance_v3_supplier_research_offers__identity__finance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/offer-ai-jobs/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Job */
+        get: operations["read_job_v3_supplier_research_offer_ai_jobs__identity__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/comparisons/{brief_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Comparison */
+        get: operations["comparison_v3_supplier_research_comparisons__brief_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/settings/ai/tasks": {
         parameters: {
             query?: never;
@@ -21849,6 +22073,592 @@ export interface components {
             rationale: string;
             /** Evidence */
             evidence: components["schemas"]["SupplierEvidence"][];
+        };
+        /** SupplierRFQList */
+        SupplierRFQList: {
+            /** Items */
+            items: components["schemas"]["SupplierRFQView"][];
+            target: components["schemas"]["SupplierQuoteTarget"] | null;
+            /** Shortlist Id */
+            shortlist_id: string | null;
+            /** Candidates */
+            candidates: components["schemas"]["SupplierRFQCandidate"][];
+            /** Ai Draft */
+            ai_draft: boolean;
+            /** Ai Extract */
+            ai_extract: boolean;
+        };
+        /** SupplierRFQView */
+        SupplierRFQView: {
+            /** Id */
+            id: string;
+            /** Candidate Id */
+            candidate_id: string;
+            /** Candidate Name */
+            candidate_name: string;
+            /** Brief Id */
+            brief_id: string;
+            /** Shortlist Id */
+            shortlist_id: string;
+            /** Linked Rfq Id */
+            linked_rfq_id: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "sent" | "answered" | "closed" | "cancelled";
+            /** Version */
+            version: number;
+            /**
+             * Deadline
+             * Format: date
+             */
+            deadline: string;
+            /** Sample Units */
+            sample_units: number | null;
+            target: components["schemas"]["SupplierQuoteTarget"];
+            /** Subject */
+            subject: string;
+            /** Letter */
+            letter: string;
+            /** Letter Hash */
+            letter_hash: string;
+            /** Events */
+            events: components["schemas"]["SupplierRFQEventView"][];
+        };
+        /** SupplierQuoteTarget */
+        SupplierQuoteTarget: {
+            /** Units */
+            units: number;
+            /** Packing */
+            packing: string;
+            /** Delivery Point */
+            delivery_point: string;
+            /**
+             * Vat
+             * @enum {string}
+             */
+            vat: "net" | "gross";
+        };
+        /** SupplierRFQEventView */
+        SupplierRFQEventView: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "outgoing" | "incoming" | "close" | "cancel";
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Party */
+            party: string | null;
+            /** Channel */
+            channel: string | null;
+            /** Note */
+            note: string | null;
+            /** Offer Id */
+            offer_id: string | null;
+            /** Letter Hash */
+            letter_hash: string | null;
+            /** Actor */
+            actor: string;
+            /** Event Hash */
+            event_hash: string;
+        };
+        /** SupplierRFQCandidate */
+        SupplierRFQCandidate: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** SupplierRFQInput */
+        SupplierRFQInput: {
+            /** Request Key */
+            request_key: string;
+            /** Expected Revision */
+            expected_revision: number;
+            /** Shortlist Id */
+            shortlist_id: string;
+            /** Candidate Id */
+            candidate_id: string;
+            /** Brief Id */
+            brief_id: string;
+            /** Sample Units */
+            sample_units?: number | null;
+            /**
+             * Deadline
+             * Format: date
+             */
+            deadline: string;
+            target: components["schemas"]["SupplierQuoteTarget"];
+        };
+        /** SupplierRFQEventInput */
+        SupplierRFQEventInput: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "outgoing" | "incoming" | "close" | "cancel";
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Party */
+            party?: string | null;
+            /** Channel */
+            channel?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Offer Id */
+            offer_id?: string | null;
+            /** Letter Hash */
+            letter_hash?: string | null;
+            /** Draft Job Id */
+            draft_job_id?: string | null;
+        };
+        /** SupplierOfferAIInput */
+        SupplierOfferAIInput: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+        };
+        /** SupplierOfferAIStart */
+        SupplierOfferAIStart: {
+            /** Enabled */
+            enabled: boolean;
+            /** Job Id */
+            job_id?: string | null;
+        };
+        /** SupplierOfferView */
+        SupplierOfferView: {
+            /** Id */
+            id: string;
+            /** Idea Rfq Id */
+            idea_rfq_id: string;
+            /** Revision */
+            revision: number;
+            /** Version */
+            version: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "confirmed" | "superseded";
+            /** Source */
+            source: string | null;
+            terms: components["schemas"]["QuoteTerms-Output"];
+            document: components["schemas"]["SupplierQuoteDocument"] | null;
+            finance: components["schemas"]["FinanceInputs-Output"] | null;
+            /** Confirmed By */
+            confirmed_by: string | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /** Finance By */
+            finance_by: string | null;
+            /** Finance At */
+            finance_at: string | null;
+        };
+        /** QuoteTerms */
+        "QuoteTerms-Output": {
+            /** Tiers */
+            tiers?: components["schemas"]["Tier-Output"][];
+            /** Price Unit */
+            price_unit?: ("piece" | "pack") | null;
+            /** Units Per Pack */
+            units_per_pack?: number | null;
+            /** Packing */
+            packing?: string | null;
+            /** Delivery Point */
+            delivery_point?: string | null;
+            /** Delivery Terms */
+            delivery_terms?: string | null;
+            /** Payment Terms */
+            payment_terms?: string | null;
+            /** Prepayment Pct */
+            prepayment_pct?: string | null;
+            /** Lead Days */
+            lead_days?: number | null;
+            /** Capacity Units */
+            capacity_units?: number | null;
+            /** Valid Until */
+            valid_until?: string | null;
+            /** Risks */
+            risks?: string | null;
+            /** Basis */
+            basis?: {
+                [key: string]: components["schemas"]["SupplierQuoteManual"] | components["schemas"]["SupplierQuoteFragment"];
+            };
+        };
+        /** Tier */
+        "Tier-Output": {
+            /** Quantity */
+            quantity?: number | null;
+            /** Quantity To */
+            quantity_to?: number | null;
+            /** Open Ended */
+            open_ended?: boolean | null;
+            /** Moq */
+            moq?: number | null;
+            /** Multiple */
+            multiple?: number | null;
+            /** Unit Price */
+            unit_price?: string | null;
+            /** Currency */
+            currency?: ("AED" | "AFN" | "ALL" | "AMD" | "AOA" | "ARS" | "AUD" | "AWG" | "AZN" | "BAM" | "BBD" | "BDT" | "BHD" | "BIF" | "BMD" | "BND" | "BOB" | "BOV" | "BRL" | "BSD" | "BTN" | "BWP" | "BYN" | "BZD" | "CAD" | "CDF" | "CHE" | "CHF" | "CHW" | "CLF" | "CLP" | "CNY" | "COP" | "COU" | "CRC" | "CUP" | "CVE" | "CZK" | "DJF" | "DKK" | "DOP" | "DZD" | "EGP" | "ERN" | "ETB" | "EUR" | "FJD" | "FKP" | "GBP" | "GEL" | "GHS" | "GIP" | "GMD" | "GNF" | "GTQ" | "GYD" | "HKD" | "HNL" | "HTG" | "HUF" | "IDR" | "ILS" | "INR" | "IQD" | "IRR" | "ISK" | "JMD" | "JOD" | "JPY" | "KES" | "KGS" | "KHR" | "KMF" | "KPW" | "KRW" | "KWD" | "KYD" | "KZT" | "LAK" | "LBP" | "LKR" | "LRD" | "LSL" | "LYD" | "MAD" | "MDL" | "MGA" | "MKD" | "MMK" | "MNT" | "MOP" | "MRU" | "MUR" | "MVR" | "MWK" | "MXN" | "MXV" | "MYR" | "MZN" | "NAD" | "NGN" | "NIO" | "NOK" | "NPR" | "NZD" | "OMR" | "PAB" | "PEN" | "PGK" | "PHP" | "PKR" | "PLN" | "PYG" | "QAR" | "RON" | "RSD" | "RUB" | "RWF" | "SAR" | "SBD" | "SCR" | "SDG" | "SEK" | "SGD" | "SHP" | "SLE" | "SOS" | "SRD" | "SSP" | "STN" | "SVC" | "SYP" | "SZL" | "THB" | "TJS" | "TMT" | "TND" | "TOP" | "TRY" | "TTD" | "TWD" | "TZS" | "UAH" | "UGX" | "USD" | "USN" | "UYI" | "UYU" | "UYW" | "UZS" | "VED" | "VES" | "VND" | "VUV" | "WST" | "XAD" | "XAF" | "XAG" | "XAU" | "XBA" | "XBB" | "XBC" | "XBD" | "XCD" | "XCG" | "XDR" | "XOF" | "XPD" | "XPF" | "XPT" | "XSU" | "XTS" | "XUA" | "XXX" | "YER" | "ZAR" | "ZMW" | "ZWG") | null;
+        };
+        /** SupplierQuoteManual */
+        SupplierQuoteManual: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "manual";
+        };
+        /** SupplierQuoteFragment */
+        SupplierQuoteFragment: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "fragment";
+            /** Page */
+            page: number;
+            /** Line */
+            line: number;
+        };
+        /** SupplierQuoteDocument */
+        SupplierQuoteDocument: {
+            /** Attachment Id */
+            attachment_id: string;
+            /** File Name */
+            file_name: string;
+            /** Mime Type */
+            mime_type: string;
+            /** Sha256 */
+            sha256: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "text" | "empty" | "limited" | "unavailable";
+            /** Lines */
+            lines: components["schemas"]["SupplierQuoteDocumentLine"][];
+            /** Reason */
+            reason?: string | null;
+        };
+        /** SupplierQuoteDocumentLine */
+        SupplierQuoteDocumentLine: {
+            /**
+             * Kind
+             * @default fragment
+             * @constant
+             */
+            kind: "fragment";
+            /** Page */
+            page: number;
+            /** Line */
+            line: number;
+            /** Text */
+            text: string;
+        };
+        /** FinanceInputs */
+        "FinanceInputs-Output": {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "AED" | "AFN" | "ALL" | "AMD" | "AOA" | "ARS" | "AUD" | "AWG" | "AZN" | "BAM" | "BBD" | "BDT" | "BHD" | "BIF" | "BMD" | "BND" | "BOB" | "BOV" | "BRL" | "BSD" | "BTN" | "BWP" | "BYN" | "BZD" | "CAD" | "CDF" | "CHE" | "CHF" | "CHW" | "CLF" | "CLP" | "CNY" | "COP" | "COU" | "CRC" | "CUP" | "CVE" | "CZK" | "DJF" | "DKK" | "DOP" | "DZD" | "EGP" | "ERN" | "ETB" | "EUR" | "FJD" | "FKP" | "GBP" | "GEL" | "GHS" | "GIP" | "GMD" | "GNF" | "GTQ" | "GYD" | "HKD" | "HNL" | "HTG" | "HUF" | "IDR" | "ILS" | "INR" | "IQD" | "IRR" | "ISK" | "JMD" | "JOD" | "JPY" | "KES" | "KGS" | "KHR" | "KMF" | "KPW" | "KRW" | "KWD" | "KYD" | "KZT" | "LAK" | "LBP" | "LKR" | "LRD" | "LSL" | "LYD" | "MAD" | "MDL" | "MGA" | "MKD" | "MMK" | "MNT" | "MOP" | "MRU" | "MUR" | "MVR" | "MWK" | "MXN" | "MXV" | "MYR" | "MZN" | "NAD" | "NGN" | "NIO" | "NOK" | "NPR" | "NZD" | "OMR" | "PAB" | "PEN" | "PGK" | "PHP" | "PKR" | "PLN" | "PYG" | "QAR" | "RON" | "RSD" | "RUB" | "RWF" | "SAR" | "SBD" | "SCR" | "SDG" | "SEK" | "SGD" | "SHP" | "SLE" | "SOS" | "SRD" | "SSP" | "STN" | "SVC" | "SYP" | "SZL" | "THB" | "TJS" | "TMT" | "TND" | "TOP" | "TRY" | "TTD" | "TWD" | "TZS" | "UAH" | "UGX" | "USD" | "USN" | "UYI" | "UYU" | "UYW" | "UZS" | "VED" | "VES" | "VND" | "VUV" | "WST" | "XAD" | "XAF" | "XAG" | "XAU" | "XBA" | "XBB" | "XBC" | "XBD" | "XCD" | "XCG" | "XDR" | "XOF" | "XPD" | "XPF" | "XPT" | "XSU" | "XTS" | "XUA" | "XXX" | "YER" | "ZAR" | "ZMW" | "ZWG";
+            /** Rate */
+            rate: string;
+            /**
+             * Rate On
+             * Format: date
+             */
+            rate_on: string;
+            /** Rate Source */
+            rate_source: string;
+            /** Price Includes Vat */
+            price_includes_vat: boolean;
+            /** Vat Pct */
+            vat_pct: string;
+            /** Tax Basis */
+            tax_basis: string;
+            /** Tax Version */
+            tax_version: string;
+            costs: components["schemas"]["SupplierQuoteCosts-Output"];
+            /** Replaces Ir23 */
+            replaces_ir23?: ("fulfillment" | "logistics" | "other")[];
+        };
+        /** SupplierQuoteCosts */
+        "SupplierQuoteCosts-Output": {
+            delivery: components["schemas"]["SupplierQuoteCost-Output"];
+            duties: components["schemas"]["SupplierQuoteCost-Output"];
+            taxes: components["schemas"]["SupplierQuoteCost-Output"];
+            certification: components["schemas"]["SupplierQuoteCost-Output"];
+            one_off: components["schemas"]["SupplierQuoteCost-Output"];
+        };
+        /** SupplierQuoteCost */
+        "SupplierQuoteCost-Output": {
+            /**
+             * Treatment
+             * @enum {string}
+             */
+            treatment: "add" | "included" | "not_applicable";
+            /** Amount Rub */
+            amount_rub?: string | null;
+            /** Basis */
+            basis: string;
+        };
+        /** SupplierOfferInput */
+        SupplierOfferInput: {
+            /** Request Key */
+            request_key: string;
+            /** Idea Rfq Id */
+            idea_rfq_id: string;
+            /** Source */
+            source?: string | null;
+        };
+        /** SupplierOfferEdit */
+        SupplierOfferEdit: {
+            /** Expected Version */
+            expected_version: number;
+            terms: components["schemas"]["QuoteTerms-Input"];
+            /** Source */
+            source?: string | null;
+        };
+        /** QuoteTerms */
+        "QuoteTerms-Input": {
+            /** Tiers */
+            tiers?: components["schemas"]["Tier-Input"][];
+            /** Price Unit */
+            price_unit?: ("piece" | "pack") | null;
+            /** Units Per Pack */
+            units_per_pack?: number | null;
+            /** Packing */
+            packing?: string | null;
+            /** Delivery Point */
+            delivery_point?: string | null;
+            /** Delivery Terms */
+            delivery_terms?: string | null;
+            /** Payment Terms */
+            payment_terms?: string | null;
+            /** Prepayment Pct */
+            prepayment_pct?: number | string | null;
+            /** Lead Days */
+            lead_days?: number | null;
+            /** Capacity Units */
+            capacity_units?: number | null;
+            /** Valid Until */
+            valid_until?: string | null;
+            /** Risks */
+            risks?: string | null;
+            /** Basis */
+            basis?: {
+                [key: string]: components["schemas"]["SupplierQuoteManual"] | components["schemas"]["SupplierQuoteFragment"];
+            };
+        };
+        /** Tier */
+        "Tier-Input": {
+            /** Quantity */
+            quantity?: number | null;
+            /** Quantity To */
+            quantity_to?: number | null;
+            /** Open Ended */
+            open_ended?: boolean | null;
+            /** Moq */
+            moq?: number | null;
+            /** Multiple */
+            multiple?: number | null;
+            /** Unit Price */
+            unit_price?: number | string | null;
+            /** Currency */
+            currency?: ("AED" | "AFN" | "ALL" | "AMD" | "AOA" | "ARS" | "AUD" | "AWG" | "AZN" | "BAM" | "BBD" | "BDT" | "BHD" | "BIF" | "BMD" | "BND" | "BOB" | "BOV" | "BRL" | "BSD" | "BTN" | "BWP" | "BYN" | "BZD" | "CAD" | "CDF" | "CHE" | "CHF" | "CHW" | "CLF" | "CLP" | "CNY" | "COP" | "COU" | "CRC" | "CUP" | "CVE" | "CZK" | "DJF" | "DKK" | "DOP" | "DZD" | "EGP" | "ERN" | "ETB" | "EUR" | "FJD" | "FKP" | "GBP" | "GEL" | "GHS" | "GIP" | "GMD" | "GNF" | "GTQ" | "GYD" | "HKD" | "HNL" | "HTG" | "HUF" | "IDR" | "ILS" | "INR" | "IQD" | "IRR" | "ISK" | "JMD" | "JOD" | "JPY" | "KES" | "KGS" | "KHR" | "KMF" | "KPW" | "KRW" | "KWD" | "KYD" | "KZT" | "LAK" | "LBP" | "LKR" | "LRD" | "LSL" | "LYD" | "MAD" | "MDL" | "MGA" | "MKD" | "MMK" | "MNT" | "MOP" | "MRU" | "MUR" | "MVR" | "MWK" | "MXN" | "MXV" | "MYR" | "MZN" | "NAD" | "NGN" | "NIO" | "NOK" | "NPR" | "NZD" | "OMR" | "PAB" | "PEN" | "PGK" | "PHP" | "PKR" | "PLN" | "PYG" | "QAR" | "RON" | "RSD" | "RUB" | "RWF" | "SAR" | "SBD" | "SCR" | "SDG" | "SEK" | "SGD" | "SHP" | "SLE" | "SOS" | "SRD" | "SSP" | "STN" | "SVC" | "SYP" | "SZL" | "THB" | "TJS" | "TMT" | "TND" | "TOP" | "TRY" | "TTD" | "TWD" | "TZS" | "UAH" | "UGX" | "USD" | "USN" | "UYI" | "UYU" | "UYW" | "UZS" | "VED" | "VES" | "VND" | "VUV" | "WST" | "XAD" | "XAF" | "XAG" | "XAU" | "XBA" | "XBB" | "XBC" | "XBD" | "XCD" | "XCG" | "XDR" | "XOF" | "XPD" | "XPF" | "XPT" | "XSU" | "XTS" | "XUA" | "XXX" | "YER" | "ZAR" | "ZMW" | "ZWG") | null;
+        };
+        /** SupplierOfferCommand */
+        SupplierOfferCommand: {
+            /** Expected Version */
+            expected_version: number;
+        };
+        /** FinanceConfirm */
+        FinanceConfirm: {
+            /** Expected Version */
+            expected_version: number;
+            inputs: components["schemas"]["FinanceInputs-Input"];
+        };
+        /** FinanceInputs */
+        "FinanceInputs-Input": {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "AED" | "AFN" | "ALL" | "AMD" | "AOA" | "ARS" | "AUD" | "AWG" | "AZN" | "BAM" | "BBD" | "BDT" | "BHD" | "BIF" | "BMD" | "BND" | "BOB" | "BOV" | "BRL" | "BSD" | "BTN" | "BWP" | "BYN" | "BZD" | "CAD" | "CDF" | "CHE" | "CHF" | "CHW" | "CLF" | "CLP" | "CNY" | "COP" | "COU" | "CRC" | "CUP" | "CVE" | "CZK" | "DJF" | "DKK" | "DOP" | "DZD" | "EGP" | "ERN" | "ETB" | "EUR" | "FJD" | "FKP" | "GBP" | "GEL" | "GHS" | "GIP" | "GMD" | "GNF" | "GTQ" | "GYD" | "HKD" | "HNL" | "HTG" | "HUF" | "IDR" | "ILS" | "INR" | "IQD" | "IRR" | "ISK" | "JMD" | "JOD" | "JPY" | "KES" | "KGS" | "KHR" | "KMF" | "KPW" | "KRW" | "KWD" | "KYD" | "KZT" | "LAK" | "LBP" | "LKR" | "LRD" | "LSL" | "LYD" | "MAD" | "MDL" | "MGA" | "MKD" | "MMK" | "MNT" | "MOP" | "MRU" | "MUR" | "MVR" | "MWK" | "MXN" | "MXV" | "MYR" | "MZN" | "NAD" | "NGN" | "NIO" | "NOK" | "NPR" | "NZD" | "OMR" | "PAB" | "PEN" | "PGK" | "PHP" | "PKR" | "PLN" | "PYG" | "QAR" | "RON" | "RSD" | "RUB" | "RWF" | "SAR" | "SBD" | "SCR" | "SDG" | "SEK" | "SGD" | "SHP" | "SLE" | "SOS" | "SRD" | "SSP" | "STN" | "SVC" | "SYP" | "SZL" | "THB" | "TJS" | "TMT" | "TND" | "TOP" | "TRY" | "TTD" | "TWD" | "TZS" | "UAH" | "UGX" | "USD" | "USN" | "UYI" | "UYU" | "UYW" | "UZS" | "VED" | "VES" | "VND" | "VUV" | "WST" | "XAD" | "XAF" | "XAG" | "XAU" | "XBA" | "XBB" | "XBC" | "XBD" | "XCD" | "XCG" | "XDR" | "XOF" | "XPD" | "XPF" | "XPT" | "XSU" | "XTS" | "XUA" | "XXX" | "YER" | "ZAR" | "ZMW" | "ZWG";
+            /** Rate */
+            rate: number | string;
+            /**
+             * Rate On
+             * Format: date
+             */
+            rate_on: string;
+            /** Rate Source */
+            rate_source: string;
+            /** Price Includes Vat */
+            price_includes_vat: boolean;
+            /** Vat Pct */
+            vat_pct: number | string;
+            /** Tax Basis */
+            tax_basis: string;
+            /** Tax Version */
+            tax_version: string;
+            costs: components["schemas"]["SupplierQuoteCosts-Input"];
+            /** Replaces Ir23 */
+            replaces_ir23?: ("fulfillment" | "logistics" | "other")[];
+        };
+        /** SupplierQuoteCosts */
+        "SupplierQuoteCosts-Input": {
+            delivery: components["schemas"]["SupplierQuoteCost-Input"];
+            duties: components["schemas"]["SupplierQuoteCost-Input"];
+            taxes: components["schemas"]["SupplierQuoteCost-Input"];
+            certification: components["schemas"]["SupplierQuoteCost-Input"];
+            one_off: components["schemas"]["SupplierQuoteCost-Input"];
+        };
+        /** SupplierQuoteCost */
+        "SupplierQuoteCost-Input": {
+            /**
+             * Treatment
+             * @enum {string}
+             */
+            treatment: "add" | "included" | "not_applicable";
+            /** Amount Rub */
+            amount_rub?: number | string | null;
+            /** Basis */
+            basis: string;
+        };
+        /** SupplierOfferAIResult */
+        SupplierOfferAIResult: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "failed" | "cancelled";
+            letter?: components["schemas"]["LetterDraft"] | null;
+            quote?: components["schemas"]["QuoteDraft"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** LetterDraft */
+        LetterDraft: {
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+            /** Requirements */
+            requirements: ("sample" | "series" | "packing" | "documents" | "deadline" | "delivery" | "quote_structure")[];
+            /** Missing */
+            missing?: string[];
+        };
+        /** QuoteDraft */
+        QuoteDraft: {
+            terms: components["schemas"]["QuoteTerms-Output"];
+            /** Missing */
+            missing?: string[];
+            /** Conflicts */
+            conflicts?: string[];
+        };
+        /** SupplierQuoteComparison */
+        SupplierQuoteComparison: {
+            /** Brief Id */
+            brief_id: string;
+            /** Market Research Ref */
+            market_research_ref?: string | null;
+            target: components["schemas"]["SupplierQuoteTarget"] | null;
+            /** Finance Visible */
+            finance_visible: boolean;
+            /** Candidates */
+            candidates: components["schemas"]["ComparableCandidate"][];
+        };
+        /** ComparableCandidate */
+        ComparableCandidate: {
+            /** Candidate Id */
+            candidate_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "missing" | "draft" | "confirmed" | "finance_confirmed";
+            /** Offer Revision */
+            offer_revision?: number | null;
+            /** Valid Until */
+            valid_until?: string | null;
+            /** Lead Days */
+            lead_days?: number | null;
+            /** Capacity Units */
+            capacity_units?: number | null;
+            /** Moq Units */
+            moq_units?: number | null;
+            /** Payment Terms */
+            payment_terms?: string | null;
+            /** Prepayment Pct */
+            prepayment_pct?: string | null;
+            /** Risks */
+            risks?: string | null;
+            economics?: components["schemas"]["SupplierQuoteEconomics"] | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** SupplierQuoteEconomics */
+        SupplierQuoteEconomics: {
+            /** Order Units */
+            order_units?: number | null;
+            /** Currency */
+            currency?: ("AED" | "AFN" | "ALL" | "AMD" | "AOA" | "ARS" | "AUD" | "AWG" | "AZN" | "BAM" | "BBD" | "BDT" | "BHD" | "BIF" | "BMD" | "BND" | "BOB" | "BOV" | "BRL" | "BSD" | "BTN" | "BWP" | "BYN" | "BZD" | "CAD" | "CDF" | "CHE" | "CHF" | "CHW" | "CLF" | "CLP" | "CNY" | "COP" | "COU" | "CRC" | "CUP" | "CVE" | "CZK" | "DJF" | "DKK" | "DOP" | "DZD" | "EGP" | "ERN" | "ETB" | "EUR" | "FJD" | "FKP" | "GBP" | "GEL" | "GHS" | "GIP" | "GMD" | "GNF" | "GTQ" | "GYD" | "HKD" | "HNL" | "HTG" | "HUF" | "IDR" | "ILS" | "INR" | "IQD" | "IRR" | "ISK" | "JMD" | "JOD" | "JPY" | "KES" | "KGS" | "KHR" | "KMF" | "KPW" | "KRW" | "KWD" | "KYD" | "KZT" | "LAK" | "LBP" | "LKR" | "LRD" | "LSL" | "LYD" | "MAD" | "MDL" | "MGA" | "MKD" | "MMK" | "MNT" | "MOP" | "MRU" | "MUR" | "MVR" | "MWK" | "MXN" | "MXV" | "MYR" | "MZN" | "NAD" | "NGN" | "NIO" | "NOK" | "NPR" | "NZD" | "OMR" | "PAB" | "PEN" | "PGK" | "PHP" | "PKR" | "PLN" | "PYG" | "QAR" | "RON" | "RSD" | "RUB" | "RWF" | "SAR" | "SBD" | "SCR" | "SDG" | "SEK" | "SGD" | "SHP" | "SLE" | "SOS" | "SRD" | "SSP" | "STN" | "SVC" | "SYP" | "SZL" | "THB" | "TJS" | "TMT" | "TND" | "TOP" | "TRY" | "TTD" | "TWD" | "TZS" | "UAH" | "UGX" | "USD" | "USN" | "UYI" | "UYU" | "UYW" | "UZS" | "VED" | "VES" | "VND" | "VUV" | "WST" | "XAD" | "XAF" | "XAG" | "XAU" | "XBA" | "XBB" | "XBC" | "XBD" | "XCD" | "XCG" | "XDR" | "XOF" | "XPD" | "XPF" | "XPT" | "XSU" | "XTS" | "XUA" | "XXX" | "YER" | "ZAR" | "ZMW" | "ZWG") | null;
+            /** Rate */
+            rate?: string | null;
+            /** Rate On */
+            rate_on?: string | null;
+            /** Tax Version */
+            tax_version?: string | null;
+            /** Tco Batch */
+            tco_batch?: string | null;
+            /** Tco Unit */
+            tco_unit?: string | null;
+            /** Ir23 Unit */
+            ir23_unit?: string | null;
+            /** Delta Unit */
+            delta_unit?: string | null;
+            /** Margin Pct */
+            margin_pct?: string | null;
+            /** Min Margin Pct */
+            min_margin_pct?: string | null;
+            /** Margin Goal Reason */
+            margin_goal_reason?: string | null;
+            /** Margin Gap Pp */
+            margin_gap_pp?: string | null;
+            /** Channel Margins */
+            channel_margins?: components["schemas"]["SupplierQuoteChannelMargin"][];
+            /** Reasons */
+            reasons?: string[];
+        };
+        /** SupplierQuoteChannelMargin */
+        SupplierQuoteChannelMargin: {
+            /** Label */
+            label: string;
+            /** Margin Pct */
+            margin_pct: string;
+            /** Gap Pp */
+            gap_pp?: string | null;
         };
         /** AITaskSettings */
         AITaskSettings: {
@@ -43799,6 +44609,535 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplierShortlist"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rfqs_v3_supplier_research_idea_rfqs_get: {
+        parameters: {
+            query: {
+                brief_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierRFQList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_rfq_v3_supplier_research_idea_rfqs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierRFQInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierRFQView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rfq_v3_supplier_research_idea_rfqs__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierRFQView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_event_v3_supplier_research_idea_rfqs__identity__events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierRFQEventInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierRFQView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_letter_v3_supplier_research_idea_rfqs__identity__draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierOfferAIInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierOfferAIStart"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_offers_v3_supplier_research_offers_get: {
+        parameters: {
+            query: {
+                idea_rfq_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierOfferView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_offer_v3_supplier_research_offers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierOfferInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierOfferView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_offer_v3_supplier_research_offers__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierOfferView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_offer_v3_supplier_research_offers__identity__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierOfferEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierOfferView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attach_v3_supplier_research_offers__identity__attachments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Upload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierOfferView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_offer_v3_supplier_research_offers__identity__attachments_download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "text/plain": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    extract_quote_v3_supplier_research_offers__identity__extract_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierOfferAIInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierOfferAIStart"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_offer_v3_supplier_research_offers__identity__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierOfferCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierOfferView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_finance_v3_supplier_research_offers__identity__finance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceConfirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierOfferView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_job_v3_supplier_research_offer_ai_jobs__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierOfferAIResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    comparison_v3_supplier_research_comparisons__brief_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brief_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierQuoteComparison"];
                 };
             };
             /** @description Validation Error */

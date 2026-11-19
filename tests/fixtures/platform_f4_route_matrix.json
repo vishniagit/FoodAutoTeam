@@ -5282,5 +5282,106 @@
       "committee.finance_review"
     ],
     "handler": "apps.api.domains.platform_v3.assortment_committee.launch_expense_options"
+  },
+  "GET /v3/supplier-research/comparisons/{brief_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.supplier_offers.comparison"
+  },
+  "GET /v3/supplier-research/idea-rfqs": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.supplier_offers.list_rfqs"
+  },
+  "GET /v3/supplier-research/idea-rfqs/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.supplier_offers.get_rfq"
+  },
+  "GET /v3/supplier-research/offer-ai-jobs/{identity}": {
+    "actor": true,
+    "permissions": [
+      "supplier_research.manage"
+    ],
+    "handler": "apps.api.domains.platform_v3.supplier_offers.read_job"
+  },
+  "GET /v3/supplier-research/offers": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.supplier_offers.list_offers"
+  },
+  "GET /v3/supplier-research/offers/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.supplier_offers.get_offer"
+  },
+  "GET /v3/supplier-research/offers/{identity}/attachments/download": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.supplier_offers.download_offer"
+  },
+  "PATCH /v3/supplier-research/offers/{identity}": {
+    "actor": true,
+    "permissions": [
+      "supplier_research.manage"
+    ],
+    "handler": "apps.api.domains.platform_v3.supplier_offers.edit_offer"
+  },
+  "POST /v3/supplier-research/idea-rfqs": {
+    "actor": true,
+    "permissions": [
+      "supplier_research.manage"
+    ],
+    "handler": "apps.api.domains.platform_v3.supplier_offers.create_rfq"
+  },
+  "POST /v3/supplier-research/idea-rfqs/{identity}/draft": {
+    "actor": true,
+    "permissions": [
+      "supplier_research.manage"
+    ],
+    "handler": "apps.api.domains.platform_v3.supplier_offers.draft_letter"
+  },
+  "POST /v3/supplier-research/idea-rfqs/{identity}/events": {
+    "actor": true,
+    "permissions": [
+      "supplier_research.manage"
+    ],
+    "handler": "apps.api.domains.platform_v3.supplier_offers.record_event"
+  },
+  "POST /v3/supplier-research/offers": {
+    "actor": true,
+    "permissions": [
+      "supplier_research.manage"
+    ],
+    "handler": "apps.api.domains.platform_v3.supplier_offers.create_offer"
+  },
+  "POST /v3/supplier-research/offers/{identity}/attachments": {
+    "actor": true,
+    "permissions": [
+      "supplier_research.manage"
+    ],
+    "handler": "apps.api.domains.platform_v3.supplier_offers.attach"
+  },
+  "POST /v3/supplier-research/offers/{identity}/confirm": {
+    "actor": true,
+    "permissions": [
+      "supplier_research.manage"
+    ],
+    "handler": "apps.api.domains.platform_v3.supplier_offers.confirm_offer"
+  },
+  "POST /v3/supplier-research/offers/{identity}/extract": {
+    "actor": true,
+    "permissions": [
+      "supplier_research.manage"
+    ],
+    "handler": "apps.api.domains.platform_v3.supplier_offers.extract_quote"
+  },
+  "POST /v3/supplier-research/offers/{identity}/finance": {
+    "actor": true,
+    "permissions": [
+      "finance.write",
+      "supplier_research.finance"
+    ],
+    "handler": "apps.api.domains.platform_v3.supplier_offers.confirm_finance"
   }
 }

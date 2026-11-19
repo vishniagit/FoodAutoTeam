@@ -27,6 +27,7 @@ from ..forecast_quality_models import ForecastQualityEvidence
 from ..quality_expiry_models import QualityExpiryMilestone
 from ..ai_models import AIBudget, AIBudgetAlert
 from ..ai_job_models import AIJob
+from .supplier_offer_contracts import AI_TASKS as SUPPLIER_OFFER_TASKS
 from . import approval_objects
 from .access_scope_guard import context_for_actor
 from .audit import log
@@ -159,7 +160,8 @@ def visible_predicate(user):
                          MarketingPlacement.status == 'agreed')))))
     # V25: a finished AI job belongs to its requester only.
     allowed.append(and_(Notice.kind=='ai.job',Notice.subject==user['id'],exists(select(AIJob.id).where(
-        AIJob.tenant_id==user['tenant_id'],AIJob.id==Notice.object_ref,AIJob.requested_by==user['id']))))
+        AIJob.tenant_id==user['tenant_id'],AIJob.id==Notice.object_ref,AIJob.requested_by==user['id'],
+        True if 'supplier_research.manage' in grants else AIJob.task_code.not_in(SUPPLIER_OFFER_TASKS)))))
     if 'ideas.read' in grants:
         allowed.append(and_(Notice.kind=='discovery.completed',source_exists(DiscoverySearch,user,Notice.object_ref)))
     if 'compliance.read' in grants or 'tasks.read' in grants:
@@ -331,7 +333,10 @@ def item(row,user,context):
                       action_label='Открыть заседание', priority='warning' if n.kind == 'committee.vote_requested' else 'normal')
     elif n.kind=='ai.job':
         from .platform_jobs import inbox_item
-        return inbox_item(context['db'],user,n,result,context['ai_jobs'].get(n.object_ref))
+        job = context['ai_jobs'].get(n.object_ref)
+        if job and job.task_code in SUPPLIER_OFFER_TASKS and 'supplier_research.manage' not in permissions(user):
+            return None
+        return inbox_item(context['db'],user,n,result,job)
     elif n.kind=='ai.budget80':
         result.update(href='/tools/ai-gateway',action_label='Проверить AI-бюджет',priority='warning',
             description='Проверьте использование месячного бюджета и действующие ограничения.')

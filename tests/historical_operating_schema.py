@@ -60,6 +60,7 @@ POST_V60_TABLES = {
     'supplier_research_sources',
     'supplier_candidate_evidence',
     'supplier_research_shortlists',
+    'supplier_idea_rfqs', 'supplier_idea_rfq_events', 'supplier_offer_versions',
 }
 
 FIRST_POST_V60 = 'd5b0a2f83c71'
@@ -107,6 +108,7 @@ PLATFORM_TABLES = {'task_dependencies', 'task_mentions', 'task_telegram_deliveri
                    'supplier_research_sources',
                    'supplier_candidate_evidence',
                    'supplier_research_shortlists',
+                   'supplier_idea_rfqs', 'supplier_idea_rfq_events', 'supplier_offer_versions',
                    } | A16_TABLES | M19_TABLES | AK12_TABLES | AK3_TABLES
 
 

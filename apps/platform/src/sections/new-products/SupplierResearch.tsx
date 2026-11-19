@@ -3,6 +3,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Search } from "lucide-react";
 import { api } from "../../api/client";
 import { pp1 as t } from "../../i18n/pp1";
+import { pp2 } from "../../i18n/pp2";
+import { SupplierOffers } from "./SupplierOffers";
+import { SupplierComparison } from "./SupplierComparison";
+import { canManageOffers, canReviewOfferFinance } from "./supplier-offer-ui";
 import type { Me } from "../../shell/model";
 import { AiProgress, aiPhase } from "../../ui/AiProgress";
 import { Badge, Button, Checkbox, Field, Input, Select, Textarea } from "../../ui/primitives";
@@ -61,6 +65,9 @@ export function SupplierResearch({ ideaId, me, linkedRun }: { ideaId: string; me
     refetchInterval: (query) => query.state.data?.quota.active_count ? 2500 : false,
     retry: false,
   });
+  const privateOffers = canManageOffers(me) || canReviewOfferFinance(me);
+  const [section, setSection] = useState<"research" | "rfq" | "comparison">(() =>
+    privateOffers && new URLSearchParams(location.search).has("supplierRFQ") ? "rfq" : "research");
   const [chosenRun, setChosenRun] = useState<string | null>(null);
   const [revision, setRevision] = useState<number | null>(null);
   const data = workspace.data;
@@ -104,14 +111,32 @@ export function SupplierResearch({ ideaId, me, linkedRun }: { ideaId: string; me
   useEffect(() => {
     if (linkedRun && ready) root.current?.scrollIntoView({ block: "start" });
   }, [linkedRun, ready]);
+  const offerBrief = brief?.status === "confirmed" || brief?.status === "superseded" ? brief : confirmed;
   const progress = active ?? (run?.status === "failed" ? run : undefined);
 
   return (
     <div ref={root} data-pp1>
       <Card title={t.title}>
-        <p className="muted">{t.scope}</p>
+        <div className="pp1-actions" role="group" aria-label={pp2.navigation}>
+          {(["research", ...(privateOffers ? ["rfq" as const] : []), "comparison"] as const).map((key) => (
+            <Button key={key} variant={section === key ? "secondary" : "ghost"} aria-pressed={section === key}
+              onClick={() => setSection(key)}>{pp2[key]}</Button>
+          ))}
+        </div>
+        {section === "research" && <p className="muted">{t.scope}</p>}
         <State pending={workspace.isPending} error={workspace.error} retry={() => void workspace.refetch()} />
-        {data && (
+        {data && section !== "research" && <>
+          {data.briefs.filter((entry) => entry.status !== "draft").length > 1 && <Select label={t.brief}
+            value={String(offerBrief?.revision ?? "")} onChange={(value) => setRevision(Number(value))}
+            options={data.briefs.filter((entry) => entry.status !== "draft").map((entry) => ({
+              value: String(entry.revision), label: `${t.brief} ${entry.revision} · ${t.stages[entry.status]}`,
+            }))} />}
+          {!offerBrief ? <p className="muted">{pp2.currentBrief}</p>
+            : section === "comparison" ? <SupplierComparison key={offerBrief.id} briefId={offerBrief.id} />
+              : privateOffers && <SupplierOffers key={offerBrief.id} brief={offerBrief} me={me}
+                current={Boolean(eligible && confirmed?.id === offerBrief.id)} />}
+        </>}
+        {data && section === "research" && (
           <>
             <div className="pp1-actions">
               <Button variant="primary" disabled={!canStart || start.isPending}
