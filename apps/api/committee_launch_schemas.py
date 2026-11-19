@@ -6,6 +6,8 @@ from pydantic import Field
 
 from .committee_schemas import Command, Contract, Identity, Money, Reason
 
+from .services.supplier_selection_projection import SelectionSummary
+
 Article = Literal['samples', 'design', 'documents', 'batch', 'logistics', 'promotion']
 Period = Literal[30, 60, 90]
 
@@ -119,6 +121,7 @@ class LaunchReviewView(Contract):
 
 
 class LaunchView(Contract):
+    supplier_selections: list[SelectionSummary] = Field(default_factory=list)
     id: str
     idea_id: str
     item_id: str

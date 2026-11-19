@@ -5383,5 +5383,44 @@
       "supplier_research.finance"
     ],
     "handler": "apps.api.domains.platform_v3.supplier_offers.confirm_finance"
+  },
+  "GET /v3/supplier-research/samples": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.supplier_selection.list_samples"
+  },
+  "GET /v3/supplier-research/samples/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.supplier_selection.get_sample"
+  },
+  "GET /v3/supplier-research/selections/{identity}/order-preview": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.supplier_selection.order_preview"
+  },
+  "POST /v3/supplier-research/samples": {
+    "actor": true,
+    "permissions": [
+      "supplier_research.manage"
+    ],
+    "handler": "apps.api.domains.platform_v3.supplier_selection.create_sample"
+  },
+  "POST /v3/supplier-research/samples/{identity}/commands": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.supplier_selection.sample_command"
+  },
+  "POST /v3/supplier-research/selections": {
+    "actor": true,
+    "permissions": [
+      "supplier_research.manage"
+    ],
+    "handler": "apps.api.domains.platform_v3.supplier_selection.select_supplier"
+  },
+  "POST /v3/supplier-research/selections/preview": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.supplier_selection.selection_preview"
   }
 }

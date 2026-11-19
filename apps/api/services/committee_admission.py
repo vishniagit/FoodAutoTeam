@@ -275,7 +275,7 @@ def current_queue(db, tenant):
             yield case, idea
 
 
-def launch_guard(db, user, idea_id, stage='before_sku'):
+def launch_guard(db, user, idea_id, stage='before_sku', *, supplier_check=False):
     tenant = user['tenant_id']
     idea = get(db, Idea, tenant, idea_id)
     if not idea.committee_managed:
@@ -290,7 +290,9 @@ def launch_guard(db, user, idea_id, stage='before_sku'):
     conditions = list(db.scalars(rows(CommitteeCondition, tenant).where(CommitteeCondition.decision_id == decision.id)))
     from .committee_launch import local_today
     today = str(local_today(db, tenant))
-    if any(c.requirement['stage'] in applicable and (c.status != 'verified' or
+    if any(c.requirement['stage'] in applicable
+           and not (supplier_check and c.requirement.get('supplier_rule'))
+           and (c.status != 'verified' or
            ((c.evidence or {}).get('valid_until') and c.evidence['valid_until'] < today)) for c in conditions):
         stale('Для этого этапа нужны действующие подтверждения условий решения')
     return decision

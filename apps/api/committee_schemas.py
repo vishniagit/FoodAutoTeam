@@ -231,12 +231,33 @@ class Vote(Command):
     include_opinion: bool = False
 
 
+class SupplierRule(Contract):
+    kind: Literal['sample_accepted', 'fixed_supplier', 'max_unit_tco', 'valid_document']
+    supplier_id: Identity | None = None
+    max_unit_tco: Money | None = None
+
+    @model_validator(mode='after')
+    def parameters(self):
+        if (self.kind == 'fixed_supplier') != bool(self.supplier_id):
+            raise ValueError('Для закрепления выберите поставщика из справочника')
+        if (self.kind == 'max_unit_tco') != (self.max_unit_tco is not None):
+            raise ValueError('Для ограничения TCO укажите максимальную стоимость единицы')
+        return self
+
+
 class LaunchCondition(Contract):
     description: Reason
     stage: Literal['before_sku', 'before_purchase', 'before_sales']
     due_on: date
     assignee_id: Identity
     verifier_id: Identity
+    supplier_rule: SupplierRule | None = None
+
+    @model_validator(mode='after')
+    def supplier_stage(self):
+        if self.supplier_rule and self.stage == 'before_sku':
+            raise ValueError('Условия поставщика применяются к закупке или старту продаж')
+        return self
 
 
 class CommitteeFinalize(Command):

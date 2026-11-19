@@ -897,8 +897,8 @@ def create_orders(body:OrderBatch,user=Depends(require('procurement.order.write'
         return {**previous.result,'unchanged':True}
     preview=validate_orders(body,user,db);orders=[]
     from ..services.committee_launch import plan_for_sku
-    for sku_id in sorted({line.sku_id for line in body.items}):
-        plan_for_sku(db, user, sku_id, 'before_purchase')
+    for line in sorted(body.items, key=lambda item: item.sku_id):
+        plan_for_sku(db, user, line.sku_id, 'before_purchase', order=line)
     for index,line in enumerate(body.items):
         row=PurchaseOrder(conditions_basis=preview['items'][index]['conditions_basis'],tenant_id=user['tenant_id'],supplier_id=line.supplier_id,sku_id=line.sku_id,quantity=line.quantity,unit_cost=line.unit_cost,expected_on=line.expected_on,note='Пополнение по рекомендациям')
         db.add(row);db.flush()

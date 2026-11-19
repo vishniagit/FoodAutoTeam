@@ -11,13 +11,17 @@ export async function result<T>(
         ? error.detail
         : null;
     const failure = new ApiError(response.status);
+    if (detail && typeof detail === "object" && !Array.isArray(detail) && "reasons" in detail && Array.isArray(detail.reasons)) {
+      failure.message = detail.reasons.map(String).join(" · ");
+      throw failure;
+    }
     failure.message =
       typeof detail === "string"
         ? detail
         : Array.isArray(detail)
           ? detail
               .map((v) =>
-                typeof v === "object" && v && "msg" in v
+                typeof v === "string" ? v : typeof v === "object" && v && "msg" in v
                   ? String(v.msg)
                   : t.failed,
               )

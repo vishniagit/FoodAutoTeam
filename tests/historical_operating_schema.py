@@ -61,6 +61,7 @@ POST_V60_TABLES = {
     'supplier_candidate_evidence',
     'supplier_research_shortlists',
     'supplier_idea_rfqs', 'supplier_idea_rfq_events', 'supplier_offer_versions',
+    'supplier_selection_decisions', 'supplier_sample_sourcing', 'supplier_selection_commands',
 }
 
 FIRST_POST_V60 = 'd5b0a2f83c71'
@@ -109,6 +110,7 @@ PLATFORM_TABLES = {'task_dependencies', 'task_mentions', 'task_telegram_deliveri
                    'supplier_candidate_evidence',
                    'supplier_research_shortlists',
                    'supplier_idea_rfqs', 'supplier_idea_rfq_events', 'supplier_offer_versions',
+    'supplier_selection_decisions', 'supplier_sample_sourcing', 'supplier_selection_commands',
                    } | A16_TABLES | M19_TABLES | AK12_TABLES | AK3_TABLES
 
 
@@ -128,6 +130,8 @@ PLATFORM_COLUMNS = {
     ('tasks', 'stage'), ('custom_fields', 'scope'),  # release 10
     ('ai_table_cell_history', 'change_id'),  # T21 undo
     ('ideas', 'committee_managed'),
+    # PP3 permits samples before the supplier and SKU exist.
+    ('supplier_samples', 'supplier_id'), ('supplier_samples', 'sku_id'),
     ('ideas', 'category'), ('ideas', 'audience'),  # IR23 market research inputs
 }
 PLATFORM_INDEXES = {

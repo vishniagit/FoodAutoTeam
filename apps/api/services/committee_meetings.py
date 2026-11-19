@@ -543,6 +543,11 @@ def finalize(db, user, identity, body):
         employees = staff(db, meeting.tenant_id)
         participating = {member.employee_id for member in meeting_rows(db, meeting, CommitteeMember)}
         for condition in body.conditions:
+            if condition.supplier_rule and condition.supplier_rule.supplier_id:
+                from ..workspace_models import Supplier
+                supplier = get(db, Supplier, meeting.tenant_id, condition.supplier_rule.supplier_id)
+                if supplier.status in ('blocked', 'rejected'):
+                    invalid('Комитет не может закрепить заблокированного поставщика')
             if condition.assignee_id not in employees or condition.verifier_id not in employees:
                 invalid('Назначьте действующих сотрудников организации для каждого условия')
             if condition.assignee_id not in participating or condition.verifier_id not in participating:
@@ -582,7 +587,7 @@ def finalize(db, user, identity, body):
     db.flush()
     for condition in body.conditions:
         db.add(CommitteeCondition(tenant_id=item.tenant_id, decision_id=decision.id,
-                                  requirement=condition.model_dump(mode='json')))
+                                  requirement=condition.model_dump(mode='json', exclude_none=True)))
     if outcome == 'introduce':
         from .committee_launch import create_plan
         create_plan(db, user, idea, decision, meeting, snapshot)
@@ -611,6 +616,9 @@ def verify_condition(db, user, identity, body):
     valid_until = (condition.evidence or {}).get('valid_until')
     if condition.status == 'verified' and (not valid_until or valid_until >= today.isoformat()):
         invalid('Условие уже подтверждено')
+    rule = condition.requirement.get('supplier_rule') or {}
+    if rule.get('kind') == 'valid_document' and not body.valid_until:
+        invalid('Укажите срок действия документа')
     if body.valid_until and body.valid_until < today:
         invalid('Срок действия основания уже прошёл')
     condition.status, condition.version = 'verified', condition.version + 1

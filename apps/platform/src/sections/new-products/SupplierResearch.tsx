@@ -1,3 +1,4 @@
+import { useScreenState } from "../../experience/Navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Search } from "lucide-react";
@@ -66,8 +67,10 @@ export function SupplierResearch({ ideaId, me, linkedRun }: { ideaId: string; me
     retry: false,
   });
   const privateOffers = canManageOffers(me) || canReviewOfferFinance(me);
-  const [section, setSection] = useState<"research" | "rfq" | "comparison">(() =>
-    privateOffers && new URLSearchParams(location.search).has("supplierRFQ") ? "rfq" : "research");
+  const [section, setSection] = useScreenState<"research" | "rfq" | "comparison">(
+    `supplier-research:${ideaId}`,
+    (params) => privateOffers && params.has("supplierRFQ") ? "rfq" : "research",
+  );
   const [chosenRun, setChosenRun] = useState<string | null>(null);
   const [revision, setRevision] = useState<number | null>(null);
   const data = workspace.data;

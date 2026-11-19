@@ -13,7 +13,7 @@ export function Tabs({
 }: {
   value: string;
   onChange: (value: string) => void;
-  items: { value: string; label: string; content?: ReactNode }[];
+  items: { value: string; label: string; content?: ReactNode; focusable?: boolean }[];
   label?: string;
   afterList?: ReactNode;
 }) {
@@ -77,7 +77,7 @@ export function Tabs({
         <Tab.Content
           key={item.value}
           value={item.value}
-          tabIndex={item.content == null ? -1 : 0}
+          tabIndex={item.content == null || item.focusable === false ? -1 : 0}
         >
           {item.content}
         </Tab.Content>

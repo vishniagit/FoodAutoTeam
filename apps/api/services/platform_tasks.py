@@ -372,8 +372,10 @@ def assortment_milestone(db, user, plan_id, kind, title, role, assignee_id, dead
     """Create a domain-owned task in the launch decision's transaction."""
     from .personal_notifications import assigned
     source = COMMITTEE_LAUNCH_SOURCE_PREFIX + kind
-    task = db.scalar(select(Task).where(Task.tenant_id == user['tenant_id'], Task.source == source,
-                                        Task.object_ref == plan_id).order_by(Task.created_at).limit(1))
+    query = select(Task).where(Task.tenant_id == user['tenant_id'], Task.source == source, Task.object_ref == plan_id)
+    if kind.startswith('pp3_'):
+        query = query.where(Task.status.not_in(('done', 'cancelled')))
+    task = db.scalar(query.order_by(Task.created_at).limit(1))
     if task:
         return task
     task = Task(tenant_id=user['tenant_id'], title=title[:200], source=source, object_ref=plan_id, role=role,
@@ -383,3 +385,12 @@ def assortment_milestone(db, user, plan_id, kind, title, role, assignee_id, dead
     if not kind.startswith('review_'):
         assigned(db, task)
     return task
+
+
+def finish_assortment_task(db, user, identity, kind):
+    source = COMMITTEE_LAUNCH_SOURCE_PREFIX + kind
+    task = db.scalar(select(Task).where(Task.tenant_id == user['tenant_id'], Task.source == source,
+        Task.object_ref == identity, Task.status.not_in(('done', 'cancelled'))).with_for_update())
+    if task:
+        task_transitions.change_status(db, task, task.version, 'done', mode='domain_condition',
+                                       source_kind=source, actor=user['id'])

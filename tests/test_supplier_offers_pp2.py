@@ -408,7 +408,11 @@ def test_migration_round_trip(tmp_path):
         conn.commit()
         assert set(inspect(conn).get_table_names()) - previous == tables
         assert len(inspect(conn).get_foreign_keys('supplier_offer_versions')) == 5
+        command.upgrade(config, 'head')
+        conn.commit()
         command.check(config)
+        command.downgrade(config, 'pp2a1b2c3d4e')
+        conn.commit()
         command.downgrade(config, 'ak3a1b2c3d4e')
         conn.commit()
         assert set(inspect(conn).get_table_names()) == previous

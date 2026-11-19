@@ -48,13 +48,19 @@ def decision_access(user):
 
 
 def serialize(db, sample, user, *, employee=_UNSET):
-    supplier = owned(db, Supplier, sample.supplier_id, user['tenant_id'])
-    sku = owned(db, SKU, sample.sku_id, user['tenant_id'])
+    from ..services.supplier_research_samples import research_sample
+    link = research_sample(db, sample)
+    if link and not sample.supplier_id:
+        from ..discovery_models import DiscoveryCandidate
+        supplier = owned(db, DiscoveryCandidate, link.candidate_id, user['tenant_id'])
+    else:
+        supplier = owned(db, Supplier, sample.supplier_id, user['tenant_id'])
+    sku = owned(db, SKU, sample.sku_id, user['tenant_id']) if sample.sku_id or not link else None
     person = referenced_employees(db, user['tenant_id'], [sample.assignee_id]).get(sample.assignee_id) if employee is _UNSET else employee
     person = person if person and person.tenant_id == user['tenant_id'] else None
     return {**{k:getattr(sample,k) for k in ('id','supplier_id','sku_id','assignee_id','quantity','due_on','criteria','note','tracking','status','evaluation','decision_reason','decided_by','history','version')},
-            'supplier_name':supplier.name, 'sku_name':sku.name, 'sku_code':sku.code,
-            'assignee_name':person.name if person else None, 'can_work':operational(db,sample,user,employee=person), 'can_decide':decision_access(user)}
+            'supplier_name':supplier.name, 'sku_name':sku.name if sku else 'SKU ещё не связан', 'sku_code':sku.code if sku else '',
+            'assignee_name':person.name if person else None, 'can_work':not link and operational(db,sample,user,employee=person), 'can_decide':not link and decision_access(user)}
 
 
 def record(db, sample, user, action):
@@ -122,6 +128,8 @@ class Assignment(BaseModel):
 @router.put('/{sample_id}/assignment')
 def assign_sample(sample_id:str,body:Assignment,user=Depends(require('samples.write')),db=Depends(db_session)):
     sample = owned(db,SupplierSample,sample_id,user['tenant_id'])
+    from ..services.supplier_research_samples import research_sample
+    if research_sample(db, sample): raise HTTPException(422,'Управляйте образцом из карточки идеи')
     if not effective_roles(user) & {'head','admin'}: raise HTTPException(403,'Ответственного меняет руководитель')
     if sample.status in {'evaluated','accepted','rejected'}: raise HTTPException(422,'Операционная работа с образцом уже завершена')
     if body.assignee_id: assignee(db,body.assignee_id,'buyer',user['tenant_id'])
@@ -138,6 +146,8 @@ def assign_sample(sample_id:str,body:Assignment,user=Depends(require('samples.wr
 @router.patch('/{sample_id}/progress')
 def progress(sample_id:str,body:Progress,user=Depends(require('samples.write')),db=Depends(db_session)):
     sample = owned(db,SupplierSample,sample_id,user['tenant_id'])
+    from ..services.supplier_research_samples import research_sample
+    if research_sample(db, sample): raise HTTPException(422,'Управляйте образцом из карточки идеи')
     if not operational(db,sample,user): raise HTTPException(403,'Образец ведёт ответственный закупщик')
     if (sample.status,body.action) not in {('requested','shipped'),('shipped','received')}: raise HTTPException(422,'Недопустимый этап образца')
     if body.action == 'shipped' and len(body.tracking.strip()) < 3: raise HTTPException(422,'Укажите трек или реквизиты ручного отслеживания')
@@ -172,6 +182,8 @@ class Evaluation(BaseModel):
 @router.post('/{sample_id}/evaluation')
 def evaluate(sample_id:str,body:Evaluation,user=Depends(require('samples.write')),db=Depends(db_session)):
     sample = owned(db,SupplierSample,sample_id,user['tenant_id'])
+    from ..services.supplier_research_samples import research_sample
+    if research_sample(db, sample): raise HTTPException(422,'Управляйте образцом из карточки идеи')
     if not operational(db,sample,user): raise HTTPException(403,'Оценку заполняет ответственный закупщик')
     if sample.status != 'received': raise HTTPException(422,'Оценивать можно только полученный образец')
     if [s.criterion for s in body.scores] != sample.criteria or len(body.reason.strip()) < 3:
@@ -195,6 +207,8 @@ class Decision(BaseModel):
 @router.post('/{sample_id}/decision')
 def decide(sample_id:str,body:Decision,user=Depends(require('samples.write')),db=Depends(db_session)):
     sample = owned(db,SupplierSample,sample_id,user['tenant_id'])
+    from ..services.supplier_research_samples import research_sample
+    if research_sample(db, sample): raise HTTPException(422,'Управляйте образцом из карточки идеи')
     if not decision_access(user): raise HTTPException(403,'Решение принимает продакт-менеджер или руководитель')
     if sample.status != 'evaluated': raise HTTPException(422,'Сначала нужна оценка образца')
     if len(body.reason.strip()) < 3: raise HTTPException(422,'Укажите обоснование решения')

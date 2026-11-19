@@ -1,9 +1,13 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
+import { pp3 as selectionCopy } from "../../i18n/pp3";
 import { pp2 as t } from "../../i18n/pp2";
-import { Field } from "../../ui/primitives";
+import { Button, Field, PageHeader } from "../../ui/primitives";
 import { result, State } from "./request";
+import { SelectionDialog, SelectionLinks } from "./SupplierSelection";
+import { SampleRequestDialog } from "./SupplierResearchSamples";
+import { sampleHref, selectionMetrics, type Selection, type SelectionComparison } from "./supplier-selection-model";
 import { TargetFacts } from "./SupplierOffers";
 import { criteria, queryKey, root, selectedPair, type Candidate, type Comparison } from "./supplier-offer-model";
 
@@ -19,11 +23,13 @@ export function SupplierComparison({ briefId }: { briefId: string }) {
   });
   return <section className="pp1-group pp2" aria-label={t.comparison} data-pp2="comparison">
     <State pending={comparison.isPending} error={comparison.error} retry={() => void comparison.refetch()} />
-    {comparison.data && <ComparisonView data={comparison.data} />}
+    {comparison.data && <ComparisonView data={comparison.data} briefId={briefId} />}
   </section>;
 }
 
-function ComparisonView({ data }: { data: Comparison }) {
+function ComparisonView({ data, briefId }: { data: Comparison; briefId: string }) {
+  const [dialog, setDialog] = useState<{ action: "select" | "transfer" | "order"; candidate: SelectionComparison; prior?: Selection } | null>(null);
+  const [sample, setSample] = useState<SelectionComparison | null>(null);
   const [first, setFirst] = useState("");
   const [second, setSecond] = useState("");
   const { candidates, finance_visible: finance } = data;
@@ -34,6 +40,7 @@ function ComparisonView({ data }: { data: Comparison }) {
   const metrics = (Object.keys(t.metrics) as Criterion[]).filter((key) =>
     [...rows.values()].some((row) => row.has(key)));
   return <>
+    <PageHeader level={2} title={t.comparison} subtitle="" />
     {data.target ? <TargetFacts target={data.target} /> : <p className="muted">{t.noTarget}</p>}
     {finance ? data.market_research_ref && <p className="muted">{t.internal}</p> : <p className="muted">{t.financeOnly}</p>}
     {candidates.length === 0 ? <p className="muted">{t.noComparison}</p> : <>
@@ -47,10 +54,16 @@ function ComparisonView({ data }: { data: Comparison }) {
             <th scope="col">{t.comparisonLabel}</th>
             {candidates.map((item) => <th key={item.candidate_id} scope="col">{item.name}</th>)}
           </tr></thead>
-          <tbody>{metrics.map((metric) => <tr key={metric}>
+          <tbody>
+            <tr><th scope="row">{selectionCopy.sample}</th>{candidates.map((item) =>
+              <td key={item.candidate_id}><SampleMetric item={item} /></td>)}</tr>
+            <tr><th scope="row">{selectionCopy.conditions}</th>{candidates.map((item) =>
+              <td key={item.candidate_id}><ConditionMetric item={item} /></td>)}</tr>
+            {metrics.map((metric) => <tr key={metric}>
             <th scope="row">{t.metrics[metric]}</th>
             {candidates.map((item) => <td key={item.candidate_id} className={numeric.has(metric) ? "pp2-number" : undefined}><Metric entry={rows.get(item.candidate_id)?.get(metric)} /></td>)}
-          </tr>)}</tbody>
+          </tr>)}
+          </tbody>
         </table>
       </div>
       <div className="pp2-narrow stack">
@@ -59,6 +72,12 @@ function ComparisonView({ data }: { data: Comparison }) {
           <CandidatePicker label={t.secondCandidate} value={right.candidate_id} items={alternatives} change={setSecond} />
         </div>}
         <dl className="pp2-metrics">
+          <div><dt>{selectionCopy.sample}</dt><dd className={right ? "pp2-pair" : undefined}>
+            <SampleMetric item={left} />{right && <SampleMetric item={right} />}
+          </dd></div>
+          <div><dt>{selectionCopy.conditions}</dt><dd className={right ? "pp2-pair" : undefined}>
+            <ConditionMetric item={left} />{right && <ConditionMetric item={right} />}
+          </dd></div>
           {metrics.map((metric) => <div key={metric}>
             <dt>{t.metrics[metric]}</dt>
             <dd className={right ? "pp2-pair" : undefined}>
@@ -68,7 +87,36 @@ function ComparisonView({ data }: { data: Comparison }) {
           </div>)}
         </dl>
       </div>
+      <div className="pp3-actions">
+        {candidates.map((item) => {
+          const entry = item.selection;
+          if (!entry || (!entry.can_select && !entry.current.length)) return null;
+          const selected = entry.current.some((current) => current.offer_id === entry.offer_id);
+          return <div className="pp3-candidate-actions" key={item.candidate_id}>
+            <strong>{item.name}</strong>
+            <div className="pp3-selection-links">
+              {entry.can_select && !selected &&
+                <Button size="compact" onClick={() => setDialog({ action: "select", candidate: entry })}>{selectionCopy.select}</Button>}
+              {entry.can_sample && <Button size="compact" onClick={() => setSample(entry)}>
+                {entry.sample_id ? selectionCopy.newSample : selectionCopy.request}
+              </Button>}
+            </div>
+            {entry.current.map((current) => <div className="pp3-selection-links" key={current.id}>
+              <span>{selectionCopy.assignments[current.assignment]}</span>
+              {!current.binding_id && !entry.draft_sku_id && <span className="muted">{selectionCopy.awaitSku}</span>}
+              <SelectionLinks selection={current} evidence={entry.can_select || finance} onOrder={entry.can_select && current.offer_id === entry.offer_id
+                ? () => setDialog({ action: "order", candidate: entry, prior: current }) : undefined} />
+              {entry.can_select && entry.draft_sku_id && !current.binding_id && current.offer_id === entry.offer_id &&
+                <Button size="compact" onClick={() => setDialog({ action: "transfer", candidate: entry, prior: current })}>
+                  {selectionCopy.transfer}
+                </Button>}
+            </div>)}
+          </div>;
+        })}
+      </div>
     </>}
+    {dialog && <SelectionDialog {...dialog} briefId={briefId} target={data.target} close={() => setDialog(null)} />}
+    {sample && <SampleRequestDialog entry={sample} briefId={briefId} close={() => setSample(null)} />}
   </>;
 }
 
@@ -87,4 +135,18 @@ function Metric({ entry }: { entry?: Projection }) {
     <span className={entry?.value ? undefined : "muted"}>{entry?.value ?? t.unavailable}</span>
     {entry?.note && <small className="muted">{entry.note}</small>}
   </div>;
+}
+
+function SampleMetric({ item }: { item: Candidate }) {
+  const metrics = selectionMetrics(item.selection);
+  return <div className="pp2-metric">
+    {item.selection?.sample_id && metrics.sample ? <a href={sampleHref(item.selection.sample_id)}>{metrics.sample}</a>
+      : <span className="muted">{selectionCopy.noSample}</span>}
+    {metrics.rating && <small>{metrics.rating}</small>}
+  </div>;
+}
+
+function ConditionMetric({ item }: { item: Candidate }) {
+  const { conditions } = selectionMetrics(item.selection);
+  return <span className={conditions ? undefined : "muted"}>{conditions ?? selectionCopy.noConditions}</span>;
 }

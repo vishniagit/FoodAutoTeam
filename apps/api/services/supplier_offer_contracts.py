@@ -3,6 +3,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
+from .supplier_selection_projection import SelectionComparison
+
 from pydantic import Field, StrictInt, StringConstraints, model_validator
 
 from .supplier_research_contracts import Identity, Key, Strict
@@ -299,6 +301,7 @@ class SupplierQuoteEconomics(Strict):
 
 
 class ComparableCandidate(Strict):
+    selection: SelectionComparison | None = None
     candidate_id: str
     name: str
     status: Literal['missing', 'draft', 'confirmed', 'finance_confirmed']

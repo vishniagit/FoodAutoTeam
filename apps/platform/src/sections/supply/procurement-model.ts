@@ -34,12 +34,12 @@ export function orderSeed(data: Row, selected: Row) {
     supplier_id: supplier,
     quantity: text(selected.quantity, ""),
     unit_cost: text(
-      rows(data.prices).find(
+      selected.unit_cost ?? rows(data.prices).find(
         (r) => r.sku_id === sku && r.supplier_id === supplier,
       )?.unit_cost,
       "",
     ),
-    expected_on: today(),
+    expected_on: text(selected.expected_on, today()),
     note: "",
   };
 }

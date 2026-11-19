@@ -1,0 +1,77 @@
+.pp3-actions,
+.pp3-candidate-actions,
+.pp3-dialog,
+.pp3-samples,
+.pp3-fields,
+.pp3-checklist {
+  min-inline-size: 0;
+}
+.pp3-actions,
+.pp3-candidate-actions,
+.pp3-people {
+  display: grid;
+  gap: var(--s2);
+}
+.pp3-actions {
+  margin-block-start: var(--s3);
+}
+.pp3-candidate-actions {
+  padding: var(--s2) 0;
+  border-block-start: 1px solid var(--border);
+}
+.pp3-selection-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.pp3-dialog,
+.pp3-samples {
+  container-type: inline-size;
+}
+.pp3-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+}
+.pp3-dialog input:not([type="checkbox"]),
+.pp3-dialog select,
+.pp3-dialog textarea {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.pp3-facts ul {
+  margin-block: var(--s1) 0;
+  padding-inline-start: var(--s5);
+}
+.pp3-checklist > div,
+.pp3-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--s2);
+  padding-block: var(--s2);
+  border: 0;
+  border-block-end: 1px solid var(--border);
+}
+.pp3-checklist dd {
+  margin: 0;
+}
+.pp3-score legend {
+  padding: 0;
+}
+.ak3-milestone-name [data-pp3="launch-choice"] a,
+.pp3-selection-links a,
+.pp3-samples a,
+.pp3-dialog a,
+.pp2-metric a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+@container (max-width: 420px) {
+  .pp3-checklist > div {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+  .pp3-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

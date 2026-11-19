@@ -26,6 +26,7 @@ import {
   Badge,
   Button,
   Card,
+  PageHeader,
   EmptyState,
   Input,
   Kpi,
@@ -50,6 +51,8 @@ import {
   safeLink,
 } from "./model";
 import "./new-products.css";
+import { pp3 } from "../../i18n/pp3";
+import { SupplierResearchSample, SupplierResearchSampleList } from "./SupplierResearchSamples";
 import {
   ContextMenu,
   ContextMenuButton,
@@ -58,6 +61,14 @@ import {
 import { requestObjectTask } from "../../ui/InteractionHost";
 
 export default function NewProducts(props: { me: Me; go: (path: string) => void }) {
+  const params = new URLSearchParams(location.search);
+  const sample = params.get("researchSample");
+  const canReadSamples = props.me.permissions.includes("supplier_research.manage") ||
+    (props.me.permissions.includes("supplier_research.finance") && props.me.permissions.includes("finance.read"));
+  if (sample) return <SupplierResearchSample key={sample} identity={sample} />;
+  if (!props.me.permissions.includes("ideas.read") && canReadSamples && params.get("tab") === "samples") {
+    return <div className="stack pp3-samples"><PageHeader level={2} title={pp3.samples} subtitle="" /><SupplierResearchSampleList /></div>;
+  }
   if (!props.me.permissions.includes("ideas.read") && props.me.permissions.includes("supplier_research.read")) {
     return <SupplierIdeas key={location.search} me={props.me} />;
   }
@@ -380,7 +391,12 @@ function NewProductsWorkspace({
             label: t.samples,
             content:
               tab === "samples" ? (
-                <Workbench key="samples" tab="samples" me={me} go={go} />
+                <>
+                  {(me.permissions.includes("supplier_research.manage") ||
+                    (me.permissions.includes("supplier_research.finance") && me.permissions.includes("finance.read"))) &&
+                    <SupplierResearchSampleList />}
+                  <Workbench key="samples" tab="samples" me={me} go={go} />
+                </>
               ) : undefined,
           },
           {

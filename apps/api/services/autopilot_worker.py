@@ -91,8 +91,10 @@ def internal(db, policy, action, user, at):
         quantity = action.payload['quantity']
         if not 1 <= quantity <= 10000000 or quantity < supplier.moq or quantity % supplier.pack_size or Decimal(action.payload['unit_cost']) <= 0:
             return {'state': 'blocked', 'reason': 'order_quantity_invalid'}
+        purchase = PurchaseOrder(sku_id=product.id, supplier_id=supplier.id,
+                                 quantity=quantity, unit_cost=Decimal(action.payload['unit_cost']))
         try:
-            plan = plan_for_sku(db, user, product.id, 'before_purchase')
+            plan = plan_for_sku(db, user, product.id, 'before_purchase', order=purchase)
         except HTTPException as error:
             if error.status_code not in (403, 409, 422):
                 raise

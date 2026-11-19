@@ -8,8 +8,8 @@ from .models import Base, Entity
 class SupplierSample(Entity, Base):
     __tablename__ = 'supplier_samples'
     __table_args__ = (UniqueConstraint('tenant_id', 'request_key'),)
-    supplier_id: Mapped[str] = mapped_column(String)
-    sku_id: Mapped[str] = mapped_column(String)
+    supplier_id: Mapped[str | None] = mapped_column(String)
+    sku_id: Mapped[str | None] = mapped_column(String)
     assignee_id: Mapped[str | None] = mapped_column(String, nullable=True)
     request_key: Mapped[str] = mapped_column(String(100))
     request_hash: Mapped[str] = mapped_column(String(64))

@@ -155,16 +155,9 @@ def promote(identity: str, body: PromoteInput, user=Depends(require('suppliers.w
     if body.supplier_id:
         supplier = owned(db, Supplier, body.supplier_id, user['tenant_id'])
     else:
-        # Never silently merge companies by a fuzzy title or by a shared directory domain.
-        prior = db.scalar(select(Supplier).where(Supplier.tenant_id == user['tenant_id'], Supplier.name == body.name))
-        if prior: raise HTTPException(409, 'Такой поставщик уже есть. Выберите его в форме.')
-        supplier = Supplier(tenant_id=user['tenant_id'], name=body.name, country=body.country, language='Русский',
-            lead_days=body.lead_days, moq=body.moq, pack_size=body.pack_size)
-        db.add(supplier); db.flush()
-        db.add(ManufacturerProfile(tenant_id=user['tenant_id'], supplier_id=supplier.id,
-            details={'role': 'manufacturer', 'country': body.country, 'website': '', 'discovery_source': row.source_url,
-                     'source_note': body.conditions_source, 'verified': False},
-            history=[{'at': now().isoformat(), 'actor': user['id'], 'action': 'discovery_import', 'source': row.source_url}]))
+        supplier = service.create_manufacturer(db, user, row, name=body.name, country=body.country,
+            lead_days=body.lead_days, moq=body.moq, pack_size=body.pack_size,
+            conditions_source=body.conditions_source)
     if supplier.status == 'blocked': raise HTTPException(409, 'Поставщик заблокирован')
     row.supplier_id = supplier.id; row.status = 'shortlist'
     log(db, user, 'discovery.promoted', {'id': row.id, 'supplier_id': supplier.id}); commit(db)
@@ -230,7 +223,7 @@ def profile_save(supplier_id: str, body: ProfileInput, user=Depends(require('sup
     supplier = owned(db, Supplier, supplier_id, user['tenant_id'])
     row = db.scalar(select(ManufacturerProfile).where(ManufacturerProfile.tenant_id == user['tenant_id'], ManufacturerProfile.supplier_id == supplier.id))
     details = body.model_dump(exclude={'version'})
-    legal_key = service.digest({'country': body.country.casefold(), 'registration': ''.join(body.legal_id.casefold().split())}) if body.legal_id else None
+    legal_key = service.manufacturer_legal_key(body.country, body.legal_id)
     if not row:
         if body.version: raise HTTPException(409, 'Профиль изменился')
         row = ManufacturerProfile(tenant_id=user['tenant_id'], supplier_id=supplier.id); db.add(row)

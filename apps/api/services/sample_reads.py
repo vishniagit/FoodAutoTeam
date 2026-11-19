@@ -10,7 +10,7 @@ from .employee_references import referenced_employees
 from .task_access import can_work
 
 META = ('id', 'supplier_id', 'sku_id', 'assignee_id', 'quantity', 'due_on', 'status', 'version', 'created_at', 'updated_at')
-ACTIONS = {'requested', 'shipped', 'received', 'evaluated', 'accepted', 'rejected', 'reassigned'}
+ACTIONS = {'requested', 'shipped', 'received', 'evaluated', 'accepted', 'rejected', 'reassigned', 'funded', 'sourced'}
 HISTORY_BYTES = 524288
 HISTORY_ENTRIES = 5000
 
@@ -28,6 +28,7 @@ def array_size(db, column):
 
 def query(tenant):
     return select(*(getattr(Sample, key) for key in META), func.substr(Sample.tracking, 1, 201).label('tracking'),
+        Sample.request_key.startswith('pp3:').label('research'),
         SKU.code.label('sku_code'), SKU.name.label('sku_name'), Supplier.name.label('supplier_name'),
         SKU.id.label('linked_sku'), Supplier.id.label('linked_supplier')).outerjoin(SKU,
         and_(SKU.id == Sample.sku_id, SKU.tenant_id == tenant)).outerjoin(Supplier,
@@ -41,11 +42,11 @@ def present(db, user, rows):
         employee = people.get(row['assignee_id'])
         if employee and (not isinstance(employee.roles, list) or not all(isinstance(role, str) for role in employee.roles)):
             employee = None
-        item = {key: value for key, value in row.items() if key not in {'linked_sku', 'linked_supplier'}}
+        item = {key: value for key, value in row.items() if key not in {'linked_sku', 'linked_supplier', 'research'}}
         linked = bool(row['linked_sku'] and row['linked_supplier'])
         item.update(parent_links_complete=linked, assignee_name=employee.name if employee else None,
-            can_work=linked and can_work(db, Task(role='buyer', assignee_id=row['assignee_id']), user, employee=employee),
-            can_decide=linked and bool(effective_roles(user) & {'product_manager', 'head', 'admin'}))
+            can_work=linked and not row['research'] and can_work(db, Task(role='buyer', assignee_id=row['assignee_id']), user, employee=employee),
+            can_decide=linked and not row['research'] and bool(effective_roles(user) & {'product_manager', 'head', 'admin'}))
         item['tracking_state'] = 'available' if len(item['tracking']) <= 200 else 'source_limit_exceeded'
         if item['tracking_state'] != 'available': item['tracking'] = None
         result.append(item)

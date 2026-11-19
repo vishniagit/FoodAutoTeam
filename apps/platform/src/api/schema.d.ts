@@ -7160,6 +7160,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/supplier-research/selections/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Selection Preview */
+        post: operations["selection_preview_v3_supplier_research_selections_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/selections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Select Supplier */
+        post: operations["select_supplier_v3_supplier_research_selections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/selections/{identity}/order-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Order Preview */
+        get: operations["order_preview_v3_supplier_research_selections__identity__order_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/samples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Samples */
+        get: operations["list_samples_v3_supplier_research_samples_get"];
+        put?: never;
+        /** Create Sample */
+        post: operations["create_sample_v3_supplier_research_samples_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/samples/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sample */
+        get: operations["get_sample_v3_supplier_research_samples__identity__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supplier-research/samples/{identity}/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sample Command */
+        post: operations["sample_command_v3_supplier_research_samples__identity__commands_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/settings/ai/tasks": {
         parameters: {
             query?: never;
@@ -19723,6 +19826,10 @@ export interface components {
             note: string;
             /** Conditions Fingerprint */
             conditions_fingerprint?: string | null;
+            /** Supplier Selection Id */
+            supplier_selection_id?: string | null;
+            /** Trial Sample Id */
+            trial_sample_id?: string | null;
         };
         /** OrderBatch */
         OrderBatch: {
@@ -22589,6 +22696,7 @@ export interface components {
         };
         /** ComparableCandidate */
         ComparableCandidate: {
+            selection?: components["schemas"]["SelectionComparison"] | null;
             /** Candidate Id */
             candidate_id: string;
             /** Name */
@@ -22617,6 +22725,65 @@ export interface components {
             economics?: components["schemas"]["SupplierQuoteEconomics"] | null;
             /** Reason */
             reason?: string | null;
+        };
+        /** SelectionComparison */
+        SelectionComparison: {
+            /** Offer Version */
+            offer_version: number;
+            /** Offer Id */
+            offer_id: string;
+            /** Idea Id */
+            idea_id: string;
+            /** Idea Version */
+            idea_version: number;
+            /** Draft Sku Id */
+            draft_sku_id: string | null;
+            /** Sample Id */
+            sample_id: string | null;
+            /** Sample Status */
+            sample_status: ("requested" | "shipped" | "received" | "evaluated" | "accepted" | "rejected") | null;
+            /** Average */
+            average: number | null;
+            /** Conditions */
+            conditions: string[];
+            /** Current */
+            current: components["schemas"]["SelectionSummary"][];
+            /** Can Select */
+            can_select: boolean;
+            /** Can Sample */
+            can_sample: boolean;
+        };
+        /** SelectionSummary */
+        SelectionSummary: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Assignment
+             * @enum {string}
+             */
+            assignment: "primary" | "reserve";
+            /** Idea Id */
+            idea_id: string;
+            /** Idea Rfq Id */
+            idea_rfq_id: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Candidate Id */
+            candidate_id: string;
+            /** Offer Id */
+            offer_id: string;
+            /** Sample Id */
+            sample_id: string | null;
+            /** Sample Status */
+            sample_status: ("requested" | "shipped" | "received" | "evaluated" | "accepted" | "rejected") | null;
+            /** Sku Id */
+            sku_id: string | null;
+            /** Binding Id */
+            binding_id: string | null;
+            /** Version */
+            version: number;
         };
         /** SupplierQuoteEconomics */
         SupplierQuoteEconomics: {
@@ -22659,6 +22826,308 @@ export interface components {
             margin_pct: string;
             /** Gap Pp */
             gap_pp?: string | null;
+        };
+        /** SelectionInput */
+        SelectionInput: {
+            /** Idea Id */
+            idea_id: string;
+            /** Offer Id */
+            offer_id: string;
+            /** Sample Id */
+            sample_id?: string | null;
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Assignment
+             * @default primary
+             * @enum {string}
+             */
+            assignment: "primary" | "reserve";
+            /**
+             * Action
+             * @default select
+             * @enum {string}
+             */
+            action: "select" | "transfer" | "order";
+            /** Supplier Id */
+            supplier_id?: string | null;
+            card?: components["schemas"]["SupplierCardInput"] | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            target?: components["schemas"]["SupplierQuoteTarget"] | null;
+            /** Unit Cost */
+            unit_cost?: number | string | null;
+        };
+        /** SupplierCardInput */
+        SupplierCardInput: {
+            /** Name */
+            name: string;
+            /** Country */
+            country: string;
+            /**
+             * Legal Id
+             * @default
+             */
+            legal_id: string;
+        };
+        /** SelectionPreview */
+        SelectionPreview: {
+            /** Fingerprint */
+            fingerprint: string;
+            /** Idea Version */
+            idea_version: number;
+            /** Offer Version */
+            offer_version: number;
+            /** Candidate Version */
+            candidate_version: number;
+            /** Rfq Version */
+            rfq_version: number;
+            /** Sku Version */
+            sku_version: number | null;
+            /** Supplier Version */
+            supplier_version: number | null;
+            /** Binding Version */
+            binding_version: number | null;
+            /** Contract Version */
+            contract_version?: number | null;
+            /** Selection Version */
+            selection_version: number | null;
+            /** Estimate Version */
+            estimate_version: number | null;
+            /** Estimate Confirmed */
+            estimate_confirmed: boolean | null;
+            /** Missing */
+            missing: string[];
+            /** Changes */
+            changes: string[];
+            /** Violations */
+            violations: string[];
+            /** Matches */
+            matches: components["schemas"]["DirectoryMatch"][];
+            card: components["schemas"]["SupplierCardInput"] | null;
+            current: components["schemas"]["SelectionSummary"] | null;
+            order: components["schemas"]["SelectionOrder"] | null;
+            /** Can Apply */
+            can_apply: boolean;
+        };
+        /** DirectoryMatch */
+        DirectoryMatch: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Country */
+            country: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "registration" | "name" | "domain";
+            /** Blocked */
+            blocked: boolean;
+        };
+        /** SelectionOrder */
+        SelectionOrder: {
+            /** Sku Id */
+            sku_id: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Quantity */
+            quantity: number;
+            /** Unit Cost */
+            unit_cost: string;
+            /**
+             * Expected On
+             * Format: date
+             */
+            expected_on: string;
+        };
+        /** SelectionCommit */
+        SelectionCommit: {
+            /** Idea Id */
+            idea_id: string;
+            /** Offer Id */
+            offer_id: string;
+            /** Sample Id */
+            sample_id?: string | null;
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Assignment
+             * @default primary
+             * @enum {string}
+             */
+            assignment: "primary" | "reserve";
+            /**
+             * Action
+             * @default select
+             * @enum {string}
+             */
+            action: "select" | "transfer" | "order";
+            /** Supplier Id */
+            supplier_id?: string | null;
+            card?: components["schemas"]["SupplierCardInput"] | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            target?: components["schemas"]["SupplierQuoteTarget"] | null;
+            /** Unit Cost */
+            unit_cost?: number | string | null;
+            /** Request Key */
+            request_key: string;
+            /** Fingerprint */
+            fingerprint: string;
+        };
+        /** SampleView */
+        SampleView: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Offer Id */
+            offer_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "requested" | "shipped" | "received" | "evaluated" | "accepted" | "rejected";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "sample" | "trial";
+            /** Version */
+            version: number;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /** Amount */
+            amount: string | null;
+            /** Funded */
+            funded: boolean;
+            /** Order Id */
+            order_id: string | null;
+            trial_order?: components["schemas"]["SelectionOrder"] | null;
+            /** Lot */
+            lot: string | null;
+            /** Tracking */
+            tracking: string;
+            /** Quality Id */
+            quality_id: string | null;
+            /** Quality Name */
+            quality_name: string | null;
+            /** Taster Names */
+            taster_names: string[];
+            suggested_card?: components["schemas"]["SupplierCardInput"] | null;
+            /** Matches */
+            matches?: components["schemas"]["DirectoryMatch"][];
+            /** Tasters */
+            tasters: string[];
+            /** Scores */
+            scores: components["schemas"]["SampleScore"][];
+            /** Reason */
+            reason: string;
+            /** Actions */
+            actions: string[];
+            /** Review Criteria */
+            review_criteria?: ("characteristics" | "labeling" | "documents" | "tasting")[];
+            /** Reviewers */
+            reviewers?: components["schemas"]["SampleReviewer"][];
+        };
+        /** SampleScore */
+        SampleScore: {
+            /**
+             * Criterion
+             * @enum {string}
+             */
+            criterion: "characteristics" | "labeling" | "documents" | "tasting";
+            /** Score */
+            score: number;
+            /** Comment */
+            comment: string;
+        };
+        /** SampleReviewer */
+        SampleReviewer: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Quality */
+            quality: boolean;
+        };
+        /** SampleRequest */
+        SampleRequest: {
+            /** Offer Id */
+            offer_id: string;
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /**
+             * Kind
+             * @default sample
+             * @enum {string}
+             */
+            kind: "sample" | "trial";
+            /** Quantity */
+            quantity: number;
+            /** Amount */
+            amount: number | string;
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** SampleCommand */
+        SampleCommand: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "prepare_trial" | "fund" | "assign" | "shipped" | "received" | "evaluate" | "accepted" | "rejected";
+            /** Supplier Id */
+            supplier_id?: string | null;
+            card?: components["schemas"]["SupplierCardInput"] | null;
+            /** Quality Id */
+            quality_id?: string | null;
+            /** Tasters */
+            tasters?: string[];
+            /**
+             * Tracking
+             * @default
+             */
+            tracking: string;
+            /**
+             * Lot
+             * @default
+             */
+            lot: string;
+            /** Scores */
+            scores?: components["schemas"]["SampleScore"][];
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
         };
         /** AITaskSettings */
         AITaskSettings: {
@@ -29310,6 +29779,7 @@ export interface components {
             assignee_id: string;
             /** Verifier Id */
             verifier_id: string;
+            supplier_rule?: components["schemas"]["SupplierRule-Output"] | null;
             /** Valid Until */
             valid_until?: string | null;
             /** Id */
@@ -29320,6 +29790,18 @@ export interface components {
             version: number;
             /** Can Verify */
             can_verify: boolean;
+        };
+        /** SupplierRule */
+        "SupplierRule-Output": {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "sample_accepted" | "fixed_supplier" | "max_unit_tco" | "valid_document";
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Max Unit Tco */
+            max_unit_tco?: string | null;
         };
         /** ItemAction */
         ItemAction: {
@@ -29404,6 +29886,19 @@ export interface components {
             assignee_id: string;
             /** Verifier Id */
             verifier_id: string;
+            supplier_rule?: components["schemas"]["SupplierRule-Input"] | null;
+        };
+        /** SupplierRule */
+        "SupplierRule-Input": {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "sample_accepted" | "fixed_supplier" | "max_unit_tco" | "valid_document";
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Max Unit Tco */
+            max_unit_tco?: number | string | null;
         };
         /** ConditionVerification */
         ConditionVerification: {
@@ -29418,6 +29913,8 @@ export interface components {
         };
         /** LaunchView */
         LaunchView: {
+            /** Supplier Selections */
+            supplier_selections?: components["schemas"]["SelectionSummary"][];
             /** Id */
             id: string;
             /** Idea Id */
@@ -45138,6 +45635,233 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplierQuoteComparison"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    selection_preview_v3_supplier_research_selections_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelectionInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelectionPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    select_supplier_v3_supplier_research_selections_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelectionCommit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelectionSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    order_preview_v3_supplier_research_selections__identity__order_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelectionPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_samples_v3_supplier_research_samples_get: {
+        parameters: {
+            query?: {
+                offer_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SampleView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_sample_v3_supplier_research_samples_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SampleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SampleView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sample_v3_supplier_research_samples__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SampleView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sample_command_v3_supplier_research_samples__identity__commands_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SampleCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SampleView"];
                 };
             };
             /** @description Validation Error */

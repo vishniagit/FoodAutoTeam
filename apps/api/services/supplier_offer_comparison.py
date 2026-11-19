@@ -220,6 +220,8 @@ def comparison(db, user, identity):
         if offer.status == 'draft':
             item.status, item.reason = 'draft', 'Закупщик ещё не подтвердил КП'
             continue
+        from .supplier_selection import comparison_basis
+        item.selection = comparison_basis(db, user, idea, offer)
         item.reason = None
         item.status = 'finance_confirmed' if offer.finance else 'confirmed'
         terms = s.QuoteTerms.model_validate(offer.terms)

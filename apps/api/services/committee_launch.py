@@ -15,6 +15,7 @@ from ..models import Approval, Audit, Task, now
 from ..opex_models import OpexEntry
 from ..security import effective_roles, permissions
 from ..sku_launch_models import SKULaunchRequest
+from ..supplier_selection_models import SupplierSampleSourcing, SupplierSelectionDecision
 from ..workspace_models import Idea, PurchaseOrder
 from . import approval_gates, cash_ledger, platform_tasks
 from .audit import log
@@ -138,11 +139,11 @@ def owns_milestone(db, user, milestone):
     return task.role in effective_roles(user)
 
 
-def set_milestone(db, user, plan, kind, *, status=None, due=None, change_due=False, assign_initial_due=False, reason=''):
+def set_milestone(db, user, plan, kind, *, status=None, due=None, change_due=False, assign_initial_due=False, reason='', reopen=False):
     from .task_transitions import change_status
     row = db.scalar(rows(LaunchMilestone, plan.tenant_id).where(LaunchMilestone.plan_id == plan.id,
                                                                LaunchMilestone.kind == kind))
-    if not row or row.status == 'done':
+    if not row or (row.status == 'done' and not reopen):
         return
     change_due = change_due or (assign_initial_due and row.due_on is None)
     if not change_due and (status is None or status == row.status):
@@ -177,6 +178,15 @@ def edit_milestone(db, user, plan, kind, body):
     change_due = 'due_on' in body.model_fields_set
     if body.status == 'done' and (kind in ('sku', 'purchase') or kind.startswith('review_')):
         invalid('Завершите этап в связанном процессе')
+    if body.status == 'done' and kind == 'sample':
+        from ..committee_models import CommitteeCondition
+        structured = any((c.requirement.get('supplier_rule') or {}).get('kind') == 'sample_accepted'
+                         for c in db.scalars(rows(CommitteeCondition, plan.tenant_id).where(
+                             CommitteeCondition.decision_id == plan.decision_id)))
+        active = db.scalar(rows(SupplierSelectionDecision, plan.tenant_id).where(
+            SupplierSelectionDecision.plan_id == plan.id, SupplierSelectionDecision.is_current.is_(True)))
+        if structured or active:
+            invalid('Завершите проверку образца и выбор поставщика в карточке идеи')
     if not change_due and body.status is None:
         invalid('Укажите изменение вехи')
     set_milestone(db, user, plan, kind, status=body.status, due=body.due_on, change_due=change_due, reason=body.reason)
@@ -269,9 +279,11 @@ def add_expense(db, user, plan, body):
     source = db.scalar(eligible_cash(db, plan.tenant_id).where(OpexEntry.id == body.source_id).with_for_update())
     if not source:
         raise HTTPException(404, 'Подтверждённый расход не найден в журнале')
-    if body.order_id and (body.article != 'batch' or not any(o.id == body.order_id and o.status in ORDER_STATES
-                                                            for o in order_rows(db, plan))):
-        invalid('Укажите согласованный заказ этого запуска для статьи «Партия»')
+    if body.order_id:
+        link = db.scalar(rows(SupplierSampleSourcing, plan.tenant_id).where(SupplierSampleSourcing.order_id == body.order_id))
+        article = 'samples' if link else 'batch'
+        if body.article != article or not any(o.id == body.order_id and o.status in ORDER_STATES for o in order_rows(db, plan)):
+            invalid(f'Укажите согласованный заказ этого запуска для статьи «{ARTICLES[article]}»')
     if db.scalar(rows(LaunchExpense, plan.tenant_id).where(LaunchExpense.source_id == source.id)):
         stale('Расход уже связан с запуском')
     db.add(LaunchExpense(tenant_id=plan.tenant_id, plan_id=plan.id, article=body.article,
@@ -281,36 +293,54 @@ def add_expense(db, user, plan, body):
         'source_id': source.id, 'source_version': source.version, 'order_id': body.order_id})
 
 
-def budget(db, plan, candidate=None, through=None):
+def budget(db, plan, candidate=None, through=None, *, sample_candidate=None, batch_probe=Decimal(0)):
     orders = order_rows(db, plan, through)
     committed = {o.id: o for o in orders if o.status in ORDER_STATES or (candidate and o.id == candidate.id)}
+    sourcing = list(db.scalars(rows(SupplierSampleSourcing, plan.tenant_id).where(
+        SupplierSampleSourcing.plan_id == plan.id).order_by(SupplierSampleSourcing.id)))
+    sample_orders = {item.order_id for item in sourcing if item.order_id}
+    samples = [item for item in sourcing if item.kind == 'sample' and
+               (item.funded or (sample_candidate and sample_candidate.id == item.id)) and
+               (through is None or utc(item.created_at).astimezone(ZoneInfo(timezone(db, plan.tenant_id))).date() <= through)]
     query = eligible_cash(db, plan.tenant_id).add_columns(LaunchExpense).join(LaunchExpense,
         (LaunchExpense.source_id == OpexEntry.id) & (LaunchExpense.tenant_id == OpexEntry.tenant_id)
     ).where(LaunchExpense.plan_id == plan.id).order_by(OpexEntry.id)
     if through is not None:
         query = query.where(OpexEntry.day <= through)
     expenses = list(db.execute(query))
-    actual, paid = defaultdict(Decimal), defaultdict(Decimal)
+    actual, paid, gross, exposure = (defaultdict(Decimal) for _ in range(4))
     for cash, link in expenses:
         actual[link.article] += cash.amount
         if link.order_id in committed:
             paid[link.order_id] += cash.amount
-    gross = sum((o.quantity * o.unit_cost for o in committed.values()), Decimal(0))
-    exposure = sum((max(o.quantity * o.unit_cost - paid[o.id], Decimal(0))
-                    for o in committed.values()), Decimal(0))
+    for order in committed.values():
+        article = 'samples' if order.id in sample_orders else 'batch'
+        amount = order.quantity * order.unit_cost
+        gross[article] += amount
+        exposure[article] += max(amount - paid[order.id], Decimal(0))
+    sample_total = sum((item.amount for item in samples), Decimal(0))
+    gross['samples'] += sample_total
+    # Expenses tagged to a trial order were already netted against that order.
+    unlinked_sample_actual = sum((cash.amount for cash, link in expenses
+                                  if link.article == 'samples' and not link.order_id), Decimal(0))
+    exposure['samples'] += max(sample_total - unlinked_sample_actual, Decimal(0))
+    exposure['batch'] += batch_probe
     lines = []
     for key, label in ARTICLES.items():
         limit = plan.estimate.get('limits', {}).get(key)
         value = actual.get(key)
-        total = (value or Decimal(0)) + (exposure if key == 'batch' else Decimal(0))
+        total = (value or Decimal(0)) + exposure[key]
         lines.append({'article': key, 'label': label, 'limit': limit,
-            'committed': str(money(gross)) if key == 'batch' and committed else None,
+            'committed': str(money(gross[key])) if gross[key] else None,
             'actual': str(money(value)) if value is not None else None,
             'excess': str(money(total - Decimal(limit))) if limit is not None and total > Decimal(limit) else None})
-    fingerprint = digest({'estimate_version': plan.estimate_version,
+    identity = {'estimate_version': plan.estimate_version,
         'orders': [(o.id, o.quantity, str(o.unit_cost)) for o in committed.values()],
-        'cash': [(c.id, c.version, str(c.amount), link.article, link.order_id) for c, link in expenses]})
-    return lines, orders, expenses, fingerprint
+        'cash': [(c.id, c.version, str(c.amount), link.article, link.order_id) for c, link in expenses]}
+    if samples or sample_orders:
+        identity['samples'] = [(item.id, str(item.amount)) for item in samples]
+        identity['trial_orders'] = sorted(order_id for order_id in sample_orders if order_id in committed)
+    return lines, orders, expenses, digest(identity)
 
 
 def latest_overage(db, plan, fingerprint=None):
@@ -327,7 +357,11 @@ def overage_current(db, row):
         return False
     identity = row.details.get('order_id')
     candidate = next((o for o in order_rows(db, plan) if o.id == identity), None) if identity else None
-    return (not identity or candidate is not None) and budget(db, plan, candidate)[-1] == row.fingerprint
+    sample_id = row.details.get('sample_id')
+    sample = db.scalar(rows(SupplierSampleSourcing, plan.tenant_id).where(
+        SupplierSampleSourcing.id == sample_id, SupplierSampleSourcing.plan_id == plan.id)) if sample_id else None
+    return ((not identity or candidate is not None) and (not sample_id or sample is not None)
+            and budget(db, plan, candidate, sample_candidate=sample)[-1] == row.fingerprint)
 
 
 def can_request_overage(user):
@@ -343,7 +377,11 @@ def request_overage(db, user, plan, body):
     candidate = next((o for o in order_rows(db, plan) if o.id == body.order_id and o.status == 'draft'), None)
     if body.order_id and not candidate:
         raise HTTPException(404, 'Черновик заказа этого запуска не найден')
-    lines, _, _, fingerprint = budget(db, plan, candidate)
+    request_exposure(db, user, plan, candidate=candidate, reason=body.reason)
+
+
+def request_exposure(db, user, plan, *, candidate=None, sample=None, reason):
+    lines, _, _, fingerprint = budget(db, plan, candidate, sample_candidate=sample)
     extra = {line['article']: line['excess'] for line in lines if line['excess'] is not None}
     if not extra:
         invalid('По текущим основаниям перерасхода нет')
@@ -355,12 +393,13 @@ def request_overage(db, user, plan, body):
     idea = get(db, Idea, plan.tenant_id, plan.idea_id)
     row = LaunchOverage(tenant_id=plan.tenant_id, plan_id=plan.id, estimate_version=plan.estimate_version,
         fingerprint=fingerprint, amount=sum(map(Decimal, extra.values())),
-        details={'order_id': body.order_id, 'decision_id': plan.decision_id, 'excess': extra, 'reason': body.reason},
+        details={'order_id': candidate.id if candidate else None, 'sample_id': sample.id if sample else None,
+                 'decision_id': plan.decision_id, 'excess': extra, 'reason': reason},
         title=('Перерасход запуска · ' + idea.title)[:200])
     db.add(row)
     db.flush()
     amounts = ', '.join(f'{ARTICLES[key]} +{value} ₽' for key, value in extra.items())
-    approval_gates.request_required(db, user, OVERAGE, row, f'Смета №{plan.estimate_version} · {amounts}. {body.reason}')
+    approval_gates.request_required(db, user, OVERAGE, row, f'Смета №{plan.estimate_version} · {amounts}. {reason}')
     plan.version += 1
     log(db, user, 'committee.launch_overage_requested', {'id': row.id, 'plan_id': plan.id, 'details': row.details})
 
@@ -369,9 +408,9 @@ def approval_for(db, overage):
     return db.scalar(rows(Approval, overage.tenant_id).where(Approval.object_type == OVERAGE, Approval.object_id == overage.id))
 
 
-def check_exposure(db, user, plan, action, candidate=None):
+def check_exposure(db, user, plan, action, candidate=None, *, sample=None):
     from ..approval_policy_models import ApprovalExecution
-    lines, _, _, fingerprint = budget(db, plan, candidate)
+    lines, _, _, fingerprint = budget(db, plan, candidate, sample_candidate=sample)
     if not any(line['excess'] is not None for line in lines):
         return
     overage = latest_overage(db, plan, fingerprint)
@@ -384,7 +423,7 @@ def check_exposure(db, user, plan, action, candidate=None):
     approval_gates.consume_gate(db, user, OVERAGE, overage, action)
 
 
-def plan_for_sku(db, user, sku_id, stage, *, candidate=None, authorize_spend=False):
+def plan_for_sku(db, user, sku_id, stage, *, candidate=None, authorize_spend=False, order=None, trial=None):
     from .committee_admission import launch_guard
     if not sku_id:
         return None
@@ -398,11 +437,13 @@ def plan_for_sku(db, user, sku_id, stage, *, candidate=None, authorize_spend=Fal
         stale('Для товара нужен план запуска по решению комитета')
     if stage == 'before_purchase' and plan.launched_on:
         return plan
-    decision = launch_guard(db, user, request.idea_id, stage)
+    decision = launch_guard(db, user, request.idea_id, stage, supplier_check=True)
     if not decision or decision.id != plan.decision_id:
         stale('План запуска относится к другой версии решения комитета')
     if not plan.confirmed_by:
         stale('Смету запуска должен подтвердить финансист')
+    from .supplier_selection import check_purchase
+    check_purchase(db, user, plan, stage, order or candidate, trial)
     if authorize_spend:
         check_exposure(db, user, plan, stage, candidate)
     return plan
@@ -467,8 +508,11 @@ def view(db, user, plan, item):
     budget_view = None
     if financial(user):
         lines, orders, expenses, _ = budget(db, plan)
+        trial_ids = set(db.scalars(select(SupplierSampleSourcing.order_id).where(
+            SupplierSampleSourcing.tenant_id == plan.tenant_id, SupplierSampleSourcing.plan_id == plan.id,
+            SupplierSampleSourcing.order_id.is_not(None))))
         def order_basis(o):
-            return {'id': o.id, 'amount': str(money(o.quantity * o.unit_cost)), 'article': 'batch',
+            return {'id': o.id, 'amount': str(money(o.quantity * o.unit_cost)), 'article': 'samples' if o.id in trial_ids else 'batch',
                     'href': f'/supply?tab=orders&selected={quote(o.id, safe="")}', 'day': o.expected_on}
         overage = latest_overage(db, plan)
         approval = approval_for(db, overage) if overage else None
@@ -481,7 +525,12 @@ def view(db, user, plan, item):
                 for source, link in expenses],
             'overage_id': approval.id if approval else None,
             'overage_status': (approval.status if overage_current(db, overage) else 'invalidated') if approval else None}
+    from .supplier_selection import public_selection
+    choices = list(db.scalars(rows(SupplierSelectionDecision, plan.tenant_id)
+        .where(SupplierSelectionDecision.plan_id == plan.id, SupplierSelectionDecision.is_current.is_(True))
+        .order_by(SupplierSelectionDecision.assignment)))
     return {'id': plan.id, 'idea_id': plan.idea_id, 'item_id': item.id, 'version': plan.version,
+        'supplier_selections': [public_selection(db, row) for row in choices],
         'launched_on': plan.launched_on, 'as_of': local_today(db, plan.tenant_id), 'milestones': milestones,
         'budget': budget_view, 'reviews': reviews(db, plan, 'finance.read' in permissions(user)),
         'can_estimate': can_estimate(user), 'can_confirm': can_confirm(user), 'can_review': allowed(user)}

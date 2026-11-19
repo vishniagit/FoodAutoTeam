@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { api } from "../../../api/client";
 import { ScreenBlock, ScreenLayout } from "../../../experience/ScreenLayout";
+import { pp3 } from "../../../i18n/pp3";
+import { options as supplierOptions } from "../../supply/procurement-model";
 import { ak3 } from "../../../i18n/ak3";
 import { Tabs } from "../../../ui/ContentTabs";
 import { LaunchById } from "./Launch";
@@ -18,6 +20,7 @@ import {
   Select,
   Textarea,
 } from "../../../ui/primitives";
+import { record as objectRecord } from "../../../ui/Operations";
 import { safeLink } from "../model";
 import { result } from "../request";
 import {
@@ -734,6 +737,11 @@ function FinalizeForm({ item }: { item: Item }) {
   >("auto");
   const [reason, setReason] = useState("");
   const [conditions, setConditions] = useState<Schema["LaunchCondition"][]>([]);
+  const directory = useQuery({
+    queryKey: [...committeeKey, "supplier-directory"],
+    enabled: conditions.some((condition) => condition.supplier_rule?.kind === "fixed_supplier"),
+    queryFn: () => result(api.GET("/v3/supply/procurement/suppliers")),
+  });
   const save = useCommitteeMutation(() =>
     result(
       api.POST("/v3/assortment-committee/items/{identity}/finalize", {
@@ -767,7 +775,9 @@ function FinalizeForm({ item }: { item: Item }) {
         text={t.finalize}
         pending={save.isPending}
         disabled={conditions.some(
-          (row) => !row.assignee_id || !row.verifier_id,
+          (row) => !row.assignee_id || !row.verifier_id ||
+            (row.supplier_rule?.kind === "fixed_supplier" && !row.supplier_rule.supplier_id) ||
+            (row.supplier_rule?.kind === "max_unit_tco" && !row.supplier_rule.max_unit_tco),
         )}
         submit={() => save.mutate()}
       >
@@ -809,6 +819,7 @@ function FinalizeForm({ item }: { item: Item }) {
                 onChange={(value) =>
                   update(index, {
                     stage: value as Schema["LaunchCondition"]["stage"],
+                    ...(value === "before_sku" ? { supplier_rule: null } : {}),
                   })
                 }
               />
@@ -838,6 +849,26 @@ function FinalizeForm({ item }: { item: Item }) {
                 }
               />
             </div>
+            {condition.stage !== "before_sku" && <div className="ak12-fields">
+              <Select label={pp3.rule} value={condition.supplier_rule?.kind ?? "manual"}
+                options={[{ value: "manual", label: pp3.noRule }, ...options(pp3.rules)]}
+                onChange={(value) => update(index, { supplier_rule: value === "manual" ? null : {
+                  kind: value as Schema["SupplierRule-Input"]["kind"],
+                } })} />
+              {condition.supplier_rule?.kind === "fixed_supplier" &&
+                <Select label={pp3.selectExisting} value={condition.supplier_rule.supplier_id ?? "none"}
+                  options={[{ value: "none", label: directory.isPending ? pp3.suppliersLoading : t.choose },
+                    ...supplierOptions(objectRecord(directory.data?.data).items)]}
+                  onChange={(value) => update(index, { supplier_rule: {
+                    kind: "fixed_supplier", supplier_id: value === "none" ? null : value,
+                  } })} />}
+              {condition.supplier_rule?.kind === "max_unit_tco" &&
+                <Input label={pp3.unitCost} type="number" min={0} step="0.01" required
+                  value={condition.supplier_rule.max_unit_tco ?? ""}
+                  onChange={(event) => update(index, { supplier_rule: {
+                    kind: "max_unit_tco", max_unit_tco: event.target.value,
+                  } })} />}
+            </div>}
             <div>
               <Button
                 onClick={() =>

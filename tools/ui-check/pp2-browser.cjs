@@ -26,7 +26,7 @@ async function capture({ page, role, theme, width, route }) {
   page.setDefaultTimeout(12000);
   const view = route.endsWith('pp2=rfq') ? 'rfq' : 'comparison';
   const block = supplierBlock(page);
-  await open(page, view === 'rfq' ? 'RFQ и КП' : 'Сравнение');
+  await open(page, view === 'rfq' ? 'RFQ и КП' : 'Сравнение и выбор');
   const scope = panel(page, view);
   if (view === 'comparison') {
     await scope.getByText('Расчёт подтверждён', { exact: true }).filter({ visible: true }).first().waitFor();
@@ -173,7 +173,7 @@ async function manualFlow(browser) {
       await view.getByRole('checkbox', { name: 'Логистика', exact: true }).check();
       await click(view, 'Подтвердить расчёт');
       await view.getByText(/Расчёт подтверждён финансами/).waitFor();
-      await open(finance, 'Сравнение');
+      await open(finance, 'Сравнение и выбор');
       await panel(finance, 'comparison').getByText(/67,50\s₽/).filter({ visible: true }).waitFor();
     } finally { await finance.close(); }
 

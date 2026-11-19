@@ -231,3 +231,31 @@ def schedule_saved(engine, result):
                 saved.last_error = str(error.detail)[:300]; saved.next_run_at = now() + timedelta(days=1); saved.version += 1
                 db.commit(); continue
             db.commit()
+
+
+def manufacturer_legal_key(country, legal_id):
+    if not legal_id.strip():
+        return None
+    return digest({'country': country.strip().casefold(), 'registration': ''.join(legal_id.casefold().split())})
+
+
+def create_manufacturer(db, user, candidate, *, name, country, lead_days, moq, pack_size,
+                        conditions_source, legal_id='', website='', confirmed=False):
+    """Create the directory records without committing the caller's operation."""
+    from ..discovery_models import ManufacturerProfile
+    from ..workspace_models import Supplier
+    prior = db.scalar(select(Supplier.id).where(Supplier.tenant_id == user['tenant_id'], Supplier.name == name))
+    if prior:
+        raise HTTPException(409, 'Такой поставщик уже есть. Выберите его в форме.')
+    supplier = Supplier(tenant_id=user['tenant_id'], name=name, country=country, language='Русский',
+                        lead_days=lead_days, moq=moq, pack_size=pack_size)
+    db.add(supplier)
+    db.flush()
+    db.add(ManufacturerProfile(tenant_id=user['tenant_id'], supplier_id=supplier.id,
+        legal_key=manufacturer_legal_key(country, legal_id),
+        details={'role': 'manufacturer', 'country': country, 'website': website, 'legal_id': legal_id,
+                 'legal_name': name if confirmed else '', 'discovery_source': candidate.source_url,
+                 'source_note': conditions_source, 'verified': confirmed},
+        history=[{'at': now().isoformat(), 'actor': user['id'], 'action': 'discovery_import',
+                  'source': candidate.source_url}]))
+    return supplier

@@ -130,6 +130,8 @@ class OrderInput(BaseModel):
     expected_on: date
     note: str = Field(default='', max_length=2000)
     conditions_fingerprint: str | None = Field(default=None, pattern=r'^[a-f0-9]{64}$')
+    supplier_selection_id: str | None = Field(default=None, max_length=64)
+    trial_sample_id: str | None = Field(default=None, max_length=64)
 
 
 @router.post('/purchase-orders', status_code=201)
@@ -143,13 +145,28 @@ def order_create(body: OrderInput, user=Depends(require('procurement.order.write
     if is_kit(db, user['tenant_id'], sku.id):
         raise HTTPException(422, 'Наборы не закупаются: закажите составляющие')
     from ..services.committee_launch import plan_for_sku
-    plan_for_sku(db, user, sku.id, 'before_purchase')
+    from ..services import supplier_research_samples, supplier_selection
+    if body.trial_sample_id and body.supplier_selection_id:
+        raise HTTPException(422, 'Укажите либо пробную партию, либо основание серийной закупки')
+    trial = supplier_research_samples.prepare_trial(db, user, body, body.trial_sample_id) if body.trial_sample_id else None
+    plan_for_sku(db, user, sku.id, 'before_purchase', order=body, trial=trial)
+    if body.supplier_selection_id:
+        supplier_selection.validate_order_selection(db, user, body.supplier_selection_id, body)
+        basis['pp3_selection_id'] = body.supplier_selection_id
+    if trial:
+        if basis['state'] == 'blocked':
+            raise HTTPException(422, basis['reason'])
+        basis['pp3_trial_sample_id'] = trial.sample_id
     existing = db.scalar(select(PurchaseOrder.id).where(PurchaseOrder.tenant_id == user['tenant_id'],
         PurchaseOrder.sku_id == sku.id, PurchaseOrder.status.in_(['draft', 'approved', 'in_transit'])).limit(1))
-    purchase_conditions.validate_quantity(basis, body.quantity, require_complete=True)
-    row = PurchaseOrder(tenant_id=user['tenant_id'], conditions_basis=basis, **body.model_dump(exclude={'conditions_fingerprint'}))
+    if not trial:
+        purchase_conditions.validate_quantity(basis, body.quantity, require_complete=True)
+    row = PurchaseOrder(tenant_id=user['tenant_id'], conditions_basis=basis, **body.model_dump(exclude={'conditions_fingerprint', 'supplier_selection_id', 'trial_sample_id'}))
     db.add(row)
     db.flush()
+    if trial:
+        trial.order_id = row.id
+        log(db, user, 'supplier_sample.trial_order_linked', {'id': trial.sample_id, 'order_id': row.id})
     exception_task(db, user['tenant_id'], 'purchase_order_approve', row.id, f'Утвердить заказ на {money(row.quantity * row.unit_cost)} ₽', 'head')
     emit(db, user['tenant_id'], 'purchase_order.created', {'order_id': row.id})
     log(db, user, 'purchase.created', {'id': row.id, **body.model_dump(mode='json')})
@@ -199,7 +216,20 @@ def order_action(order_id: str, body: OrderAction, user=Depends(require('procure
         basis = purchase_conditions.locked(db, user['tenant_id'], o.sku_id, o.supplier_id)
         purchase_conditions.check_expected(basis, body.conditions_fingerprint)
         checked_quantity = body.quantity if body.action == 'refresh_conditions' and body.quantity is not None else o.quantity
-        purchase_conditions.validate_quantity(basis, checked_quantity, require_complete=True)
+        from ..services import supplier_research_samples, supplier_selection
+        trial_id = o.conditions_basis.get('pp3_trial_sample_id')
+        selection_id = o.conditions_basis.get('pp3_selection_id')
+        trial = supplier_research_samples.link_for(db, user['tenant_id'], trial_id) if trial_id else None
+        if trial_id and (not trial or trial.order_id != o.id):
+            raise HTTPException(409, 'Основание пробной партии изменилось')
+        if trial and checked_quantity != o.quantity:
+            raise HTTPException(422, 'Количество пробной партии задано в запросе образца')
+        if not trial:
+            purchase_conditions.validate_quantity(basis, checked_quantity, require_complete=True)
+        if trial_id:
+            basis['pp3_trial_sample_id'] = trial_id
+        if selection_id:
+            basis['pp3_selection_id'] = selection_id
         if body.action == 'refresh_conditions':
             claim(db, o, body.version)
             o.conditions_basis = basis
@@ -210,13 +240,18 @@ def order_action(order_id: str, body: OrderAction, user=Depends(require('procure
         problem = purchase_conditions.approval_state(o, basis)
         if problem: raise HTTPException(409, problem)
         from ..services.committee_launch import plan_for_sku, set_milestone
-        plan = plan_for_sku(db, user, o.sku_id, 'before_purchase', candidate=o, authorize_spend=True)
+        if selection_id:
+            supplier_selection.validate_order_selection(db, user, selection_id, o)
+        plan = plan_for_sku(db, user, o.sku_id, 'before_purchase', candidate=o, authorize_spend=True, trial=trial)
         consume_gate(db, user, 'purchase_order', o, 'approve')
         audit['launch_plan_id'] = ''
         if plan and not plan.launched_on:
             audit['launch_plan_id'] = plan.id
-            set_milestone(db, user, plan, 'purchase', status='in_progress', due=o.expected_on,
-                          assign_initial_due=True, reason='Срок из согласованного заказа')
+            if not trial:
+                set_milestone(db, user, plan, 'purchase', status='in_progress', due=o.expected_on,
+                              assign_initial_due=True, reason='Срок из согласованного заказа')
+        if trial:
+            supplier_research_samples.fund_trial(db, user, o, trial)
     claim(db, o, body.version)
     if body.action in targets:
         o.status = targets[body.action][1]

@@ -1,3 +1,7 @@
+import { pp3 } from "../../i18n/pp3";
+import { sampleKey } from "../new-products/SupplierResearchSamples";
+import { result as researchResult } from "../new-products/request";
+import type { OrderSeed } from "../new-products/supplier-selection-model";
 import { effectiveRoles } from "../../shell/model";
 import { TableRows } from "../../ui/TableRows";
 import { FormSection } from "../../ui/primitives";
@@ -71,9 +75,11 @@ const actionNames: Record<string, string> = {
 };
 export function OrderComposer({
   selected = [],
+  prefilled,
   done,
 }: {
   selected?: Row[];
+  prefilled?: OrderSeed & { selectionId?: string; trialId?: string };
   done: () => void;
 }) {
   const query = useQuery({
@@ -84,7 +90,7 @@ export function OrderComposer({
     <>
       <State query={query} />
       {query.data && (
-        <Composer data={query.data} selected={selected} done={done} />
+        <Composer data={query.data} selected={selected} prefilled={prefilled} done={done} />
       )}
     </>
   );
@@ -92,10 +98,12 @@ export function OrderComposer({
 function Composer({
   data,
   selected,
+  prefilled,
   done,
 }: {
   data: Row;
   selected: Row[];
+  prefilled?: OrderSeed & { selectionId?: string; trialId?: string };
   done: () => void;
 }) {
   if (!record(data.can).create) return <p>{p20.copy009}</p>;
@@ -104,7 +112,7 @@ function Composer({
   return selected.length ? (
     <BatchComposer data={data} selected={selected} done={done} />
   ) : (
-    <CreateOne data={data} seed={{}} done={done} />
+    <CreateOne data={data} seed={prefilled ?? {}} selectionId={prefilled?.selectionId} trialId={prefilled?.trialId} done={done} />
   );
 }
 function BatchComposer({
@@ -286,10 +294,14 @@ function BatchComposer({
 function CreateOne({
   data,
   seed,
+  selectionId,
+  trialId,
   done,
 }: {
   data: Row;
   seed: Row;
+  selectionId?: string;
+  trialId?: string;
   done: () => void;
 }) {
   const [draft, setDraft] = useState(() => orderSeed(data, seed));
@@ -322,7 +334,12 @@ function CreateOne({
   ];
   return (
     <div className="stack p20-form">
-      <Fields
+      {selectionId || trialId ? <div data-pp3="order-prefill">
+        <strong>{pp3.draft}</strong>
+        <p>{options(data.products).find((item) => item.value === draft.sku_id)?.label}
+          {" · "}{options(data.suppliers).find((item) => item.value === draft.supplier_id)?.label}</p>
+        <small>{pp3.dryOrder}</small>
+      </div> : <Fields
         fields={fields}
         value={draft}
         set={(next) =>
@@ -333,7 +350,7 @@ function CreateOne({
             unit_cost: quotePrice(data, next.sku_id, next.supplier_id),
           })
         }
-      />
+      />}
       <State query={query} />
       {query.data && (
         <>
@@ -362,9 +379,11 @@ function CreateOne({
               { key: "note", label: p20.copy025, type: "textarea" },
             ]}
             validate={(v) =>
-              conditions.ready !== true
-                ? text(conditions.reason, p20.copy026)
-                : quantityProblem(v.quantity, conditions)
+              (selectionId || trialId) && (Number(v.quantity) !== Number(seed.quantity) ||
+                (trialId ? Number(v.unit_cost) !== Number(seed.unit_cost) : Number(v.unit_cost) > Number(seed.unit_cost)))
+                ? pp3.noOrderChanges
+                : trialId ? (conditions.state === "blocked" ? text(conditions.reason, p20.copy026) : "")
+                  : conditions.ready !== true ? text(conditions.reason, p20.copy026) : quantityProblem(v.quantity, conditions)
             }
             submit={(v) =>
               result(
@@ -377,6 +396,8 @@ function CreateOne({
                     expected_on: v.expected_on,
                     note: v.note,
                     conditions_fingerprint: text(conditions.fingerprint, ""),
+                    ...(selectionId ? { supplier_selection_id: selectionId } : {}),
+                    ...(trialId ? { trial_sample_id: trialId } : {}),
                   },
                 }),
               )
@@ -429,7 +450,24 @@ export function ProcurementOrders({
     queryFn: ({ signal }) => loadOrders(signal),
     staleTime: 30_000,
   });
-  const [create, setCreate] = useState(false),
+  const selectionId = params.get("pp3Selection"), trialId = params.get("pp3Trial");
+  const prefill = useQuery({
+    queryKey: ["pp3-order-preview", selectionId],
+    enabled: Boolean(selectionId),
+    retry: false,
+    queryFn: () => researchResult(api.GET("/v3/supplier-research/selections/{identity}/order-preview",
+      { params: { path: { identity: selectionId! } } })),
+  });
+  const trial = useQuery({
+    queryKey: sampleKey(trialId ?? ""),
+    enabled: Boolean(trialId),
+    retry: false,
+    queryFn: () => researchResult(api.GET("/v3/supplier-research/samples/{identity}",
+      { params: { path: { identity: trialId! } } })),
+  });
+  const prefilled = prefill.data?.order ? { ...prefill.data.order, selectionId: selectionId ?? undefined }
+    : trial.data?.trial_order ? { ...trial.data.trial_order, trialId: trialId ?? undefined } : undefined;
+  const [create, setCreate] = useState(Boolean(selectionId || trialId)),
     [focus, setFocus] = useState<Row | null>(() => {
       const id = params.get("selected");
       return id ? { id } : null;
@@ -671,7 +709,16 @@ export function ProcurementOrders({
         title={p20.copy049}
         description={p20.copy050}
       >
-        <OrderComposer done={() => setCreate(false)} />
+        {selectionId || trialId ? (
+          <div className="stack">
+            {selectionId && <State query={prefill} />}
+            {trialId && <State query={trial} />}
+            {prefill.data && !prefill.data.order &&
+              <p role="alert">{[...prefill.data.missing, ...prefill.data.violations].join(" · ")}</p>}
+            {trial.data && !trial.data.trial_order && <p role="alert">{pp3.waitingTrial}</p>}
+            {prefilled && <OrderComposer prefilled={prefilled} done={() => setCreate(false)} />}
+          </div>
+        ) : <OrderComposer done={() => setCreate(false)} />}
       </Dialog>
       <Dialog
         open={!!ask}

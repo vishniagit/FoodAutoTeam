@@ -1,3 +1,5 @@
+import { pp3 } from "../../../i18n/pp3";
+import { sampleHref, type Selection } from "../supplier-selection-model";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../../../api/client";
@@ -103,6 +105,7 @@ export function IdeaLaunch({
         {
           value: "materials",
           label: t.materials,
+          focusable: false,
           content: !launch ? children : null,
         },
         {
@@ -171,7 +174,7 @@ export function Launch({
                       data-focused={row.kind === focus || undefined}
                     >
                       <th scope="row">
-                        <MilestoneName row={row} go={go} />
+                        <MilestoneName row={row} go={go} choices={plan.supplier_selections ?? []} />
                       </th>
                       <td>{row.assignee || t.secretary}</td>
                       <td>{row.due_on ? date(row.due_on) : t.waitingDate}</td>
@@ -198,7 +201,7 @@ export function Launch({
                     data-focused={row.kind === focus || undefined}
                   >
                     <div>
-                      <MilestoneName row={row} go={go} />
+                      <MilestoneName row={row} go={go} choices={plan.supplier_selections ?? []} />
                       <small>
                         {[
                           row.assignee || t.secretary,
@@ -249,7 +252,7 @@ export function Launch({
   );
 }
 
-function MilestoneName({ row, go }: { row: Milestone; go: Go }) {
+function MilestoneName({ row, go, choices }: { row: Milestone; go: Go; choices: Selection[] }) {
   return (
     <div className="ak3-milestone-name">
       <strong>{row.label}</strong>
@@ -258,6 +261,11 @@ function MilestoneName({ row, go }: { row: Milestone; go: Go }) {
           <LinkTo link={row.link} go={go} />
         </small>
       )}
+      {row.kind === "sample" && choices.map((choice) => <small key={choice.id} data-pp3="launch-choice">
+        {pp3.assignments[choice.assignment]} · {choice.name} · {choice.sample_id && choice.sample_status
+          ? <LinkTo go={go} link={{ title: pp3.states[choice.sample_status], href: sampleHref(choice.sample_id) }} />
+          : pp3.noSample}
+      </small>)}
       {row.reason && <small className="muted">{row.reason}</small>}
     </div>
   );
@@ -693,7 +701,7 @@ function ExpenseEditor({
             ...ticket(plan.version),
             article,
             source_id: source.trim(),
-            order_id: article === "batch" ? order || null : null,
+            order_id: ["batch", "samples"].includes(article) ? order || null : null,
           },
         }),
       ),
@@ -743,7 +751,7 @@ function ExpenseEditor({
       ) : (
         sources.data && <p>Нет данных · подходящие операции не найдены.</p>
       )}
-      {article === "batch" && budget.orders.length > 0 && (
+      {budget.orders.some((item) => item.article === article) && (
         <Select
           label={t.order}
           value={order}

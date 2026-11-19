@@ -144,9 +144,13 @@ def check_expected(basis, expected):
 
 def approval_state(order, current):
     saved = order.conditions_basis or {}
-    if not current['ready']: return current['reason']
+    trial = bool(saved.get('pp3_trial_sample_id'))
+    if current['state'] == 'blocked' or (not trial and not current['ready']):
+        return current['reason']
     if saved.get('fingerprint') != current['fingerprint']:
         return 'Основания закупки изменились или не подтверждены; проверьте и обновите основания заказа'
+    if trial:
+        return None  # trial quantity is checked against the sample request
     try: validate_quantity(current, order.quantity, require_complete=True)
     except HTTPException as error: return error.detail
     return None

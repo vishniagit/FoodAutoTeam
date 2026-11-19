@@ -59579,6 +59579,325 @@
         }
       }
     },
+    "/v3/supplier-research/selections/preview": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-supplier-selection"
+        ],
+        "summary": "Selection Preview",
+        "operationId": "selection_preview_v3_supplier_research_selections_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelectionPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supplier-research/selections": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-supplier-selection"
+        ],
+        "summary": "Select Supplier",
+        "operationId": "select_supplier_v3_supplier_research_selections_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectionCommit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelectionSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supplier-research/selections/{identity}/order-preview": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-supplier-selection"
+        ],
+        "summary": "Order Preview",
+        "operationId": "order_preview_v3_supplier_research_selections__identity__order_preview_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelectionPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supplier-research/samples": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-supplier-selection"
+        ],
+        "summary": "List Samples",
+        "operationId": "list_samples_v3_supplier_research_samples_get",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SampleView"
+                  },
+                  "title": "Response List Samples V3 Supplier Research Samples Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-supplier-selection"
+        ],
+        "summary": "Create Sample",
+        "operationId": "create_sample_v3_supplier_research_samples_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SampleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SampleView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supplier-research/samples/{identity}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-supplier-selection"
+        ],
+        "summary": "Get Sample",
+        "operationId": "get_sample_v3_supplier_research_samples__identity__get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SampleView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supplier-research/samples/{identity}/commands": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-supplier-selection"
+        ],
+        "summary": "Sample Command",
+        "operationId": "sample_command_v3_supplier_research_samples__identity__commands_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SampleCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SampleView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/settings/ai/tasks": {
       "get": {
         "tags": [
@@ -95337,6 +95656,16 @@
       },
       "ComparableCandidate": {
         "properties": {
+          "selection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SelectionComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "candidate_id": {
             "type": "string",
             "title": "Candidate Id"
@@ -95884,6 +96213,16 @@
             "maxLength": 200,
             "minLength": 1,
             "title": "Verifier Id"
+          },
+          "supplier_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierRule-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "valid_until": {
             "anyOf": [
@@ -99009,6 +99348,45 @@
           "name"
         ],
         "title": "DimensionEntry"
+      },
+      "DirectoryMatch": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "registration",
+              "name",
+              "domain"
+            ],
+            "title": "Reason"
+          },
+          "blocked": {
+            "type": "boolean",
+            "title": "Blocked"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "country",
+          "reason",
+          "blocked"
+        ],
+        "title": "DirectoryMatch"
       },
       "DisposalAction": {
         "properties": {
@@ -108383,6 +108761,16 @@
             "maxLength": 200,
             "minLength": 1,
             "title": "Verifier Id"
+          },
+          "supplier_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierRule-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -108994,6 +109382,13 @@
       },
       "LaunchView": {
         "properties": {
+          "supplier_selections": {
+            "items": {
+              "$ref": "#/components/schemas/SelectionSummary"
+            },
+            "type": "array",
+            "title": "Supplier Selections"
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -117147,6 +117542,30 @@
               }
             ],
             "title": "Conditions Fingerprint"
+          },
+          "supplier_selection_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Selection Id"
+          },
+          "trial_sample_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Sample Id"
           }
         },
         "type": "object",
@@ -127100,6 +127519,115 @@
         "type": "object",
         "title": "SalesPrefs"
       },
+      "SampleCommand": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "prepare_trial",
+              "fund",
+              "assign",
+              "shipped",
+              "received",
+              "evaluate",
+              "accepted",
+              "rejected"
+            ],
+            "title": "Action"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierCardInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quality_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Id"
+          },
+          "tasters": {
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Tasters"
+          },
+          "tracking": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Tracking",
+            "default": ""
+          },
+          "lot": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Lot",
+            "default": ""
+          },
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/SampleScore"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Scores"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "request_key",
+          "action"
+        ],
+        "title": "SampleCommand"
+      },
       "SampleInput": {
         "properties": {
           "supplier_id": {
@@ -127164,6 +127692,352 @@
           "criteria"
         ],
         "title": "SampleInput"
+      },
+      "SampleRequest": {
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Offer Id"
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sample",
+              "trial"
+            ],
+            "title": "Kind",
+            "default": "sample"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Quantity"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              }
+            ],
+            "title": "Amount"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Due On"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "offer_id",
+          "expected_version",
+          "request_key",
+          "quantity",
+          "amount",
+          "due_on"
+        ],
+        "title": "SampleRequest"
+      },
+      "SampleReviewer": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "quality": {
+            "type": "boolean",
+            "title": "Quality"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "quality"
+        ],
+        "title": "SampleReviewer"
+      },
+      "SampleScore": {
+        "properties": {
+          "criterion": {
+            "type": "string",
+            "enum": [
+              "characteristics",
+              "labeling",
+              "documents",
+              "tasting"
+            ],
+            "title": "Criterion"
+          },
+          "score": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Score"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Comment"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "criterion",
+          "score",
+          "comment"
+        ],
+        "title": "SampleScore"
+      },
+      "SampleView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "offer_id": {
+            "type": "string",
+            "title": "Offer Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "shipped",
+              "received",
+              "evaluated",
+              "accepted",
+              "rejected"
+            ],
+            "title": "Status"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sample",
+              "trial"
+            ],
+            "title": "Kind"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Due On"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "funded": {
+            "type": "boolean",
+            "title": "Funded"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "trial_order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SelectionOrder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot"
+          },
+          "tracking": {
+            "type": "string",
+            "title": "Tracking"
+          },
+          "quality_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Id"
+          },
+          "quality_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Name"
+          },
+          "taster_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Taster Names"
+          },
+          "suggested_card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierCardInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/DirectoryMatch"
+            },
+            "type": "array",
+            "title": "Matches"
+          },
+          "tasters": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tasters"
+          },
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/SampleScore"
+            },
+            "type": "array",
+            "title": "Scores"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Actions"
+          },
+          "review_criteria": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "characteristics",
+                "labeling",
+                "documents",
+                "tasting"
+              ]
+            },
+            "type": "array",
+            "title": "Review Criteria"
+          },
+          "reviewers": {
+            "items": {
+              "$ref": "#/components/schemas/SampleReviewer"
+            },
+            "type": "array",
+            "title": "Reviewers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "offer_id",
+          "status",
+          "kind",
+          "version",
+          "quantity",
+          "due_on",
+          "amount",
+          "funded",
+          "order_id",
+          "lot",
+          "tracking",
+          "quality_id",
+          "quality_name",
+          "taster_names",
+          "tasters",
+          "scores",
+          "reason",
+          "actions"
+        ],
+        "title": "SampleView"
       },
       "Save": {
         "properties": {
@@ -128747,6 +129621,700 @@
           "category_code"
         ],
         "title": "SelectedRule"
+      },
+      "SelectionCommit": {
+        "properties": {
+          "idea_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Idea Id"
+          },
+          "offer_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Offer Id"
+          },
+          "sample_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Id"
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "assignment": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "reserve"
+            ],
+            "title": "Assignment",
+            "default": "primary"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "select",
+              "transfer",
+              "order"
+            ],
+            "title": "Action",
+            "default": "select"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierCardInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Reason",
+            "default": ""
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierQuoteTarget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Cost"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "fingerprint": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Fingerprint"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "idea_id",
+          "offer_id",
+          "expected_version",
+          "request_key",
+          "fingerprint"
+        ],
+        "title": "SelectionCommit"
+      },
+      "SelectionComparison": {
+        "properties": {
+          "offer_version": {
+            "type": "integer",
+            "title": "Offer Version"
+          },
+          "offer_id": {
+            "type": "string",
+            "title": "Offer Id"
+          },
+          "idea_id": {
+            "type": "string",
+            "title": "Idea Id"
+          },
+          "idea_version": {
+            "type": "integer",
+            "title": "Idea Version"
+          },
+          "draft_sku_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Sku Id"
+          },
+          "sample_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Id"
+          },
+          "sample_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "requested",
+                  "shipped",
+                  "received",
+                  "evaluated",
+                  "accepted",
+                  "rejected"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Status"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
+          "conditions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Conditions"
+          },
+          "current": {
+            "items": {
+              "$ref": "#/components/schemas/SelectionSummary"
+            },
+            "type": "array",
+            "title": "Current"
+          },
+          "can_select": {
+            "type": "boolean",
+            "title": "Can Select"
+          },
+          "can_sample": {
+            "type": "boolean",
+            "title": "Can Sample"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "offer_version",
+          "offer_id",
+          "idea_id",
+          "idea_version",
+          "draft_sku_id",
+          "sample_id",
+          "sample_status",
+          "average",
+          "conditions",
+          "current",
+          "can_select",
+          "can_sample"
+        ],
+        "title": "SelectionComparison"
+      },
+      "SelectionInput": {
+        "properties": {
+          "idea_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Idea Id"
+          },
+          "offer_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Offer Id"
+          },
+          "sample_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Id"
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "assignment": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "reserve"
+            ],
+            "title": "Assignment",
+            "default": "primary"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "select",
+              "transfer",
+              "order"
+            ],
+            "title": "Action",
+            "default": "select"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierCardInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Reason",
+            "default": ""
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierQuoteTarget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Cost"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "idea_id",
+          "offer_id",
+          "expected_version"
+        ],
+        "title": "SelectionInput"
+      },
+      "SelectionOrder": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "title": "Sku Id"
+          },
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "unit_cost": {
+            "type": "string",
+            "title": "Unit Cost"
+          },
+          "expected_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Expected On"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku_id",
+          "supplier_id",
+          "quantity",
+          "unit_cost",
+          "expected_on"
+        ],
+        "title": "SelectionOrder"
+      },
+      "SelectionPreview": {
+        "properties": {
+          "fingerprint": {
+            "type": "string",
+            "title": "Fingerprint"
+          },
+          "idea_version": {
+            "type": "integer",
+            "title": "Idea Version"
+          },
+          "offer_version": {
+            "type": "integer",
+            "title": "Offer Version"
+          },
+          "candidate_version": {
+            "type": "integer",
+            "title": "Candidate Version"
+          },
+          "rfq_version": {
+            "type": "integer",
+            "title": "Rfq Version"
+          },
+          "sku_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Version"
+          },
+          "supplier_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Version"
+          },
+          "binding_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Binding Version"
+          },
+          "contract_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Version"
+          },
+          "selection_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection Version"
+          },
+          "estimate_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimate Version"
+          },
+          "estimate_confirmed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimate Confirmed"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "violations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Violations"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/DirectoryMatch"
+            },
+            "type": "array",
+            "title": "Matches"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierCardInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SelectionSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SelectionOrder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_apply": {
+            "type": "boolean",
+            "title": "Can Apply"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "fingerprint",
+          "idea_version",
+          "offer_version",
+          "candidate_version",
+          "rfq_version",
+          "sku_version",
+          "supplier_version",
+          "binding_version",
+          "selection_version",
+          "estimate_version",
+          "estimate_confirmed",
+          "missing",
+          "changes",
+          "violations",
+          "matches",
+          "card",
+          "current",
+          "order",
+          "can_apply"
+        ],
+        "title": "SelectionPreview"
+      },
+      "SelectionSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "assignment": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "reserve"
+            ],
+            "title": "Assignment"
+          },
+          "idea_id": {
+            "type": "string",
+            "title": "Idea Id"
+          },
+          "idea_rfq_id": {
+            "type": "string",
+            "title": "Idea Rfq Id"
+          },
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "candidate_id": {
+            "type": "string",
+            "title": "Candidate Id"
+          },
+          "offer_id": {
+            "type": "string",
+            "title": "Offer Id"
+          },
+          "sample_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Id"
+          },
+          "sample_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "requested",
+                  "shipped",
+                  "received",
+                  "evaluated",
+                  "accepted",
+                  "rejected"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Status"
+          },
+          "sku_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Id"
+          },
+          "binding_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Binding Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "assignment",
+          "idea_id",
+          "idea_rfq_id",
+          "supplier_id",
+          "candidate_id",
+          "offer_id",
+          "sample_id",
+          "sample_status",
+          "sku_id",
+          "binding_id",
+          "version"
+        ],
+        "title": "SelectionSummary"
       },
       "SelfProfile": {
         "properties": {
@@ -131924,6 +133492,35 @@
         ],
         "title": "SupplierCandidates"
       },
+      "SupplierCardInput": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Name"
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Country"
+          },
+          "legal_id": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Legal Id",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "country"
+        ],
+        "title": "SupplierCardInput"
+      },
       "SupplierConfirm": {
         "properties": {
           "expected_revision": {
@@ -134015,6 +135612,101 @@
           "comment"
         ],
         "title": "SupplierReview"
+      },
+      "SupplierRule-Input": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sample_accepted",
+              "fixed_supplier",
+              "max_unit_tco",
+              "valid_document"
+            ],
+            "title": "Kind"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "max_unit_tco": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Unit Tco"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "SupplierRule"
+      },
+      "SupplierRule-Output": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sample_accepted",
+              "fixed_supplier",
+              "max_unit_tco",
+              "valid_document"
+            ],
+            "title": "Kind"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "max_unit_tco": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Unit Tco"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "SupplierRule"
       },
       "SupplierRun": {
         "properties": {
