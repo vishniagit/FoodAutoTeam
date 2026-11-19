@@ -24,6 +24,11 @@ EXTRA_LABELS = {
     'reports.write': 'Изменять отчёты', 'tables.read': 'Просматривать ИИ-таблицы', 'tables.write': 'Изменять ИИ-таблицы',
     'quality.read': 'Просматривать качество данных', 'autopilot.read': 'Просматривать автопилот',
     'development.read': 'Просматривать разработку новинок', 'procurement.order.write': 'Изменять заказы поставщикам',
+    'committee.read': 'Просматривать ассортиментный комитет', 'committee.vote': 'Голосовать в ассортиментном комитете',
+    'committee.finalize': 'Завершать голосование комитета', 'committee.manage': 'Настраивать ассортиментный комитет',
+    'committee.filter': 'Допускать идеи к комитету', 'committee.market_review': 'Давать заключение аналитика для комитета',
+    'committee.finance_review': 'Давать заключение финансов для комитета',
+    'supplier_research.read': 'Просматривать поиск поставщиков',
 }
 
 
