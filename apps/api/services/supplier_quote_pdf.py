@@ -28,7 +28,9 @@ def lines(pages):
 def pdf_pages(data):
     import pypdfium2
 
-    with pypdfium2.PdfDocument(data) as document:
+    # PdfDocument is not a context manager in pypdfium2 4.x: close it explicitly.
+    document = pypdfium2.PdfDocument(data)
+    try:
         for number in range(min(len(document), MAX_PAGES + 1)):
             if number == MAX_PAGES:
                 yield ''
@@ -43,6 +45,8 @@ def pdf_pages(data):
                     text.close()
             finally:
                 page.close()
+    finally:
+        document.close()
 
 
 if __name__ == '__main__':
