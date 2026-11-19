@@ -23,12 +23,14 @@ from ..models import SKU, now
 from ..security import permissions
 from .ai_gateway import Gateway, GatewayRequest, units, user_key
 from .operations import owned
+from .supplier_research_contracts import TASK as SUPPLIER_TASK, TIMEOUT as SUPPLIER_TIMEOUT
 
 LEASE = timedelta(minutes=10)
 # Long web runs (measured 250–280 s each): two attempts of up to the route timeout (600 s) must finish inside one lease.
-LONG_LEASE = {'idea_market_research': timedelta(minutes=25)}
+LONG_LEASE = {'idea_market_research': timedelta(minutes=25), SUPPLIER_TASK: timedelta(minutes=6)}
 # Route values set when an admin turns a task on in «Настройки → ИИ».
-ROUTE_DEFAULTS = {'idea_market_research': {'timeout_seconds': 600, 'retries': 1}}
+ROUTE_DEFAULTS = {'idea_market_research': {'timeout_seconds': 600, 'retries': 1},
+                  SUPPLIER_TASK: {'timeout_seconds': SUPPLIER_TIMEOUT, 'retries': 0}}
 
 
 def lease(task_code):
@@ -236,7 +238,7 @@ from .platform_feedback import ReplyDraft, source as feedback_source, prompt as 
 from . import insights_explain
 from . import factory_ai
 from . import idea_research
-from . import idea_market_research
+from . import idea_market_research, supplier_research, supplier_research_contracts
 from .card_images import ImageResult, source as image_source, prompt as image_prompt
 from . import report_ask, expense_ai
 from . import block_ai, anomalies, article_suggest, price_advice
@@ -288,6 +290,9 @@ TASKS = {
                                  'expense_classify.v1', expense_ai.Proposals, expense_ai.source, expense_ai.prompt, expense_ai.check),
     'idea_research': TaskSpec('idea_research', 'Вывод по идее', 'ideas.read', 'idea', 'internal',
                               'idea_research.v1', idea_research.ResearchSummary, idea_research.source, idea_research.prompt, personal=True),
+    SUPPLIER_TASK: TaskSpec(SUPPLIER_TASK, supplier_research_contracts.LABEL, 'ideas.write', 'supplier_research_brief',
+                            'public', 'supplier_deep_research.v1', supplier_research_contracts.SupplierResearchResult,
+                            supplier_research.source, supplier_research.prompt),
     # IR23: Codex with live web search; numbers are grounded by idea_market_research.ground() in the gateway.
     'idea_market_research': TaskSpec('idea_market_research', idea_market_research.LABEL, 'ideas.write', 'idea', 'internal',
                                      'idea_market_research.v1', idea_market_research.MarketReport, idea_market_research.source,
@@ -296,6 +301,8 @@ TASKS = {
 
 
 def authorized(task, user):
+    if task.code == SUPPLIER_TASK:
+        return supplier_research.can_edit(user)
     if task.code == 'import_mapping':
         return any(p in permissions(user) for p in import_mapping.wizard.RIGHTS.values())
     return task.permission in permissions(user)
@@ -325,8 +332,10 @@ def present(job):
             'finished_at': job.finished_at.isoformat() if job.finished_at else None}
 
 
-def enqueue(db, user, task_code, subject_id, key):
+def enqueue(db, user, task_code, subject_id, key, *, supplier_workflow=False):
     task = spec(task_code)
+    if task_code == SUPPLIER_TASK and not supplier_workflow:
+        raise HTTPException(422, 'Запускайте поиск из карточки идеи')
     if not authorized(task, user): raise HTTPException(403, 'Недостаточно прав для этой ИИ-задачи')
     config = route(db, user['tenant_id'], task)
     if task_code == 'card_images':
@@ -360,6 +369,11 @@ def enqueue(db, user, task_code, subject_id, key):
 def visible(db, user, job_id):
     job = owned(db, AIJob, job_id, user['tenant_id'])
     task = spec(job.task_code)
+    if job.task_code == SUPPLIER_TASK:
+        supplier_research.guard(user, 'read')
+        if not supplier_research.job_run(db, job):
+            raise HTTPException(404, 'Поиск не найден')
+        return job
     if not authorized(task, user): raise HTTPException(403, 'Недостаточно прав')
     if task.personal and job.requested_by != user['id']: raise HTTPException(404, 'Черновик не найден')
     if job.task_code == 'import_mapping': task.source(db, user, job.subject_id)
@@ -412,10 +426,11 @@ def claim(db):
         db.execute(sql_text('SELECT pg_advisory_xact_lock(7310, 10)'))
     image_running = db.scalar(select(AIJob.id).where(AIJob.task_code == 'card_images', AIJob.status == 'running', AIJob.lease_until >= at).limit(1))
     # One web research at a time: it holds a runner slot for minutes.
-    research_running = db.scalar(select(AIJob.id).where(AIJob.task_code == idea_market_research.TASK, AIJob.status == 'running', AIJob.lease_until >= at).limit(1))
+    web_tasks = (idea_market_research.TASK, SUPPLIER_TASK)
+    research_running = db.scalar(select(AIJob.id).where(AIJob.task_code.in_(web_tasks), AIJob.status == 'running', AIJob.lease_until >= at).limit(1))
     query = select(AIJob).where((AIJob.status == 'queued') | ((AIJob.status == 'running') & (AIJob.lease_until < at))) \
         .where(AIJob.task_code != 'card_images' if image_running else True) \
-        .where(AIJob.task_code != idea_market_research.TASK if research_running else True) \
+        .where(AIJob.task_code.not_in(web_tasks) if research_running else True) \
         .order_by(case((AIJob.task_code.in_(('day_summary', 'review_reply', 'question_answer', 'block_explain', 'price_advice', 'anomaly_explain')), 0), (AIJob.task_code.in_(('content_draft', 'card_content', 'card_category', 'card_images')), 1),
                        (AIJob.task_code == 'table_ai_cell', 2), else_=3), AIJob.created_at).limit(1)
     if db.bind.dialect.name == 'postgresql': query = query.with_for_update(skip_locked=True)
@@ -426,6 +441,12 @@ def claim(db):
         job.status, job.error, job.finished_at = 'failed', 'Генерация прервалась. Повторите вручную.', at
         report_audit(db, job)
         db.commit(); return claim(db)
+    if job.task_code == SUPPLIER_TASK and job.attempts:
+        job.status, job.error, job.finished_at, job.lease_until = 'failed', 'Поиск прерван. Повторите вручную.', at, None
+        supplier_research.transition(db, job, supplier_research.job_run(db, job, lock=True))
+        report_audit(db, job)
+        db.commit()
+        return claim(db)
     if job.attempts >= MAX_ATTEMPTS:
         job.status, job.error, job.finished_at = 'failed', 'Модель не ответила за отведённое время', at
         if job.task_code == 'table_ai_cell':
@@ -439,6 +460,8 @@ def claim(db):
     if job.task_code == 'table_ai_cell':
         from .ai_table_ai import mark
         mark(db, job, 'running')
+    if job.task_code == SUPPLIER_TASK:
+        supplier_research.mark_running(db, job)
     report_audit(db,job)
     db.commit()
     return job.id
@@ -460,6 +483,10 @@ def report_audit(db,job):
         from .audit import log
         log(db, {'id': job.requested_by, 'tenant_id': job.tenant_id}, 'insights.explain_status',
             {'job_id': job.id, 'subject': job.subject_id, 'status': job.status})
+    if job.task_code == SUPPLIER_TASK:
+        from .audit import log
+        log(db, {'id': job.requested_by, 'tenant_id': job.tenant_id}, 'supplier_research.job_status',
+            {'job_id': job.id, 'brief_id': job.subject_id, 'status': job.status})
     if job.task_code in ('idea_research', idea_market_research.TASK):
         from .audit import log
         log(db, {'id': job.requested_by, 'tenant_id': job.tenant_id},
@@ -481,8 +508,10 @@ def report_audit(db,job):
 
 async def run(session_factory: sessionmaker, providers, job_id):
     with session_factory() as db:
-        image_task = db.get(AIJob, job_id).task_code == 'card_images'
-    if image_task:
+        task_code = db.get(AIJob, job_id).task_code
+    if task_code == SUPPLIER_TASK:
+        return await supplier_research.run_job(session_factory, providers, job_id)
+    if task_code == 'card_images':
         from .card_images import run as run_images
         return await run_images(session_factory, job_id)
     with session_factory() as db:

@@ -59,10 +59,11 @@ def events(stdout):
     return text.strip(), usage, failure, found
 
 
-async def run(prompt, *, timeout=150.0, model=None, search=False, limited=True, effort='low'):
+async def run(prompt, *, timeout=150.0, model=None, search=False, limited=True, effort='low', web_only=False):
     """(text, usage, pages found by web search). search=True enables Codex live web search.
     limited=False skips the shared two-slot limit, which belongs to the API/runner event loop;
-    callers on their own loop (one discovery run at a time) pass it."""
+    callers on their own loop (one discovery run at a time) pass it. Web-only runs
+    disable command execution and delegation for untrusted source material."""
     if effort not in ('low', 'medium', 'high'): effort = 'low'
     path = binary()
     if path is None:
@@ -70,7 +71,11 @@ async def run(prompt, *, timeout=150.0, model=None, search=False, limited=True, 
     async with (_slots if limited else contextlib.nullcontext()):
         with workspace() as workdir:
             command = [path, *(['--search'] if search else []), 'exec', '--json', '--skip-git-repo-check', '--ephemeral', '--ignore-user-config', '--ignore-rules',
-                       '-s', 'read-only', '-c', f'model_reasoning_effort="{effort}"', '-C', workdir,
+                       '-s', 'read-only',
+                       *(['-c', 'features.shell_tool=false', '-c', 'features.unified_exec=false',
+                          '-c', 'features.multi_agent=false'] if web_only else []),
+                       *(['-c', 'web_search="disabled"'] if web_only and not search else []),
+                       '-c', f'model_reasoning_effort="{effort}"', '-C', workdir,
                        *(['-m', model] if model else []), '-']
             process = await asyncio.create_subprocess_exec(*command, cwd=workdir, stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, env={**os.environ, 'TMPDIR': workdir})

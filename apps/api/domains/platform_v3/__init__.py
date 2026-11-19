@@ -25,6 +25,7 @@ from .settings import router as settings_router
 from .search import router as search_router
 from .factory import router as factory_router
 from .new_products import router as new_products_router
+from .supplier_research import router as supplier_research_router
 from .team import router as team_router
 from .autopilot import router as autopilot_router
 from .admin_knowledge import router as admin_knowledge_router
@@ -76,6 +77,7 @@ router.include_router(settings_router)
 router.include_router(search_router)
 router.include_router(factory_router)
 router.include_router(new_products_router)
+router.include_router(supplier_research_router)
 router.include_router(admin_knowledge_router)
 router.include_router(team_router)
 router.include_router(autopilot_router)

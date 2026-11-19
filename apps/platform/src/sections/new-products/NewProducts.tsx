@@ -1,5 +1,6 @@
 import { FilterBar } from "../../ui/FilterBar";
 import { IdeaMarketResearch } from "./MarketResearch";
+import { SupplierIdeas, SupplierResearch } from "./SupplierResearch";
 import { ir23 } from "../../i18n/ir23";
 import { u22 } from "../../i18n/u22";
 import { TransitionBoard } from "../../experience/TransitionBoard";
@@ -52,7 +53,14 @@ import {
 } from "../../ui/ContextMenu";
 import { requestObjectTask } from "../../ui/InteractionHost";
 
-export default function NewProducts({
+export default function NewProducts(props: { me: Me; go: (path: string) => void }) {
+  if (!props.me.permissions.includes("ideas.read") && props.me.permissions.includes("supplier_research.read")) {
+    return <SupplierIdeas key={location.search} me={props.me} />;
+  }
+  return <NewProductsWorkspace {...props} />;
+}
+
+function NewProductsWorkspace({
   me,
   go,
 }: {
@@ -497,7 +505,11 @@ function Details({
               </p>
             )}
           </Card>
-          {item.kind === "idea" && <IdeaMarketResearch ideaId={item.id} me={me} />}
+          {item.kind === "idea" && <>
+            <SupplierResearch ideaId={item.id} me={me}
+              linkedRun={new URLSearchParams(location.search).get("supplierRun")} />
+            <IdeaMarketResearch ideaId={item.id} me={me} />
+          </>}
           {item.kind === "dossier" && allowed("ideas.write") && (
             <div className="row np-wrap">
               <Button onClick={() => setForm("edit")}>{t.edit}</Button>

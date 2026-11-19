@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from ..models import now
 from ..workspace_models import Supplier, Employee
+from ..supplier_research_models import DISCOVERY_STATUS
 from ..discovery_models import DiscoveryPolicy, DiscoverySearch, DiscoveryCandidate, SavedDiscovery, ManufacturerProfile
 from ..security import db_session, require, permissions
 from ..services import discovery as service
@@ -27,7 +28,7 @@ def commit(db):
 
 @router.get('')
 def overview(limit: int = Query(25, ge=1, le=100), offset: int = Query(0, ge=0, le=100000), user=Depends(require('ideas.read')), db=Depends(db_session)):
-    rows = db.scalars(select(DiscoverySearch).where(DiscoverySearch.tenant_id == user['tenant_id']).order_by(DiscoverySearch.created_at.desc(), DiscoverySearch.id).offset(offset).limit(limit + 1)).all()
+    rows = db.scalars(select(DiscoverySearch).where(DiscoverySearch.tenant_id == user['tenant_id'], DiscoverySearch.status != DISCOVERY_STATUS).order_by(DiscoverySearch.created_at.desc(), DiscoverySearch.id).offset(offset).limit(limit + 1)).all()
     saved = db.scalars(select(SavedDiscovery).where(SavedDiscovery.tenant_id == user['tenant_id']).order_by(SavedDiscovery.created_at.desc()).limit(100))
     return {'settings': service.configuration_present(db, user), 'items': [service.search_present(db, row, False) for row in rows[:limit]],
             'has_more': len(rows) > limit, 'saved': [saved_present(row) for row in saved],
@@ -57,7 +58,7 @@ def create(body: SearchInput, user=Depends(require('ideas.write')), db=Depends(d
 
 @router.get('/searches/{identity}')
 def exact(identity: str, user=Depends(require('ideas.read')), db=Depends(db_session)):
-    row = owned(db, DiscoverySearch, identity, user['tenant_id'])
+    row = service.discovery_search(db, identity, user['tenant_id'])
     result = service.search_present(db, row)
     from ..services import discovery_selection
     candidates = list(db.scalars(select(DiscoveryCandidate).where(DiscoveryCandidate.tenant_id == user['tenant_id'], DiscoveryCandidate.search_id == identity)))
@@ -72,7 +73,7 @@ class Version(Strict):
 
 @router.post('/searches/{identity}/cancel')
 def cancel(identity: str, body: Version, user=Depends(require('ideas.write')), db=Depends(db_session)):
-    row = owned(db, DiscoverySearch, identity, user['tenant_id'])
+    row = service.discovery_search(db, identity, user['tenant_id'])
     if row.status not in ('queued', 'running'): raise HTTPException(409, 'Исследование уже завершено')
     prior = row.status; claim(db, row, body.version)
     row.status = 'canceled'; row.lease = None; row.progress = 'Поиск отменён'; row.completed_at = now()
@@ -115,14 +116,14 @@ class CandidateInput(Version):
 
 @router.get('/candidates/{identity}')
 def candidate_exact(identity: str, user=Depends(require('ideas.read')), db=Depends(db_session)):
-    row = owned(db, DiscoveryCandidate, identity, user['tenant_id'])
-    search = owned(db, DiscoverySearch, row.search_id, user['tenant_id'])
+    row = service.discovery_candidate(db, identity, user['tenant_id'])
+    search = service.discovery_search(db, row.search_id, user['tenant_id'])
     return {'candidate': service.candidate_present(row), 'brief': search.brief}
 
 
 @router.patch('/candidates/{identity}')
 def candidate_update(identity: str, body: CandidateInput, user=Depends(require('ideas.write')), db=Depends(db_session)):
-    row = owned(db, DiscoveryCandidate, identity, user['tenant_id'])
+    row = service.discovery_candidate(db, identity, user['tenant_id'])
     if body.status == 'rejected' and len(body.notes.strip()) < 3: raise HTTPException(422, 'Укажите причину исключения')
     claim(db, row, body.version); row.status = body.status; row.notes = body.notes
     from ..services.discovery_selection import sync_tasks
@@ -144,8 +145,8 @@ class PromoteInput(Version):
 @router.post('/candidates/{identity}/promote')
 def promote(identity: str, body: PromoteInput, user=Depends(require('suppliers.write')), db=Depends(db_session)):
     if 'ideas.read' not in permissions(user): raise HTTPException(403)
-    row = owned(db, DiscoveryCandidate, identity, user['tenant_id'])
-    search = owned(db, DiscoverySearch, row.search_id, user['tenant_id'])
+    row = service.discovery_candidate(db, identity, user['tenant_id'])
+    search = service.discovery_search(db, row.search_id, user['tenant_id'])
     if search.brief.get('mode', 'manufacturers') != 'manufacturers':
         raise HTTPException(422, 'Продуктовую возможность передают в идеи, а не в поставщики')
     if row.supplier_id: return {'supplier_id': row.supplier_id}

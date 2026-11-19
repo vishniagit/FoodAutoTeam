@@ -58301,6 +58301,509 @@
         }
       }
     },
+    "/v3/supplier-research/ideas": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-supplier-research"
+        ],
+        "summary": "Eligible Ideas",
+        "operationId": "eligible_ideas_v3_supplier_research_ideas_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SupplierIdeaOption"
+                  },
+                  "type": "array",
+                  "title": "Response Eligible Ideas V3 Supplier Research Ideas Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/new-products/ideas/{identity}/supplier-research/briefs": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-supplier-research"
+        ],
+        "summary": "Workspace",
+        "operationId": "workspace_v3_new_products_ideas__identity__supplier_research_briefs_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierWorkspace"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-supplier-research"
+        ],
+        "summary": "Save Brief",
+        "operationId": "save_brief_v3_new_products_ideas__identity__supplier_research_briefs_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierBriefInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierBrief"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supplier-research/briefs/{identity}/confirm": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-supplier-research"
+        ],
+        "summary": "Confirm Brief",
+        "operationId": "confirm_brief_v3_supplier_research_briefs__identity__confirm_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierConfirm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierBrief"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supplier-research/briefs/{identity}/runs": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-supplier-research"
+        ],
+        "summary": "Start Run",
+        "operationId": "start_run_v3_supplier_research_briefs__identity__runs_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierStart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supplier-research/runs/{identity}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-supplier-research"
+        ],
+        "summary": "Get Run",
+        "operationId": "get_run_v3_supplier_research_runs__identity__get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supplier-research/runs/{identity}/actions": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-supplier-research"
+        ],
+        "summary": "Run Action",
+        "operationId": "run_action_v3_supplier_research_runs__identity__actions_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierRunAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supplier-research/runs/{identity}/candidates": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-supplier-research"
+        ],
+        "summary": "Get Candidates",
+        "operationId": "get_candidates_v3_supplier_research_runs__identity__candidates_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierCandidates"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supplier-research/candidates/{identity}": {
+      "patch": {
+        "tags": [
+          "platform-v3",
+          "platform-supplier-research"
+        ],
+        "summary": "Review Candidate",
+        "operationId": "review_candidate_v3_supplier_research_candidates__identity__patch",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierCandidate"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supplier-research/shortlists": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-supplier-research"
+        ],
+        "summary": "Publish Shortlist",
+        "operationId": "publish_shortlist_v3_supplier_research_shortlists_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierPublish"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierShortlist"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supplier-research/shortlists/{identity}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-supplier-research"
+        ],
+        "summary": "Get Shortlist",
+        "operationId": "get_shortlist_v3_supplier_research_shortlists__identity__get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierShortlist"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/settings/ai/tasks": {
       "get": {
         "tags": [
@@ -123840,6 +124343,249 @@
         ],
         "title": "SummaryResult"
       },
+      "SupplierBrief": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "idea_version": {
+            "type": "integer",
+            "title": "Idea Version"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "market_research_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Research Ref"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "confirmed",
+              "superseded"
+            ],
+            "title": "Status"
+          },
+          "public_search_brief": {
+            "$ref": "#/components/schemas/SupplierPublicBrief"
+          },
+          "internal_rfq_brief": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierInternalBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "idea_version",
+          "revision",
+          "market_research_ref",
+          "created_at",
+          "status",
+          "public_search_brief",
+          "internal_rfq_brief"
+        ],
+        "title": "SupplierBrief"
+      },
+      "SupplierBriefInput": {
+        "properties": {
+          "request_key": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "idea_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Idea Version"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          },
+          "market_research_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Research Ref"
+          },
+          "public_search_brief": {
+            "$ref": "#/components/schemas/SupplierPublicBrief"
+          },
+          "internal_rfq_brief": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierInternalBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_key",
+          "idea_version",
+          "expected_revision",
+          "public_search_brief"
+        ],
+        "title": "SupplierBriefInput"
+      },
+      "SupplierCandidate": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "verified",
+              "rejected",
+              "clarify"
+            ],
+            "title": "Status"
+          },
+          "comment": {
+            "type": "string",
+            "title": "Comment"
+          },
+          "checked_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked By"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "version",
+          "status",
+          "comment",
+          "checked_by",
+          "checked_at",
+          "evidence"
+        ],
+        "title": "SupplierCandidate"
+      },
+      "SupplierCandidates": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierCandidate"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "leads": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierLead"
+            },
+            "type": "array",
+            "title": "Leads"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "sources",
+          "leads"
+        ],
+        "title": "SupplierCandidates"
+      },
+      "SupplierConfirm": {
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_revision"
+        ],
+        "title": "SupplierConfirm"
+      },
       "SupplierCreate": {
         "properties": {
           "name": {
@@ -123948,6 +124694,157 @@
         ],
         "title": "SupplierEdit"
       },
+      "SupplierEvidence": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "field": {
+            "type": "string",
+            "enum": [
+              "name",
+              "plant",
+              "country",
+              "city",
+              "kind",
+              "product",
+              "composition",
+              "packaging",
+              "capacity",
+              "documents",
+              "legal_id",
+              "registry_status",
+              "price",
+              "moq",
+              "lead_time",
+              "contact"
+            ],
+            "title": "Field"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "excerpt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excerpt"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "missing",
+              "conflict"
+            ],
+            "title": "Status"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "what_to_check": {
+            "type": "string",
+            "title": "What To Check"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "field",
+          "value",
+          "excerpt",
+          "status",
+          "confidence",
+          "what_to_check",
+          "source"
+        ],
+        "title": "SupplierEvidence"
+      },
+      "SupplierHint": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "import",
+              "directory"
+            ],
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "source",
+          "kind"
+        ],
+        "title": "SupplierHint"
+      },
+      "SupplierIdeaOption": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "SupplierIdeaOption"
+      },
       "SupplierInput": {
         "properties": {
           "name": {
@@ -123997,6 +124894,661 @@
           "country"
         ],
         "title": "SupplierInput"
+      },
+      "SupplierInternalBrief": {
+        "properties": {
+          "documents": {
+            "type": "string",
+            "maxLength": 350,
+            "title": "Documents",
+            "default": ""
+          },
+          "delivery": {
+            "type": "string",
+            "maxLength": 350,
+            "title": "Delivery",
+            "default": ""
+          },
+          "target_date": {
+            "type": "string",
+            "maxLength": 350,
+            "title": "Target Date",
+            "default": ""
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 350,
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SupplierInternalBrief"
+      },
+      "SupplierLead": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "url"
+        ],
+        "title": "SupplierLead"
+      },
+      "SupplierPublicBrief": {
+        "properties": {
+          "product": {
+            "type": "string",
+            "maxLength": 350,
+            "minLength": 2,
+            "title": "Product"
+          },
+          "composition": {
+            "type": "string",
+            "maxLength": 350,
+            "title": "Composition",
+            "default": ""
+          },
+          "format": {
+            "type": "string",
+            "maxLength": 350,
+            "title": "Format",
+            "default": ""
+          },
+          "volume": {
+            "type": "string",
+            "maxLength": 350,
+            "title": "Volume",
+            "default": ""
+          },
+          "requirements": {
+            "type": "string",
+            "maxLength": 350,
+            "title": "Requirements",
+            "default": ""
+          },
+          "shelf_life": {
+            "type": "string",
+            "maxLength": 350,
+            "title": "Shelf Life",
+            "default": ""
+          },
+          "storage": {
+            "type": "string",
+            "maxLength": 350,
+            "title": "Storage",
+            "default": ""
+          },
+          "geography": {
+            "type": "string",
+            "enum": [
+              "russia",
+              "eaeu"
+            ],
+            "title": "Geography",
+            "default": "russia"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product"
+        ],
+        "title": "SupplierPublicBrief"
+      },
+      "SupplierPublish": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Run Id"
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierSelection"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Entries"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run_id",
+          "expected_version",
+          "request_key",
+          "entries"
+        ],
+        "title": "SupplierPublish"
+      },
+      "SupplierQuota": {
+        "properties": {
+          "daily_limit": {
+            "type": "integer",
+            "title": "Daily Limit"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          },
+          "active_limit": {
+            "type": "integer",
+            "title": "Active Limit"
+          },
+          "active_count": {
+            "type": "integer",
+            "title": "Active Count"
+          },
+          "can_start": {
+            "type": "boolean",
+            "title": "Can Start"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "expected": {
+            "type": "string",
+            "title": "Expected"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "daily_limit",
+          "remaining",
+          "active_limit",
+          "active_count",
+          "can_start",
+          "reason",
+          "expected"
+        ],
+        "title": "SupplierQuota"
+      },
+      "SupplierReview": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "rejected",
+              "clarify"
+            ],
+            "title": "Status"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 1500,
+            "minLength": 3,
+            "title": "Comment"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "request_key",
+          "status",
+          "comment"
+        ],
+        "title": "SupplierReview"
+      },
+      "SupplierRun": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "brief_id": {
+            "type": "string",
+            "title": "Brief Id"
+          },
+          "brief_version": {
+            "type": "integer",
+            "title": "Brief Version"
+          },
+          "idea_version": {
+            "type": "integer",
+            "title": "Idea Version"
+          },
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "partial",
+              "done",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "search",
+                  "read",
+                  "extract"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Metrics"
+          },
+          "refresh_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refresh Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "brief_id",
+          "brief_version",
+          "idea_version",
+          "job_id",
+          "status",
+          "phase",
+          "version",
+          "created_at",
+          "started_at",
+          "finished_at",
+          "error",
+          "notes",
+          "metrics",
+          "refresh_reason"
+        ],
+        "title": "SupplierRun"
+      },
+      "SupplierRunAction": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "cancel",
+              "retry",
+              "refresh"
+            ],
+            "title": "Action"
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 350,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action",
+          "expected_version",
+          "request_key"
+        ],
+        "title": "SupplierRunAction"
+      },
+      "SupplierSelection": {
+        "properties": {
+          "candidate_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Candidate Id"
+          },
+          "candidate_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Candidate Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "candidate_id",
+          "candidate_version"
+        ],
+        "title": "SupplierSelection"
+      },
+      "SupplierShortlist": {
+        "properties": {
+          "shortlist_ref": {
+            "$ref": "#/components/schemas/SupplierShortlistRef"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierShortlistEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "shortlist_ref",
+          "revision",
+          "run_id",
+          "entries"
+        ],
+        "title": "SupplierShortlist"
+      },
+      "SupplierShortlistEntry": {
+        "properties": {
+          "candidate_id": {
+            "type": "string",
+            "title": "Candidate Id"
+          },
+          "candidate_version": {
+            "type": "integer",
+            "title": "Candidate Version"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rationale": {
+            "type": "string",
+            "title": "Rationale"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "candidate_id",
+          "candidate_version",
+          "name",
+          "rationale",
+          "evidence"
+        ],
+        "title": "SupplierShortlistEntry"
+      },
+      "SupplierShortlistRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "idea_id": {
+            "type": "string",
+            "title": "Idea Id"
+          },
+          "idea_version": {
+            "type": "integer",
+            "title": "Idea Version"
+          },
+          "brief_version": {
+            "type": "integer",
+            "title": "Brief Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "idea_id",
+          "idea_version",
+          "brief_version",
+          "created_at"
+        ],
+        "title": "SupplierShortlistRef"
+      },
+      "SupplierSource": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "requested_url": {
+            "type": "string",
+            "title": "Requested Url"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "opened",
+              "unavailable",
+              "blocked",
+              "unsupported",
+              "timeout"
+            ],
+            "title": "Status"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "manufacturer",
+              "registry",
+              "directory",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Retrieved At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "requested_url",
+          "url",
+          "title",
+          "status",
+          "kind",
+          "retrieved_at"
+        ],
+        "title": "SupplierSource"
+      },
+      "SupplierStart": {
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Revision"
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 8,
+            "title": "Request Key"
+          },
+          "refresh_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 350,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refresh Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_revision",
+          "request_key"
+        ],
+        "title": "SupplierStart"
       },
       "SupplierStatus": {
         "properties": {
@@ -124075,6 +125627,85 @@
           "pack_size"
         ],
         "title": "SupplierTerms"
+      },
+      "SupplierWorkspace": {
+        "properties": {
+          "idea_version": {
+            "type": "integer",
+            "title": "Idea Version"
+          },
+          "idea_stage": {
+            "type": "string",
+            "title": "Idea Stage"
+          },
+          "idea_title": {
+            "type": "string",
+            "title": "Idea Title"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/SupplierPublicBrief"
+          },
+          "market_research_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Research Ref"
+          },
+          "briefs": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierBrief"
+            },
+            "type": "array",
+            "title": "Briefs"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierRun"
+            },
+            "type": "array",
+            "title": "Runs"
+          },
+          "shortlist_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierShortlistRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hints": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierHint"
+            },
+            "type": "array",
+            "title": "Hints"
+          },
+          "quota": {
+            "$ref": "#/components/schemas/SupplierQuota"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "idea_version",
+          "idea_stage",
+          "idea_title",
+          "suggestion",
+          "market_research_ref",
+          "briefs",
+          "runs",
+          "shortlist_ref",
+          "hints",
+          "quota"
+        ],
+        "title": "SupplierWorkspace"
       },
       "SupplyScreen": {
         "properties": {

@@ -18,6 +18,7 @@ from sqlalchemy import select, update
 from ..ai_models import AIRouteConfig,AIBudget,AIMonthLedger,AICall,AIBudgetAlert
 from ..models import Notification,now
 from .ai_policy import numbers_from_source, foreign_numbers,Route,permitted_route
+from .supplier_research_contracts import TASK as SUPPLIER_TASK
 
 Q=Decimal('.0001')
 # Seconds the route allows one attempt; a provider with its own clock (Codex) stops a little earlier,
@@ -219,6 +220,11 @@ class Gateway:
         schema_hash=digest(schema.model_json_schema())
         with self.sessions() as db:config=route_config(db,user['tenant_id'],request.task_code,request.data_class)
         permitted_route(Route(config['provider'],config['region'],config['enabled']),request.data_class)
+        supplier_web = request.task_code == SUPPLIER_TASK
+        if supplier_web and (config['provider'], config['region'], request.data_class) != ('codex', 'foreign', 'public'):
+            raise PermissionError('Поиск поставщиков использует публичный маршрут Codex')
+        # PP1's adapter owns both phases inside one reservation and deadline.
+        retries = 0 if supplier_web else config['retries']
         provider=self.providers.get(config['provider'])
         # Only an injected adapter whose name and region match the route may run.
         if not provider or provider.name!=config['provider'] or provider.region!=config['region']:
@@ -240,9 +246,9 @@ class Gateway:
                 return GatewayOutcome(metadata(row),output,True)
         cost=Decimal(0);tokens=0;output=None;status='failed';failure='provider_failure';started=time.monotonic();attempts=0
         ground=grounder(request.task_code);best=None
-        for index in range(config['retries']+1):
+        for index in range(retries+1):
             attempts=index+1
-            allowance=((request.estimated_cost-cost)/(config['retries']+1-index)).quantize(Q,rounding='ROUND_DOWN')
+            allowance=((request.estimated_cost-cost)/(retries+1-index)).quantize(Q,rounding='ROUND_DOWN')
             if allowance<=0:failure='insufficient_attempt_reserve';break
             try:
                 with self.sessions() as db:
@@ -265,17 +271,17 @@ class Gateway:
                     # Items without a returned source are dropped with a note; a large loss asks for one corrective attempt
                     # and the cleaned report stays as the fallback.
                     output,invented,again=ground(output,request.allowed_numbers)
-                    if again and index<config['retries'] and cost<request.estimated_cost:
+                    if again and index<retries and cost<request.estimated_cost:
                         best=output;output=None;failure='output_validation_failed'
                         note=correction(request.task_code,invented)
                         request=request.model_copy(update={'input_text':(request.input_text[:20000-len(note)]+note)})
                         continue
-                elif request.operation in {'complete','chat','extract'}:
+                elif not supplier_web and request.operation in {'complete','chat','extract'}:
                     invented=foreign_numbers(json.dumps(output.model_dump(mode='json'),ensure_ascii=False),request.allowed_numbers)
                     if invented:
                         output=None;failure='output_validation_failed'
                         # One corrective attempt: tell the model which numbers are not in the data.
-                        if index<config['retries'] and cost<request.estimated_cost:
+                        if index<retries and cost<request.estimated_cost:
                             note=correction(request.task_code,invented)
                             request=request.model_copy(update={'input_text':(request.input_text[:20000-len(note)]+note)})
                             continue
@@ -284,7 +290,7 @@ class Gateway:
             except ProviderFailure as error:
                 cost+=error.cost
                 if error.cost>allowance:failure='provider_cost_limit_exceeded';break
-                if error.retryable and index<config['retries'] and cost<request.estimated_cost:continue
+                if error.retryable and index<retries and cost<request.estimated_cost:continue
                 break
             except Exception:
                 if best is not None:

@@ -4,6 +4,7 @@ from sqlalchemy import select, func, literal, union_all, case, and_
 from fastapi import HTTPException
 from ..models import SKU, Audit
 from ..workspace_models import Idea, Supplier, Quote
+from ..supplier_research_models import DISCOVERY_STATUS
 from ..discovery_models import DevelopmentDossier, DiscoveryIdeaLink, DiscoveryCandidate, DiscoverySearch
 from ..sku_launch_models import SKULaunchRequest
 from ..sample_models import SupplierSample
@@ -155,8 +156,10 @@ def research(db, user, limit=50, offset=0):
     from ..radar_models import RadarConfig
     config = radar.config_dict(db.scalar(select(RadarConfig).where(RadarConfig.tenant_id == user['tenant_id'])))
     ideas = list(db.scalars(select(Idea).where(Idea.tenant_id == user['tenant_id']).order_by(Idea.updated_at.desc(), Idea.id).offset(offset).limit(limit+1)))
-    candidates = list(db.scalars(select(DiscoveryCandidate).where(DiscoveryCandidate.tenant_id == user['tenant_id']).order_by(DiscoveryCandidate.created_at.desc(), DiscoveryCandidate.id).offset(offset).limit(limit+1)))
-    searches = list(db.scalars(select(DiscoverySearch).where(DiscoverySearch.tenant_id == user['tenant_id']).order_by(DiscoverySearch.created_at.desc(), DiscoverySearch.id).offset(offset).limit(limit+1)))
+    candidates = list(db.scalars(select(DiscoveryCandidate).where(DiscoveryCandidate.tenant_id == user['tenant_id'],
+        DiscoveryCandidate.search_id.in_(select(DiscoverySearch.id).where(
+            DiscoverySearch.tenant_id == user['tenant_id'], DiscoverySearch.status != DISCOVERY_STATUS))).order_by(DiscoveryCandidate.created_at.desc(), DiscoveryCandidate.id).offset(offset).limit(limit+1)))
+    searches = list(db.scalars(select(DiscoverySearch).where(DiscoverySearch.tenant_id == user['tenant_id'], DiscoverySearch.status != DISCOVERY_STATUS).order_by(DiscoverySearch.created_at.desc(), DiscoverySearch.id).offset(offset).limit(limit+1)))
     from .discovery import candidate_present, search_present
     competitors = []
     if 'sales.read' in permissions(user):
