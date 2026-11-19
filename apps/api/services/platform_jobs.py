@@ -15,6 +15,7 @@ from sqlalchemy import func, or_, select
 from ..ai_job_models import AIJob
 from ..models import SKU, Notification, now
 from ..security import permissions
+from .supplier_offer_contracts import AI_TASKS as SUPPLIER_OFFER_TASKS, LETTER_TASK, QUOTE_TASK
 
 LEASE = timedelta(minutes=10)  # ai_jobs.LEASE: a running job's start is its lease minus this
 AI_RECENT = timedelta(hours=24)
@@ -46,6 +47,10 @@ AI_TASKS = {
     # R24 (IR23): Codex with live web search, up to ~25 minutes.
     'idea_market_research': ('ИИ исследует рынок для идеи «{name}»', 'Исследование рынка для идеи «{name}»',
                              '/new-products?kind=idea&selected={id}'),
+    LETTER_TASK: ('ИИ готовит письмо поставщику', 'Черновик письма поставщику',
+                  '/new-products?kind=idea&selected={id}&supplierRFQ={rfq}&supplierJob={job}'),
+    QUOTE_TASK: ('ИИ разбирает коммерческое предложение', 'Разбор коммерческого предложения',
+                 '/new-products?kind=idea&selected={id}&supplierRFQ={rfq}&supplierOffer={offer}&supplierJob={job}'),
     'supplier_deep_research': ('ИИ ищет производителей для идеи «{name}»', 'Поставщики для идеи «{name}»',
                                '/new-products?kind=idea&selected={id}&supplierRun={run}'),
     'import_mapping': ('ИИ сопоставляет колонки импорта', 'Сопоставление колонок импорта', None),
@@ -136,6 +141,16 @@ def _subject(db, job):
     if code in ('content_draft', 'price_advice'):
         sku = db.get(SKU, subject)
         return {'id': subject, 'name': short(sku.name) if sku and sku.tenant_id == tenant else 'товар'}
+    if code in SUPPLIER_OFFER_TASKS:
+        from ..supplier_offer_models import SupplierIdeaRFQ, SupplierOfferVersion
+        from ..supplier_research_models import SupplierResearchBrief
+        identity = subject.rpartition(':')[0]
+        offer = db.get(SupplierOfferVersion, identity) if code == QUOTE_TASK else None
+        rfq_id = (offer.idea_rfq_id if offer and offer.tenant_id == tenant else '') if code == QUOTE_TASK else identity
+        rfq = db.get(SupplierIdeaRFQ, rfq_id) if rfq_id else None
+        brief = db.get(SupplierResearchBrief, rfq.brief_id) if rfq and rfq.tenant_id == tenant else None
+        return {'id': brief.idea_id if brief and brief.tenant_id == tenant else '',
+                'rfq': rfq_id, 'offer': offer.id if offer and offer.tenant_id == tenant else '', 'job': job.id}
     if code == 'supplier_deep_research':
         from ..supplier_research_models import SupplierResearchBrief, SupplierResearchRun
         from ..workspace_models import Idea
@@ -309,6 +324,7 @@ def queue(db, user):
     jobs = db.scalars(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.requested_by == user['id'],
         AIJob.status != 'cancelled',
         AIJob.task_code != 'supplier_deep_research' if not {'ideas.read', 'supplier_research.read'} & permissions(user) else True,
+        AIJob.task_code.not_in(SUPPLIER_OFFER_TASKS) if 'supplier_research.manage' not in permissions(user) else True,
         or_(AIJob.status.in_(('queued', 'running')), AIJob.created_at >= since))
         .order_by(AIJob.created_at.desc(), AIJob.id).limit(30))
     items = ([_ai_item(db, job) for job in jobs] + _research(db, user, since) + _syncs(db, user, at)

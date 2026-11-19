@@ -22,6 +22,7 @@ EXTENSIONS = {'application/pdf': ('.pdf',), 'image/png': ('.png',),
 
 
 def can_upload(db, user, kind, row, *, identity=None):
+    if kind == 'supplier_idea_offer': return False  # Write through the atomic PP2 upload route.
     if kind == 'task':
         return 'tasks.write' in permissions(user) and row.status not in {'done', 'cancelled'} and can_work(db, row, user)
     if kind == 'discussion_message':
@@ -45,6 +46,12 @@ def can_upload(db, user, kind, row, *, identity=None):
 
 
 def parent(db, user, kind, identity, write=False):
+    if kind == 'supplier_idea_offer':
+        from . import supplier_idea_offers as offers
+        offers.guard(user, 'private')
+        if write:
+            raise HTTPException(403, 'Загружайте КП через карточку запроса')
+        return offers.get_offer(db, user, identity)
     if kind in {'task', 'product', 'approval', 'discussion_message'}:
         from ..domains.discussions import visible_object
         if kind == 'discussion_message':

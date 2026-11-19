@@ -29,6 +29,7 @@ pydantic==2.13.5
 pydantic_core==2.46.5
 Pygments==2.21.0
 PyJWT==2.15.1
+pypdfium2==5.14.0
 pytest==9.1.1
 reportlab==5.0.1
 SQLAlchemy==2.1.3

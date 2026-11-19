@@ -238,7 +238,8 @@ from .platform_feedback import ReplyDraft, source as feedback_source, prompt as 
 from . import insights_explain
 from . import factory_ai
 from . import idea_research
-from . import idea_market_research, supplier_research, supplier_research_contracts
+from . import idea_market_research, supplier_research, supplier_research_contracts, supplier_offer_ai
+from . import supplier_offer_contracts
 from .card_images import ImageResult, source as image_source, prompt as image_prompt
 from . import report_ask, expense_ai
 from . import block_ai, anomalies, article_suggest, price_advice
@@ -293,6 +294,14 @@ TASKS = {
     SUPPLIER_TASK: TaskSpec(SUPPLIER_TASK, supplier_research_contracts.LABEL, 'ideas.write', 'supplier_research_brief',
                             'public', 'supplier_deep_research.v1', supplier_research_contracts.SupplierResearchResult,
                             supplier_research.source, supplier_research.prompt),
+    supplier_offer_ai.LETTER: TaskSpec(supplier_offer_ai.LETTER, 'Черновик письма поставщику',
+                                     'supplier_research.manage', 'supplier_idea_rfq', 'internal', 'supplier_rfq_draft.v1',
+                                     supplier_offer_contracts.LetterDraft, supplier_offer_ai.letter_source,
+                                     supplier_offer_ai.letter_prompt, personal=True),
+    supplier_offer_ai.QUOTE: TaskSpec(supplier_offer_ai.QUOTE, 'Разбор коммерческого предложения',
+                                    'supplier_research.manage', 'supplier_idea_offer', 'internal', 'supplier_quote_extract.v1',
+                                    supplier_offer_contracts.QuoteDraft, supplier_offer_ai.quote_source,
+                                    supplier_offer_ai.quote_prompt, personal=True),
     # IR23: Codex with live web search; numbers are grounded by idea_market_research.ground() in the gateway.
     'idea_market_research': TaskSpec('idea_market_research', idea_market_research.LABEL, 'ideas.write', 'idea', 'internal',
                                      'idea_market_research.v1', idea_market_research.MarketReport, idea_market_research.source,
@@ -334,8 +343,8 @@ def present(job):
 
 def enqueue(db, user, task_code, subject_id, key, *, supplier_workflow=False):
     task = spec(task_code)
-    if task_code == SUPPLIER_TASK and not supplier_workflow:
-        raise HTTPException(422, 'Запускайте поиск из карточки идеи')
+    if task_code in {SUPPLIER_TASK, *supplier_offer_ai.TASKS} and not supplier_workflow:
+        raise HTTPException(422, 'Запускайте задачу из карточки идеи')
     if not authorized(task, user): raise HTTPException(403, 'Недостаточно прав для этой ИИ-задачи')
     config = route(db, user['tenant_id'], task)
     if task_code == 'card_images':
@@ -376,6 +385,9 @@ def visible(db, user, job_id):
         return job
     if not authorized(task, user): raise HTTPException(403, 'Недостаточно прав')
     if task.personal and job.requested_by != user['id']: raise HTTPException(404, 'Черновик не найден')
+    if job.task_code in supplier_offer_ai.TASKS:
+        current_user = supplier_offer_ai.checked_user(db, user)
+        supplier_offer_ai.assert_subject_visible(db, current_user, job)
     if job.task_code == 'import_mapping': task.source(db, user, job.subject_id)
     if job.task_code in ('anomaly_explain', 'day_summary'):
         from .report_summary import fresh_user
@@ -487,6 +499,10 @@ def report_audit(db,job):
         from .audit import log
         log(db, {'id': job.requested_by, 'tenant_id': job.tenant_id}, 'supplier_research.job_status',
             {'job_id': job.id, 'brief_id': job.subject_id, 'status': job.status})
+    if job.task_code in supplier_offer_ai.TASKS:
+        from .audit import log
+        log(db, {'id': job.requested_by, 'tenant_id': job.tenant_id}, 'supplier_offer.ai_status',
+            {'job_id': job.id, 'task_code': job.task_code, 'status': job.status})
     if job.task_code in ('idea_research', idea_market_research.TASK):
         from .audit import log
         log(db, {'id': job.requested_by, 'tenant_id': job.tenant_id},
@@ -532,7 +548,7 @@ async def run(session_factory: sessionmaker, providers, job_id):
             text = task.prompt(facts)
             if job.task_code in FACT_CHECKS and len(text) > 20000:
                 raise HTTPException(422, 'Слишком много фактов: сократите контекст ИИ')
-            allowed_numbers = numbers_in(text)
+            allowed_numbers = set() if job.task_code == supplier_offer_ai.QUOTE else numbers_in(text)
             if job.task_code == 'import_mapping':
                 # Confidence is a model score, not a financial fact. Keep the
                 # gateway's numeric guard for every other output number.
@@ -555,7 +571,8 @@ async def run(session_factory: sessionmaker, providers, job_id):
             db.commit(); return
         identity = {'id': job.requested_by, 'tenant_id': job.tenant_id, 'roles': job.roles}
         request = GatewayRequest(task_code=task.code, data_class=task.data_class, operation='complete', prompt_version=task.prompt_version,
-                                 input_text=text[:20000], estimated_cost=ESTIMATE, allowed_numbers=allowed_numbers,
+                                 input_text=text[:20000], estimated_cost=ESTIMATE,
+                                 allowed_numbers=allowed_numbers,
                                  idempotency_key=f'job:{job.id}:{job.attempts}')
     try:
         outcome = await Gateway(session_factory, providers).invoke(identity, request, task.schema)
@@ -590,7 +607,15 @@ async def run(session_factory: sessionmaker, providers, job_id):
                     insights_explain.validate_output(facts, outcome.output)
                 if job.task_code in ('card_content', 'card_category'):
                     factory_ai.validate_output(db, identity, job, outcome.output)
-                job.status, job.result = 'done', outcome.output.model_dump()
+                if job.task_code in supplier_offer_ai.TASKS:
+                    task.source(db, identity, job.subject_id)
+                    if job.task_code == supplier_offer_ai.LETTER:
+                        supplier_offer_ai.letter_check(facts, outcome.output, allowed_numbers)
+                    else:
+                        supplier_offer_ai.quote_check(facts, outcome.output)
+                    job.status, job.result = 'done', outcome.output.model_dump(mode='json')
+                else:
+                    job.status, job.result = 'done', outcome.output.model_dump()
             except (ValueError, HTTPException) as error:
                 job.status, job.result, job.error = 'failed', None, str(error.detail) if isinstance(error, HTTPException) else str(error)
         if job.task_code in ('report_summary', 'review_reply', 'question_answer', 'idea_research', 'change_explain', idea_market_research.TASK) and job.status == 'done':

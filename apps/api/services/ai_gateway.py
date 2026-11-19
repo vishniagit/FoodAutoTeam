@@ -19,6 +19,7 @@ from ..ai_models import AIRouteConfig,AIBudget,AIMonthLedger,AICall,AIBudgetAler
 from ..models import Notification,now
 from .ai_policy import numbers_from_source, foreign_numbers,Route,permitted_route
 from .supplier_research_contracts import TASK as SUPPLIER_TASK
+from .supplier_offer_contracts import AI_TASKS as PRIVATE_SUPPLIER_TASKS, QUOTE_TASK
 
 Q=Decimal('.0001')
 # Seconds the route allows one attempt; a provider with its own clock (Codex) stops a little earlier,
@@ -223,6 +224,8 @@ class Gateway:
         supplier_web = request.task_code == SUPPLIER_TASK
         if supplier_web and (config['provider'], config['region'], request.data_class) != ('codex', 'foreign', 'public'):
             raise PermissionError('Поиск поставщиков использует публичный маршрут Codex')
+        if request.task_code in PRIVATE_SUPPLIER_TASKS and (config['region'], request.data_class) != ('local', 'internal'):
+            raise PermissionError('Конфиденциальные КП обрабатываются только локальным провайдером')
         # PP1's adapter owns both phases inside one reservation and deadline.
         retries = 0 if supplier_web else config['retries']
         provider=self.providers.get(config['provider'])
@@ -264,7 +267,10 @@ class Gateway:
                 cost+=result.cost;tokens+=result.tokens
                 if result.cost>allowance:failure='provider_cost_limit_exceeded';break
                 try:
-                    output=schema.model_validate(result.payload,strict=True)
+                    if request.task_code == QUOTE_TASK:
+                        output=schema.model_validate_json(json.dumps(result.payload),strict=True)
+                    else:
+                        output=schema.model_validate(result.payload,strict=True)
                 except (ValueError,TypeError):
                     failure='output_validation_failed';break
                 if ground is not None:
@@ -276,7 +282,7 @@ class Gateway:
                         note=correction(request.task_code,invented)
                         request=request.model_copy(update={'input_text':(request.input_text[:20000-len(note)]+note)})
                         continue
-                elif not supplier_web and request.operation in {'complete','chat','extract'}:
+                elif not supplier_web and request.task_code != QUOTE_TASK and request.operation in {'complete','chat','extract'}:
                     invented=foreign_numbers(json.dumps(output.model_dump(mode='json'),ensure_ascii=False),request.allowed_numbers)
                     if invented:
                         output=None;failure='output_validation_failed'
