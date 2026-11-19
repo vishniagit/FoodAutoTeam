@@ -87,6 +87,13 @@ const families = {
     [source("Лента обращений", "/feedback"), sync],
     ["platform_feedback.py", "review_insights_v2.py"],
   ],
+  settings: [
+    "Настройки",
+    "Параметры работы организации.",
+    "Состав, кворум и скоринговая карта комитета сохраняются как версия политики.",
+    [source("Настройки комитета", "/settings?tab=assortment-committee")],
+    ["committee_common.py"],
+  ],
   "new-products": [
     "Новые продукты",
     "Исследования и этапы запуска новых продуктов.",
@@ -140,15 +147,22 @@ const screens: Record<BlockFamily, string[]> = {
   finance: ["summary", "trend", "registry", "totals"],
   supply: ["summary", "chart", "registry", "warehouse", "orders"],
   team: ["summary", "people"],
-  "new-products": ["summary", "table", "registry"],
+  "new-products": ["summary", "table", "registry", "committee-new", "committee-upcoming", "committee-queue",
+    "committee-intake", "committee-past", "committee-agenda", "committee-members", "committee-controls",
+    "committee-protocol-link", "committee-ballot", "committee-decision", "committee-finalize",
+    "committee-item-actions", "committee-market", "committee-economics", "committee-forecast", "committee-risks",
+    "committee-cannibalization", "committee-packaging", "committee-suppliers", "committee-score", "committee-votes",
+    "committee-to-vote", "committee-approval", "committee-protocol-decisions"],
   reports: ["widget", "urgent-replenishment"],
   products: [],
   insights: [],
   tables: [],
   feedback: [],
+  settings: [],
 };
 // L12: named layout slots supplement the original C11 declarations.
 const layoutSlots: Partial<Record<BlockFamily, string[]>> = {
+  settings: ["committee-roster", "committee-quorum", "committee-thresholds", "committee-weights", "committee-schedule"],
   sales: [
     "details",
     "details-1",
@@ -269,6 +283,13 @@ explain(
   "Товары с наибольшим ростом и падением выручки.",
   "Сравниваются текущий и предыдущий периоды по сохранённым фактам. Без полной выручки одного из периодов изменение помечается как неполное.",
   "/insights",
+);
+explain(
+  "home.committee-events",
+  "События комитета",
+  "Назначенные заседания, открытое голосование и принятые решения.",
+  "Показаны персональные события участника за последние две недели.",
+  "/new-products?tab=committee",
 );
 explain(
   "home.new-products",

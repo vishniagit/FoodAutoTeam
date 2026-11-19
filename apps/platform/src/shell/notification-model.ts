@@ -18,6 +18,9 @@ export function notificationPath(href: string | null): string | null {
   const path = url.pathname;
   if (path === "/factory")
     return actionReturn(href) || factoryReturn(href) || "/factory";
+  if (path === "/new-products" && url.searchParams.get("tab") === "committee" && url.searchParams.has("meeting")) {
+    return `/new-products?${new URLSearchParams({ tab: "committee", meeting: url.searchParams.get("meeting")! })}`;
+  }
   if (path === "/tasks/approvals") return "/home";
   if (path === "/sales/reviews") return "/feedback";
   if (path.startsWith("/products/discovery")) return "/new-products";

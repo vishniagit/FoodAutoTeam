@@ -4,7 +4,10 @@ import { ir23 } from "../../i18n/ir23";
 import { u22 } from "../../i18n/u22";
 import { TransitionBoard } from "../../experience/TransitionBoard";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
-import { useScreenState } from "../../experience/Navigation";
+import { ak12 } from "../../i18n/ak12";
+import Admission from "./committee/Admission";
+import Committee from "./committee/Committee";
+import { useScreenParams, useScreenState } from "../../experience/Navigation";
 import { p23 as motionCopy } from "../../i18n/p23";
 import Research from "./Research";
 import Packaging from "./Packaging";
@@ -59,7 +62,10 @@ export default function NewProducts({
   me: Me;
   go: (path: string) => void;
 }) {
-  const [tab, setTab] = useScreenState(
+  const canIdeas = me.permissions.includes("ideas.read");
+  const canCommittee = me.permissions.includes("committee.read");
+  const params = useScreenParams();
+  const [selectedTab, setTab] = useScreenState(
       "tab",
       (params) => params.get("tab") || "funnel",
     ),
@@ -67,6 +73,7 @@ export default function NewProducts({
     [search, setSearch] = useState(""),
     [stage, setStage] = useState("all"),
     [offset, setOffset] = useState(0);
+  const tab = (!canIdeas && canCommittee) || params.get("tab") === "committee" ? "committee" : selectedTab;
   const [selected, setSelected] = useState<Item | null>(null),
     [form, setForm] = useState<Mode | null>(null);
   const page = useQuery({
@@ -85,6 +92,7 @@ export default function NewProducts({
           },
         }),
       ),
+    enabled: canIdeas && tab === "funnel",
     staleTime: 60_000,
   });
   const data = page.data;
@@ -92,7 +100,7 @@ export default function NewProducts({
   const linkedKind = new URLSearchParams(location.search).get("kind");
   const linked = useQuery({
     queryKey: [...key, "linked", linkedKind, linkedId],
-    enabled: !!linkedId && ["idea", "dossier"].includes(linkedKind ?? ""),
+    enabled: canIdeas && !!linkedId && ["idea", "dossier"].includes(linkedKind ?? ""),
     queryFn: () =>
       result(
         api.GET("/v3/new-products/{kind}/{identity}", {
@@ -106,8 +114,8 @@ export default function NewProducts({
       ),
   });
   useEffect(() => {
-    if (linked.data) setSelected(linked.data.item);
-  }, [linked.data]);
+    if (linked.data && tab !== "committee") setSelected(linked.data.item);
+  }, [linked.data, tab]);
   const objectMenu = (item: Item) =>
     objectActions({
       open: () => setSelected(item),
@@ -277,6 +285,7 @@ export default function NewProducts({
                       params: { path: { kind: item.kind, identity: item.id } },
                     }),
                   );
+                  if (item.committee_managed) return null;
                   const action = proposedTransition(
                     item.kind,
                     target,
@@ -317,7 +326,7 @@ export default function NewProducts({
   return (
     <div className="stack dashboard-gap np-root" data-p13a>
       <h2 className="sr-only">{t.title}</h2>
-      <div className="row-between np-wrap u22-np-head">
+      {tab !== "committee" && <div className="row-between np-wrap u22-np-head">
         <span className="muted">{t.funnel}</span>
         {me.permissions.includes("ideas.write") && (
           <div className="u22-np-actions">
@@ -330,16 +339,20 @@ export default function NewProducts({
             <small className="muted">{u22.ideas.createHint}</small>
           </div>
         )}
-      </div>
+      </div>}
       <Tabs
         label={t.title}
         value={tab}
         onChange={(v) => {
+          if (v === "committee" || params.get("tab") === "committee") {
+            setSelected(null);
+            go(`/new-products?tab=${v}`);
+          }
           setTab(v);
           setOffset(0);
         }}
         items={[
-          { value: "funnel", label: t.funnel, content: records },
+          ...(canIdeas ? [{ value: "funnel", label: t.funnel, content: records },
           {
             value: "research",
             label: t.research,
@@ -368,7 +381,8 @@ export default function NewProducts({
               tab === "launch" ? (
                 <Workbench key="launch" tab="launch" me={me} go={go} />
               ) : undefined,
-          },
+          }] : []),
+          ...(canCommittee ? [{ value: "committee", label: ak12.tab, content: tab === "committee" ? <Committee go={go} /> : undefined }] : []),
         ]}
       />
       <Inspector
@@ -497,6 +511,7 @@ function Details({
               </p>
             )}
           </Card>
+          {item.kind === "idea" && me.permissions.includes("committee.read") && <Admission ideaId={item.id} />}
           {item.kind === "idea" && <IdeaMarketResearch ideaId={item.id} me={me} />}
           {item.kind === "dossier" && allowed("ideas.write") && (
             <div className="row np-wrap">

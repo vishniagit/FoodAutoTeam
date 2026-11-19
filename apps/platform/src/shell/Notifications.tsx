@@ -152,6 +152,7 @@ export default function Notifications({
             const fresh = page.items.filter(
               (item) =>
                 ids.has(item.id) &&
+                !item.kind.startsWith("committee.") &&
                 item.unread &&
                 Date.parse(item.last_event_at) >= started,
             );

@@ -65,6 +65,16 @@ for role in ROLES.keys() - {'viewer'}:
 for role in ('head', 'admin', 'finance', 'marketplace_manager'):
     PERMISSIONS[role].add('marketplace_reports.sync')
 
+# Voting and chair powers also require appointment on the specific meeting.
+for role in ROLES:
+    PERMISSIONS[role] |= {'committee.read', 'committee.vote', 'committee.finalize'}
+for role in ('head', 'admin'):
+    PERMISSIONS[role] |= {'committee.manage', 'committee.filter'}
+PERMISSIONS['product_manager'].add('committee.filter')
+PERMISSIONS['analyst'].add('committee.market_review')
+PERMISSIONS['finance'].add('committee.finance_review')
+
+
 def demo_enabled():
     return os.getenv('PLATFORM_MODE', 'false').lower() != 'true' and os.getenv('DEMO_MODE', 'false').lower() == 'true'
 

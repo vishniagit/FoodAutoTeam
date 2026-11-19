@@ -6,6 +6,7 @@ from ...security import db_session, require
 from ...services.platform_myday import myday as compose, live_state
 from ...services import platform_snapshots
 from .core_schemas import MyDay
+from ...services.committee_views import myday as committee_day
 
 router = APIRouter(tags=['platform-myday'])
 
@@ -16,4 +17,4 @@ def myday(role: Literal['head', 'marketplace_manager', 'designer', 'admin'] | No
     role = role or next((r for r in ('head', 'marketplace_manager', 'designer') if r in effective_roles(user)), sorted(effective_roles(user))[0])
     data = platform_snapshots.read(db, user, 'myday', {'role': role}, lambda: compose(db, user, role))
     # Task state is small and must not wait for the financial snapshot worker.
-    return {**data, **live_state(db, user, role)}
+    return {**data, **live_state(db, user, role), 'committee': committee_day(db, user)}

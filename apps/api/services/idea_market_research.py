@@ -682,6 +682,11 @@ def start(db, user, idea_id, request_key):
     key = 'market:' + ai_jobs.user_key(user['id'])[:32] + ':' + str(request_key)
     existing = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.idempotency_key == key))
     if existing is None:
+        if idea.committee_managed:
+            from .committee_admission import case_for
+            case = case_for(db, idea)
+            if case is None or case.state not in ('research_pending', 'rework', 'eligible', 'scheduled') or case.triage_by is None:
+                raise HTTPException(422, 'Руководитель должен сначала утвердить исследование текущей версии')
         state = quota(db, user)
         if state['enabled'] and state['can_request'] and state['remaining'] <= 0:
             raise HTTPException(429, f'Лимит исследований на сегодня исчерпан ({state["daily_limit"]}). Попробуйте завтра')
@@ -701,6 +706,8 @@ def complete(db, job, facts, call):
     run = db.scalar(select(IdeaResearchRun).where(IdeaResearchRun.tenant_id == job.tenant_id, IdeaResearchRun.job_id == job.id))
     if run is None: return
     if job.status == 'done' and job.result:
+        from ..workspace_models import Idea
+        db.scalar(select(Idea.id).where(Idea.tenant_id == run.tenant_id, Idea.id == run.idea_id).with_for_update())
         report = dict(job.result)
         report['totals'] = totals(report)
         job.result = report

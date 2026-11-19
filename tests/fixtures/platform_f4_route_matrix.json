@@ -5008,5 +5008,155 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.jobs.jobs"
+  },
+  "GET /v3/assortment-committee/eligible": {
+    "actor": true,
+    "permissions": [
+      "committee.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.eligible"
+  },
+  "GET /v3/assortment-committee/intake": {
+    "actor": true,
+    "permissions": [
+      "committee.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.intake"
+  },
+  "GET /v3/assortment-committee/items/{identity}": {
+    "actor": true,
+    "permissions": [
+      "committee.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.item_detail"
+  },
+  "GET /v3/assortment-committee/meetings": {
+    "actor": true,
+    "permissions": [
+      "committee.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.meeting_list"
+  },
+  "GET /v3/assortment-committee/meetings/{identity}": {
+    "actor": true,
+    "permissions": [
+      "committee.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.meeting_detail"
+  },
+  "GET /v3/assortment-committee/meetings/{identity}/protocol": {
+    "actor": true,
+    "permissions": [
+      "committee.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.protocol"
+  },
+  "GET /v3/new-products/ideas/{identity}/committee": {
+    "actor": true,
+    "permissions": [
+      "committee.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.idea_case"
+  },
+  "GET /v3/settings/assortment-committee": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.policy"
+  },
+  "POST /v3/assortment-committee/conditions/{identity}/verify": {
+    "actor": true,
+    "permissions": [
+      "committee.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.verify"
+  },
+  "POST /v3/assortment-committee/items/{identity}/actions": {
+    "actor": true,
+    "permissions": [
+      "committee.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.item_action"
+  },
+  "POST /v3/assortment-committee/items/{identity}/finalize": {
+    "actor": true,
+    "permissions": [
+      "committee.finalize"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.finalize"
+  },
+  "POST /v3/assortment-committee/meetings": {
+    "actor": true,
+    "permissions": [
+      "committee.finalize"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.create_meeting"
+  },
+  "POST /v3/assortment-committee/meetings/{identity}/actions": {
+    "actor": true,
+    "permissions": [
+      "committee.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.meeting_action"
+  },
+  "POST /v3/assortment-committee/meetings/{identity}/agenda": {
+    "actor": true,
+    "permissions": [
+      "committee.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.meeting_agenda"
+  },
+  "POST /v3/new-products/ideas/{identity}/committee/filter": {
+    "actor": true,
+    "permissions": [
+      "committee.filter"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.filter_idea"
+  },
+  "POST /v3/new-products/ideas/{identity}/committee/triage": {
+    "actor": true,
+    "permissions": [
+      "ideas.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.triage"
+  },
+  "PUT /v3/assortment-committee/items/{identity}/scores": {
+    "actor": true,
+    "permissions": [
+      "committee.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.scores"
+  },
+  "PUT /v3/assortment-committee/items/{identity}/vote": {
+    "actor": true,
+    "permissions": [
+      "committee.vote"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.vote"
+  },
+  "PUT /v3/new-products/ideas/{identity}/committee/concept": {
+    "actor": true,
+    "permissions": [
+      "ideas.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.idea_concept"
+  },
+  "PUT /v3/new-products/ideas/{identity}/committee/finance-review": {
+    "actor": true,
+    "permissions": [
+      "committee.finance_review"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.finance_review"
+  },
+  "PUT /v3/new-products/ideas/{identity}/committee/market-review": {
+    "actor": true,
+    "permissions": [
+      "committee.market_review"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.market_review"
+  },
+  "PUT /v3/settings/assortment-committee": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.update_policy"
   }
 }
