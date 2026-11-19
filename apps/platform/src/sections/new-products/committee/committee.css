@@ -123,10 +123,10 @@
 
 @container (max-width: 680px) {
   .ak12-seat {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .ak12-seat > :first-child {
+  .ak12-seat > :nth-child(-n + 3) {
     grid-column: 1 / -1;
   }
 }
