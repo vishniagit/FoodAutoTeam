@@ -147,7 +147,18 @@ class TaskBoard(BaseModel):
     columns: list[TaskColumn]
 
 
+class CommitteeCalendarEvent(BaseModel):
+    id: str
+    title: str
+    starts_at: datetime
+    ends_at: datetime
+    timezone: str
+    status: str
+    href: str
+
+
 class TaskCalendar(TaskPage):
+    events: list[CommitteeCalendarEvent] = Field(default_factory=list)
     month: str
     timezone: str = 'Europe/Moscow'
 

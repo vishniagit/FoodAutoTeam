@@ -130,6 +130,11 @@ def edit(identity: str, body: Edit, user=Depends(require('ideas.write')), db=Dep
         if body.economics or body.budget is not None: raise HTTPException(403, 'Нет права менять экономику')
         values.pop('economics'); values.pop('budget')
     changed_basis = any(getattr(row, k) != values.get(k) for k in ('specification', 'supplier_id', 'sku_id')) or ('economics' in values and row.economics != values['economics']) or ('budget' in values and row.budget != body.budget)
+    from ..committee_launch_models import LaunchPlan
+    if row.sku_id != body.sku_id and db.scalar(select(LaunchPlan.id).where(
+        LaunchPlan.tenant_id == row.tenant_id, LaunchPlan.dossier_id == row.id,
+    )):
+        raise HTTPException(409, 'Сменить товар после подтверждённого запуска нельзя')
     claim(db, row, body.version)
     for key, value in values.items(): setattr(row, key, body.budget if key == 'budget' else value)
     if changed_basis: service.invalidate(db, row, user)
@@ -247,8 +252,15 @@ def review(identity: str, body: Review, user=Depends(require('ideas.write')), db
     from ..services.operations import resolve_task
     row = owned(db, DevelopmentDossier, identity, user['tenant_id'])
     if row.stage != 'launched' or not row.launched_on: raise HTTPException(422, 'Продукт ещё не запущен')
-    if now().date() < date.fromisoformat(row.launched_on) + timedelta(days=body.days): raise HTTPException(422, 'Период оценки ещё не наступил')
     claim(db, row, body.version)
+    from ..committee_launch_models import LaunchPlan
+    from ..services.committee_launch_reviews import capture
+    plan = db.scalar(select(LaunchPlan).where(LaunchPlan.tenant_id == row.tenant_id,
+        LaunchPlan.dossier_id == row.id).with_for_update().execution_options(populate_existing=True))
+    if plan:
+        capture(db, user, plan, body.days, decision=body.decision, note=body.note)
+    elif now().date() < date.fromisoformat(row.launched_on) + timedelta(days=body.days):
+        raise HTTPException(422, 'Период оценки ещё не наступил')
     reviews = {**row.decisions.get('reviews', {}), str(body.days): {'decision': body.decision, 'note': body.note, 'actor': user['id'], 'at': now().isoformat()}}
     row.decisions = {**row.decisions, 'reviews': reviews}
     service.history(row, user, 'review_' + str(body.days), body.note)

@@ -16,6 +16,7 @@ import {
 import { result } from "../request";
 import Admission from "./Admission";
 import AgendaItem from "./AgendaItem";
+import { LaunchById } from "./Launch";
 import Protocol from "./Protocol";
 import {
   committeeKey,
@@ -42,11 +43,13 @@ type Meeting = Schema["MeetingView"];
 
 export default function Committee({ go }: { go: Go }) {
   const params = useScreenParams();
+  const launch = params.get("launch");
   const item = params.get("item"),
     meeting = params.get("meeting"),
     caseId = params.get("case");
   if (caseId) return <Admission key={caseId} ideaId={caseId} go={go} />;
-  if (item) return <AgendaItem key={item} id={item} go={go} />;
+  if (launch) return <LaunchById key={launch} id={launch} go={go} focus={params.get("milestone")} />;
+  if (item) return <AgendaItem key={item} id={item} go={go} launchTab={params.get("itemTab") === "launch"} />;
   if (meeting && params.has("protocol")) {
     const revision = Number(params.get("protocol")) || undefined;
     return (

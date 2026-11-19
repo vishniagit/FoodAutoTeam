@@ -5219,5 +5219,68 @@
       "procurement.write"
     ],
     "handler": "apps.api.domains.platform_v3.supplier_research.publish_shortlist"
+  },
+  "GET /v3/assortment-committee/launches/{identity}": {
+    "actor": true,
+    "permissions": [
+      "committee.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.launch_detail"
+  },
+  "GET /v3/new-products/ideas/{identity}/committee/launch": {
+    "actor": true,
+    "permissions": [
+      "committee.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.idea_launch"
+  },
+  "PATCH /v3/assortment-committee/launches/{identity}/milestones/{kind}": {
+    "actor": true,
+    "permissions": [
+      "committee.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.launch_milestone"
+  },
+  "POST /v3/assortment-committee/launches/{identity}/estimate/confirm": {
+    "actor": true,
+    "permissions": [
+      "committee.finance_review"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.launch_confirm"
+  },
+  "POST /v3/assortment-committee/launches/{identity}/expenses": {
+    "actor": true,
+    "permissions": [
+      "committee.finance_review"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.launch_expense"
+  },
+  "POST /v3/assortment-committee/launches/{identity}/overage": {
+    "actor": true,
+    "permissions": [
+      "committee.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.launch_overage"
+  },
+  "POST /v3/assortment-committee/launches/{identity}/reviews": {
+    "actor": true,
+    "permissions": [
+      "committee.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.launch_review"
+  },
+  "PUT /v3/assortment-committee/launches/{identity}/estimate": {
+    "actor": true,
+    "permissions": [
+      "committee.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.launch_estimate"
+  },
+  "GET /v3/assortment-committee/launches/{identity}/expense-options": {
+    "actor": true,
+    "permissions": [
+      "committee.finance_review"
+    ],
+    "handler": "apps.api.domains.platform_v3.assortment_committee.launch_expense_options"
   }
 }

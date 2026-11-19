@@ -2,6 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { api } from "../../../api/client";
 import { ScreenBlock, ScreenLayout } from "../../../experience/ScreenLayout";
+import { ak3 } from "../../../i18n/ak3";
+import { Tabs } from "../../../ui/ContentTabs";
+import { LaunchById } from "./Launch";
 import { ak12 as t } from "../../../i18n/ak12";
 import { date, formatPct, money } from "../../../lib/format";
 import {
@@ -41,9 +44,11 @@ const options = <T extends string>(labels: Record<T, string>) =>
 export default function AgendaItem({
   id,
   go,
+  launchTab,
 }: {
   id: string;
   go: (path: string) => void;
+  launchTab: boolean;
 }) {
   const query = useQuery({
     queryKey: [...committeeKey, "item", id],
@@ -56,6 +61,12 @@ export default function AgendaItem({
     refetchInterval: 8000,
   });
   const item = query.data;
+  const launchId = item?.decision?.launch_id;
+  const tabs = launchId && (
+    <Tabs value={launchTab ? "launch" : "materials"} label={ak3.launch}
+      onChange={(value) => go(committeePath({ item: id, ...(value === "launch" ? { itemTab: value } : {}) }))}
+      items={[{ value: "materials", label: ak3.materials }, { value: "launch", label: ak3.launch }]} />
+  );
   return (
     <div className="stack dashboard-gap">
       <PageHeader
@@ -77,7 +88,9 @@ export default function AgendaItem({
         error={query.error}
         retry={query.refetch}
       />
-      {item && (
+      {tabs}
+      {launchId && launchTab && <LaunchById id={launchId} go={go} />}
+      {item && !(launchId && launchTab) && (
         <>
           {item.changed && <p role="status">{t.stale}</p>}
           <ScreenLayout page="new-products:committee-item">
@@ -200,7 +213,12 @@ export default function AgendaItem({
               defaultWidth="full"
             >
               <Card title={t.suppliers}>
-                <p>{t.suppliersPending}</p>
+                {item.material.shortlist ? <>
+                  <p className="muted">Опубликованная версия {item.material.shortlist.revision}</p>
+                  <ul className="ak12-list">{item.material.shortlist.entries.map(supplier =>
+                    <li key={supplier.candidate_id}><div><strong>{supplier.name}</strong>
+                      <p>{supplier.rationale}</p></div></li>)}</ul>
+                </> : <p>Нет данных · к пункту повестки не привязан опубликованный список.</p>}
               </Card>
             </ScreenBlock>
             <ScreenBlock
@@ -941,7 +959,8 @@ export function Decision({
                   {date(condition.due_on)} ·{" "}
                   {condition.status === "verified"
                     ? t.conditionVerified
-                    : t.conditionOpen}
+                    : condition.status === "expired" ? "Основание просрочено" : t.conditionOpen}
+                  {condition.valid_until && ` · Действует до ${date(condition.valid_until)}`}
                 </small>
                 {allowVerification && condition.can_verify && (
                   <VerifyCondition condition={condition} />
@@ -961,11 +980,12 @@ function VerifyCondition({
   condition: Schema["ConditionView"];
 }) {
   const [evidence, setEvidence] = useState("");
+  const [validUntil, setValidUntil] = useState("");
   const save = useCommitteeMutation(() =>
     result(
       api.POST("/v3/assortment-committee/conditions/{identity}/verify", {
         params: { path: { identity: condition.id } },
-        body: { ...ticket(condition.version), evidence },
+        body: { ...ticket(condition.version), evidence, valid_until: validUntil || null },
       }),
     ),
   );
@@ -982,6 +1002,7 @@ function VerifyCondition({
           value={evidence}
           onChange={(event) => setEvidence(event.target.value)}
         />
+        <Input type="date" label="Основание действует до" value={validUntil} onChange={event => setValidUntil(event.target.value)} />
       </MutatingForm>
       <SaveStatus mutation={save} />
     </div>

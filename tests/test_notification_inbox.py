@@ -167,7 +167,7 @@ def seed_supported(db):
     for kind,payload in payloads.items():
         source=OutboxEvent(tenant_id=TENANT,event_type=kind,payload=payload)
         db.add(source);db.flush();_handle_event(db,source)
-    for kind in COMMITTEE_KINDS:  # AK12: personal committee notices for the reader
+    for kind in (*COMMITTEE_KINDS, 'committee.launch_review_due'):
         db.add(Notification(tenant_id=TENANT,role='head',kind=kind,object_ref='committee-meeting-fixture',subject='alice',title='Known '+kind))
     db.flush()
     return {'sku':sku.id,'search':search.id,'document':document.id,'order':order.id}
@@ -180,8 +180,8 @@ def test_every_active_notification_kind_has_verified_context_and_a_real_target(r
     assert response.status_code==200,response.text
     rows=response.json()['items']
     assert {row['kind'] for row in rows}==set(inbox.SUPPORTED_KINDS)
-    assert len(rows)==35 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
-    assert api.get(ROOT+'/summary').json()['unread_count']==35
+    assert len(rows)==36 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
+    assert api.get(ROOT+'/summary').json()["unread_count"]==36
     fulfillment = [row for row in rows if row['kind'].startswith('integration.')]
     assert all(row['href'] == '/supply?tab=warehouse' and row['title'].startswith('Склад фулфилмента') for row in fulfillment)
     research=next(row for row in rows if row['kind']=='discovery.completed')

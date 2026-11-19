@@ -109,6 +109,8 @@ class MarketReview(Command):
     packaging: Text = ''
     analogs: list[Analog] = Field(default_factory=list, max_length=12)
     manual_forecast: Text = ''
+    planned_units: dict[Annotated[str, StringConstraints(pattern=r'^(wb|ozon|ym|other):(30|60|90)$')],
+                        Annotated[int, Field(ge=0, le=10_000_000)]] = Field(default_factory=dict, max_length=12)
     season_start_factor: Annotated[Decimal, Field(gt=0, le=10)] | None = None
     forecast_basis: Text = ''
 
@@ -245,6 +247,7 @@ class CommitteeFinalize(Command):
 
 class ConditionVerification(Command):
     evidence: Reason
+    valid_until: date | None = None
 
 
 class MemberView(Contract):
@@ -357,7 +360,21 @@ class ForecastView(Contract):
     basis: str
 
 
+class ShortlistEntry(Contract):
+    candidate_id: str
+    name: str
+    rationale: str
+    candidate_version: int
+
+
+class CommitteeShortlist(Contract):
+    id: str
+    revision: int
+    entries: list[ShortlistEntry]
+
+
 class MaterialView(Contract):
+    shortlist: CommitteeShortlist | None = None
     id: str
     schema_version: int
     content_hash: str
@@ -402,6 +419,7 @@ class QuorumView(Contract):
 
 
 class ConditionView(LaunchCondition):
+    valid_until: date | None = None
     id: str
     status: str
     version: int
@@ -409,6 +427,7 @@ class ConditionView(LaunchCondition):
 
 
 class DecisionView(Contract):
+    launch_id: str | None = None
     id: str
     outcome: Outcome | Literal['postponed']
     reason: str | None

@@ -141,6 +141,12 @@ def present(db, user, row):
 
 
 def outcomes(db, user, row):
+    from ..committee_launch_models import LaunchPlan
+    from .committee_launch_reviews import reviews
+    plan = db.scalar(select(LaunchPlan).where(LaunchPlan.tenant_id == row.tenant_id, LaunchPlan.dossier_id == row.id))
+    if plan:
+        return {'state': 'committee_launch', 'source': 'Факты SKU по дням и отчёты',
+                'launch_plan_id': plan.id, 'reviews': reviews(db, plan, 'finance.read' in permissions(user))}
     if row.stage != 'launched' or not row.launched_on or not row.sku_id or 'finance.read' not in permissions(user): return None
     from ..workspace_models import FinanceLine
     from ..domains.finance import ARTICLES
@@ -164,13 +170,21 @@ def advance(db, user, row, note):
     if row.stage == 'approval':
         if not effective_roles(user) & {'head', 'admin', 'product_manager'}: raise HTTPException(403, 'Нужно решение руководителя или продакт-менеджера')
         row.decisions = {**row.decisions, 'revision': row.revision, 'actor': user['id'], 'at': now().isoformat(), 'note': note, 'source_hash': evidence(db, row)[-1]}
+    from . import committee_launch as launch
+    plan = None
+    if row.stage == 'receipt':
+        plan = launch.plan_for_sku(db, user, row.sku_id, 'before_sales', authorize_spend=True)
     old = row.stage
     row.stage = STAGES[[s[0] for s in STAGES].index(old) + 1][0]
     resolve_task(db, row.tenant_id, 'development_' + old, row.id)
     history(row, user, 'advanced', note)
     if row.stage == 'launched':
-        row.launched_on = now().date().isoformat()
-        for days in (30, 60, 90):
+        if plan:
+            launch.record_launch(db, user, plan, row)
+            row.launched_on = plan.launched_on.isoformat()
+        else:
+            row.launched_on = now().date().isoformat()
+        for days in (() if plan else (30, 60, 90)):
             task = exception_task(db, row.tenant_id, 'development_review_' + str(days), row.id,
                 f'Оценить продукт через {days} дней: ' + row.title, 'product_manager', days=1)
             task.due_at = now() + timedelta(days=days)

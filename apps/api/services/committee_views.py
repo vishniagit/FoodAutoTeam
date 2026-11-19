@@ -86,9 +86,14 @@ def ballot(row, member, show_comment, personal=False):
 
 def condition_view(db, user, condition, frozen=False):
     verifier = staff(db, condition.tenant_id).get(condition.requirement['verifier_id']) if not frozen else None
-    return {**condition.requirement, 'id': condition.id, 'status': 'open' if frozen else condition.status,
+    from .committee_launch import local_today
+    valid_until = (condition.evidence or {}).get('valid_until') if not frozen else None
+    status = 'open' if frozen else condition.status
+    if valid_until and valid_until < str(local_today(db, condition.tenant_id)):
+        status = 'expired'
+    return {**condition.requirement, 'id': condition.id, 'status': status, 'valid_until': valid_until,
             'version': 1 if frozen else condition.version, 'can_verify': bool(verifier and verifier.subject == user['id']
-            and condition.status != 'verified')}
+            and status != 'verified')}
 
 
 def item_view(db, user, item, meeting, *, protocol=False):
@@ -110,17 +115,23 @@ def item_view(db, user, item, meeting, *, protocol=False):
     if decision:
         conditions = list(db.scalars(rows(CommitteeCondition, item.tenant_id)
                     .where(CommitteeCondition.decision_id == decision.id).order_by(CommitteeCondition.created_at, CommitteeCondition.id)))
-        result = {'id': decision.id, 'outcome': decision.outcome, 'reason': decision.reason if financial else None,
+        from ..committee_launch_models import LaunchPlan
+        plan = db.scalar(rows(LaunchPlan, item.tenant_id).where(LaunchPlan.decision_id == decision.id)) if not protocol else None
+        result = {'id': decision.id, 'launch_id': plan.id if plan else None, 'outcome': decision.outcome, 'reason': decision.reason if financial else None,
             'system_reason': decision.result['system_reason'], 'author': decision.author,
             'quorum': decision.result['quorum'], 'score': decision.result['score'], 'recommendation': decision.result['recommendation'],
             'conditions': [condition_view(db, user, row, protocol) for row in conditions
                            if financial or condition_visible(db, user, row)]}
     options = {identity: employee for identity, employee in staff(db, meeting.tenant_id).items()
                if identity in {member.employee_id for member in members.values()}} if opened and meetings.can_finalize(user, meeting) else {}
+    shortlist = material.shortlist(db, user, snapshot, summary['idea_id'])
+    suppliers = {'id': shortlist['shortlist_ref']['id'], 'revision': shortlist['revision'],
+                 'entries': [{k: entry[k] for k in ('candidate_id', 'candidate_version', 'name', 'rationale')}
+                             for entry in shortlist['entries']]} if shortlist else None
     return {**summary, 'version': item.version, 'meeting_id': meeting.id,
             'members': [member_view(member, identity in latest) for identity, member in members.items()],
             'employee_options': staff_view(options), 'policy': meeting.policy_snapshot,
-            'material': material.project(snapshot, user), 'scores': scores, 'score': total, 'recommendation': recommendation,
+            'material': {**material.project(snapshot, user), 'shortlist': suppliers}, 'scores': scores, 'score': total, 'recommendation': recommendation,
             'my_vote': ballot(latest[mine.id], mine, True, True) if voting and mine and mine.id in latest else None,
             'can_vote': bool(opened and mine and mine.voting and 'committee.vote' in grants),
             'can_score': bool(opened and mine),
@@ -163,3 +174,31 @@ def myday(db, user):
     return [{'id': notice.id, 'title': notice.title, 'date': utc(notice.last_event_at),
              'href': '/new-products?tab=committee&meeting=' + quote(notice.object_ref, safe='')}
             for notice in db.scalars(query.order_by(Notification.last_event_at.desc()).limit(10))]
+
+
+def calendar_events(db, user, start, end):
+    from datetime import datetime, time
+    from zoneinfo import ZoneInfo
+    from .access_scope_guard import context_for_actor
+    ctx = context_for_actor(user)
+    if 'committee.read' not in permissions(user) or ctx.blocked or ctx.brands.mode != 'all' or ctx.categories.mode != 'all':
+        return []
+    tenant = user['tenant_id']
+    zone = ZoneInfo(timezone(db, tenant))
+    first = datetime.combine(start, time.min, zone)
+    last = datetime.combine(end + timedelta(days=1), time.min, zone)
+    # Include adjacent timezone dates when meetings retain an older organization timezone.
+    query = rows(CommitteeMeeting, tenant).where(CommitteeMeeting.state != 'draft',
+        CommitteeMeeting.starts_at < last + timedelta(days=1), CommitteeMeeting.ends_at >= first - timedelta(days=1))
+    result = []
+    for meeting in db.scalars(query.order_by(CommitteeMeeting.starts_at, CommitteeMeeting.id)):
+        meeting_zone = ZoneInfo(meeting.timezone)
+        starts_at, ends_at = utc(meeting.starts_at), utc(meeting.ends_at)
+        if not start <= starts_at.astimezone(meeting_zone).date() <= end:
+            continue
+        if not (meetings.can_manage(db, user, meeting) or meetings.assigned(db, user, meeting)):
+            continue
+        result.append({'id': meeting.id, 'title': 'Ассортиментный комитет', 'starts_at': starts_at, 'ends_at': ends_at,
+            'timezone': meeting.timezone, 'status': meeting.state,
+            'href': '/new-products?tab=committee&meeting=' + quote(meeting.id, safe='')})
+    return result

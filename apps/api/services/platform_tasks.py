@@ -20,6 +20,7 @@ TRANSITIONS = {'open': ('in_progress', 'cancelled'), 'in_progress': ('waiting', 
 
 
 def allowed_transitions(user, item):
+    if item.get('source', '').startswith('committee_launch_'): return []
     if item.get('approval_state') == 'in_review' or not item['can_update'] or 'tasks.write' not in permissions(user): return []
     return [s for s in TRANSITIONS.get(item['status'], ())
             if not (item.get('approval_state', 'none') == 'none' and (item.get('approval_required') or item['status'] == 'waiting') and
@@ -268,6 +269,8 @@ def patch(db, user, identity, body):
             Employee.tenant_id == user['tenant_id']).with_for_update())
         if person is None: raise HTTPException(404, 'Сотрудник не найден')
     task = get(db, user, identity, True)
+    if task.source.startswith('committee_launch_'):
+        raise HTTPException(409, 'Измените срок или состояние в плане запуска')
     if task.version != body.version: raise HTTPException(409, 'Задача изменилась. Обновите страницу')
     if 'assignee_id' in fields:
         if 'team.write' not in permissions(user) and (not person or person.subject != user['id'] or
@@ -363,3 +366,17 @@ def clean_labels(labels):
     if any(not label or len(label) > 60 for label in result):
         raise HTTPException(422, 'Метка: от 1 до 60 символов')
     return result
+
+
+def assortment_milestone(db, user, plan_id, kind, title, role, assignee_id, deadline, href):
+    """Create a domain-owned task in the launch decision's transaction."""
+    source = 'committee_launch_' + kind
+    task = db.scalar(select(Task).where(Task.tenant_id == user['tenant_id'], Task.source == source,
+                                        Task.object_ref == plan_id).order_by(Task.created_at).limit(1))
+    if task:
+        return task
+    task = Task(tenant_id=user['tenant_id'], title=title[:200], source=source, object_ref=plan_id, role=role,
+                assignee_id=assignee_id, due_at=deadline, sla_snapshot={'committee_launch': {'href': href}})
+    db.add(task)
+    task_transitions.record_created(db, task, mode='domain_condition', source_kind=source, actor=user['id'])
+    return task

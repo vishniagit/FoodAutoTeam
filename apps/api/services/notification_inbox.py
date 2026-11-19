@@ -44,7 +44,8 @@ INTEGRATION_TITLES={
     'integration.key_revoked': 'Склад фулфилмента: ключ отозван',
 }
 INTEGRATION_KINDS=tuple(INTEGRATION_TITLES)
-OTHER_KINDS=('ai.job','discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event','marketing.tomorrow','marketing.overdue')+INTEGRATION_KINDS+COMMITTEE_KINDS
+LAUNCH_KINDS=('committee.launch_review_due',)
+OTHER_KINDS=('ai.job','discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event','marketing.tomorrow','marketing.overdue')+INTEGRATION_KINDS+COMMITTEE_KINDS+LAUNCH_KINDS
 SUPPORTED_KINDS=TASK_KINDS+APPROVAL_KINDS+OTHER_KINDS
 EVENTS={
     'payout.mismatch':('finance.read','Обнаружено расхождение выплаты','/finance','Проверить выплаты'),
@@ -147,7 +148,7 @@ def visible_predicate(user):
         allowed.append(and_(Notice.kind.in_(APPROVAL_KINDS),exists(select(Approval.id).where(
             Approval.tenant_id==user['tenant_id'],approval_identity(),ownership,or_(*kinds)))))
     if 'committee.read' in grants:
-        allowed.append(and_(Notice.kind.in_(COMMITTEE_KINDS), Notice.subject == user['id']))
+        allowed.append(and_(Notice.kind.in_(COMMITTEE_KINDS + LAUNCH_KINDS), Notice.subject == user['id']))
     if 'marketing.read' in grants:
         day = marketing_today()
         allowed.append(and_(Notice.kind.in_(('marketing.tomorrow', 'marketing.overdue')), Notice.subject == user['id'],
@@ -320,6 +321,11 @@ def item(row,user,context):
     elif n.kind in ('marketing.tomorrow', 'marketing.overdue'):
         result.update(href='/sales?tab=ads&marketing=placements&placement='+quote(n.object_ref,safe=''),
                       action_label='Открыть размещение', priority='warning' if n.kind.endswith('overdue') else 'normal')
+    elif n.kind in LAUNCH_KINDS:
+        from .committee_launch import href
+        plan_id, _, milestone = n.object_ref.partition(':')
+        result.update(role_label='Комитет', href=href(plan_id, milestone or None),
+                      action_label='Открыть сверку')
     elif n.kind in COMMITTEE_KINDS:
         result.update(role_label='Комитет', href='/new-products?tab=committee&meeting='+target,
                       action_label='Открыть заседание', priority='warning' if n.kind == 'committee.vote_requested' else 'normal')

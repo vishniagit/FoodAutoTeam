@@ -14,6 +14,9 @@ AK12_TABLES = {
     'assortment_decision_conditions', 'assortment_protocols', 'assortment_committee_commands',
 }
 
+AK3_TABLES = {'assortment_launch_plans', 'assortment_launch_milestones', 'assortment_launch_expenses',
+              'assortment_launch_overages', 'assortment_launch_reviews'}
+
 POST_V60_TABLES = {
     'marketplace_stock_days', 'marketplace_analytics_snapshots', 'marketplace_analytics_controls',
     'task_dependencies', 'task_mentions', 'task_telegram_deliveries',
@@ -83,7 +86,7 @@ def _created_after_v60():
     return names
 
 
-POST_V60_TABLES = POST_V60_TABLES | _created_after_v60() | M19_TABLES | AK12_TABLES
+POST_V60_TABLES = POST_V60_TABLES | _created_after_v60() | M19_TABLES | AK12_TABLES | AK3_TABLES
 
 # Tables of the new platform; frozen head-pinned comparisons ignore them.
 A16_TABLES = {'marketplace_stock_days', 'marketplace_analytics_snapshots', 'marketplace_analytics_controls'}
@@ -104,7 +107,7 @@ PLATFORM_TABLES = {'task_dependencies', 'task_mentions', 'task_telegram_deliveri
                    'supplier_research_sources',
                    'supplier_candidate_evidence',
                    'supplier_research_shortlists',
-                   } | A16_TABLES | M19_TABLES | AK12_TABLES
+                   } | A16_TABLES | M19_TABLES | AK12_TABLES | AK3_TABLES
 
 
 # Platform columns added to shared tables after the historical heads these tests pin.

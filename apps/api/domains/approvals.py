@@ -97,7 +97,7 @@ def approval_dict(a,user,db):
     waiting=pending_roles(a,decisions)
     snapshot=objects.visible_snapshot(a,user,db)
     valid=objects.current(db,a)
-    policy_current=a.object_type not in gates.KINDS or gates.binding_current(db,a)
+    policy_current=a.object_type not in gates.GATED_KINDS or gates.binding_current(db,a)
     execution=db.scalar(select(ApprovalExecution).where(ApprovalExecution.tenant_id==a.tenant_id,ApprovalExecution.approval_id==a.id))
     effective='executed' if execution else 'invalidated' if (not valid or not policy_current) and a.status in {'pending','approved'} else a.status
     return {**{k:getattr(a,k) for k in ('id','title','description','requester','route','mode','current_step','status','version','object_type','object_id','object_version','created_at')},'snapshot':snapshot,'object_current':valid,'policy_current':policy_current,'execution':{'action':execution.action,'actor':execution.actor,'created_at':execution.created_at} if execution else None,'effective_status':effective,'execution_policy':'sku_activation' if a.object_type=='sku' else 'separate_domain_action','current_role':waiting[0] if a.mode=='sequential' and waiting else None,'pending_roles':waiting,'can_decide':not (a.requester==user['id'] and decision_duties.forbidden(db,a.tenant_id,a.object_type)) and 'approvals.decide' in permissions(user) and valid and policy_current and bool(set(waiting)&effective_roles(user)),'decisions':[{k:getattr(d,k) for k in ('step','role','actor','decision','comment','created_at')} for d in decisions]}
@@ -130,7 +130,7 @@ def create_approval(body:NewApproval,user=Depends(require('approvals.create')),d
     route,mode=list(template.roles),template.mode
     if body.object_type!='proposal':
         row=objects.check_create(db,body.object_type,body.object_id,body.object_version,user)
-        if body.object_type in gates.KINDS:
+        if body.object_type in gates.GATED_KINDS:
             required=gates.required_route(db,user['tenant_id'],body.object_type,row)
             if required['enabled']:route,mode=required['required_roles'],required['mode']
         incompatible=[role for role in route if not objects.can_read(body.object_type,{'roles':[role]})]
@@ -138,7 +138,7 @@ def create_approval(body:NewApproval,user=Depends(require('approvals.create')),d
         snapshot=objects.snapshot(body.object_type,row)
         previous=db.scalars(select(Approval).where(Approval.tenant_id==user['tenant_id'],Approval.object_type==body.object_type,Approval.object_id==body.object_id,Approval.status=='pending').with_for_update()).all()
         for stale in previous:
-            if objects.current(db,stale,row) and (stale.object_type not in gates.KINDS or gates.binding_current(db,stale,row)):raise HTTPException(409,'Объект уже находится на согласовании')
+            if objects.current(db,stale,row) and (stale.object_type not in gates.GATED_KINDS or gates.binding_current(db,stale,row)):raise HTTPException(409,'Объект уже находится на согласовании')
             stale.status='invalidated'
             stale.version+=1
             for n in db.scalars(select(Notification).where(Notification.tenant_id==stale.tenant_id,Notification.kind=='approval.waiting',Notification.object_ref.in_([f'{stale.id}:{i}' for i in range(len(stale.route))]),Notification.resolved_at.is_(None))):n.resolved_at=now()
@@ -176,7 +176,7 @@ def decide(approval_id:str,body:DecisionInput,user=Depends(require('approvals.de
     a=db.scalar(select(Approval).where(Approval.id==approval_id,Approval.tenant_id==user['tenant_id']).with_for_update().execution_options(populate_existing=True))
     if a.version!=body.version or a.status!='pending':raise HTTPException(409,'Согласование уже изменилось')
     if not objects.current(db,a,row):raise HTTPException(409,'Объект изменился. Создайте новое согласование')
-    if a.object_type in gates.KINDS and not gates.binding_current(db,a,row):raise HTTPException(409,'Правило согласования изменилось. Создайте новое согласование')
+    if a.object_type in gates.GATED_KINDS and not gates.binding_current(db,a,row):raise HTTPException(409,'Правило согласования изменилось. Создайте новое согласование')
     decisions=db.scalars(select(ApprovalDecision).where(ApprovalDecision.tenant_id==a.tenant_id,ApprovalDecision.approval_id==a.id)).all()
     waiting=pending_roles(a,decisions)
     eligible=[role for role in waiting if role in effective_roles(user)]

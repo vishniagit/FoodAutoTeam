@@ -1,0 +1,144 @@
+.ak3-launch {
+  container-type: inline-size;
+  min-inline-size: 0;
+}
+
+.ak3-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.ak3-table :is(th, td) {
+  text-align: start;
+  padding: var(--space-2);
+  border-block-end: 1px solid var(--border);
+  vertical-align: middle;
+  overflow-wrap: normal;
+}
+
+.ak3-milestone-name {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ak3-narrow {
+  display: none;
+}
+
+.ak3-milestones [data-focused] {
+  background: var(--surface-hover);
+}
+
+.ak3-milestones small {
+  display: block;
+}
+
+.ak3-budget-heading,
+.ak3-budget-line {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1.35fr) repeat(4, minmax(6.5rem, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  margin: 0;
+  border-block-end: 1px solid var(--border);
+}
+
+.ak3-budget-line dt {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.ak3-budget-line dd,
+.ak3-review-metrics dd {
+  margin: 0;
+}
+
+.ak3-fields,
+.ak3-review-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.ak3-budget-line dd {
+  white-space: nowrap;
+}
+
+.ak3-budget-line dd strong {
+  white-space: normal;
+}
+
+.ak3-editor,
+.ak3-period + .ak3-period,
+.ak3-snapshot + .ak3-snapshot {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: var(--space-3);
+  margin-block-start: var(--space-3);
+}
+
+.ak3-period-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ak3-period-heading h3,
+.ak3-review-metrics dl {
+  margin: 0;
+}
+
+.ak3-channel,
+.ak3-review-metrics dl {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ak3-snapshot a,
+.ak3-launch a {
+  overflow-wrap: break-word;
+}
+
+@container (max-width: 690px) {
+  .ak3-wide,
+  .ak3-budget-heading {
+    display: none;
+  }
+
+  .ak3-narrow {
+    display: block;
+  }
+
+  .ak3-budget-line {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ak3-budget-line > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .ak3-budget-line dt {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .ak3-budget-line > :first-child dt {
+    display: none;
+  }
+
+  .ak3-fields,
+  .ak3-review-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ak3-narrow.ak12-list > li {
+    align-items: start;
+  }
+}

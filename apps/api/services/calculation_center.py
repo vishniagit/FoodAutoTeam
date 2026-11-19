@@ -530,6 +530,8 @@ def order_from_record(db, user, identity, body):
     if quantity < supplier.moq or quantity % supplier.pack_size: raise HTTPException(422, 'Количество не соответствует MOQ или кратности поставщика')
     if quantity * body.unit_purchase_price > Decimal(snapshot['inputs']['budget']): raise HTTPException(422, 'Закупочная цена превышает бюджет сценария')
     if body.expected_on < today: raise HTTPException(422, 'Укажите действующую дату поставки')
+    from .committee_launch import plan_for_sku
+    plan_for_sku(db, user, sku.id, 'before_purchase')
     order = PurchaseOrder(id=order_id, tenant_id=user['tenant_id'], supplier_id=supplier.id, sku_id=sku.id,
                           quantity=quantity, unit_cost=body.unit_purchase_price, expected_on=body.expected_on, note=note, status='draft')
     db.add(order); db.flush()

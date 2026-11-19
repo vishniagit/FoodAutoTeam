@@ -22500,6 +22500,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/assortment-committee/launches/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Launch Detail */
+        get: operations["launch_detail_v3_assortment_committee_launches__identity__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/new-products/ideas/{identity}/committee/launch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Idea Launch */
+        get: operations["idea_launch_v3_new_products_ideas__identity__committee_launch_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/assortment-committee/launches/{identity}/milestones/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Launch Milestone */
+        patch: operations["launch_milestone_v3_assortment_committee_launches__identity__milestones__kind__patch"];
+        trace?: never;
+    };
+    "/v3/assortment-committee/launches/{identity}/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Launch Estimate */
+        put: operations["launch_estimate_v3_assortment_committee_launches__identity__estimate_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/assortment-committee/launches/{identity}/estimate/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Launch Confirm */
+        post: operations["launch_confirm_v3_assortment_committee_launches__identity__estimate_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/assortment-committee/launches/{identity}/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Launch Expense */
+        post: operations["launch_expense_v3_assortment_committee_launches__identity__expenses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/assortment-committee/launches/{identity}/overage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Launch Overage */
+        post: operations["launch_overage_v3_assortment_committee_launches__identity__overage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/assortment-committee/launches/{identity}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Launch Review */
+        post: operations["launch_review_v3_assortment_committee_launches__identity__reviews_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/assortment-committee/launches/{identity}/expense-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Launch Expense Options */
+        get: operations["launch_expense_options_v3_assortment_committee_launches__identity__expense_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v2/settings/modules": {
         parameters: {
             query?: never;
@@ -29143,6 +29296,13 @@ export interface components {
             /** Items */
             items: components["schemas"]["ColumnOut"][];
         };
+        /** Command */
+        Command: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+        };
         /** Comment */
         Comment: {
             /** Id */
@@ -29206,6 +29366,29 @@ export interface components {
             text: string;
             /** Created At */
             created_at: string;
+        };
+        /** CommitteeCalendarEvent */
+        CommitteeCalendarEvent: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Timezone */
+            timezone: string;
+            /** Status */
+            status: string;
+            /** Href */
+            href: string;
         };
         /** CommitteeFinalize */
         CommitteeFinalize: {
@@ -29276,6 +29459,15 @@ export interface components {
             fixed_cost?: number | string | null;
             /** Basis */
             basis: string;
+        };
+        /** CommitteeShortlist */
+        CommitteeShortlist: {
+            /** Id */
+            id: string;
+            /** Revision */
+            revision: number;
+            /** Entries */
+            entries: components["schemas"]["ShortlistEntry"][];
         };
         /** ComparisonColumn */
         ComparisonColumn: {
@@ -29419,6 +29611,8 @@ export interface components {
             request_key: string;
             /** Evidence */
             evidence: string;
+            /** Valid Until */
+            valid_until?: string | null;
         };
         /** ConditionView */
         ConditionView: {
@@ -29438,6 +29632,8 @@ export interface components {
             assignee_id: string;
             /** Verifier Id */
             verifier_id: string;
+            /** Valid Until */
+            valid_until?: string | null;
             /** Id */
             id: string;
             /** Status */
@@ -30268,6 +30464,8 @@ export interface components {
         };
         /** DecisionView */
         DecisionView: {
+            /** Launch Id */
+            launch_id?: string | null;
             /** Id */
             id: string;
             /** Outcome */
@@ -33404,6 +33602,70 @@ export interface components {
         LatestDraft: {
             job: components["schemas"]["DraftJob"] | null;
         };
+        /** LaunchBasis */
+        LaunchBasis: {
+            /** Id */
+            id: string;
+            /** Amount */
+            amount: string;
+            /**
+             * Article
+             * @enum {string}
+             */
+            article: "samples" | "design" | "documents" | "batch" | "logistics" | "promotion";
+            /** Href */
+            href: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Order Id */
+            order_id?: string | null;
+        };
+        /** LaunchBudgetLine */
+        LaunchBudgetLine: {
+            /**
+             * Article
+             * @enum {string}
+             */
+            article: "samples" | "design" | "documents" | "batch" | "logistics" | "promotion";
+            /** Label */
+            label: string;
+            /** Limit */
+            limit: string | null;
+            /** Committed */
+            committed: string | null;
+            /** Actual */
+            actual: string | null;
+            /** Excess */
+            excess: string | null;
+        };
+        /** LaunchBudgetView */
+        LaunchBudgetView: {
+            /** Estimate Version */
+            estimate_version: number;
+            /** Can Request Overage */
+            can_request_overage: boolean;
+            /** Confirmed By */
+            confirmed_by: string | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /** Basis */
+            basis: string | null;
+            /** Lines */
+            lines: components["schemas"]["LaunchBudgetLine"][];
+            /** Orders */
+            orders: components["schemas"]["LaunchBasis"][];
+            /** Expenses */
+            expenses: components["schemas"]["LaunchBasis"][];
+            /** Draft Orders */
+            draft_orders: components["schemas"]["LaunchBasis"][];
+            /** Overage Id */
+            overage_id: string | null;
+            /** Overage Status */
+            overage_status: string | null;
+        };
         /** LaunchCondition */
         LaunchCondition: {
             /** Description */
@@ -33422,6 +33684,210 @@ export interface components {
             assignee_id: string;
             /** Verifier Id */
             verifier_id: string;
+        };
+        /** LaunchEstimate */
+        LaunchEstimate: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /** Limits */
+            limits: {
+                [key: string]: number | string;
+            };
+            /** Basis */
+            basis: string;
+        };
+        /** LaunchExpenseLink */
+        LaunchExpenseLink: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /**
+             * Article
+             * @enum {string}
+             */
+            article: "samples" | "design" | "documents" | "batch" | "logistics" | "promotion";
+            /** Source Id */
+            source_id: string;
+            /** Order Id */
+            order_id?: string | null;
+        };
+        /** LaunchExpenseOption */
+        LaunchExpenseOption: {
+            /** Id */
+            id: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Amount */
+            amount: string;
+            /** Label */
+            label: string;
+        };
+        /** LaunchLink */
+        LaunchLink: {
+            /** Title */
+            title: string;
+            /** Href */
+            href: string;
+        };
+        /** LaunchMetrics */
+        LaunchMetrics: {
+            /** Units */
+            units?: string | null;
+            /** Revenue */
+            revenue?: string | null;
+            /** Margin */
+            margin?: string | null;
+        };
+        /** LaunchMilestoneEdit */
+        LaunchMilestoneEdit: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /** Due On */
+            due_on?: string | null;
+            /** Status */
+            status?: ("open" | "in_progress" | "done") | null;
+            /** Reason */
+            reason: string;
+        };
+        /** LaunchMilestoneView */
+        LaunchMilestoneView: {
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Status */
+            status: string;
+            /** Role */
+            role: string;
+            /** Assignee */
+            assignee: string | null;
+            /** Due On */
+            due_on: string | null;
+            /** Reason */
+            reason: string;
+            /** Version */
+            version: number;
+            /** Can Edit */
+            can_edit: boolean;
+            link: components["schemas"]["LaunchLink"] | null;
+        };
+        /** LaunchOverageRequest */
+        LaunchOverageRequest: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /** Order Id */
+            order_id?: string | null;
+            /** Reason */
+            reason: string;
+        };
+        /** LaunchReviewChannel */
+        LaunchReviewChannel: {
+            /** Channel */
+            channel: string;
+            plan: components["schemas"]["LaunchMetrics"];
+            fact: components["schemas"]["LaunchMetrics"];
+            /** Missing Days */
+            missing_days: {
+                [key: string]: number;
+            };
+            /** Days Of Stock */
+            days_of_stock?: string | null;
+            /** Category Margin */
+            category_margin?: string | null;
+            /** Category Missing Days */
+            category_missing_days?: number | null;
+            /** Category Share Pct */
+            category_share_pct?: string | null;
+        };
+        /** LaunchReviewCommand */
+        LaunchReviewCommand: {
+            /** Expected Version */
+            expected_version: number;
+            /** Request Key */
+            request_key: string;
+            /**
+             * Days
+             * @enum {integer}
+             */
+            days: 30 | 60 | 90;
+            /** Decision */
+            decision?: ("scale" | "improve" | "stop") | null;
+            /** Note */
+            note: string;
+        };
+        /** LaunchReviewView */
+        LaunchReviewView: {
+            /** Id */
+            id: string;
+            /**
+             * Days
+             * @enum {integer}
+             */
+            days: 30 | 60 | 90;
+            /**
+             * Captured At
+             * Format: date-time
+             */
+            captured_at: string;
+            /** Author */
+            author: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Channels */
+            channels: components["schemas"]["LaunchReviewChannel"][];
+            /** Budget */
+            budget: components["schemas"]["LaunchBudgetLine"][];
+            /** Decision */
+            decision?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** LaunchView */
+        LaunchView: {
+            /** Id */
+            id: string;
+            /** Idea Id */
+            idea_id: string;
+            /** Item Id */
+            item_id: string;
+            /** Version */
+            version: number;
+            /** Launched On */
+            launched_on: string | null;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Milestones */
+            milestones: components["schemas"]["LaunchMilestoneView"][];
+            budget: components["schemas"]["LaunchBudgetView"] | null;
+            /** Reviews */
+            reviews: components["schemas"]["LaunchReviewView"][];
+            /** Can Estimate */
+            can_estimate: boolean;
+            /** Can Confirm */
+            can_confirm: boolean;
+            /** Can Review */
+            can_review: boolean;
         };
         /** LedgerImport */
         LedgerImport: {
@@ -33876,6 +34342,10 @@ export interface components {
              * @default
              */
             manual_forecast: string;
+            /** Planned Units */
+            planned_units?: {
+                [key: string]: number;
+            };
             /** Season Start Factor */
             season_start_factor?: number | string | null;
             /**
@@ -34844,6 +35314,7 @@ export interface components {
         };
         /** MaterialView */
         MaterialView: {
+            shortlist?: components["schemas"]["CommitteeShortlist"] | null;
             /** Id */
             id: string;
             /** Schema Version */
@@ -40218,6 +40689,17 @@ export interface components {
              */
             mime_type: string;
         };
+        /** ShortlistEntry */
+        ShortlistEntry: {
+            /** Candidate Id */
+            candidate_id: string;
+            /** Name */
+            name: string;
+            /** Rationale */
+            rationale: string;
+            /** Candidate Version */
+            candidate_version: number;
+        };
         /** SignalTask */
         SignalTask: {
             /** Id */
@@ -42060,6 +42542,8 @@ export interface components {
             total: number;
             /** Next Cursor */
             next_cursor: string | null;
+            /** Events */
+            events?: components["schemas"]["CommitteeCalendarEvent"][];
             /** Month */
             month: string;
             /**
@@ -93769,6 +94253,312 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItemView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    launch_detail_v3_assortment_committee_launches__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaunchView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    idea_launch_v3_new_products_ideas__identity__committee_launch_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaunchView"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    launch_milestone_v3_assortment_committee_launches__identity__milestones__kind__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LaunchMilestoneEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaunchView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    launch_estimate_v3_assortment_committee_launches__identity__estimate_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LaunchEstimate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaunchView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    launch_confirm_v3_assortment_committee_launches__identity__estimate_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Command"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaunchView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    launch_expense_v3_assortment_committee_launches__identity__expenses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LaunchExpenseLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaunchView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    launch_overage_v3_assortment_committee_launches__identity__overage_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LaunchOverageRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaunchView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    launch_review_v3_assortment_committee_launches__identity__reviews_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LaunchReviewCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaunchView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    launch_expense_options_v3_assortment_committee_launches__identity__expense_options_get: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaunchExpenseOption"][];
                 };
             };
             /** @description Validation Error */

@@ -428,6 +428,8 @@ function MarketEditor({
     forecast_basis: "",
   });
   const [factor, setFactor] = useState("");
+  const [planned, setPlanned] = useState<Record<string, string>>({});
+  const channels = ["wb", "ozon", "ym", "other"] as const;
   const [analogs, setAnalogs] = useState<Schema["Analog"][]>([]);
   const changeAnalog = (index: number, patch: Partial<Schema["Analog"]>) =>
     setAnalogs((rows) =>
@@ -447,6 +449,7 @@ function MarketEditor({
             price_verified: checked,
             critical_blocker: blocked,
             analogs,
+            planned_units: Object.fromEntries(Object.entries(planned).filter(([, value]) => value !== "").map(([key, value]) => [key, Number(value)])),
             season_start_factor: factor || null,
           },
         }),
@@ -558,6 +561,20 @@ function MarketEditor({
           />
           {field("forecast_basis", t.evidence)}
           {field("manual_forecast", t.manualForecast)}
+          <details>
+            <summary>План продаж в штуках</summary>
+            {channels.map(channel => <fieldset key={channel}>
+              <legend>{t.channels[channel]}</legend>
+              <div className="ak12-fields">
+                {[30, 60, 90].map(days => {
+                  const key = `${channel}:${days}`;
+                  return <Input key={key} type="number" min="0" max="10000000" step="1"
+                    label={`${days} дней`} value={planned[key] ?? ""}
+                    onChange={event => setPlanned({ ...planned, [key]: event.target.value })} />;
+                })}
+              </div>
+            </fieldset>)}
+          </details>
         </fieldset>
       </MutatingForm>
       <SaveStatus mutation={mutation} />

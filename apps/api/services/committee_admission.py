@@ -145,6 +145,13 @@ def review(db, user, identity, body, kind):
         if body.confirmed and {channel for channel, _ in pairs} != {c for c, scenario in pairs if scenario == 'base'}:
             invalid('На каждый заявленный канал нужен базовый сценарий')
     if kind == 'market':
+        if body.planned_units and not body.forecast_basis:
+            invalid('Укажите источник плана продаж')
+        for channel in {key.split(':', 1)[0] for key in body.planned_units}:
+            values = [body.planned_units[f'{channel}:{days}'] for days in (30, 60, 90)
+                      if f'{channel}:{days}' in body.planned_units]
+            if values != sorted(values):
+                invalid('Накопительный прогноз продаж не может уменьшаться')
         pairs = {(a.sku_id, a.channel) for a in body.analogs}
         if len(pairs) != len(body.analogs):
             invalid('Аналог по одному каналу указан дважды')
@@ -281,8 +288,12 @@ def launch_guard(db, user, idea_id, stage='before_sku'):
     stages = ['before_sku', 'before_purchase', 'before_sales']
     applicable = stages[:stages.index(stage) + 1]
     conditions = list(db.scalars(rows(CommitteeCondition, tenant).where(CommitteeCondition.decision_id == decision.id)))
-    if any(c.status != 'verified' and c.requirement['stage'] in applicable for c in conditions):
-        stale('Сначала подтвердите условия решения для этого этапа')
+    from .committee_launch import local_today
+    today = str(local_today(db, tenant))
+    if any(c.requirement['stage'] in applicable and (c.status != 'verified' or
+           ((c.evidence or {}).get('valid_until') and c.evidence['valid_until'] < today)) for c in conditions):
+        stale('Для этого этапа нужны действующие подтверждения условий решения')
+    return decision
 
 
 INTAKE_PERMISSIONS = frozenset({'committee.manage', 'committee.filter', 'committee.market_review', 'committee.finance_review'})

@@ -1,3 +1,5 @@
+import { ak3 } from "../../i18n/ak3";
+import { localDate } from "../new-products/committee/model";
 import { SavedViews } from "../../ui/SavedViews";
 import {
   CustomFieldFilters,
@@ -242,6 +244,8 @@ export default function Tasks({
       ),
     getNextPageParam: (last) => last.next_cursor || undefined,
   });
+  const calendarPage = data.data?.pages[0];
+  const meetings = calendar ? (calendarPage as { events?: components["schemas"]["CommitteeCalendarEvent"][] } | undefined)?.events ?? [] : [];
   useEffect(() => {
     if (!active) return;
     const created = (event: Event) => {
@@ -897,6 +901,7 @@ export default function Tasks({
             <div className="p3-calendar">
               {monthDays(month).map((day) => {
                 const tasks = items.filter((task) => dueDay(task) === day);
+                const events = meetings.filter(event => localDate(event.starts_at, event.timezone).startsWith(day));
                 const expanded = expandedDays.includes(day);
                 return (
                   <section
@@ -924,6 +929,15 @@ export default function Tasks({
                         timeZone: "UTC",
                       }).format(new Date(day + "T12:00:00Z"))}
                     </h3>
+                    {events.map(event => {
+                      const time = (value: string) => localDate(value, event.timezone).slice(11);
+                      const status = ak3.state[event.status as keyof typeof ak3.state] ?? event.status;
+                      return <a key={event.id} href={event.href} className="t1-calendar-chip t1-calendar-meeting">
+                        <strong>Комитет</strong>
+                        <span>{time(event.starts_at)}–{time(event.ends_at)}</span>
+                        <small title={event.timezone}>{status} · {event.timezone === "Europe/Moscow" ? "МСК" : event.timezone}</small>
+                      </a>;
+                    })}
                     {(expanded ? tasks : tasks.slice(0, 3)).map((task) => (
                       <button
                         key={task.id}

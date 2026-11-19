@@ -142,6 +142,8 @@ def order_create(body: OrderInput, user=Depends(require('procurement.order.write
     from ..services.replenishment import is_kit
     if is_kit(db, user['tenant_id'], sku.id):
         raise HTTPException(422, 'Наборы не закупаются: закажите составляющие')
+    from ..services.committee_launch import plan_for_sku
+    plan_for_sku(db, user, sku.id, 'before_purchase')
     existing = db.scalar(select(PurchaseOrder.id).where(PurchaseOrder.tenant_id == user['tenant_id'],
         PurchaseOrder.sku_id == sku.id, PurchaseOrder.status.in_(['draft', 'approved', 'in_transit'])).limit(1))
     purchase_conditions.validate_quantity(basis, body.quantity, require_complete=True)
@@ -206,7 +208,12 @@ def order_action(order_id: str, body: OrderAction, user=Depends(require('procure
             return {'status': o.status, 'version': o.version, 'conditions': basis}
         problem = purchase_conditions.approval_state(o, basis)
         if problem: raise HTTPException(409, problem)
+        from ..services.committee_launch import plan_for_sku, set_milestone
+        plan = plan_for_sku(db, user, o.sku_id, 'before_purchase', candidate=o, authorize_spend=True)
         consume_gate(db, user, 'purchase_order', o, 'approve')
+        if plan and not plan.launched_on:
+            set_milestone(db, user, plan, 'purchase', status='in_progress', due=o.expected_on,
+                          assign_initial_due=True, reason='Срок из согласованного заказа')
     claim(db, o, body.version)
     if body.action in targets:
         o.status = targets[body.action][1]

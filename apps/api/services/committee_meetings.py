@@ -19,7 +19,7 @@ from .committee_common import (
     denied, get, invalid, need, policy_at, rows, seat_assignments, staff, stale,
     timezone, version, weekly_slot,
 )
-from .operations import claim, exception_task, resolve_task
+from .operations import claim, emit, resolve_task
 from .sla import utc
 from .sku_launch import digest
 
@@ -247,7 +247,7 @@ def publish(db, user, meeting):
         last_round = db.scalar(select(func.max(CommitteeItem.round_no)).where(
             CommitteeItem.tenant_id == meeting.tenant_id, CommitteeItem.case_id == case.id)) or 0
         db.add(CommitteeItem(tenant_id=meeting.tenant_id, meeting_id=meeting.id, case_id=case.id,
-                             snapshot_id=snapshot.id, position=position, round_no=last_round + 1))
+                             snapshot_id=material.bind_shortlist(db, user, snapshot, idea, revision.version).id, position=position, round_no=last_round + 1))
         case.state, case.version = 'scheduled', case.version + 1
     if position == 0:
         invalid('В очереди нет актуальных допущенных идей')
@@ -369,6 +369,11 @@ def meeting_action(db, user, identity, body):
         save_protocol(db, user, meeting, body.reason)
     audit(db, user, 'meeting_' + action, meeting, state=meeting.state, reason=body.reason,
           policy_version=meeting.policy_version, replacements=meeting.replacements)
+    if action in ('publish', 'open', 'reschedule', 'cancel', 'close', 'replace'):
+        emit(db, meeting.tenant_id, 'committee.calendar_changed', {
+            'meeting_id': meeting.id, 'version': meeting.version, 'status': meeting.state,
+            'starts_at': utc(meeting.starts_at).isoformat(), 'ends_at': utc(meeting.ends_at).isoformat(),
+            'timezone': meeting.timezone})
     return meeting.id
 
 
@@ -555,8 +560,6 @@ def finalize(db, user, identity, body):
     idea.reason = case.reason
     if outcome == 'introduce':
         idea.status, case.state = 'approved', 'approved'
-        exception_task(db, idea.tenant_id, 'idea_sku_request', idea.id, 'Создать SKU по идее: ' + idea.title, 'product_manager', days=2)
-        exception_task(db, idea.tenant_id, 'idea_supplier_search', idea.id, 'Найти поставщика: ' + idea.title, 'buyer', days=5)
     elif outcome == 'reject':
         idea.status, case.state = 'rejected', 'rejected'
     else:
@@ -580,6 +583,9 @@ def finalize(db, user, identity, body):
     for condition in body.conditions:
         db.add(CommitteeCondition(tenant_id=item.tenant_id, decision_id=decision.id,
                                   requirement=condition.model_dump(mode='json')))
+    if outcome == 'introduce':
+        from .committee_launch import create_plan
+        create_plan(db, user, idea, decision, meeting, snapshot)
     if outcome != 'rework':
         resolve_task(db, case.tenant_id, 'committee_rework', case.idea_id)
     audit(db, user, 'item_finalized', meeting, item_id=item.id, item_version=item.version, decision_id=decision.id,
@@ -600,10 +606,16 @@ def verify_condition(db, user, identity, body):
     if not employee or employee.subject != user['id']:
         denied('Условие подтверждает назначенный проверяющий')
     version(condition, body)
-    if condition.status == 'verified':
+    from .committee_launch import local_today
+    today = local_today(db, tenant)
+    valid_until = (condition.evidence or {}).get('valid_until')
+    if condition.status == 'verified' and (not valid_until or valid_until >= today.isoformat()):
         invalid('Условие уже подтверждено')
+    if body.valid_until and body.valid_until < today:
+        invalid('Срок действия основания уже прошёл')
     condition.status, condition.version = 'verified', condition.version + 1
-    condition.evidence = {'note': body.evidence, 'author': user['id'], 'at': now().isoformat()}
+    condition.evidence = {'note': body.evidence, 'author': user['id'], 'at': now().isoformat(),
+                          'valid_until': str(body.valid_until) if body.valid_until else None}
     audit(db, user, 'condition_verified', meeting, item_id=item.id, condition_id=condition.id,
-          condition_version=condition.version, decision_id=decision.id)
+          condition_version=condition.version, decision_id=decision.id, evidence=condition.evidence)
     return item.id

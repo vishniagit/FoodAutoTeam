@@ -1,4 +1,5 @@
 import { FilterBar } from "../../ui/FilterBar";
+import { IdeaLaunch } from "./committee/Launch";
 import { IdeaMarketResearch } from "./MarketResearch";
 import { SupplierIdeas, SupplierResearch } from "./SupplierResearch";
 import { ir23 } from "../../i18n/ir23";
@@ -477,7 +478,7 @@ function Details({
     },
   });
   const allowed = (p: string) => me.permissions.includes(p);
-  return (
+  const content = (
     <div className="stack np-details">
       <QueryState
         pending={query.isPending}
@@ -786,6 +787,9 @@ function Details({
       )}
     </div>
   );
+  return item.kind === "idea" && d?.item.stage === "approved" && allowed("committee.read")
+    ? <IdeaLaunch ideaId={item.id} go={go}>{content}</IdeaLaunch>
+    : content;
 }
 function Missing({ value }: { value: unknown }) {
   return value == null || value === "" ? (

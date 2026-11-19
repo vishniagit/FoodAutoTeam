@@ -3,12 +3,14 @@ from decimal import Decimal
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from ..models import Approval
+from ..models import Approval, Notification
 from ..approval_policy_models import ApprovalPolicy, ApprovalExecution, ApprovalPolicyBinding
 from . import approval_objects as objects
 from .audit import log
 
 KINDS = ('idea', 'design_project', 'content_card', 'contract', 'purchase_order', 'packaging_label', 'price_change', 'advertising_change','expense_request')
+
+GATED_KINDS = (*KINDS, 'launch_budget_overage')
 
 
 def policy_dict(policy, kind=None):
@@ -28,11 +30,13 @@ def requirements(db, tenant, kind, row):
         query = query.with_for_update()
     policy = db.scalar(query.execution_options(populate_existing=True))
     config = policy_dict(policy, kind)
+    if kind == 'launch_budget_overage':
+        config = {**config, 'enabled': True, 'roles': ['head'], 'mode': 'sequential', 'forbid_self_decision': True}
     if kind=='expense_request':
         config={**config,'enabled':True}
         if 'head' not in config['roles']:config['roles']=[*config['roles'],'head']
     roles = list(config['roles'])
-    amount = Decimal(row.quantity) * row.unit_cost if kind == 'purchase_order' else abs(row.amount) if kind=='expense_request' else None
+    amount = Decimal(row.quantity) * row.unit_cost if kind == 'purchase_order' else abs(row.amount) if kind in ('expense_request', 'launch_budget_overage') else None
     threshold = config['amount_threshold']
     percentage=None
     if kind in {'price_change','advertising_change'} and row.baseline_amount > 0:
@@ -84,7 +88,7 @@ def binding_current(db, approval, row=None):
 
 
 def consume_gate(db, user, object_type, row, action):
-    if object_type not in KINDS:
+    if object_type not in GATED_KINDS:
         raise ValueError('Unsupported approval gate object')
     if row.tenant_id != user['tenant_id']:
         raise HTTPException(404, 'Объект не найден')
@@ -115,3 +119,21 @@ def consume_gate(db, user, object_type, row, action):
             'policy_version': required['version'], 'required_roles': required['required_roles']})
         return evidence
     raise HTTPException(409, 'Требуется завершённое согласование текущей версии по обязательному маршруту: ' + ', '.join(required['required_roles']))
+
+
+def request_required(db, user, kind, row, description):
+    """Open a mandatory domain approval inside the caller's transaction."""
+    required = requirements(db, row.tenant_id, kind, row)
+    approval = Approval(tenant_id=row.tenant_id, title=row.title, description=description,
+        requester=user['id'], requester_roles=user['roles'], template_id='domain:' + kind,
+        route=required['required_roles'], mode=required['mode'], object_type=kind, object_id=row.id,
+        object_version=objects.object_version(kind, row), snapshot=objects.snapshot(kind, row))
+    db.add(approval)
+    db.flush()
+    bind_approval(db, approval, required)
+    for index, role in enumerate(approval.route if approval.mode == 'parallel' else approval.route[:1]):
+        db.add(Notification(tenant_id=row.tenant_id, kind='approval.waiting', object_ref=f'{approval.id}:{index}',
+                            role=role, title='Требуется согласование: ' + row.title))
+    log(db, user, 'approval.created', {'id': approval.id, 'object_type': kind,
+        'object_id': row.id, 'object_version': approval.object_version, 'route': approval.route})
+    return approval

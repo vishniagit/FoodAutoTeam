@@ -271,6 +271,10 @@ def action(db,user,identity,body):
         row.sku_id=sku.id;row.status='draft_created'
         log(db,user,'catalog.created',{'id':sku.id,'code':sku.code,'launch_request_id':row.id})
         complete_sku_task(db,user,row)
+        from .committee_launch import plan_for_idea, set_milestone
+        plan = plan_for_idea(db, row.tenant_id, row.idea_id, row.idea_version, lock=True)
+        if plan:
+            set_milestone(db, user, plan, 'sku', status='done')
     else:row.status='approved' if body.action=='approve' else 'rejected'
     db.flush();entry=append(db,user,row,body.action,key,request_hash,body.reason,previous)
     return {**evidence_present(db,user,row,entry),'unchanged':False}

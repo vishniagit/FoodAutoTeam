@@ -60,6 +60,8 @@ def link(task, sku_id):
     ref, source = task.object_ref or '', task.source
     if (task.sla_snapshot or {}).get('signal_group'):
         return LINKS.get(source, ('/operations', 'Все сигналы'))
+    if source.startswith('committee_launch_'):
+        return (task.sla_snapshot or {}).get('committee_launch', {}).get('href'), 'План запуска'
     if source.startswith('development_') and ref: return f'/products/development?dossier={ref}', 'Досье разработки'
     if source.startswith('discovery_check_') and ref: return f'/products/discovery?candidate={ref}', 'Кандидат исследования'
     if source.startswith('lifecycle_') and ref: return '/operations?rule=' + source.removeprefix('lifecycle_'), 'Контроль отклонений'

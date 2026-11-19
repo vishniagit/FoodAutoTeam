@@ -9,9 +9,12 @@ from ..contract_models import SupplierContract
 from ..packaging_models import PackagingLabel
 from ..change_models import PriceChange, AdvertisingChange
 from ..expense_models import ExpenseRequest
+from ..committee_launch_models import LaunchOverage
 from ..security import permissions
 
 SPECS = {
+    'launch_budget_overage': (LaunchOverage, 'committee', 'Перерасход запуска',
+                              ('plan_id', 'estimate_version', 'fingerprint', 'amount', 'details')),
     'expense_request':(ExpenseRequest,'finance','Расход',('title','counterparty','amount','currency','pnl_code','allocations','payment_schedule','source_note','documents','is_payroll','correction_of','terms_version')),
     'price_change': (PriceChange,'sales','Цена',('title','sku_id','system','before','after','source_snapshot','limits_snapshot','baseline_amount','amount','change_pct','source_note','status','rollback_of')),
     'advertising_change': (AdvertisingChange,'sales','Рекламный бюджет',('title','sku_id','system','campaign','before','after','source_snapshot','limits_snapshot','baseline_amount','amount','change_pct','source_note','status','rollback_of')),
@@ -28,6 +31,8 @@ def can_read(kind, user):
     return kind == 'proposal' or kind in SPECS and SPECS[kind][1] + '.read' in permissions(user)
 
 def can_create(kind, user):
+    if kind == 'launch_budget_overage':
+        return False  # Requests are opened from the versioned launch budget only.
     permission = 'procurement.order.write' if kind == 'purchase_order' else SPECS[kind][1] + '.write'
     return permission in permissions(user)
 
@@ -48,6 +53,9 @@ def current(db, approval, row=None):
     if approval.object_type == 'proposal': return True
     row = row or object_row(db,approval.object_type,approval.object_id,approval.tenant_id)
     if not row: return False
+    if approval.object_type == 'launch_budget_overage':
+        from .committee_launch import overage_current
+        if not overage_current(db, row): return False
     if approval.object_type in {'price_change','advertising_change'}:
         from .change_reviews import current as change_current
         if not change_current(db,row):return False

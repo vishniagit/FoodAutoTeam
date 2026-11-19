@@ -21,6 +21,11 @@ export function notificationPath(href: string | null): string | null {
   if (path === "/new-products" && url.searchParams.get("tab") === "committee" && url.searchParams.has("meeting")) {
     return `/new-products?${new URLSearchParams({ tab: "committee", meeting: url.searchParams.get("meeting")! })}`;
   }
+  if (path === "/new-products" && url.searchParams.get("tab") === "committee" && url.searchParams.has("launch")) {
+    const launch = url.searchParams.get("launch")!;
+    const milestone = url.searchParams.get("milestone");
+    return `/new-products?${new URLSearchParams({ tab: "committee", launch, ...(milestone ? { milestone } : {}) })}`;
+  }
   if (path === "/tasks/approvals") return "/home";
   if (path === "/sales/reviews") return "/feedback";
   if (path.startsWith("/products/discovery")) return "/new-products";

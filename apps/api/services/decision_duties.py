@@ -8,6 +8,8 @@ DEFAULT_KINDS = ('price_change', 'expense_request', 'purchase_order')
 
 
 def forbidden(db, tenant, kind):
+    if kind == 'launch_budget_overage':
+        return True
     query = select(ApprovalPolicy).where(ApprovalPolicy.tenant_id == tenant, ApprovalPolicy.object_type == kind)
     if 'projection-request' not in db.info:  # read-only projections («Мой день») may not lock
         query = query.with_for_update()

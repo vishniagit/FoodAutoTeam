@@ -46,5 +46,9 @@ def tick(engine):
                     meetings.notify(db, meeting, 'committee.reminder', 'Скоро заседание ассортиментного комитета')
                     meetings.audit(db, actor, 'reminder_sent', meeting)
                     reminders += 1
+            from .committee_launch import local_today, reconcile_previous_decisions
+            from .committee_launch_reviews import auto_capture
+            reconcile_previous_decisions(db, actor)
+            auto_capture(db, actor, local_today(db, tenant))
             db.commit()
     return {'processed': len(tenants), 'reminders': reminders}

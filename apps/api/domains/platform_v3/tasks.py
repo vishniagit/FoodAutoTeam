@@ -54,7 +54,9 @@ def task_calendar(month: str = Query(pattern=r'^\d{4}-\d{2}$'), options=Depends(
         start = date.fromisoformat(month+'-01')
         end = start.replace(day=calendar.monthrange(start.year, start.month)[1])
     except ValueError: raise HTTPException(422, 'Неверный месяц') from None
-    return {'month': month, **service.listing(db, user, **{**options, 'due_from': start, 'due_until': end})}
+    from ...services.committee_views import calendar_events
+    events = calendar_events(db, user, start, end)
+    return {'month': month, 'events': events, **service.listing(db, user, **{**options, 'due_from': start, 'due_until': end})}
 
 
 @router.post('', response_model=s.TaskDetail, status_code=201)

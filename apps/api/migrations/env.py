@@ -8,6 +8,7 @@ from apps.api import marketplace_work_models
 from apps.api import marketing_models
 from apps.api import discussion_models
 from apps.api import committee_models
+from apps.api import committee_launch_models
 from apps.api import workspace_models  # register domain tables in migration metadata
 from apps.api import sample_models, radar_models, contract_models, notification_models, disposal_models, calendar_models, food_models, approval_policy_models, norm_models, attachment_models, packaging_models, content_quality_models, forecast_models, cost_models, experiment_models, change_models, review_analysis_models, analytics_models, stream_models, onboarding_models, effort_models, ai_models, prompt_models, queue_models, knowledge_models, retention_models, rfq_models, quality_expiry_models
 from apps.api import process_map_models, dashboard_history_models, digest_models, defect_models, receipt_evidence_models, allocation_models, signal_models, price_economics_models, supply_risk_models, catalog_quality_models, process_uat_models

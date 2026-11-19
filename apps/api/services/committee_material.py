@@ -159,10 +159,35 @@ def build(db, idea, case, run):
     return snapshot
 
 
-def freeze(db, snapshot, policy_version):
+def shortlist(db, user, snapshot, idea_id):
+    if not snapshot.shortlist_ref:
+        return None
+    from fastapi import HTTPException
+    from ..domains.platform_v3.supplier_research import get_shortlist
+    try:
+        value = get_shortlist(snapshot.shortlist_ref, user, db)
+    except HTTPException as error:
+        if error.status_code != 404:
+            raise
+        return None
+    ref = value.shortlist_ref
+    if (ref.idea_id, ref.idea_version) != (idea_id, snapshot.idea_version):
+        return None
+    return value.model_dump(mode='json')
+
+
+def bind_shortlist(db, user, snapshot, idea, policy_version):
+    from .supplier_research import workspace
+    ref = workspace(db, user, idea.id).shortlist_ref
+    return freeze(db, snapshot, policy_version, shortlist_ref=ref.id if ref else snapshot.shortlist_ref)
+
+
+def freeze(db, snapshot, policy_version, *, shortlist_ref=None):
     frozen = CommitteeSnapshot(tenant_id=snapshot.tenant_id, case_id=snapshot.case_id,
-        idea_version=snapshot.idea_version, research_ref=snapshot.research_ref, shortlist_ref=snapshot.shortlist_ref,
-        policy_version=policy_version, schema_version=snapshot.schema_version, content_hash=snapshot.content_hash,
+        idea_version=snapshot.idea_version, research_ref=snapshot.research_ref, shortlist_ref=shortlist_ref or snapshot.shortlist_ref,
+        policy_version=policy_version, schema_version=snapshot.schema_version,
+        content_hash=digest({'materials': snapshot.content_hash, 'shortlist_ref': shortlist_ref})
+        if shortlist_ref and shortlist_ref != snapshot.shortlist_ref else snapshot.content_hash,
         content=snapshot.content)
     db.add(frozen)
     db.flush()
