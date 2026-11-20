@@ -115,11 +115,13 @@ def test_bundle_cycle_and_links_dedup_quality(client):
 
 
 def test_supplier_order_receipt_ratings_and_permissions(client):
+    # Moscow date: from 21:00 UTC the UTC date is already yesterday for the order check.
+    from apps.api.services.marketplace_reports import today as moscow_today
     login(client)
     sid, product = supplier(client), sku(client)
     from test_procurement_conditions import terms
     terms(client,product,sid,moq=10,pack_units=5,lead_days=14)
-    body = {'supplier_id': sid, 'sku_id': product['id'], 'quantity': 10, 'unit_cost': '100.25', 'expected_on': str(now().date())}
+    body = {'supplier_id': sid, 'sku_id': product['id'], 'quantity': 10, 'unit_cost': '100.25', 'expected_on': str(moscow_today())}
     assert client.post('/purchase-orders', json={**body, 'quantity': 11}).status_code == 422
     order = client.post('/purchase-orders', json=body).json()
     identity = order['id']

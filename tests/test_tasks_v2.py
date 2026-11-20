@@ -178,7 +178,14 @@ def test_recurring_tasks_set_by_schedule(client):
     queue=client.get('/v2/tasks').json()['items']
     task=next(i for i in queue if i['source']=='recurring' and i['title']=='Сверить остатки на складе')
     assert task['product']['id']==sku_id and task['href']=='/products/'+sku_id and task['source_name']=='Повторяющаяся задача' and not task['automatic']
-    assert task['due_at'].startswith((today+timedelta(days=1)).isoformat())
+    # One working day after today: on a Friday the task is due on Monday (business calendar).
+    from apps.api.services.calendar_presets import working_day
+    with Session(app.state.engine) as db:
+        from apps.api.domains.business_calendar import calendar_for
+        calendar = calendar_for(db, 'demo')
+    due = today+timedelta(days=1)
+    while calendar and not working_day(calendar, due): due += timedelta(days=1)
+    assert task['due_at'].startswith(due.isoformat()), (task['due_at'], due)
     detail=client.get('/v2/tasks/'+task['id']).json()
     assert detail['history'][0]['how']=='создана по расписанию' and detail['context']['facts'][0]['label']=='Повторяется'
     assert [c['label'] for c in detail['checklist']]==['Сверить остатки','Отправить закупщику'] and not detail['checklist_fixed']
