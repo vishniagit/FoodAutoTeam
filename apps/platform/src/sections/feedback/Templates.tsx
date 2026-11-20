@@ -122,7 +122,7 @@ export default function Templates({ canWrite }: { canWrite: boolean }) {
           if (!v && !mutation.isPending) setEditing(null);
         }}
         title={editing === "new" ? f.create : f.edit}
-        description={f.templateHint}
+        description={`${f.templateHint} ${f.triggerTemplateHint}`}
       >
         <form
           className="stack"

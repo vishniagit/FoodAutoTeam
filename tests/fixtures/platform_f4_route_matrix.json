@@ -1436,6 +1436,27 @@
     ],
     "handler": "apps.api.domains.platform_v3.sales.prices"
   },
+  "GET /v3/sales/price-floors": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.price_rules.price_floors"
+  },
+  "GET /v3/sales/promos": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.price_rules.market_promos"
+  },
+  "PUT /v3/sales/price-floors": {
+    "actor": true,
+    "permissions": [
+      "price_floors.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.price_rules.save_price_floors"
+  },
   "GET /v3/sales/seasonality": {
     "actor": true,
     "permissions": [

@@ -112,12 +112,17 @@ class ActionType:
         self.provider, self.payload, self.executor = provider, payload, executor
         self.cursor = {}
 
+    def manual_promo_exit(self, payload=None):
+        p = self.payload if payload is None else payload
+        return self.kind == 'promo_leave' and (
+            self.provider == 'wb' or self.provider == 'ozon' and p.get('promo_type') != 'promocode')
+
     def validate(self, payload=None):
         p = self.payload if payload is None else payload
         errors = []
         if has_secrets(p):
             errors.append('Секреты и заголовки запрещены в payload')
-        if self.provider == 'wb' and self.kind == 'promo_leave':
+        if self.provider == 'wb' and self.manual_promo_exit(p):
             errors.append('WB не публикует метод выхода из акции; требуется решение владельца')
         if self.provider == 'ym' and not positive(p.get('business_id')):
             errors.append('Нужен business_id кабинета Яндекс Маркета')
@@ -173,7 +178,7 @@ class ActionType:
             if self.provider == 'ozon':
                 if not positive(p.get('promo_id')) or not positive(p.get('product_id')):
                     errors.append('Нужны числовые promo_id и product_id Ozon')
-                if self.kind == 'promo_leave' and p.get('promo_type') != 'promocode':
+                if self.manual_promo_exit(p):
                     errors.append('Ozon: явный выход доступен для промокодов; для других типов нужен подтверждённый лимит цены')
                 if self.kind == 'promo_join' and not money(p.get('action_price')):
                     errors.append('Нужна положительная action_price')

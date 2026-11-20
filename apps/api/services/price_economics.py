@@ -120,25 +120,48 @@ def integer(value,scale,maximum):
 def amount(cents):return f'{cents//100}.{cents%100:02d}'
 
 
+def economics_inputs(sku, policy, business_date):
+    if sku['status']=='archived':return 'sku_archived',None
+    if policy is None:return 'missing_economics_policy',None
+    if business_date<date.fromisoformat(policy['effective_from']):return 'rates_not_effective_yet',None
+    if policy['effective_until'] and business_date>date.fromisoformat(policy['effective_until']):return 'rates_expired',None
+    return None, (
+        integer(sku['cost'],100,MAX_CENTS), integer(policy['logistics_per_unit'],100,MAX_CENTS),
+        integer(policy['fees_pct'],RATE_SCALE,100*RATE_SCALE), integer(policy['ad_pct'],RATE_SCALE,100*RATE_SCALE))
+
+
+def margin_price(inputs, margin_pct):
+    cost, logistics, fees, ads = inputs
+    margin = integer(margin_pct, RATE_SCALE, 100*RATE_SCALE)
+    denominator = 100*RATE_SCALE-fees-ads-margin
+    if denominator <= 0:
+        return 'nonpositive_margin_denominator', None
+    numerator = (cost+logistics)*100*RATE_SCALE
+    required = (numerator+denominator-1)//denominator
+    if required > MAX_CENTS:
+        return 'required_price_money_overflow', None
+    return None, required
+
+
+def margin_at_price(inputs, price):
+    cost, logistics, fees, ads = inputs
+    cents = integer(price, 100, MAX_CENTS)
+    profit = Decimal(cents)*(1-Decimal(fees+ads)/(100*RATE_SCALE))-cost-logistics
+    return profit/100, profit*100/cents
+
+
 def calculate(snapshot,business_date,target_price=None):
     sku=snapshot['sku'];policy=snapshot['economics_policy'];thresholds=snapshot['product_thresholds']
     base={'currency':'RUB','unit_basis':'per_sold_unit','external_writes':0,'verification':'manual_rates_and_registered_cost_not_externally_verified',
         'formula':'(cost + logistics_per_unit) / (1 - (fees_pct + ad_pct + min_margin_pct) / 100)',
         'rounding':'minimum_price_up_to_whole_kopeck_integer_ratio','margin_basis':'profit_over_selling_price_before_unconfigured_taxes_storage_returns','business_date':business_date.isoformat()}
     def blocked(reason,**facts):return {**base,'state':'blocked','reason':reason,'recommended_price':None,**facts}
-    if sku['status']=='archived':return blocked('sku_archived')
-    if policy is None:return blocked('missing_economics_policy')
-    if business_date<date.fromisoformat(policy['effective_from']):return blocked('rates_not_effective_yet')
-    if policy['effective_until'] and business_date>date.fromisoformat(policy['effective_until']):return blocked('rates_expired')
+    reason,inputs=economics_inputs(sku,policy,business_date)
+    if reason:return blocked(reason)
     if thresholds is None:return blocked('missing_product_thresholds')
-    cost=integer(sku['cost'],100,MAX_CENTS);logistics=integer(policy['logistics_per_unit'],100,MAX_CENTS)
-    fees=integer(policy['fees_pct'],RATE_SCALE,100*RATE_SCALE);ads=integer(policy['ad_pct'],RATE_SCALE,100*RATE_SCALE)
-    margin=integer(thresholds['min_margin_pct'],RATE_SCALE,100*RATE_SCALE)
-    denominator=100*RATE_SCALE-fees-ads-margin
-    if denominator<=0:return blocked('nonpositive_margin_denominator')
-    numerator=(cost+logistics)*100*RATE_SCALE
-    required=(numerator+denominator-1)//denominator
-    if required>MAX_CENTS:return blocked('required_price_money_overflow')
+    cost,logistics,_,_=inputs
+    reason,required=margin_price(inputs,thresholds['min_margin_pct'])
+    if reason:return blocked(reason)
     floor=integer(thresholds['price_floor'],100,MAX_CENTS);ceiling=integer(thresholds['price_ceiling'],100,MAX_CENTS)
     if floor>ceiling or floor==0:return blocked('invalid_product_corridor')
     if required>ceiling:return blocked('minimum_margin_price_above_ceiling',minimum_margin_price=amount(required),price_ceiling=amount(ceiling))
@@ -159,8 +182,10 @@ def calculate(snapshot,business_date,target_price=None):
         'price_selection':'manual_requested' if target_price is not None else 'minimum_feasible','approval_required':approval_required,'review_required':True,'economics_verified_externally':False}
 
 
-def source(db,user,sku_id,system,lock=False):
-    allowed(user,'finance.read');platform(system);tenant=user['tenant_id']
+def source(db,user,sku_id,system,lock=False,*,allow_marketplace=False):
+    allowed(user,'finance.read')
+    if not allow_marketplace or system != 'ym':platform(system)
+    tenant=user['tenant_id']
     if lock and db.get_bind().dialect.name=='sqlite':db.execute(text('UPDATE skus SET id=id WHERE 0=1'))
     sq=select(SKU).options(load_only(SKU.id,SKU.code,SKU.name,SKU.price,SKU.cost,SKU.version,SKU.status,SKU.updated_at,raiseload=True)).where(SKU.tenant_id==tenant,SKU.id==sku_id).execution_options(populate_existing=True)
     sku=db.scalar(sq.with_for_update() if lock else sq)

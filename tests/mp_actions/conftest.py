@@ -37,7 +37,7 @@ def engine(tmp_path):
     engine = create_engine('sqlite:///' + str(tmp_path / 'actions.db'), connect_args={'check_same_thread': False})
     from apps.api import main  # register every local price/approval dependency
     from apps.api.models import SKU
-    from apps.api.workspace_models import ProductPolicy, Employee
+    from apps.api.workspace_models import ProductPolicy, Employee, MarketplacePriceFloor
     from apps.api.marketplace_work_models import MarketplaceOffer, MarketplacePage
     from apps.api.workspace_v2_models import WorkspaceProductDetail
     from apps.api.price_economics_models import PriceEconomicsPolicy
@@ -45,7 +45,7 @@ def engine(tmp_path):
     from apps.api.models import Approval, ApprovalTemplate, ApprovalDecision, Notification
     from apps.api.approval_policy_models import ApprovalPolicy, ApprovalExecution, ApprovalPolicyBinding
     models=(Audit,MPAction,MPActionLane,MPCategory,MPAttribute,MPAttributeValue,MarketplaceAccount,MarketplaceStream,MarketplaceJob,
-            MarketplaceOffer,MarketplacePage,SKU,ProductPolicy,Employee,WorkspaceProductDetail,PriceEconomicsPolicy,PriceChange,
+            MarketplaceOffer,MarketplacePage,SKU,ProductPolicy,Employee,WorkspaceProductDetail,PriceEconomicsPolicy,PriceChange,MarketplacePriceFloor,
             Approval,ApprovalTemplate,ApprovalDecision,Notification,ApprovalPolicy,ApprovalExecution,ApprovalPolicyBinding)
     Base.metadata.create_all(engine,tables=[model.__table__ for model in models])
     with Session(engine) as db:

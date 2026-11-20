@@ -22977,7 +22977,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/FloorInput"
+                "$ref": "#/components/schemas/apps__api__domains__competition__FloorInput"
               }
             }
           }
@@ -43180,6 +43180,148 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Ads"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/price-floors": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales"
+        ],
+        "summary": "Price Floors",
+        "operationId": "price_floors_v3_sales_price_floors_get",
+        "parameters": [
+          {
+            "name": "sku_ids",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "minItems": 1,
+              "maxItems": 100,
+              "title": "Sku Ids"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FloorPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-sales"
+        ],
+        "summary": "Save Price Floors",
+        "operationId": "save_price_floors_v3_sales_price_floors_put",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FloorBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FloorPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/promos": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales"
+        ],
+        "summary": "Market Promos",
+        "operationId": "market_promos_v3_sales_promos_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoPage"
                 }
               }
             }
@@ -92435,6 +92577,22 @@
               }
             ],
             "title": "Reason"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation"
+          },
+          "requires_manual_handling": {
+            "type": "boolean",
+            "title": "Requires Manual Handling",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -100156,6 +100314,55 @@
             "type": "object",
             "maxProperties": 200,
             "title": "Finance Map"
+          },
+          "price_mode": {
+            "type": "string",
+            "enum": [
+              "margin",
+              "buyer_discount"
+            ],
+            "title": "Price Mode",
+            "default": "margin"
+          },
+          "target_buyer_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Buyer Price"
+          },
+          "price_ceiling": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Ceiling"
+          },
+          "reply_triggers": {
+            "items": {
+              "$ref": "#/components/schemas/ReplyTrigger"
+            },
+            "type": "array",
+            "maxItems": 25,
+            "title": "Reply Triggers"
           }
         },
         "additionalProperties": false,
@@ -104753,41 +104960,126 @@
         ],
         "title": "FinanceReview"
       },
-      "FloorInput": {
+      "FloorBatch": {
         "properties": {
-          "version": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Version"
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/apps__api__domains__platform_v3__price_rules__FloorInput"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items"
           },
-          "price": {
+          "margin_pct": {
             "anyOf": [
               {
                 "type": "number",
-                "exclusiveMinimum": 0.0
+                "exclusiveMaximum": 100.0,
+                "minimum": 0.0
               },
               {
                 "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,4}|(?=[\\d.]{1,7}0*$)\\d{0,4}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
               }
             ],
-            "title": "Price"
-          },
-          "source_note": {
-            "type": "string",
-            "maxLength": 1000,
-            "minLength": 3,
-            "title": "Source Note"
+            "title": "Margin Pct"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "version",
-          "price",
-          "source_note"
+          "items"
         ],
-        "title": "FloorInput"
+        "title": "FloorBatch"
+      },
+      "FloorPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FloorRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "can_write": {
+            "type": "boolean",
+            "title": "Can Write"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "can_write"
+        ],
+        "title": "FloorPage"
+      },
+      "FloorRow": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "title": "Sku Id"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "effective": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective"
+          },
+          "default_amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Amount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku_id",
+          "provider",
+          "amount",
+          "effective",
+          "default_amount"
+        ],
+        "title": "FloorRow"
       },
       "FocusCard": {
         "properties": {
@@ -120794,6 +121086,7 @@
             "type": "string",
             "enum": [
               "price",
+              "promo",
               "reply",
               "content"
             ],
@@ -120803,7 +121096,8 @@
             "type": "string",
             "enum": [
               "wb",
-              "ozon"
+              "ozon",
+              "ym"
             ],
             "title": "Provider"
           },
@@ -123174,6 +123468,191 @@
           "comments"
         ],
         "title": "ProjectView"
+      },
+      "Promo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "items_count": {
+            "type": "integer",
+            "title": "Items Count"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PromoSKU"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "provider",
+          "name",
+          "start",
+          "end",
+          "items_count",
+          "items"
+        ],
+        "title": "Promo"
+      },
+      "PromoPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Promo"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "PromoPage"
+      },
+      "PromoSKU": {
+        "properties": {
+          "external_sku": {
+            "type": "string",
+            "title": "External Sku"
+          },
+          "sku_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "joined": {
+            "type": "boolean",
+            "title": "Joined"
+          },
+          "seller_price": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Price"
+          },
+          "buyer_price": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Price"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit"
+          },
+          "margin_pct": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Pct"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "external_sku",
+          "sku_id",
+          "name",
+          "joined",
+          "seller_price",
+          "buyer_price",
+          "profit",
+          "margin_pct",
+          "reason"
+        ],
+        "title": "PromoSKU"
       },
       "PromoteInput": {
         "properties": {
@@ -125784,6 +126263,106 @@
           "text"
         ],
         "title": "ReplyTemplateBody"
+      },
+      "ReplyTrigger": {
+        "properties": {
+          "template_code": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Template Code"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "any",
+              "review",
+              "question"
+            ],
+            "title": "Kind",
+            "default": "any"
+          },
+          "min_rating": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Rating"
+          },
+          "max_rating": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Rating"
+          },
+          "words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Words"
+          },
+          "stop_words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Stop Words"
+          },
+          "media": {
+            "type": "string",
+            "enum": [
+              "any",
+              "photo",
+              "video",
+              "either",
+              "none"
+            ],
+            "title": "Media",
+            "default": "any"
+          },
+          "sku_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Sku Ids"
+          },
+          "brand": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Brand",
+            "default": ""
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Category",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "template_code"
+        ],
+        "title": "ReplyTrigger"
       },
       "ReportCreate": {
         "properties": {
@@ -142426,7 +143005,7 @@
           },
           "cursor": {
             "type": "string",
-            "maxLength": 100,
+            "maxLength": 180,
             "title": "Cursor",
             "default": ""
           },
@@ -142453,7 +143032,7 @@
           },
           "cursor": {
             "type": "string",
-            "maxLength": 100,
+            "maxLength": 180,
             "title": "Cursor",
             "default": ""
           }
@@ -145658,6 +146237,42 @@
           "reason"
         ],
         "title": "Decision"
+      },
+      "apps__api__domains__competition__FloorInput": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
+              }
+            ],
+            "title": "Price"
+          },
+          "source_note": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 3,
+            "title": "Source Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "price",
+          "source_note"
+        ],
+        "title": "FloorInput"
       },
       "apps__api__domains__content_experiments__Action": {
         "properties": {
@@ -149957,6 +150572,65 @@
           "version"
         ],
         "title": "Version"
+      },
+      "apps__api__domains__platform_v3__price_rules__FloorInput": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Sku Id"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider"
+          },
+          "expected_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Amount"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku_id",
+          "provider",
+          "expected_amount"
+        ],
+        "title": "FloorInput"
       },
       "apps__api__domains__platform_v3__product_schemas__Cost": {
         "properties": {

@@ -13,4 +13,5 @@ def normalize(rows):
         yield {'id': identity, 'productValuation': row.get('rating'), 'text': text,
                'createdDate': row.get('published_at'), 'productDetails': {'nmId': str(sku)},
                'state': 'processed' if status == 'PROCESSED' else 'none',
-               'ozonStatus': status}
+               'ozonStatus': status,
+               **{key: row[key] for key in ('photos_amount', 'videos_amount') if type(row.get(key)) is int and row[key] >= 0}}

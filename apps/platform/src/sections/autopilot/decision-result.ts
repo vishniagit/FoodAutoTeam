@@ -7,13 +7,13 @@ export class DecisionError extends ApiError {
   }
 }
 export async function decisionResult<T>(
-  request: Promise<{ data?: T; response: Response }>,
+  request: Promise<{ data?: T; error?: unknown; response: Response }>,
 ): Promise<T> {
   const value = await request;
   if (value.response.ok && value.data !== undefined) return value.data;
   let message: string = f3.failed;
   try {
-    const body = (await value.response.clone().json()) as { detail?: unknown };
+    const body = (value.error ?? await value.response.clone().json()) as { detail?: unknown };
     if (typeof body.detail === "string") message = body.detail;
     else if (
       body.detail &&

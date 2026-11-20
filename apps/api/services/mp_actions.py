@@ -13,6 +13,8 @@ from . import pagination
 from . import published_media
 from . import mp_action_safety as safety, decision_duties
 
+MANUAL_PROMO_EXIT = 'Выход требует ручной обработки в кабинете'
+
 
 def access(user, *, kind=None, confirm=False):
     allowed = set(DOMAIN_ROLES['mp_actions']) | {'head', 'admin'}
@@ -76,6 +78,8 @@ def create(db, user, bodies, *, commit=True):
         preview = {'before': payload.get('before'), 'after': clean(adapter.desired()) if not errors else None,
                    'validation_errors': errors, 'validation_warnings': adapter.warnings() + warnings, 'source': 'local_snapshot',
                    'notice': 'Снимок из локальных данных. Перед живой записью площадка читается повторно.'}
+        if adapter.manual_promo_exit() and len(errors) == 1:
+            preview['validation_warnings'].append(MANUAL_PROMO_EXIT)
         if body.kind == 'promo_join' and sku is not None:
             amount, _ = safety.price_values(body.provider, body.kind, payload)
             preview.update(display_before={**(payload.get('price_before') or {}),**(payload.get('before') or {})},

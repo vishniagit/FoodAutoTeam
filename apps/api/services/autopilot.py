@@ -23,8 +23,8 @@ FINAL = {'succeeded', 'cancelled', 'superseded', 'failed'}
 
 
 def can_operate(user, kind):
-    required = {RIGHTS[kind]}
-    if kind in ('price', 'ads', 'purchase', 'finance'):
+    required = {RIGHTS['price' if kind == 'promo' else kind]}
+    if kind in ('price', 'promo', 'ads', 'purchase', 'finance'):
         required.add('finance.read')
     return required <= permissions(user)
 
@@ -60,8 +60,8 @@ def transition(db, action, status, reason, actor='system:autopilot', **snapshot)
     record(db, action, status, actor, **snapshot)
 
 
-def configure(db, user, kind, provider, body):
-    if kind not in KINDS or provider not in ('wb', 'ozon'):
+def configure(db, user, kind, provider, body, *, platform=False):
+    if kind not in (KINDS.keys() | {'promo'} if platform else KINDS) or provider not in (('wb', 'ozon', 'ym') if platform else ('wb', 'ozon')):
         raise HTTPException(422, 'Неизвестное направление')
     if 'automation.write' not in permissions(user) or not can_operate(user, kind):
         raise HTTPException(403, 'Нет права на настройку этого направления')
@@ -74,7 +74,15 @@ def configure(db, user, kind, provider, body):
         Policy.provider == provider).with_for_update().execution_options(populate_existing=True))
     if (row.version if row else 0) != body.version:
         raise HTTPException(409, 'Настройки изменились, обновите страницу')
-    settings = body.settings.model_dump(mode='json')
+    platform_fields = {'price_mode', 'target_buyer_price', 'price_ceiling', 'reply_triggers'}
+    if not platform and row and platform_fields & row.settings.keys():
+        raise HTTPException(409, 'Это правило настраивается в Автопилоте новой платформы')
+    if platform and body.mode not in ('disabled', 'drafts'):
+        raise HTTPException(422, 'Режим платформы создаёт только черновики')
+    settings = body.settings.model_dump(mode='json', exclude=platform_fields)
+    for key, value in body.settings.model_dump(mode='json', exclude_defaults=True).items():
+        if key in platform_fields:
+            settings[key] = value
     if kind == 'finance' and settings['sku_ids']:
         raise HTTPException(422, 'Финансовая операция может относиться к нескольким товарам; настройте область по кабинетам')
     if kind in ('purchase', 'development') and settings['account_ids']:
@@ -93,6 +101,9 @@ def configure(db, user, kind, provider, body):
     changed = row is None or row.settings != settings
     if body.mode == 'auto' and (row is None or changed or instant(row.observed_since) > at - timedelta(days=7) or len(set(row.observation_days or [])) < 7):
         raise HTTPException(409, 'Сначала сохраните правила и накопите 7 дней наблюдения с этими настройками')
+    if settings.get('reply_triggers'):
+        from .marketplace_reply_rules import validate_triggers
+        validate_triggers(db, user['tenant_id'], body.settings.reply_triggers)
     if body.mode in ('auto', 'approval') and kind in ('purchase', 'ads') and body.settings.daily_budget <= 0:
         raise HTTPException(422, 'Укажите положительный дневной бюджет')
     if row is None:

@@ -470,10 +470,18 @@ def capture_prices(db, job, account, rows):
     job.result = {'prices': len(saved)}
 
 
+def feedback_snapshot(raw):
+    from .marketplace_reply_rules import first_name
+    value = {key: value for key, value in raw.items() if key != 'userName'}
+    if name := first_name(raw.get('userName')):
+        value['buyer_first_name'] = name
+    return value
+
+
 def capture_reviews(db, job, account, rows):
     """Store feedbacks as facts (rating history) and as reviews to answer.
 
-    The buyer's name is not stored. Food-safety words escalate a review.
+    Only the buyer's first name may be retained for local replies. Food-safety words escalate a review.
     WB marks feedbacks that wait for the seller with state 'none'; others
     are published as is and need no answer.
     """
@@ -493,7 +501,7 @@ def capture_reviews(db, job, account, rows):
         seen.add(identity)
         try: created = moment.fromisoformat(str(raw.get('createdDate')).replace('Z', '+00:00'))
         except ValueError: raise ResponseError('invalid_review_date') from None
-        raw = {key: value for key, value in raw.items() if key != 'userName'}
+        raw = feedback_snapshot(raw)
         sku = str((raw.get('productDetails') or {}).get('nmId') or '')
         save_fact(db, job, str(identity), sku, created.date(), 'review', None, rating, raw)
         text = '\n'.join(part for part in (raw.get('text') or '', 'Достоинства: '+raw['pros'] if raw.get('pros') else '', 'Недостатки: '+raw['cons'] if raw.get('cons') else '') if part)[:4000] or 'Без текста'
@@ -586,7 +594,7 @@ def capture_questions(db, job, account, rows):
         seen.add(identity)
         try: created = moment.fromisoformat(str(raw.get('createdDate')).replace('Z', '+00:00'))
         except ValueError: raise ResponseError('invalid_question_date') from None
-        raw = {key: value for key, value in raw.items() if key != 'userName'}
+        raw = feedback_snapshot(raw)
         answered = bool((raw.get('answer') or {}).get('text'))
         closed = raw.get('state') == 'processed'
         if not answered and not closed: waiting.add(str(identity))

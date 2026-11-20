@@ -238,6 +238,28 @@ function explain(
 ) {
   blockCatalog[id] = { ...blockCatalog[id], title, what, how, href };
 }
+const priceFloors: Omit<BlockDescription, "id"> = {
+  title: "Минимумы цен",
+  what: "Нижняя граница цены товара на каждой площадке.",
+  how: "Действует больший из общего минимума товара и настройки площадки. При заполнении из маржи используются сохранённые ставки и себестоимость SKU. Результат округляется вверх до копейки.",
+  sources: [source("Товары", "/products"), source("Цены и акции", "/sales?tab=prices&priceTab=floors")],
+  refresh: "После сохранения",
+  code: ["marketplace_price_rules.py", "mp_action_safety.py"],
+};
+for (const family of ["sales", "products"]) {
+  const id = `${family}.price-floors`;
+  blockCatalog[id] = { id, ...priceFloors };
+}
+blockCatalog["sales.promo-calendar"] = {
+  id: "sales.promo-calendar",
+  title: "Акции",
+  what: "Сохранённые цены акции, участие и маржа по SKU.",
+  how: "Из цены продавца вычитаются зарегистрированная себестоимость, логистика, комиссия и реклама. Маржа делит остаток на цену продавца. Без цены SKU или сохранённых ставок расчёта нет.",
+  sources: [sync],
+  refresh: "После обновления локального календаря и ставок",
+  code: ["marketplace_promo_rules.py", "price_economics.py"],
+};
+
 // H18: «Отчёт WB/Ozon» charts.
 explain(
   "sales.top",
