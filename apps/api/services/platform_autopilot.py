@@ -261,6 +261,13 @@ def trial(db, user, row, cursor=''):
             candidate = dict(key=key, title=item['title'], kind=kind, subject=item['target_ref'],
                              before=item.get('display_before', before), after=item.get('display_after', after),
                              eligible=reason is None, reason=reason, explanation=explanation)
+            if row.kind == 'promo' and 'finance.read' not in permissions(user):
+                for side in ('before', 'after'):
+                    if isinstance(candidate[side], dict):
+                        candidate[side] = {key: value for key, value in candidate[side].items() if key == 'joined'}
+                if reason:
+                    candidate['reason'] = 'Проверьте условия акции с руководителем'
+                candidate['explanation'] = mp_actions.MANUAL_PROMO_EXIT if manual_exit else None
             if manual_exit:
                 candidate['requires_manual_handling'] = True
             items.append(candidate)

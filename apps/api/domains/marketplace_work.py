@@ -128,7 +128,8 @@ def configure(identity: str, body: StreamInput, user=Depends(require('integratio
         next_run = work.instant(stream.next_request_at)
     else:
         next_run = now()
-    minimum = max(1440 if account.provider == 'ym' and stream.kind in ('funnel','payments','ads','promos','reviews','questions') else work.KINDS[stream.kind], (work.request_interval(account.provider, stream.kind)+59)//60)
+    minimum = max(1440 if account.provider == 'ym' and stream.kind in ('funnel','payments','ads','promos','reviews','questions')
+                  else work.minimum_interval(account.provider, stream.kind), (work.request_interval(account.provider, stream.kind)+59)//60)
     if body.interval_minutes < minimum:
         raise HTTPException(422, f'Минимальный интервал потока для подключённого ключа: {minimum} мин.')
     claim(db, stream, body.version)
@@ -139,7 +140,7 @@ def configure(identity: str, body: StreamInput, user=Depends(require('integratio
 
 
 class Capture(BaseModel):
-    kind: Literal['orders', 'sales', 'catalog', 'stocks', 'finance', 'reviews', 'prices', 'questions', 'ads', 'funnel', 'promos', 'payments',
+    kind: Literal['orders', 'sales', 'catalog', 'stocks', 'finance', 'reviews', 'prices', 'questions', 'ads', 'funnel', 'promos', 'promo_items', 'payments',
                   'ads_zones', 'ads_clusters', 'ads_cluster_list', 'ads_cluster_bids', 'search_queries',
                   'ozon_ads_daily', 'ozon_ads_products', 'ozon_ads_campaigns']
     since: date

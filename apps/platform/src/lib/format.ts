@@ -7,6 +7,7 @@ const currency = new Intl.NumberFormat("ru-RU", {
 });
 const calendar = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow" });
 const percent = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const shortNumber = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const minus = (value: string) => value.replace(/-/g, "−");
 export function money(value: number | null | undefined) {
   return value == null || !Number.isFinite(value) ? msg("net_dannyh") : minus(currency.format(value));
@@ -26,6 +27,9 @@ export function delta(value: number | null) {
 export const formatMoney = money;
 export function formatPct(value: number | null | undefined) {
   return value == null || !Number.isFinite(value) ? msg("net_dannyh") : `${minus(percent.format(value))} %`;
+}
+export function oneDecimal(value: string | number) {
+  return shortNumber.format(Number(value));
 }
 const NBSP = "\u00a0";
 /**

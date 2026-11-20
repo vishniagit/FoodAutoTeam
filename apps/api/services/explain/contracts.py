@@ -10,7 +10,7 @@ from ..attention_rules import AttentionSignal
 Source = Literal['pnl', 'cashflow', 'unit', 'marketplace_finance', 'sales_summary', 'report', 'myday_kpi', 'budget',
                  'supply', 'marketing', 'products', 'new_products', 'cash_forecast', 'unit_scenarios',
                  'sales_analysis', 'work_queue', 'ai_table', 'tasks', 'content_queue', 'feedback', 'synchronizations', 'role_people',
-                 'ads_clusters', 'search_queries', 'lost_revenue']
+                 'ads_clusters', 'search_queries', 'lost_revenue', 'promo_margin']
 
 
 class PathItem(BaseModel):

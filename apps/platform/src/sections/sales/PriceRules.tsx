@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ColumnDef } from "@tanstack/react-table";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { date, money } from "../../lib/format";
+import { ExplainValue } from "../../explain/ExplainValue";
+import { snapshotPeriod } from "../../explain/operational";
+import { date, money, oneDecimal } from "../../lib/format";
 import { result } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
 import { DataTable } from "../../ui/data";
@@ -18,6 +21,7 @@ type Floor = components["schemas"]["FloorRow"];
 type Provider = Floor["provider"];
 type Option = { id: string; name: string; provider?: Provider };
 type PromoSku = components["schemas"]["PromoSKU"];
+type Promo = components["schemas"]["Promo"];
 export const priceRules = {
   floors: "Минимумы цен",
   minimum: "Действует",
@@ -46,11 +50,16 @@ export const priceRules = {
   participation: "Участие",
   joined: "Участвует",
   notJoined: "Не участвует",
-  sellerPrice: "Цена продавца",
-  buyerPrice: "Цена покупателя",
+  actionPrice: "Цена в акции",
+  planDiscount: "Рекомендуемая скидка",
+  maxActionPrice: "Максимальная цена",
   profit: "Прибыль",
   marginValue: "Маржа",
-  reason: "Причина",
+  captured: "Данные акции на",
+  capturePending: "Получена одна из двух выборок площадки.",
+  financeRequired: "Цены, прибыль и маржа доступны с правом на финансы.",
+  previousPromoPage: "Предыдущие SKU",
+  nextPromoPage: "Следующие SKU",
   period: "Период",
   noSettings: "Нет настройки",
 };
@@ -60,12 +69,23 @@ const PAGE = 30;
 export const displayMoney = (value?: string | number | null) =>
   value == null ? t.empty : money(Number(value));
 
-const percent = new Intl.NumberFormat("ru-RU", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
+export { oneDecimal };
+
+const promoClock = new Intl.DateTimeFormat("ru-RU", {
+  timeZone: "Europe/Moscow", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
 });
 
-export const oneDecimal = (value: string | number) => percent.format(Number(value));
+export function promoFreshness(joined?: string | null, candidates?: string | null) {
+  const dates = [joined, candidates].flatMap((value) => value ? [Date.parse(value)] : []).filter(Number.isFinite);
+  if (!dates.length) return null;
+  return { stamp: promoClock.format(Math.min(...dates)).replace(",", ""), partial: dates.length === 1 };
+}
+
+function promoMoney(value: string | null, currency: string | null) {
+  if (value == null || !currency) return t.empty;
+  if (currency === "RUB") return displayMoney(value);
+  return new Intl.NumberFormat("ru-RU", { style: "currency", currency, minimumFractionDigits: 2 }).format(Number(value));
+}
 
 function key(row: Floor) {
   return `${row.sku_id}:${row.provider}`;
@@ -204,37 +224,76 @@ export function MarketPromos({ provider }: { provider?: Provider | "all" }) {
   });
   const promos = calendar.data?.items.filter((row) => !provider || provider === "all" || provider === row.provider) ?? [];
   const selected = promos.find((row) => row.id === identity) ?? promos[0];
-  const detail = useQuery({
-    queryKey: ["platform", "sales", "promos", selected?.id],
-    enabled: Boolean(selected),
-    queryFn: ({ signal }) => result(api.GET("/v3/sales/promos", { params: { query: { identity: selected?.id } }, signal })),
-  });
-  const promo = detail.data?.items[0];
   return (
-    <Card title={t.promo} className="ms2-price-rules">
+    <Card title={t.promo} className="ms2-price-rules promo-items">
       <QueryState pending={calendar.isPending} error={calendar.error} retry={() => void calendar.refetch()} />
       {calendar.data && !selected && <EmptyState title={t.empty} reason={t.promoEmpty} />}
       {selected && <>
         <Select label={t.promoSelect} value={selected.id} onChange={setIdentity}
           options={promos.map((row) => ({ value: row.id, label: `${providerName(row.provider)} · ${row.name}` }))} />
-        <p>{t.period} · {date(selected.start)} – {date(selected.end)}</p>
-        <QueryState pending={detail.isPending} error={detail.error} retry={() => void detail.refetch()} />
-        {promo && (promo.items.length ? <DataTable<PromoSku>
-          tableId="sales.promo-economics"
-          caption={t.promo}
-          data={promo.items}
-          columns={[
-            { accessorKey: "name", header: t.product },
-            { id: "joined", header: t.participation, cell: ({ row }) => row.original.joined ? t.joined : t.notJoined },
-            { id: "seller", header: t.sellerPrice, meta: { numeric: true }, cell: ({ row }) => displayMoney(row.original.seller_price) },
-            { id: "buyer", header: t.buyerPrice, meta: { numeric: true }, cell: ({ row }) => displayMoney(row.original.buyer_price) },
-            { id: "profit", header: t.profit, meta: { numeric: true }, cell: ({ row }) => displayMoney(row.original.profit) },
-            { id: "margin", header: t.marginValue, meta: { numeric: true }, cell: ({ row }) =>
-              row.original.margin_pct == null ? t.empty : `${oneDecimal(row.original.margin_pct)}\u00a0%` },
-            { accessorKey: "reason", header: t.reason, cell: ({ row }) => row.original.reason || "—" },
-          ]}
-        /> : <EmptyState title={t.empty} reason={t.promoPricesEmpty} />)}
+        <PromoDetails key={selected.id} selected={selected} />
       </>}
     </Card>
+  );
+}
+
+function PromoDetails({ selected }: { selected: Promo }) {
+  const [offset, setOffset] = useState(0);
+  const detail = useQuery({
+    queryKey: ["platform", "sales", "promos", selected.id, offset],
+    queryFn: ({ signal }) => result(api.GET("/v3/sales/promos", {
+      params: { query: { identity: selected.id, offset, limit: PAGE } }, signal,
+    })),
+  });
+  const promo = detail.data?.items[0];
+  const financial = detail.data?.financial;
+  const fresh = promoFreshness(promo?.joined_at, promo?.candidates_at);
+  const explain = (metric: "profit" | "margin_pct", row: PromoSku) => row[metric] == null ? undefined : ({
+    source: "promo_margin" as const, metric, period: snapshotPeriod(),
+    filters: { identity: selected.id, source_sku: row.source_sku },
+  });
+  const columns: ColumnDef<PromoSku>[] = [
+    { accessorKey: "name", header: t.product, cell: ({ row }) => <>
+      {row.original.name}<small className="promo-items-sku">{row.original.external_sku}</small>
+    </> },
+    { id: "joined", header: t.participation, cell: ({ row }) => row.original.joined ? t.joined : t.notJoined },
+  ];
+  if (financial) columns.push({
+    id: "actionPrice", header: t.actionPrice, meta: { numeric: true },
+    cell: ({ row }) => promoMoney(row.original.action_price, row.original.currency),
+  });
+  if (promo?.provider === "wb") columns.push({
+    id: "planDiscount", header: t.planDiscount, meta: { numeric: true },
+    cell: ({ row }) => row.original.plan_discount == null ? t.empty : `${oneDecimal(row.original.plan_discount)}\u00a0%`,
+  });
+  if (financial && promo?.provider === "ozon") columns.push({
+    id: "maxActionPrice", header: t.maxActionPrice, meta: { numeric: true },
+    cell: ({ row }) => promoMoney(row.original.max_action_price, row.original.currency),
+  });
+  if (financial) columns.push(
+    { id: "profit", header: t.profit, meta: { numeric: true }, cell: ({ row }) => (
+      <ExplainValue request={explain("profit", row.original)} label={t.profit}>{displayMoney(row.original.profit)}</ExplainValue>
+    ) },
+    { id: "margin", header: t.marginValue, meta: { numeric: true }, cell: ({ row }) => <>
+      <ExplainValue request={explain("margin_pct", row.original)} label={t.marginValue} attention={row.original.attention}>
+        {row.original.margin_pct == null ? t.empty : `${oneDecimal(row.original.margin_pct)}\u00a0%`}
+      </ExplainValue>
+      {row.original.reason && <small className="promo-items-reason">{row.original.reason}</small>}
+    </> },
+  );
+  return (
+    <>
+      <p className="promo-items-summary">{t.period} · {date(selected.start)} – {date(selected.end)}</p>
+      <QueryState pending={detail.isPending} error={detail.error} retry={() => void detail.refetch()} />
+      {fresh && <p className="promo-items-summary">{t.captured} {fresh.stamp}{fresh.partial && <> · {t.capturePending}</>}</p>}
+      {promo && financial === false && promo.items.length > 0 && <p className="promo-items-summary">{t.financeRequired}</p>}
+      {promo && (promo.items.length
+        ? <DataTable<PromoSku> tableId="sales.promo-economics" caption={t.promo} data={promo.items} columns={columns} />
+        : <EmptyState title={t.empty} reason={promo.reason ?? t.promoPricesEmpty} />)}
+      {promo && (offset > 0 || promo.items_count > PAGE) && <Toolbar>
+        {offset > 0 && <Button onClick={() => setOffset(offset - PAGE)}>{t.previousPromoPage}</Button>}
+        {offset + PAGE < promo.items_count && <Button onClick={() => setOffset(offset + PAGE)}>{t.nextPromoPage}</Button>}
+      </Toolbar>}
+    </>
   );
 }

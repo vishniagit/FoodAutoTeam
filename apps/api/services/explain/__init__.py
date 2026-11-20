@@ -19,7 +19,7 @@ def explain(db, user, body):
         'new_products': new_products.explain, 'cash_forecast': secondary_finance.cash,
         'unit_scenarios': secondary_finance.unit,
     }
-    from . import secondary_sales, operational, tables, ads_search, lost_revenue
+    from . import secondary_sales, operational, tables, ads_search, lost_revenue, promo_margin
     adapters.update({
         'sales_analysis': secondary_sales.explain,
         'work_queue': operational.work_queue,
@@ -32,6 +32,7 @@ def explain(db, user, body):
         'synchronizations': operational.synchronizations,
         'role_people': operational.role_people,
         'lost_revenue': lost_revenue.explain,
+        'promo_margin': promo_margin.explain,
     })
     settings = attention_rules.read(db, user)
     if body.source == 'sales_summary':

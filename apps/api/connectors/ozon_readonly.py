@@ -8,6 +8,7 @@ ACCESS = {
     'questions': 'Нужна подписка Ozon Premium Plus и право ключа на чтение вопросов.',
     'funnel': 'Нужна подписка Ozon Premium Plus / Premium Pro и доступ к метрикам просмотров и корзин.',
     'promos': 'Нужно право ключа Ozon на чтение акций.',
+    'promo_items': 'Нужно право ключа Ozon на чтение состава акций.',
 }
 
 

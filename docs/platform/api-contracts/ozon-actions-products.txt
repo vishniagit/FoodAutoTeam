@@ -1,0 +1,432 @@
+##### /v2/actions/products
+post:
+  description: '<aside class="warning">
+
+    До 13 октября 2026 года метод работает аналогично <a href="#operation/PromosProducts">/v1/actions/products</a>.
+
+    </aside>
+
+    '
+  tags:
+  - Promos
+  - Акции Ozon
+  summary: Получить список товаров, которые участвуют в акции
+  operationId: ActionsProducts
+  parameters:
+  - description: Идентификатор клиента.
+    in: header
+    name: Client-Id
+    required: true
+    schema:
+      type: string
+  - description: API-ключ.
+    in: header
+    name: Api-Key
+    required: true
+    schema:
+      type: string
+  requestBody:
+    content:
+      application/json:
+        schema:
+          type: object
+          required:
+          - action_id
+          - limit
+          properties:
+            action_id:
+              type: integer
+              format: uint64
+              description: Идентификатор акции. Получите методом [/v1/actions](#operation/Promos).
+            last_id:
+              type: string
+              description: Идентификатор последнего значения на странице. При первом запросе оставьте пустым.
+            limit:
+              type: integer
+              format: uint64
+              maximum: 100
+              description: Количество значений на странице.
+        example:
+          action_id: 213139
+          last_id: '3262247282'
+          limit: 100
+    required: true
+  responses:
+    '200':
+      description: Список товаров, которые участвуют в акции
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              last_id:
+                type: string
+                description: Идентификатор последнего значения на странице. Чтобы получить следующие значения, передайте полученное значение в следующем запросе в параметре `last_id`.
+              products:
+                type: array
+                description: Список товаров.
+                items:
+                  type: object
+                  properties:
+                    action_price:
+                      description: Цена товара по акции.
+                      type: object
+                      properties:
+                        amount:
+                          description: Сумма.
+                          type: string
+                        currency:
+                          description: Валюта.
+                          type: string
+                    add_mode:
+                      type: string
+                      description: "Тип добавления товара в акцию: \n- `AUTO` — автоматически; \n- `SELLER` — вручную продавцом.\n"
+                      enum:
+                      - SELLER
+                      - AUTO
+                    alert_max_action_price:
+                      description: Рекомендуемая цена товара по акции.
+                      type: object
+                      properties:
+                        amount:
+                          description: Сумма.
+                          type: string
+                        currency:
+                          description: Валюта.
+                          type: string
+                    alert_max_action_price_failed:
+                      type: boolean
+                      description: '`true`, если цена товара выше рекомендуемой. Товар может быть исключён из акции.
+
+                        '
+                    current_boost:
+                      type: number
+                      format: double
+                      description: Размер бустинга товара.
+                    id:
+                      type: integer
+                      format: uint64
+                      description: Идентификатор товара в системе Ozon — `product_id`.
+                    is_quarantined:
+                      type: boolean
+                      description: '`true`, если товар в карантине.
+
+                        '
+                    marketplace_seller_price:
+                      description: Цена товара с учётом акций, кроме акций за счёт Ozon.
+                      type: object
+                      properties:
+                        amount:
+                          description: Сумма.
+                          type: string
+                        currency:
+                          description: Валюта.
+                          type: string
+                    max_action_price:
+                      description: Максимальная цена товара по акции.
+                      type: object
+                      properties:
+                        amount:
+                          description: Сумма.
+                          type: string
+                        currency:
+                          description: Валюта.
+                          type: string
+                    max_boost:
+                      type: number
+                      format: double
+                      description: Максимальный размер бустинга в процентах.
+                    min_boost:
+                      type: number
+                      format: double
+                      description: Минимальный размер бустинга в процентах.
+                    min_seller_price:
+                      description: Минимальная цена товара после применения акций.
+                      type: object
+                      properties:
+                        amount:
+                          description: Сумма.
+                          type: string
+                        currency:
+                          description: Валюта.
+                          type: string
+                    min_stock:
+                      type: integer
+                      format: uint64
+                      description: Минимальное число единиц товара в акции типа «Скидка на сток».
+                    price:
+                      description: Цена товара без скидки.
+                      type: object
+                      properties:
+                        amount:
+                          description: Сумма.
+                          type: string
+                        currency:
+                          description: Валюта.
+                          type: string
+                    price_max_elastic:
+                      description: Цена товара для максимального размера бустинга.
+                      type: object
+                      properties:
+                        amount:
+                          description: Сумма.
+                          type: string
+                        currency:
+                          description: Валюта.
+                          type: string
+                    price_min_elastic:
+                      description: Цена товара для минимального размера бустинга.
+                      type: object
+                      properties:
+                        amount:
+                          description: Сумма.
+                          type: string
+                        currency:
+                          description: Валюта.
+                          type: string
+                    recommended_stock:
+                      type: integer
+                      format: uint64
+                      description: Рекомендуемое количество товара для участия в акции.
+                    stock:
+                      type: integer
+                      format: uint64
+                      description: Число единиц товара в акции типа «Скидка на сток».
+                    website_prices:
+                      type: object
+                      description: Цены товара на сайте.
+                      properties:
+                        price:
+                          description: Минимальная средняя цена по схемам доставки на сайте.
+                          type: object
+                          properties:
+                            amount:
+                              description: Сумма.
+                              type: string
+                            currency:
+                              description: Валюта.
+                              type: string
+                        prices_by_schema:
+                          type: object
+                          description: Цены товара по схемам доставки.
+                          additionalProperties:
+                            type: object
+                            description: Цены товара по схеме доставки.
+                            properties:
+                              black_price:
+                                description: Цена товара без скидки.
+                                type: object
+                                properties:
+                                  amount:
+                                    description: Сумма.
+                                    type: string
+                                  currency:
+                                    description: Валюта.
+                                    type: string
+                              green_price:
+                                description: Зелёная цена.
+                                type: object
+                                properties:
+                                  amount:
+                                    description: Сумма.
+                                    type: string
+                                  currency:
+                                    description: Валюта.
+                                    type: string
+              total:
+                type: integer
+                format: uint64
+                description: Количество товаров в акции.
+          example:
+            products:
+            - id: 99999
+              price:
+                amount: '4000'
+                currency: RUB
+              action_price:
+                amount: '4000'
+                currency: RUB
+              max_action_price:
+                amount: '3560'
+                currency: RUB
+              add_mode: SELLER
+              stock: 2
+              min_stock: 1
+              recommended_stock: 10
+              marketplace_seller_price:
+                amount: '500'
+                currency: RUB
+              alert_max_action_price_failed: false
+              alert_max_action_price:
+                amount: '4000'
+                currency: RUB
+              current_boost: 12
+              price_min_elastic:
+                amount: '3560'
+                currency: RUB
+              price_max_elastic:
+                amount: '3560'
+                currency: RUB
+              min_boost: 1
+              max_boost: 12
+              website_prices:
+                price:
+                  amount: '382'
+                  currency: RUB
+                prices_by_schema: {}
+              min_seller_price:
+                amount: '4000'
+                currency: RUB
+              is_quarantined: true
+            total: 44
+            last_id: '28743'
+    '400':
+      description: Неверный параметр
+      content:
+        application/json:
+          schema:
+            type: object
+            title: object
+            properties:
+              code:
+                type: integer
+                format: int32
+                description: Код ошибки.
+              details:
+                type: array
+                items:
+                  type: object
+                  title: object
+                  properties:
+                    typeUrl:
+                      type: string
+                      description: Тип протокола передачи данных.
+                    value:
+                      type: string
+                      format: byte
+                      description: Значение ошибки.
+                description: Дополнительная информация об ошибке.
+              message:
+                type: string
+                description: Описание ошибки.
+    '403':
+      description: Доступ запрещён
+      content:
+        application/json:
+          schema:
+            type: object
+            title: object
+            properties:
+              code:
+                type: integer
+                format: int32
+                description: Код ошибки.
+              details:
+                type: array
+                items:
+                  type: object
+                  title: object
+                  properties:
+                    typeUrl:
+                      type: string
+                      description: Тип протокола передачи данных.
+                    value:
+                      type: string
+                      format: byte
+                      description: Значение ошибки.
+                description: Дополнительная информация об ошибке.
+              message:
+                type: string
+                description: Описание ошибки.
+    '404':
+      description: Ответ не найден
+      content:
+        application/json:
+          schema:
+            type: object
+            title: object
+            properties:
+              code:
+                type: integer
+                format: int32
+                description: Код ошибки.
+              details:
+                type: array
+                items:
+                  type: object
+                  title: object
+                  properties:
+                    typeUrl:
+                      type: string
+                      description: Тип протокола передачи данных.
+                    value:
+                      type: string
+                      format: byte
+                      description: Значение ошибки.
+                description: Дополнительная информация об ошибке.
+              message:
+                type: string
+                description: Описание ошибки.
+    '409':
+      description: Конфликт запроса
+      content:
+        application/json:
+          schema:
+            type: object
+            title: object
+            properties:
+              code:
+                type: integer
+                format: int32
+                description: Код ошибки.
+              details:
+                type: array
+                items:
+                  type: object
+                  title: object
+                  properties:
+                    typeUrl:
+                      type: string
+                      description: Тип протокола передачи данных.
+                    value:
+                      type: string
+                      format: byte
+                      description: Значение ошибки.
+                description: Дополнительная информация об ошибке.
+              message:
+                type: string
+                description: Описание ошибки.
+    '500':
+      description: Внутренняя ошибка сервера
+      content:
+        application/json:
+          schema:
+            type: object
+            title: object
+            properties:
+              code:
+                type: integer
+                format: int32
+                description: Код ошибки.
+              details:
+                type: array
+                items:
+                  type: object
+                  title: object
+                  properties:
+                    typeUrl:
+                      type: string
+                      description: Тип протокола передачи данных.
+                    value:
+                      type: string
+                      format: byte
+                      description: Значение ошибки.
+                description: Дополнительная информация об ошибке.
+              message:
+                type: string
+                description: Описание ошибки.
+  x-ozon-section:
+    name: Promos
+    title: Акции Ozon
+    group: Базовые методы
+

@@ -147,6 +147,7 @@ export const t = {
     ozon_ads_products: "Реклама Ozon по SKU",
     ozon_ads_campaigns: "Кампании Ozon Performance",
     promos: "Акции",
+    promo_items: "Состав акций по SKU",
     payments: "Выплаты",
   },
   aiAdmin: "Управление ИИ",
