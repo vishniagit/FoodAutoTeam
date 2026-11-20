@@ -39955,6 +39955,110 @@
         }
       }
     },
+    "/v3/explain": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-explain"
+        ],
+        "summary": "Explain Value",
+        "operationId": "explain_value_v3_explain_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrillExplainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/attention": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-explain"
+        ],
+        "summary": "Attention Settings",
+        "operationId": "attention_settings_v3_settings_attention_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThresholdView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-explain"
+        ],
+        "summary": "Save Attention Settings",
+        "operationId": "save_attention_settings_v3_settings_attention_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Thresholds"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThresholdView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/reports/marketplace-analytics/sources": {
       "get": {
         "tags": [
@@ -90172,6 +90276,56 @@
         ],
         "title": "Attention"
       },
+      "AttentionSignal": {
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "serious"
+            ],
+            "title": "Level"
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "profit",
+              "sales_drop",
+              "stock",
+              "returns",
+              "drr",
+              "budget",
+              "expense_review",
+              "price",
+              "stale"
+            ],
+            "title": "Rule"
+          },
+          "threshold": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Threshold"
+          },
+          "actual": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Actual"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "rule",
+          "threshold",
+          "actual",
+          "text"
+        ],
+        "title": "AttentionSignal"
+      },
       "AttestInput": {
         "properties": {
           "case_id": {
@@ -99974,6 +100128,70 @@
         ],
         "title": "DraftSuggestion"
       },
+      "DrillExplainRequest": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "pnl",
+              "cashflow",
+              "unit",
+              "marketplace_finance",
+              "sales_summary",
+              "report",
+              "myday_kpi",
+              "budget"
+            ],
+            "title": "Source"
+          },
+          "metric": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Metric"
+          },
+          "period": {
+            "$ref": "#/components/schemas/ReportPeriod"
+          },
+          "compare": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "previous_period",
+                  "previous_year"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compare"
+          },
+          "filters": {
+            "additionalProperties": true,
+            "type": "object",
+            "maxProperties": 16,
+            "title": "Filters"
+          },
+          "path": {
+            "items": {
+              "$ref": "#/components/schemas/PathItem"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Path"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "metric",
+          "period"
+        ],
+        "title": "DrillExplainRequest"
+      },
       "DueInput": {
         "properties": {
           "due_on": {
@@ -101640,6 +101858,156 @@
         ],
         "title": "ExpiryPolicy"
       },
+      "ExplainBreakdown": {
+        "properties": {
+          "dimension": {
+            "type": "string",
+            "title": "Dimension"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExplainContributor"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "reconciled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reconciled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dimension",
+          "label",
+          "items"
+        ],
+        "title": "ExplainBreakdown"
+      },
+      "ExplainContributor": {
+        "properties": {
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share"
+          },
+          "delta": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta"
+          },
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "numerator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numerator"
+          },
+          "denominator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Denominator"
+          },
+          "contribution": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contribution"
+          },
+          "next": {
+            "type": "boolean",
+            "title": "Next",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "value"
+        ],
+        "title": "ExplainContributor"
+      },
       "ExplainEstimate": {
         "properties": {
           "rows": {
@@ -101766,6 +102134,154 @@
         ],
         "title": "ExplainRequest"
       },
+      "ExplainResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "period": {
+            "$ref": "#/components/schemas/ReportPeriod"
+          },
+          "previous_period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous"
+          },
+          "delta": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta"
+          },
+          "delta_percent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta Percent"
+          },
+          "filters": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Filters"
+          },
+          "breadcrumbs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Breadcrumbs"
+          },
+          "formula": {
+            "items": {
+              "$ref": "#/components/schemas/FormulaTerm"
+            },
+            "type": "array",
+            "title": "Formula"
+          },
+          "breakdown": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExplainBreakdown"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExplainRows"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "freshness": {
+            "items": {
+              "$ref": "#/components/schemas/LinkNote"
+            },
+            "type": "array",
+            "title": "Freshness"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/LinkNote"
+            },
+            "type": "array",
+            "title": "Gaps"
+          },
+          "attention": {
+            "items": {
+              "$ref": "#/components/schemas/AttentionSignal"
+            },
+            "type": "array",
+            "title": "Attention"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "unit",
+          "value",
+          "period"
+        ],
+        "title": "ExplainResponse"
+      },
       "ExplainResult": {
         "properties": {
           "id": {
@@ -101862,6 +102378,97 @@
           "finished_at"
         ],
         "title": "ExplainResult"
+      },
+      "ExplainRow": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Href"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "value",
+          "source"
+        ],
+        "title": "ExplainRow"
+      },
+      "ExplainRows": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExplainRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Href"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "ExplainRows"
       },
       "Export": {
         "properties": {
@@ -104327,6 +104934,54 @@
           "basis"
         ],
         "title": "ForecastView"
+      },
+      "FormulaTerm": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "operator": {
+            "type": "string",
+            "enum": [
+              "+",
+              "−",
+              "×",
+              "÷"
+            ],
+            "title": "Operator",
+            "default": "+"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "value"
+        ],
+        "title": "FormulaTerm"
       },
       "Funnel": {
         "properties": {
@@ -109821,6 +110476,42 @@
         ],
         "title": "LinkInput"
       },
+      "LinkNote": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Href"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "LinkNote"
+      },
       "LinkOffer": {
         "properties": {
           "sku_id": {
@@ -113633,6 +114324,16 @@
       },
       "MarketplaceRow": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "key": {
             "type": "string",
             "title": "Key"
@@ -114279,6 +114980,16 @@
       },
       "Measure": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "value": {
             "anyOf": [
               {
@@ -114935,6 +115646,16 @@
       },
       "MetricValue": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "value": {
             "anyOf": [
               {
@@ -115183,6 +115904,16 @@
       },
       "MiniPnlTotal": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "key": {
             "type": "string",
             "title": "Key"
@@ -118053,6 +118784,35 @@
         ],
         "title": "Paste"
       },
+      "PathItem": {
+        "properties": {
+          "dimension": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Dimension"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dimension",
+          "key"
+        ],
+        "title": "PathItem"
+      },
       "PauseInput": {
         "properties": {
           "version": {
@@ -119187,6 +119947,16 @@
       },
       "PnlRow": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "code": {
             "type": "string",
             "title": "Code"
@@ -119571,6 +120341,16 @@
       },
       "PnlTotal": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "key": {
             "type": "string",
             "title": "Key"
@@ -120188,6 +120968,16 @@
             ],
             "title": "Promotion"
           },
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "action_context": {
             "anyOf": [
               {
@@ -120343,6 +121133,16 @@
             "type": "string",
             "title": "Promotion Reason",
             "default": "нет данных: календарь акций не загружен; участие оформляется через mp_actions"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Period-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "effects": {
             "items": {
@@ -140056,6 +140856,165 @@
           "version"
         ],
         "title": "TestDeliveryRequest"
+      },
+      "Threshold-Input": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "serious": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000.0,
+                "minimum": -100000.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serious"
+          },
+          "critical": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000.0,
+                "minimum": -100000.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Critical"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Threshold"
+      },
+      "Threshold-Output": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "serious": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serious"
+          },
+          "critical": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Critical"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Threshold"
+      },
+      "ThresholdView": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "rules": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Threshold-Output"
+            },
+            "propertyNames": {
+              "enum": [
+                "profit",
+                "sales_drop",
+                "stock",
+                "returns",
+                "drr",
+                "budget",
+                "expense_review",
+                "price",
+                "stale"
+              ]
+            },
+            "type": "object",
+            "title": "Rules"
+          },
+          "can_write": {
+            "type": "boolean",
+            "title": "Can Write"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "rules",
+          "can_write"
+        ],
+        "title": "ThresholdView"
+      },
+      "Thresholds": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "rules": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Threshold-Input"
+            },
+            "propertyNames": {
+              "enum": [
+                "profit",
+                "sales_drop",
+                "stock",
+                "returns",
+                "drr",
+                "budget",
+                "expense_review",
+                "price",
+                "stale"
+              ]
+            },
+            "type": "object",
+            "title": "Rules"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "rules"
+        ],
+        "title": "Thresholds"
       },
       "Tier-Input": {
         "properties": {

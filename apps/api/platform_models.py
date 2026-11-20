@@ -43,3 +43,11 @@ class PlatformDataVersion(Base):
     tenant_id: Mapped[str] = mapped_column(String, primary_key=True)
     domain: Mapped[str] = mapped_column(String(20), primary_key=True)
     version: Mapped[int] = mapped_column(BigInteger, default=0)
+
+
+class AttentionSettings(Base):
+    __tablename__ = 'platform_attention_settings'
+
+    tenant_id: Mapped[str] = mapped_column(String, primary_key=True)
+    version: Mapped[int] = mapped_column(Integer)
+    rules: Mapped[dict] = mapped_column(JSON)

@@ -1,3 +1,6 @@
+import { useExplain } from "../../explain/context";
+import { fixedPeriod, type ExplainRequest } from "../../explain/model";
+import { attentionTitle } from "../../ui/Attention";
 import { useBlockProjection } from "../../experience/block-context";
 import { responseEvidence } from "../../ui/BlockMenu-model";
 import { OverflowActions } from "../../ui/OverflowActions";
@@ -191,6 +194,7 @@ function Overview({
   select: SelectProduct;
 }) {
   const drill = useDrillDown();
+  const explain = useExplain();
   const query = useOverview(filters),
     trends = useTrends(filters),
     data = query.data;
@@ -199,6 +203,11 @@ function Overview({
     queryFn: () =>
       result(api.GET("/v3/sales/abc", { params: { query: filters } })),
     staleTime: 60_000,
+  });
+  const request = (metric: string, period: ExplainRequest["period"], provider = filters.provider, selection?: Record<string, string[]>): ExplainRequest => ({
+    source: "sales_summary", metric, period: fixedPeriod(period),
+    compare: filters.compare === "none" ? null : filters.compare,
+    filters: { filters: { ...(provider === "all" || !provider ? {} : { provider: [provider] }), ...selection } },
   });
   const points = data?.daily;
   const daily = useMemo(() => (points ? seriesFor(points) : null), [points]);
@@ -234,6 +243,12 @@ function Overview({
                     key={key}
                     label={t.metrics[key as keyof typeof t.metrics]}
                     evidence={responseEvidence(data.current[key])}
+                    explain={numeric(data.current[key]) === null ? undefined : request(key, data.period)}
+                    attention={data.current[key].attention ? {
+                      level: data.current[key].attention.level,
+                      label: data.current[key].attention.text,
+                      title: attentionTitle(data.current[key].attention),
+                    } : undefined}
                     value={
                       <Value
                         value={data.current[key]}
@@ -292,16 +307,16 @@ function Overview({
                       ? [data.previous_period.since, data.previous_period.until]
                       : undefined
                   }
-                  onPointClick={(point) =>
-                    drill(
-                      chartDestination(
-                        "/products",
-                        point,
-                        [data.period.since, data.period.until],
-                        filters.provider,
-                      ),
-                    )
-                  }
+                  onPointClick={(point) => {
+                    if (!explain) {
+                      drill(chartDestination("/products", point, [data.period.since, data.period.until], filters.provider));
+                      return;
+                    }
+                    const dimension = point.breakdown === "category" || point.breakdown === "sku" ? point.breakdown : undefined;
+                    const selection = dimension && point.pointId ? { [dimension]: [point.pointId] } : undefined;
+                    explain(request(point.metric ?? "revenue", point.period ? { since: point.period[0], until: point.period[1] } : data.period,
+                      point.provider ?? filters.provider, selection));
+                  }}
                   basis={periodCopy.accrual}
                   reportQuery={{
                     source: "system",

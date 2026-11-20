@@ -16,6 +16,7 @@ from .team_assignment import lock_team
 CONFLICT = 'Настройки изменились. Обновите страницу'
 PROTECTED = {'team.write', 'approvals.configure'}
 EXTRA_LABELS = {
+    'attention.write': 'Изменение порогов внимания',
     'approvals.read': 'Просматривать согласования', 'approvals.create': 'Создавать согласования',
     'approvals.decide': 'Принимать решения по согласованиям', 'approvals.configure': 'Настраивать согласования',
     'tasks.approve': 'Подтверждать выполнение задач', 'notifications.read': 'Получать уведомления',

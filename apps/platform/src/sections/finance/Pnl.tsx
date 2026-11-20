@@ -1,3 +1,9 @@
+import { explainCopy } from "../../explain/copy";
+import { useExplain } from "../../explain/context";
+import { attentionTitle } from "../../ui/Attention";
+import { Pencil } from "lucide-react";
+import { ExplainValue } from "../../explain/ExplainValue";
+import { monthPeriod, type ExplainRequest } from "../../explain/model";
 import { responseEvidence } from "../../ui/BlockMenu-model";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { FormSection } from "../../ui/primitives";
@@ -55,6 +61,10 @@ import {
 } from "./shared";
 const Chart = lazy(() => import("../../ui/Chart"));
 type Edit = { month: PnlMonth; row: PnlRow };
+function explainPnl(month: string, metric: string, compare = false): ExplainRequest {
+  return { source: "pnl", metric, period: monthPeriod(month), compare: compare ? "previous_period" : null };
+}
+
 export default function Pnl({
   months,
   fresh,
@@ -77,6 +87,7 @@ export default function Pnl({
     staleTime: 60_000,
   });
   const drill = useDrillDown();
+  const explain = useExplain();
   const [editing, setEditing] = useState<Edit | null>(null);
   const [inspect, setInspect] = useState<Edit | null>(null);
   const data = query.data;
@@ -152,6 +163,8 @@ export default function Pnl({
                   <Kpi
                     label={net.label}
                     evidence={responseEvidence(net)}
+                    explain={explainPnl(latest.month, net.key, data.months.length > 1)}
+                    attention={net.attention ? { level: net.attention.level, label: explainCopy[net.attention.level], title: attentionTitle(net.attention) } : undefined}
                     value={<Value value={totalValue(net)} />}
                     hintTitle={totalHint(net)}
                     hint={
@@ -170,6 +183,8 @@ export default function Pnl({
                   <Kpi
                     label={f.cost}
                     evidence={responseEvidence(cogs)}
+                    explain={explainPnl(latest.month, cogs.code, data.months.length > 1)}
+                    attention={cogs.attention ? { level: cogs.attention.level, label: explainCopy[cogs.attention.level], title: attentionTitle(cogs.attention) } : undefined}
                     value={
                       <Value
                         value={cogs.amount}
@@ -187,6 +202,8 @@ export default function Pnl({
                         key={key}
                         label={t.label}
                         evidence={responseEvidence(t)}
+                    explain={explainPnl(latest.month, t.key, data.months.length > 1)}
+                    attention={t.attention ? { level: t.attention.level, label: explainCopy[t.attention.level], title: attentionTitle(t.attention) } : undefined}
                         value={<Value value={totalValue(t)} />}
                         hint={totalHint(t)}
                         change={number(
@@ -258,10 +275,12 @@ export default function Pnl({
                       }
                       pointIds={waterfall.map((w) => w.code)}
                       onPointClick={(point) => {
-                        if (point.pointId)
-                          drill(
-                            `/finance?tab=source&month=${latest.month}&group=${encodeURIComponent(point.pointId)}`,
-                          );
+                        if (!point.pointId) return;
+                        if (explain) explain({
+                          ...explainPnl(latest.month, "before_tax", data.months.length > 1),
+                          filters: { stage: point.pointId },
+                        });
+                        else drill(`/finance?tab=source&month=${latest.month}&group=${encodeURIComponent(point.pointId)}`);
                       }}
                       label={f.flow}
                       type="waterfall"
@@ -354,6 +373,10 @@ export default function Pnl({
                                   : "numeric"
                               }
                             >
+                              <span className="p6-amount-actions">
+                              <ExplainValue request={r ? explainPnl(month.month, r.code, i > 0) : undefined} attention={r?.attention} label={r?.label}>
+                                <Value value={r?.amount} reason={r?.issues[0]?.title} />
+                              </ExplainValue>
                               {r &&
                               writable &&
                               canEditMonth(month) &&
@@ -363,17 +386,10 @@ export default function Pnl({
                                   aria-label={`${f.edit}: ${number(r.amount) === null ? f.unknown : money(number(r.amount))} · ${r.label} · ${monthLabel(month.month)}`}
                                   onClick={() => setEditing({ month, row: r })}
                                 >
-                                  <Value
-                                    value={r.amount}
-                                    reason={r.issues[0]?.title}
-                                  />
+                                  <Pencil size={14} aria-hidden="true" />
                                 </Button>
-                              ) : (
-                                <Value
-                                  value={r?.amount}
-                                  reason={r?.issues[0]?.title}
-                                />
-                              )}
+                              ) : null}
+                              </span>
                               {r && (
                                 <small className="p6-cell-status">
                                   {rowState(r).label}
@@ -503,7 +519,9 @@ export default function Pnl({
                             className="numeric"
                             data-total={`${month.month}:${total.key}`}
                           >
-                            <Value value={totalValue(t)} />
+                            <ExplainValue request={t ? explainPnl(month.month, t.key, i > 0) : undefined} attention={t?.attention} label={t?.label}>
+                              <Value value={totalValue(t)} />
+                            </ExplainValue>
                             {t && (
                               <small className="p6-cell-status">
                                 {totalHint(t)}

@@ -1,3 +1,5 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { fixedPeriod, type ExplainRequest } from "../../explain/model";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { lazy, Suspense, useState } from "react";
@@ -249,6 +251,9 @@ export function ChannelMargins({ month }: { month: string }) {
         }),
       ),
   });
+  const request = (metric: string, provider: string): ExplainRequest | undefined => query.data ? ({
+    source: "marketplace_finance", metric, period: fixedPeriod(query.data.period), filters: { provider },
+  }) : undefined;
   return (<Card title={a7.channels}>
       <p className="muted">{a7.channelBasis}</p>
       <QueryState
@@ -271,19 +276,19 @@ export function ChannelMargins({ month }: { month: string }) {
               accessorKey: "revenue",
               header: t.revenue,
               meta: { numeric: true },
-              cell: ({ row }) => amount(row.original.revenue, "₽"),
+              cell: ({ row }) => <ExplainValue request={request("revenue", row.original.id)}>{amount(row.original.revenue, "₽")}</ExplainValue>,
             },
             {
               accessorKey: "profit",
               header: a7.contribution,
               meta: { numeric: true },
-              cell: ({ row }) => amount(row.original.profit, "₽"),
+              cell: ({ row }) => <ExplainValue request={request("profit", row.original.id)}>{amount(row.original.profit, "₽")}</ExplainValue>,
             },
             {
               accessorKey: "margin",
               header: t.profit,
               meta: { numeric: true },
-              cell: ({ row }) => amount(row.original.margin, "%"),
+              cell: ({ row }) => <ExplainValue request={request("margin", row.original.id)}>{amount(row.original.margin, "%")}</ExplainValue>,
             },
           ]}
         />

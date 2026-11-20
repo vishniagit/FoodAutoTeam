@@ -18,6 +18,7 @@ AK3_TABLES = {'assortment_launch_plans', 'assortment_launch_milestones', 'assort
               'assortment_launch_overages', 'assortment_launch_reviews'}
 
 POST_V60_TABLES = {
+    'platform_attention_settings',
     'marketplace_stock_days', 'marketplace_analytics_snapshots', 'marketplace_analytics_controls',
     'task_dependencies', 'task_mentions', 'task_telegram_deliveries',
     'role_policies',
@@ -92,7 +93,7 @@ POST_V60_TABLES = POST_V60_TABLES | _created_after_v60() | M19_TABLES | AK12_TAB
 
 # Tables of the new platform; frozen head-pinned comparisons ignore them.
 A16_TABLES = {'marketplace_stock_days', 'marketplace_analytics_snapshots', 'marketplace_analytics_controls'}
-PLATFORM_TABLES = {'task_dependencies', 'task_mentions', 'task_telegram_deliveries', 'task_approval_templates', 'task_approvals', 'platform_user_prefs', 'platform_login_attempts', 'mp_actions', 'mp_action_lanes', 'mp_categories',
+PLATFORM_TABLES = {'platform_attention_settings','task_dependencies', 'task_mentions', 'task_telegram_deliveries', 'task_approval_templates', 'task_approvals', 'platform_user_prefs', 'platform_login_attempts', 'mp_actions', 'mp_action_lanes', 'mp_categories',
                    'mp_attributes', 'mp_attribute_values', 'ai_tables', 'ai_table_columns', 'ai_table_rows', 'ai_table_views',
                    'ai_cell_runs', 'ai_table_cell_history', 'fact_sku_day', 'saved_reports_v3', 'dashboards_v3',
                    'report_schedules_v3', 'report_deliveries_v3', 'platform_read_snapshots',

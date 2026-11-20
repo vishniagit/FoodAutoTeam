@@ -4,6 +4,7 @@ from typing import Any, Literal
 from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_serializer, model_validator
 from .security import ROLES
+from .services.attention_rules import AttentionSignal
 
 
 class Strict(BaseModel):
@@ -161,6 +162,7 @@ class SummaryRequest(Strict):
 
 
 class MetricValue(Strict):
+    attention: AttentionSignal | None = None
     value: str | None
     known_value: str | None
     complete: bool

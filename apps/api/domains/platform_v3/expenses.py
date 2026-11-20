@@ -204,7 +204,14 @@ def suggestions(period: str | None = None, ids: str = Query('', max_length=6500)
 
 @router.get('/expenses/summary', response_model=Data)
 def summary(period: str, user=Depends(require('finance.read')), db=Depends(db_session)):
-    return service.summary(db, user, period)
+    from sqlalchemy import func
+    from ...services import attention_rules, calculation_center
+    data = service.summary(db, user, period)
+    oldest = db.scalar(service.period_query(db, user, period).where(or_(Entry.review.is_(True), Entry.kind == 'unclassified'))
+                       .with_only_columns(func.min(Entry.day)))
+    rule = attention_rules.evaluate(attention_rules.read(db, user), 'expense_review',
+        (calculation_center.business_today(db, user['tenant_id']) - oldest).days) if oldest else None
+    return {**data, 'attention': rule.model_dump(mode='json')} if rule else data
 
 
 @router.post('/expenses/rules/preview', response_model=Data)

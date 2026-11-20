@@ -4,7 +4,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from sqlalchemy import select
 from ..models import SKU, now
 from ..domains.marketplace_reports import account_tenant, period as valid_period, linked
-from . import marketplace_work, platform_core, sales_decision_metrics, signals_v2
+from . import attention_rules, marketplace_work, platform_core, sales_decision_metrics, signals_v2
 
 
 def returns_share(row):
@@ -46,6 +46,7 @@ def marketplaces(db, user, window, provider='all', breakdown='sku', q='', sort='
     valid_period(window.since, window.until)
     source = linked(db, user['tenant_id'], marketplace_work.read_reports(db, user['tenant_id'], window.since, window.until))
     categories = dict(db.execute(select(SKU.id, SKU.category).where(SKU.tenant_id == user['tenant_id'])).all())
+    settings = attention_rules.read(db, user)
     sources = []
     for item in source['sources']:
         if provider != 'all' and provider != item['provider']:
@@ -66,8 +67,21 @@ def marketplaces(db, user, window, provider='all', breakdown='sku', q='', sort='
                         for key, values in sorted(groups.items())]
             else:
                 rows = [dict(r, key=str(r['sku']), name=r.get('name') or str(r['sku'])) for r in report['products']]
+        category_rates = defaultdict(lambda: [0, 0])
+        if report and breakdown == 'sku':
+            for line in rows:
+                totals = category_rates[categories.get(line.get('product_id')) or 'Без категории']
+                totals[0] += line['sales_quantity']
+                totals[1] += line['returns_quantity']
         for row in rows:
             row['returns_share'] = returns_share(row)
+            if report and breakdown == 'sku' and row['sales_quantity']:
+                sold, returned = category_rates[categories.get(row.get('product_id')) or 'Без категории']
+                reference = Decimal(returned) * 100 / sold if sold else None
+                actual = Decimal(row['returns_quantity']) * 100 / row['sales_quantity']
+                rule = attention_rules.evaluate(settings, 'returns', actual, target=reference)
+                if rule:
+                    row['attention'] = rule.model_dump(mode='json')
         words = q.casefold().split()
         rows = [r for r in rows if all(word in ' '.join(str(r.get(k) or '') for k in ('key', 'name', 'article')).casefold() for word in words)]
         if sort == 'name': rows.sort(key=lambda r: r['name'].casefold())

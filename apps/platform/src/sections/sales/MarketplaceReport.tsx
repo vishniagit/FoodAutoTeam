@@ -1,3 +1,6 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { fixedPeriod, type ExplainRequest } from "../../explain/model";
+import { AttentionIcon } from "../../ui/Attention";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useState } from "react";
@@ -116,6 +119,11 @@ export default function MarketplaceReport({
       ),
     onSuccess: (data) => setJobId(data.id),
   });
+  const request = (metric: string, provider: string, key?: string): ExplainRequest | undefined => query.data ? ({
+    source: "sales_summary", metric, period: fixedPeriod(query.data.period),
+    compare: filters.compare === "none" ? null : filters.compare,
+    filters: { view: "marketplace", provider, rounded: true, ...(key ? { [breakdown]: key } : {}) },
+  }) : undefined;
   const busy =
     sync.isPending ||
     (!!jobId && (!job.data || ["queued", "running"].includes(job.data.status)));
@@ -233,6 +241,7 @@ export default function MarketplaceReport({
                   {source.rows.map((row) => (
                     <tr key={row.key}>
                       <th scope="row">
+                        {row.attention && <AttentionIcon level={row.attention.level} />}
                         {row.product_id ? (
                           <a href={`/products/${row.product_id}`}>
                               {row.name}
@@ -255,10 +264,10 @@ export default function MarketplaceReport({
                         )}
                       </td>
                       <td className="numeric">
-                          {number(row.sales_quantity)}
+                          <ExplainValue request={request("sales_quantity", source.provider, row.key)}>{number(row.sales_quantity)}</ExplainValue>
                         </td>
                         <td className="numeric">
-                          {number(row.returns_quantity)}
+                          <ExplainValue request={request("returns_quantity", source.provider, row.key)}>{number(row.returns_quantity)}</ExplainValue>
                         </td>
                         <td
                         className="numeric"
@@ -266,11 +275,11 @@ export default function MarketplaceReport({
                           row.returns_share == null ? t.noShare : undefined
                         }
                       >
-                        {number(row.returns_share)}
+                        <ExplainValue request={request("returns_share", source.provider, row.key)} attention={row.attention}>{number(row.returns_share)}</ExplainValue>
                       </td>
-                      <td className="numeric">{money(row.sales_amount)}</td>
-                      <td className="numeric">{money(row.returns_amount)}</td>
-                      <td className="numeric">{money(row.net_amount)}</td>
+                      <td className="numeric"><ExplainValue request={request("sales_amount", source.provider, row.key)}>{money(row.sales_amount)}</ExplainValue></td>
+                      <td className="numeric"><ExplainValue request={request("returns_amount", source.provider, row.key)}>{money(row.returns_amount)}</ExplainValue></td>
+                      <td className="numeric"><ExplainValue request={request("net_amount", source.provider, row.key)}>{money(row.net_amount)}</ExplainValue></td>
                     </tr>
                   ))}
                   {source.totals && (
@@ -289,11 +298,10 @@ export default function MarketplaceReport({
                         <td className="numeric" key={key}
                             data-metric={`${source.provider}:${key}`}
                           >
-                            {key === "returns_share"
-                            ? number(source.returns_share)
-                            : key.endsWith("amount")
-                              ? money(source.totals![key])
-                              : number(source.totals![key])}
+                            <ExplainValue request={request(key, source.provider)}>
+                              {key === "returns_share" ? number(source.returns_share)
+                                : key.endsWith("amount") ? money(source.totals![key]) : number(source.totals![key])}
+                            </ExplainValue>
                         </td>
                       ))}
                     </tr>

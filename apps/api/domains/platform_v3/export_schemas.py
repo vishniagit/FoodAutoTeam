@@ -2,6 +2,7 @@
 from datetime import datetime
 from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
+from ...services.attention_rules import AttentionSignal
 from .core_schemas import Input, Provider, Period
 
 MarketplaceSort = Literal['source', 'net_amount', 'sales_quantity', 'returns_quantity', 'returns_share', 'name']
@@ -23,6 +24,7 @@ class Workbook(BaseModel):
 
 
 class MarketplaceRow(BaseModel):
+    attention: AttentionSignal | None = None
     key: str
     name: str
     article: str = ''

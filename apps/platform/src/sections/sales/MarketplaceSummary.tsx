@@ -1,3 +1,5 @@
+import { useExplain } from "../../explain/context";
+import { fixedPeriod, type ExplainRequest } from "../../explain/model";
 import { useMemo, useState, type CSSProperties } from "react";
 import type { components } from "../../api/schema";
 import { ScreenBlock } from "../../experience/ScreenLayout";
@@ -132,7 +134,12 @@ export default function MarketplaceSummary({
   report: Report;
   compare: Filters["compare"];
 }) {
+  const request = (metric: string, provider: string, day?: string): ExplainRequest => ({
+    source: "sales_summary", metric, period: fixedPeriod(report.period),
+    compare: compare === "none" ? null : compare, filters: { view: "marketplace", provider, day },
+  });
   const drill = useDrillDown();
+  const explain = useExplain();
   const phone = usePhoneLayout();
   const sources = useMemo(
     () => [...report.sources].sort((a, b) => byOrder(a.provider, b.provider)),
@@ -211,6 +218,7 @@ export default function MarketplaceSummary({
       <div className="kpi-grid" data-count={5}>
         <Kpi
           label={t.sold}
+          explain={request("sales_quantity", group.id)}
           value={integer.format(now.sold)}
           change={comparing ? change(now.sold, before?.sold) : undefined}
           values={sold}
@@ -220,6 +228,7 @@ export default function MarketplaceSummary({
         />
         <Kpi
           label={t.returned}
+          explain={request("returns_quantity", group.id)}
           value={integer.format(now.returned)}
           inverse
           change={comparing ? change(now.returned, before?.returned) : undefined}
@@ -230,6 +239,7 @@ export default function MarketplaceSummary({
         />
         <Kpi
           label={t.rate}
+          explain={request("returns_share", group.id)}
           value={percentText(rate)}
           inverse
           change={
@@ -254,6 +264,7 @@ export default function MarketplaceSummary({
         />
         <Kpi
           label={t.sales}
+          explain={request("sales_amount", group.id)}
           value={<span title={fullMoney(now.sales)}>{rubles(now.sales)}</span>}
           change={comparing ? change(now.sales, before?.sales) : undefined}
           values={series(group.daily, (d) => value(d.sales_amount))}
@@ -263,6 +274,7 @@ export default function MarketplaceSummary({
         />
         <Kpi
           label={t.net}
+          explain={request("net_amount", group.id)}
           value={<span title={fullMoney(now.net)}>{rubles(now.net)}</span>}
           change={comparing ? change(now.net, before?.net) : undefined}
           values={series(group.daily, (d) => value(d.net_amount))}
@@ -347,6 +359,10 @@ export default function MarketplaceSummary({
             values={[]}
             labels={range}
             dates={range}
+            pointIds={range}
+            onPointClick={(point) => {
+              if (point.pointId) explain?.(request("net_amount", point.provider ?? "all", point.pointId));
+            }}
             period={[report.period.since, report.period.until]}
             previousPeriod={
               comparing && report.previous

@@ -2,6 +2,7 @@
 from datetime import date, datetime
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from ...services.attention_rules import AttentionSignal
 from .snapshot_schemas import SnapshotState
 from .tasks_approval_schemas import TaskApprovalStepView, TaskApprovalTemplateView
 from ..workspace_v2 import ScheduleInput
@@ -18,6 +19,7 @@ class Input(BaseModel):
 
 
 class Measure(BaseModel):
+    attention: AttentionSignal | None = None
     value: str | None = None
     known_value: str | None = None
     complete: bool = False
@@ -480,6 +482,7 @@ class Decision(BaseModel):
 
 
 class MiniPnlTotal(BaseModel):
+    attention: AttentionSignal | None = None
     key: str
     label: str
     amount: str | None

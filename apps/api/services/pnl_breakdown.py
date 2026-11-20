@@ -117,8 +117,8 @@ def _present_categories(categories,selected,offset,limit):
     return result
 
 
-def _breakdown(db,user,month,code,category,offset,limit):
-    data=pnl.report(db,user,month)
+def _breakdown(db,user,month,code,category,offset,limit,*,data=None):
+    data=data if data is not None else pnl.report(db,user,month)
     row=next((item for item in data['rows'] if item['code']==code),None)
     if row is None:raise HTTPException(404,'Статья P&L не найдена в этом месяце')
     custom=[{'code':item['code'],'label':item['label'],'amount':item['amount'],'effect':item['custom']['effect'],

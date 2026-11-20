@@ -7,6 +7,7 @@ export type ChartPoint = {
   pointId?: string;
   period?: [string, string];
   breakdown?: string;
+  metric?: string;
 };
 
 /** Use prepared identities: visible indices change after filtering and top-N. */

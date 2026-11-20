@@ -5422,5 +5422,22 @@
     "actor": true,
     "permissions": [],
     "handler": "apps.api.domains.platform_v3.supplier_selection.selection_preview"
+  },
+  "GET /v3/settings/attention": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.explain.attention_settings"
+  },
+  "POST /v3/explain": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.explain.explain_value"
+  },
+  "PUT /v3/settings/attention": {
+    "actor": true,
+    "permissions": [
+      "attention.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.explain.save_attention_settings"
   }
 }

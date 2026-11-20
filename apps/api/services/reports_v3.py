@@ -242,7 +242,7 @@ def system_aggregate(db,user,body,period):
     return rows,convert(totals,[])
 
 
-def ai_aggregate(db,user,body,period):
+def ai_report_rows(db,user,body,period):
     from . import ai_tables as tables
     obj,cols=ai_columns(db,user,body.source); kinds={c.key:column_type(c,cols) for c in cols}
     items=[]; cursor=None
@@ -252,7 +252,7 @@ def ai_aggregate(db,user,body,period):
         items.extend(page['items']); cursor=page.get('next_cursor')
         if not cursor: break
         if len(items)>12000: raise HTTPException(422,'Слишком большая таблица для отчёта')
-    grouped=defaultdict(list); selected=[]
+    selected=[]
     for item in items:
         values=item['cells']
         if body.date_column:
@@ -262,6 +262,15 @@ def ai_aggregate(db,user,body,period):
             except (ValueError,TypeError): continue
             if not period.since<=day<=period.until: continue
         if any(values.get(k) not in v for k,v in body.filters.items()): continue
+        selected.append(item)
+    return obj,kinds,selected
+
+
+def ai_aggregate(db,user,body,period):
+    _,kinds,items=ai_report_rows(db,user,body,period)
+    grouped=defaultdict(list); selected=[]
+    for item in items:
+        values=item['cells']
         selected.append(values)
         grouped[tuple(json.dumps(values.get(k),ensure_ascii=False,sort_keys=True) for k in body.dimensions)].append(values)
     def aggregate(values,dims):

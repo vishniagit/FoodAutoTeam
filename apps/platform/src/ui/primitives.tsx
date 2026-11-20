@@ -1,3 +1,5 @@
+import { ExplainValue } from "../explain/ExplainValue";
+import type { ExplainRequest } from "../explain/model";
 import "./ai-progress.css";
 import { BlockMenuHint } from "./BlockMenuHint";
 import { BlockMenu, type BlockMenuProps } from "./BlockMenu";
@@ -946,7 +948,9 @@ export function Kpi({
   inverse,
   attention,
   note,
+  explain,
 }: {
+  explain?: ExplainRequest;
   /** H18: a rise is bad for this measure (returns). */
   inverse?: boolean;
   /** V25: the tile needs action — value in the status colour plus an icon and a word. */
@@ -997,6 +1001,7 @@ export function Kpi({
       <BlockMenuHint title={label}><span className="kpi-label" title={label}>{label}</span></BlockMenuHint>
       <strong className="kpi-value" ref={valueRef}>
         <KpiNumberScope.Provider value>
+          <ExplainValue request={explain} label={label}>
           {typeof value === "number" ? (
             <AnimatedNumber
               value={value}
@@ -1009,6 +1014,7 @@ export function Kpi({
           ) : (
             value
           )}
+          </ExplainValue>
         </KpiNumberScope.Provider>
       </strong>
       <div className="kpi-bottom kpi-trend">
@@ -1026,6 +1032,7 @@ export function Kpi({
         {(change != null || values) && (
           <div className="kpi-comparison">
             {change != null ? <Delta value={change} inverse={inverse} /> : <span />}
+            {attention && <AttentionMark level={attention.level} title={attention.title}>{attention.label}</AttentionMark>}
             {values && (
               <Sparkline
                 aggregation={aggregation}

@@ -48,6 +48,12 @@ def key(provider, since):
     return f'{provider}:{since}'
 
 
+def open_amount(item):
+    if item['state'] not in ('waiting', 'partial', 'mismatch'):
+        return Decimal(0)
+    return max(Decimal(0), Decimal(item['amount']) - Decimal(item['received']))
+
+
 def listing(db, user):
     return finance_cached(db,user,'f2-payout-register',lambda: _listing(db,user))
 
@@ -85,9 +91,8 @@ def _listing(db, user):
                       'without': p['without'], 'received': str(received), 'difference': str(received-(Decimal(service.money(e.amount_minor)) if e else amount)),
                       'state': state, 'state_name': STATE[state], 'task': bool(e and any(t.startswith('payout') for t in tasks)),
                       'receipts': [{'on': r.received_on.isoformat(), 'amount': service.money(r.amount_minor), 'bank_account': r.bank_account_label, 'document': 'Запись журнала' if r.source_ref.startswith('cash-ledger:') else r.source_ref} for r in got]})
-    open_ = [i for i in items if i['state'] in ('waiting', 'partial', 'mismatch')]
     return {'items': items, 'summary': {'waiting': sum(i['state'] == 'waiting' for i in items), 'mismatch': sum(i['state'] == 'mismatch' for i in items),
-            'expected_open': str(sum((max(Decimal(0),Decimal(i['amount'])-Decimal(i['received'])) for i in open_), Decimal(0)))},
+            'expected_open': str(sum((open_amount(item) for item in items), Decimal(0)))},
             'banks': sorted({r.bank_account_label for rs in receipts.values() for r in rs}), 'today': moscow_today().isoformat(),
             'acceptance_threshold': '1000.00', 'can': {'write': 'finance.write' in permissions(user)}}
 

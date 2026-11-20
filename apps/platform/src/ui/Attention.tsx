@@ -44,3 +44,8 @@ export function AttentionIcon({ level = "critical" }: { level?: AttentionLevel }
 export function attentionProps(level?: AttentionLevel | null | false) {
   return level ? ({ "data-attention": level } as const) : {};
 }
+
+export function attentionTitle(attention: { text: string; threshold: string; actual: string }) {
+  const format = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 6 });
+  return `${attention.text}. Порог ${format.format(Number(attention.threshold))}. Фактически ${format.format(Number(attention.actual))}`;
+}

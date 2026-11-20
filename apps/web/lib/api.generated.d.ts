@@ -12187,6 +12187,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Explain Value */
+        post: operations["explain_value_v3_explain_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/attention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Attention Settings */
+        get: operations["attention_settings_v3_settings_attention_get"];
+        /** Save Attention Settings */
+        put: operations["save_attention_settings_v3_settings_attention_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/reports/marketplace-analytics/sources": {
         parameters: {
             query?: never;
@@ -27873,6 +27908,25 @@ export interface components {
             /** Count */
             count: number;
         };
+        /** AttentionSignal */
+        AttentionSignal: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "critical" | "serious";
+            /**
+             * Rule
+             * @enum {string}
+             */
+            rule: "profit" | "sales_drop" | "stock" | "returns" | "drr" | "budget" | "expense_review" | "price" | "stale";
+            /** Threshold */
+            threshold: string;
+            /** Actual */
+            actual: string;
+            /** Text */
+            text: string;
+        };
         /** AttestInput */
         AttestInput: {
             /** Case Id */
@@ -31338,6 +31392,25 @@ export interface components {
              */
             note: string;
         };
+        /** DrillExplainRequest */
+        DrillExplainRequest: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "pnl" | "cashflow" | "unit" | "marketplace_finance" | "sales_summary" | "report" | "myday_kpi" | "budget";
+            /** Metric */
+            metric: string;
+            period: components["schemas"]["ReportPeriod"];
+            /** Compare */
+            compare?: ("previous_period" | "previous_year") | null;
+            /** Filters */
+            filters?: {
+                [key: string]: unknown;
+            };
+            /** Path */
+            path?: components["schemas"]["PathItem"][];
+        };
         /** DueInput */
         DueInput: {
             /**
@@ -31910,6 +31983,42 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** ExplainBreakdown */
+        ExplainBreakdown: {
+            /** Dimension */
+            dimension: string;
+            /** Label */
+            label: string;
+            /** Items */
+            items: components["schemas"]["ExplainContributor"][];
+            /** Reconciled */
+            reconciled?: boolean | null;
+        };
+        /** ExplainContributor */
+        ExplainContributor: {
+            /** Key */
+            key: string | null;
+            /** Label */
+            label: string;
+            /** Value */
+            value: string | null;
+            /** Share */
+            share?: string | null;
+            /** Delta */
+            delta?: string | null;
+            attention?: components["schemas"]["AttentionSignal"] | null;
+            /** Numerator */
+            numerator?: string | null;
+            /** Denominator */
+            denominator?: string | null;
+            /** Contribution */
+            contribution?: string | null;
+            /**
+             * Next
+             * @default true
+             */
+            next: boolean;
+        };
         /** ExplainEstimate */
         ExplainEstimate: {
             /** Rows */
@@ -31958,6 +32067,42 @@ export interface components {
              */
             request_key: string;
         };
+        /** ExplainResponse */
+        ExplainResponse: {
+            /** Label */
+            label: string;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: string | null;
+            period: components["schemas"]["ReportPeriod"];
+            previous_period?: components["schemas"]["ReportPeriod"] | null;
+            /** Previous */
+            previous?: string | null;
+            /** Delta */
+            delta?: string | null;
+            /** Delta Percent */
+            delta_percent?: string | null;
+            /** Filters */
+            filters?: string[];
+            /** Breadcrumbs */
+            breadcrumbs?: string[];
+            /** Formula */
+            formula?: components["schemas"]["FormulaTerm"][];
+            breakdown?: components["schemas"]["ExplainBreakdown"] | null;
+            rows?: components["schemas"]["ExplainRows"] | null;
+            /** Freshness */
+            freshness?: components["schemas"]["LinkNote"][];
+            /** Gaps */
+            gaps?: components["schemas"]["LinkNote"][];
+            /** Attention */
+            attention?: components["schemas"]["AttentionSignal"][];
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+        };
         /** ExplainResult */
         ExplainResult: {
             /** Id */
@@ -31985,6 +32130,30 @@ export interface components {
             created_at: string;
             /** Finished At */
             finished_at: string | null;
+        };
+        /** ExplainRow */
+        ExplainRow: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value: string | null;
+            /** Day */
+            day?: string | null;
+            /** Source */
+            source: string;
+            /** Href */
+            href?: string | null;
+        };
+        /** ExplainRows */
+        ExplainRows: {
+            /** Items */
+            items: components["schemas"]["ExplainRow"][];
+            /** Total */
+            total: number;
+            /** Href */
+            href?: string | null;
         };
         /** Export */
         Export: {
@@ -32736,6 +32905,21 @@ export interface components {
             manual: string;
             /** Basis */
             basis: string;
+        };
+        /** FormulaTerm */
+        FormulaTerm: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string | null;
+            /**
+             * Operator
+             * @default +
+             * @enum {string}
+             */
+            operator: "+" | "−" | "×" | "÷";
+            /** Unit */
+            unit?: string | null;
         };
         /** Funnel */
         Funnel: {
@@ -34441,6 +34625,15 @@ export interface components {
             /** External Id */
             external_id: string;
         };
+        /** LinkNote */
+        LinkNote: {
+            /** Text */
+            text: string;
+            /** Href */
+            href?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
         /** LinkOffer */
         LinkOffer: {
             /** Sku Id */
@@ -35659,6 +35852,7 @@ export interface components {
         };
         /** MarketplaceRow */
         MarketplaceRow: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Key */
             key: string;
             /** Name */
@@ -35853,6 +36047,7 @@ export interface components {
         };
         /** Measure */
         Measure: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Value */
             value?: string | null;
             /** Known Value */
@@ -36092,6 +36287,7 @@ export interface components {
         };
         /** MetricValue */
         MetricValue: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Value */
             value: string | null;
             /** Known Value */
@@ -36163,6 +36359,7 @@ export interface components {
         };
         /** MiniPnlTotal */
         MiniPnlTotal: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Key */
             key: string;
             /** Label */
@@ -37099,6 +37296,13 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** PathItem */
+        PathItem: {
+            /** Dimension */
+            dimension: string;
+            /** Key */
+            key: string | null;
+        };
         /** PauseInput */
         PauseInput: {
             /** Version */
@@ -37504,6 +37708,7 @@ export interface components {
         };
         /** PnlRow */
         PnlRow: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Code */
             code: string;
             /** Label */
@@ -37639,6 +37844,7 @@ export interface components {
         };
         /** PnlTotal */
         PnlTotal: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Key */
             key: string;
             /** Label */
@@ -37901,6 +38107,7 @@ export interface components {
             discount: components["schemas"]["Measure"];
             /** Promotion */
             promotion: string | null;
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Action Context */
             action_context?: {
                 [key: string]: unknown;
@@ -37949,6 +38156,7 @@ export interface components {
              * @default нет данных: календарь акций не загружен; участие оформляется через mp_actions
              */
             promotion_reason: string;
+            period?: components["schemas"]["Period-Output"] | null;
             /** Effects */
             effects: components["schemas"]["Effect"][];
             /** Effect Reason */
@@ -44596,6 +44804,50 @@ export interface components {
             request_key: string;
             /** Version */
             version: number;
+        };
+        /** Threshold */
+        "Threshold-Input": {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Serious */
+            serious?: number | string | null;
+            /** Critical */
+            critical?: number | string | null;
+        };
+        /** Threshold */
+        "Threshold-Output": {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Serious */
+            serious?: string | null;
+            /** Critical */
+            critical?: string | null;
+        };
+        /** ThresholdView */
+        ThresholdView: {
+            /** Version */
+            version: number;
+            /** Rules */
+            rules: {
+                [key: string]: components["schemas"]["Threshold-Output"];
+            };
+            /** Can Write */
+            can_write: boolean;
+        };
+        /** Thresholds */
+        Thresholds: {
+            /** Version */
+            version: number;
+            /** Rules */
+            rules: {
+                [key: string]: components["schemas"]["Threshold-Input"];
+            };
         };
         /** Tier */
         "Tier-Input": {
@@ -73611,6 +73863,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportVersion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explain_value_v3_explain_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrillExplainRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplainResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attention_settings_v3_settings_attention_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThresholdView"];
+                };
+            };
+        };
+    };
+    save_attention_settings_v3_settings_attention_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Thresholds"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThresholdView"];
                 };
             };
             /** @description Validation Error */

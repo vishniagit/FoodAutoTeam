@@ -105,16 +105,18 @@ def screen(db, user, months, *, snapshots=False):
             'refreshing': any(m.get('refreshing', False) for m in items)})
 
 
+WATERFALL_GROUPS = [('revenue', 'Выручка', {'revenue'}), ('costs', 'Себестоимость', {'goods'}),
+              ('marketplaces', 'Площадки', {'marketplace', 'promotion'}),
+              ('company', 'Компания', {'company', 'depreciation', 'financing'})]
+
+
 def waterfall_groups(item):
     """P1 chart stages, using exactly the before-tax contribution boundary."""
     total = next((t for t in item['totals'] if t['key'] == 'before_tax'), None)
     if total is None:
         return []
-    groups = [('revenue', 'Выручка', {'revenue'}), ('costs', 'Себестоимость', {'goods'}),
-              ('marketplaces', 'Площадки', {'marketplace', 'promotion'}),
-              ('company', 'Компания', {'company', 'depreciation', 'financing'})]
     result = []
-    for code, label, kinds in groups:
+    for code, label, kinds in WATERFALL_GROUPS:
         selected = [r for r in item['rows'] if r['code'] in total['row_codes'] and r['group'] in kinds and r.get('contributing', True)]
         known = [Decimal(r['amount']) * r['sign'] for r in selected if r['amount'] is not None]
         result.append({'code': code, 'label': label, 'amount': pnl.money(sum(known, Decimal(0))) if known else None,
@@ -253,6 +255,8 @@ def source_history(db, user, identity):
 def payouts(db, user):
     from . import payout_register_v2, yandex_payments
     result = payout_register_v2.listing(db, user)
+    for item in result['items']:
+        item['open_amount'] = pnl.money(payout_register_v2.open_amount(item))
     # YM keeps bank orders, not the WB/Ozon settlement-period register. Preserve
     # that basis rather than inventing a settlement window or a bank receipt.
     for item in yandex_payments.orders(db, user['tenant_id']).values():
@@ -266,6 +270,7 @@ def payouts(db, user):
             'amount': None if conflict else pnl.money(amount), 'report_amount': pnl.money(amount), 'complete': not conflict,
             'received': None if conflict else pnl.money(received), 'difference': None if conflict else pnl.money(received - amount),
             'state': state, 'state_name': {'conflict': 'Противоречивые поручения', 'matched': 'Сошлось', 'partial': 'Пришло частично', 'waiting': 'Ждём деньги'}[state],
+            'open_amount': pnl.money(amount - received) if not conflict and state in ('waiting', 'partial') else '0.00',
             'receipt_ids': item['receipt_ids'], 'reason': 'Суммы строк одного поручения не совпадают' if conflict else None})
         if not conflict and state in ('waiting', 'partial'):
             result['summary']['expected_open'] = pnl.money(Decimal(result['summary']['expected_open']) + amount - received)

@@ -3,6 +3,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from ...security import actor, db_session, require
 from ...services import platform_sales_ui as service, platform_core as core
+from ...services import attention_rules
 from . import core_schemas as s, sales_schemas as ui
 
 router = APIRouter(prefix='/sales', tags=['platform-sales'])
@@ -41,7 +42,7 @@ def buyouts(opts=Depends(options), user=Depends(sales_user), db=Depends(db_sessi
 @router.get('/overview', response_model=ui.Overview)
 def overview(compare: Literal['previous_period', 'previous_year', 'none'] = 'previous_period',
              opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):
-    return service.overview(db, user, **opts, compare=None if compare == 'none' else compare)
+    return attention_rules.annotate_sales(db, user, service.overview(db, user, **opts, compare=None if compare == 'none' else compare))
 
 
 @router.get('/abc', response_model=ui.ABC)
@@ -72,7 +73,8 @@ def funnel(provider: Literal['wb', 'ozon', 'ym'] = 'wb', period: str | None = Qu
 def prices(opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):
     from ...services import platform_snapshots
     params = dict(since=str(opts['window'].since), until=str(opts['window'].until), provider=opts['provider'])
-    return platform_snapshots.read(db, user, 'sales_prices', params, lambda: service.prices(db, user, **opts))
+    result = platform_snapshots.read(db, user, 'sales_prices', params, lambda: service.prices(db, user, **opts))
+    return {**attention_rules.annotate_prices(db, user, result), 'period': opts['window']}
 
 
 @router.get('/ads', response_model=s.Ads)

@@ -16,6 +16,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { canonicalSectionAddress } from "./experience/section-routing";
+import { ExplainProvider } from "./explain/ExplainProvider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { registerSW } from "virtual:pwa-register";
 import { toast } from "sonner";
@@ -47,10 +48,10 @@ function RootView() {
       {pathname.startsWith("/lab") ? (
         <LabApp />
       ) : (
-        <>
+        <ExplainProvider>
           <LiveApp />
           <Outlet />
-        </>
+        </ExplainProvider>
       )}
     </Suspense>
   );

@@ -1,3 +1,8 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { attentionOf, monthPeriod } from "../../explain/model";
+import { AttentionIcon } from "../../ui/Attention";
+import { explainCopy } from "../../explain/copy";
+import { useExplain } from "../../explain/context";
 import { a7 } from "../insights/analyses-copy";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
@@ -26,6 +31,10 @@ import { financeKey, NoData, State, Table, Value } from "./shared";
 import { ExportButton } from "./InputShared";
 const Chart = lazy(() => import("../../ui/Chart"));
 export function Structure({ months }: { months: string[] }) {
+  const explain = useExplain();
+  const request = (month: string, key: string, metric: string) => ({
+    source: "cashflow" as const, metric, period: monthPeriod(month), filters: { view: "structure", key },
+  });
   const drill = useDrillDown();
   const queries = useQueries({
     queries: months.map((month) => ({
@@ -71,7 +80,8 @@ export function Structure({ months }: { months: string[] }) {
                     id="finance.structure"
                     pointIds={latest.rows.map((r) => text(r.key))}
                     onPointClick={(point) => {
-                      if (point.pointId)
+                      if (point.pointId && explain) explain(request(months.at(-1)!, point.pointId, "amount"));
+                      else if (point.pointId)
                         drill(
                           `/finance?tab=source&month=${months.at(-1)}&structure=${encodeURIComponent(point.pointId)}`,
                         );
@@ -107,7 +117,9 @@ export function Structure({ months }: { months: string[] }) {
                             );
                             return (
                           <td className="numeric" key={months[j]}>
-                            <Value value={r?.amount} reason={text(r?.source)} />
+                            <ExplainValue request={r ? request(months[j], text(r.key), "amount") : undefined} label={text(row.label)}>
+                              <Value value={r?.amount} reason={text(r?.source)} />
+                            </ExplainValue>
                             {r && r.complete === false && (
                               <small className="p6-cell-status">
                                 {f.preliminary}
@@ -117,7 +129,9 @@ export function Structure({ months }: { months: string[] }) {
                         );
                       })}
                       <td>
-                        <Value value={row.share} percent />
+                        <ExplainValue request={request(months.at(-1)!, text(row.key), "share")} label={text(row.label)}>
+                          <Value value={row.share} percent />
+                        </ExplainValue>
                       </td>
                       <td className="pnl-issue" title={text(row.source)}>
                         {text(row.source)}
@@ -154,6 +168,8 @@ export function Structure({ months }: { months: string[] }) {
   );
 }
 export function Unit({ month }: { month: string }) {
+  const explain = useExplain();
+  const unitRequest = (metric: string, offer: unknown) => ({ source: "unit" as const, metric, filters: { offer: text(offer) }, period: monthPeriod(month) });
   const drill = useDrillDown();
   const query = useQuery({
     queryKey: [...financeKey, "unit", month],
@@ -163,13 +179,16 @@ export function Unit({ month }: { month: string }) {
   });
   const [search, setSearch] = useState("");
   const [provider, setProvider] = useState("all");
-  const rows = list(query.data?.sources.items).filter(
+  const [onlyAttention, setOnlyAttention] = useState(false);
+  const matched = list(query.data?.sources.items).filter(
     (r) =>
       (provider === "all" || r.provider === provider) &&
       `${text(r.name)} ${text(r.code)}`
         .toLocaleLowerCase("ru")
         .includes(search.toLocaleLowerCase("ru")),
   );
+  const attentionCount = matched.filter((row) => attentionOf(row.attention)).length;
+  const rows = onlyAttention ? matched.filter((row) => attentionOf(row.attention)) : matched;
   const unlinked = record(query.data?.sources.unlinked);
   const comparisons = rows.filter(
     (r) =>
@@ -318,7 +337,8 @@ export function Unit({ month }: { month: string }) {
                   point.pointId === undefined
                     ? undefined
                     : rows[Number(point.pointId)];
-                if (row?.sku_id)
+                if (row && explain) explain(unitRequest("profit", row.offer_id));
+                else if (row?.sku_id)
                   drill(
                     `/products/${encodeURIComponent(text(row.sku_id))}?tab=economics&period=${month}&provider=${text(row.provider, provider)}`,
                   );
@@ -332,9 +352,14 @@ export function Unit({ month }: { month: string }) {
               basis={f.missingReason}
             />
           </Suspense>
+          {attentionCount > 0 && <div className="row">
+            <Badge tone="warning">{explainCopy.count(attentionCount)}</Badge>
+            <label><input type="checkbox" checked={onlyAttention} onChange={(e) => setOnlyAttention(e.target.checked)} /> {explainCopy.only}</label>
+          </div>}
           {rows.length ? (
             <Table
               tableId="finance.readouts.3"
+              defaultVisible={[0, 1, 2, 3, 4, 6, 9]}
               caption={f.tabs.unit}
               headings={[
                 f.code,
@@ -354,9 +379,11 @@ export function Unit({ month }: { month: string }) {
                   list(r.actions)
                     .map((a) => text(a.label))
                     .join("; ") || f.missingReason;
+                const warning = attentionOf(r.attention);
                 return (
                   <tr key={text(r.offer_id, String(i))}>
                     <th scope="row">
+                      {warning && <AttentionIcon level={warning.level} />}
                       {r.sku_id ? (
                         <DrillLink
                           href={`/products/${encodeURIComponent(text(r.sku_id))}?tab=economics`}
@@ -381,18 +408,22 @@ export function Unit({ month }: { month: string }) {
                     {["price", "unit_cost", "expenses", "profit"].map(
                           (key) => (
                       <td className="numeric" key={key}>
-                        <Value value={r[key]} reason={reason} />
+                        <ExplainValue request={unitRequest(key, r.offer_id)} attention={key === "profit" ? warning : undefined} label={text(r.code)}>
+                          <Value value={r[key]} reason={reason} />
+                        </ExplainValue>
                       </td>
                           ),
                         )}
                         <td>
-                      <Value value={r.margin} percent reason={reason} />
+                      <ExplainValue request={unitRequest("margin", r.offer_id)} label={text(r.code)}>
+                        <Value value={r.margin} percent reason={reason} />
+                      </ExplainValue>
                     </td>
                     <td>
-                      <Value value={record(r.actual).revenue} reason={reason} />
+                      <ExplainValue request={unitRequest("actual.revenue", r.offer_id)} label={text(r.code)}><Value value={record(r.actual).revenue} reason={reason} /></ExplainValue>
                     </td>
                     <td>
-                      <Value value={record(r.actual).profit} reason={reason} />
+                      <ExplainValue request={unitRequest("actual.profit", r.offer_id)} label={text(r.code)}><Value value={record(r.actual).profit} reason={reason} /></ExplainValue>
                     </td>
                   </tr>
                 );
@@ -413,10 +444,14 @@ export function Payouts() {
     queryKey: [...financeKey, "payouts"],
     queryFn: () => response(api.GET("/v3/finance/payouts")),
   });
-  const [provider, setProvider] = useState("all");
+  const [provider, setProvider] = useState(() => new URLSearchParams(location.search).get("provider") ?? "all");
   const rows = query.data?.items.filter(
     (r) => provider === "all" || r.provider === provider,
   );
+  const request = (metric: string) => query.data ? ({
+    source: "marketplace_finance" as const, metric,
+    period: { since: query.data.today, until: query.data.today }, filters: { view: "payouts" },
+  }) : undefined;
   return (
     <ScreenLayout page="finance:payouts">
       <>
@@ -441,6 +476,7 @@ export function Payouts() {
               <div className="kpi-grid">
             <Kpi
               label={f.waiting}
+              explain={request("expected_open")}
               value={
                 <Value
                   value={
@@ -455,6 +491,7 @@ export function Payouts() {
             />
             <Kpi
               label={f.difference}
+              explain={request("mismatch")}
               value={
                 query.data.items.length ? (
                   text(query.data.summary.mismatch)

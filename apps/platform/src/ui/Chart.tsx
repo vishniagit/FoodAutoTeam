@@ -297,7 +297,7 @@ export default function Chart(props: ChartProps) {
   const activate = (index: number, seriesIndex: number) => {
     const point = chartPoint(data, index, seriesIndex);
     if (point)
-      props.onPointClick?.({ ...point, breakdown: effective.breakdown });
+      props.onPointClick?.({ ...point, breakdown: effective.breakdown, metric: effective.metric ?? props.metricId });
   };
   const titleId = useId(),
     descriptionId = useId();
@@ -379,7 +379,7 @@ export default function Chart(props: ChartProps) {
         index,
       );
       if (point)
-        onPointClick.current?.({ ...point, breakdown: effective.breakdown });
+        onPointClick.current?.({ ...point, breakdown: effective.breakdown, metric: effective.metric ?? props.metricId });
     });
     const resize = new ResizeObserver(() => {
       setWidth(chart.getDom().clientWidth);
@@ -403,7 +403,7 @@ export default function Chart(props: ChartProps) {
       chart.dispose();
       instance.current = null;
     };
-  }, [data, effective, view, empty, context?.chartPatterns, guidance, props.endLabels]);
+  }, [data, effective, view, empty, context?.chartPatterns, guidance, props.endLabels, props.metricId]);
   async function action(task: () => void | Promise<void>) {
     setError("");
     setBusy(true);

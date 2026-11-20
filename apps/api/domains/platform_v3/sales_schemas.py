@@ -1,6 +1,7 @@
 """P5 additions to the existing PA sales contracts."""
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from ...services.attention_rules import AttentionSignal
 from . import core_schemas as c
 
 
@@ -93,10 +94,12 @@ class Effect(c.ProductRef):
 
 
 class PriceItem(c.PriceItem):
+    attention: AttentionSignal | None = None
     action_context: dict | None = None
 
 
 class Prices(c.Prices):
+    period: c.Period | None = None
     items: list[PriceItem]
     effects: list[Effect]
     effect_reason: str | None

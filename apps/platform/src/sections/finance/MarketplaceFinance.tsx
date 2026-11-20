@@ -1,3 +1,5 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import type { ExplainRequest } from "../../explain/model";
 import { layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { ExportButton } from "../../ui/WorkbookExport";
@@ -32,6 +34,10 @@ export default function MarketplaceFinance({
     )
       .toISOString()
       .slice(0, 10);
+  const request = (metric: string, article?: string, sku?: string): ExplainRequest => ({
+    source: "marketplace_finance", metric, period: { since, until },
+    filters: { view: "fees", provider, q, category, article, sku },
+  });
   const fees = useQuery({
     queryKey: key("fees", month, provider, q, category),
     enabled: kind === "fees",
@@ -222,13 +228,14 @@ export default function MarketplaceFinance({
                   {/* F21 (V20 №15): shared KPI tiles; amounts that do not fit go one per line. */}
                   <div className="kpi-grid" data-count={3}>
                 {[
-                  [a.total, data.total],
-                  [a.pnl, data.pnl_channel_amount],
-                  [a.difference, data.difference],
-                ].map(([label, value]) => (
+                  [a.total, data.total, "total"],
+                  [a.pnl, data.pnl_channel_amount, "pnl_channel_amount"],
+                  [a.difference, data.difference, "difference"],
+                ].map(([label, value, metric]) => (
                   <Kpi
                     key={text(label)}
                     label={text(label)}
+                    explain={request(text(metric))}
                     value={<Value value={value} />}
                   />
                 ))}
@@ -243,6 +250,7 @@ export default function MarketplaceFinance({
                   <Rows tableId={`finance.marketplace.${kind}`}
                 rows={list(data.lines)}
                 columns={["label", "amount"]}
+                render={(row, column) => column === "amount" ? <ExplainValue request={request("amount", text(row.code))} label={text(row.label)}><Value value={row.amount} /></ExplainValue> : undefined}
                 caption={a.fullTotal}
               />
                 </ScreenBlock>
@@ -262,6 +270,7 @@ export default function MarketplaceFinance({
               {rows.length ? (
             <Rows tableId={`finance.marketplace.${kind}.rows`}
               rows={rows}
+              render={(row, column) => kind === "fees" && column === "amount" ? <ExplainValue request={request("amount", text(row.kind), text(row.id))} label={text(row.name)}><Value value={row.amount} /></ExplainValue> : undefined}
               columns={
                 kind === "fees"
                   ? ["code", "name", "label", "amount"]

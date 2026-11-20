@@ -1,3 +1,6 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { useExplain } from "../../explain/context";
+import { fixedPeriod, type ExplainRequest } from "../../explain/model";
 import { useScreenParams } from "../../experience/Navigation";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
@@ -31,6 +34,7 @@ import { p17 } from "./p17-copy";
 type Price = components["schemas"]["PriceItem"];
 type Action = components["schemas"]["Action-Output"];
 export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
+  const explain = useExplain();
   const params = useScreenParams();
   const [tab, setTab] = useState(() =>
     params.get("priceTab") === "competition" ? "competition" : "own",
@@ -49,6 +53,10 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
       staleTime: 60_000,
     }),
     data = query.data;
+  const request = (metric: string, offer?: string): ExplainRequest | undefined => data?.period && offer ? ({
+    source: "sales_summary", metric, period: fixedPeriod(data.period),
+    filters: { view: "prices", provider: filters.provider ?? "all", offer },
+  }) : undefined;
   const canWrite = me.permissions.includes("mp_actions.write");
   return (
     <ScreenLayout page={`sales:prices:${tab}`} className="stack dashboard-gap">
@@ -89,6 +97,11 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                   labels={data.items.map(
                     (r) => `${r.name} · ${providerName(r.provider)}`,
                   )}
+                  pointIds={data.items.map((r) => r.offer_id)}
+                  onPointClick={(point) => {
+                    const payload = request("price", point.pointId);
+                    if (payload) explain?.(payload);
+                  }}
                   values={data.items.map((r) => numeric(r.price))}
                   unit={t.rubles}
                   aggregation="none"
@@ -113,7 +126,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                         header: t.price,
                         accessorFn: (r) => numeric(r.price),
                         cell: ({ row }) => (
-                          <Value value={row.original.price} currency />
+                          <ExplainValue request={numeric(row.original.price) === null ? undefined : request("price", row.original.offer_id)} attention={row.original.attention}><Value value={row.original.price} currency /></ExplainValue>
                         ),
                       },
                       {
@@ -122,7 +135,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                           header: t.buyer,
                         accessorFn: (r) => numeric(r.buyer_price),
                         cell: ({ row }) => (
-                          <Value value={row.original.buyer_price} currency />
+                          <ExplainValue request={numeric(row.original.buyer_price) === null ? undefined : request("buyer_price", row.original.offer_id)}><Value value={row.original.buyer_price} currency /></ExplainValue>
                         ),
                       },
                       {
@@ -131,7 +144,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                           header: t.index,
                         accessorFn: (r) => numeric(r.index),
                         cell: ({ row }) => (
-                            <Value value={row.original.index} />
+                            <ExplainValue request={numeric(row.original.index) === null ? undefined : request("index", row.original.offer_id)}><Value value={row.original.index} /></ExplainValue>
                           ),
                         },
                       {

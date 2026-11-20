@@ -1,3 +1,5 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { monthPeriod, type ExplainRequest } from "../../explain/model";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useState } from "react";
@@ -31,6 +33,11 @@ import {
 } from "./shared";
 import { ExportButton } from "./InputShared";
 export default function Calendar({ months, me }: { months: string[]; me: Me }) {
+  const range = { since: monthPeriod(months[0]).since, until: monthPeriod(months.at(-1)!).until };
+  const cash = (metric: string, account: unknown, month?: unknown): ExplainRequest => ({
+    source: "cashflow", metric, period: range, filters: { view: "dds", account: text(account) },
+    path: month ? [{ dimension: "month", key: text(month) }] : [],
+  });
   const [edit, setEdit] = useState<Data | null>(null);
   const [id, setId] = useState("");
   const [month, setMonth] = useState(months.at(-1)!);
@@ -98,8 +105,8 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
               <section key={text(account.code)}>
                 <h3>{text(account.name)}</h3>
                 <p>
-                  {f2.opening}: <Value value={account.opening} /> ·{" "}
-                      {f2.closing}: <Value value={account.closing} />
+                  {f2.opening}: <ExplainValue request={cash("opening", account.code)}><Value value={account.opening} /></ExplainValue> ·{" "}
+                      {f2.closing}: <ExplainValue request={cash("closing", account.code)}><Value value={account.closing} /></ExplainValue>
                 </p>
                 {!account.movement_coverage_complete && (
                   <p className="muted">{f2.missingBalance}</p>
@@ -113,7 +120,7 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
                       <th>{monthLabel(text(item.period).slice(0, 7))}</th>
                       {["income", "payments", "transfers"].map((key) => (
                         <td key={key}>
-                          <Value value={item[key]} />
+                          <ExplainValue request={cash(key, account.code, item.period)}><Value value={item[key]} /></ExplainValue>
                         </td>
                       ))}
                     </tr>

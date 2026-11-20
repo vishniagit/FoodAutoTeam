@@ -69,7 +69,7 @@ export function rowState(
   row: Pick<PnlRow, "complete" | "amount" | "issues" | "manual_stale">,
 ) {
   if (row.complete) return { label: f.confirmed, tone: "success" as const };
-  if (row.amount == null) return { label: f.missing, tone: "danger" as const };
+  if (row.amount == null) return { label: f.missing, tone: "neutral" as const };
   if (
     row.manual_stale ||
     row.issues.some((i) => /document|verification|proof/.test(i.code))

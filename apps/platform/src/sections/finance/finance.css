@@ -176,3 +176,10 @@
   cursor: pointer;
   font-weight: 600;
 }
+
+.p6-amount-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s2);
+}

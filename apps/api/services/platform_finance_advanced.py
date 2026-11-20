@@ -188,3 +188,12 @@ def workbook(db, user, body):
         ('Поиск', body.q), ('Вид удержания', body.category), ('Отчёт', body.report), ('Кабинет', body.account_id),
         ('Полные данные', complete), ('Причина', None if complete else reason)],
         action='platform.finance.advanced.exported', filters=body.model_dump(mode='json'))
+
+
+def fees_screen(db, user, month, provider, q='', category=''):
+    from .platform_ops_cache import cached
+    result = cached(db, user, 'p21-fees', lambda: fees(db, user, month, provider), month, provider,
+                    audit_prefixes=('finance.', 'pnl.', 'cash.', 'cash_ledger.', 'opex.', 'expense.', 'expense_request.',
+                                    'marketplace.', 'wb_finance.', 'catalog.', 'product_cost.', 'calculation.',
+                                    'lot_cost.', 'lot_allocation.', 'order_payment.'))
+    return filter_fees(result, q, category)

@@ -15,7 +15,7 @@ from ...domains import cash_ledger as ledger_api
 from ...domains.pnl import persist
 from ...services.platform_ops_cache import cached
 from ...services.platform_finance_cache import finance_cached
-from ...services import platform_snapshots
+from ...services import attention_rules, platform_snapshots
 from . import ops_schemas as s
 from .ops_common import private_response, whole_assortment
 
@@ -51,7 +51,7 @@ def imports(user=Depends(require('finance.read')), db=Depends(db_session)):
 
 @router.get('/pnl', response_model=s.PnlScreen)
 def screen(months: str = Query(min_length=7, max_length=95), fresh: bool = False, user=Depends(require('finance.read')), db=Depends(read_session)):
-    return view.screen(db, user, months, snapshots=not fresh)
+    return attention_rules.annotate_pnl(db, user, view.screen(db, user, months, snapshots=not fresh))
 
 
 @router.put('/pnl/{month}/manual/{code}', response_model=s.PnlMonth)
@@ -160,6 +160,7 @@ def unit(month: str, user=Depends(require('finance.read')), db=Depends(db_sessio
     sources = jsonable_encoder(sources)
     from ...services.unit_sync_view import enrich
     sources = enrich(db, user, month, sources)
+    attention_rules.annotate_unit(db, user, sources['items'])
     for item in sources['items']:
         source = item.get('source', {})
         if isinstance(source.get('finance'), dict):

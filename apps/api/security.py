@@ -23,7 +23,7 @@ for r in ROLES:
 for r in ROLES.keys() - {'viewer'}:
     PERMISSIONS[r] |= {'approvals.create', 'approvals.decide'}
 for r in ('head', 'admin'):
-    PERMISSIONS[r] |= {'approvals.configure', 'team.write'}
+    PERMISSIONS[r] |= {'approvals.configure', 'team.write', 'attention.write'}
 
 DOMAIN_ROLES = {
     'mp_actions': {'marketplace_manager', 'designer'},

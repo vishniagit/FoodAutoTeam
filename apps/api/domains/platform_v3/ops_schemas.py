@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from ...pnl_schemas import PnlCustomInput, PnlLineInput
+from ...services.attention_rules import AttentionSignal
 from .snapshot_schemas import SnapshotState
 from .feedback_schemas import FeedbackProvider
 
@@ -25,6 +26,7 @@ class Issue(BaseModel):
 
 
 class PnlRow(BaseModel):
+    attention: AttentionSignal | None = None
     code: str
     label: str
     group: str
@@ -49,6 +51,7 @@ class PnlRow(BaseModel):
 
 
 class PnlTotal(BaseModel):
+    attention: AttentionSignal | None = None
     key: str
     label: str
     amount: str | None

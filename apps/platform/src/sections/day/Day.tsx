@@ -1,3 +1,5 @@
+import { fixedPeriod, monthPeriod, type ExplainRequest } from "../../explain/model";
+import { attentionTitle } from "../../ui/Attention";
 import { UrgentMarketplace } from "../reports/UrgentMarketplace";
 import { marketplaceAnalytics as marketplaceCopy } from "../reports/marketplace-analytics-copy";
 import { responseEvidence } from "../../ui/BlockMenu-model";
@@ -118,6 +120,8 @@ export default function Day({
   const allowed = (block: DayData["visible_blocks"][number]) =>
     day?.visible_blocks.includes(block);
   const financial = allowed("finance");
+  const explainDay = (metric: string, period: ExplainRequest["period"], filters?: ExplainRequest["filters"]): ExplainRequest =>
+    ({ source: "myday_kpi", metric, period: fixedPeriod(period), filters, compare: "previous_period" });
   const metric = financial ? "revenue" : "units";
   const trend = day?.revenue_60d_total;
   const providerPoints = day?.sales.daily;
@@ -249,6 +253,8 @@ export default function Day({
                   {financial && (
                     <Kpi
                       evidence={responseEvidence(day.sales.current.revenue)}
+                      explain={explainDay("revenue", day.sales.period)}
+                      attention={day.sales.current.revenue.attention ? { level: day.sales.current.revenue.attention.level, label: day.sales.current.revenue.attention.text, title: attentionTitle(day.sales.current.revenue.attention) } : undefined}
                       label={t.revenue} navigate={drill} href={salesHref}
                       value={
                         <Amount
@@ -271,6 +277,8 @@ export default function Day({
                   )}
                   <Kpi
                     evidence={responseEvidence(day.sales.current.units)}
+                      explain={explainDay("units", day.sales.period)}
+                      attention={day.sales.current.units.attention ? { level: day.sales.current.units.attention.level, label: day.sales.current.units.attention.text, title: attentionTitle(day.sales.current.units.attention) } : undefined}
                     label={t.units} navigate={drill} href={salesHref}
                     value={<Amount measure={day.sales.current.units} />}
                     change={number(day.sales.delta_pct.units?.value)}
@@ -282,6 +290,8 @@ export default function Day({
                   {financial && (
                     <Kpi
                       evidence={responseEvidence(day.sales.current.average_price)}
+                      explain={explainDay("average_price", day.sales.period)}
+                      attention={day.sales.current.average_price.attention ? { level: day.sales.current.average_price.attention.level, label: day.sales.current.average_price.attention.text, title: attentionTitle(day.sales.current.average_price.attention) } : undefined}
                       label={t.average} navigate={drill} href={salesHref}
                       value={
                         <Amount
@@ -296,6 +306,7 @@ export default function Day({
                   {allowed("tasks") && (
                     <Kpi
                       label={system.overdueAccessible} navigate={drill} href={"/tasks?overdue=true"}
+                      explain={explainDay("task_overdue", day.sales.period)}
                       attention={day.task_counts.overdue > 0 ? { level: "critical", label: v25.overdue } : undefined}
                       value={day.task_counts.overdue}
                       hint={`${t.totalTasks}: ${day.task_counts.total}`}
@@ -303,6 +314,8 @@ export default function Day({
                   )}
                   <Kpi
                     evidence={responseEvidence(day.sales.current.returns)}
+                      explain={explainDay("returns", day.sales.period)}
+                      attention={day.sales.current.returns.attention ? { level: day.sales.current.returns.attention.level, label: day.sales.current.returns.attention.text, title: attentionTitle(day.sales.current.returns.attention) } : undefined}
                     label={t.returns} navigate={drill} href={salesHref}
                     value={<Amount measure={day.sales.current.returns} />}
                     change={number(day.sales.delta_pct.returns?.value)}
@@ -313,7 +326,8 @@ export default function Day({
               {financial && (
                 <Kpi
                   label={t.profit} note={v25.profitPeriod(day.pnl.month)} navigate={drill} href={`/finance?tab=pnl&month=${day.pnl.month}`}
-                  attention={profitAmount !== null && profitAmount < 0 ? { level: "critical", label: v25.loss } : undefined}
+                  explain={explainDay(profit?.key ?? "net_profit", monthPeriod(day.pnl.month))}
+                  attention={profit?.attention ? { level: profit.attention.level, label: v25.loss, title: attentionTitle(profit.attention) } : undefined}
                   value={
                     profitAmount === null ? (
                       t.noData
@@ -338,6 +352,7 @@ export default function Day({
               {allowed("content") && (
                 <Kpi
                   label={t.content} navigate={drill} href={contentQueueHref}
+                  explain={explainDay("content", day.sales.period, { role: day.role })}
                   value={
                     day.role_data_reason ? t.noData : contentQueue.length
                   }
@@ -347,6 +362,7 @@ export default function Day({
               {allowed("tasks") && !allowed("sales") && (
                 <Kpi
                   label={system.overdueAccessible} navigate={drill} href={"/tasks?overdue=true"}
+                      explain={explainDay("task_overdue", day.sales.period)}
                   attention={day.task_counts.overdue > 0 ? { level: "critical", label: v25.overdue } : undefined}
                   value={day.task_counts.overdue}
                   hint={`${t.totalTasks}: ${day.task_counts.total}`}
@@ -355,6 +371,7 @@ export default function Day({
               {allowed("reviews") && (
                 <Kpi
                   label={t.reviews} navigate={drill} href={"/feedback?unanswered=true"}
+                  explain={explainDay("reviews", day.sales.period, { role: day.role })}
                   value={day.unanswered_reviews ?? t.noData}
                   hint={day.reviews_reason || undefined}
                 />

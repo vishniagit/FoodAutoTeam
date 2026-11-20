@@ -70,11 +70,13 @@ export function Rows({
   rows,
   columns,
   caption,
+  render,
 }: {
   tableId: string;
   rows: Data[];
   columns: string[];
   caption: string;
+  render?: (row: Data, column: string) => ReactNode;
 }) {
   const moneyKeys = new Set([
     "amount",
@@ -113,7 +115,7 @@ export function Rows({
         <tr key={text(r.id, String(i)) + ":" + i}>
           {columns.map((c) => (
             <td key={c}>
-              {moneyKeys.has(c) ? (
+              {render?.(r, c) ?? (moneyKeys.has(c) ? (
                 <Value value={r[c]} />
               ) : c === "status" ? (
                 stateName(r[c])
@@ -121,7 +123,7 @@ export function Rows({
                 date(text(r[c]))
               ) : (
                 text(r[c])
-              )}
+              ))}
             </td>
           ))}
         </tr>

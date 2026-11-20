@@ -1,3 +1,5 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { attentionOf, monthPeriod, type ExplainRequest } from "../../explain/model";
 import { effectiveRoles } from "../../shell/model";
 import { layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
@@ -12,6 +14,10 @@ import { State, Value, Failure, useWrite, Table } from "./shared";
 import { f2 } from "./f2Copy";
 import { a } from "./advanced-copy";
 import { key, Note, writeAllowed } from "./advanced-shared";
+function budgetRequest(month: string, metric: string, measure: string): ExplainRequest {
+  return { source: "budget", metric, period: monthPeriod(month), filters: { measure }, compare: "previous_period" };
+}
+
 export default function BudgetPlan({ month, me }: { month: string; me: Me }) {
   const [mode, setMode] = useState<"month" | "quarter" | "ytd">("month");
   const query = useQuery({
@@ -56,6 +62,10 @@ export default function BudgetPlan({ month, me }: { month: string; me: Me }) {
 }
 function PeriodTotals({ data }: { data: Data }) {
   const totals = record(record(data.total).totals);
+  const period = { since: monthPeriod(text(data.since)).since, until: monthPeriod(text(data.until)).until };
+  const request = (metric: string, measure: string): ExplainRequest => ({
+    source: "budget", metric, period, filters: { measure },
+  });
   return (
     <Table tableId="finance.budget-plan.1" caption={a.tabs.budget} headings={[a.article, a.plan, a.fact]}
     >
@@ -72,9 +82,12 @@ function PeriodTotals({ data }: { data: Data }) {
               )}
             </th>
             <td>
-              <Value value={record(totals[text(r.key)]).plan} />
+              <ExplainValue request={request(text(r.key), "plan")} label={text(r.label)}>
+                <Value value={record(totals[text(r.key)]).plan} />
+              </ExplainValue>
             </td>
             <td>
+              <ExplainValue request={request(text(r.key), "actual")} label={text(r.label)}>
               <Value
                 value={
                   record(totals[text(r.key)]).amount ??
@@ -83,6 +96,7 @@ function PeriodTotals({ data }: { data: Data }) {
                     : null)
                 }
               />
+              </ExplainValue>
             </td>
           </tr>
         ))}
@@ -165,11 +179,11 @@ function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
                       }
                     />
                   ) : (
-                    <Value value={r.plan} />
+                    <ExplainValue request={budgetRequest(month, text(r.code), "plan")} attention={undefined} label={text(r.label)}><Value value={r.plan} /></ExplainValue>
                   )}
                 </td>
                 <td>
-                  <Value value={r.amount} />
+                  <ExplainValue request={budgetRequest(month, text(r.code), "actual")} attention={attentionOf(r.attention)} label={text(r.label)}><Value value={r.amount} /></ExplainValue>
                 </td>
                 <td
                   data-tone={
@@ -180,7 +194,7 @@ function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
                         : "danger"
                   }
                 >
-                  <Value value={r.plan_difference} />
+                  <ExplainValue request={budgetRequest(month, text(r.code), "difference")} attention={undefined} label={text(r.label)}><Value value={r.plan_difference} /></ExplainValue>
                 </td>
                 <td>
                   <Value value={r.plan_difference_pct} percent />

@@ -1,3 +1,5 @@
+import AttentionThresholds from "./AttentionThresholds";
+import { explainCopy } from "../../explain/copy";
 import TaskTelegram from "./TaskTelegram";
 import { breakIdentifiers } from "../../lib/format";
 import { useRouterState } from "@tanstack/react-router";
@@ -102,7 +104,7 @@ export default function Settings({
           items={availableTabs(me).map((value) => ({
             value,
             label:
-              value === "assortment-committee" ? ak12.title : value === "import" ? x14.title : value === "dictionaries" ? x14.dictionaries : value === "roles" ? e13.title : value === "task-types"
+              value === "attention" ? explainCopy.settings : value === "assortment-committee" ? ak12.title : value === "import" ? x14.title : value === "dictionaries" ? x14.dictionaries : value === "roles" ? e13.title : value === "task-types"
                 ? k10.types
                 : value === "fields"
                   ? q9.fields
@@ -112,7 +114,7 @@ export default function Settings({
             content:
               tab === value ? (
                 <div className="stack dashboard-gap" data-p12-settings={value}>
-                  {value === "assortment-committee" ? <CommitteeSettings /> : value === "import" ? <ImportSettings me={me} /> : value === "dictionaries" ? <Dictionaries me={me} /> : value === "roles" ? (<Roles />) : value === "task-types" ? (
+                  {value === "attention" ? <AttentionThresholds /> : value === "assortment-committee" ? <CommitteeSettings /> : value === "import" ? <ImportSettings me={me} /> : value === "dictionaries" ? <Dictionaries me={me} /> : value === "roles" ? (<Roles />) : value === "task-types" ? (
                     <TaskTypes me={me} />
                   ) : value === "fields" ? (
                     <CustomFieldSettings me={me} />

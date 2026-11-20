@@ -1,3 +1,6 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { useExplain } from "../../explain/context";
+import { fixedPeriod, type ExplainRequest } from "../../explain/model";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useState } from "react";
@@ -30,6 +33,7 @@ export function Trends({
   select: SelectProduct;
 }) {
   const drill = useDrillDown();
+  const explain = useExplain();
   const query = useTrends(filters),
     data = query.data;
   return (
@@ -70,20 +74,22 @@ export function Trends({
                         : undefined
                   }
                   pointIds={dim === "category" ? chart.labels : undefined}
-                  onPointClick={(point) =>
-                    drill(
-                      chartDestination(
-                        "/products",
-                        {
-                          ...point,
-                          breakdown:
-                            dim === "category" ? "categories" : point.breakdown,
-                        },
-                        [data.period.since, data.period.until],
-                        filters.provider,
-                      ),
-                    )
-                  }
+                  onPointClick={(point) => {
+                    if (!explain) {
+                      drill(chartDestination("/products", point, [data.period.since, data.period.until], filters.provider));
+                      return;
+                    }
+                    const provider = point.provider ?? filters.provider;
+                    const category = dim === "category" ? point.pointId : undefined;
+                    const period = point.period && !category
+                      ? { since: point.period[0], until: point.period[1] } : fixedPeriod(data.period);
+                    explain({
+                      source: "sales_summary", metric: point.metric ?? "revenue", period,
+                      compare: filters.compare === "none" ? null : filters.compare,
+                      filters: { filters: { ...(provider && provider !== "all" ? { provider: [provider] } : {}) },
+                        selection: category ? { category } : undefined },
+                    });
+                  }}
                   grain={
                     key === "weekly"
                       ? "week"
@@ -297,6 +303,7 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
   );
 }
 export function Geo({ filters }: { filters: Filters }) {
+  const explain = useExplain();
   const query = useQuery({
     queryKey: ["platform", "sales", "geo", filters],
     queryFn: ({ signal }) =>
@@ -304,6 +311,10 @@ export function Geo({ filters }: { filters: Filters }) {
     staleTime: 60_000,
   });
   const data = query.data;
+  const request = (metric: string, group: string, name: string): ExplainRequest | undefined => data ? ({
+    source: "sales_summary", metric, period: fixedPeriod(data.period),
+    filters: { view: "geo", provider: filters.provider ?? "all", group, name },
+  }) : undefined;
   return (
     <ScreenLayout page="sales:geo" className="stack dashboard-gap">
       <QueryState
@@ -332,6 +343,11 @@ export function Geo({ filters }: { filters: Filters }) {
                 type="bar"
                 labels={(data[key] ?? []).map((r) => r.name)}
                 values={(data[key] ?? []).map((r) => numeric(r.units))}
+                pointIds={(data[key] ?? []).map((r) => r.name)}
+                onPointClick={(point) => {
+                  const payload = point.pointId && request("units", key, point.pointId);
+                  if (payload) explain?.(payload);
+                }}
                 unit={t.units}
                 reason={data.reason ?? undefined}
               />
@@ -349,14 +365,14 @@ export function Geo({ filters }: { filters: Filters }) {
                       id: "units",
                       header: t.units,
                       accessorFn: (r) => numeric(r.units),
-                      cell: ({ row }) => <Value value={row.original.units} />,
+                      cell: ({ row }) => <ExplainValue request={numeric(row.original.units) === null ? undefined : request("units", key, row.original.name)}><Value value={row.original.units} /></ExplainValue>,
                     },
                     {
                       id: "returns",
                       header: t.returns,
                       accessorFn: (r) => numeric(r.returns),
                       cell: ({ row }) => (
-                          <Value value={row.original.returns} />
+                          <ExplainValue request={numeric(row.original.returns) === null ? undefined : request("returns", key, row.original.name)}><Value value={row.original.returns} /></ExplainValue>
                         ),
                       },
                     {
@@ -364,7 +380,7 @@ export function Geo({ filters }: { filters: Filters }) {
                       header: t.share,
                       accessorFn: (r) => numeric(r.share),
                       cell: ({ row }) => (
-                        <Value value={row.original.share} percent />
+                        <ExplainValue request={numeric(row.original.share) === null ? undefined : request("share", key, row.original.name)}><Value value={row.original.share} percent /></ExplainValue>
                       ),
                     },
                   ]}
@@ -401,6 +417,7 @@ export function Geo({ filters }: { filters: Filters }) {
 }
 export function Funnel({ filters }: { filters: Filters }) {
   const drill = useDrillDown();
+  const explain = useExplain();
   const providers =
     filters.provider === "all"
       ? (["wb", "ozon", "ym"] as const)
@@ -425,6 +442,10 @@ export function Funnel({ filters }: { filters: Filters }) {
       <ScreenBlock id="buyouts" title={a7.buyouts}><Buyouts filters={filters} /></ScreenBlock>
       {queries.map((query, i) => {
         const data = query.data;
+        const request = (metric: string, conversion?: string): ExplainRequest | undefined => data?.period ? ({
+          source: "sales_summary", metric, period: fixedPeriod(data.period), compare: filters.compare === "none" ? null : filters.compare,
+          filters: { view: "funnel", provider: providers[i], conversion },
+        }) : undefined;
         const stages = data
           ? Object.entries(t.stages).map(([key, name]) => ({
               key,
@@ -486,6 +507,11 @@ export function Funnel({ filters }: { filters: Filters }) {
                       label={`${t.funnel} · ${providerName(providers[i])}`}
                       type="bar"
                       labels={stages.map((r) => r.name)}
+                      pointIds={stages.map((r) => r.key)}
+                      onPointClick={(point) => {
+                        const payload = point.pointId && request(point.pointId);
+                        if (payload) explain?.(payload);
+                      }}
                       series={[
                         {
                           id: providers[i],
@@ -517,9 +543,9 @@ export function Funnel({ filters }: { filters: Filters }) {
                               base === null ||
                               base <= 0
                               ? "—"
-                              : new Intl.NumberFormat("ru-RU", {
-                                  maximumFractionDigits: 1,
-                                }).format((current / base) * 100) + " %";
+                              : <ExplainValue request={request(row.original.key, stages[row.index - 1]?.key)}>
+                                  {new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 }).format((current / base) * 100) + " %"}
+                                </ExplainValue>;
                           },
                         },
                         {
@@ -527,7 +553,7 @@ export function Funnel({ filters }: { filters: Filters }) {
                           header: t.current,
                           meta: { kind: "number" },
                           cell: ({ row }) => (
-                            <Value value={row.original.current} />
+                            <ExplainValue request={numeric(row.original.current) === null ? undefined : request(row.original.key)}><Value value={row.original.current} /></ExplainValue>
                           ),
                         },
                         {

@@ -1,3 +1,7 @@
+import { TableRows } from "../../ui/TableRows";
+import { ExplainValue } from "../../explain/ExplainValue";
+import { useExplain } from "../../explain/context";
+import { fixedPeriod, type ExplainRequest } from "../../explain/model";
 import { layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
@@ -69,6 +73,16 @@ export default function ReportResult({
     chartId.split(".").length >= 3
       ? chartId.slice(0, chartId.lastIndexOf("."))
       : chartId;
+  const explain = useExplain();
+  const request = (metric: string, row?: Result["rows"][number]): ExplainRequest | undefined => {
+    if (!reportQuery) return undefined;
+    return {
+      source: "report", metric, period: fixedPeriod(data.period), compare: reportQuery.compare ?? null,
+      filters: { report_source: data.source, filters: reportQuery.filters, selection: row?.dimensions, date_column: reportQuery.date_column,
+        known: row ? !row.metrics[metric]?.complete && row.metrics[metric]?.known_value != null
+          : !data.totals.metrics[metric]?.complete && data.totals.metrics[metric]?.known_value != null },
+    };
+  };
   const [metric, setMetric] = useState("");
   const [drill, setDrill] = useState<
     import("../../ui/chart-point").ChartPoint | null
@@ -158,6 +172,7 @@ export default function ReportResult({
             <Kpi
               key={key}
               label={name(key)}
+              explain={request(key)}
               value={
                 <Value
                   metric={data.totals.metrics[key]}
@@ -224,7 +239,13 @@ export default function ReportResult({
                       ]
                     : chart.pointIds
                 }
-                onPointClick={setDrill}
+                onPointClick={(point) => {
+                  const row = data.rows.find((r) => JSON.stringify(r.dimensions) === point.pointId ||
+                    (r.dimensions.provider === point.provider && Object.values(r.dimensions).includes(point.pointId)));
+                  const payload = request(key, row);
+                  if (explain && payload && (row || point.pointId === "total")) explain(payload);
+                  else setDrill(point);
+                }}
                 dates={kind === "waterfall" ? undefined : chart.dates}
                 previousValues={chart.previousValues}
                 partial={data.truncated || incomplete}
@@ -291,6 +312,7 @@ export default function ReportResult({
               : data
           }
           catalog={catalog}
+          request={request}
         />
       ) : (
         (displayKind === "table" || kind === "pivot") && (
@@ -339,6 +361,7 @@ export default function ReportResult({
                     {metrics.map((key) =>
                       metricCells({
                         cellKey: key,
+                        request: request(key, row),
                         current: row.metrics[key],
                         previous: row.previous?.[key],
                         delta: row.delta?.[key],
@@ -370,6 +393,7 @@ export default function ReportResult({
                     {metrics.map((key) =>
                       metricCells({
                         cellKey: key,
+                        request: request(key, row),
                         current: row.metrics[key],
                         previous: row.previous?.[key],
                         delta: row.delta?.[key],
@@ -391,6 +415,7 @@ export default function ReportResult({
               {metrics.map((key) =>
                 metricCells({
                   cellKey: key,
+                  request: request(key),
                   current: data.totals.metrics[key],
                   previous: data.totals.previous?.[key],
                   delta: data.totals.delta?.[key],
@@ -415,6 +440,7 @@ export default function ReportResult({
 }
 function metricCells({
   cellKey,
+  request,
   current,
   previous,
   delta,
@@ -423,6 +449,7 @@ function metricCells({
   unit = "",
 }: {
   cellKey?: string;
+  request?: ExplainRequest;
   deltaPercent?: string | null;
   unit?: string;
   current?: Metric;
@@ -433,7 +460,9 @@ function metricCells({
   return (
     <Fragment key={cellKey}>
       <td className="numeric">
-        <Value metric={current} unit={unit} />
+        <ExplainValue request={current ? request : undefined} attention={current?.attention}>
+          <Value metric={current} unit={unit} />
+        </ExplainValue>
       </td>
       {compared && (
         <>
@@ -455,7 +484,9 @@ function Pivot({
   data,
   catalog,
   tableId,
+  request,
 }: {
+  request: (metric: string, row?: Result["rows"][number]) => ExplainRequest | undefined;
   data: Result;
   catalog: Catalog;
   tableId: string;
@@ -489,6 +520,7 @@ function Pivot({
     metrics.map((m) =>
       metricCells({
         cellKey: m,
+        request: request(m, row),
         current: row?.metrics[m],
         previous: row?.previous?.[m],
         delta: row?.delta?.[m],
@@ -498,8 +530,9 @@ function Pivot({
       }),
     );
   return (
-    <Data
+    <TableRows
       tableId={tableId}
+      wide
       columnIds={[
         first,
         ...[
@@ -543,6 +576,6 @@ function Pivot({
         )}
         {values(data.totals)}
       </tr>
-    </Data>
+    </TableRows>
   );
 }

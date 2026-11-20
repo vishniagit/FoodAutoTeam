@@ -174,7 +174,9 @@ def order_payment(order_id: str, body: order_payments.service.PaymentInput, user
 @router.get('/plan-fact/{month}', response_model=FinanceObject)
 def plan_fact(month: str, mode: Literal['month', 'quarter', 'ytd'] = 'month', user=Depends(require('finance.read')), db=Depends(db_session)):
     from ...services.platform_finance_cache import finance_cached
-    return finance_cached(db,user,'f2-plan-fact',lambda: view.plan_fact(db,user,month) if mode=='month' else view.plan_fact_period(db,user,month,mode),month,mode)
+    from ...services import attention_rules
+    result = finance_cached(db,user,'f2-plan-fact',lambda: view.plan_fact(db,user,month) if mode=='month' else view.plan_fact_period(db,user,month,mode),month,mode)
+    return attention_rules.annotate_pnl(db, user, result, budget=True) if mode == 'month' else result
 
 
 @router.get('/supplier-aging', response_model=FinanceObject)
@@ -226,11 +228,7 @@ def wb_source(job_id: str, user=Depends(require('finance.read')), db=Depends(db_
 @router.get('/fees', response_model=FinanceObject)
 def fees(month: str, provider: Literal['wb', 'ozon'] = 'wb', q: str = Query('', max_length=200),
          category: str = Query('', max_length=60), user=Depends(require('finance.read')), db=Depends(db_session)):
-    result = cached(db, user, 'p21-fees', lambda: view.fees(db, user, month, provider), month, provider,
-                    audit_prefixes=('finance.', 'pnl.', 'cash.', 'cash_ledger.', 'opex.', 'expense.', 'expense_request.',
-                                    'marketplace.', 'wb_finance.', 'catalog.', 'product_cost.', 'calculation.',
-                                    'lot_cost.', 'lot_allocation.', 'order_payment.'))
-    return view.filter_fees(result, q, category)
+    return view.fees_screen(db, user, month, provider, q, category)
 
 
 class AdvancedFinanceExport(BaseModel):
