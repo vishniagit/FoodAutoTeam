@@ -137,7 +137,8 @@ def test_pnl_matches_core_to_the_cent_and_unknowns_remain_unknown(client):
     data = response.json()['months'][0]
     with Session(client.app.state.engine) as db:
         core = pnl.report(db, client.app.state.user, '2026-10')
-        assert data['totals'] == core['totals']
+        # DD1 adds an attention mark to each total; the numbers stay those of the core.
+        assert [{k: v for k, v in t.items() if k != 'attention'} for t in data['totals']] == core['totals']
         assert [r['amount'] for r in data['rows']] == [r['amount'] for r in core['rows']]
         # A cold screen persists its private projection, without changing accounting.
         assert list(db.scalars(select(Audit.action))) == []

@@ -299,11 +299,11 @@ def test_migration_head_roundtrip(tmp_path):
         command.upgrade(config, 'pp2a1b2c3d4e')
         conn.commit()
         previous = set(inspect(conn).get_table_names())
-        command.upgrade(config, 'head')
+        command.upgrade(config, 'pp3a1b2c3d4e')  # this revision, not head: later waves add their own tables
         conn.commit()
         assert set(inspect(conn).get_table_names()) - previous == {
             'supplier_selection_decisions', 'supplier_sample_sourcing', 'supplier_selection_commands'}
-        command.check(config)
+        # Schema-vs-models check runs at head in the latest wave's migration test.
         assert next(c for c in inspect(conn).get_columns('supplier_samples') if c['name'] == 'sku_id')['nullable']
         command.downgrade(config, 'pp2a1b2c3d4e')
         conn.commit()

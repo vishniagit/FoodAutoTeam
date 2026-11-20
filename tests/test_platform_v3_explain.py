@@ -302,3 +302,21 @@ def test_contributor_without_amount_is_a_gap_not_a_broken_sum():
     assert ok.reconciled is True and ok.items[1].value is None
     broken = items("category", "Категории", [("a", "A", Decimal("-9"), None, True)], Decimal("-10"))
     assert broken.reconciled is False
+
+
+def test_dd1_migration_roundtrip_and_head_matches_models(tmp_path):
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import create_engine, inspect
+    engine = create_engine(f"sqlite:///{tmp_path / 'dd1.sqlite'}")
+    config = Config('alembic.ini')
+    with engine.connect() as conn:
+        config.attributes['connection'] = conn
+        command.upgrade(config, 'pp3a1b2c3d4e'); conn.commit()
+        previous = set(inspect(conn).get_table_names())
+        command.upgrade(config, 'head'); conn.commit()
+        assert 'platform_attention_settings' in set(inspect(conn).get_table_names()) - previous
+        command.check(config)
+        command.downgrade(config, 'pp3a1b2c3d4e'); conn.commit()
+        assert set(inspect(conn).get_table_names()) == previous
+    engine.dispose()
