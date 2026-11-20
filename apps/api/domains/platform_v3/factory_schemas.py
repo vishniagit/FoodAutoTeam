@@ -1,4 +1,5 @@
 """P10a: editable cards use a provider-neutral form; P7 receives native payloads."""
+from ...services.attention_rules import AttentionSignal
 from typing import Literal
 from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field
@@ -137,6 +138,7 @@ class QueueIssue(BaseModel):
 
 
 class QueueItem(BaseModel):
+    attention: AttentionSignal | None = None
     id: str
     sku_id: str | None
     sku_code: str | None = None

@@ -1,3 +1,8 @@
+import { SourceFreshness } from "../../explain/SourceFreshness";
+import { AttentionLabel } from "../../explain/AttentionLabel";
+import { ExplainValue } from "../../explain/ExplainValue";
+import { countRequest } from "../../explain/operational";
+import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import {
   readFilters,
   filterAddress,
@@ -321,7 +326,13 @@ export default function Actions({
       ),
     refetchInterval: 15_000,
   });
-  const items = query.data?.items ?? [];
+  const filtered = useAttentionFilter(query.data?.items ?? [], (row) => !!row.attention);
+  const items = filtered.rows;
+  const count = (extra: Record<string, unknown> = {}) => countRequest("content_queue", {
+    stage: filters.stage || undefined, provider: filters.provider || undefined, assignee: filters.assignee || undefined,
+    has_issues: filters.has_issues || undefined, q: filters.q,
+    source: fromAttention ? designOnly ? "design" : "attention" : undefined, ...extra,
+  });
   const open = (item: QueueItem) => go(itemAddress(item));
   const missing = (reason: string) => (
     <span className="muted" title={reason}>
@@ -345,23 +356,31 @@ export default function Actions({
     <div className="factory-queue stack">
       <PageHeader
         title={f.queue}
-        subtitle={stages
-          .map(
-            (stage) =>
-              `${t.stages[stage]} ${query.data?.stage_counts?.[stage] ?? "—"}`,
-          )
-          .join(" · ")}
+        subtitle=""
+        level={2}
+
         action={
           <Button variant="primary" onClick={() => go("/factory?tab=wizard")}>
             {f.wizard}
           </Button>
         }
       />
+      <div className="row">
+        {stages.map((stage) => <span key={stage}>{t.stages[stage]}{" "}
+          <ExplainValue request={filters.stage && filters.stage !== stage ? undefined : count({ stage })}>
+            {query.data?.stage_counts?.[stage] ?? "—"}
+          </ExplainValue>
+        </span>)}
+      </div>
+      <AttentionFilter {...filtered.controls} />
+      <SourceFreshness kinds={["content"]} providers={filters.provider ? [filters.provider] : undefined} />
       <div className="factory-queue-counts" aria-label={f.queueMarket}>
         {f.markets.map((m) => (
           <span key={m.value}>
             <MarketplaceTag market={m.value} />
-            <span>{query.data?.provider_counts?.[m.value] ?? "—"}</span>
+            <ExplainValue request={filters.provider && filters.provider !== m.value ? undefined : count({ provider: m.value })}>
+              {query.data?.provider_counts?.[m.value] ?? "—"}
+            </ExplainValue>
           </span>
         ))}
       </div>
@@ -489,7 +508,7 @@ export default function Actions({
               header: f.product,
               cell: ({ row: { original: item } }) => (
                 <div className="factory-queue-title">
-                  <strong>{item.title}</strong>
+                  <strong><AttentionLabel signal={item.attention} compact /> {item.title}</strong>
                   <span className="small muted">
                     {item.sku_code ?? missing(t.noCode)}
                   </span>
@@ -582,9 +601,9 @@ export default function Actions({
         />
       )}
       {query.data && (
-        <div className="toolbar">
+        <div className="row">
           <span className="small muted">
-            {t.total}: {query.data.total}
+            {t.total} <ExplainValue request={count()}>{query.data.total}</ExplainValue>
           </span>
           <Button
             disabled={!filters.cursor}

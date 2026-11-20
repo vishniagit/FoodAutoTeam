@@ -1,3 +1,4 @@
+import type { Attention } from "../../explain/model";
 import type { components } from "../../api/schema";
 import type { Choice, Field } from "./data";
 export type RuleInput =
@@ -32,6 +33,7 @@ export type Trial = {
 export type Runs = {
   items: {
     event_key: string;
+    attention?: Attention | null;
     status: "done" | "failed";
     detail: Record<string, unknown> | string;
     at: string;

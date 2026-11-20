@@ -907,11 +907,13 @@ export function Kanban<T>({
   groupBy,
   render,
   onMove,
+  count,
 }: {
   items: T[];
   columns: string[];
   groupBy: (item: T) => string;
   render: (item: T) => ReactNode;
+  count?: (column: string, loaded: number) => ReactNode;
   onMove?: (item: T, column: string) => void;
 }) {
   return (
@@ -920,7 +922,8 @@ export function Kanban<T>({
         <section key={col} className="kanban-column">
           <div className="row-between">
             <h3>{col}</h3>
-            <Badge>{items.filter((i) => groupBy(i) === col).length}</Badge>
+            {count ? count(col, items.filter((i) => groupBy(i) === col).length)
+              : <Badge>{items.filter((i) => groupBy(i) === col).length}</Badge>}
           </div>
           {items
             .filter((i) => groupBy(i) === col)

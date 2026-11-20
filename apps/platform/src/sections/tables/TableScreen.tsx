@@ -1,3 +1,9 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { useExplain } from "../../explain/context";
+import { AttentionLabel } from "../../explain/AttentionLabel";
+import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
+import { snapshotPeriod } from "../../explain/operational";
+import type { ExplainRequest } from "../../explain/model";
 import { effectiveRoles } from "../../shell/model";
 import { responseEvidence } from "../../ui/BlockMenu-model";
 import { downloadBlockWorkbook } from "../../ui/BlockMenu-export";
@@ -265,10 +271,18 @@ function Content({
       ),
     enabled: history,
   });
-  const rows = useMemo(
+  const loadedRows = useMemo(
     () => rowsQuery.data?.pages.flatMap((p) => p.items) ?? [],
     [rowsQuery.data],
   );
+  const attention = useAttentionFilter(loadedRows, (row) => !!row.attention);
+  const rows = attention.rows;
+  const showExplain = useExplain();
+  const aggregateRequest = (operation: "count" | "sum" | "avg", column?: string, groupKey?: string): ExplainRequest => ({
+    source: "ai_table", metric: "aggregate", period: snapshotPeriod(),
+    filters: { table_id: id, view_id: view?.id, filters, group_by: group ? [group] : [], column, operation },
+    path: group && groupKey !== undefined ? [{ dimension: group, key: groupKey }] : [],
+  });
   const runItems = useMemo(
     () => runs.data?.pages.flatMap((p) => p.items) ?? [],
     [runs.data],
@@ -311,7 +325,7 @@ function Content({
           },
         }),
       ),
-    enabled: layout.summary !== "none" || !!group,
+    enabled: kind !== "chart" || layout.summary !== "none" || !!group,
     staleTime: 30_000,
   });
   const entries = useMemo(
@@ -885,6 +899,7 @@ function Content({
           data-group-count={group ? (summary.data?.groups?.length ?? 0) : 0}
         >
           {summary.error && <p role="alert">{t.summaryUnavailable}</p>}
+          <AttentionFilter {...attention.controls} />
           {kind === "chart" ? (
             <Suspense fallback={<Skeleton rows={5} />}>
               <TableChart
@@ -913,6 +928,7 @@ function Content({
               select={setSelected}
               selected={selected}
               pending={pendingCells}
+              explainGroup={(key) => aggregateRequest("count", undefined, key)}
             />
           ) : kind === "grid" ? (
             <Suspense fallback={<Skeleton rows={6} />}>
@@ -922,6 +938,10 @@ function Content({
                 entries={entries}
                 layout={layout}
                 summary={summary.data}
+                explainAggregate={(column, key) => {
+                  const operation = layout.summary === "none" ? "sum" : layout.summary;
+                  showExplain?.(aggregateRequest(column ? operation : "count", column, key));
+                }}
                 toggleGroup={toggleGroup}
                 autoSize={autoSize}
                 widths={(column_widths) =>
@@ -967,6 +987,13 @@ function Content({
                   ]),
                 ]}
                 groupBy={(r) => String(r.cells[group] ?? t.noValue)}
+                count={(name, count) => {
+                  const key = JSON.stringify(name === t.noValue ? null : name);
+                  const totals = summary.data?.groups?.find((item) => item.key === key);
+                  return <ExplainValue request={totals?.count ? aggregateRequest("count", undefined, key) : undefined} attention={totals?.attention}>
+                    {totals?.count ?? count}
+                  </ExplainValue>;
+                }}
                 render={(r) => (
                   <>
                     <strong>
@@ -974,6 +1001,7 @@ function Content({
                         ? display(columns[0], r.cells[columns[0].key])
                         : t.empty}
                     </strong>
+                    <AttentionLabel signal={r.attention} compact />
                     {writable && (
                       <Select
                         label={t.group}
@@ -1001,9 +1029,10 @@ function Content({
               />
             )
           ) : (
-            <div className="p89-cards">
+            <div className="p89-cards" role="region" aria-label={t.gallery} tabIndex={0}>
               {rows.map((row) => (
                 <article className="product-tile" key={row.id}>
+                  <AttentionLabel signal={row.attention} />
                   {photo && photoUrl(row.cells[photo]) ? (
                     <img
                       className="p89-photo"
@@ -1035,30 +1064,24 @@ function Content({
               {t.more}
             </Button>
           )}
-          {kind === "grid" &&
-            workspace.narrow &&
-            layout.narrow_kind !== "grid" &&
-            layout.summary !== "none" && (
-              <div className="p26-mobile-summary" role="status">
-                {t.allRows}: {summary.data?.count ?? "—"}
-                {columns.map(
-                  (c) =>
-                    summary.data?.columns[c.key] && (
-                      <span key={c.key}>
-                        {c.title}:{" "}
-                        {layout.summary === "count"
-                          ? String(summary.data.columns[c.key].count)
-                          : display(
-                              c,
-                              summary.data.columns[c.key][
-                                layout.summary as "sum" | "avg"
-                              ],
-                            )}
-                      </span>
-                    ),
-                )}
-              </div>
-            )}
+          {summary.data && kind !== "chart" && (
+            <div className="p26-mobile-summary">
+              <span>{t.allRows} <ExplainValue request={aggregateRequest("count")} attention={summary.data.attention}>
+                {summary.data.count}
+              </ExplainValue></span>
+              {layout.summary !== "none" && columns.map((column) => {
+                const totals = summary.data?.columns[column.key];
+                const operation = layout.summary;
+                return totals && operation !== "none" && (
+                  <span key={column.key}>{column.title}{" "}
+                    <ExplainValue request={totals.count ? aggregateRequest(operation, column.key) : undefined}>
+                      {operation === "count" ? totals.count : display(column, totals[operation])}
+                    </ExplainValue>
+                  </span>
+                );
+              })}
+            </div>
+          )}
         </div>
         {writable && (
           <BulkBar count={selected.length} clear={() => setSelected([])}>

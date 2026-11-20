@@ -1,3 +1,6 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { countRequest } from "../../explain/operational";
+import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { t15 } from "../tasks/t15-copy";
 import "../tasks/t15.css";
 import PersonRoles from "./PersonRoles";
@@ -113,6 +116,10 @@ function People({
       ),
     staleTime: 60_000,
   });
+  const team = workload ? "workload" : "people";
+  const count = (options: Record<string, unknown> = {}) => countRequest("tasks", { team, ...options });
+  const filtered = useAttentionFilter(filterPeople(query.data?.items ?? [], q)
+    .filter((person) => !activeOnly || person.active), (person) => !!person.attention);
   const columns: ColumnDef<Person>[] = [
     {
       accessorKey: "name",
@@ -217,7 +224,10 @@ function People({
           },
         ]
       : []),
-    { accessorKey: "open_tasks", header: t.open, meta: { numeric: true } },
+    { accessorKey: "open_tasks", header: t.open, meta: { numeric: true },
+      cell: ({ row }) => <ExplainValue request={count({ assignee_id: row.original.id })} attention={row.original.attention}>
+        {row.original.open_tasks}
+      </ExplainValue> },
     {
       accessorKey: "overdue",
       meta: { numeric: true },
@@ -277,16 +287,16 @@ function People({
               <Kpi
                 label={t.open}
                 hint={t.visible}
-                value={query.data.open_tasks}
+                value={<ExplainValue request={count()}>{query.data.open_tasks}</ExplainValue>}
               />
               <Kpi
                 label={t.overdue}
                 hint={t.visible}
-                value={query.data.overdue}
+                value={<ExplainValue request={count({ overdue: true })}>{query.data.overdue}</ExplainValue>}
               />
               <Kpi
                 label={t.unassigned}
-                value={query.data.unassigned}
+                value={<ExplainValue request={count({ unassigned: true })}>{query.data.unassigned}</ExplainValue>}
                 hint={t.visible}
               />
             </div>
@@ -298,14 +308,13 @@ function People({
                   ? t.visible + " · " + "Перетащите задачу на сотрудника"
                   : t.visible}
               </p>
+              <AttentionFilter {...filtered.controls} />
               {query.data.items.length ? (
                 <DataTable
                   defaultVisible={(ids) => (workload ? ids : ids.slice(0, 6))}
                   tableId={workload ? "team.workload.t15" : "team.team.1"}
                   caption={workload ? t.tabs.workload : t.tabs.people}
-                  data={filterPeople(query.data.items, q).filter(
-                    (person) => !activeOnly || person.active,
-                  )}
+                  data={filtered.rows}
                   columns={columns}
                 />
               ) : (

@@ -7,12 +7,43 @@ from ..ai_table_models import AITableRow as Row
 from . import ai_tables as tables
 
 
+
+def numeric_values(items, key):
+    values = []
+    for row in items:
+        raw = row['cells'].get(key)
+        if raw is None or isinstance(raw, (bool, dict, list)):
+            continue
+        try:
+            value = Decimal(str(raw))
+        except (InvalidOperation, ValueError):
+            continue
+        if value.is_finite():
+            values.append(value)
+    return values
+
+
+def aggregate(items, keys):
+    values = {}
+    with localcontext() as ctx:
+        ctx.prec = 50
+        for key in keys:
+            numbers = numeric_values(items, key)
+            count = len(numbers)
+            total = sum(numbers, Decimal(0))
+            values[key] = {'count': count, 'sum': format(total.normalize(), 'f') if count else None,
+                           'avg': format((total / count).normalize(), 'f') if count else None}
+    return values
+
 def summary(db, user, obj, filters, group_by=None, since=None, until=None):
     cols = tables.columns(db, obj)
     by_key = {c.key: c for c in cols}
     if group_by and group_by not in by_key:
         raise HTTPException(422, 'Неизвестная колонка группировки')
-    simple = obj.source_kind != 'system' and all(c.type not in ('formula', 'lookup', 'ai') for c in cols)
+    restricted = tables.restricted_columns(db, user, cols)
+    if any(f.key in restricted for f in filters):
+        raise HTTPException(403, 'Недостаточно прав на колонку')
+    simple = not restricted and obj.source_kind != 'system' and all(c.type not in ('formula', 'lookup', 'ai') for c in cols)
     if simple and (not group_by or by_key[group_by].type in ('text', 'number', 'money', 'percent', 'date', 'select', 'checkbox')):
         if since or until:
             raise HTTPException(422, 'Период своей таблицы задаётся фильтром даты')
@@ -52,22 +83,6 @@ def summary(db, user, obj, filters, group_by=None, since=None, until=None):
     numeric = [c.key for c in cols if c.type in ('number', 'money', 'percent', 'formula', 'lookup') or
                (c.type == 'ai' and tables.ai_result_type(c.config) == 'number')]
 
-    def aggregate(items):
-        values = {}
-        with localcontext() as ctx:
-            ctx.prec = 50
-            for key in numeric:
-                count, total = 0, Decimal(0)
-                for row in items:
-                    raw = row['cells'].get(key)
-                    if raw is None or isinstance(raw, (bool, dict, list)): continue
-                    try: value = Decimal(str(raw))
-                    except InvalidOperation: continue
-                    if not value.is_finite(): continue
-                    total += value; count += 1
-                values[key] = {'count': count, 'sum': format(total.normalize(), 'f') if count else None,
-                               'avg': format((total / count).normalize(), 'f') if count else None}
-        return values
 
     groups = {}
     if group_by:
@@ -76,6 +91,9 @@ def summary(db, user, obj, filters, group_by=None, since=None, until=None):
             key = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
             group = groups.setdefault(key, {'key': key, 'value': value, 'rows': []})
             group['rows'].append(row)
-    return {'count': len(rows), 'columns': aggregate(rows), 'version': result['version'], 'reason': result.get('reason'),
-            'groups': [{'key': g['key'], 'value': g['value'], 'count': len(g['rows']), 'columns': aggregate(g['rows'])}
+    from .dd2_attention import strongest
+    return {'count': len(rows), 'columns': aggregate(rows, numeric),
+            'attention': strongest(r.get('attention') for r in rows), 'version': result['version'], 'reason': result.get('reason'),
+            'groups': [{'key': g['key'], 'value': g['value'], 'count': len(g['rows']), 'columns': aggregate(g['rows'], numeric),
+                        'attention': strongest(r.get('attention') for r in g['rows'])}
                        for g in groups.values()]}

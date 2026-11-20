@@ -1,3 +1,4 @@
+import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { useExplain } from "../../explain/context";
 import { fixedPeriod, type ExplainRequest } from "../../explain/model";
@@ -153,9 +154,15 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
   });
   const data = query.data;
   const [cell, setCell] = useState("");
-  const items = (data?.items ?? []).filter(
+  const attention = useAttentionFilter((data?.items ?? []).filter(
     (r) => !cell || `${r.abc}${r.xyz}` === cell,
-  );
+  ), (row) => !!row.attention);
+  const items = attention.rows;
+  const show = useExplain();
+  const explain = (metric: string, sku: string): ExplainRequest | undefined => data ? ({
+    source: "sales_analysis", metric, period: data.period,
+    filters: { view: "abc", provider: filters.provider, sku },
+  }) : undefined;
   return (
     <ScreenLayout page="sales:abc" className="stack dashboard-gap">
       <QueryState
@@ -196,6 +203,7 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
             title={blockTitle(t.revenueClass, layoutCopy.details)}
           >
             <Card title={t.revenueClass}>
+            <AttentionFilter {...attention.controls} />
             <Chart
               id="sales.abc"
               period={[data.period.since, data.period.until]}
@@ -204,6 +212,12 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
               type="bar"
               labels={items.map((r) => r.name)}
               values={items.map((r) => numeric(r.revenue))}
+              pointIds={items.map((r) => r.id)}
+              pointAttention={(point) => items.find((r) => r.id === point.pointId)?.attention}
+              onPointClick={(point) => {
+                const request = point.pointId && explain("revenue", point.pointId);
+                if (request) show?.(request);
+              }}
               unit={t.rubles}
             />
             <DataTable
@@ -234,33 +248,37 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
                   header: t.revenue,
                   accessorFn: (r) => numeric(r.revenue),
                   cell: ({ row }) => (
-                    <Value value={row.original.revenue} currency />
+                    <ExplainValue request={numeric(row.original.revenue) === null ? undefined : explain("revenue", row.original.id)} attention={row.original.attention}><Value value={row.original.revenue} currency /></ExplainValue>
                   ),
                 },
                 {
                   id: "units",
                   header: t.units,
                   accessorFn: (r) => numeric(r.units),
-                  cell: ({ row }) => <Value value={row.original.units} />,
+                  cell: ({ row }) => <ExplainValue request={numeric(row.original.units) === null ? undefined : explain("units", row.original.id)}>
+                    <Value value={row.original.units} />
+                  </ExplainValue>,
                 },
                 {
                   accessorKey: "abc",
                   header: t.revenueClass,
                   cell: ({ row }) =>
                     row.original.abc ? (
-                      <Badge tone="info">{row.original.abc}</Badge>
+                      <ExplainValue request={explain("share", row.original.id)}>{row.original.abc}</ExplainValue>
                     ) : (
                       <Missing reason={data.reason || t.noClass} />
                     ),
                 },
-                { accessorKey: "xyz", header: a7.xyz, cell: ({ row }) => row.original.xyz ?? <Missing reason={a7.xyzReason} />,
+                { accessorKey: "xyz", header: a7.xyz, cell: ({ row }) => row.original.xyz
+                    ? <ExplainValue request={explain("variation", row.original.id)}>{row.original.xyz}</ExplainValue>
+                    : <Missing reason={a7.xyzReason} />,
                   },
                 {
                   id: "profit",
                   header: t.profit,
                   accessorFn: (r) => numeric(r.profit),
                   cell: ({ row }) => (
-                    <Value value={row.original.profit} currency />
+                    <ExplainValue request={numeric(row.original.profit) === null ? undefined : explain("profit", row.original.id)}><Value value={row.original.profit} currency /></ExplainValue>
                   ),
                 },
                 {
@@ -300,7 +318,10 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
                   accessorKey: "count",
                   meta: { numeric: true },
                   header: t.count,
-                  cell: ({ row }) => <Value value={row.original.count} />,
+                  cell: ({ row }) => <ExplainValue request={numeric(row.original.count) === null ? undefined : {
+                    source: "sales_analysis", metric: "count", period: data.period,
+                    filters: { view: "abc", provider: row.original.provider, abc_class: row.original.abc },
+                  }}><Value value={row.original.count} /></ExplainValue>,
                 },
               ]}
             />

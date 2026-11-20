@@ -1,3 +1,7 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { countRequest } from "../../explain/operational";
+import { attentionOf } from "../../explain/model";
+import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -178,20 +182,25 @@ function Runs({
         }),
       ),
   });
+  const attention = useAttentionFilter(rows(query.data?.jobs), (row) => !!attentionOf(row.attention));
   return (
     <>
       <State query={query} />
+      {query.data && <ExplainValue request={countRequest("synchronizations", { view: "linked_runs", stream: source })}>
+        {rows(query.data.jobs).length}
+      </ExplainValue>}
+      <AttentionFilter {...attention.controls} />
       {query.data && !rows(query.data.jobs).length && <p>{t.noHistory}</p>}
       <Table
         label={t.history}
         headings={[t.date, t.status, t.error, t.preview]}
       >
-        {rows(query.data?.jobs).map((row) => (
+        {attention.rows.map((row) => (
           <tr key={text(row.id)}>
             <td>
               <UnitSyncTime value={row.created_at} />
             </td>
-            <td>{label(row.state)}</td>
+            <td><ExplainValue attention={attentionOf(row.attention)}>{label(row.state)}</ExplainValue></td>
             <td>
               {row.error_code
                 ? (t.errors[text(row.error_code) as keyof typeof t.errors] ??

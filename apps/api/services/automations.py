@@ -142,7 +142,10 @@ def runs(db, user, identity, limit=50):
     need(user)
     rows = db.scalars(select(AutomationRun).where(AutomationRun.tenant_id == user['tenant_id'], AutomationRun.automation_id == identity)
                       .order_by(AutomationRun.created_at.desc()).limit(limit))
-    return {'items': [{'event_key': r.event_key, 'status': r.status, 'detail': r.detail, 'at': r.created_at} for r in rows]}
+    from . import attention_rules, dd2_attention
+    settings = attention_rules.read(db, user)
+    return {'items': [{'event_key': r.event_key, 'status': r.status, 'detail': r.detail, 'at': r.created_at,
+                       'attention': dd2_attention.error(settings, r.status)} for r in rows]}
 
 
 # ---------- events ----------

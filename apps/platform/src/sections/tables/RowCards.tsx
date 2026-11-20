@@ -1,3 +1,6 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { AttentionLabel } from "../../explain/AttentionLabel";
+import type { ExplainRequest } from "../../explain/model";
 import { FormSection } from "../../ui/primitives";
 import { useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -32,8 +35,10 @@ export default function RowCards({
   select,
   selected,
   pending,
+  explainGroup,
 }: {
   entries: GridEntry[];
+  explainGroup?: (key: string) => ExplainRequest;
   columns: Column[];
   list: boolean;
   writable: boolean;
@@ -84,14 +89,17 @@ export default function RowCards({
                 {!entry ? (
                   <Button onClick={loadMore}>{t.more}</Button>
                 ) : "group" in entry ? (
-                  <Button
-                    onClick={() => toggleGroup(entry.group.key)}
-                    aria-expanded={!collapsed.includes(entry.group.key)}
-                  >
-                    {display({}, entry.group.value)} · {entry.group.count}
-                  </Button>
+                  <div className="row">
+                    <Button onClick={() => toggleGroup(entry.group.key)} aria-expanded={!collapsed.includes(entry.group.key)}>
+                      {display({}, entry.group.value)}
+                    </Button>
+                    <ExplainValue request={explainGroup?.(entry.group.key)} attention={entry.group.attention}>
+                      {entry.group.count}
+                    </ExplainValue>
+                  </div>
                 ) : (
                   <article className="p26-row-card">
+                    <AttentionLabel signal={entry.row.attention} />
                     <label className="p26-checkbox">
                       <input
                         type="checkbox"

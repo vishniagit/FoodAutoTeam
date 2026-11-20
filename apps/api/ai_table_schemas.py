@@ -1,4 +1,5 @@
 """Public P8 contracts shared by HTTP handlers and services."""
+from .services.attention_rules import AttentionSignal
 from datetime import date, datetime
 from typing import Any, Literal
 from uuid import UUID
@@ -285,6 +286,7 @@ class ViewsOut(Input):
 
 
 class RowOut(Input):
+    attention: AttentionSignal | None = None
     id: str
     cells: dict[str, Any]
     version: int
@@ -311,6 +313,7 @@ class NumericSummary(Input):
 
 
 class GroupSummary(Input):
+    attention: AttentionSignal | None = None
     key: str
     value: Any = None
     count: int
@@ -318,6 +321,7 @@ class GroupSummary(Input):
 
 
 class TableSummary(Input):
+    attention: AttentionSignal | None = None
     count: int
     columns: dict[str, NumericSummary]
     groups: list[GroupSummary] = Field(default_factory=list)

@@ -10,12 +10,14 @@ from ..platform_models import AttentionSettings
 from ..security import effective_roles, permissions
 from .audit import log
 
-Rule = Literal['profit', 'sales_drop', 'stock', 'returns', 'drr', 'budget', 'expense_review', 'price', 'stale']
+Rule = Literal['profit', 'sales_drop', 'stock', 'returns', 'drr', 'budget', 'expense_review', 'price', 'stale',
+               'task_deadline', 'content_missing', 'processing_error', 'feedback_unanswered', 'cohort_gap']
 Level = Literal['critical', 'serious']
 Provider = Literal['wb', 'ozon', 'ym']
-SourceKind = Literal['sales', 'prices', 'finance', 'tonya', 'unit_sheet', 'fulfillment']
+SourceKind = Literal['sales', 'prices', 'finance', 'tonya', 'unit_sheet', 'fulfillment', 'synchronizations', 'feedback', 'content']
 FRESHNESS_DAYS: dict[SourceKind, int] = {
     'sales': 2, 'prices': 2, 'finance': 8, 'tonya': 2, 'unit_sheet': 2, 'fulfillment': 2,
+    'synchronizations': 2, 'feedback': 2, 'content': 2,
 }
 
 
@@ -86,6 +88,11 @@ DEFAULTS = {
     'expense_review': Threshold(serious=7),
     'price': Threshold(critical=0),
     'stale': Threshold(critical=0),
+    'task_deadline': Threshold(serious=-1, critical=0),
+    'content_missing': Threshold(serious=0),
+    'processing_error': Threshold(critical=0),
+    'feedback_unanswered': Threshold(serious=2, critical=7),
+    'cohort_gap': Threshold(serious=0),
 }
 LABELS = {
     'profit': 'Убыток или маржа ниже цели', 'sales_drop': 'Падение продаж, %',
@@ -93,6 +100,11 @@ LABELS = {
     'drr': 'ДРР выше цели', 'budget': 'Исполнение бюджета, %',
     'expense_review': 'Расход без статьи или на проверке, дней',
     'price': 'Цена ниже минимума', 'stale': 'Источник устарел или синхронизация упала',
+    'task_deadline': 'До срока задачи остался рабочий день или срок истёк',
+    'content_missing': 'В карточке не хватает материалов',
+    'processing_error': 'Ошибка обработки',
+    'feedback_unanswered': 'Обращение без ответа дольше нормы',
+    'cohort_gap': 'Нет выкупов за совпадающий период воронки',
 }
 LOW = {'profit', 'sales_drop', 'stock', 'price'}
 

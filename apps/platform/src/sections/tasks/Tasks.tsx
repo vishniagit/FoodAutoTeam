@@ -1,3 +1,6 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { countRequest } from "../../explain/operational";
+import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { ak3 } from "../../i18n/ak3";
 import { localDate } from "../new-products/committee/model";
 import { SavedViews } from "../../ui/SavedViews";
@@ -274,13 +277,16 @@ export default function Tasks({
     loadedItems.map((t) => t.id),
     !!customFields.data?.items.length,
   );
-  const items = loadedItems.filter((task) =>
+  const attention = useAttentionFilter(loadedItems.filter((task) =>
     matchesCustomFilters(
       customValues.items[task.id] ?? {},
       customFields.data?.items ?? [],
       customPrefs.state.customFilters ?? [],
     ),
-  );
+  ), (task) => !!task.attention);
+  const items = attention.rows;
+  const explainFilters = Object.fromEntries(Object.entries(query).filter(([key]) => key !== "sort"));
+  const totalRequest = countRequest("tasks", explainFilters);
   const stageBoard =
     filters.view === "kanban" &&
     grouping === "stage" &&
@@ -853,6 +859,7 @@ export default function Tasks({
             void filterOptions.refetch();
           }}
         />
+        <AttentionFilter {...attention.controls} />
         {filters.view === "kanban" &&
         selectedType?.stages.length &&
         !stageBoard ? (
@@ -1095,7 +1102,7 @@ export default function Tasks({
         {data.data && (
           <div className="row-between p31-pagination">
             <span className="muted small">
-              {t.loaded}: {items.length} / {data.data.pages[0].total}
+              {t.loaded}: {items.length} / <ExplainValue request={totalRequest}>{data.data.pages[0].total}</ExplainValue>
             </span>
             {data.hasNextPage && (
               <Button

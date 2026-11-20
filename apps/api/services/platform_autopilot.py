@@ -259,7 +259,7 @@ def generate(db, user, row, cursor='', preview_hash=None):
     return {**result, 'tasks_created': tasks_created}
 
 
-def decisions(db, user, *, provider=None, kind=None, rule_id=None, status=None, cursor=None, limit=50):
+def decisions(db, user, *, provider=None, kind=None, rule_id=None, status=None, cursor=None, limit=50, decorate=True, identity=None):
     access(user)
     mp_actions.access(user)
     filters = dict(provider=provider, kind=kind, rule_id=rule_id, status=status)
@@ -268,6 +268,8 @@ def decisions(db, user, *, provider=None, kind=None, rule_id=None, status=None, 
     for field in ('provider', 'kind', 'status'):
         if filters[field] is not None:
             query = query.where(getattr(MPAction, field) == filters[field])
+    if identity:
+        query = query.where(MPAction.id == identity)
     if rule_id:
         query = query.where(MPAction.payload['autopilot']['rule_id'].as_string() == rule_id)
     from sqlalchemy import and_, or_
@@ -283,7 +285,13 @@ def decisions(db, user, *, provider=None, kind=None, rule_id=None, status=None, 
     rows = list(db.execute(query.where(MPAction.created_at <= at).order_by(MPAction.created_at.desc(), MPAction.id.desc()).limit(limit+1)))
     more, rows = len(rows) > limit, rows[:limit]
     token = pagination.encode(pagination.Cursor(rows[-1][0].created_at, rows[-1][0].id, at, fingerprint)) if more else None
-    return {'items': [mp_actions.list_output(row, db) for row in rows], 'next_cursor': token}
+    items = [mp_actions.list_output(row, db if decorate else None) for row in rows]
+    if items:
+        from . import attention_rules, dd2_attention
+        settings = attention_rules.read(db, user)
+        for row in items:
+            row['attention'] = dd2_attention.error(settings, row['status'])
+    return {'items': items, 'next_cursor': token}
 
 
 def journal(db, user, identity):
@@ -318,4 +326,26 @@ def signals(db, user, cursor=None, limit=50):
     rows = list(db.scalars(query.where(Task.created_at <= at).order_by(Task.created_at.desc(), Task.id.desc()).limit(limit+1)))
     more, rows = len(rows) > limit, rows[:limit]
     token = pagination.encode(pagination.Cursor(rows[-1].created_at, rows[-1].id, at, fingerprint)) if more else None
-    return {'items': [{key: getattr(row, key) for key in ('id', 'title', 'source', 'status', 'created_at')} for row in rows], 'next_cursor': token}
+    items = [{key: getattr(row, key) for key in ('id', 'title', 'source', 'status', 'created_at')} for row in rows]
+    if items:
+        from sqlalchemy import inspect
+        from ..signal_models import SalesSignalEvaluation
+        from . import attention_rules, dd2_attention, sales_signals
+
+        ids = [r.id for r in rows if r.source.startswith('sales_signal_')]
+        exists = db.get_bind().dialect.name != 'sqlite' or inspect(db.connection()).has_table(SalesSignalEvaluation.__tablename__)
+        if ids and exists:
+            settings = attention_rules.read(db, user)
+            warnings = {}
+            evaluations = db.scalars(select(SalesSignalEvaluation).where(
+                SalesSignalEvaluation.tenant_id == user['tenant_id'], SalesSignalEvaluation.task_id.in_(ids))
+                .order_by(SalesSignalEvaluation.created_at.desc(), SalesSignalEvaluation.id))
+            for evaluation in evaluations:
+                if evaluation.task_id not in warnings:
+                    evidence = sales_signals.redact(evaluation.snapshot, user)
+                    warnings[evaluation.task_id] = dd2_attention.strongest(
+                        dd2_attention.sales_signal(settings, signal) for signal in evidence['signals'])
+            for item in items:
+                if signal := warnings.get(item['id']):
+                    item['attention'] = signal
+    return {'items': items, 'next_cursor': token}

@@ -1,4 +1,5 @@
 """P7 API: local drafts, previews, human confirmation and journal."""
+from ...services.attention_rules import AttentionSignal
 from datetime import datetime
 from typing import Literal
 from fastapi import APIRouter, Depends, Query
@@ -38,6 +39,7 @@ class BatchConfirm(BaseModel):
 
 
 class Action(BaseModel):
+    attention: AttentionSignal | None = None
     id: str
     tenant_id: str
     provider: Provider

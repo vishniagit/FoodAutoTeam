@@ -183,9 +183,12 @@ def run_view(db, run):
 def list_runs(db, user, identity):
     source = owned(db, user['tenant_id'], identity)
     # Summaries contain counts/cutoffs only, never bank/payroll row data.
+    from . import attention_rules, dd2_attention
+    settings = attention_rules.read(db, user)
     return {'items': [run_view(db, run) for run in db.scalars(select(Run).where(Run.tenant_id == user['tenant_id'], Run.source_id == source.id)
         .order_by(Run.created_at.desc(), Run.id).limit(30))], 'job': job_view(latest_job(db, source)),
-        'jobs': [{'id': job.id, 'created_at': job.created_at, 'state': job.state, 'error_code': job.error_code, 'run_id': job.run_id}
+        'jobs': [{'id': job.id, 'created_at': job.created_at, 'state': job.state, 'error_code': job.error_code, 'run_id': job.run_id,
+                   'attention': dd2_attention.error(settings, job.state)}
                  for job in db.scalars(select(Job).where(Job.tenant_id == user['tenant_id'], Job.source_id == source.id)
                      .order_by(Job.created_at.desc(), Job.id).limit(30))]}
 

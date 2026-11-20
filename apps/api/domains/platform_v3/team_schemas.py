@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from ...services.attention_rules import AttentionSignal
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 
@@ -9,6 +10,7 @@ class TeamWeek(BaseModel):
 
 
 class TeamPerson(BaseModel):
+    attention: AttentionSignal | None = None
     id: str
     name: str
     version: int = 1
@@ -30,6 +32,7 @@ class TeamPerson(BaseModel):
 
 
 class TeamPeople(BaseModel):
+    attention: AttentionSignal | None = None
     items: list[TeamPerson]
     as_of: datetime
     week: date

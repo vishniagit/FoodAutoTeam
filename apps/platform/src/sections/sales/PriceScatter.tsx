@@ -57,7 +57,13 @@ export default function PriceScatter({ points }: { points: Point[] }) {
               itemStyle: { color: color("--muted") },
               data: points
                 .filter((p) => p.price !== null && p.units !== null)
-                .map((p) => [Number(p.price), Number(p.units)]),
+                .map((p) => ({
+                  value: [Number(p.price), Number(p.units)],
+                  itemStyle: p.attention ? {
+                    borderWidth: 2,
+                    borderColor: color(p.attention.level === "critical" ? "--danger" : "--serious"),
+                  } : undefined,
+                })),
             },
           ],
         }),

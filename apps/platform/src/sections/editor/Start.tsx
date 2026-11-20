@@ -1,3 +1,5 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { countRequest } from "../../explain/operational";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -124,6 +126,15 @@ export default function Start({ me }: { me: Me }) {
         }
       >
         <div className="e26-body">
+          {projects.data && (
+            <div className="row">
+              <span>{t.shownProjects} <ExplainValue request={countRequest("content_queue", {
+                view: "editor", q: params.get("q") ?? "", cursor: params.get("cursor") ?? undefined, limit: all ? 20 : 8,
+              })}>
+                {projects.data.items.length}
+              </ExplainValue></span>
+            </div>
+          )}
           {all && (
             <form
               className="toolbar"

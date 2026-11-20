@@ -458,9 +458,9 @@ def queue(db, user, *, stage=None, provider=None, assignee=None, has_issues=None
     total = len(items)
     window = [i for i in items if datetime.fromisoformat(i['updated_at']) <= as_of and (not mark or
         (datetime.fromisoformat(i['updated_at']), i['id']) < (mark.created_at, mark.identity))]
-    selected = window[:limit]
+    selected = window if limit is None else window[:limit]
     last = selected[-1] if selected else None
     return dict(items=selected, reason=None if selected else 'нет данных: по выбранным условиям карточек нет', total=total,
         stage_counts=stages, provider_counts=providers,
         assignees=[dict(id=key, name=name or 'Нет данных об имени') for key, name in sorted(available_assignees.items())],
-        next_cursor=paging.bookmark(digest, as_of, datetime.fromisoformat(last['updated_at']), last['id']) if len(window) > limit else None)
+        next_cursor=paging.bookmark(digest, as_of, datetime.fromisoformat(last['updated_at']), last['id']) if limit is not None and len(window) > limit else None)

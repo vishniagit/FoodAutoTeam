@@ -18,7 +18,11 @@ router = APIRouter(prefix='/settings', tags=['platform-settings'], dependencies=
 
 @router.get('/integrations', response_model=s.Integrations)
 def integrations(user=Depends(require('integrations.read')), db=Depends(db_session)):
+    from ...models import now
+    from ...services import attention_rules, dd2_attention
     data = settings_v2.overview(db, user)
+    settings = attention_rules.read(db, user)
+    instant = now()
     # Explicit allowlist: no secret_ref, provider response, raw error or token suffix.
     tokens = {provider: 'задан' if all(os.getenv(k) for k in keys) else 'не задан' for provider, keys in {
         'wb': ('WB_API_TOKEN',), 'ozon': ('OZON_CLIENT_ID', 'OZON_API_KEY'), 'ym': ('YANDEX_API_TOKEN',),
@@ -28,6 +32,8 @@ def integrations(user=Depends(require('integrations.read')), db=Depends(db_sessi
     warehouse = onec_stock.overview(db, user['tenant_id'])['snapshot']
     from ...models import now
     warehouse_state = 'stale' if warehouse and (now().date() - warehouse['as_of']).days > 1 else 'loaded' if warehouse else 'no_data'
+    for raw, row in zip(data['streams'], streams):
+        row['attention'] = dd2_attention.sync(settings, raw, instant)
     sources = [{'provider': 'onec', 'name': 'Склад фулфилмента', 'state': warehouse_state,
                 'last_success_at': warehouse['loaded_at'] if warehouse else None,
                 'as_of': warehouse['as_of'] if warehouse else None}]

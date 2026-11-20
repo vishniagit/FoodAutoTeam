@@ -1,4 +1,5 @@
 """P13c contracts reuse the exact core configuration and P7 action schemas."""
+from ...services.attention_rules import AttentionSignal
 from datetime import datetime
 from decimal import Decimal
 from typing import Literal
@@ -107,6 +108,7 @@ class Journal(Strict):
 
 
 class SignalTask(Strict):
+    attention: AttentionSignal | None = None
     id: str
     title: str
     source: str

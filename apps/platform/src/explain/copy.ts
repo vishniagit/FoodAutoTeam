@@ -49,6 +49,9 @@ export const explainCopy = {
   sources: {
     sales: "Продажи площадок", prices: "Цены площадок", finance: "Финансы площадок",
     tonya: "ТОНЯ ПП", unit_sheet: "!ЮНИТ ОБЩИЙ", fulfillment: "Склад фулфилмента",
+    synchronizations: "Прочие потоки синхронизации",
+    feedback: "Отзывы и вопросы",
+    content: "Каталог карточек",
   },
   labels: {
     profit: "Маржа и прибыль · отклонение от цели / убыток",
@@ -60,5 +63,10 @@ export const explainCopy = {
     expense_review: "Расход без статьи или на проверке, дни",
     price: "Цена · отклонение от нижней границы, ₽",
     stale: "Устаревшие данные · сверх нормы, дни",
+    task_deadline: "Срок задачи · рабочие дни до срока со знаком минус",
+    content_missing: "Отсутствующие материалы, шт.",
+    processing_error: "Ошибки обработки, шт.",
+    feedback_unanswered: "Обращение без ответа, дни",
+    cohort_gap: "Пропуски данных воронки, шт.",
   },
 } as const;

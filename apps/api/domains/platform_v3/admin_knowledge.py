@@ -101,13 +101,24 @@ def configure_stream(identity: str, body: MarketplaceStreamSettings,
 
 @router.get('/settings/streams', response_model=dict[str, Any])
 def marketplace_streams(user=Depends(require('integrations.read')), db=Depends(db_session)):
+    from ...models import now
+    from ...services import attention_rules, dd2_attention
     value = marketplace_work.sources(user, db)
+    attention = attention_rules.read(db, user)
+    instant = now()
     for account in value['accounts']:
         for stream in account['streams']:
+            state = 'off' if not stream['enabled'] else 'unsupported' if not stream['supported'] else 'error' if stream['error'] else 'ok'
+            signal = dd2_attention.sync(attention, {**stream, 'state': state}, instant)
+            if signal:
+                stream['attention'] = signal.model_dump(mode='json')
             stream['error'] = 'Ошибка загрузки; проверьте доступ источника' if stream['error'] else None
             stream['limitation'] = stream['error'] or (
                 'Контракт источника пока не подтверждён' if not stream['supported'] else None)
     value['jobs'] = [safe_job(job) for job in value['jobs']]
+    for job in value['jobs']:
+        if signal := dd2_attention.error(attention, job['status']):
+            job['attention'] = signal.model_dump(mode='json')
     return value
 
 

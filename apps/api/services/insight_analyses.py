@@ -253,7 +253,9 @@ def buyouts(db, user, window, provider='all'):
     for r in rows:
         sku = skus.get(r['dimensions']['sku'])
         if sku:
-            items.append(dict(id=sku.id, name=sku.name, **buyout(None, val(r['metrics']['units']), val(r['metrics']['returns']))))
+            units, returns = val(r['metrics']['units']), val(r['metrics']['returns'])
+            items.append(dict(id=sku.id, name=sku.name, units=wire(units), returns=wire(returns),
+                              **buyout(None, units, returns)))
     # An arbitrary orders/sales ratio is not a matched buyout cohort. Use the
     # marketplace's funnel counters only when its stored period matches exactly.
     from .platform_sales_ui import funnel
@@ -268,7 +270,8 @@ def buyouts(db, user, window, provider='all'):
         required[sku_id].add(p)
     for p in providers:
         f = funnel(db, user, window, p, compare=None)
-        rates.append(dict(provider=p, **buyout(val(f['current'].get('orderCount')), val(f['current'].get('buyoutCount')), None)))
+        orders, sales = val(f['current'].get('orderCount')), val(f['current'].get('buyoutCount'))
+        rates.append(dict(provider=p, orders=wire(orders), sales=wire(sales), **buyout(orders, sales, None)))
         for row in f['items']:
             seen_providers[row['id']].add(p)
             orders, sales = val(row['current'].get('orderCount')), val(row['current'].get('buyoutCount'))
@@ -279,7 +282,7 @@ def buyouts(db, user, window, provider='all'):
     for row in items:
         counter = sku_counters.get(row['id'])
         if counter and counter[2] and required[row['id']] <= seen_providers[row['id']]:
-            row['buyout'] = buyout(counter[0], counter[1], None)['buyout']
+            row.update(orders=wire(counter[0]), sales=wire(counter[1]), buyout=buyout(counter[0], counter[1], None)['buyout'])
     return dict(period=window, items=sorted(items, key=lambda r: -(dec(r['returns_rate']) if r['returns_rate'] is not None else -1)), providers=rates,
                 reason='Площадки не передают идентификатор покупателя: когорт повторных покупок нет. Выкуп — счётчики воронки за совпадающий период; возвраты / продажи периода не являются когортой.')
 

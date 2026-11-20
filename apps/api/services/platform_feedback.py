@@ -195,7 +195,13 @@ def listing(db, user, *, provider=None, kind=None, rating=None, product=None, un
     page = rows[:limit]
     photos = dict(db.execute(select(WorkspaceProductDetail.sku_id, WorkspaceProductDetail.photo_url).where(
         WorkspaceProductDetail.tenant_id == user['tenant_id'], WorkspaceProductDetail.sku_id.in_([r['sku_id'] for r in page if r['sku_id']]))).all())
+    if page:
+        from . import attention_rules, dd2_attention
+        settings = attention_rules.read(db, user)
+        instant = now()
     for item in page:
+        if signal := dd2_attention.feedback(settings, item, instant):
+            item['attention'] = signal
         item['photo_url'] = photos.get(item['sku_id'])
     token = pagination.encode(pagination.Cursor(page[-1]['_sort_at'], page[-1]['id'], as_of, proof)) if len(rows) > limit else None
     return {'items': page, 'next_cursor': token, 'reason': None if page else 'Нет загруженных отзывов и вопросов по выбранным фильтрам'}

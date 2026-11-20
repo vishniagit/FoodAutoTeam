@@ -6,6 +6,8 @@ from fastapi import APIRouter, Depends, Query
 from ...security import db_session, require
 from ...services import insights_v3 as service, insights_explain as explain, reports_v3_features
 from . import insights_schemas as s
+from ...services import attention_rules
+from ...services.explain.insight_signals import annotate
 
 router = APIRouter(tags=['platform-insights'])
 
@@ -33,12 +35,12 @@ def options(since: date | None = None, until: date | None = None, relative: str 
 
 @router.get('/insights', response_model=s.Insights)
 def overview(opts=Depends(options), user=Depends(require('reports.read')), db=Depends(read_session)):
-    return service.read(db, user, **opts)
+    return annotate(service.read(db, user, **opts), attention_rules.read(db, user), opts["provider"], opts["category"])
 
 
 @router.get('/insights/sku/{sku_id}', response_model=s.Insights)
 def sku(sku_id: str, opts=Depends(options), user=Depends(require('reports.read')), db=Depends(read_session)):
-    return service.read(db, user, **opts, sku_id=sku_id)
+    return annotate(service.read(db, user, **opts, sku_id=sku_id), attention_rules.read(db, user), opts["provider"], opts["category"])
 
 
 @router.get('/insights/explain/estimate', response_model=s.ExplainEstimate)

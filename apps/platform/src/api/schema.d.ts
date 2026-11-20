@@ -13071,7 +13071,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "sales" | "prices" | "finance" | "tonya" | "unit_sheet" | "fulfillment";
+            source: "sales" | "prices" | "finance" | "tonya" | "unit_sheet" | "fulfillment" | "synchronizations" | "feedback" | "content";
             /** Provider */
             provider?: ("wb" | "ozon" | "ym") | null;
             /**
@@ -13382,6 +13382,7 @@ export interface components {
         };
         /** Action */
         "Action-Output": {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Id */
             id: string;
             /** Tenant Id */
@@ -13443,6 +13444,25 @@ export interface components {
             finished_at: string | null;
             /** Version */
             version: number;
+        };
+        /** AttentionSignal */
+        AttentionSignal: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "critical" | "serious";
+            /**
+             * Rule
+             * @enum {string}
+             */
+            rule: "profit" | "sales_drop" | "stock" | "returns" | "drr" | "budget" | "expense_review" | "price" | "stale" | "task_deadline" | "content_missing" | "processing_error" | "feedback_unanswered" | "cohort_gap";
+            /** Threshold */
+            threshold: string;
+            /** Actual */
+            actual: string;
+            /** Text */
+            text: string;
         };
         /** Page */
         Page: {
@@ -14026,6 +14046,7 @@ export interface components {
         };
         /** RowOut */
         RowOut: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Id */
             id: string;
             /** Cells */
@@ -14052,6 +14073,7 @@ export interface components {
         };
         /** TableSummary */
         TableSummary: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Count */
             count: number;
             /** Columns */
@@ -14076,6 +14098,7 @@ export interface components {
         };
         /** GroupSummary */
         GroupSummary: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Key */
             key: string;
             /** Value */
@@ -14553,25 +14576,6 @@ export interface components {
             /** Reason */
             reason: string | null;
         };
-        /** AttentionSignal */
-        AttentionSignal: {
-            /**
-             * Level
-             * @enum {string}
-             */
-            level: "critical" | "serious";
-            /**
-             * Rule
-             * @enum {string}
-             */
-            rule: "profit" | "sales_drop" | "stock" | "returns" | "drr" | "budget" | "expense_review" | "price" | "stale";
-            /** Threshold */
-            threshold: string;
-            /** Actual */
-            actual: string;
-            /** Text */
-            text: string;
-        };
         /** BatchRequest */
         BatchRequest: {
             /** Items */
@@ -15019,7 +15023,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "pnl" | "cashflow" | "unit" | "marketplace_finance" | "sales_summary" | "report" | "myday_kpi" | "budget";
+            source: "pnl" | "cashflow" | "unit" | "marketplace_finance" | "sales_summary" | "report" | "myday_kpi" | "budget" | "sales_analysis" | "work_queue" | "ai_table" | "tasks" | "content_queue" | "feedback" | "synchronizations" | "role_people";
             /** Metric */
             metric: string;
             period: components["schemas"]["ReportPeriod"];
@@ -15074,6 +15078,8 @@ export interface components {
              * @default false
              */
             hidden: boolean;
+            /** Facts */
+            facts?: components["schemas"]["FormulaTerm"][];
         };
         /** FormulaTerm */
         FormulaTerm: {
@@ -15149,6 +15155,8 @@ export interface components {
             source: string;
             /** Href */
             href?: string | null;
+            /** Unit */
+            unit?: string | null;
         };
         /** LinkNote */
         LinkNote: {
@@ -15746,6 +15754,7 @@ export interface components {
         };
         /** TaskItem */
         TaskItem: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Id */
             id: string;
             /** Title */
@@ -16005,6 +16014,7 @@ export interface components {
         };
         /** TaskDetail */
         TaskDetail: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Id */
             id: string;
             /** Title */
@@ -16884,6 +16894,7 @@ export interface components {
         };
         /** ElasticityItem */
         ElasticityItem: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Id */
             id: string;
             /** Name */
@@ -16903,6 +16914,7 @@ export interface components {
         };
         /** ElasticityPoint */
         ElasticityPoint: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Day */
             day: string;
             /** Price */
@@ -16945,6 +16957,7 @@ export interface components {
         };
         /** BuyoutItem */
         BuyoutItem: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Id */
             id: string;
             /** Name */
@@ -16956,6 +16969,7 @@ export interface components {
         };
         /** BuyoutProvider */
         BuyoutProvider: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Provider */
             provider: string;
             /** Buyout */
@@ -17047,6 +17061,7 @@ export interface components {
             share: components["schemas"]["Measure"];
             /** Abc */
             abc: ("A" | "B" | "C") | null;
+            attention?: components["schemas"]["AttentionSignal"] | null;
             profit: components["schemas"]["Measure"];
             /** Profit Abc */
             profit_abc: ("A" | "B" | "C") | null;
@@ -17248,6 +17263,7 @@ export interface components {
             code: string;
             /** Name */
             name: string;
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Provider */
             provider: string;
             /** Day */
@@ -19700,6 +19716,7 @@ export interface components {
         };
         /** FeedbackItem */
         FeedbackItem: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Id */
             id: string;
             /** Source Id */
@@ -20762,6 +20779,7 @@ export interface components {
         };
         /** Stream */
         Stream: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Provider */
             provider: string;
             /** Kind */
@@ -21005,6 +21023,7 @@ export interface components {
         };
         /** QueueItem */
         QueueItem: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Id */
             id: string;
             /** Sku Id */
@@ -24130,6 +24149,7 @@ export interface components {
         };
         /** TeamPeople */
         TeamPeople: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Items */
             items: components["schemas"]["TeamPerson"][];
             /**
@@ -24158,6 +24178,7 @@ export interface components {
         };
         /** TeamPerson */
         TeamPerson: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Id */
             id: string;
             /** Name */
@@ -24729,6 +24750,7 @@ export interface components {
         };
         /** SignalTask */
         SignalTask: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Id */
             id: string;
             /** Title */
@@ -27674,6 +27696,7 @@ export interface components {
         };
         /** InsightItem */
         InsightItem: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Id */
             id: string;
             /** Name */
@@ -27743,6 +27766,7 @@ export interface components {
         };
         /** InsightSignal */
         InsightSignal: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Key */
             key: string;
             /** Label */

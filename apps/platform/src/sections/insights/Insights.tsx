@@ -1,5 +1,7 @@
-import { AttentionMark } from "../../ui/Attention";
-import { v25 } from "../../i18n/v25";
+import { ExplainValue } from "../../explain/ExplainValue";
+import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
+import { AttentionLabel } from "../../explain/AttentionLabel";
+import { SourceFreshness } from "../../explain/SourceFreshness";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { responseEvidence } from "../../ui/BlockMenu-model";
@@ -79,6 +81,7 @@ function SignalChips({ item }: { item: Item }) {
     <div className="insight-chips">
       {selected.map((s) => (
         <Badge key={s.key}>
+          <AttentionLabel signal={s.attention} compact />
           {s.label}
           {s.key === "ads"
             ? ` · ${amount(s.values?.drr_delta, "п.п.", true)}`
@@ -161,7 +164,7 @@ function ChangeCard({
           <small>{item.code}</small>
         </span>
         <span className="insight-amount">
-          <strong>{Number(item.delta) < 0 ? <AttentionMark level="serious" title={v25.drop}>{amount(item.delta, unit, true)}</AttentionMark> : amount(item.delta, unit, true)}</strong>
+          <strong>{amount(item.delta, unit, true)} <AttentionLabel signal={item.attention} compact /></strong>
           <small>{amount(item.delta_pct, "%", true)}</small>
         </span>
       </button>
@@ -481,7 +484,10 @@ function Detail({
                   {Object.entries(s.values ?? {}).map(([key, value]) => (
                     <div key={key}>
                       <dt>{t.signalValues[key] || key}</dt>
-                      <dd>{amount(value)}</dd>
+                      <dd><ExplainValue attention={s.attention} request={{
+                        source: "work_queue", metric: key, period: view.period, compare: filters.compare,
+                        filters: { view: "insight_signal", sku, signal: s.key, provider: filters.provider, category: filters.category || undefined },
+                      }}>{amount(value)}</ExplainValue></dd>
                     </div>
                   ))}
                 </dl>
@@ -532,6 +538,8 @@ export default function Insights({
   const query = useInsights(filters, undefined, tab === "changes");
   const view = query.data;
   const set = (patch: Partial<Filters>) => setFilters({ ...filters, ...patch });
+  const marked = useAttentionFilter([...(view?.top_growth ?? []), ...(view?.top_decline ?? [])], (item) => !!item.attention);
+  const visible = new Set(marked.rows.map((row) => row.id));
   const kpis = [
     "revenue_operational",
     "units",
@@ -627,6 +635,8 @@ export default function Insights({
           )}
           {view && (
             <>
+              <SourceFreshness kinds={["sales", "prices"]} providers={filters.provider === "all" ? undefined : [filters.provider]} />
+              <AttentionFilter {...marked.controls} />
               {!view.monetary && <p className="muted">{t.noMoney}</p>}
                 <ScreenBlock id="summary" title={layoutCopy.summary}>
                   <div className="insight-kpis">
@@ -662,8 +672,8 @@ export default function Insights({
               <div className="insight-columns">
                 {(
                   [
-                    [t.growth, view.top_growth],
-                    [t.decline, view.top_decline],
+                    [t.growth, view.top_growth.filter((item) => visible.has(item.id))],
+                    [t.decline, view.top_decline.filter((item) => visible.has(item.id))],
                   ] as [string, Item[]][]
                 ).map(([title, items], index) => (
                     <ScreenBlock

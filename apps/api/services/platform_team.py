@@ -50,13 +50,20 @@ def people(db, user, week, workload=False):
             'open_tasks': len(mine), 'overdue': sum(bool(t.due_at and utc(t.due_at) < at) for t in mine),
             'weeks': [{'start': week+timedelta(weeks=i), 'tasks': sum(bool(t.due_at and
                 week+timedelta(weeks=i) <= (utc(t.due_at)+timedelta(hours=3)).date() < week+timedelta(weeks=i+1)) for t in mine)} for i in range(4)]})
+    from . import attention_rules, dd2_attention
+    marker = dd2_attention.task_marker(db, user, attention_rules.read(db, user)) if tasks else None
+    attention_by_person = {key: dd2_attention.strongest(
+        marker({'status': task.status, 'due_at': task.due_at}) for task in values)
+        for key, values in by_person.items() if values}
+    for person in items:
+        person['attention'] = attention_by_person.get(person['id'])
     team_median = median([p['open_tasks'] for p in items if p['active']])
     for person in items:
         person['team_median'] = team_median
         person['load_ratio'] = round(person['open_tasks']/team_median, 2) if team_median else None
     # Employee has no salary columns. Never join cash entries to profiles, even
     # for head/admin: payroll remains in finance behind cash_payroll_grants.
-    return {'items': items, 'as_of': at, 'week': week, 'unassigned': len(by_person[None]), 'open_tasks': len(tasks),
+    return {'items': items, 'attention': dd2_attention.strongest(attention_by_person.values()), 'as_of': at, 'week': week, 'unassigned': len(by_person[None]), 'open_tasks': len(tasks),
         'overdue': sum(bool(t.due_at and utc(t.due_at) < at) for t in tasks),
         'scope': 'visible_tasks', 'reason': None if items else 'Состав команды ещё не заполнен'}
 

@@ -188,7 +188,7 @@ def verdict(c, versus):
     return 'better' if versus >= 5 else 'worse' if versus <= -5 else 'same'
 
 
-def report(db, user, sku_id=None, *, until=None):
+def report(db, user, sku_id=None, *, until=None, evidence=False):
     tenant = user['tenant_id']
     until = until or moscow_today()-timedelta(days=1)
     data, start = weekly(db, tenant, until, sku_id=sku_id, active_only=not sku_id)
@@ -216,6 +216,11 @@ def report(db, user, sku_id=None, *, until=None):
                           'units_change': change(c['units_after'], c['units_before']),
                           'revenue_before': q(c['revenue_before']), 'revenue_after': q(c['revenue_after']),
                           'revenue_change': ours, 'market_change': theirs, 'versus_market': versus, 'verdict': verdict(c, versus)}
+            if evidence:
+                item['evidence'] = {key: str(c[raw]) if c[raw] is not None else None
+                    for key, raw in (('price_before', 'before'), ('price_after', 'after'),
+                                     ('units_before', 'units_before'), ('units_after', 'units_after'),
+                                     ('revenue_before', 'revenue_before'), ('revenue_after', 'revenue_after'))}
             complete = bool(c['side'] and c['later']) and all(coverage.complete(provider,
                 start+timedelta(days=7*min(indices)), start+timedelta(days=7*max(indices)+6))
                 for indices in (c['side'], c['later']))
