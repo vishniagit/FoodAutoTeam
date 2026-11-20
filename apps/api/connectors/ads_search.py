@@ -139,7 +139,8 @@ async def fetch(provider, kind, since, until, checkpoint, client):
     if not batch:
         return [], cursor, True
     if kind == 'ads_zones':
-        data = await client.request(ZONES, {'advertIds': batch, 'beginDate': str(since), 'endDate': str(until)})
+        # The spec declares advertIds as style=form, explode=false: one comma-separated value (repeated keys get 400).
+        data = await client.request(ZONES, {'advertIds': ','.join(str(ad) for ad in batch), 'beginDate': str(since), 'endDate': str(until)})
         return rows_at(data, 'rows'), cursor, done
     if kind == 'ads_clusters':
         data = await client.request(CLUSTERS, {'from': str(since), 'to': str(until),

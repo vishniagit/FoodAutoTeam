@@ -64,7 +64,7 @@ def test_registered_requests(kind, scope, response_codes, expected):
     assert [method.code for method, _ in calls] == response_codes
     assert all(not method.write for method, _ in calls)
     if kind == 'ads_zones':
-        assert calls[0][1] == {'advertIds': [81], 'beginDate': str(OLD), 'endDate': str(DAY)}
+        assert calls[0][1] == {'advertIds': '81', 'beginDate': str(OLD), 'endDate': str(DAY)}
     if kind == 'ads_cluster_list':
         assert calls[0][1]['items'][0] == {'advertId': 81, 'nmId': 123}
         assert calls[1][1]['items'][0] == {'advert_id': 81, 'nm_id': 123}
