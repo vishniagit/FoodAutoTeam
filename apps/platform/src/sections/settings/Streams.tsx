@@ -122,11 +122,13 @@ export default function Streams({ me }: { me: Me }) {
                           text(stream.kind)}
                       </th>
                       <td>
-                        <ExplainValue request={countRequest("synchronizations", { view: "runs", provider: account.provider,
-                          account: account.id, stream: stream.kind })}>
-                          {stream.enabled ? t.enabled : t.disabled}
-                        </ExplainValue>
-                        <AttentionLabel signal={attentionOf(stream.attention)} compact />
+                        <span className="explain-inline">
+                          <ExplainValue request={countRequest("synchronizations", { view: "runs", provider: account.provider,
+                            account: account.id, stream: stream.kind })}>
+                            {stream.enabled ? t.enabled : t.disabled}
+                          </ExplainValue>
+                          <AttentionLabel signal={attentionOf(stream.attention)} compact />
+                        </span>
                       </td>
                       <td className="numeric">
                         {text(stream.interval_minutes)}
@@ -212,10 +214,12 @@ export default function Streams({ me }: { me: Me }) {
                   <DateValue value={job.until} />
                 </td>
                 <td>
-                  <ExplainValue request={countRequest("synchronizations", { view: "runs", record_id: job.id })}>
-                    <Status value={job.status} />
-                  </ExplainValue>
-                  <AttentionLabel signal={attentionOf(job.attention)} compact />
+                  <span className="explain-inline">
+                    <ExplainValue request={countRequest("synchronizations", { view: "runs", record_id: job.id })}>
+                      <Status value={job.status} />
+                    </ExplainValue>
+                    <AttentionLabel signal={attentionOf(job.attention)} compact />
+                  </span>
                 </td>
               </tr>
             ))}

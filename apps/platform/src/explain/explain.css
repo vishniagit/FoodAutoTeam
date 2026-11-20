@@ -131,6 +131,11 @@
   gap: var(--s2) var(--s3);
   margin-block: var(--s2);
 }
+.explain-attention-legend {
+  display: inline-flex;
+  gap: var(--s3);
+  white-space: nowrap;
+}
 .explain-attention-controls label {
   display: inline-flex;
   align-items: center;
@@ -158,6 +163,12 @@
   color: var(--serious);
 }
 
+.explain-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  white-space: nowrap;
+}
 .inline-attention[data-attention="critical"] {
   color: var(--danger);
 }

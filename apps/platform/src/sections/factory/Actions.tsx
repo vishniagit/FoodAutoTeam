@@ -357,8 +357,6 @@ export default function Actions({
       <PageHeader
         title={f.queue}
         subtitle=""
-        level={2}
-
         action={
           <Button variant="primary" onClick={() => go("/factory?tab=wizard")}>
             {f.wizard}
