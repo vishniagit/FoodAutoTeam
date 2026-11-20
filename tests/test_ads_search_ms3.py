@@ -208,8 +208,11 @@ def test_capture_replaces_window_and_uses_decimal(engine):
             seed_sync(db, wb_account, 'ads_clusters', replacement, {'ids': [[81, 123]]})
         assert db.scalar(select(func.count()).select_from(Cluster)) == 1
         assert db.scalar(select(Cluster.spend)) == Decimal('300.00')
+        # Production 20.11: WB omits dailyStats for a pair without statistics; the window still captures.
+        seed_sync(db, wb_account, 'ads_clusters', replacement + [{'advertId': 81, 'nmId': 124}], {'ids': [[81, 123], [81, 124]]})
+        assert db.scalar(select(func.count()).select_from(Cluster)) == 1
         assert db.scalar(select(func.count()).select_from(Search)) == 5
-        assert db.scalar(select(func.count()).select_from(Audit).where(Audit.action == 'marketplace.ads_search_captured')) == 10
+        assert db.scalar(select(func.count()).select_from(Audit).where(Audit.action == 'marketplace.ads_search_captured')) == 11
 
 
 def test_search_priority_and_rotation(engine):

@@ -150,7 +150,8 @@ def capture_clusters(db, job, rows):
         campaign, sku = ident(item.get('advertId')), ident(item.get('nmId'))
         if (campaign, sku) not in valid_pairs:
             raise ResponseError('unexpected_ads_search_identity')
-        for part in contracts.rows_at(item, 'dailyStats'):
+        # WB omits dailyStats for a campaign × SKU pair without statistics; that pair simply has no rows.
+        for part in (contracts.rows_at(item, 'dailyStats') if item.get('dailyStats') is not None else []):
             when = day(part.get('date'), job)
             stat = part.get('stat')
             if not isinstance(stat, dict):
