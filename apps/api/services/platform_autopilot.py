@@ -14,11 +14,13 @@ from ..models import Audit, Rule, SKU, Task, now
 from ..mp_action_models import MPAction
 from ..security import permissions
 from . import autopilot, autopilot_planning, mp_actions, mp_action_safety, pagination, rule_config
+from . import ads_bid
 from . import marketplace_discount_rules, marketplace_promo_rules, marketplace_reply_rules, price_economics
 from .audit import log
 from .marketplace_work import digest
 
-KINDS = {'price': 'Цены', 'promo': 'Маржа акций', 'reply': 'Ответы на отзывы и вопросы', 'content': 'Контент'}
+KINDS = {'price': 'Цены', 'promo': 'Маржа акций', 'reply': 'Ответы на отзывы и вопросы', 'content': 'Контент',
+         'ads_bid': 'Ставки кластеров WB'}
 SAFE_MODE = 'drafts'
 
 
@@ -58,6 +60,9 @@ def rule_output(db, user, row):
         condition = f"Скидка площадки выросла, цена покупателя ниже {rubles(Decimal(settings['target_buyer_price']))}"
     elif row.kind == 'reply' and settings.get('reply_triggers'):
         condition = 'Первый подходящий триггер; стоп-слова требуют ручной обработки'
+    elif row.kind == 'ads_bid':
+        config = settings['ads_bid']
+        condition = f"{ads_bid.STRATEGIES[config['strategy']]} · окно {config.get('window_days', 7)} дн."
     return dict(id=row.id, kind=row.kind, provider=row.provider, name=KINDS.get(row.kind, autopilot.KINDS.get(row.kind, row.kind)),
                 enabled=row.mode != 'disabled', version=row.version, condition=condition,
                 effect='Создать задачу для Фабрики карточек' if row.kind == 'content' else 'Создать черновики для подтверждения' if row.kind in KINDS else 'Существующий процесс ядра; настройка здесь недоступна',
@@ -73,6 +78,8 @@ def rules(db, user):
     accounts = db.scalars(select(MarketplaceAccount).where(MarketplaceAccount.tenant_id == user['tenant_id']).order_by(MarketplaceAccount.label))
     return {'items': [rule_output(db, user, row) for row in rows],
             'can_configure': 'automation.write' in grants and bool(effective_roles(user) & {'head', 'admin'}),
+            'can_configure_bids': {'automation.write', 'ads_bid.write'} <= grants and bool(effective_roles(user) & {'head', 'admin'}),
+            'wb_campaigns': ads_bid.campaigns(db, user['tenant_id']) if 'sales.read' in grants else [],
             'can_decide': 'mp_actions.write' in grants and bool(effective_roles(user) & {'head', 'admin', 'marketplace_manager'}),
             'accounts': [{'id': row.id, 'provider': row.provider, 'label': row.label} for row in accounts]}
 
@@ -163,7 +170,7 @@ def payload_for(db, policy, item):
 
 def planned(db, user, policy, cursor):
     new_settings = (policy.settings.get('reply_triggers') or policy.kind == 'promo' or
-                    policy.settings.get('price_mode') == 'buyer_discount')
+                    policy.settings.get('price_mode') == 'buyer_discount' or policy.kind == 'ads_bid')
     if not new_settings:
         return autopilot_planning.proposals(db, policy, limit=100)
     required = 'reviews.read' if policy.kind == 'reply' else 'sales.read'
@@ -172,6 +179,8 @@ def planned(db, user, policy, cursor):
     from ..domains.platform_v3.autopilot_schemas import DraftSettings
     settings = DraftSettings.model_validate({'max_step_pct': '5', **policy.settings})
     at = now()
+    if policy.kind == 'ads_bid':
+        return ads_bid.proposals(db, policy, settings, cursor, at, 100)
     if policy.kind == 'reply':
         return marketplace_reply_rules.proposals(db, user, policy, settings, cursor, at, 100)
     if policy.kind == 'promo':
@@ -256,6 +265,8 @@ def trial(db, user, row, cursor=''):
                           'snapshot': item['snapshot'], 'payload': payload, 'reason': reason,
                           'proof': proof['preview_hash'] if proof else None})
             explanation = item.get('explanation')
+            if row.kind == 'ads_bid' and 'finance.read' not in permissions(user):
+                explanation = item.get('public_explanation')
             if manual_exit:
                 explanation = '. '.join(filter(None, (explanation, mp_actions.MANUAL_PROMO_EXIT)))
             candidate = dict(key=key, title=item['title'], kind=kind, subject=item['target_ref'],
@@ -285,6 +296,9 @@ def trial(db, user, row, cursor=''):
 
 def generate(db, user, row, cursor='', preview_hash=None):
     access(user, True)
+    bid_rule = isinstance(row, Policy) and row.kind == 'ads_bid'
+    if bid_rule and 'ads_bid.write' not in permissions(user):
+        raise HTTPException(403, 'Нет права создавать черновики биддера WB')
     if isinstance(row, Rule):
         enabled = row.enabled
     else:
@@ -321,6 +335,13 @@ def generate(db, user, row, cursor='', preview_hash=None):
         MPAction.tenant_id == user['tenant_id'], MPAction.payload['autopilot']['rule_id'].as_string() == row.id,
         MPAction.payload['autopilot']['proposal_hash'].as_string().in_(hashes)))) if hashes else set()
     drafts = [body for body in drafts if body.payload['autopilot']['proposal_hash'] not in existing]
+    if bid_rule and drafts:
+        target = MPAction.payload['autopilot']['target_ref'].as_string()
+        active = set(db.scalars(select(target).where(
+            MPAction.tenant_id == row.tenant_id, MPAction.payload['autopilot']['rule_id'].as_string() == row.id,
+            target.in_([body.payload['autopilot']['target_ref'] for body in drafts]),
+            MPAction.status.in_(('draft', 'confirmed', 'running')))))
+        drafts = [body for body in drafts if body.payload['autopilot']['target_ref'] not in active]
     if isinstance(row, Policy) and row.settings.get('reply_triggers'):
         source = MPAction.payload['source_id'].as_string()
         sources = [body.payload['source_id'] for body in drafts]
@@ -334,7 +355,7 @@ def generate(db, user, row, cursor='', preview_hash=None):
             evidence, _ = price_economics.record(db, user, body.payload['sku_id'], body.provider,
                                                  SimpleNamespace(**body.proof))
             body.payload['economics_evidence_id'] = evidence.id
-    result = mp_actions.create(db, user, drafts, commit=False) if drafts else {'items': [], 'batch_id': None}
+    result = mp_actions.create(db, user, drafts, commit=False, bidder=bid_rule) if drafts else {'items': [], 'batch_id': None}
     row.last_run_at = now()
     row.last_result = {'scanned': len(preview['items']), 'created': len(result['items']), 'external_writes': 0}
     row.cursor = preview['next_cursor']
@@ -368,7 +389,7 @@ def decisions(db, user, *, provider=None, kind=None, rule_id=None, status=None, 
     rows = list(db.execute(query.where(MPAction.created_at <= at).order_by(MPAction.created_at.desc(), MPAction.id.desc()).limit(limit+1)))
     more, rows = len(rows) > limit, rows[:limit]
     token = pagination.encode(pagination.Cursor(rows[-1][0].created_at, rows[-1][0].id, at, fingerprint)) if more else None
-    items = [mp_actions.list_output(row, db if decorate else None) for row in rows]
+    items = [mp_actions.list_output(row, db if decorate else None, user=user) for row in rows]
     if items:
         from . import attention_rules, dd2_attention
         settings = attention_rules.read(db, user)
@@ -384,7 +405,7 @@ def journal(db, user, identity):
         Audit.detail['id'].as_string() == row.id, Audit.action.like('mp_action.%')).order_by(Audit.created_at, Audit.id))
     # No fresh marketplace read. A dry run has no verified readback.
     readback = row.response.get('readback') or row.response.get('actual')
-    return {'item': mp_actions.output(row, db),
+    return {'item': mp_actions.output(row, db, user=user),
             'events': [dict(id=e.id, action=e.action, actor=mp_actions.safety.actor_name(db,row.tenant_id,e.actor), created_at=e.created_at) for e in events],
             'readback': readback if isinstance(readback, dict) else None,
             'readback_reason': None if isinstance(readback, dict) else 'Сухой прогон: чтение площадки не выполнялось' if row.status == 'dry_run_ok' else 'Нет сохранённого результата чтения площадки'}

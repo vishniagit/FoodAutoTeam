@@ -36108,7 +36108,9 @@
                     "promo_leave",
                     "review_reply",
                     "question_answer",
-                    "ads_minus"
+                    "ads_minus",
+                    "ads_cluster_bid",
+                    "ads_campaign_pause"
                   ],
                   "type": "string"
                 },
@@ -89131,7 +89133,9 @@
               "promo_leave",
               "review_reply",
               "question_answer",
-              "ads_minus"
+              "ads_minus",
+              "ads_cluster_bid",
+              "ads_campaign_pause"
             ],
             "title": "Kind"
           },
@@ -89543,6 +89547,16 @@
               }
             ],
             "title": "Bid"
+          },
+          "bid_proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BidProposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -92532,6 +92546,17 @@
               }
             ],
             "title": "Reason"
+          },
+          "bid_subset": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bid Subset"
           }
         },
         "additionalProperties": false,
@@ -92754,6 +92779,186 @@
           "items"
         ],
         "title": "BatchUnlink"
+      },
+      "BidProposal": {
+        "properties": {
+          "action_id": {
+            "type": "string",
+            "title": "Action Id"
+          },
+          "bid": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Bid"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action_id",
+          "bid",
+          "explanation"
+        ],
+        "title": "BidProposal"
+      },
+      "BidSettings": {
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "cpo",
+              "drr",
+              "position"
+            ],
+            "title": "Strategy"
+          },
+          "campaign_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Campaign Ids"
+          },
+          "window_days": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Window Days",
+            "default": 7
+          },
+          "target_cpo": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Cpo"
+          },
+          "target_drr_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Drr Pct"
+          },
+          "position_min": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Min"
+          },
+          "position_max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Max"
+          },
+          "min_bid": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 1.0,
+            "title": "Min Bid"
+          },
+          "max_bid": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 1.0,
+            "title": "Max Bid"
+          },
+          "min_views": {
+            "type": "integer",
+            "maximum": 100000000.0,
+            "minimum": 1.0,
+            "title": "Min Views",
+            "default": 300
+          },
+          "min_clicks": {
+            "type": "integer",
+            "maximum": 100000000.0,
+            "minimum": 1.0,
+            "title": "Min Clicks",
+            "default": 20
+          },
+          "reject_spend": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reject Spend"
+          },
+          "daily_limit": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Limit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "strategy",
+          "min_bid",
+          "max_bid"
+        ],
+        "title": "BidSettings"
       },
       "Breakdown": {
         "properties": {
@@ -102216,7 +102421,9 @@
               "promo_leave",
               "review_reply",
               "question_answer",
-              "ads_minus"
+              "ads_minus",
+              "ads_cluster_bid",
+              "ads_campaign_pause"
             ],
             "title": "Kind"
           },
@@ -102601,6 +102808,16 @@
             "type": "array",
             "maxItems": 25,
             "title": "Reply Triggers"
+          },
+          "ads_bid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BidSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -123440,7 +123657,8 @@
               "price",
               "promo",
               "reply",
-              "content"
+              "content",
+              "ads_bid"
             ],
             "title": "Kind"
           },
@@ -131450,6 +131668,17 @@
             },
             "type": "array",
             "title": "Accounts"
+          },
+          "can_configure_bids": {
+            "type": "boolean",
+            "title": "Can Configure Bids"
+          },
+          "wb_campaigns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Wb Campaigns"
           }
         },
         "additionalProperties": false,
@@ -131458,7 +131687,9 @@
           "items",
           "can_configure",
           "can_decide",
-          "accounts"
+          "accounts",
+          "can_configure_bids",
+          "wb_campaigns"
         ],
         "title": "Rules"
       },
@@ -133973,6 +134204,16 @@
               }
             ],
             "title": "Bid"
+          },
+          "bid_proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BidProposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "account_id": {
             "type": "string",
@@ -153006,7 +153247,9 @@
               "promo_leave",
               "review_reply",
               "question_answer",
-              "ads_minus"
+              "ads_minus",
+              "ads_cluster_bid",
+              "ads_campaign_pause"
             ],
             "title": "Kind"
           },

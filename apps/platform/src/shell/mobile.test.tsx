@@ -25,6 +25,8 @@ it("maps legacy notifications to platform destinations and rejects external dest
     "/factory?tab=queue&action=a-1",
   );
   expect(safeReturn("/factory?tab=queue&action=../../bad")).toBe("/home");
+  expect(safeReturn("/autopilot?tab=queue&action=a-1")).toBe("/autopilot?tab=queue&action=a-1");
+  expect(safeReturn("/autopilot?tab=queue&action=../../bad")).toBe("/home");
   for (const view of ["mine", "approvals_mine", "approvals_sent"])
     expect(safeReturn(`/tasks?view=${view}`)).toBe(`/tasks?view=${view}`);
   for (const path of [

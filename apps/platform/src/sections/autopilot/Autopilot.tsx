@@ -8,6 +8,8 @@ import { decisionName } from "./decision-preview";
 import { f3 } from "./f3-copy";
 import TaskRules from "./TaskRules";
 import { TrialCandidates } from "./TrialCandidates";
+import { BidRule, bidForm, bidSettings, validBidForm } from "./BidRule";
+import { bidCopy } from "../ads-search/copy";
 import Automations from "../automation/Automations";
 import { k10 } from "../automation/copy";
 import { tt as taskCopy } from "../tasks/tools-copy";
@@ -121,7 +123,7 @@ export default function Autopilot({
           <State query={rules} />
           {rules.data &&
             (rules.data.items.length ? (
-              <RuleList items={rules.data.items} trial={setTrial}
+              <RuleList items={rules.data.items} trial={setTrial} editBids={rules.data.can_configure_bids}
                 edit={rules.data.can_configure ? setEditing : undefined} />
             ) : (
               <EmptyState title={t.noRules} reason={t.noRulesReason} />
@@ -141,13 +143,15 @@ export default function Autopilot({
         <RuleEditor
           rule={editing === "new" ? null : editing}
           accountOptions={rules.data?.accounts ?? []}
+          campaignOptions={rules.data?.wb_campaigns ?? []}
+          editBids={rules.data?.can_configure_bids ?? false}
           close={() => setEditing(null)}
         />
       )}
       {trial && (
         <RuleTrial
           rule={trial}
-          canCreate={rules.data?.can_configure ?? false}
+          canCreate={(trial.kind === "ads_bid" ? rules.data?.can_configure_bids : rules.data?.can_configure) ?? false}
           close={() => setTrial(null)}
           created={() => {
             setTrial(null);
@@ -159,16 +163,18 @@ export default function Autopilot({
   );
 }
 
-function RuleList({ items, trial, edit }: {
+function RuleList({ items, trial, edit, editBids }: {
   items: Rule[];
   trial: (rule: Rule) => void;
   edit?: (rule: Rule) => void;
+  editBids?: boolean;
 }) {
   function actions(rule: Rule, compact = false) {
     const disabled = !Object.hasOwn(t.ruleKinds, rule.kind);
     const runTrial = <Button size="compact" disabled={disabled} onClick={() => trial(rule)}>{t.trial}</Button>;
-    if (compact && edit && !disabled) {
-      return <ContextMenu label={rule.name} actions={objectActions({ edit: () => edit(rule) })}>
+    const editRule = rule.kind === "ads_bid" && !editBids ? undefined : edit;
+    if (compact && editRule && !disabled) {
+      return <ContextMenu label={rule.name} actions={objectActions({ edit: () => editRule(rule) })}>
         <div className="autopilot-rule-actions" tabIndex={-1}>
           {runTrial}
           <ContextMenuButton />
@@ -177,7 +183,7 @@ function RuleList({ items, trial, edit }: {
     }
     return <div className="autopilot-rule-actions">
       {runTrial}
-      {!compact && edit && <Button size="compact" disabled={disabled} onClick={() => edit(rule)}>{t.editRule}</Button>}
+      {!compact && editRule && <Button size="compact" disabled={disabled} onClick={() => editRule(rule)}>{t.editRule}</Button>}
     </div>;
   }
 
@@ -226,10 +232,14 @@ function RuleEditor({
   rule,
   close,
   accountOptions,
+  campaignOptions,
+  editBids,
 }: {
   rule: Rule | null;
   close: () => void;
   accountOptions: RuleAccount[];
+  campaignOptions: string[];
+  editBids: boolean;
 }) {
   const client = useQueryClient();
   const [kind, setKind] = useState(rule?.kind ?? "price"),
@@ -245,6 +255,7 @@ function RuleEditor({
       ? (rule.settings.reply_triggers as Trigger[]).map((row, index) => ({ ...row, key: String(index) })) : [],
   );
   const buyerMode = kind === "price" && priceMode === "buyer_discount";
+  const [bid, setBid] = useState(() => bidForm(rule?.settings.ads_bid as Settings["ads_bid"]));
   const [step, setStep] = useState(String(rule?.settings.max_step_pct ?? "5")),
     [margin, setMargin] = useState(
       String(rule?.settings.min_margin_pct ?? "15"),
@@ -288,13 +299,14 @@ function RuleEditor({
         target_buyer_price: buyerMode ? target.replace(",", ".") : null,
         price_ceiling: buyerMode && ceiling ? ceiling.replace(",", ".") : null,
         reply_triggers: kind === "reply" ? triggers.map(({ key, ...body }) => { void key; return body; }) : [],
+        ads_bid: kind === "ads_bid" ? bidSettings(bid) : null,
         sku_ids: identifiers(scope),
         account_ids: identifiers(accounts),
       };
       return result(
         api.PUT("/v3/autopilot/rules/policy", {
           body: {
-            kind: kind as "price" | "promo" | "reply" | "content",
+            kind: kind as "price" | "promo" | "reply" | "content" | "ads_bid",
             provider: provider as Provider,
             version: rule?.version ?? 0,
             enabled,
@@ -317,6 +329,7 @@ function RuleEditor({
         /^\d+$/.test(schedule) &&
         Number(schedule) <= 10080 &&
         note.trim().length >= 3
+      : kind === "ads_bid" ? validBidForm(bid) && decimal(step.replace(",", "."), 25)
       : decimal(step.replace(",", "."), 25) && decimal(margin.replace(",", "."), 99.99, true) &&
         (!buyerMode || decimal(target.replace(",", "."), Number.MAX_SAFE_INTEGER) &&
           (!ceiling || decimal(ceiling.replace(",", "."), Number.MAX_SAFE_INTEGER))) &&
@@ -341,12 +354,12 @@ function RuleEditor({
             value={kind}
             onChange={(value) => {
               setKind(value);
-              if (provider === "ym" && value !== "reply" && value !== "promo") {
+              if (value === "ads_bid" || provider === "ym" && value !== "reply" && value !== "promo") {
                 setProvider("wb");
                 setAccounts("");
               }
             }}
-            options={Object.entries(t.ruleKinds).map(([value, label]) => ({
+            options={Object.entries(t.ruleKinds).filter(([value]) => value !== "ads_bid" || editBids).map(([value, label]) => ({
               value,
               label,
             }))}
@@ -394,7 +407,7 @@ function RuleEditor({
                 }}
                 options={[
                   { value: "wb", label: t.providers.wb },
-                  { value: "ozon", label: t.providers.ozon },
+                  ...(kind === "ads_bid" ? [] : [{ value: "ozon", label: t.providers.ozon }]),
                   ...(kind === "promo" || kind === "reply" ? [{ value: "ym", label: t.providers.ym }] : []),
                 ]}
               />
@@ -430,6 +443,12 @@ function RuleEditor({
               />
             )}
             {kind === "reply" && <ReplyTriggers rows={triggers} onChange={setTriggers} />}
+            {kind === "ads_bid" && <>
+              <BidRule form={bid} change={setBid} campaigns={campaignOptions} />
+              <Input label={bidCopy.maxStep} inputMode="decimal" value={step}
+                onChange={event => setStep(event.target.value)} required />
+              <p className="small muted">{bidCopy.bidUnit}</p>
+            </>}
             <RuleScope
               provider={provider as Provider}
               scope={scope}
@@ -629,6 +648,7 @@ function RuleTrial({
       await Promise.all([
         client.invalidateQueries({ queryKey }),
         client.invalidateQueries({ queryKey: ["platform", "actions"] }),
+        client.invalidateQueries({ queryKey: ["platform", "ads-search"] }),
         client.invalidateQueries({ queryKey: ["platform", "myday"] }),
       ]);
       toast.success(
@@ -800,7 +820,7 @@ function DecisionList({
   const phone = usePhoneLayout();
   const client = useQueryClient(),
     [selected, setSelected] = useState<string[]>([]),
-    [inspect, setInspect] = useState<string | null>(null);
+    [inspect, setInspect] = useState<string | null>(() => new URLSearchParams(location.search).get("action"));
   const [reason, setReason] = useState("");
   const query = useInfiniteQuery({
     queryKey: [...queryKey, "decisions", filters],
@@ -826,7 +846,7 @@ function DecisionList({
   const filtered = useAttentionFilter(query.data?.pages.flatMap((page) => page.items) ?? [], (row) => !!row.attention);
   const items = filtered.rows;
   type Decision = (typeof items)[number];
-  const selectionControl = (item: Decision) => !journal && canDecide && item.status === "draft" ? (
+  const selectionControl = (item: Decision) => !journal && canDecide && item.status === "draft" && item.preview.can_confirm !== false ? (
     <Checkbox
       label={`${t.select}: ${decisionName(item.preview, item.subject)}`}
       checked={selected.includes(item.id)}
@@ -853,8 +873,20 @@ function DecisionList({
   const chosen = selectedActions(items, selected);
   const decide = useMutation({
     mutationFn: async (action: "confirm" | "cancel") => {
-      const results = await Promise.allSettled(
-        chosen.map((item) =>
+      const bidBatches = new Map<string, Decision[]>();
+      for (const item of chosen) {
+        if (action === "confirm" && item.kind === "ads_cluster_bid" && item.batch_id) {
+          bidBatches.set(item.batch_id, [...(bidBatches.get(item.batch_id) ?? []), item]);
+        }
+      }
+      const grouped = [...bidBatches].filter(([, items]) => items.length > 1);
+      const groupedIds = new Set(grouped.flatMap(([, items]) => items.map(item => item.id)));
+      const results = await Promise.allSettled([
+        ...grouped.map(([batchId, items]) => decisionResult(api.POST("/v3/actions/batches/{batch_id}/confirm", {
+          params: { path: { batch_id: batchId } },
+          body: { versions: Object.fromEntries(items.map(item => [item.id, item.version])), reason, bid_subset: true },
+        }))),
+        ...chosen.filter(item => !groupedIds.has(item.id)).map((item) =>
           action === "confirm"
             ? decisionResult(
                 api.POST("/v3/actions/{identity}/confirm", {
@@ -869,7 +901,7 @@ function DecisionList({
                 }),
               ),
         ),
-      );
+      ]);
       if (results.some((entry) => entry.status === "rejected"))
         throw new Error(t.partial);
     },
@@ -886,6 +918,7 @@ function DecisionList({
   return (
     <Card
       title={journal ? t.journal : t.queue}
+      className="autopilot-decision-list"
       aside={<Button onClick={() => void query.refetch()}>{t.refresh}</Button>}
     >
       <State query={query} />
@@ -978,10 +1011,12 @@ function DecisionList({
                     {statusBadge(item)}
                   </td>
                   <td>
-                    <Button size="compact" onClick={() => setInspect(item.id)}>
-                      {journal ? t.journal : t.open}
-                    </Button>
-                    <ContextMenuButton />
+                    <div className="autopilot-rule-actions">
+                      <Button size="compact" onClick={() => setInspect(item.id)}>
+                        {journal ? t.journal : t.open}
+                      </Button>
+                      <ContextMenuButton />
+                    </div>
                   </td>
                 </tr>
               </ContextMenu>
@@ -1074,14 +1109,14 @@ function ActionInspector({
             {decisionName(item.preview, item.subject)}
           </h3>
           <Badge>{t.statuses[item.status]}</Badge>
-          <DecisionPreview preview={item.preview} subject={item.subject} />
+          <DecisionPreview preview={item.preview} subject={item.subject} kind={item.kind} />
           {Array.isArray(item.preview.validation_errors) &&
             item.preview.validation_errors.length > 0 && (
               <p role="alert">
                 {item.preview.validation_errors.map(String).join(" · ")}
               </p>
             )}
-          {item.status === "draft" && canDecide && (
+          {item.status === "draft" && canDecide && item.preview.can_confirm !== false && (
             <>
               <p className="muted">{f3.confirmHint}</p>
               <Input

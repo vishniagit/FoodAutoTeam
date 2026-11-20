@@ -155,6 +155,13 @@ export function safeReturn(path: unknown) {
     )
       return url.pathname + url.search;
   }
+  if (typeof path === "string" && path.startsWith("/autopilot?")) {
+    const url = new URL(path, "https://platform.invalid");
+    const identity = url.searchParams.get("action") ?? "";
+    if (!url.hash && [...url.searchParams].length === 2 &&
+        url.searchParams.get("tab") === "queue" && /^[A-Za-z0-9_:-]{1,100}$/.test(identity))
+      return url.pathname + url.search;
+  }
   if (typeof path === "string" && path.startsWith("/tasks?")) {
     const url = new URL(path, "https://platform.invalid");
     const valid: Record<string, (value: string) => boolean> = {
@@ -213,6 +220,7 @@ export const eventKeys = {
   mp_action: [
     "health",
     "actions",
+    "ads-search",
     "myday",
     "notifications",
     "feedback",

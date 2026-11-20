@@ -11,7 +11,7 @@ from ..security import DOMAIN_ROLES, permissions
 from .audit import log
 from . import pagination
 from . import published_media
-from . import mp_action_safety as safety, decision_duties
+from . import ads_bid, mp_action_safety as safety, decision_duties
 
 MANUAL_PROMO_EXIT = 'Выход требует ручной обработки в кабинете'
 
@@ -24,6 +24,8 @@ def access(user, *, kind=None, confirm=False):
         raise HTTPException(403, 'Подтверждать может руководитель или менеджер маркетплейсов')
     if kind == 'ads_minus' and 'ads_search.minus.write' not in permissions(user):
         raise HTTPException(403, 'Нет права изменять минус-фразы WB')
+    if kind in ads_bid.ACTION_KINDS and 'ads_bid.write' not in permissions(user):
+        raise HTTPException(403, 'Нет права изменять ставки и паузы WB')
     if kind is not None and 'mp_actions.write' not in permissions(user):
         raise HTTPException(403, 'Нет права создавать действия')
     if kind is not None and not effective_roles(user) & {'head', 'admin', 'marketplace_manager'} and not kind.startswith('card_'):
@@ -37,16 +39,23 @@ def visible(user):
     return scope
 
 
-def output(row, db=None):
+def output(row, db=None, *, user=None):
     value = {key: getattr(row, key) for key in ('id', 'tenant_id', 'provider', 'kind', 'subject', 'payload', 'preview', 'request',
         'status', 'response', 'error', 'batch_id', 'created_by', 'confirmed_by', 'created_at', 'updated_at', 'confirmed_at', 'finished_at', 'version')}
     if db is not None:
-        value['preview'] = {**row.preview, 'product': safety.display_product(db, row.tenant_id, row.subject, row.payload, row.provider),
+        value['preview'] = {**row.preview, 'product': None if row.kind in ads_bid.ACTION_KINDS else
+            safety.display_product(db, row.tenant_id, row.subject, row.payload, row.provider),
             'created_by_name':safety.actor_name(db,row.tenant_id,row.created_by),
             'confirmed_by_name':safety.actor_name(db,row.tenant_id,row.confirmed_by)}
-        if row.kind == 'ads_minus':
+        if row.kind == 'ads_minus' or row.kind in ads_bid.ACTION_KINDS:
             from ..connectors.autopilot import enabled
             value['preview']['live_execution'] = enabled(row.provider, row.kind, row.tenant_id)
+    if row.kind in ads_bid.ACTION_KINDS and user is not None:
+        value['preview'] = {**value['preview'], 'can_confirm': 'ads_bid.write' in permissions(user)}
+    if 'bid_evidence' in row.payload and user is not None and 'finance.read' not in permissions(user):
+        value['payload'] = {**value['payload'], 'explanation': row.payload['public_explanation']}
+        value['payload'].pop('bid_evidence', None)
+        value['preview'] = {**value['preview'], 'explanation': row.payload['public_explanation']}
     return value
 
 
@@ -58,10 +67,12 @@ def get(db, user, identity):
     return row
 
 
-def create(db, user, bodies, *, commit=True):
+def create(db, user, bodies, *, commit=True, bidder=False):
     # Check all ACLs before writing any part of a batch.
     for body in bodies:
         access(user, kind=body.kind)
+        if body.kind in ads_bid.ACTION_KINDS and not bidder:
+            raise HTTPException(422, 'Создайте черновик из пробного прогона правила биддера WB')
         if has_secrets(body.payload):
             raise HTTPException(422, 'Секреты запрещены в payload')
     batch = str(uuid4()) if len(bodies) > 1 else None
@@ -69,7 +80,7 @@ def create(db, user, bodies, *, commit=True):
     for body in bodies:
         if has_secrets(body.payload):
             raise HTTPException(422, 'Секреты запрещены в payload')
-        if body.kind == 'ads_minus':
+        if body.kind == 'ads_minus' and not bidder:
             body = safety.prepare_ads_minus(db, user, body)
         adapter = action_type(body.provider, body.kind, body.payload)
         errors = adapter.validate()
@@ -85,6 +96,10 @@ def create(db, user, bodies, *, commit=True):
         preview = {'before': payload.get('before'), 'after': clean(adapter.desired()) if not errors else None,
                    'validation_errors': errors, 'validation_warnings': adapter.warnings() + warnings, 'source': 'local_snapshot',
                    'notice': 'Снимок из локальных данных. Перед живой записью площадка читается повторно.'}
+        if bidder:
+            if issue := ads_bid.confirmation_issue(db, user['tenant_id'], body.kind, body.payload):
+                raise HTTPException(409, issue)
+            preview['explanation'] = payload['explanation']
         if adapter.manual_promo_exit() and len(errors) == 1:
             preview['validation_warnings'].append(MANUAL_PROMO_EXIT)
         if body.kind == 'promo_join' and sku is not None:
@@ -108,7 +123,7 @@ def create(db, user, bodies, *, commit=True):
             'created_by': row.created_by, 'confirmed_by': None, 'version': 1})
         result.append(row)
     if commit: db.commit()
-    return {'items': [output(row, db) for row in result], 'batch_id': batch}
+    return {'items': [output(row, db, user=user) for row in result], 'batch_id': batch}
 
 
 
@@ -126,7 +141,7 @@ def transition(db, row, status, actor, *, error=None):
 
 def mutate(db, user, row, version, target, reason=''):
     access(user, confirm=target == 'confirmed')
-    if target == 'confirmed' and row.kind == 'ads_minus':
+    if row.kind in ads_bid.ACTION_KINDS or target == 'confirmed' and row.kind == 'ads_minus':
         access(user, kind=row.kind)
     if target == 'confirmed' and 'factory' in row.payload:
         from .platform_factory import check_action
@@ -140,7 +155,8 @@ def mutate(db, user, row, version, target, reason=''):
     # Atomic CAS works on SQLite too; a stale UI cannot confirm/cancel new data.
     previous = row.status
     changed = db.execute(update(MPAction).where(MPAction.id == row.id, MPAction.tenant_id == user['tenant_id'],
-        MPAction.version == version, MPAction.status.in_(statuses)).values(version=MPAction.version + 1),
+        MPAction.version == version, MPAction.status.in_(statuses),
+        MPAction.response['bid_batch_leader'].as_string().is_(None)).values(version=MPAction.version + 1),
         execution_options={'synchronize_session': False}).rowcount
     if changed != 1:
         raise HTTPException(409, 'Действие уже изменилось или завершено. Повтор — новым черновиком.')
@@ -149,6 +165,9 @@ def mutate(db, user, row, version, target, reason=''):
     row.version -= 1
     row.status = previous
     if target == 'confirmed':
+        if row.kind in ads_bid.ACTION_KINDS or row.kind == 'ads_minus' and 'bid_evidence' in row.payload:
+            if issue := ads_bid.confirmation_issue(db, row.tenant_id, row.kind, row.payload):
+                raise HTTPException(409, issue)
         safety.confirm_price(db, user, row)
         decision_duties.check(db, user, 'price_change' if row.kind in ('price', 'promo_join', 'promo_leave') else row.kind,
                               row.created_by, reason, row.id)
@@ -161,30 +180,37 @@ def mutate(db, user, row, version, target, reason=''):
 def confirm(db, user, identity, version, reason=''):
     row = mutate(db, user, get(db, user, identity), version, 'confirmed', reason)
     db.commit()
-    return output(row, db)
+    return output(row, db, user=user)
 
 
 def cancel(db, user, identity, version):
     row = mutate(db, user, get(db, user, identity), version, 'cancelled')
     db.commit()
-    return output(row)
+    return output(row, user=user)
 
 
-def confirm_batch(db, user, batch, versions, reason=''):
+def confirm_batch(db, user, batch, versions, reason='', *, bid_subset=False):
     access(user, confirm=True)
     rows = list(db.scalars(select(MPAction).where(visible(user), MPAction.batch_id == batch).order_by(MPAction.id)))
     if not rows:
         raise HTTPException(404, 'Пакет не найден')
+    if bid_subset:
+        rows = [row for row in rows if row.id in versions and row.kind == 'ads_cluster_bid']
     if {r.id for r in rows} != set(versions):
         raise HTTPException(409, 'Состав пакета изменился; передайте версии всех действий')
     try:
         for row in rows:
             mutate(db, user, row, versions[row.id], 'confirmed', reason)
+        bid_rows = [row for row in rows if row.kind == 'ads_cluster_bid']
+        if len(bid_rows) > 1:
+            group = str(uuid4())
+            for row in bid_rows:
+                row.response = {**row.response, 'bid_confirm_group': group}
         db.commit()
     except Exception:
         db.rollback()
         raise
-    return {'items': [output(row, db) for row in rows], 'batch_id': batch}
+    return {'items': [output(row, db, user=user) for row in rows], 'batch_id': batch}
 
 
 def list_projection(query):
@@ -198,7 +224,7 @@ def list_projection(query):
         MPAction.payload['sku_id'], MPAction.payload['external_sku'], MPAction.payload['offer_id'])
 
 
-def list_output(result, db=None):
+def list_output(result, db=None, *, user=None):
     row, autopilot, errors, text, before, *ids = result
     keys = {k: v for k, v in zip(('sku_id', 'external_sku', 'offer_id'), ids) if v not in (None, '')}
     fields = ('id', 'tenant_id', 'provider', 'kind', 'subject', 'status', 'error', 'batch_id',
@@ -207,9 +233,12 @@ def list_output(result, db=None):
     if text is not None:
         payload.update(text=text, before=before)
     preview = {'validation_errors': errors or []}
+    if row.kind in ads_bid.ACTION_KINDS and user is not None:
+        preview['can_confirm'] = 'ads_bid.write' in permissions(user)
     if db is not None:
         # Lean list rows still carry the readable product and people names (F3) without heavy blobs (F4).
-        preview.update(product=safety.display_product(db, row.tenant_id, row.subject, {**payload, **keys}, row.provider),
+        preview.update(product=None if row.kind in ads_bid.ACTION_KINDS else
+                       safety.display_product(db, row.tenant_id, row.subject, {**payload, **keys}, row.provider),
                        created_by_name=safety.actor_name(db, row.tenant_id, row.created_by),
                        confirmed_by_name=safety.actor_name(db, row.tenant_id, row.confirmed_by))
     return {**{k: getattr(row, k) for k in fields}, 'payload': payload,
@@ -236,4 +265,4 @@ def listing(db, user, *, limit=50, cursor=None, **filters):
     more = len(rows) > limit
     rows = rows[:limit]
     next_cursor = pagination.encode(pagination.Cursor(rows[-1][0].created_at, rows[-1][0].id, at, digest)) if more else None
-    return {'items': [list_output(row, db) for row in rows], 'next_cursor': next_cursor}
+    return {'items': [list_output(row, db, user=user) for row in rows], 'next_cursor': next_cursor}

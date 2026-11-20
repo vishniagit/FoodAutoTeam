@@ -14,7 +14,8 @@ YM = 'https://api.partner.market.yandex.ru'
 WB_DOC = 'https://dev.wildberries.ru/openapi/item-management'
 OZ_DOC = 'https://docs.ozon.ru/api/seller/'
 YM_DOC = 'https://yandex.ru/dev/market/partner-api/doc/ru/reference/'
-KINDS = ('card_create', 'card_update', 'card_media', 'price', 'promo_join', 'promo_leave', 'review_reply', 'question_answer', 'ads_minus')
+KINDS = ('card_create', 'card_update', 'card_media', 'price', 'promo_join', 'promo_leave', 'review_reply', 'question_answer',
+         'ads_minus', 'ads_cluster_bid', 'ads_campaign_pause')
 SECRET_KEYS = {'authorization', 'api-key', 'api_key', 'token', 'access_token', 'password', 'secret', 'headers', 'credentials'}
 
 
@@ -574,7 +575,113 @@ class AdsMinus(ActionType):
         return after == self.desired()
 
 
-TYPES = {cls.kind: cls for cls in (CardCreate, CardUpdate, CardMedia, Price, PromoJoin, PromoLeave, ReviewReply, QuestionAnswer, AdsMinus)}
+class AdsClusterBid(ActionType):
+    kind = 'ads_cluster_bid'
+    host = AdsMinus.host
+    docs = 'https://dev.wildberries.ru/openapi/promotion'
+
+    def validate(self, payload=None):
+        p = self.payload if payload is None else payload
+        phrase = p.get('phrase')
+        if (self.provider != 'wb' or not all(positive(p.get(key)) for key in ('campaign_id', 'external_sku'))
+                or not AdsMinus.valid_terms([phrase]) or clean(phrase) != phrase
+                or type(p.get('bid')) is not int or not money(p['bid'])
+                or not isinstance(p.get('before'), dict) or not money(p['before'].get('bid'))):
+            return ['Нужны кампания, SKU, кластер и ставки WB до и после изменения']
+        return super().validate(p)
+
+    def desired(self):
+        return {'bid': self.payload['bid']}
+
+    @staticmethod
+    def key(payload):
+        return int(payload['campaign_id']), int(payload['external_sku']), payload['phrase']
+
+    @classmethod
+    def request_for(cls, payloads):
+        if not 1 <= len(payloads) <= 100 or len({cls.key(p) for p in payloads}) != len(payloads):
+            raise ExecutionError('source_contract_mismatch')
+        bids = [dict(advert_id=aid, nm_id=sku, norm_query=term, bid=p['bid'])
+                for p in payloads for aid, sku, term in [cls.key(p)]]
+        return RequestSpec('POST', cls.host, '/adv/v0/normquery/bids', {'bids': bids}, cls.docs)
+
+    def build_request(self):
+        return self.request_for([self.payload])
+
+    def submit(self):
+        spec = self.build_request()
+        return self.call(spec.method, spec.host, spec.path, spec.body, write=True)
+
+    def read_bids(self, payloads):
+        pairs = sorted({self.key(p)[:2] for p in payloads})
+        expected = {self.key(p) for p in payloads}
+        data = self.call('POST', self.host, '/adv/v0/normquery/get-bids',
+                         {'items': [dict(advert_id=aid, nm_id=sku) for aid, sku in pairs]})
+        if not isinstance(data, dict) or not isinstance(data.get('bids'), list):
+            raise ExecutionError('source_contract_mismatch')
+        bids = {}
+        for row in data['bids']:
+            if not isinstance(row, dict):
+                raise ExecutionError('source_contract_mismatch')
+            key = row.get('advert_id'), row.get('nm_id'), row.get('norm_query')
+            if not isinstance(key[2], str) or type(key[0]) is not int or type(key[1]) is not int:
+                raise ExecutionError('source_contract_mismatch')
+            if key not in expected:
+                continue
+            value = row.get('bid')
+            if row.get('bid_kopecks') is not None:
+                kopecks = row['bid_kopecks']
+                if not positive(kopecks):
+                    raise ExecutionError('source_contract_mismatch')
+                value = Decimal(int(kopecks)) / 100
+            if key in bids or not money(value):
+                raise ExecutionError('source_contract_mismatch')
+            bids[key] = {'bid': str(value)}
+        return bids
+
+    def read_current(self):
+        return self.read_bids([self.payload]).get(self.key(self.payload), {})
+
+
+class AdsCampaignPause(ActionType):
+    kind = 'ads_campaign_pause'
+
+    def validate(self, payload=None):
+        p = self.payload if payload is None else payload
+        if self.provider != 'wb' or not positive(p.get('campaign_id')) or p.get('before') != {'status': 9}:
+            return ['Для паузы нужна активная кампания WB']
+        return super().validate(p)
+
+    def desired(self):
+        return {'status': 11}
+
+    def build_request(self):
+        return RequestSpec('GET', AdsMinus.host, '/adv/v0/pause',
+                           {'id': int(self.payload['campaign_id'])}, AdsClusterBid.docs)
+
+    def submit(self):
+        spec = self.build_request()
+        return self.call(spec.method, spec.host, spec.path, spec.body, write=True)
+
+    def read_current(self):
+        data = self.call('GET', AdsMinus.host, '/adv/v1/promotion/count', {})
+        if not isinstance(data, dict) or not isinstance(data.get('adverts'), list):
+            raise ExecutionError('source_contract_mismatch')
+        campaign = int(self.payload['campaign_id'])
+        for group in data['adverts']:
+            if not isinstance(group, dict):
+                raise ExecutionError('source_contract_mismatch')
+            if any(isinstance(ad, dict) and ad.get('advertId') == campaign for ad in group.get('advert_list') or []):
+                return {'status': group.get('status')}
+        return {}
+
+    def warnings(self):
+        from ..services.ads_bid import LIMIT_NOTICE
+        return [LIMIT_NOTICE]
+
+
+TYPES = {cls.kind: cls for cls in (CardCreate, CardUpdate, CardMedia, Price, PromoJoin, PromoLeave, ReviewReply, QuestionAnswer,
+                                 AdsMinus, AdsClusterBid, AdsCampaignPause)}
 
 
 def action_type(provider, kind, payload, executor=None):

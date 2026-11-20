@@ -2,17 +2,23 @@ import { TableRows } from "../../ui/TableRows";
 import { decisionDiff, decisionName } from "./decision-preview";
 import type { Attribute } from "../../ui/ActionFields";
 import { f3 as t } from "./f3-copy";
+import { TrialDiff } from "./TrialCandidates";
+import { bidCopy } from "../ads-search/copy";
+import { record } from "../../ui/Operations";
 import "./decision-preview.css";
 export default function DecisionPreview({
   preview,
   subject,
   attributes,
+  kind,
 }: {
   preview: Record<string, unknown>;
   subject: string;
   attributes?: Attribute[];
+  kind?: string;
 }) {
-  const rows = decisionDiff(
+  const advertising = kind && ["ads_cluster_bid", "ads_campaign_pause", "ads_minus"].includes(kind);
+  const rows = advertising ? [] : decisionDiff(
     preview.display_before ?? preview.before,
     preview.display_after ?? preview.after,
     "",
@@ -23,7 +29,7 @@ export default function DecisionPreview({
   const warnings = preview.validation_warnings;
   return (
     <section className="f3-decision" aria-label={t.confirm}>
-      <div className="f3-product-row">
+      {!advertising && <div className="f3-product-row">
         {photo && /^(https:\/\/|\/)/.test(photo) ? (
           <img
             className="f3-product-photo"
@@ -34,8 +40,9 @@ export default function DecisionPreview({
           <span className="muted">{t.photoMissing}</span>
         )}
         <strong>{decisionName(preview, subject)}</strong>
-      </div>
-      {<TableRows emptyState={<p>{t.noChanges}</p>} tableId="autopilot.decision-preview" caption={t.confirm} headings={<>
+      </div>}
+      {advertising ? <TrialDiff item={{ kind, before: record(preview.before), after: record(preview.after) }} /> :
+        <TableRows emptyState={<p>{t.noChanges}</p>} tableId="autopilot.decision-preview" caption={t.confirm} headings={<>
             <tr>
               <th>{t.field}</th>
               <th>{t.before}</th>
@@ -50,6 +57,9 @@ export default function DecisionPreview({
               </tr>
             ))}
           </TableRows>}
+      {typeof preview.explanation === "string" && <div className="stack">
+        <h4>{bidCopy.why}</h4><p>{preview.explanation}</p>
+      </div>}
       {Array.isArray(warnings) &&
         warnings.map((warning, i) => (
           <p role="status" key={i}>

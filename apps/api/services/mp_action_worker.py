@@ -11,10 +11,11 @@ from sqlalchemy import func, or_, select, text, update
 from sqlalchemy.orm import Session
 from ..connectors.autopilot import ExecutionError, MarketplaceExecutor, enabled
 from ..connectors.marketplace_work import request_interval, basic_wb_token, wb_peers
-from ..connectors.mp_actions import ReadPending, action_type, clean, contains, has_editor_media, EDITOR_PUBLICATION_NOTICE
+from ..connectors.mp_actions import AdsClusterBid, ReadPending, action_type, clean, contains, has_editor_media, EDITOR_PUBLICATION_NOTICE
 from ..models import now
 from ..mp_action_models import MPAction, MPActionLane
 from ..marketplace_work_models import MarketplaceAccount, MarketplaceStream, MarketplaceJob
+from .audit import log
 from .mp_actions import transition
 from .pagination import utc
 
@@ -61,12 +62,17 @@ def provider_session(engine, provider):
                 _LOCKS[provider].release()
 
 
+def request_group(kind):
+    advertising = {'ads_minus': 'ads_cluster_list', 'ads_cluster_bid': 'ads_cluster_bids', 'ads_campaign_pause': 'ads'}
+    if kind in advertising:
+        return advertising[kind]
+    return 'catalog' if kind.startswith('card_') or kind == 'catalog' else 'prices' if kind == 'price' else 'promos' if kind.startswith('promo_') else 'reviews' if kind == 'review_reply' else 'questions'
+
+
 def interval(provider, kind):
-    if kind == 'ads_minus':
-        return request_interval('wb', 'ads_cluster_list')
-    group = 'catalog' if kind.startswith('card_') or kind == 'catalog' else 'prices' if kind == 'price' else 'promos' if kind.startswith('promo_') else 'reviews' if kind == 'review_reply' else 'questions'
+    group = request_group(kind)
     # Official 02-items.yaml: basic prices 4/h; media/characteristics 2/h.
-    basic = 901 if kind == 'price' else 1801 if kind in ('card_media', 'catalog') else 0
+    basic = 901 if kind in ('price', 'ads_campaign_pause') else 1801 if kind in ('card_media', 'catalog') else 0
     return max(request_interval(provider, group), 61 if provider == 'wb' else 1,
                basic if provider == 'wb' and basic_wb_token() else 0)
 
@@ -78,9 +84,7 @@ def reserve_request(db, provider, kind, tenant, at):
         MarketplaceAccount.provider == provider, MarketplaceAccount.account_key == account_key(provider)))
     if account is None:
         raise ExecutionError('account_missing')
-    group = 'catalog' if kind.startswith('card_') or kind == 'catalog' else 'prices' if kind == 'price' else 'promos' if kind.startswith('promo_') else 'reviews' if kind == 'review_reply' else 'questions'
-    if kind == 'ads_minus':
-        group = 'ads_cluster_list'
+    group = request_group(kind)
     groups = (group, *wb_peers(group)) if provider == 'wb' else (group,)
     reserved = db.execute(update(MarketplaceAccount).where(MarketplaceAccount.id == account.id,
         or_(MarketplaceAccount.next_request_at.is_(None), MarketplaceAccount.next_request_at <= at))
@@ -116,6 +120,43 @@ def phase(db, row, value, *, response=None):
     transition(db, row, 'running', 'system:mp-actions')
 
 
+def bid_members(db, row, *, claim=False):
+    group = row.response.get('bid_confirm_group')
+    if row.kind != 'ads_cluster_bid' or not group:
+        return []
+    query = select(MPAction).where(MPAction.tenant_id == row.tenant_id, MPAction.kind == row.kind,
+        MPAction.batch_id == row.batch_id, MPAction.status == 'confirmed', MPAction.id != row.id,
+        MPAction.response['bid_confirm_group'].as_string() == group)
+    if claim:
+        query = query.with_for_update()
+    else:
+        query = query.where(MPAction.response['bid_batch_leader'].as_string() == row.id)
+    members = list(db.scalars(query.order_by(MPAction.id)))
+    if claim:
+        for member in members:
+            # The provider lane allows one running row. Reserve the followers
+            # durably on that row's behalf before any network operation.
+            member.response = {**member.response, 'bid_batch_leader': row.id}
+            member.version += 1
+            log(db, {'id': 'system:mp-actions', 'tenant_id': member.tenant_id}, 'mp_action.batch_reserved',
+                {'id': member.id, 'leader_id': row.id, 'version': member.version})
+    return members
+
+
+def finish_bid_members(db, row, members):
+    for member in members:
+        response = {key: value for key, value in row.response.items() if key not in ('bid_confirm_group', 'bid_readback', 'readback')}
+        if member.id in row.response.get('bid_readback', {}):
+            response['readback'] = row.response['bid_readback'][member.id]
+        member.response = response
+        transition(db, member, row.status, 'system:mp-actions', error=row.error)
+
+
+def read_bid_group(adapter, group):
+    bids = adapter.read_bids([item.payload for item in group])
+    return {item.id: bids.get(adapter.key(item.payload), {}) for item in group}
+
+
 def step(db, provider, *, executor_factory=MarketplaceExecutor, at=None):
     at = at or now()
     lane = db.get(MPActionLane, provider)
@@ -132,8 +173,10 @@ def step(db, provider, *, executor_factory=MarketplaceExecutor, at=None):
         transition(db, row, 'failed', 'system:mp-actions', error='Фикстуры разрешены только в сухом прогоне')
         db.commit()
         return row.status
+    members = []
     if row is None:
-        row = db.scalar(select(MPAction).where(MPAction.provider == provider, MPAction.status == 'confirmed')
+        row = db.scalar(select(MPAction).where(MPAction.provider == provider, MPAction.status == 'confirmed',
+                        MPAction.response['bid_batch_leader'].as_string().is_(None))
                         .order_by(MPAction.confirmed_at, MPAction.created_at, MPAction.id).limit(1)
                         .with_for_update(skip_locked=True).execution_options(populate_existing=True))
         if row is None:
@@ -148,28 +191,36 @@ def step(db, provider, *, executor_factory=MarketplaceExecutor, at=None):
             return 'changed'
         db.refresh(row)
         adapter = action_type(row.provider, row.kind, row.payload)
+        members = bid_members(db, row, claim=True)
         errors = adapter.validate()
         if errors:
             transition(db, row, 'failed', 'system:mp-actions', error='; '.join(errors))
+            finish_bid_members(db, row, members)
             db.commit()
             return row.status
-        row.request = adapter.build_request().dump()
+        row.request = (AdsClusterBid.request_for([item.payload for item in [row, *members]]) if members
+                       else adapter.build_request()).dump()
         fixture = row.payload.get('factory', {}).get('source') == 'fixture'
         pending_media = has_editor_media(row.payload)
         if pending_media or fixture or not enabled(provider, row.kind, row.tenant_id):
             row.response = {'external_requests': 0, 'reason': EDITOR_PUBLICATION_NOTICE if pending_media else 'Фикстура: только сухой прогон' if fixture else 'Живая запись этого вида выключена'}
             transition(db, row, 'dry_run_ok', 'system:mp-actions')
+            finish_bid_members(db, row, members)
             db.commit()
             return row.status
-        row.response = {'phase': 'preflight', 'deadline': (at + timedelta(hours=48 if row.kind.startswith('card_') else 24 if row.kind.startswith('promo_') else 2)).isoformat()}
+        row.response = {**row.response, 'phase': 'preflight',
+                        'deadline': (at + timedelta(hours=48 if row.kind.startswith('card_') else 24 if row.kind.startswith('promo_') else 2)).isoformat()}
         transition(db, row, 'running', 'system:mp-actions')
         db.commit()
+    else:
+        members = bid_members(db, row)
     if lane.next_at and utc(lane.next_at) > at:
         return 'waiting'
     current_phase = row.response.get('phase')
     # A restarted worker cannot know whether the previous request was accepted.
     if current_phase == 'submitting':
         transition(db, row, 'verify_failed', 'system:mp-actions', error=ERRORS['interrupted_submit'])
+        finish_bid_members(db, row, members)
         db.commit()
         return row.status
     # Disabling writes also stops all live reads. Already submitted work stays
@@ -188,7 +239,7 @@ def step(db, provider, *, executor_factory=MarketplaceExecutor, at=None):
         # unavailable. Preview is useful; sending a guessed Money schema is not.
         if provider == 'ozon' and row.kind == 'promo_join':
             raise ExecutionError('contract_pending')
-        if row.kind == 'ads_minus':
+        if row.kind in ('ads_minus', 'ads_cluster_bid', 'ads_campaign_pause'):
             from .marketplace_work import account_key
             account = db.get(MarketplaceAccount, row.payload['account_id'])
             if not account or account.tenant_id != row.tenant_id or account.provider != 'wb' or account.account_key != account_key('wb'):
@@ -201,7 +252,14 @@ def step(db, provider, *, executor_factory=MarketplaceExecutor, at=None):
         lane.next_at = at + timedelta(seconds=interval(provider, row.kind))
         if current_phase == 'preflight':
             db.commit()
-            current = adapter.read_current()
+            if members:
+                group = [row, *members]
+                actual = read_bid_group(adapter, group)
+                if not all(contains(actual[item.id], item.preview['before']) for item in group):
+                    raise ExecutionError('external_state_changed')
+                current = actual[row.id]
+            else:
+                current = adapter.read_current()
             expected = {k: v for k, v in row.preview['before'].items() if k not in ('price', 'currency_code')} if adapter.needs_price_read() else row.preview['before']
             if row.kind == 'ads_minus' and current != expected:
                 raise ExecutionError('external_state_changed')
@@ -223,7 +281,11 @@ def step(db, provider, *, executor_factory=MarketplaceExecutor, at=None):
             # Commit the fence and pacing before the irreversible request.
             phase(db, row, 'submitting')
             db.commit()
-            response = adapter.submit()
+            if members:
+                spec = AdsClusterBid.request_for([item.payload for item in [row, *members]])
+                response = adapter.call(spec.method, spec.host, spec.path, spec.body, write=True)
+            else:
+                response = adapter.submit()
             phase(db, row, 'poll', response={'marketplace': clean(response)})
         elif current_phase == 'poll':
             db.commit()
@@ -233,11 +295,18 @@ def step(db, provider, *, executor_factory=MarketplaceExecutor, at=None):
                 raise ExecutionError('verification_timeout', uncertain=True)
         elif current_phase == 'verify':
             db.commit()
-            after = adapter.read_current()
+            verified_members = True
+            if members:
+                actual = read_bid_group(adapter, [row, *members])
+                row.response = {**row.response, 'bid_readback': actual}
+                after = actual[row.id]
+                verified_members = all(contains(actual[item.id], item.preview['after']) for item in members)
+            else:
+                after = adapter.read_current()
             row.response = {**row.response, 'readback': clean(after)}
             if adapter.needs_price_read() and after.get('exists') is True:
                 phase(db, row, 'verify_price', response={'read_snapshot': clean(after)})
-            elif adapter.verify(after):
+            elif adapter.verify(after) and verified_members:
                 row.response = {**row.response, 'verified': True}
                 transition(db, row, 'done', 'system:mp-actions')
                 if row.provider == 'wb' and row.kind == 'card_create' and row.payload.get('factory'):
@@ -289,6 +358,8 @@ def step(db, provider, *, executor_factory=MarketplaceExecutor, at=None):
     finally:
         if executor is not None:
             executor.close()
+    if row.status != 'running':
+        finish_bid_members(db, row, members)
     db.commit()
     return row.status
 

@@ -8,7 +8,8 @@ from ...security import actor, db_session
 from ...services import mp_actions
 
 Provider = Literal['wb', 'ozon', 'ym']
-Kind = Literal['card_create', 'card_update', 'card_media', 'price', 'promo_join', 'promo_leave', 'review_reply', 'question_answer', 'ads_minus']
+Kind = Literal['card_create', 'card_update', 'card_media', 'price', 'promo_join', 'promo_leave', 'review_reply',
+               'question_answer', 'ads_minus', 'ads_cluster_bid', 'ads_campaign_pause']
 Status = Literal['draft', 'confirmed', 'running', 'done', 'failed', 'verify_failed', 'cancelled', 'dry_run_ok']
 router = APIRouter(prefix='/actions', tags=['marketplace-actions'])
 
@@ -36,6 +37,7 @@ class BatchConfirm(BaseModel):
     model_config = ConfigDict(extra='forbid')
     versions: dict[str, int] = Field(min_length=1, max_length=100)
     reason: str | None = Field(default=None, max_length=2000)
+    bid_subset: bool | None = None
 
 
 class Action(BaseModel):
@@ -87,7 +89,7 @@ def listing(status: Status | None = None, provider: Provider | None = None, kind
 
 @router.get('/{identity}', response_model=Action)
 def detail(identity: str, user=Depends(actor), db=Depends(db_session)):
-    return mp_actions.output(mp_actions.get(db, user, identity), db)
+    return mp_actions.output(mp_actions.get(db, user, identity), db, user=user)
 
 
 @router.post('/{identity}/confirm', response_model=Action)
@@ -102,4 +104,4 @@ def cancel(identity: str, body: Version, user=Depends(actor), db=Depends(db_sess
 
 @router.post('/batches/{batch_id}/confirm', response_model=Created)
 def batch_confirm(batch_id: str, body: BatchConfirm, user=Depends(actor), db=Depends(db_session)):
-    return mp_actions.confirm_batch(db, user, batch_id, body.versions, body.reason or '')
+    return mp_actions.confirm_batch(db, user, batch_id, body.versions, body.reason or '', bid_subset=body.bid_subset is True)

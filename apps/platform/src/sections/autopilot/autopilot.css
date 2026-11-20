@@ -20,11 +20,25 @@
   white-space: normal;
 }
 .autopilot-subject {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
+  display: block;
+  overflow-wrap: break-word;
   line-height: 1.4;
+}
+.autopilot-decision-list > .p12-table table {
+  min-inline-size: 0;
+}
+.autopilot-decision-list > .p12-table :is(td, th) {
+  padding-inline: var(--s2);
+  white-space: normal;
+}
+.autopilot-decision-list .explain-value {
+  max-inline-size: 100%;
+  white-space: normal;
+}
+@container (max-width: 860px) {
+  .autopilot-decision-list > .p12-table :is(th, td):is(:nth-child(3), :nth-child(5)) {
+    display: none;
+  }
 }
 .autopilot-actions {
   display: flex;
@@ -147,6 +161,7 @@
 }
 .autopilot-trial-diff th {
   color: var(--muted);
+  white-space: normal;
 }
 .autopilot-trial-diff thead th:first-child {
   inline-size: 28%;
@@ -186,7 +201,7 @@
     padding-inline: var(--s1);
   }
   .autopilot-trial-diff thead th:first-child {
-    inline-size: 26%;
+    inline-size: 36%;
   }
 }
 .autopilot-timeline {
@@ -234,4 +249,10 @@
   .ms2-trigger-pair {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.autopilot-bid-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--s3);
 }

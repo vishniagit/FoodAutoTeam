@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from ..ads_search_models import MarketplaceAdCluster as Cluster, MarketplaceSearchQuery as Search
 from ..connectors.ads_search import performance_credentials, search_stream_error
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceJob as Job, MarketplaceOffer as Offer, MarketplaceStream as Stream
+from ..mp_action_models import MPAction
 from ..security import permissions
 from . import attention_rules, content_v2
 from .marketplace_work import coverage, digest, instant
@@ -101,17 +102,37 @@ def cluster_metrics(text, rows, week, settings, financial, status, bid):
             'status': status, 'attention': attention_rules.evaluate(settings, 'ad_cluster_waste', recent_spend) if evidence else None}
 
 
-def average_position(rows):
+def average_position(rows, *, exact=False):
     positions = [(Decimal(row.metrics['avgPos']), row.metrics.get('views'))
                  for row in rows if row.metrics.get('avgPos') is not None]
-    if positions and all(weight for _, weight in positions):
-        return fraction(sum(value * weight for value, weight in positions), sum(weight for _, weight in positions))
-    return fraction(sum(value for value, _ in positions), len(positions))
+    if not positions:
+        return None
+    if all(weight for _, weight in positions):
+        average = sum(value * weight for value, weight in positions) / sum(weight for _, weight in positions)
+    else:
+        average = sum(value for value, _ in positions) / len(positions)
+    return average if exact else average.quantize(MONEY)
 
 
 def cluster_states(listing):
     return {(row.account_id, row.category, row.external_sku, term): state for row in listing
             for state in ('active', 'archived', 'excluded') for term in row.raw.get(state, [])}
+
+
+def pending_bids(db, user, account, campaign, sku, financial):
+    from .mp_actions import visible
+
+    rows = db.execute(select(MPAction.id, MPAction.payload).where(
+        visible(user), MPAction.provider == 'wb', MPAction.kind == 'ads_cluster_bid',
+        MPAction.status == 'draft', MPAction.payload['account_id'].as_string() == account,
+        MPAction.payload['campaign_id'].as_string() == campaign,
+        MPAction.payload['external_sku'].as_string() == sku
+    ).order_by(MPAction.created_at.desc(), MPAction.id.desc()))
+    proposals = {}
+    for identity, payload in rows:
+        explanation = payload['explanation' if financial else 'public_explanation']
+        proposals.setdefault(payload['phrase'], {'action_id': identity, 'bid': payload['bid'], 'explanation': explanation})
+    return proposals
 
 
 def ozon_summary(db, tenant, account_ids, window, financial):
@@ -199,8 +220,14 @@ def advertising(db, user, window, provider='all', account_id=None, campaign_id=N
                         weekly[row.phrase].append(row)
             states = {key[3]: state for key, state in cluster_states(listing).items() if key[2] == external_sku}
             bids = {row.raw['phrase']: row.amount for row in rates if row.external_sku == external_sku}
+            can_see_bids = mode == 'wb' and 'mp_actions.read' in policies
+            proposals = pending_bids(db, user, aid, cid, external_sku, financial) if can_see_bids else {}
             clusters = [cluster_metrics(text, by_phrase.get(text, []), weekly.get(text, []), settings, financial,
                                         states.get(text), bids.get(text)) for text in by_phrase.keys() | states.keys() | bids.keys()]
+            for item in clusters:
+                if item['phrase'] in proposals:
+                    item['bid'] = bids.get(item['phrase'])
+                    item['bid_proposal'] = proposals[item['phrase']]
             clusters.sort(key=lambda row: (-(row['spend'] or 0), -(row['clicks'] or 0), row['phrase']))
     summary = previous_summary = None
     if provider == 'ozon' and not campaign_id:

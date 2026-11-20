@@ -6,12 +6,14 @@ import { Badge, Button } from "../../ui/primitives";
 import { oneDecimal } from "../sales/PriceRules";
 import { t } from "./copy";
 import { displayReason } from "./model";
+import { MinusPreview } from "../ads-search/MinusPreview";
+import { bidCopy } from "../ads-search/copy";
 
 type Candidate = components["schemas"]["Candidate"];
 type Field = keyof typeof t.fields;
 
 const fields = Object.keys(t.fields) as Field[];
-const moneyFields = new Set<Field>(["price", "seller_price", "buyer_price", "action_price"]);
+const moneyFields = new Set<Field>(["price", "seller_price", "buyer_price", "action_price", "bid"]);
 const percentFields = new Set<Field>(["discount", "margin_pct"]);
 const longFields = new Set<Field>(["message", "text", "description"]);
 
@@ -20,6 +22,7 @@ function formatField(field: Field, value: unknown) {
   if (moneyFields.has(field)) return money(Number(value));
   if (percentFields.has(field)) return `${oneDecimal(String(value))}\u00a0%`;
   if (field === "joined") return value ? t.joined : t.notJoined;
+  if (field === "status") return value === 9 ? bidCopy.active : value === 11 ? bidCopy.paused : t.noValue;
   return typeof value === "string" || typeof value === "number" ? String(value) : t.noValue;
 }
 
@@ -46,9 +49,13 @@ function FullText({ value }: { value: string }) {
   </>;
 }
 
-function TrialDiff({ item }: { item: Candidate }) {
+export function TrialDiff({ item }: { item: Pick<Candidate, "kind" | "before" | "after"> }) {
   const before = record(item.before);
   const after = record(item.after);
+  if (item.kind === "ads_minus") {
+    const phrases = (value: unknown) => Array.isArray(value) ? value.filter((term): term is string => typeof term === "string") : [];
+    return <MinusPreview before={phrases(before.norm_queries)} after={phrases(after.norm_queries)} />;
+  }
   const shown = fields.filter((field) => Object.hasOwn(before, field) || Object.hasOwn(after, field));
   if (!shown.length) return null;
 

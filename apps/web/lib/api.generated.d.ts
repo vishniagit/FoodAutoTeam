@@ -27422,7 +27422,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "card_create" | "card_update" | "card_media" | "price" | "promo_join" | "promo_leave" | "review_reply" | "question_answer" | "ads_minus";
+            kind: "card_create" | "card_update" | "card_media" | "price" | "promo_join" | "promo_leave" | "review_reply" | "question_answer" | "ads_minus" | "ads_cluster_bid" | "ads_campaign_pause";
             /** Subject */
             subject: string;
             /** Payload */
@@ -27539,6 +27539,7 @@ export interface components {
             status?: ("active" | "excluded" | "archived") | null;
             /** Bid */
             bid?: string | null;
+            bid_proposal?: components["schemas"]["BidProposal"] | null;
         };
         /** AdItem */
         AdItem: {
@@ -28437,6 +28438,8 @@ export interface components {
             };
             /** Reason */
             reason?: string | null;
+            /** Bid Subset */
+            bid_subset?: boolean | null;
         };
         /** BatchDraft */
         BatchDraft: {
@@ -28505,6 +28508,56 @@ export interface components {
         BatchUnlink: {
             /** Items */
             items: components["schemas"]["UnlinkItem"][];
+        };
+        /** BidProposal */
+        BidProposal: {
+            /** Action Id */
+            action_id: string;
+            /** Bid */
+            bid: string;
+            /** Explanation */
+            explanation: string;
+        };
+        /** BidSettings */
+        BidSettings: {
+            /**
+             * Strategy
+             * @enum {string}
+             */
+            strategy: "cpo" | "drr" | "position";
+            /** Campaign Ids */
+            campaign_ids?: string[];
+            /**
+             * Window Days
+             * @default 7
+             */
+            window_days: number;
+            /** Target Cpo */
+            target_cpo?: number | string | null;
+            /** Target Drr Pct */
+            target_drr_pct?: number | string | null;
+            /** Position Min */
+            position_min?: number | null;
+            /** Position Max */
+            position_max?: number | null;
+            /** Min Bid */
+            min_bid: number;
+            /** Max Bid */
+            max_bid: number;
+            /**
+             * Min Views
+             * @default 300
+             */
+            min_views: number;
+            /**
+             * Min Clicks
+             * @default 20
+             */
+            min_clicks: number;
+            /** Reject Spend */
+            reject_spend?: number | string | null;
+            /** Daily Limit */
+            daily_limit?: number | string | null;
         };
         /** Breakdown */
         Breakdown: {
@@ -31761,7 +31814,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "card_create" | "card_update" | "card_media" | "price" | "promo_join" | "promo_leave" | "review_reply" | "question_answer" | "ads_minus";
+            kind: "card_create" | "card_update" | "card_media" | "price" | "promo_join" | "promo_leave" | "review_reply" | "question_answer" | "ads_minus" | "ads_cluster_bid" | "ads_campaign_pause";
             /** Subject */
             subject: string;
             /** Payload */
@@ -31899,6 +31952,7 @@ export interface components {
             price_ceiling?: number | string | null;
             /** Reply Triggers */
             reply_triggers?: components["schemas"]["ReplyTrigger"][];
+            ads_bid?: components["schemas"]["BidSettings"] | null;
         };
         /** DraftSuggestion */
         DraftSuggestion: {
@@ -38526,7 +38580,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "price" | "promo" | "reply" | "content";
+            kind: "price" | "promo" | "reply" | "content" | "ads_bid";
             /**
              * Provider
              * @enum {string}
@@ -41248,6 +41302,10 @@ export interface components {
             can_decide: boolean;
             /** Accounts */
             accounts: components["schemas"]["RuleAccount"][];
+            /** Can Configure Bids */
+            can_configure_bids: boolean;
+            /** Wb Campaigns */
+            wb_campaigns: string[];
         };
         /** RunCancel */
         RunCancel: {
@@ -42134,6 +42192,7 @@ export interface components {
             status?: ("active" | "excluded" | "archived") | null;
             /** Bid */
             bid?: string | null;
+            bid_proposal?: components["schemas"]["BidProposal"] | null;
             /** Account Id */
             account_id: string;
             /** Campaign Id */
@@ -48297,7 +48356,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "card_create" | "card_update" | "card_media" | "price" | "promo_join" | "promo_leave" | "review_reply" | "question_answer" | "ads_minus";
+            kind: "card_create" | "card_update" | "card_media" | "price" | "promo_join" | "promo_leave" | "review_reply" | "question_answer" | "ads_minus" | "ads_cluster_bid" | "ads_campaign_pause";
             /** Subject */
             subject: string;
             /** Payload */
@@ -72530,7 +72589,7 @@ export interface operations {
             query?: {
                 status?: ("draft" | "confirmed" | "running" | "done" | "failed" | "verify_failed" | "cancelled" | "dry_run_ok") | null;
                 provider?: ("wb" | "ozon" | "ym") | null;
-                kind?: ("card_create" | "card_update" | "card_media" | "price" | "promo_join" | "promo_leave" | "review_reply" | "question_answer" | "ads_minus") | null;
+                kind?: ("card_create" | "card_update" | "card_media" | "price" | "promo_join" | "promo_leave" | "review_reply" | "question_answer" | "ads_minus" | "ads_cluster_bid" | "ads_campaign_pause") | null;
                 subject?: string | null;
                 batch_id?: string | null;
                 cursor?: string | null;

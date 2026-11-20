@@ -94,3 +94,38 @@
 .ms3-fields .select > span:has(> svg) {
   flex: 0 0 auto;
 }
+
+.ms3-bid-proposal {
+  white-space: nowrap;
+}
+
+/* Keep long cluster phrases readable next to the bidder columns. */
+.ms3-screen .ms3-phrase {
+  display: inline-block;
+  min-inline-size: 220px;
+}
+
+.ms3-bid-proposal a,
+.ms3-bid-proposal summary {
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ms3-bid-proposal p {
+  white-space: normal;
+  overflow-wrap: normal;
+  margin-block-start: var(--s2);
+  min-inline-size: min(13rem, 50vw);
+}
+
+@container ms3 (max-width: 46rem) {
+  .ms3-screen .data-card dl > div:has(.ms3-bid-proposal) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s1);
+  }
+
+  .ms3-bid-proposal p {
+    min-inline-size: 0;
+  }
+}
