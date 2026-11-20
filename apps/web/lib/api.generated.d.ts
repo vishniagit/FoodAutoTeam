@@ -33144,6 +33144,8 @@ export interface components {
             /** Marketplaces */
             marketplaces: components["schemas"]["SyncHealth"][];
             ai: components["schemas"]["AIHealth"];
+            /** Stale Sources */
+            stale_sources?: components["schemas"]["StaleSource"][];
         };
         /** HistogramBucket */
         HistogramBucket: {
@@ -42233,6 +42235,25 @@ export interface components {
             /** Roles */
             roles: string[];
         };
+        /** StaleSource */
+        StaleSource: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "sales" | "prices" | "finance" | "tonya" | "unit_sheet" | "fulfillment";
+            /** Provider */
+            provider?: ("wb" | "ozon" | "ym") | null;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "failed" | "outdated";
+            /** Age Days */
+            age_days: string | null;
+            /** Limit Days */
+            limit_days: string;
+        };
         /** Starter */
         Starter: {
             /** Key */
@@ -43845,6 +43866,50 @@ export interface components {
             /** Items */
             items: components["schemas"]["TableOut"][];
         };
+        /** Targets */
+        "Targets-Input": {
+            /**
+             * Drr
+             * @default 10
+             */
+            drr: number | string | null;
+            /** Drr Providers */
+            drr_providers?: {
+                [key: string]: number | string;
+            };
+            /** Drr Categories */
+            drr_categories?: {
+                [key: string]: number | string;
+            };
+            /** Margin */
+            margin?: number | string | null;
+            /** Margin Categories */
+            margin_categories?: {
+                [key: string]: number | string;
+            };
+        };
+        /** Targets */
+        "Targets-Output": {
+            /**
+             * Drr
+             * @default 10
+             */
+            drr: string | null;
+            /** Drr Providers */
+            drr_providers?: {
+                [key: string]: string;
+            };
+            /** Drr Categories */
+            drr_categories?: {
+                [key: string]: string;
+            };
+            /** Margin */
+            margin?: string | null;
+            /** Margin Categories */
+            margin_categories?: {
+                [key: string]: string;
+            };
+        };
         /** TaskApprovalDecision */
         TaskApprovalDecision: {
             /** Expected Version */
@@ -44846,6 +44911,11 @@ export interface components {
             rules: {
                 [key: string]: components["schemas"]["Threshold-Output"];
             };
+            targets?: components["schemas"]["Targets-Output"];
+            /** Freshness Days */
+            freshness_days?: {
+                [key: string]: number;
+            };
             /** Can Write */
             can_write: boolean;
         };
@@ -44856,6 +44926,11 @@ export interface components {
             /** Rules */
             rules: {
                 [key: string]: components["schemas"]["Threshold-Input"];
+            };
+            targets?: components["schemas"]["Targets-Input"];
+            /** Freshness Days */
+            freshness_days?: {
+                [key: string]: number;
             };
         };
         /** Tier */

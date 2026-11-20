@@ -42,7 +42,7 @@ def buyouts(opts=Depends(options), user=Depends(sales_user), db=Depends(db_sessi
 @router.get('/overview', response_model=ui.Overview)
 def overview(compare: Literal['previous_period', 'previous_year', 'none'] = 'previous_period',
              opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):
-    return attention_rules.annotate_sales(db, user, service.overview(db, user, **opts, compare=None if compare == 'none' else compare))
+    return attention_rules.annotate_sales(db, user, service.overview(db, user, **opts, compare=None if compare == 'none' else compare), opts['provider'])
 
 
 @router.get('/abc', response_model=ui.ABC)
@@ -52,7 +52,12 @@ def abc(opts=Depends(options), user=Depends(sales_user), db=Depends(db_session))
 
 @router.get('/trends', response_model=ui.Trends)
 def trends(compare: Literal['previous_period', 'previous_year', 'none'] = 'previous_period', opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):
-    return service.trends(db, user, **opts, compare=None if compare == 'none' else compare)
+    result = service.trends(db, user, **opts, compare=None if compare == 'none' else compare)
+    settings = attention_rules.read(db, user)
+    for key in ('weekly', 'monthly', 'categories'):
+        for row in result[key]:
+            attention_rules.annotate_cells(settings, row['metrics'], row.get('previous_metrics'))
+    return result
 
 
 @router.get('/geo', response_model=ui.Geo)

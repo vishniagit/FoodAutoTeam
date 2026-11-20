@@ -1,7 +1,7 @@
 import { ExplainValue } from "../../explain/ExplainValue";
 import { attentionOf, monthPeriod } from "../../explain/model";
+import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { AttentionIcon } from "../../ui/Attention";
-import { explainCopy } from "../../explain/copy";
 import { useExplain } from "../../explain/context";
 import { a7 } from "../insights/analyses-copy";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
@@ -179,7 +179,6 @@ export function Unit({ month }: { month: string }) {
   });
   const [search, setSearch] = useState("");
   const [provider, setProvider] = useState("all");
-  const [onlyAttention, setOnlyAttention] = useState(false);
   const matched = list(query.data?.sources.items).filter(
     (r) =>
       (provider === "all" || r.provider === provider) &&
@@ -187,8 +186,7 @@ export function Unit({ month }: { month: string }) {
         .toLocaleLowerCase("ru")
         .includes(search.toLocaleLowerCase("ru")),
   );
-  const attentionCount = matched.filter((row) => attentionOf(row.attention)).length;
-  const rows = onlyAttention ? matched.filter((row) => attentionOf(row.attention)) : matched;
+  const { rows, controls } = useAttentionFilter(matched, (row) => !!attentionOf(row.attention));
   const unlinked = record(query.data?.sources.unlinked);
   const comparisons = rows.filter(
     (r) =>
@@ -332,6 +330,7 @@ export function Unit({ month }: { month: string }) {
             <Chart
               id="finance.unit"
               pointIds={rows.map((_row, index) => String(index))}
+              pointAttention={(point) => attentionOf(rows[Number(point.pointId)]?.attention)}
               onPointClick={(point) => {
                 const row =
                   point.pointId === undefined
@@ -352,10 +351,7 @@ export function Unit({ month }: { month: string }) {
               basis={f.missingReason}
             />
           </Suspense>
-          {attentionCount > 0 && <div className="row">
-            <Badge tone="warning">{explainCopy.count(attentionCount)}</Badge>
-            <label><input type="checkbox" checked={onlyAttention} onChange={(e) => setOnlyAttention(e.target.checked)} /> {explainCopy.only}</label>
-          </div>}
+          <AttentionFilter {...controls} />
           {rows.length ? (
             <Table
               tableId="finance.readouts.3"

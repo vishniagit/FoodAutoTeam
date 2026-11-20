@@ -58,6 +58,12 @@ async function onState({page, role, theme, width, route}) {
         maxRedirects: 0, headers: {...route.request().headers(), origin: process.env.BASE},
       })});
     });
+    await page.route('**/api/v3/settings/attention', async route => {
+      if (route.request().method() !== 'PUT') return route.fallback();
+      return route.fulfill({response: await route.fetch({
+        maxRedirects: 0, headers: {...route.request().headers(), origin: process.env.BASE},
+      })});
+    });
   }
   const view = Object.keys(routes).find(key => routes[key] === route);
   if (!view) return;
@@ -65,6 +71,7 @@ async function onState({page, role, theme, width, route}) {
   if (visited.has(state)) return;
   visited.add(state);
   page.setDefaultTimeout(9000);
+  const rows = (table) => page.locator(`[data-table-id="${table}"]`).locator(width === 390 ? '.data-card' : 'tbody tr');
   try {
     let panel;
     if (view === 'settings') {
@@ -73,17 +80,38 @@ async function onState({page, role, theme, width, route}) {
       const option = page.getByRole('spinbutton', {name: /Падение выручки/}).filter({visible:true}).first();
       await option.waitFor();
       assert.equal(await option.isEditable(), role === 'head');
+      if (role === 'head') {
+        const original = await option.inputValue();
+        const save = page.getByRole('button', {name: 'Сохранить пороги', exact: true});
+        for (const value of ['-21', original]) {
+          await option.fill(value);
+          const input = await option.elementHandle();
+          const written = page.waitForResponse(r => r.request().method() === 'PUT' && new URL(r.url()).pathname === '/api/v3/settings/attention');
+          await save.click();
+          const receipt = await written;
+          assert.ok(receipt.ok(), `${receipt.status()} ${await receipt.text()}`);
+          assert.equal((await receipt.json()).rules.sales_drop.serious, value);
+          await page.waitForFunction(field => !field.isConnected, input);
+          await input.dispose();
+        }
+      }
     } else if (view === 'pnl') {
-      const trigger = page.getByRole('button', {name: 'Почему так · Команда, офис и сервисы — общая сумма', exact: true}).filter({visible:true}).first();
-      panel = await open(page, trigger, state, true);
+      const trigger = rows('finance.pnl.1').getByRole('button', {name: 'Почему так · Команда, офис и сервисы — общая сумма', exact: true}).first();
+      panel = await open(page, trigger, state, width !== 390);
       await button(panel, 'Аренда');
       await panel.getByRole('heading', {name: 'Исходные записи'}).waitFor();
       await panel.getByRole('link', {name: 'Арендодатель'}).waitFor();
     } else if (view === 'unit') {
+      const filter = page.getByRole('checkbox', {name: 'Только требующие внимания'}).first();
+      await filter.check();
+      await rows('finance.readouts.3').first().waitFor();
+      for (const row of await rows('finance.readouts.3').all())
+        assert.ok(await row.locator('[data-attention=critical], [data-attention=serious]').count());
       const trigger = page.locator('[data-attention="critical"] .explain-value').filter({visible:true}).first();
       panel = await open(page, trigger, state);
       await panel.getByRole('heading', {name: 'Почему подсвечено'}).waitFor();
     } else if (view === 'sales') {
+      await page.getByText('Данные устарели', {exact: true}).waitFor();
       const trigger = page.locator('.kpi .explain-value').filter({visible:true}).and(page.getByRole('button', {name: /Почему так · Продано/})).first();
       panel = await open(page, trigger, state);
       await button(panel, 'Wildberries');
@@ -91,10 +119,12 @@ async function onState({page, role, theme, width, route}) {
       await button(panel, 'Товар sku');
       await panel.getByRole('heading', {name: 'День'}).waitFor();
     } else if (view === 'pivot') {
-      const trigger = page.locator('[data-testid="report-result"] .explain-value').filter({visible:true}).first();
+      const trigger = page.getByTestId('report-result').locator(width === 390 ? '.data-card .explain-value' : 'tbody .explain-value').first();
       panel = await open(page, trigger, state);
     } else {
-      panel = await open(page, page.locator('.kpi .explain-value').filter({visible:true}).first(), state);
+      const metric = role === 'manager' ? 'Почему так · Очередь карточек' : 'Почему так · Выручка за 30 дней';
+      const selected = page.locator('.kpi .explain-value').and(page.getByRole('button', {name: metric, exact: true})).filter({visible:true}).first();
+      panel = await open(page, selected, state);
     }
     await page.mouse.move(1, 1);
     await page.screenshot({path: path.join(shots, state + '.png'), animations: 'disabled'});
@@ -102,9 +132,17 @@ async function onState({page, role, theme, width, route}) {
       // Keyboard opening and Escape use the shared SidePanel focus lifecycle.
       const dimensions = await panel.boundingBox();
       assert.ok(dimensions && dimensions.x >= 0 && dimensions.width <= width + 1);
+      if (process.env.AXE) {
+        if (!await page.evaluate(() => !!window.axe)) await page.evaluate(fs.readFileSync(process.env.AXE, 'utf8'));
+        const violations = await panel.evaluate(async element => (await axe.run(element, {
+          runOnly: {type:'tag', values:['wcag2a', 'wcag2aa', 'wcag21aa']},
+        })).violations.map(entry => ({id: entry.id, targets: entry.nodes.map(node => node.target)})));
+        assert.deepEqual(violations, []);
+      }
       await page.keyboard.press('Escape');
       await panel.waitFor({state: 'hidden'});
     }
+    await page.evaluate(() => window.scrollTo(0, 0));
     console.log('DD1 passed ' + state);
   } catch (error) {
     failures.push({state, error: String(error)});

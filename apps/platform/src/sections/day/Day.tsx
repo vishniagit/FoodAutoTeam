@@ -1,4 +1,5 @@
 import { fixedPeriod, monthPeriod, type ExplainRequest } from "../../explain/model";
+import { SourceFreshness, useSourceHealth } from "../../explain/SourceFreshness";
 import { attentionTitle } from "../../ui/Attention";
 import { UrgentMarketplace } from "../reports/UrgentMarketplace";
 import { marketplaceAnalytics as marketplaceCopy } from "../reports/marketplace-analytics-copy";
@@ -112,10 +113,7 @@ export default function Day({
     queryKey: ["platform", "myday"],
     queryFn: () => result(api.GET("/v3/myday")),
   });
-  const health = useQuery({
-    queryKey: ["platform", "health"],
-    queryFn: () => result(api.GET("/v3/health")),
-  });
+  const health = useSourceHealth();
   const day = query.data;
   const allowed = (block: DayData["visible_blocks"][number]) =>
     day?.visible_blocks.includes(block);
@@ -200,6 +198,7 @@ export default function Day({
         {day.decisions.length > 0 && <Button onClick={() => document.querySelector('[data-block="decisions"]')?.scrollIntoView({behavior: "smooth"})}>{t.decisionsShort} · {day.decisions.length}</Button>}
       </div>}/>
     <ScreenLayout evidence={responseEvidence(day)} page="home" className="stack dashboard-gap p3-day">
+      <SourceFreshness kinds={financial ? ["sales", "finance", "tonya", "fulfillment"] : ["sales", "fulfillment"]} />
       <QueryState
         pending={query.isPending}
         error={query.error}

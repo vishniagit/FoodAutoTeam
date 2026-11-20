@@ -105499,6 +105499,13 @@
           },
           "ai": {
             "$ref": "#/components/schemas/AIHealth"
+          },
+          "stale_sources": {
+            "items": {
+              "$ref": "#/components/schemas/StaleSource"
+            },
+            "type": "array",
+            "title": "Stale Sources"
           }
         },
         "type": "object",
@@ -133109,6 +133116,71 @@
         ],
         "title": "Staff"
       },
+      "StaleSource": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "sales",
+              "prices",
+              "finance",
+              "tonya",
+              "unit_sheet",
+              "fulfillment"
+            ],
+            "title": "Source"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "wb",
+                  "ozon",
+                  "ym"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "failed",
+              "outdated"
+            ],
+            "title": "Reason"
+          },
+          "age_days": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Days"
+          },
+          "limit_days": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Limit Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "reason",
+          "age_days",
+          "limit_days"
+        ],
+        "title": "StaleSource"
+      },
       "Starter": {
         "properties": {
           "key": {
@@ -138071,6 +138143,163 @@
         ],
         "title": "TablesOut"
       },
+      "Targets-Input": {
+        "properties": {
+          "drr": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drr",
+            "default": "10"
+          },
+          "drr_providers": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+                }
+              ]
+            },
+            "propertyNames": {
+              "enum": [
+                "wb",
+                "ozon",
+                "ym"
+              ]
+            },
+            "type": "object",
+            "title": "Drr Providers"
+          },
+          "drr_categories": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Drr Categories"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "margin_categories": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Margin Categories"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Targets"
+      },
+      "Targets-Output": {
+        "properties": {
+          "drr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drr",
+            "default": "10"
+          },
+          "drr_providers": {
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+            },
+            "propertyNames": {
+              "enum": [
+                "wb",
+                "ozon",
+                "ym"
+              ]
+            },
+            "type": "object",
+            "title": "Drr Providers"
+          },
+          "drr_categories": {
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+            },
+            "type": "object",
+            "title": "Drr Categories"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "margin_categories": {
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+            },
+            "type": "object",
+            "title": "Margin Categories"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Targets"
+      },
       "TaskApprovalDecision": {
         "properties": {
           "expected_version": {
@@ -140990,6 +141219,26 @@
             "type": "object",
             "title": "Rules"
           },
+          "targets": {
+            "$ref": "#/components/schemas/Targets-Output"
+          },
+          "freshness_days": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "sales",
+                "prices",
+                "finance",
+                "tonya",
+                "unit_sheet",
+                "fulfillment"
+              ]
+            },
+            "type": "object",
+            "title": "Freshness Days"
+          },
           "can_write": {
             "type": "boolean",
             "title": "Can Write"
@@ -141030,6 +141279,26 @@
             },
             "type": "object",
             "title": "Rules"
+          },
+          "targets": {
+            "$ref": "#/components/schemas/Targets-Input"
+          },
+          "freshness_days": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "sales",
+                "prices",
+                "finance",
+                "tonya",
+                "unit_sheet",
+                "fulfillment"
+              ]
+            },
+            "type": "object",
+            "title": "Freshness Days"
           }
         },
         "additionalProperties": false,

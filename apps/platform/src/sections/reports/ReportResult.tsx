@@ -1,4 +1,6 @@
 import { TableRows } from "../../ui/TableRows";
+import { AttentionFilter, AttentionTable, hasAttention, useAttentionFilter } from "../../explain/AttentionFilter";
+import { attentionTitle } from "../../ui/Attention";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { useExplain } from "../../explain/context";
 import { fixedPeriod, type ExplainRequest } from "../../explain/model";
@@ -136,6 +138,11 @@ export default function ReportResult({
             Object.values(row.dimensions).includes(drill.pointId)),
       )
     : data.rows;
+  const time = dims.find((dimension) => ["day", "week", "month"].includes(dimension));
+  const byPoint = new Map(data.rows.map((row) => [
+    chart.series && time ? `${row.dimensions[time]}:${row.dimensions.provider}` : JSON.stringify(row.dimensions),
+    row,
+  ]));
   const waterfallLabels = data.rows.map(
     (row) =>
       Object.entries(row.dimensions)
@@ -173,6 +180,10 @@ export default function ReportResult({
               key={key}
               label={name(key)}
               explain={request(key)}
+              attention={data.totals.metrics[key].attention ? {
+                level: data.totals.metrics[key].attention.level, label: data.totals.metrics[key].attention.text,
+                title: attentionTitle(data.totals.metrics[key].attention),
+              } : undefined}
               value={
                 <Value
                   metric={data.totals.metrics[key]}
@@ -219,6 +230,11 @@ export default function ReportResult({
                     : undefined
                 }
                 metricId={key}
+                pointAttention={(point) => {
+                  const row = kind === "waterfall" && point.pointId === "total" ? data.totals :
+                    byPoint.get(chart.series && time ? `${point.pointId}:${point.provider}` : point.pointId ?? "");
+                  return row?.metrics[key]?.attention;
+                }}
                 metricOptions={metrics.map((id) => ({ id, label: name(id) }))}
                 onMetricChange={setMetric}
                 reportContext
@@ -316,6 +332,7 @@ export default function ReportResult({
         />
       ) : (
         (displayKind === "table" || kind === "pivot") && (
+          <AttentionTable rows={visibleRows} marked={(row) => hasAttention(row.metrics)}>{(filtered) => (
           <Data
             tableId={`${tableBase}.table`}
             columnIds={[
@@ -348,8 +365,8 @@ export default function ReportResult({
               ...(!previewRows ? [p24.actions] : []),
             ]}
           >
-            {visibleRows
-              .slice(0, previewRows ?? visibleRows.length)
+            {filtered
+              .slice(0, previewRows ?? filtered.length)
               .map((row, i) =>
                 previewRows ? (
                   <tr key={i}>
@@ -426,6 +443,7 @@ export default function ReportResult({
               )}
             </tr>
           </Data>
+          )}</AttentionTable>
         )
       )}
         </ScreenBlock>
@@ -508,6 +526,9 @@ function Pivot({
     ]),
   );
   const compared = !!data.previous_period;
+  const filtered = useAttentionFilter(groups, (group) =>
+    data.rows.some((row) => label(first, row.dimensions[first]) === group && hasAttention(row.metrics)) ||
+    !!data.marginals?.rows?.some((row) => label(first, row.dimensions[first]) === group && hasAttention(row.metrics)));
   const headings = (prefix: string) =>
     metrics.flatMap((m) => {
       const meta = catalog.metrics.find((v) => v.key === m);
@@ -530,6 +551,8 @@ function Pivot({
       }),
     );
   return (
+    <>
+    <AttentionFilter {...filtered.controls} />
     <TableRows
       tableId={tableId}
       wide
@@ -558,7 +581,7 @@ function Pivot({
         ...headings(r.total),
       ]}
     >
-      {groups.map((group) => (
+      {filtered.rows.map((group) => (
         <tr key={group}>
           <th scope="row">{group}</th>
           {columns.flatMap((col) => values(cells.get(`${group}\u0000${col}`)))}
@@ -577,5 +600,6 @@ function Pivot({
         {values(data.totals)}
       </tr>
     </TableRows>
+    </>
   );
 }

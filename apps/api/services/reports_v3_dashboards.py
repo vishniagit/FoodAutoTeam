@@ -29,7 +29,9 @@ def _run_many(db, user, items):
     for key, body in items:
         fingerprint = json.dumps(body.model_dump(mode='json'), sort_keys=True, ensure_ascii=False)
         if fingerprint not in done:
-            try: done[fingerprint] = ('ok', attention_rules.annotate_report(settings, reports.execute(db, user, reports.validate(db, user, body))))
+            try:
+                query = reports.validate(db, user, body)
+                done[fingerprint] = ('ok', attention_rules.annotate_report(db, user, settings, reports.execute(db, user, query), query.filters))
             except (HTTPException, ValidationError, ValueError) as exc: done[fingerprint] = ('error', _error(exc))
         state, value = done[fingerprint]
         (results if state == 'ok' else errors)[key] = value

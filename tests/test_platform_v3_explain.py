@@ -1,14 +1,20 @@
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from apps.api.main import app
-from apps.api.models import Audit
+from apps.api.finance_source_models import FinancialLinkedSource
+from apps.api.marketplace_work_models import MarketplaceStream
+from apps.api.models import Audit, now
 from apps.api.opex_models import CashAccount, OpexEntry
 from apps.api.security import actor
 from apps.api.services import attention_rules
+from apps.api.platform_models import AttentionSettings
+from apps.api.report_models import FactSKUDay
+from apps.api.warehouse_stock_models import IntegrationKey, WarehouseStockSnapshot
 from test_platform_api_core import client, engine, offline, populated, user  # noqa: F401
 
 OCTOBER = {'since': '2026-10-01', 'until': '2026-10-31'}
@@ -60,6 +66,17 @@ def ledger(engine):
                          category='Аренда', category_code='rent', counterparty='Арендодатель', created_by='fixture'))
         db.add(OpexEntry(id='service', tenant_id='pa1', day=date(2026, 10, 8), amount=Decimal('24.86'),
                          category='Услуги', category_code='services', counterparty='Сервис', created_by='fixture', review=True))
+
+
+def test_myday_content_explains_the_managers_visible_queue(client, populated):
+    app.dependency_overrides[actor] = lambda: user('marketplace_manager')
+    day = client.get('/v3/myday').json()
+    result = explain(client, 'myday_kpi', 'content', filters={'role': 'marketplace_manager'})
+    queue = day['content_queue']
+    assert queue
+    assert Decimal(result['value']) == len(queue) == result['rows']['total']
+    assert result['rows']['items'][0]['key'] == f"{queue[0]['provider']}:{queue[0]['external_id']}"
+    assert result['rows']['items'][0]['label'] == queue[0]['name']
 
 
 def test_pnl_budget_expenses_and_cashflow_reconcile(client, populated, engine):
@@ -149,6 +166,92 @@ def test_threshold_settings_are_scoped_versioned_and_audited(client, engine):
     app.dependency_overrides[actor] = lambda: user('marketplace_manager', tenant='other')
     assert client.get('/v3/settings/attention').json()['version'] == 0
     assert client.put('/v3/settings/attention', json=body).status_code == 403
+
+
+def test_source_freshness_uses_enabled_tenant_streams_and_source_norms(client, populated, engine):
+    instant = now()
+    with Session(engine) as db, db.begin():
+        for provider, kind, days, error, enabled in (
+            ('wb', 'sales', 3, None, True),
+            ('wb', 'finance', 7, None, True),
+            ('ozon', 'finance', 9, None, True),
+            ('ym', 'sales', 10, 'disabled', False),
+            ('ym', 'prices', None, 'private error details', True),
+        ):
+            db.add(MarketplaceStream(
+                tenant_id='pa1', account_id=provider, kind=kind, interval_minutes=60,
+                enabled=enabled, error=error, last_success_at=instant - timedelta(days=days) if days else None,
+            ))
+        for tenant, title in (('pa1', 'Тоня ПП · сверка'), ('pa1', '!ЮНИТ ОБЩИЙ'), ('other', 'ТОНЯ ПП')):
+            db.add(FinancialLinkedSource(tenant_id=tenant, document_id=title, url='fixture',
+                name=title, owner_subject='person', owner_roles=['head'], configuration={}, enabled=True,
+                last_success_at=instant - timedelta(days=3)))
+        db.add(IntegrationKey(tenant_id='pa1', system='onec_stock', key_hash='synthetic-test-hash',
+                              prefix='fixture', created_by='person'))
+        db.add(WarehouseStockSnapshot(tenant_id='pa1', as_of=(instant - timedelta(days=4)).date(),
+            source='integration', payload_hash='fixture-warehouse', row_count=1, total=10,
+            author='person', created_at=instant - timedelta(days=4)))
+    checks = client.get('/v3/health').json()['stale_sources']
+    assert {(item['source'], item['provider'], item['reason']) for item in checks} == {
+        ('sales', 'wb', 'outdated'), ('finance', 'ozon', 'outdated'), ('prices', 'ym', 'failed'),
+        ('tonya', None, 'outdated'), ('unit_sheet', None, 'outdated'), ('fulfillment', None, 'outdated'),
+    }
+    assert next(item for item in checks if item['source'] == 'prices')['age_days'] is None
+    assert 'private error details' not in str(checks)
+    assert client.put('/v3/settings/attention', json={'version': 0, 'rules': {},
+        'freshness_days': {'sales': 4, 'tonya': 4}}).status_code == 200
+    assert {item['source'] for item in client.get('/v3/health').json()['stale_sources']} == {
+        'finance', 'prices', 'unit_sheet', 'fulfillment',
+    }
+    app.dependency_overrides[actor] = lambda: user('marketplace_manager')
+    assert {item['source'] for item in client.get('/v3/health').json()['stale_sources']} == {'prices', 'fulfillment'}
+
+
+def test_drr_and_margin_goals_are_scoped_and_optional():
+    settings = attention_rules.Thresholds(version=0, rules=attention_rules.DEFAULTS)
+    signal = attention_rules.metric_attention
+    assert signal(settings, 'drr', Decimal('10')) is None
+    assert signal(settings, 'drr', Decimal('11')).threshold == 10
+    assert signal(settings, 'drr', Decimal('15')).level == 'critical'
+    settings.targets = attention_rules.Targets(drr=None, drr_providers={'wb': 12, 'ym': 0}, drr_categories={'Еда': 8},
+        margin=20, margin_categories={'Еда': 25})
+    assert signal(settings, 'drr', Decimal('50'), provider='ozon') is None
+    assert signal(settings, 'drr', Decimal('0'), provider='ym') is None
+    assert signal(settings, 'drr', Decimal('1'), provider='ym').level == 'critical'
+    assert signal(settings, 'drr', Decimal('13'), provider='wb').threshold == 12
+    assert signal(settings, 'drr', Decimal('9'), provider='wb', category='Еда').threshold == 8
+    assert signal(settings, 'margin', Decimal('18')).threshold == 20
+    assert signal(settings, 'margin', Decimal('23'), category='Еда').threshold == 25
+    assert signal(settings, 'margin', Decimal('23'), category='Еда', policy=SimpleNamespace(min_margin_pct=22)) is None
+    assert signal(settings, 'margin', Decimal('-1')).level == 'critical'
+
+
+def test_rule_only_updates_keep_targets_and_read_legacy_settings(client, engine):
+    with Session(engine) as db, db.begin():
+        db.add(AttentionSettings(tenant_id='pa1', version=2, rules={'drr': {'enabled': False}}))
+    legacy = client.get('/v3/settings/attention').json()
+    assert legacy['targets']['drr'] == '10' and not legacy['rules']['drr']['enabled']
+    updated = client.put('/v3/settings/attention', json={'version': 2, 'rules': {}, 'targets': {'drr': None, 'margin': '24'}})
+    assert updated.status_code == 200
+    assert client.put('/v3/settings/attention', json={'version': 3, 'rules': {'sales_drop': {'enabled': False}}}).status_code == 200
+    assert client.get('/v3/settings/attention').json()['targets'] == updated.json()['targets']
+
+
+def test_report_and_explanation_share_the_override_for_the_selected_category(client, populated, engine):
+    with Session(engine) as db, db.begin():
+        db.execute(update(FactSKUDay).where(FactSKUDay.tenant_id == 'pa1', FactSKUDay.provider == 'wb',
+            FactSKUDay.grain == 'offer').values(ads=11))
+    assert client.put('/v3/settings/attention', json={'version': 0, 'rules': {},
+        'targets': {'drr_providers': {'wb': 20}, 'drr_categories': {'Еда': 8}}}).status_code == 200
+    filters = {'provider': ['wb']}
+    report = client.post('/v3/reports/query', json={'period': OCTOBER, 'metrics': ['drr'],
+        'dimensions': ['category'], 'filters': filters}).json()
+    assert report['totals']['metrics']['drr']['attention'] is None
+    row = next(row for row in report['rows'] if row['dimensions']['category'] == 'Еда')
+    signal = row['metrics']['drr']['attention']
+    assert Decimal(signal['threshold']) == 8
+    result = explain(client, 'report', 'drr', filters={'filters': filters, 'selection': {'category': 'Еда'}})
+    assert result['attention'] == [signal]
 
 
 def test_report_from_table_uses_same_filtered_rows(client, engine):

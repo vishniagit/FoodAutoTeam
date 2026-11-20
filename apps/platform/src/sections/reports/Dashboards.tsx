@@ -48,6 +48,7 @@ import {
 } from "./period-model";
 import PeriodControl from "./PeriodControl";
 import ReportResult from "./ReportResult";
+import { SourceFreshness } from "../../explain/SourceFreshness";
 import { ExportButton, PrintArea, PrintButton } from "./ExportPrint";
 
 const icons = {
@@ -648,6 +649,8 @@ export function Dashboard({
                     <p role="alert">{result.error.detail}</p>
                   ) : result?.result ? (
                     <>
+                      {result.result.source === "system" && <SourceFreshness kinds={["sales", "finance"]}
+                        providers={reports.find((doc) => doc.id === widget.report_id)?.query?.filters?.provider?.map(String)} />}
                       {catalog && <State query={catalog} />}
                       {catalog?.data && (
                         <ReportResult

@@ -1,4 +1,5 @@
 import { ExplainValue } from "../../explain/ExplainValue";
+import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { useExplain } from "../../explain/context";
 import { fixedPeriod, type ExplainRequest } from "../../explain/model";
 import { useScreenParams } from "../../experience/Navigation";
@@ -58,6 +59,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
     filters: { view: "prices", provider: filters.provider ?? "all", offer },
   }) : undefined;
   const canWrite = me.permissions.includes("mp_actions.write");
+  const filtered = useAttentionFilter(data?.items ?? [], (row) => !!row.attention);
   return (
     <ScreenLayout page={`sales:prices:${tab}`} className="stack dashboard-gap">
       <Tabs
@@ -98,6 +100,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                     (r) => `${r.name} · ${providerName(r.provider)}`,
                   )}
                   pointIds={data.items.map((r) => r.offer_id)}
+                  pointAttention={(point) => data.items.find((row) => row.offer_id === point.pointId)?.attention}
                   onPointClick={(point) => {
                     const payload = request("price", point.pointId);
                     if (payload) explain?.(payload);
@@ -107,10 +110,11 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                   aggregation="none"
                   basis={data.snapshot_reason ?? undefined}
                 />
+                <AttentionFilter {...filtered.controls} />
                 {data.items.length ? (
                   <DataTable
                       defaultVisible={(ids) => ids.slice(0, 6)} tableId="sales.prices.1"
-                    data={data.items}
+                    data={filtered.rows}
                     caption={t.prices}
                     columns={[
                       { accessorKey: "name", header: t.product },

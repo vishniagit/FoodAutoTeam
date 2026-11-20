@@ -9,6 +9,7 @@ import { SidePanel } from "../ui/SidePanel";
 import { Button, PageHeader, Skeleton } from "../ui/primitives";
 import { ExplainContext } from "./context";
 import { explainCopy as t } from "./copy";
+import { AttentionFilter, useAttentionFilter } from "./AttentionFilter";
 import { back, step, visibleFormula, type ExplainRequest, type Explanation, type Path } from "./model";
 import "./explain.css";
 
@@ -165,10 +166,9 @@ function ExplanationContent({ data, path, setPath }: {
 
 function Contributors({ data, choose }: { data: Explanation; choose: (key: string | null) => void }) {
   const [expanded, expand] = useState(false);
-  const [only, filter] = useState(false);
   const breakdown = data.breakdown!;
-  const marked = breakdown.items.filter((row) => row.attention);
-  const items = (only ? marked : breakdown.items).slice().sort((a, b) => Math.abs(Number(b.value)) - Math.abs(Number(a.value)));
+  const filtered = useAttentionFilter(breakdown.items, (row) => !!row.attention);
+  const items = filtered.rows.slice().sort((a, b) => Math.abs(Number(b.value)) - Math.abs(Number(a.value)));
   const hidden = items.slice(10);
   const add = (field: "value" | "share" | "delta") =>
     hidden.every((row) => row[field] != null) ? hidden.reduce((sum, row) => sum + Number(row[field]), 0) : null;
@@ -180,12 +180,7 @@ function Contributors({ data, choose }: { data: Explanation; choose: (key: strin
   return (
     <section className="explain-section">
       <PageHeader level={2} subtitle="" title={breakdown.label} />
-      {!!marked.length && (
-        <p><AttentionMark level={marked.some((row) => row.attention?.level === "critical") ? "critical" : "serious"}>
-          {t.count(marked.length)}</AttentionMark>{" "}
-          <label><input type="checkbox" checked={only} onChange={(e) => filter(e.target.checked)} /> {t.only}</label>
-        </p>
-      )}
+      <AttentionFilter {...filtered.controls} />
       <ul className="explain-list">
         {shown.map((row) => (
           <li key={row.key ?? "null"} className="explain-contributor">
@@ -215,7 +210,7 @@ function Contributors({ data, choose }: { data: Explanation; choose: (key: strin
           {!expanded && breakdown.reconciled && <span className="numeric">{number(add("value"), data.unit)} · {number(add("share"), t.percent)}</span>}
         </li>}
       </ul>
-      {!only && comparable && (
+      {!filtered.controls.only && comparable && (
         <Waterfall data={data} changes={[
           ...shown.map(({ label, delta }) => [label, Number(delta)] as const),
           ...(!expanded && hidden.length ? [[t.other, Number(add("delta"))] as const] : []),

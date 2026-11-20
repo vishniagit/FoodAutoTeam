@@ -230,6 +230,23 @@ def report_adapter(db, user, body, settings, *, sales=False, operational=False):
         if unit == '%':
             formula.append(term('Перевод в проценты', 100, '×', ''))
     breakdown, records = None, None
+    sku_id = attention_rules.scope(filters, 'sku') if source == 'system' else None
+    dimension_skus = {row['dimensions'][next_dimension] for row in current} if source == 'system' and next_dimension == 'sku' else set()
+    sku_ids = (dimension_skus | {sku_id}) - {None} if metric in {'margin', 'drr'} else set()
+    categories = attention_rules.sku_categories(db, user, sku_ids)
+    policies = attention_rules.policy_targets(db, user, sku_ids) if metric == 'margin' else {}
+
+    def signal(amount, old_amount, dimensions):
+        if known:
+            return None
+        if source != 'system':
+            return attention_rules.metric_attention(settings, metric, amount, old_amount)
+        sku = dimensions.get('sku', sku_id)
+        return attention_rules.metric_attention(settings, metric, amount, old_amount,
+            provider=dimensions.get('provider', attention_rules.scope(filters, 'provider')),
+            category=dimensions.get('category', attention_rules.scope(filters, 'category') or categories.get(sku)),
+            policy=policies.get(sku))
+
     if current and next_dimension:
         old_map = {path_key(source, r['dimensions'][next_dimension]): r['metrics'] for r in old}
         titles = names(db, user, next_dimension, [r['dimensions'][next_dimension] for r in current]) if source == 'system' else {}
@@ -251,7 +268,7 @@ def report_adapter(db, user, body, settings, *, sales=False, operational=False):
                 value=item_value, share=None if parts else percent(item_value, value),
                 delta=item_value - item_previous if item_value is not None and item_previous is not None else None,
                 numerator=inputs[0] if inputs else None, denominator=inputs[1] if inputs else None,
-                contribution=contribution, attention=attention_rules.metric_attention(settings, metric, item_value, item_previous)))
+                contribution=contribution, attention=signal(item_value, item_previous, row['dimensions'])))
         known_sum = sum((r.value for r in contributors if r.value is not None), ZERO)
         reconciled = known_sum == value and all(r.value is not None for r in contributors) if not parts and value is not None else None
         breakdown = ExplainBreakdown(dimension=next_dimension, label=available[next_dimension], items=contributors, reconciled=reconciled)
@@ -273,7 +290,7 @@ def report_adapter(db, user, body, settings, *, sales=False, operational=False):
     if filters.get('provider'):
         date_range.append(Fact.provider.in_(filters['provider']))
     latest = db.scalar(select(func.max(Fact.updated_at)).where(*date_range)) if source == 'system' else None
-    warning = attention_rules.metric_attention(settings, metric, value, previous)
+    warning = signal(value, previous, {})
     display_filters = [available[key] + ' · ' + ', '.join(label_for(key, v, names(db, user, key, values) if source == 'system' else {}) for v in values)
                        for key, values in {**query.filters, **{k: [v] for k, v in selection.items()}}.items() if values]
     return response(body, label, unit, value, previous=previous, previous_period=previous_period, filters=display_filters,

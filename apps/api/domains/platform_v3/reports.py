@@ -43,7 +43,7 @@ def catalog(source: str='system',user=Depends(actor),db=Depends(db_session)):
 @router.post('/reports/query',response_model=s.QueryResult)
 def query(body:s.Query,user=Depends(actor),db=Depends(db_session)):
     from ...services import attention_rules
-    return attention_rules.annotate_report(attention_rules.read(db, user), reports.execute(db,user,body))
+    return attention_rules.annotate_report(db, user, attention_rules.read(db, user), reports.execute(db, user, body), body.filters)
 
 
 @router.post('/reports/query-batch',response_model=s.BatchResult)

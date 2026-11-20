@@ -50,6 +50,7 @@ def save_prefs(db, user, prefs):
 
 
 def health(db, user, version):
+    from .attention_freshness import sources
     syncs = dict(db.execute(select(MarketplaceAccount.provider, func.max(MarketplaceStream.last_success_at))
         .join(MarketplaceStream, (MarketplaceStream.account_id == MarketplaceAccount.id) & (MarketplaceStream.tenant_id == MarketplaceAccount.tenant_id))
         .where(MarketplaceAccount.tenant_id == user['tenant_id']).group_by(MarketplaceAccount.provider)).all())
@@ -73,6 +74,7 @@ def health(db, user, version):
             .order_by(MarketplaceStream.kind)):
         failing.setdefault(provider, []).append(SYNC_KINDS.get(kind, (kind,))[0])
     return {'status': 'ok', 'version': version,
+            'stale_sources': sources(db, user),
             'marketplaces': [{'provider': provider, 'last_success_at': syncs.get(provider), 'failing': failing.get(provider, []),
                               'reason': None if syncs.get(provider) else 'Нет данных об успешной синхронизации'} for provider in ('wb', 'ozon', 'ym')],
             'ai': {'state': state, 'queued': queued, 'running': running, 'last_activity_at': last, 'reason': reason}}

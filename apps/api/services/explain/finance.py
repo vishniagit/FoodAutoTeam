@@ -382,9 +382,11 @@ def unit_adapter(db, user, body, settings):
         formula = [term('Прибыль на единицу', row['profit'], unit='₽'), term('Цена', row['price'], '÷', '₽'),
                    term('Перевод в проценты', 100, '×', '')]
     href = '/products/' + quote(row['sku_id'], safe='') + '?tab=economics'
-    policy = attention_rules.policy_targets(db, user, {row['sku_id']}).get(row['sku_id'])
-    rule = attention_rules.evaluate(settings, 'profit', row['margin'], target=policy.min_margin_pct if policy else None,
-                                    loss=row['profit']) if metric in ('margin', 'profit') else None
+    rule = None
+    if metric in ('margin', 'profit'):
+        sku_ids = {row['sku_id']}
+        rule = attention_rules.unit_signal(settings, row, attention_rules.sku_categories(db, user, sku_ids),
+                                           attention_rules.policy_targets(db, user, sku_ids))
     return response(body, labels[metric], '%' if metric == 'margin' else 'шт' if metric == 'actual.units' else '₽',
                     value, filters=[row['name'], row['account']], formula=formula,
                     rows=ExplainRows(items=[ExplainRow(key='price', label='Снимок цены · ' + row['name'], value=decimal(row['price']),

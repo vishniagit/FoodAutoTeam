@@ -1,4 +1,5 @@
 import { effectiveRoles } from "../../shell/model";
+import { SourceFreshness } from "../../explain/SourceFreshness";
 import { useBlockProjection } from "../../experience/block-context";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { OverflowActions } from "../../ui/OverflowActions";
@@ -144,6 +145,12 @@ export default function Finance({ me }: { me: Me }) {
               />
             ))}
         </Toolbar>
+        <SourceFreshness kinds={
+          tab === "unit" ? ["prices", "finance", "unit_sheet", "fulfillment"] :
+          tab === "marketplace" ? ["finance"] :
+          tab === "pnl" || tab === "structure" || tab === "budget" ? ["finance", "tonya", "unit_sheet"] :
+          tab === "calendar" || tab === "expenses" ? ["tonya"] : []
+        } />
         {!valid && (
           <p role="alert" className="p6-error">
             {f.distinct}

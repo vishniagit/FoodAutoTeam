@@ -1,6 +1,7 @@
 import { explainCopy } from "../../explain/copy";
 import { useExplain } from "../../explain/context";
 import { attentionTitle } from "../../ui/Attention";
+import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { Pencil } from "lucide-react";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { monthPeriod, type ExplainRequest } from "../../explain/model";
@@ -93,6 +94,10 @@ export default function Pnl({
   const data = query.data;
   const rows = data ? pnlRows(data.months) : [];
   const latest = data?.months.find((month) => month.month === months.at(-1));
+  const filteredRows = useAttentionFilter(rows,
+    (row) => !!data?.months.some((month) => month.rows.some((line) => line.code === row.code && line.attention)));
+  const filteredTotals = useAttentionFilter(latest?.totals ?? [],
+    (row) => !!data?.months.some((month) => month.totals.some((line) => line.key === row.key && line.attention)));
   const guidance = useChartGuidance(
     latest
       ? [
@@ -274,6 +279,8 @@ export default function Pnl({
                           : undefined
                       }
                       pointIds={waterfall.map((w) => w.code)}
+                      pointAttention={(point) => latest.totals.find((total) => total.key === point.pointId)?.attention ??
+                        latest.rows.find((row) => row.code === point.pointId)?.attention}
                       onPointClick={(point) => {
                         if (!point.pointId) return;
                         if (explain) explain({
@@ -311,6 +318,7 @@ export default function Pnl({
                   <span className="small muted">{f.rowCount(rows.length)}</span>
                 }
               >
+                <AttentionFilter {...filteredRows.controls} />
                 <Table
                   // H18: months are columns — a genuinely wide table, the article column stays.
                   wide
@@ -335,7 +343,7 @@ export default function Pnl({
                     f.source,
                   ]}
                 >
-                  {rows.map((row) => (
+                  {filteredRows.rows.map((row) => (
                     <Fragment key={row.code}>
                       <tr key={row.code}>
                         <th
@@ -484,6 +492,7 @@ export default function Pnl({
             </ScreenBlock>
             <ScreenBlock id="totals" title={motionCopy.blockTitles.totals}>
               <Card title={f.totals}>
+                <AttentionFilter {...filteredTotals.controls} />
                 <Table
                   tableId="finance.pnl.2"
                   columnIds={[
@@ -502,7 +511,7 @@ export default function Pnl({
                     ]),
                   ]}
                 >
-                  {latest.totals.map((total) => (
+                  {filteredTotals.rows.map((total) => (
                     <tr key={total.key}>
                       <th scope="row" title={total.formula}>
                         {total.label}

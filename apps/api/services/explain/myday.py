@@ -35,10 +35,18 @@ def myday_adapter(db, user, body, settings):
             raise HTTPException(403, 'Нет доступа к отзывам')
         data = platform_snapshots.read(db, user, 'myday', {'role': role}, lambda: platform_myday.myday(db, user, role))
         if metric == 'content':
-            href, source, label = '/products?tab=content', 'Каталог карточек', 'Карточки в очереди'
-            value = None if data['role_data_reason'] else len(data['content_queue'])
-            rows = [ExplainRow(key=row['id'], label=row.get('name') or row.get('title') or row['id'], value=1, source=source,
-                        href=link('/products', sku=row['id'])) for row in data['content_queue'][:50]]
+            href = link('/factory', tab='queue', source='attention', design='true' if role == 'designer' else None)
+            source, label = 'Каталог карточек', 'Карточки в очереди'
+            queue = data['content_queue']
+            if role == 'designer':
+                queue = [row for row in queue if any(
+                    fragment in issue['code'] for issue in row['issues'] for fragment in ('photo', 'image', 'infographic'))]
+            value = None if data['role_data_reason'] else len(queue)
+            rows = []
+            for row in queue[:50] if value is not None else ():
+                identity = f"{row['provider']}:{row['external_id']}"
+                target = link('/factory', sku=row['sku_id']) if row.get('sku_id') else href
+                rows.append(ExplainRow(key=identity, label=row['name'] or identity, value=1, source=source, href=target))
         else:
             from sqlalchemy import select
             from ...workspace_models import Review

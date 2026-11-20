@@ -1,4 +1,5 @@
 import type { EChartsCoreOption } from "echarts/core";
+import { chartPoint, type ChartPoint } from "./chart-point";
 import {
   marker,
   marketplace,
@@ -86,7 +87,11 @@ export function chartOptions(
   texture: boolean,
   guidance?: import("./use-chart-guidance").Guidance,
   /** H18: name each line at its last point (≤ 4 series, legend stays). */
-  options: { endLabels?: boolean } = {},
+  options: {
+    endLabels?: boolean;
+    metric?: string;
+    pointAttention?: (point: ChartPoint) => import("../explain/model").Attention | null | undefined;
+  } = {},
 ): EChartsCoreOption {
   const css = getComputedStyle(document.documentElement),
     color = (name: string) => css.getPropertyValue(name).trim();
@@ -112,15 +117,21 @@ export function chartOptions(
       (last, value, index) => (value === null ? last : index),
       -1,
     );
+    const signals = !previous && options.pointAttention ? s.values.map((_, index) => {
+      const point = chartPoint(data, index, i);
+      return point && options.pointAttention?.({ ...point, metric: settings.metric ?? options.metric,
+        breakdown: settings.breakdown, grain: settings.grain });
+    }) : [];
+    const marked = signals.some(Boolean);
     return {
       id: s.id,
       name: s.label,
       type: line ? "line" : "bar",
       // The previous period is a reference line, never part of the stack.
       stack: waterfall ? "flow" : stacked && !previous ? "stack" : undefined,
-      data: s.values.map((v, index) => ({
-        value: waterfall ? (v === null ? null : Math.abs(v)) : v,
-        itemStyle: waterfall
+      data: s.values.map((v, index) => {
+        const signal = signals[index];
+        const style = waterfall
           ? {
               color: color(
                 index === 0 || index === s.values.length - 1
@@ -132,13 +143,18 @@ export function chartOptions(
             }
           : data.categoryIds
             ? { color: chartColor(data.categoryIds[index], css) }
-            : undefined,
-        symbol: data.coverage[index]
-          ? "emptyCircle"
-          : data.categoryIds
-            ? symbol(data.categoryIds[index])
-            : undefined,
-      })),
+            : undefined;
+        return {
+          value: waterfall ? (v === null ? null : Math.abs(v)) : v,
+          itemStyle: signal ? { ...style, borderWidth: 3,
+            borderColor: color(signal.level === "critical" ? "--danger" : "--serious") } : style,
+          symbol: marked && line && !signal ? "none" : data.coverage[index]
+            ? "emptyCircle"
+            : data.categoryIds
+              ? symbol(data.categoryIds[index])
+              : undefined,
+        };
+      }),
       barMaxWidth: waterfall ? 72 : 36,
       barCategoryGap: waterfall ? "35%" : "30%",
       barGap: "8%",
@@ -146,8 +162,8 @@ export function chartOptions(
       connectNulls: false,
       symbol: symbol(s.id),
       symbolSize: 8,
-      showSymbol: false,
-      showAllSymbol: false,
+      showSymbol: line && marked,
+      showAllSymbol: line && marked,
       lineStyle: {
         width: 2,
         cap: "round",

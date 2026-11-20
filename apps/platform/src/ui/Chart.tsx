@@ -52,6 +52,7 @@ import {
 import { downloadCSV, downloadPNG, downloadXLSX } from "./chart-download";
 import { useChartSettings } from "./use-chart-settings";
 import { chartPoint, type ChartPoint } from "./chart-point";
+import { explainCopy } from "../explain/copy";
 import { p23 } from "../i18n/p23";
 import "./charts.css";
 register([
@@ -92,6 +93,7 @@ export type ChartProps = {
   categoryIds?: string[];
   pointIds?: string[];
   onPointClick?: (point: ChartPoint) => void;
+  pointAttention?: (point: ChartPoint) => import("../explain/model").Attention | null | undefined;
   valueLabels?: "all" | "maximum";
   basis?: string;
   reason?: string;
@@ -337,7 +339,7 @@ export default function Chart(props: ChartProps) {
             chart.getWidth(),
             context?.chartPatterns ?? false,
             guidance,
-            { endLabels: props.endLabels },
+            { endLabels: props.endLabels, pointAttention: props.pointAttention, metric: props.metricId },
           ),
         ),
         true,
@@ -403,7 +405,7 @@ export default function Chart(props: ChartProps) {
       chart.dispose();
       instance.current = null;
     };
-  }, [data, effective, view, empty, context?.chartPatterns, guidance, props.endLabels, props.metricId]);
+  }, [data, effective, view, empty, context?.chartPatterns, guidance, props.endLabels, props.metricId, props.pointAttention]);
   async function action(task: () => void | Promise<void>) {
     setError("");
     setBusy(true);
@@ -429,10 +431,16 @@ export default function Chart(props: ChartProps) {
     });
   }
   const readout = data.details
-    .map(
-      (s) =>
-        `${marker(data.categoryIds?.[selected] ?? s.id)} ${s.label}: ${number(s.values[selected])}\u00a0${data.detailUnit}`,
-    )
+    .map((s) => {
+      const point = props.pointAttention && !s.id.endsWith(":previous") &&
+        chartPoint(data, selected, data.series.findIndex((series) => series.id === s.id));
+      const signal = point && props.pointAttention?.({
+        ...point, breakdown: effective.breakdown, metric: effective.metric ?? props.metricId, grain: effective.grain,
+      });
+      return `${marker(data.categoryIds?.[selected] ?? s.id)} ${s.label}: ${number(s.values[selected])}\u00a0${data.detailUnit}${
+        signal ? ` · ${explainCopy[signal.level]}. ${signal.text}` : ""
+      }`;
+    })
     .join(" · ");
   const shares = useMemo(
     () => chartShares(dataset, effective, type === "waterfall"),

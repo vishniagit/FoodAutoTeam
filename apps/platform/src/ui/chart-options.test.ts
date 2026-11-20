@@ -307,6 +307,26 @@ it("marks the last observed line value without drawing symbols across missing tr
     }),
   ]);
 });
+
+it.each(["line", "bar"] as const)("outlines an attended %s point while preserving the series fill", (view) => {
+  const settings = { ...defaults, view };
+  const data = prepareChart({
+    labels: ["2026-10-01", "2026-10-02"],
+    pointIds: ["flagged", "normal"],
+    unit: "₽",
+    series: [{ id: "wb", label: "WB", values: [10, 20] }],
+  }, settings);
+  const option = chartOptions(data, settings, 1000, false, undefined, {
+    pointAttention: (point) => point.pointId === "flagged"
+      ? { level: "critical", rule: "sales_drop", threshold: "-40", actual: "-50", text: "Падение продаж" }
+      : undefined,
+  }) as { series: { showSymbol: boolean; data: { itemStyle?: { borderWidth: number; color?: string } }[] }[] };
+  expect(option.series[0].showSymbol).toBe(view === "line");
+  expect(option.series[0].data[0].itemStyle?.borderWidth).toBe(3);
+  expect(option.series[0].data[0].itemStyle?.color).toBeUndefined();
+  expect(option.series[0].data[1].itemStyle).toBeUndefined();
+});
+
 it("draws incomplete edge weeks as a dashed segment instead of a solid fall", () => {
   const settings = {
     ...defaults,

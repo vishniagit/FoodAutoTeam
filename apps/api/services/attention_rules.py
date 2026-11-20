@@ -12,6 +12,11 @@ from .audit import log
 
 Rule = Literal['profit', 'sales_drop', 'stock', 'returns', 'drr', 'budget', 'expense_review', 'price', 'stale']
 Level = Literal['critical', 'serious']
+Provider = Literal['wb', 'ozon', 'ym']
+SourceKind = Literal['sales', 'prices', 'finance', 'tonya', 'unit_sheet', 'fulfillment']
+FRESHNESS_DAYS: dict[SourceKind, int] = {
+    'sales': 2, 'prices': 2, 'finance': 8, 'tonya': 2, 'unit_sheet': 2, 'fulfillment': 2,
+}
 
 
 class AttentionSignal(BaseModel):
@@ -29,13 +34,34 @@ class Threshold(BaseModel):
     critical: Decimal | None = Field(None, ge=-100000, le=100000)
 
 
+class Targets(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    drr: Decimal | None = Field(Decimal('10'), ge=0, le=100)
+    drr_providers: dict[Provider, Decimal] = Field(default_factory=dict)
+    drr_categories: dict[str, Decimal] = Field(default_factory=dict)
+    margin: Decimal | None = Field(None, ge=0, le=100)
+    margin_categories: dict[str, Decimal] = Field(default_factory=dict)
+
+    @model_validator(mode='after')
+    def valid_overrides(self):
+        for overrides in (self.drr_providers, self.drr_categories, self.margin_categories):
+            if any(not key.strip() or len(key) > 256 or not Decimal(0) <= value <= Decimal(100)
+                   for key, value in overrides.items()):
+                raise ValueError('Цель должна быть от 0 до 100 %, название категории — до 256 символов')
+        return self
+
+
 class Thresholds(BaseModel):
     model_config = ConfigDict(extra='forbid')
     version: int = Field(ge=0)
     rules: dict[Rule, Threshold]
+    targets: Targets = Field(default_factory=Targets)
+    freshness_days: dict[SourceKind, int] = Field(default_factory=lambda: FRESHNESS_DAYS.copy())
 
     @model_validator(mode='after')
     def valid_rules(self):
+        if any(not 1 <= days <= 365 for days in self.freshness_days.values()):
+            raise ValueError('Норма свежести должна быть от 1 до 365 дней')
         for rule, value in self.rules.items():
             if value.serious is not None and value.critical is not None:
                 low = rule in LOW
@@ -75,8 +101,10 @@ def read(db, user):
     # Lightweight SQLite fixtures may intentionally create only source tables.
     exists = db.get_bind().dialect.name != 'sqlite' or inspect(db.connection()).has_table(AttentionSettings.__tablename__)
     row = db.get(AttentionSettings, user['tenant_id']) if exists else None
-    settings = {**DEFAULTS, **{key: Threshold.model_validate(value) for key, value in (row.rules if row else {}).items()}}
-    return Thresholds(version=row.version if row else 0, rules=settings)
+    stored = row.rules if row else {}
+    return Thresholds(version=row.version if row else 0, rules={**DEFAULTS, **stored.get('rules', stored)},
+                      targets=stored.get('targets', {}),
+                      freshness_days={**FRESHNESS_DAYS, **stored.get('freshness_days', {})})
 
 
 def can_write(user):
@@ -89,8 +117,11 @@ def save(db, user, body):
     before = read(db, user)
     if body.version != before.version:
         raise HTTPException(409, 'Пороги изменились. Обновите страницу')
-    updated = Thresholds(version=before.version + 1, rules={**before.rules, **body.rules})
-    rules = updated.model_dump(mode='json')['rules']
+    updated = Thresholds(version=before.version + 1, rules={**before.rules, **body.rules},
+                         targets=body.targets if 'targets' in body.model_fields_set else before.targets,
+                         freshness_days={**before.freshness_days,
+                                         **(body.freshness_days if 'freshness_days' in body.model_fields_set else {})})
+    rules = updated.model_dump(mode='json', exclude={'version'})
     tenant = user['tenant_id']
     try:
         if before.version == 0:
@@ -121,6 +152,8 @@ def evaluate(settings, rule, actual, *, target=None, loss=None, unavailable=Fals
     actual = Decimal(str(actual))
     target = Decimal(str(target)) if target is not None else None
     if rule in {'price', 'returns', 'drr'} and target is None:
+        return None
+    if rule == 'drr' and target == 0 and actual <= 0:
         return None
     for level in ('critical', 'serious'):
         threshold = getattr(config, level)
@@ -153,47 +186,79 @@ def evaluate(settings, rule, actual, *, target=None, loss=None, unavailable=Fals
     return None
 
 
-def metric_attention(settings, metric, value, previous=None, *, target=None):
+def drr_target(settings, provider=None, category=None):
+    return settings.targets.drr_categories.get(category, settings.targets.drr_providers.get(provider, settings.targets.drr))
+
+
+def margin_target(settings, category=None, policy=None):
+    if policy is not None and policy.min_margin_pct is not None:
+        return policy.min_margin_pct
+    return settings.targets.margin_categories.get(category, settings.targets.margin)
+
+
+def scope(filters, key):
+    values = filters.get(key) or []
+    return values[0] if len(values) == 1 else None
+
+
+def metric_attention(settings, metric, value, previous=None, *, provider=None, category=None, policy=None):
     if value is None:
         return None
-    if metric in {'profit', 'profit_known', 'profit_net', 'profit_net_known', 'margin',
+    if metric == 'margin':
+        return evaluate(settings, 'profit', value, target=margin_target(settings, category, policy))
+    if metric in {'profit', 'profit_known', 'profit_net', 'profit_net_known',
                   'gross_profit', 'operating_profit', 'before_tax', 'net_profit', 'marketplace_margin'}:
-        return evaluate(settings, 'profit', value, target=target)
+        return evaluate(settings, 'profit', value)
     if metric in {'revenue', 'revenue_operational', 'units', 'sales_quantity', 'sales_amount', 'net_amount', 'net_revenue'} and previous:
         return evaluate(settings, 'sales_drop', (value - previous) * 100 / abs(previous))
     if metric == 'drr':
-        return evaluate(settings, 'drr', value, target=target)
+        return evaluate(settings, 'drr', value, target=drr_target(settings, provider, category))
     return None
 
 
-def for_cell(settings, metric, cell, previous=None):
+def for_cell(settings, metric, cell, previous=None, **context):
     value = cell.get('value')
     before = previous.get('value') if previous else None
     return metric_attention(settings, metric, Decimal(value) if value is not None else None,
-                            Decimal(before) if before is not None else None)
+                            Decimal(before) if before is not None else None, **context)
 
 
-def annotate_cells(settings, current, previous=None):
+def annotate_cells(settings, current, previous=None, **context):
     for key, cell in current.items():
-        warning = for_cell(settings, key, cell, (previous or {}).get(key))
+        warning = for_cell(settings, key, cell, (previous or {}).get(key), **context)
         if warning:
             cell['attention'] = warning.model_dump(mode='json')
 
 
-def annotate_sales(db, user, result):
+def annotate_sales(db, user, result, provider=None):
     from copy import deepcopy
     result = deepcopy(result)
     settings = read(db, user)
     for row in [result, *result['providers']]:
-        annotate_cells(settings, row['current'], row.get('previous'))
+        annotate_cells(settings, row['current'], row.get('previous'), provider=row.get('provider', provider))
     for point in result['daily']:
-        annotate_cells(settings, point['metrics'], point.get('previous_metrics'))
+        annotate_cells(settings, point['metrics'], point.get('previous_metrics'), provider=point.get('provider', provider))
     return result
 
 
-def annotate_report(settings, result):
-    for row in [result['totals'], *result['rows'], *(row for group in result.get('marginals', {}).values() for row in group)]:
-        annotate_cells(settings, row['metrics'], row.get('previous'))
+def annotate_report(db, user, settings, result, filters):
+    rows = [result['totals'], *result['rows'], *(row for group in result.get('marginals', {}).values() for row in group)]
+    if result['source'] != 'system':
+        for row in rows:
+            annotate_cells(settings, row['metrics'], row.get('previous'))
+        return result
+    default_sku = scope(filters, 'sku')
+    sku_ids = {row.get('dimensions', {}).get('sku', default_sku) for row in rows
+               if {'margin', 'drr'} & row['metrics'].keys()} - {None}
+    policies = policy_targets(db, user, sku_ids) if 'margin' in result['totals']['metrics'] else {}
+    categories = sku_categories(db, user, sku_ids)
+    for row in rows:
+        dims = row.get('dimensions', {})
+        sku_id = dims.get('sku', default_sku)
+        annotate_cells(settings, row['metrics'], row.get('previous'),
+                       provider=dims.get('provider', scope(filters, 'provider')),
+                       category=dims.get('category', scope(filters, 'category') or categories.get(sku_id)),
+                       policy=policies.get(sku_id))
     return result
 
 
@@ -225,13 +290,28 @@ def policy_targets(db, user, sku_ids):
         ProductPolicy.tenant_id == user['tenant_id'], ProductPolicy.sku_id.in_(sku_ids)))}
 
 
+def sku_categories(db, user, sku_ids):
+    from ..models import SKU
+    if not sku_ids:
+        return {}
+    return dict(db.execute(select(SKU.id, SKU.category).where(
+        SKU.tenant_id == user['tenant_id'], SKU.id.in_(sku_ids))).all())
+
+
+def unit_signal(settings, row, categories, policies):
+    sku_id = row['sku_id']
+    return evaluate(settings, 'profit', row.get('margin'),
+                    target=margin_target(settings, categories.get(sku_id), policies.get(sku_id)),
+                    loss=row.get('profit'))
+
+
 def annotate_unit(db, user, rows):
     settings = read(db, user)
-    policies = policy_targets(db, user, {row['sku_id'] for row in rows})
+    sku_ids = {row['sku_id'] for row in rows}
+    policies = policy_targets(db, user, sku_ids)
+    categories = sku_categories(db, user, sku_ids)
     for row in rows:
-        policy = policies.get(row['sku_id'])
-        warning = evaluate(settings, 'profit', row.get('margin'), target=policy.min_margin_pct if policy else None,
-                           loss=row.get('profit'))
+        warning = unit_signal(settings, row, categories, policies)
         if warning:
             row['attention'] = warning.model_dump(mode='json')
 

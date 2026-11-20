@@ -90,6 +90,28 @@
   padding-block: var(--s2);
 }
 .explain-threshold-row input { min-width: 0; }
+.explain-settings-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--s3);
+}
+.explain-attention-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s3);
+  margin-block: var(--s2);
+}
+.explain-attention-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.explain-freshness {
+  display: grid;
+  gap: var(--s1);
+  margin-block: var(--s2);
+}
 @container (max-width: 25rem) {
   .explain-row {
     row-gap: var(--s1);

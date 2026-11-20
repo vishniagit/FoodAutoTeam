@@ -52,7 +52,12 @@ export function Trends({
                 : key === "monthly"
                   ? "month"
                   : "category";
-            const chart = breakdownSeries(data[key] ?? [], dim);
+            const rows = data[key] ?? [];
+            const chart = breakdownSeries(rows, dim);
+            const signals = new Map(rows.map((row) => [
+              `${row.dimensions[dim] ?? t.noData}:${row.dimensions.provider}`,
+              row.metrics.revenue?.attention,
+            ]));
             return (
               <ScreenBlock
                 id={`details-${String(key).replace(/[^a-zA-Z0-9_:-]/g, "_")}`}
@@ -73,7 +78,11 @@ export function Trends({
                           ]
                         : undefined
                   }
-                  pointIds={dim === "category" ? chart.labels : undefined}
+                  pointIds={chart.labels}
+                  pointAttention={(point) => {
+                    if (!point.pointId || !point.provider || (dim !== "category" && point.grain !== dim)) return;
+                    return signals.get(`${point.pointId}:${point.provider}`);
+                  }}
                   onPointClick={(point) => {
                     if (!explain) {
                       drill(chartDestination("/products", point, [data.period.since, data.period.until], filters.provider));

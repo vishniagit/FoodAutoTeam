@@ -1,4 +1,4 @@
-import { marketplace, type PreparedChart } from "./chart-model";
+import { marketplace, type ChartSettings, type PreparedChart } from "./chart-model";
 
 export type ChartPoint = {
   label: string;
@@ -8,6 +8,7 @@ export type ChartPoint = {
   period?: [string, string];
   breakdown?: string;
   metric?: string;
+  grain?: ChartSettings["grain"];
 };
 
 /** Use prepared identities: visible indices change after filtering and top-N. */

@@ -11,6 +11,7 @@ root = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(root), str(root / 'tests')]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('directory', type=Path)
+parser.add_argument('--host', default='127.0.0.1', choices=('127.0.0.1', '127.0.0.2'))
 args = parser.parse_args()
 directory = args.directory.resolve()
 if directory.parent != Path('/tmp') or not directory.name.startswith('codex-DD1-'):
@@ -41,10 +42,11 @@ from apps.api.main import app
 from apps.api.models import Task, now
 from apps.api.mp_action_models import MPAction
 from apps.api.local_account_models import LocalAccount
+from apps.api.marketplace_work_models import MarketplaceStream
 from apps.api.platform_models import PlatformUserPrefs
 from apps.api.platform_snapshot_models import PlatformReadSnapshot
 from apps.api.report_models import FactSKUDay, SavedReport
-from apps.api.services import platform_snapshots, product_economics
+from apps.api.services import insights_v3, platform_snapshots, product_economics
 from apps.api.services.local_auth import hash_password
 from apps.api.services.request_limits import RequestLimiter, config_from_env
 from apps.api.services.request_metrics import RequestMetrics
@@ -69,6 +71,8 @@ with Session(engine) as db, db.begin():
             prefs={'theme': 'light', 'reduced_motion': True, 'onboarding': {'dismissed': True}}))
     db.add(Task(tenant_id='pa1', title='Проверить начисления за октябрь', role='head', source='manual',
                 status='open', assignee_id='dd1-head', due_at=now() - timedelta(days=3)))
+    db.add(MarketplaceStream(tenant_id='pa1', account_id='wb', kind='sales', enabled=True, interval_minutes=60,
+                            last_success_at=now() - timedelta(days=3)))
     for row in db.scalars(select(FactSKUDay).where(FactSKUDay.tenant_id == 'pa1',
             FactSKUDay.provider == 'wb', FactSKUDay.grain == 'offer',
             FactSKUDay.day.between(date(2026, 10, 1), date(2026, 10, 31)))):
@@ -94,6 +98,21 @@ with Session(engine) as db, db.begin():
           params=params, payload=product, computed_at=now(),
           watermark=platform_snapshots.watermark(db, 'pa1', 'product_economics')))
 
+for suffix in ('head', 'manager'):
+    with Session(engine) as db:
+        actor = platform_snapshots.current_actor(db, 'local:dd1-' + suffix, 'pa1')
+        params = insights_v3.parameters(db, actor)
+    for kind, arguments in (
+        ('insights', params),
+        ('insight_analyses', {key: params[key] for key in ('since', 'until', 'provider')} | {'threshold': 90}),
+    ):
+        key = platform_snapshots.enqueue(engine, actor, kind, arguments)
+        platform_snapshots.refresh(engine, key)
+        with Session(engine) as db:
+            snapshot = db.get(PlatformReadSnapshot, key)
+            if snapshot.payload is None:
+                raise RuntimeError(f'Failed to warm {kind} for {suffix}')
+
 
 @asynccontextmanager
 async def lifespan(api):
@@ -107,4 +126,4 @@ async def lifespan(api):
 
 
 app.router.lifespan_context = lifespan
-uvicorn.run(app, host='127.0.0.1', port=13243, log_level='warning', access_log=False)
+uvicorn.run(app, host=args.host, port=13243, log_level='warning', access_log=False)

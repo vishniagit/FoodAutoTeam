@@ -1,4 +1,5 @@
 import { ExplainValue } from "../../explain/ExplainValue";
+import { AttentionTable } from "../../explain/AttentionFilter";
 import { attentionOf, monthPeriod, type ExplainRequest } from "../../explain/model";
 import { effectiveRoles } from "../../shell/model";
 import { layoutCopy } from "../../experience/layout-copy";
@@ -154,6 +155,7 @@ function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
         }}
       >
         <FormSection>
+          <AttentionTable rows={rows} marked={(row) => !!attentionOf(row.attention)}>{(visible) => (
           <Table tableId="finance.budget-plan.2"
             caption={a.tabs.budget}
             headings={[
@@ -165,7 +167,7 @@ function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
               a.status,
             ]}
           >
-            {rows.map((r) => (
+            {visible.map((r) => (
               <tr className="p21-budget" key={text(r.code)}>
                 <th scope="row">{text(r.label)}</th>
                 <td>
@@ -209,6 +211,7 @@ function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
               </tr>
             ))}
           </Table>
+          )}</AttentionTable>
           <Table tableId="finance.budget-plan.3"
             caption={a.tabs.budget}
             headings={[a.article, a.plan, a.fact, a.variance]}

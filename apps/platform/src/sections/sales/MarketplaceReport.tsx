@@ -1,3 +1,4 @@
+import { AttentionTable } from "../../explain/AttentionFilter";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { fixedPeriod, type ExplainRequest } from "../../explain/model";
 import { AttentionIcon } from "../../ui/Attention";
@@ -225,6 +226,7 @@ export default function MarketplaceReport({
                   </p>
                 )}
               {source.rows.length ? (
+                <AttentionTable rows={source.rows} marked={(row) => !!row.attention}>{(visible) => (
                 <Data tableId={`sales.marketplace.${source.provider}`}
                   caption={providerName(source.provider)}
                   headings={[
@@ -238,7 +240,7 @@ export default function MarketplaceReport({
                     t.net,
                   ]}
                 >
-                  {source.rows.map((row) => (
+                  {visible.map((row) => (
                     <tr key={row.key}>
                       <th scope="row">
                         {row.attention && <AttentionIcon level={row.attention.level} />}
@@ -307,6 +309,7 @@ export default function MarketplaceReport({
                     </tr>
                   )}
                 </Data>
+                )}</AttentionTable>
               ) : (
                 <EmptyState
                   reason={q ? t.noMatch : (source.reason ?? t.noRows)}

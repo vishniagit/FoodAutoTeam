@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import Literal, get_args
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_validator
+from ...services.attention_freshness import StaleSource
 from .product_schemas import ProductPrefs
 from .sales_schemas import SalesPrefs
 from .feedback_schemas import FeedbackPrefs
@@ -146,6 +147,7 @@ class Health(BaseModel):
     version: str
     marketplaces: list[SyncHealth]
     ai: AIHealth
+    stale_sources: list[StaleSource] = Field(default_factory=list)
 
 
 def readable_prefs(stored):

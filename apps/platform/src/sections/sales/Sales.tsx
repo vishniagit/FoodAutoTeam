@@ -1,6 +1,7 @@
 import { useExplain } from "../../explain/context";
 import { fixedPeriod, type ExplainRequest } from "../../explain/model";
 import { attentionTitle } from "../../ui/Attention";
+import { SourceFreshness } from "../../explain/SourceFreshness";
 import { useBlockProjection } from "../../experience/block-context";
 import { responseEvidence } from "../../ui/BlockMenu-model";
 import { OverflowActions } from "../../ui/OverflowActions";
@@ -96,6 +97,8 @@ export default function Sales({
   };
   return (
     <div className="p5-sales stack dashboard-gap">
+      {salesAccess && <SourceFreshness kinds={tab === "prices" ? ["prices"] : ["sales"]}
+        providers={filters.provider && filters.provider !== "all" ? [filters.provider] : undefined} />}
       <div className="p5-tabs">
         <Tabs
           afterList={showSalesFilters ? <>
@@ -301,6 +304,13 @@ function Overview({
                 <Chart
                   id="sales.daily"
                   comparison={filters.compare}
+                  pointAttention={(point) => {
+                    if (!point.metric || !point.provider) return;
+                    if (point.breakdown === "categories") return trends.data?.categories?.find((row) =>
+                      row.dimensions.category === point.pointId && row.dimensions.provider === point.provider)?.metrics[point.metric]?.attention;
+                    if (!point.period || point.period[0] !== point.period[1]) return;
+                    return data.daily.find((row) => row.day === point.period?.[0] && row.provider === point.provider)?.metrics[point.metric]?.attention;
+                  }}
                   period={[data.period.since, data.period.until]}
                   previousPeriod={
                     data.previous_period
@@ -427,6 +437,11 @@ function Overview({
                     </span>
                     <Kpi
                       label={t.revenue}
+                      explain={numeric(p.current.revenue) === null ? undefined : request("revenue", data.period, p.provider as Filters["provider"])}
+                      attention={p.current.revenue.attention ? {
+                        level: p.current.revenue.attention.level, label: p.current.revenue.attention.text,
+                        title: attentionTitle(p.current.revenue.attention),
+                      } : undefined}
                       value={<Value value={p.current.revenue} currency />}
                       hint={
                         <>

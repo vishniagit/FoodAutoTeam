@@ -26,6 +26,7 @@ import { stepSummary } from "./builder-model";
 import PeriodControl from "./PeriodControl";
 import MetricPicker from "./MetricPicker";
 import ReportResult from "./ReportResult";
+import { SourceFreshness } from "../../explain/SourceFreshness";
 import Automation from "./Automation";
 import Filters from "./Filters";
 import AddToDashboard from "./AddToDashboard";
@@ -299,7 +300,7 @@ function Editor({
       <div className="report-layout r3-builder">
         <aside className="stack" aria-label={r.settings}>
           {u.steps.map((title, index) => (
-            <details className="r3-step" key={title} open>
+            <details className="card r3-step" key={title} open>
               <summary>
                 <strong>
                   {index + 1}. {title}
@@ -686,6 +687,8 @@ function Editor({
                       period={periodSummary(effective.period)}
                       calculatedAt={query.dataUpdatedAt}
                     >
+                      {query.data.source === "system" && <SourceFreshness kinds={["sales", "finance"]}
+                        providers={effective.filters?.provider?.map(String)} />}
                       <ReportResult
                         chartId={`report.${document?.id ?? "preview"}.${kind}`}
                         reportQuery={effective}
