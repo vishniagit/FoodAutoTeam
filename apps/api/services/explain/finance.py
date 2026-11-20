@@ -16,11 +16,17 @@ from .contracts import ExplainBreakdown, ExplainContributor, LinkNote, ExplainRo
 ZERO = Decimal(0)
 
 
+def plural(n, one, few, many):
+    n = abs(n) % 100
+    if 11 <= n <= 14: return many
+    return one if n % 10 == 1 else few if 2 <= n % 10 <= 4 else many
+
+
 def items(dimension, label, records, total, *, reconcile=True):
     result = [ExplainContributor(key=key, label=name, value=value, share=percent(value, total) if reconcile else None,
                    delta=delta(value, previous), next=forward) for key, name, value, previous, forward in records]
     known = [r.value for r in result if r.value is not None]
-    complete = (len(known) == len(result) and sum(known, ZERO) == total) if reconcile and total is not None else None
+    complete = (sum(known, ZERO) == total) if reconcile and total is not None and known else None
     return ExplainBreakdown(dimension=dimension, label=label, items=result, reconciled=complete)
 
 
@@ -175,6 +181,9 @@ def pnl_adapter(db, user, body, settings):
                     (r['code'], r['label'], decimal(r['amount']), None, True) for r in groups], value)
                 if breakdown.reconciled is False:
                     gaps.append(gap('Детализация источников не сходится с сохранённой суммой строки'))
+                unknown = sum(1 for r in breakdown.items if r.value is None)
+                if unknown:
+                    gaps.append(gap(f'У {unknown} {plural(unknown, "позиции", "позиций", "позиций")} сумма не определена — в итог строки они не вошли'))
     if total and body.path and row and row['sign'] == -1:
         value = -value if value is not None else None
         previous = -previous if previous is not None else None

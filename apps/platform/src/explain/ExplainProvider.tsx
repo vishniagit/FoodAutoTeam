@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
@@ -14,9 +15,12 @@ import { back, step, visibleFormula, type ExplainRequest, type Explanation, type
 import "./explain.css";
 
 const format = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+// Money always has kopecks, as everywhere else in the app: «3 000,30 ₽», not «3 000,3 ₽».
+const money = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function number(value?: string | number | null, unit = "") {
-  return value == null ? t.noData : `${format.format(Number(value))}${unit ? " " + unit : ""}`;
+  if (value == null) return t.noData;
+  return `${(unit === "₽" ? money : format).format(Number(value))}${unit ? " " + unit : ""}`;
 }
 
 function readable(value: string) {
@@ -65,7 +69,6 @@ function ExplainPanel({ request, close, setPath }: {
   return (
     <SidePanel open close={close} title={t.why} description={t.description} className="object-inspector explain-panel">
       <div className="explain-content stack">
-        {path.length > 0 && <Button variant="ghost" size="compact" className="explain-back" onClick={() => setPath(back(path))}>{t.back}</Button>}
         {query.isPending && <div role="status" aria-label={t.loading}><Skeleton rows={5} /></div>}
         {query.error && <p role="alert">{query.error.message}</p>}
         {query.data && <ExplanationContent key={JSON.stringify(path)} data={query.data} path={path} setPath={setPath} />}
@@ -82,14 +85,21 @@ function ExplanationContent({ data, path, setPath }: {
   const formula = visibleFormula(data);
   return (
     <>
-      {!!data.breadcrumbs?.length && (
+      {path.length > 0 && (
         <nav aria-label={t.description} className="explain-crumbs">
-          <Button variant="ghost" onClick={() => setPath([])}>{t.root}</Button>
-          {data.breadcrumbs.map((label, index) => (
-            index === data.breadcrumbs!.length - 1
-              ? <span key={index} aria-current="step">{readable(label)}</span>
-              : <Button key={index} variant="ghost" onClick={() => setPath(back(path, index + 1))}>{readable(label)}</Button>
-          ))}
+          <Button variant="ghost" size="compact" className="explain-back" icon={<ChevronLeft size={16} aria-hidden="true" />}
+            onClick={() => setPath(back(path))}>{t.back}</Button>
+          <ol>
+            <li><Button variant="ghost" size="compact" onClick={() => setPath([])}>{t.root}</Button></li>
+            {(data.breadcrumbs ?? []).map((label, index) => (
+              <li key={index}>
+                <ChevronRight size={14} aria-hidden="true" className="explain-crumb-sep" />
+                {index === data.breadcrumbs!.length - 1
+                  ? <span aria-current="step">{readable(label)}</span>
+                  : <Button variant="ghost" size="compact" onClick={() => setPath(back(path, index + 1))}>{readable(label)}</Button>}
+              </li>
+            ))}
+          </ol>
         </nav>
       )}
       <section className="explain-section">

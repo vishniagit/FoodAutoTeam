@@ -293,3 +293,12 @@ def test_default_thresholds_mark_boundaries_without_marking_gaps():
     assert evaluate(settings, 'budget', 101).level == 'critical'
     assert evaluate(settings, 'price', 99, target=100).level == 'critical'
     assert evaluate(settings, 'profit', None, unavailable=True) is None
+
+
+def test_contributor_without_amount_is_a_gap_not_a_broken_sum():
+    from decimal import Decimal
+    from apps.api.services.explain.finance import items
+    ok = items("category", "Категории", [("a", "A", Decimal("-10"), None, True), ("b", "B", None, None, True)], Decimal("-10"))
+    assert ok.reconciled is True and ok.items[1].value is None
+    broken = items("category", "Категории", [("a", "A", Decimal("-9"), None, True)], Decimal("-10"))
+    assert broken.reconciled is False

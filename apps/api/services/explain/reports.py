@@ -272,7 +272,10 @@ def report_adapter(db, user, body, settings, *, sales=False, operational=False):
         known_sum = sum((r.value for r in contributors if r.value is not None), ZERO)
         reconciled = known_sum == value and all(r.value is not None for r in contributors) if not parts and value is not None else None
         breakdown = ExplainBreakdown(dimension=next_dimension, label=available[next_dimension], items=contributors, reconciled=reconciled)
-        if not parts and reconciled and value is not None:
+        if not parts and reconciled and value is not None and next_dimension in ('day', 'week', 'month'):
+            # Days without data are not rows, so the formula names the grain, not a count of calendar days.
+            formula = [term({'day': 'Сумма по дням', 'week': 'Сумма по неделям', 'month': 'Сумма по месяцам'}[next_dimension], value)]
+        elif not parts and reconciled and value is not None:
             ranked = sorted(contributors, key=lambda r: abs(r.value), reverse=True)
             formula = [term(r.label, abs(r.value), '−' if r.value < 0 else '+') for r in ranked[:10]]
             if len(ranked) > 10:
