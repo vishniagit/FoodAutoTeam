@@ -494,6 +494,7 @@ class Ads(BaseModel):
     summary: dict[str, Measure]
     reason: str | None
     read_only: Literal[True] = True
+    previous_summary: dict[str, Measure] | None = None
 
 
 class Decision(BaseModel):

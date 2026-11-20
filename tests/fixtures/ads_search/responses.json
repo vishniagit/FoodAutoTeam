@@ -1,0 +1,49 @@
+{
+  "zones": {"rows": [
+    {"advertId": 81, "nmId": 123, "date": "2026-11-19", "placement": "search", "conversionType": "direct", "currency": "RUB", "views": 380, "clicks": 35, "sum": 411.82, "orders": 1, "sumPrice": 700.32, "avgPos": 4.2},
+    {"advertId": 81, "nmId": 123, "date": "2026-11-19", "placement": "recommendation", "conversionType": "associated", "currency": "RUB", "orders": 1, "sumPrice": 199.68},
+    {"advertId": 81, "nmId": 123, "date": "2026-11-19", "placement": "recommendation", "conversionType": "direct", "currency": "RUB", "views": 20, "clicks": 0, "sum": 0, "orders": 0},
+    {"advertId": 81, "nmId": 124, "date": "2026-11-19", "placement": "recommendation", "conversionType": "direct", "currency": "RUB", "views": 150, "clicks": 6, "sum": 88.19, "orders": 1, "sumPrice": 99.99}
+  ]},
+  "clusters": {"items": [
+    {"advertId": 81, "nmId": 123, "dailyStats": [
+      {"date": "2026-11-19", "stat": {"normQuery": "фруктовый мармелад без сахара с лимоном и апельсином для большой подарочной коробки к празднику", "views": 280, "clicks": 20, "atbs": 2, "orders": 0, "ctr": 7.14, "cpc": 15.00, "cpm": 1071.43, "avgPos": 9.2, "shks": 0, "spend": 300.00}},
+      {"date": "2026-11-19", "stat": {"normQuery": "мармелад лимонный", "views": null, "clicks": 3, "atbs": 2, "orders": 1, "ctr": null, "cpc": 8.41, "cpm": null, "avgPos": 3.8, "shks": 1, "spend": 25.23}},
+      {"date": "2026-11-17", "stat": {"normQuery": "мармелад лимонный", "views": 20, "clicks": 4, "atbs": 2, "orders": 1, "spend": 0, "avgPos": 7.25}},
+      {"date": "2026-11-18", "stat": {"normQuery": "мармелад лимонный", "views": 16, "clicks": 1, "atbs": 1, "orders": 0, "spend": 0, "avgPos": 5.4}}
+    ]},
+    {"advertId": 81, "nmId": 124, "dailyStats": []}
+  ]},
+  "cluster_list": {"items": [
+    {"advertId": 81, "nmId": 123, "normQueries": {"active": ["мармелад лимонный"], "excluded": ["мармелад оптом"], "archived": ["мармелад весовой"]}},
+    {"advertId": 81, "nmId": 124, "normQueries": {"active": [], "excluded": [], "archived": []}}
+  ]},
+  "minus": {"items": [
+    {"advert_id": 81, "nm_id": 123, "norm_queries": ["мармелад оптом"]},
+    {"advert_id": 81, "nm_id": 124, "norm_queries": []}
+  ]},
+  "bids": {"bids": [
+    {"advert_id": 81, "nm_id": 123, "norm_query": "мармелад лимонный", "bid": 127.31, "bid_kopecks": 12731, "currency": "RUB"},
+    {"advert_id": 81, "nm_id": 123, "norm_query": "мармелад оптом", "bid": 99.75, "currency": "RUB"}
+  ]},
+  "cam": {"list": [
+    {"id": "910", "title": "Товары с оплатой за клик", "state": "CAMPAIGN_STATE_RUNNING", "paymentType": "CPC", "budget": "10000230000", "dailyBudget": "1923050000", "weeklyBudget": "4500010000", "placement": "PLACEMENT_SEARCH_AND_CATEGORY", "productAutopilotStrategy": "MAX_CLICKS", "productCampaignMode": "AUTO"}
+  ]},
+  "daily": {"rows": [
+    {"campaignId": "910", "title": "Товары с оплатой за клик", "date": "2026-11-19", "views": "123", "clicks": "19", "expense": "80.12", "orders": "2", "sales": "640.11"}
+  ]},
+  "products": {"rows": [
+    {"campaignId": "910", "sku": "951", "date": "2026-11-19", "dateAdded": "2026-11-19", "views": "123", "clicks": "19", "ctr": "15.45", "avgCpc": "4.22", "expense": "80.12", "toCart": "4", "orders": "2", "sales": "640.11", "modelOrders": "0", "modelSales": "0.00", "price": "320.05", "drr": "12.52"}
+  ]},
+  "search": {"data": {"items": [
+    {"text": "фруктовый мармелад без сахара с лимоном и апельсином для большой подарочной коробки к празднику", "nmId": 123, "subjectName": "Мармелад", "vendorCode": "MAR-123", "name": "Фруктовый мармелад без сахара", "frequency": {"current": 210, "dynamics": 15}, "weekFrequency": 341, "medianPosition": {"current": 8, "dynamics": 1}, "avgPosition": {"current": 9, "dynamics": 3}, "openCard": {"current": 21, "dynamics": 2, "percentile": 70}, "addToCart": {"current": 8, "dynamics": 1, "percentile": 66}, "openToCart": {"current": 38, "dynamics": 0, "percentile": 70}, "orders": {"current": 4, "dynamics": 2, "percentile": 72}, "cartToOrder": {"current": 50, "dynamics": 0, "percentile": 81}, "visibility": {"current": 79, "dynamics": 2}},
+    {"text": "печенье с шоколадом", "nmId": 124, "subjectName": "Печенье", "vendorCode": "P-124", "name": "Печенье", "frequency": {"current": 51, "dynamics": 5}}
+  ]}},
+  "search_days": {"data": {"total": [{"dt": "2026-11-19", "avgPosition": 8, "orders": 3}], "items": [
+    {"text": "фруктовый мармелад без сахара с лимоном и апельсином для большой подарочной коробки к празднику", "frequency": 210, "dateItems": [
+      {"dt": "2026-11-17", "avgPosition": 12, "orders": 1},
+      {"dt": "2026-11-18", "avgPosition": 10, "orders": 0},
+      {"dt": "2026-11-19", "avgPosition": 8, "orders": 3}
+    ]}
+  ]}}
+}

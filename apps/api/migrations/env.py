@@ -4,7 +4,7 @@ from sqlalchemy import engine_from_config, pool
 from apps.api.models import Base
 from apps.api import workspace_v2_models
 from apps.api import module_visibility_models
-from apps.api import marketplace_work_models
+from apps.api import marketplace_work_models, ads_search_models
 from apps.api import marketing_models
 from apps.api import discussion_models
 from apps.api import committee_models

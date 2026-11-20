@@ -36107,7 +36107,8 @@
                     "promo_join",
                     "promo_leave",
                     "review_reply",
-                    "question_answer"
+                    "question_answer",
+                    "ads_minus"
                   ],
                   "type": "string"
                 },
@@ -43272,6 +43273,21 @@
         "summary": "Ads",
         "operationId": "ads_v3_sales_ads_get",
         "parameters": [
+          {
+            "name": "compare",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "previous_period",
+                "previous_year",
+                "none"
+              ],
+              "type": "string",
+              "default": "none",
+              "title": "Compare"
+            }
+          },
           {
             "name": "period",
             "in": "query",
@@ -77036,6 +77052,427 @@
         }
       }
     },
+    "/v3/sales/ads/detail": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "ads-search"
+        ],
+        "summary": "Ads Detail",
+        "operationId": "ads_detail_v3_sales_ads_detail_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "30d",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "campaign_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Campaign Id"
+            }
+          },
+          {
+            "name": "sku",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sku"
+            }
+          },
+          {
+            "name": "compare",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "previous_period",
+                "previous_year",
+                "none"
+              ],
+              "type": "string",
+              "default": "none",
+              "title": "Compare"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdsDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/search-clusters": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "ads-search"
+        ],
+        "summary": "Search Clusters",
+        "operationId": "search_clusters_v3_sales_search_clusters_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "default": "30d",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "sku",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sku"
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subject"
+            }
+          },
+          {
+            "name": "campaign_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Campaign Id"
+            }
+          },
+          {
+            "name": "term",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Term"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterSearchReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/search-queries": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "ads-search"
+        ],
+        "summary": "Search Queries",
+        "operationId": "search_queries_v3_sales_search_queries_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "sku",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sku"
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subject"
+            }
+          },
+          {
+            "name": "term",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Term"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/settings/modules": {
       "get": {
         "tags": [
@@ -88664,7 +89101,8 @@
               "promo_join",
               "promo_leave",
               "review_reply",
-              "question_answer"
+              "question_answer",
+              "ads_minus"
             ],
             "title": "Kind"
           },
@@ -88905,6 +89343,191 @@
         ],
         "title": "ActivityInput"
       },
+      "AdCluster": {
+        "properties": {
+          "spend": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spend"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
+          },
+          "clicks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clicks"
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders"
+          },
+          "drr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drr"
+          },
+          "phrase": {
+            "type": "string",
+            "title": "Phrase"
+          },
+          "ctr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ctr"
+          },
+          "cpc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpc"
+          },
+          "cpm": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpm"
+          },
+          "carts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carts"
+          },
+          "order_cost": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Cost"
+          },
+          "avg_position": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Position"
+          },
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "excluded",
+                  "archived"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "bid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "phrase",
+          "ctr",
+          "cpc",
+          "cpm",
+          "carts",
+          "order_cost",
+          "avg_position"
+        ],
+        "title": "AdCluster"
+      },
       "AdItem": {
         "properties": {
           "attention": {
@@ -88973,6 +89596,166 @@
           "drr"
         ],
         "title": "AdItem"
+      },
+      "AdMetrics": {
+        "properties": {
+          "spend": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spend"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
+          },
+          "clicks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clicks"
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders"
+          },
+          "drr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drr"
+          }
+        },
+        "type": "object",
+        "title": "AdMetrics"
+      },
+      "AdProduct": {
+        "properties": {
+          "spend": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spend"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
+          },
+          "clicks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clicks"
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders"
+          },
+          "drr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drr"
+          },
+          "external_sku": {
+            "type": "string",
+            "title": "External Sku"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "zones": {
+            "items": {
+              "$ref": "#/components/schemas/Zone"
+            },
+            "type": "array",
+            "title": "Zones"
+          },
+          "minus": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "external_sku",
+          "title",
+          "zones"
+        ],
+        "title": "AdProduct"
       },
       "Adjustment": {
         "properties": {
@@ -89104,6 +89887,20 @@
             "const": true,
             "title": "Read Only",
             "default": true
+          },
+          "previous_summary": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/Measure"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Summary"
           }
         },
         "type": "object",
@@ -89115,6 +89912,72 @@
           "reason"
         ],
         "title": "Ads"
+      },
+      "AdsDetail": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/ReportPeriod"
+          },
+          "campaigns": {
+            "items": {
+              "$ref": "#/components/schemas/Campaign"
+            },
+            "type": "array",
+            "title": "Campaigns"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/AdProduct"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "clusters": {
+            "items": {
+              "$ref": "#/components/schemas/AdCluster"
+            },
+            "type": "array",
+            "title": "Clusters"
+          },
+          "ozon_connected": {
+            "type": "boolean",
+            "title": "Ozon Connected"
+          },
+          "financial": {
+            "type": "boolean",
+            "title": "Financial"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdMetrics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "previous_summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdMetrics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "campaigns",
+          "products",
+          "clusters",
+          "ozon_connected",
+          "financial"
+        ],
+        "title": "AdsDetail"
       },
       "AdsPolicy": {
         "properties": {
@@ -90870,6 +91733,7 @@
               "processing_error",
               "feedback_unanswered",
               "cohort_gap",
+              "ad_cluster_waste",
               "lost_revenue"
             ],
             "title": "Rule"
@@ -93483,6 +94347,172 @@
         ],
         "title": "CalendarSettings"
       },
+      "Campaign": {
+        "properties": {
+          "spend": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spend"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
+          },
+          "clicks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clicks"
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders"
+          },
+          "drr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drr"
+          },
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "campaign_id": {
+            "type": "string",
+            "title": "Campaign Id"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon"
+            ],
+            "title": "Provider"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "zones": {
+            "items": {
+              "$ref": "#/components/schemas/Zone"
+            },
+            "type": "array",
+            "title": "Zones"
+          },
+          "reconciliation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reconciliation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "strategy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strategy"
+          },
+          "placement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Placement"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget"
+          },
+          "daily_budget": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Budget"
+          },
+          "weekly_budget": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Budget"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "campaign_id",
+          "provider",
+          "title",
+          "zones",
+          "reconciliation"
+        ],
+        "title": "Campaign"
+      },
       "CancelInput": {
         "properties": {
           "sku_version": {
@@ -93686,7 +94716,15 @@
               "ads",
               "funnel",
               "promos",
-              "payments"
+              "payments",
+              "ads_zones",
+              "ads_clusters",
+              "ads_cluster_list",
+              "ads_cluster_bids",
+              "search_queries",
+              "ozon_ads_daily",
+              "ozon_ads_products",
+              "ozon_ads_campaigns"
             ],
             "title": "Kind"
           },
@@ -93723,6 +94761,27 @@
           "version"
         ],
         "title": "CardApprove"
+      },
+      "CardCheck": {
+        "properties": {
+          "phrase": {
+            "type": "string",
+            "title": "Phrase"
+          },
+          "missing_words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "phrase",
+          "missing_words"
+        ],
+        "title": "CardCheck"
       },
       "CardForm-Input": {
         "properties": {
@@ -96140,6 +97199,149 @@
           "issues"
         ],
         "title": "CloseStep"
+      },
+      "ClusterDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "avg_position": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Position"
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "avg_position",
+          "orders"
+        ],
+        "title": "ClusterDay"
+      },
+      "ClusterSearchReport": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/ReportPeriod"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "last_success": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/SearchSku"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SearchCluster"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ClusterDay"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "zones": {
+            "items": {
+              "$ref": "#/components/schemas/Zone"
+            },
+            "type": "array",
+            "title": "Zones"
+          },
+          "card_available": {
+            "type": "boolean",
+            "title": "Card Available"
+          },
+          "card_checks": {
+            "items": {
+              "$ref": "#/components/schemas/CardCheck"
+            },
+            "type": "array",
+            "title": "Card Checks"
+          },
+          "factory_href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Factory Href"
+          },
+          "financial": {
+            "type": "boolean",
+            "title": "Financial"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "reason",
+          "last_success",
+          "products",
+          "rows",
+          "total",
+          "days",
+          "zones",
+          "card_available",
+          "card_checks",
+          "factory_href",
+          "financial"
+        ],
+        "title": "ClusterSearchReport"
       },
       "CodexResult": {
         "properties": {
@@ -100983,7 +102185,8 @@
               "promo_join",
               "promo_leave",
               "review_reply",
-              "question_answer"
+              "question_answer",
+              "ads_minus"
             ],
             "title": "Kind"
           },
@@ -101451,6 +102654,8 @@
               "feedback",
               "synchronizations",
               "role_people",
+              "ads_clusters",
+              "search_queries",
               "lost_revenue"
             ],
             "title": "Source"
@@ -126947,6 +128152,92 @@
         ],
         "title": "RecentProject"
       },
+      "Reconciliation": {
+        "properties": {
+          "campaign": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign"
+          },
+          "clusters": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clusters"
+          },
+          "zones": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zones"
+          },
+          "outside_clusters": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outside Clusters"
+          },
+          "cluster_delta": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cluster Delta"
+          },
+          "zone_delta": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Delta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "campaign",
+          "clusters",
+          "zones",
+          "outside_clusters",
+          "cluster_delta",
+          "zone_delta"
+        ],
+        "title": "Reconciliation"
+      },
       "RecordPreview": {
         "properties": {
           "xlsx_base64": {
@@ -132357,6 +133648,247 @@
         "type": "object",
         "title": "ScreenLayout"
       },
+      "SearchCluster": {
+        "properties": {
+          "spend": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spend"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
+          },
+          "clicks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clicks"
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders"
+          },
+          "drr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drr"
+          },
+          "phrase": {
+            "type": "string",
+            "title": "Phrase"
+          },
+          "ctr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ctr"
+          },
+          "cpc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpc"
+          },
+          "cpm": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpm"
+          },
+          "carts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carts"
+          },
+          "order_cost": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Cost"
+          },
+          "avg_position": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Position"
+          },
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "excluded",
+                  "archived"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "bid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bid"
+          },
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "campaign_id": {
+            "type": "string",
+            "title": "Campaign Id"
+          },
+          "campaign_title": {
+            "type": "string",
+            "title": "Campaign Title"
+          },
+          "external_sku": {
+            "type": "string",
+            "title": "External Sku"
+          }
+        },
+        "type": "object",
+        "required": [
+          "phrase",
+          "ctr",
+          "cpc",
+          "cpm",
+          "carts",
+          "order_cost",
+          "avg_position",
+          "account_id",
+          "campaign_id",
+          "campaign_title",
+          "external_sku"
+        ],
+        "title": "SearchCluster"
+      },
+      "SearchDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "avg_position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Position"
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day"
+        ],
+        "title": "SearchDay"
+      },
       "SearchInput": {
         "properties": {
           "request_key": {
@@ -132420,6 +133952,132 @@
         ],
         "title": "SearchItem"
       },
+      "SearchMetric": {
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "dynamics": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dynamics"
+          },
+          "percentile": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percentile"
+          }
+        },
+        "type": "object",
+        "title": "SearchMetric"
+      },
+      "SearchReport": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "last_success": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/SearchSku"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SearchRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/SearchDay"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "card_available": {
+            "type": "boolean",
+            "title": "Card Available"
+          },
+          "factory_href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Factory Href"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "reason",
+          "last_success",
+          "products",
+          "rows",
+          "total",
+          "days",
+          "card_available",
+          "factory_href"
+        ],
+        "title": "SearchReport"
+      },
       "SearchResults": {
         "properties": {
           "items": {
@@ -132435,6 +134093,203 @@
           "items"
         ],
         "title": "SearchResults"
+      },
+      "SearchRow": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "external_sku": {
+            "type": "string",
+            "title": "External Sku"
+          },
+          "phrase": {
+            "type": "string",
+            "title": "Phrase"
+          },
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since"
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchMetric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "week_frequency": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week Frequency"
+          },
+          "median_position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchMetric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "avg_position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchMetric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "visibility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchMetric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transitions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchMetric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "carts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchMetric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchMetric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "open_to_cart": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchMetric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cart_to_order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchMetric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing_words": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "external_sku",
+          "phrase",
+          "since",
+          "until"
+        ],
+        "title": "SearchRow"
+      },
+      "SearchSku": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "external_sku": {
+            "type": "string",
+            "title": "External Sku"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "external_sku",
+          "code",
+          "title",
+          "subject"
+        ],
+        "title": "SearchSku"
       },
       "Seasonality": {
         "properties": {
@@ -143574,6 +145429,7 @@
                 "processing_error",
                 "feedback_unanswered",
                 "cohort_gap",
+                "ad_cluster_waste",
                 "lost_revenue"
               ]
             },
@@ -143647,6 +145503,7 @@
                 "processing_error",
                 "feedback_unanswered",
                 "cohort_gap",
+                "ad_cluster_waste",
                 "lost_revenue"
               ]
             },
@@ -146442,6 +148299,119 @@
           "share"
         ],
         "title": "XYZCell"
+      },
+      "Zone": {
+        "properties": {
+          "spend": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spend"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
+          },
+          "clicks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clicks"
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders"
+          },
+          "drr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drr"
+          },
+          "placement": {
+            "type": "string",
+            "enum": [
+              "search",
+              "recommendation"
+            ],
+            "title": "Placement"
+          },
+          "spend_share": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spend Share"
+          },
+          "orders_share": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders Share"
+          },
+          "views_share": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "placement",
+          "spend_share",
+          "orders_share",
+          "views_share"
+        ],
+        "title": "Zone"
       },
       "apps__api__ai_table_schemas__ACL": {
         "properties": {
@@ -149789,7 +151759,15 @@
               "ads",
               "funnel",
               "promos",
-              "payments"
+              "payments",
+              "ads_zones",
+              "ads_clusters",
+              "ads_cluster_list",
+              "ads_cluster_bids",
+              "search_queries",
+              "ozon_ads_daily",
+              "ozon_ads_products",
+              "ozon_ads_campaigns"
             ],
             "title": "Kind"
           },
@@ -150872,7 +152850,8 @@
               "promo_join",
               "promo_leave",
               "review_reply",
-              "question_answer"
+              "question_answer",
+              "ads_minus"
             ],
             "title": "Kind"
           },

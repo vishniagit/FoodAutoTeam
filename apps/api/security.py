@@ -76,6 +76,9 @@ for role in ROLES.keys() - {'viewer'}:
 for role in ('head', 'admin', 'finance', 'marketplace_manager'):
     PERMISSIONS[role].add('marketplace_reports.sync')
 
+for role in ('head', 'admin'):
+    PERMISSIONS[role].add('ads_search.minus.write')
+
 # Voting and chair powers also require appointment on the specific meeting.
 for role in ROLES:
     PERMISSIONS[role] |= {'committee.read', 'committee.vote', 'committee.finalize'}

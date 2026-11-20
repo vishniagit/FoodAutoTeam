@@ -128,3 +128,6 @@ router.include_router(task_telegram_router)
 from .marketing import router as marketing_router
 router.include_router(marketing_router)
 router.include_router(committee_router)
+
+from .ads_search import router as ads_search_router
+router.include_router(ads_search_router)

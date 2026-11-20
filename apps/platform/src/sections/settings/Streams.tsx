@@ -81,7 +81,7 @@ export default function Streams({ me }: { me: Me }) {
   return (
     <>
       <Card
-        className="p18-card"
+        className="p18-card p18-stream-accounts"
         title={t.streams}
         aside={
           <Button type="button" onClick={() => void query.refetch()}>
@@ -94,7 +94,7 @@ export default function Streams({ me }: { me: Me }) {
         {query.data &&
           (rows(query.data.accounts).length ? (
             rows(query.data.accounts).map((account) => (
-              <section key={text(account.id)}>
+              <section className="p18-stream-account" key={text(account.id)}>
                 <h3>
                   {
                     t.providers[
@@ -168,7 +168,7 @@ export default function Streams({ me }: { me: Me }) {
                             <Button
                               type="button"
                               disabled={
-                                !stream.supported || !account.configured
+                                !stream.supported || !(stream.configured ?? account.configured)
                               }
                               onClick={() => {
                                 mutation.reset();

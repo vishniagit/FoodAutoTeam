@@ -62,6 +62,14 @@ SYNC_KINDS = {
     'orders': ('заказов', '/sales'), 'sales': ('продаж', '/sales'), 'stocks': ('остатков', '/supply?tab=marketplace'),
     'catalog': ('каталога', '/products'), 'finance': ('финансового отчёта', '/finance'), 'payments': ('выплат', '/finance'),
     'reviews': ('отзывов', '/feedback'), 'questions': ('вопросов покупателей', '/feedback'), 'prices': ('цен', '/sales?tab=prices'),
+    'ads_zones': ('рекламы WB по зонам', '/sales?tab=ads&marketing=campaigns&provider=wb'),
+    'ads_clusters': ('кластеров WB', '/sales?tab=ads&marketing=campaigns&provider=wb'),
+    'ads_cluster_list': ('списков кластеров и минус-фраз WB', '/settings?tab=synchronizations'),
+    'ads_cluster_bids': ('ставок кластеров WB', '/settings?tab=synchronizations'),
+    'search_queries': ('поисковых запросов WB', '/insights?tab=seo'),
+    'ozon_ads_daily': ('рекламы Ozon по дням', '/sales?tab=ads&marketing=campaigns&provider=ozon'),
+    'ozon_ads_products': ('рекламы Ozon по SKU', '/sales?tab=ads&marketing=campaigns&provider=ozon'),
+    'ozon_ads_campaigns': ('кампаний Ozon Performance', '/sales?tab=ads&marketing=campaigns&provider=ozon'),
     'promos': ('акций', '/sales?tab=prices'), 'ads': ('рекламы', '/sales?tab=ads'), 'funnel': ('воронки', '/sales?tab=funnel'),
 }
 PROVIDERS = {'wb': 'WB', 'ozon': 'Ozon', 'ym': 'Я.Маркета'}
@@ -228,9 +236,13 @@ def sync_label(kind, provider):
 def _syncs(db, user, at):
     if not {'integrations.read', 'sales.read'} & permissions(user):
         return []
-    from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceJob as Job
+    from ..connectors.ads_search import search_stream_error
+    from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceJob as Job, MarketplaceStream as Stream
+    search_streams = select(Stream.id).where(Stream.tenant_id == user['tenant_id'],
+        Stream.kind == 'search_queries', Stream.enabled.is_(True))
     rows = db.execute(select(Job, Account.provider).join(Account, Account.id == Job.account_id).where(
         Job.tenant_id == user['tenant_id'], Account.tenant_id == user['tenant_id'],
+        or_(Job.kind != 'search_queries', Job.stream_id.in_(search_streams)),
         or_(Job.status.in_(('queued', 'running', 'retry')), Job.updated_at >= at - SYNC_RECENT))
         .order_by(Job.updated_at.desc()).limit(40)).all()
     items, done = [], 0
@@ -247,12 +259,13 @@ def _syncs(db, user, at):
         status = {'running': 'running', 'done': 'done', 'failed': 'failed', 'retry': 'queued', 'queued': 'queued'}.get(job.status, 'queued')
         label, href = sync_label(job.kind, provider)
         retry = job.status == 'retry'
+        error = search_stream_error(job.kind, job.error)
         items.append({'id': job.id, 'source': 'sync', 'code': f'{provider}.{job.kind}', 'label': label, 'result_title': label,
                       'status': status, 'created_at': aware(job.created_at),
                       'started_at': aware(job.updated_at) if status == 'running' else None,
                       'finished_at': aware(job.updated_at) if status in ('done', 'failed') else None,
-                      'error': human_error(job.error, sync=True) if status == 'failed' else None,
-                      'note': ('Повтор после ошибки: ' + human_error(job.error, sync=True)) if retry and job.error else None,
+                      'error': human_error(error, sync=True) if status == 'failed' else None,
+                      'note': ('Повтор после ошибки: ' + human_error(error, sync=True)) if retry and error else None,
                       'href': href if status == 'done' else None, 'page': href, 'notice_id': None})
         if len(items) >= 8:
             break

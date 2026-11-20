@@ -179,7 +179,8 @@ export default function Sales({
                 ) : item.value === "signals" ? (
                   <Signals filters={filters} me={me} onDefaultPeriod={projection || periodTouched ? undefined : period => change({period})}/>
                 ) : (
-                  <Marketing me={me} tab={marketingTab} setTab={setMarketingTab} campaigns={<Ads filters={filters} select={select} />} />
+                  <Marketing me={me} tab={marketingTab} setTab={setMarketingTab} campaigns={<Ads filters={filters} select={select}
+                    draftActor={me.permissions.includes("ads_search.minus.write") && me.permissions.includes("mp_actions.write") ? me.id : undefined} />} />
                 )
               ) : undefined,
           }))}

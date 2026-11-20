@@ -13,6 +13,7 @@ from ..models import SKU, now
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceStream as Stream, MarketplaceJob as Job, MarketplacePage as Page, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceExpenseImport as ExpenseImport
 from ..connectors.marketplace_work import CONTRACTS, content_row, fetch_page, request_interval, wb_peers
 from ..connectors.marketplace_sales import configured
+from ..connectors import ads_search
 from ..connectors.http import ConnectorError, RateLimitError, ResponseError
 from ..connectors.ozon_readonly import CapabilityError
 from . import marketplace_reports as legacy
@@ -20,6 +21,15 @@ from .audit import log
 from .operations import exception_task, resolve_task, emit
 
 KINDS = {'orders': 120, 'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440, 'reviews': 60, 'prices': 180, 'questions': 60, 'ads': 1440, 'funnel': 720, 'promos': 1440, 'payments': 1440}
+KINDS.update(ads_search.INTERVALS)
+
+
+def stream_configured(provider, kind):
+    if provider == 'ozon' and kind in ads_search.OZON_KINDS:
+        return all(ads_search.performance_credentials())
+    return configured(provider)
+
+
 EXPENSES = {'cost': 'Себестоимость периода', 'commission': 'Комиссии', 'logistics': 'Логистика',
     'storage': 'Хранение', 'ads': 'Реклама', 'other': 'Прочие расходы товара',
     'overhead': 'Общие расходы', 'tax': 'Налоги'}
@@ -54,6 +64,8 @@ def ensure_accounts(db, tenant):
             db.add(account); db.flush()
         accounts.append(account)
         for kind, minutes in KINDS.items():
+            if kind in ads_search.INTERVALS and (provider, kind) not in ads_search.CONTRACTS:
+                continue
             if not db.scalar(select(Stream).where(Stream.tenant_id == tenant, Stream.account_id == account.id, Stream.kind == kind)):
                 db.add(Stream(tenant_id=tenant, account_id=account.id, kind=kind,
                     interval_minutes=1440 if provider == 'ym' and kind in ('funnel','payments','ads','promos','reviews','questions') else minutes, enabled=False))
@@ -73,9 +85,10 @@ def enqueue(db, stream, since, until):
 
 def public_job(job, provider=None):
     status = 'queued' if job.status in ('retry', 'scheduled') else job.status
-    results = {provider: {'ok': job.status == 'done', **({'error': job.error} if job.error else {})}} if provider and job.status not in ACTIVE else {}
+    error = ads_search.search_stream_error(job.kind, job.error)
+    results = {provider: {'ok': job.status == 'done', **({'error': error} if error else {})}} if provider and job.status not in ACTIVE else {}
     return {'id': job.id, 'kind': job.kind, 'since': str(job.since), 'until': str(job.until), 'status': status,
-            'progress': job.error or ('История поставлена в очередь после текущей загрузки.' if job.status == 'scheduled' else 'Загрузка завершена' if job.status == 'done' else f'Сохранено страниц: {job.pages}. Продолжит фоновый обработчик.'),
+            'progress': error or ('История поставлена в очередь после текущей загрузки.' if job.status == 'scheduled' else 'Загрузка завершена' if job.status == 'done' else f'Сохранено страниц: {job.pages}. Продолжит фоновый обработчик.'),
             'results': results, 'next_attempt_at': instant(job.next_attempt_at),
             'waiting': job.status == 'scheduled' or job.status in ACTIVE and instant(job.next_attempt_at) > now(), 'pages': job.pages, 'attempts': job.attempts}
 
@@ -116,7 +129,7 @@ def schedule(db):
     for stream in db.scalars(select(Stream).where(Stream.tenant_id == tenant, Stream.enabled.is_(True),
             or_(Stream.next_run_at.is_(None), Stream.next_run_at <= now())).with_for_update()):
         account = accounts.get(stream.account_id)
-        if not account or not configured(account.provider): continue
+        if not account or not stream_configured(account.provider, stream.kind): continue
         if (account.provider, stream.kind) not in CONTRACTS: continue
         end = legacy.today()
         # Initial history is split into <=31-day jobs by moving backwards after
@@ -150,6 +163,8 @@ def schedule(db):
             # Answered reviews (questions): 90 days on the first load, then the last 30.
             loaded = db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.stream_id == stream.id, Job.status == 'done').limit(1))
             start = end-timedelta(days=30 if loaded else 89)
+        if stream.kind in ads_search.INTERVALS:
+            start, end = ads_search.window(stream.kind, end)
         enqueue(db, stream, start, end)
         stream.next_run_at = now()+timedelta(minutes=stream.interval_minutes)
 
@@ -201,7 +216,7 @@ def claim_job(engine, *, account_id=None):
         for job in db.scalars(query):
             account = db.scalar(select(Account).where(Account.id == job.account_id, Account.tenant_id == job.tenant_id))
             if not account or job.tenant_id != configured_tenant() or account.account_key != account_key(account.provider): continue
-            if not configured(account.provider) or (account.provider, job.kind) not in CONTRACTS: continue
+            if not stream_configured(account.provider, job.kind) or (account.provider, job.kind) not in CONTRACTS: continue
             if account.provider == 'ym' and job.kind in ('sales', 'finance', 'funnel', 'payments', 'ads'):
                 # A basic Market account permits one report generation at a
                 # time. Keep an existing report ahead of a new report job.
@@ -230,6 +245,10 @@ def claim_job(engine, *, account_id=None):
             busy = db.scalar(select(Job.id).where(Job.tenant_id == job.tenant_id,
                 Job.account_id == account.id, Job.status == 'running', Job.lease_until > current).limit(1))
             stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
+            if stream and job.kind == 'search_queries' and not stream.enabled:
+                job.status, job.error = 'failed', 'Включите поток поисковых запросов в Синхронизациях.'
+                job.lease_token = job.lease_until = None
+                db.commit(); continue
             if busy or not stream or (not fetched and stream.next_request_at and instant(stream.next_request_at) > current):
                 db.rollback(); continue
             if not fetched and account.provider == 'wb' and wb_peers(job.kind):
@@ -243,7 +262,16 @@ def claim_job(engine, *, account_id=None):
                 or_(Job.lease_until.is_(None), Job.lease_until <= current)).values(status='running', lease_token=token,
                 lease_until=current+timedelta(seconds=180), attempts=Job.attempts+1).execution_options(synchronize_session=False))
             if not changed.rowcount: db.rollback(); continue
-            if not fetched: stream.next_request_at = current+timedelta(seconds=request_interval(account.provider, job.kind))
+            if not fetched:
+                interval = request_interval(account.provider, job.kind)
+                # For two methods in one lease, the second can start one read
+                # timeout after the first. Space successive second calls too.
+                if job.kind in ('search_queries', 'ads_cluster_list'):
+                    interval += 50
+                stream.next_request_at = current+timedelta(seconds=interval)
+            if job.kind in ads_search.INTERVALS and not job.checkpoint:
+                from .ads_search_capture import prepare
+                job.checkpoint = prepare(db, job)
             db.commit(); db.refresh(job)
             return {'id': job.id, 'tenant': job.tenant_id, 'provider': account.provider, 'kind': job.kind,
                     'since': job.since, 'until': job.until, 'checkpoint': job.checkpoint, 'token': token}
@@ -309,6 +337,9 @@ def finish_capture(db, job, account):
     if account.provider == 'ym':
         from .yandex_market import capture
         capture(db, job, account, rows)
+    elif job.kind in ads_search.INTERVALS:
+        from .ads_search_capture import capture
+        capture(db, job, rows)
     elif job.kind == 'orders':
         from .marketplace_orders import capture
         capture(db, job, account, rows)
@@ -628,6 +659,8 @@ async def process_one(engine, lease):
     try:
         if lease['provider'] == 'wb' and lease['kind'] == 'sales' and (legacy.today()-lease['since']).days >= 90:
             raise ResponseError('wb_history_limit')
+        if lease['kind'] == 'ozon_ads_products' and not lease['checkpoint'].get('fetched') and lease['since'] < legacy.today()-timedelta(days=1):
+            raise ResponseError('ozon_ads_products_recent_only')
         if lease['checkpoint'].get('fetched'): rows, checkpoint, done = None, lease['checkpoint'], True
         else:
             with capture_pacing() as pacing:
@@ -680,6 +713,14 @@ async def process_one(engine, lease):
             delay = 86400 if isinstance(error, ConnectorError) and error.status in (401,403,404) else getattr(error, 'retry_after', min(3600, 30*2**min(job.attempts, 7)))
             job.error = legacy.error_message(error) if not isinstance(error, ResponseError) else f'Ответ источника не прошёл проверку ({error.code}). Прежние данные сохранены.'
             if isinstance(error, CapabilityError): job.error = error.message
+            new_source_errors = {
+                'wb_jam_required': ads_search.SEARCH_UNAVAILABLE,
+                'wb_ads_seed_required': 'Сначала загрузите статистику кампаний WB в потоке «Реклама».',
+                'ozon_ads_campaigns_required': 'Сначала загрузите «Кампании Ozon Performance».',
+                'ozon_ads_products_recent_only': 'Ozon отдаёт статистику по SKU за вчера и сегодня. Запросите актуальные даты.',
+            }
+            if isinstance(error, ConnectorError) and error.code in new_source_errors:
+                job.error = new_source_errors[error.code]
             yandex_errors = {
                 'yandex_report_no_data': 'Яндекс Маркет не предоставил данные отчёта за этот период (NO_DATA). Проверьте месяц реализации и готовность отчёта в кабинете. Прежние данные сохранены.',
                 'yandex_business_id_missing': 'Укажите YANDEX_BUSINESS_ID из списка магазинов Яндекс Маркета.',
@@ -701,6 +742,8 @@ async def process_one(engine, lease):
             if not isinstance(error, RateLimitError) and stream.error_since is None: stream.error_since = now()
             job.next_attempt_at = max(instant(job.next_attempt_at), instant(stream.next_request_at)) if stream.next_request_at else job.next_attempt_at
             if terminal: stream.next_run_at = job.next_attempt_at
+            if isinstance(error, ConnectorError) and error.code == 'wb_jam_required':
+                stream.next_request_at = job.next_attempt_at
             if isinstance(error, CapabilityError):
                 if stream.enabled: stream.version += 1
                 stream.enabled, stream.next_run_at = False, None

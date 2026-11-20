@@ -5,9 +5,12 @@ from sqlalchemy import select, func
 from ..models import SKU, Task, now
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceStream as Stream, MarketplaceOffer as Offer
 from ..connectors.marketplace_work import CONTRACTS
+from ..connectors.ads_search import LABELS, OZON_KINDS, PERFORMANCE_MISSING, search_stream_error
+from .marketplace_work import stream_configured
 from ..security import permissions
 
 KINDS = {'sales': 'Продажи', 'stocks': 'Остатки', 'catalog': 'Каталог', 'finance': 'Финансовый отчёт', 'reviews': 'Отзывы', 'prices': 'Цены', 'questions': 'Вопросы', 'ads': 'Реклама', 'funnel': 'Воронка продаж', 'promos': 'Акции', 'orders': 'Заказы', 'payments': 'Выплаты'}
+KINDS.update(LABELS)
 PROVIDERS = {'wb': 'WB', 'ozon': 'Ozon', 'ym': 'Яндекс Маркет'}
 
 
@@ -33,13 +36,14 @@ def overview(db, user):
     streams = []
     for s in db.scalars(select(Stream).where(Stream.tenant_id == tenant)):
         account = accounts.get(s.account_id)
-        if not account: continue
+        if not account or (s.kind == 'search_queries' and not s.enabled): continue
         supported = (account.provider, s.kind) in CONTRACTS
-        status = statuses.get(s.id, {})
+        disconnected = s.kind in OZON_KINDS and not stream_configured(account.provider, s.kind)
+        status = statuses.get(s.id, {}) if not disconnected else {}
         waiting = status.get('status') == 'waiting'
         streams.append({'provider': account.provider, 'provider_name': PROVIDERS.get(account.provider, account.provider),
-                        'kind': s.kind, 'name': KINDS.get(s.kind, s.kind), 'state': 'warning' if waiting else stream_state(s, supported, instant), 'waiting': waiting,
-                        'last_success_at': utc(s.last_success_at), 'error': 'Следующая попытка запланирована.' if waiting else s.error,
+                        'kind': s.kind, 'name': KINDS.get(s.kind, s.kind), 'state': 'off' if disconnected else 'warning' if waiting else stream_state(s, supported, instant), 'waiting': waiting,
+                        'last_success_at': utc(s.last_success_at), 'error': PERFORMANCE_MISSING if disconnected else 'Следующая попытка запланирована.' if waiting else search_stream_error(s.kind, s.error),
                         'next_attempt_at': status.get('next_attempt_at') if waiting else None, 'interval_minutes': s.interval_minutes})
     order = {'error': 0, 'stale': 1, 'warning': 2, 'ok': 3, 'off': 4, 'unsupported': 5}
     streams.sort(key=lambda s: (order[s['state']], s['provider'], s['kind']))

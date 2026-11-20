@@ -3,6 +3,7 @@ import os
 import base64
 import json
 from datetime import date, datetime, time, timedelta, timezone
+from . import ads_search
 from .marketplace_orders import WB_ORDERS, OZON_FBO
 from .marketplace_statistics import WB_STATISTICS_PAGE
 from .ozon_reviews import REVIEWS as OZON_REVIEWS
@@ -92,6 +93,9 @@ for _kind in ('catalog', 'orders', 'stocks', 'prices', 'sales', 'finance', 'funn
         Method('ym.'+_kind, 'POST', '/v2/campaigns', _kind), 120 if _kind in ('funnel','payments','ads') else 10 if _kind in ('sales', 'finance') else 4 if _kind == 'questions' else 2)
 
 
+CONTRACTS.update(ads_search.CONTRACTS)
+
+
 # WB counts request limits per API category; streams of one category share it.
 WB_CATEGORIES = {'sales': 'statistics', 'orders': 'statistics', 'reviews': 'feedbacks', 'questions': 'feedbacks'}
 
@@ -164,6 +168,15 @@ def client_for(provider, kind):
 
 async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
     if (provider, kind) not in CONTRACTS: raise ResponseError('contract_not_verified')
+    if (provider, kind) in ads_search.CONTRACTS:
+        owned = client is None
+        if owned:
+            client = await ads_search.performance_client() if provider == 'ozon' else client_for(provider, kind)
+        try:
+            return await ads_search.fetch(provider, kind, since, until, checkpoint, client)
+        finally:
+            if owned:
+                await client.close()
     if provider == 'ym':
         from .yandex_market import fetch
         return await fetch(kind, since, until, checkpoint, client=client)

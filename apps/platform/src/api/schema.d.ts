@@ -12559,6 +12559,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/sales/ads/detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ads Detail */
+        get: operations["ads_detail_v3_sales_ads_detail_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/sales/search-clusters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search Clusters */
+        get: operations["search_clusters_v3_sales_search_clusters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/sales/search-queries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search Queries */
+        get: operations["search_queries_v3_sales_search_queries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notification-settings/digest": {
         parameters: {
             query?: never;
@@ -13487,7 +13538,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "card_create" | "card_update" | "card_media" | "price" | "promo_join" | "promo_leave" | "review_reply" | "question_answer";
+            kind: "card_create" | "card_update" | "card_media" | "price" | "promo_join" | "promo_leave" | "review_reply" | "question_answer" | "ads_minus";
             /** Subject */
             subject: string;
             /** Payload */
@@ -13523,7 +13574,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "card_create" | "card_update" | "card_media" | "price" | "promo_join" | "promo_leave" | "review_reply" | "question_answer";
+            kind: "card_create" | "card_update" | "card_media" | "price" | "promo_join" | "promo_leave" | "review_reply" | "question_answer" | "ads_minus";
             /** Subject */
             subject: string;
             /** Payload */
@@ -13583,7 +13634,7 @@ export interface components {
              * Rule
              * @enum {string}
              */
-            rule: "profit" | "sales_drop" | "stock" | "returns" | "drr" | "budget" | "expense_review" | "price" | "stale" | "forecast_gap" | "task_deadline" | "content_missing" | "processing_error" | "feedback_unanswered" | "cohort_gap" | "lost_revenue";
+            rule: "profit" | "sales_drop" | "stock" | "returns" | "drr" | "budget" | "expense_review" | "price" | "stale" | "forecast_gap" | "task_deadline" | "content_missing" | "processing_error" | "feedback_unanswered" | "cohort_gap" | "ad_cluster_waste" | "lost_revenue";
             /** Threshold */
             threshold: string;
             /** Actual */
@@ -15150,7 +15201,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "pnl" | "cashflow" | "unit" | "marketplace_finance" | "sales_summary" | "report" | "myday_kpi" | "budget" | "supply" | "marketing" | "products" | "new_products" | "cash_forecast" | "unit_scenarios" | "sales_analysis" | "work_queue" | "ai_table" | "tasks" | "content_queue" | "feedback" | "synchronizations" | "role_people" | "lost_revenue";
+            source: "pnl" | "cashflow" | "unit" | "marketplace_finance" | "sales_summary" | "report" | "myday_kpi" | "budget" | "supply" | "marketing" | "products" | "new_products" | "cash_forecast" | "unit_scenarios" | "sales_analysis" | "work_queue" | "ai_table" | "tasks" | "content_queue" | "feedback" | "synchronizations" | "role_people" | "ads_clusters" | "search_queries" | "lost_revenue";
             /** Metric */
             metric: string;
             period: components["schemas"]["ReportPeriod"];
@@ -17534,6 +17585,10 @@ export interface components {
              * @constant
              */
             read_only: true;
+            /** Previous Summary */
+            previous_summary?: {
+                [key: string]: components["schemas"]["Measure"];
+            } | null;
         };
         /** AdItem */
         AdItem: {
@@ -21627,7 +21682,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "card_create" | "card_update" | "card_media" | "price" | "promo_join" | "promo_leave" | "review_reply" | "question_answer";
+            kind: "card_create" | "card_update" | "card_media" | "price" | "promo_join" | "promo_leave" | "review_reply" | "question_answer" | "ads_minus";
             /** Subject */
             subject: string;
             /** Payload */
@@ -24029,7 +24084,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "orders" | "sales" | "catalog" | "stocks" | "finance" | "reviews" | "prices" | "questions" | "ads" | "funnel" | "promos" | "payments";
+            kind: "orders" | "sales" | "catalog" | "stocks" | "finance" | "reviews" | "prices" | "questions" | "ads" | "funnel" | "promos" | "payments" | "ads_zones" | "ads_clusters" | "ads_cluster_list" | "ads_cluster_bids" | "search_queries" | "ozon_ads_daily" | "ozon_ads_products" | "ozon_ads_campaigns";
             /**
              * Since
              * Format: date
@@ -31110,6 +31165,336 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** AdsDetail */
+        AdsDetail: {
+            period: components["schemas"]["ReportPeriod"];
+            /** Campaigns */
+            campaigns: components["schemas"]["Campaign"][];
+            /** Products */
+            products: components["schemas"]["AdProduct"][];
+            /** Clusters */
+            clusters: components["schemas"]["AdCluster"][];
+            /** Ozon Connected */
+            ozon_connected: boolean;
+            /** Financial */
+            financial: boolean;
+            summary?: components["schemas"]["AdMetrics"] | null;
+            previous_summary?: components["schemas"]["AdMetrics"] | null;
+        };
+        /** Campaign */
+        Campaign: {
+            /** Spend */
+            spend?: string | null;
+            /** Views */
+            views?: number | null;
+            /** Clicks */
+            clicks?: number | null;
+            /** Orders */
+            orders?: number | null;
+            /** Drr */
+            drr?: string | null;
+            /** Account Id */
+            account_id: string;
+            /** Campaign Id */
+            campaign_id: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon";
+            /** Title */
+            title: string;
+            /** Zones */
+            zones: components["schemas"]["Zone"][];
+            reconciliation: components["schemas"]["Reconciliation"] | null;
+            /** Strategy */
+            strategy?: string | null;
+            /** Placement */
+            placement?: string | null;
+            /** Budget */
+            budget?: string | null;
+            /** Daily Budget */
+            daily_budget?: string | null;
+            /** Weekly Budget */
+            weekly_budget?: string | null;
+        };
+        /** Zone */
+        Zone: {
+            /** Spend */
+            spend?: string | null;
+            /** Views */
+            views?: number | null;
+            /** Clicks */
+            clicks?: number | null;
+            /** Orders */
+            orders?: number | null;
+            /** Drr */
+            drr?: string | null;
+            /**
+             * Placement
+             * @enum {string}
+             */
+            placement: "search" | "recommendation";
+            /** Spend Share */
+            spend_share: string | null;
+            /** Orders Share */
+            orders_share: string | null;
+            /** Views Share */
+            views_share: string | null;
+        };
+        /** Reconciliation */
+        Reconciliation: {
+            /** Campaign */
+            campaign: string | null;
+            /** Clusters */
+            clusters: string | null;
+            /** Zones */
+            zones: string | null;
+            /** Outside Clusters */
+            outside_clusters: string | null;
+            /** Cluster Delta */
+            cluster_delta: string | null;
+            /** Zone Delta */
+            zone_delta: string | null;
+        };
+        /** AdProduct */
+        AdProduct: {
+            /** Spend */
+            spend?: string | null;
+            /** Views */
+            views?: number | null;
+            /** Clicks */
+            clicks?: number | null;
+            /** Orders */
+            orders?: number | null;
+            /** Drr */
+            drr?: string | null;
+            /** External Sku */
+            external_sku: string;
+            /** Title */
+            title: string;
+            /** Zones */
+            zones: components["schemas"]["Zone"][];
+            /** Minus */
+            minus?: string[] | null;
+        };
+        /** AdCluster */
+        AdCluster: {
+            /** Spend */
+            spend?: string | null;
+            /** Views */
+            views?: number | null;
+            /** Clicks */
+            clicks?: number | null;
+            /** Orders */
+            orders?: number | null;
+            /** Drr */
+            drr?: string | null;
+            /** Phrase */
+            phrase: string;
+            /** Ctr */
+            ctr: string | null;
+            /** Cpc */
+            cpc: string | null;
+            /** Cpm */
+            cpm: string | null;
+            /** Carts */
+            carts: number | null;
+            /** Order Cost */
+            order_cost: string | null;
+            /** Avg Position */
+            avg_position: string | null;
+            attention?: components["schemas"]["AttentionSignal"] | null;
+            /** Status */
+            status?: ("active" | "excluded" | "archived") | null;
+            /** Bid */
+            bid?: string | null;
+        };
+        /** AdMetrics */
+        AdMetrics: {
+            /** Spend */
+            spend?: string | null;
+            /** Views */
+            views?: number | null;
+            /** Clicks */
+            clicks?: number | null;
+            /** Orders */
+            orders?: number | null;
+            /** Drr */
+            drr?: string | null;
+        };
+        /** ClusterSearchReport */
+        ClusterSearchReport: {
+            period: components["schemas"]["ReportPeriod"];
+            /** Reason */
+            reason: string | null;
+            /** Last Success */
+            last_success: string | null;
+            /** Products */
+            products: components["schemas"]["SearchSku"][];
+            /** Rows */
+            rows: components["schemas"]["SearchCluster"][];
+            /** Total */
+            total: number;
+            /** Days */
+            days: components["schemas"]["ClusterDay"][];
+            /** Zones */
+            zones: components["schemas"]["Zone"][];
+            /** Card Available */
+            card_available: boolean;
+            /** Card Checks */
+            card_checks: components["schemas"]["CardCheck"][];
+            /** Factory Href */
+            factory_href: string | null;
+            /** Financial */
+            financial: boolean;
+        };
+        /** SearchSku */
+        SearchSku: {
+            /** Account Id */
+            account_id: string;
+            /** External Sku */
+            external_sku: string;
+            /** Code */
+            code: string | null;
+            /** Title */
+            title: string;
+            /** Subject */
+            subject: string | null;
+        };
+        /** SearchCluster */
+        SearchCluster: {
+            /** Spend */
+            spend?: string | null;
+            /** Views */
+            views?: number | null;
+            /** Clicks */
+            clicks?: number | null;
+            /** Orders */
+            orders?: number | null;
+            /** Drr */
+            drr?: string | null;
+            /** Phrase */
+            phrase: string;
+            /** Ctr */
+            ctr: string | null;
+            /** Cpc */
+            cpc: string | null;
+            /** Cpm */
+            cpm: string | null;
+            /** Carts */
+            carts: number | null;
+            /** Order Cost */
+            order_cost: string | null;
+            /** Avg Position */
+            avg_position: string | null;
+            attention?: components["schemas"]["AttentionSignal"] | null;
+            /** Status */
+            status?: ("active" | "excluded" | "archived") | null;
+            /** Bid */
+            bid?: string | null;
+            /** Account Id */
+            account_id: string;
+            /** Campaign Id */
+            campaign_id: string;
+            /** Campaign Title */
+            campaign_title: string;
+            /** External Sku */
+            external_sku: string;
+        };
+        /** ClusterDay */
+        ClusterDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Avg Position */
+            avg_position: string | null;
+            /** Orders */
+            orders: number | null;
+        };
+        /** CardCheck */
+        CardCheck: {
+            /** Phrase */
+            phrase: string;
+            /** Missing Words */
+            missing_words: string[];
+        };
+        /** SearchReport */
+        SearchReport: {
+            /** Enabled */
+            enabled: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Last Success */
+            last_success: string | null;
+            /** Products */
+            products: components["schemas"]["SearchSku"][];
+            /** Rows */
+            rows: components["schemas"]["SearchRow"][];
+            /** Total */
+            total: number;
+            /** Days */
+            days: components["schemas"]["SearchDay"][];
+            /** Card Available */
+            card_available: boolean;
+            /** Factory Href */
+            factory_href: string | null;
+        };
+        /** SearchRow */
+        SearchRow: {
+            /** Account Id */
+            account_id: string;
+            /** External Sku */
+            external_sku: string;
+            /** Phrase */
+            phrase: string;
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+            frequency?: components["schemas"]["SearchMetric"] | null;
+            /** Week Frequency */
+            week_frequency?: number | null;
+            median_position?: components["schemas"]["SearchMetric"] | null;
+            avg_position?: components["schemas"]["SearchMetric"] | null;
+            visibility?: components["schemas"]["SearchMetric"] | null;
+            transitions?: components["schemas"]["SearchMetric"] | null;
+            carts?: components["schemas"]["SearchMetric"] | null;
+            orders?: components["schemas"]["SearchMetric"] | null;
+            open_to_cart?: components["schemas"]["SearchMetric"] | null;
+            cart_to_order?: components["schemas"]["SearchMetric"] | null;
+            /** Missing Words */
+            missing_words?: string[] | null;
+        };
+        /** SearchMetric */
+        SearchMetric: {
+            /** Current */
+            current?: string | null;
+            /** Dynamics */
+            dynamics?: string | null;
+            /** Percentile */
+            percentile?: string | null;
+        };
+        /** SearchDay */
+        SearchDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Avg Position */
+            avg_position?: number | null;
+            /** Orders */
+            orders?: number | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -32330,7 +32715,7 @@ export interface operations {
             query?: {
                 status?: ("draft" | "confirmed" | "running" | "done" | "failed" | "verify_failed" | "cancelled" | "dry_run_ok") | null;
                 provider?: ("wb" | "ozon" | "ym") | null;
-                kind?: ("card_create" | "card_update" | "card_media" | "price" | "promo_join" | "promo_leave" | "review_reply" | "question_answer") | null;
+                kind?: ("card_create" | "card_update" | "card_media" | "price" | "promo_join" | "promo_leave" | "review_reply" | "question_answer" | "ads_minus") | null;
                 subject?: string | null;
                 batch_id?: string | null;
                 cursor?: string | null;
@@ -36297,6 +36682,7 @@ export interface operations {
     ads_v3_sales_ads_get: {
         parameters: {
             query?: {
+                compare?: "previous_period" | "previous_year" | "none";
                 period?: string;
                 provider?: "all" | "wb" | "ozon" | "ym";
             };
@@ -58135,6 +58521,117 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LaunchExpenseOption"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ads_detail_v3_sales_ads_detail_get: {
+        parameters: {
+            query?: {
+                period?: string;
+                provider?: "all" | "wb" | "ozon" | "ym";
+                account_id?: string | null;
+                campaign_id?: string | null;
+                sku?: string | null;
+                compare?: "previous_period" | "previous_year" | "none";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdsDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_clusters_v3_sales_search_clusters_get: {
+        parameters: {
+            query?: {
+                period?: string;
+                account_id?: string | null;
+                sku?: string | null;
+                subject?: string | null;
+                campaign_id?: string | null;
+                term?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClusterSearchReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_queries_v3_sales_search_queries_get: {
+        parameters: {
+            query?: {
+                period?: string | null;
+                account_id?: string | null;
+                sku?: string | null;
+                subject?: string | null;
+                term?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchReport"];
                 };
             };
             /** @description Validation Error */

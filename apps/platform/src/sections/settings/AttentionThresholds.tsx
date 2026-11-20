@@ -69,7 +69,7 @@ function ThresholdForm({ data }: { data: View }) {
         <div className="explain-threshold-row" key={rule}>
           <strong id={`attention-rule-${rule}`}>{t.labels[rule]}</strong>
           {(["serious", "critical"] as const).map((field) => (
-            <Input key={field} type="number" step="any" min={-100000} max={100000} label={t[field]}
+            <Input key={field} type="number" step="any" min={rule === "ad_cluster_waste" ? 0 : -100000} max={100000} label={t[field]}
               id={`attention-${rule}-${field}`}
               aria-labelledby={`attention-rule-${rule} attention-${rule}-${field}-label`}
               disabled={!data.can_write} value={rules[rule]?.[field] ?? ""}

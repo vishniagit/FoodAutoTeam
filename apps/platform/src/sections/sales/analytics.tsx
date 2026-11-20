@@ -7,6 +7,9 @@ import { fixedPeriod, type ExplainRequest } from "../../explain/model";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useState } from "react";
+import { Campaigns, useAdsDetail } from "./AdsDetail";
+import { adChange, showMoney, showNumber, showPercent } from "../ads-search/model";
+import type { components } from "../../api/schema";
 import { a7 } from "../insights/analyses-copy";
 import { Seasonality, Buyouts } from "./A7Analytics";
 import "../insights/analyses.css";
@@ -614,17 +617,38 @@ export function Funnel({ filters }: { filters: Filters }) {
     </ScreenLayout>
   );
 }
+const adKpiKeys = ["spend", "drr", "orders"] as const;
+const adLabel = (key: typeof adKpiKeys[number]) => key === "spend" ? t.spend : t.metrics[key];
+const adFormat = { spend: showMoney, drr: showPercent, orders: showNumber };
+
+function OzonAdKpis({ summary, previous, financial }: {
+  summary: components["schemas"]["AdMetrics"];
+  previous?: components["schemas"]["AdMetrics"] | null;
+  financial: boolean;
+}) {
+  return <div className="kpi-grid">
+    {adKpiKeys.filter(key => financial || key === "orders").map(key => <Kpi key={key}
+      label={adLabel(key)} value={adFormat[key](summary[key])} change={adChange(summary[key], previous?.[key])} />)}
+  </div>;
+}
+
 export function Ads({
   filters,
   select,
+  draftActor,
 }: {
   filters: Filters;
   select: SelectProduct;
+  draftActor?: string;
 }) {
+  const detail = useAdsDetail(filters);
+  const hasOzon = detail.data?.campaigns.some(row => row.provider === "ozon" && (row.clicks != null || row.orders != null || row.spend != null));
+  const replacesLegacyOzon = filters.provider === "ozon" && hasOzon;
   const showExplain = useExplain();
   const [unprofitable, setUnprofitable] = useState(false);
   const query = useQuery({
       queryKey: ["platform", "sales", "ads", filters],
+      enabled: !replacesLegacyOzon,
       queryFn: ({ signal }) =>
         result(
           api.GET("/v3/sales/ads", { params: { query: filters }, signal }),
@@ -632,22 +656,30 @@ export function Ads({
       staleTime: 60_000,
     }),
     data = query.data;
+  const showLegacy = !replacesLegacyOzon && (filters.provider !== "ozon" || !detail.data || !!data?.items.length);
   const marks = useAttentionFilter([...(data?.campaigns ?? []), ...(data?.items ?? [])], (row) => !!row.attention);
   const shown = (key: "campaigns" | "items") => (data?.[key] ?? []).filter((row) =>
     (!marks.controls.only || row.attention) && (!unprofitable || (row.romi?.value != null && Number(row.romi.value) < 0)),
   );
   const request = (metric: string, id?: string | null, kind?: "campaigns" | "items") => data && ({
-    source: "marketing" as const, metric, period: data.period,
+    source: "marketing" as const, metric, period: data.period, compare: filters.compare === "none" ? null : filters.compare,
     filters: { view: "campaigns", provider: filters.provider, ...(id ? { [kind === "campaigns" ? "campaign" : "sku"]: id } : {}) },
   });
   return (
     <ScreenLayout page="sales:ads" className="stack dashboard-gap">
-      <QueryState
+      {detail.error && <QueryState pending={false} error={detail.error} retry={() => void detail.refetch()} />}
+      {detail.data && <ScreenBlock id="campaign-detail" title={t.campaigns}>
+        <Campaigns data={detail.data} period={filters.period} provider={filters.provider} draftActor={draftActor} />
+      </ScreenBlock>}
+      {replacesLegacyOzon && detail.data?.summary && <ScreenBlock id="summary" title={layoutCopy.summary}>
+        <OzonAdKpis summary={detail.data.summary} previous={detail.data.previous_summary} financial={detail.data.financial} />
+      </ScreenBlock>}
+      {!replacesLegacyOzon && <QueryState
         pending={query.isPending}
         error={query.error}
         retry={() => void query.refetch()}
-      />
-      {data && (
+      />}
+      {showLegacy && data && (
         <>
           <SourceFreshness kinds={["ads", "finance"]} providers={filters.provider === "all" ? [] : [filters.provider]} />
           <AttentionFilter {...marks.controls} />
@@ -660,12 +692,10 @@ export function Ads({
           </Button>
           <ScreenBlock id="summary" title={layoutCopy.summary}>
             <div className="kpi-grid">
-            {["spend", "drr", "orders"].map((key) => (
+            {adKpiKeys.map((key) => (
               <Kpi
                 key={key}
-                label={
-                  key === "spend" ? t.spend : t.metrics[key as "orders" | "drr"]
-                }
+                label={adLabel(key)}
                 value={
                   <Value
                     value={data.summary[key]} interactive={false}
@@ -673,14 +703,14 @@ export function Ads({
                     percent={key === "drr"}
                   />
                 }
-                hint={t.readOnly}
+                change={adChange(numeric(data.summary[key]), numeric(data.previous_summary?.[key]))}
                 attention={kpiAttention(data.summary[key]?.attention)}
                 explain={request(key)}
               />
             ))}
           </div>
           </ScreenBlock>
-          {data.reason && <p className="p5-note">{data.reason}</p>}
+          {data.reason && !hasOzon && (filters.provider !== "ozon" || !detail.data) && <p className="p5-note">{data.reason}</p>}
           {/* U22: the server reason names each marketplace and what to connect; Ozon/ЯМ
               have spend by product from finance charges but no campaign statistics. */}
           {(["campaigns", "items"] as const)

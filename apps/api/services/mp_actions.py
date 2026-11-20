@@ -22,6 +22,8 @@ def access(user, *, kind=None, confirm=False):
         raise HTTPException(403, 'Нет доступа к действиям в кабинетах')
     if confirm and ('mp_actions.write' not in permissions(user) or not effective_roles(user) & {'head', 'admin', 'marketplace_manager'}):
         raise HTTPException(403, 'Подтверждать может руководитель или менеджер маркетплейсов')
+    if kind == 'ads_minus' and 'ads_search.minus.write' not in permissions(user):
+        raise HTTPException(403, 'Нет права изменять минус-фразы WB')
     if kind is not None and 'mp_actions.write' not in permissions(user):
         raise HTTPException(403, 'Нет права создавать действия')
     if kind is not None and not effective_roles(user) & {'head', 'admin', 'marketplace_manager'} and not kind.startswith('card_'):
@@ -42,6 +44,9 @@ def output(row, db=None):
         value['preview'] = {**row.preview, 'product': safety.display_product(db, row.tenant_id, row.subject, row.payload, row.provider),
             'created_by_name':safety.actor_name(db,row.tenant_id,row.created_by),
             'confirmed_by_name':safety.actor_name(db,row.tenant_id,row.confirmed_by)}
+        if row.kind == 'ads_minus':
+            from ..connectors.autopilot import enabled
+            value['preview']['live_execution'] = enabled(row.provider, row.kind, row.tenant_id)
     return value
 
 
@@ -64,6 +69,8 @@ def create(db, user, bodies, *, commit=True):
     for body in bodies:
         if has_secrets(body.payload):
             raise HTTPException(422, 'Секреты запрещены в payload')
+        if body.kind == 'ads_minus':
+            body = safety.prepare_ads_minus(db, user, body)
         adapter = action_type(body.provider, body.kind, body.payload)
         errors = adapter.validate()
         sku, warnings = None, []
@@ -119,6 +126,8 @@ def transition(db, row, status, actor, *, error=None):
 
 def mutate(db, user, row, version, target, reason=''):
     access(user, confirm=target == 'confirmed')
+    if target == 'confirmed' and row.kind == 'ads_minus':
+        access(user, kind=row.kind)
     if target == 'confirmed' and 'factory' in row.payload:
         from .platform_factory import check_action
         errors = check_action(db, user, row.provider, row.kind, row.subject, row.payload)

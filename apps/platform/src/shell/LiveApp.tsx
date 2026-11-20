@@ -18,10 +18,12 @@ import { ExperienceProvider } from "../experience/context";
 import { Breadcrumbs, ScrollMemory } from "../experience/Navigation";
 import { HelpCenter, SectionHelp } from "../help/Help";
 import { p23 } from "../i18n/p23";
+import { adSearchCopy } from "../sections/ads-search/copy";
 import { p22 } from "../i18n/p22";
 const PeriodPicker = lazy(() => import("../ui/PeriodPicker"));
 const Team = lazy(() => import("../sections/team/Team"));
 import {
+  Fragment,
   lazy as reactLazy,
   memo,
   Suspense,
@@ -309,6 +311,7 @@ function Workspace({
   }
   const [sectionName, objectId] = pathname.split("/").slice(1);
   const section = (sectionName || "home") as Section;
+  const seoSelected = section === "insights" && new URLSearchParams(address.split("?")[1]).get("tab") === "seo";
   const permitted = sectionName === "help" || sections.includes(section);
   const objectKind = (
     Object.keys(objectSection) as (keyof typeof objectSection)[]
@@ -610,12 +613,14 @@ function Workspace({
                       )}
                       {(!folded || me.prefs.collapsed) &&
                         visible.map((id) => (
-                          <div className="live-nav-row" key={id}>
+                          <Fragment key={id}>
+                          <div className="live-nav-row">
                             <Link
                               to="/$section"
                               params={{ section: id }}
-                              className={`nav-item ${section === id ? "active" : ""}`}
-                              aria-current={section === id ? "page" : undefined}
+                              activeOptions={id === "insights" && seoSelected ? { exact: true, includeSearch: true } : undefined}
+                              className={`nav-item ${section === id && !seoSelected ? "active" : ""}`}
+                              aria-current={section === id && !seoSelected ? "page" : undefined}
                               aria-label={s.sections[id]}
                               title={s.sections[id]}
                               onClick={() => setMobile(false)}
@@ -644,6 +649,20 @@ function Workspace({
                               </IconButton>
                             )}
                           </div>
+                          {id === "insights" && me.permissions.includes("sales.read") && (
+                            <div className="live-nav-row">
+                              <a href="/insights?tab=seo" className={`nav-item ${seoSelected ? "active" : ""}`}
+                                aria-current={seoSelected ? "page" : undefined} title={adSearchCopy.seo}
+                                aria-label={adSearchCopy.seo} onClick={event => {
+                                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                                  event.preventDefault(); setMobile(false); go("/insights?tab=seo");
+                                }}>
+                                <Search size={me.prefs.collapsed ? 24 : 20} />
+                                {!me.prefs.collapsed && <span>{adSearchCopy.seo}</span>}
+                              </a>
+                            </div>
+                          )}
+                          </Fragment>
                         ))}
                     </div>
                   );

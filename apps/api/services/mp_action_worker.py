@@ -62,6 +62,8 @@ def provider_session(engine, provider):
 
 
 def interval(provider, kind):
+    if kind == 'ads_minus':
+        return request_interval('wb', 'ads_cluster_list')
     group = 'catalog' if kind.startswith('card_') or kind == 'catalog' else 'prices' if kind == 'price' else 'promos' if kind.startswith('promo_') else 'reviews' if kind == 'review_reply' else 'questions'
     # Official 02-items.yaml: basic prices 4/h; media/characteristics 2/h.
     basic = 901 if kind == 'price' else 1801 if kind in ('card_media', 'catalog') else 0
@@ -77,6 +79,8 @@ def reserve_request(db, provider, kind, tenant, at):
     if account is None:
         raise ExecutionError('account_missing')
     group = 'catalog' if kind.startswith('card_') or kind == 'catalog' else 'prices' if kind == 'price' else 'promos' if kind.startswith('promo_') else 'reviews' if kind == 'review_reply' else 'questions'
+    if kind == 'ads_minus':
+        group = 'ads_cluster_list'
     groups = ('reviews', 'questions') if provider == 'wb' and group in ('reviews', 'questions') else (group,)
     reserved = db.execute(update(MarketplaceAccount).where(MarketplaceAccount.id == account.id,
         or_(MarketplaceAccount.next_request_at.is_(None), MarketplaceAccount.next_request_at <= at))
@@ -184,6 +188,11 @@ def step(db, provider, *, executor_factory=MarketplaceExecutor, at=None):
         # unavailable. Preview is useful; sending a guessed Money schema is not.
         if provider == 'ozon' and row.kind == 'promo_join':
             raise ExecutionError('contract_pending')
+        if row.kind == 'ads_minus':
+            from .marketplace_work import account_key
+            account = db.get(MarketplaceAccount, row.payload['account_id'])
+            if not account or account.tenant_id != row.tenant_id or account.provider != 'wb' or account.account_key != account_key('wb'):
+                raise ExecutionError('account_missing')
         if not reserve_request(db, provider, row.kind, row.tenant_id, at):
             db.rollback()
             return 'waiting'
@@ -194,6 +203,8 @@ def step(db, provider, *, executor_factory=MarketplaceExecutor, at=None):
             db.commit()
             current = adapter.read_current()
             expected = {k: v for k, v in row.preview['before'].items() if k not in ('price', 'currency_code')} if adapter.needs_price_read() else row.preview['before']
+            if row.kind == 'ads_minus' and current != expected:
+                raise ExecutionError('external_state_changed')
             if not contains(current, expected):
                 raise ExecutionError('external_state_changed')
             if adapter.needs_price_read() and current.get('exists') is True:

@@ -4,12 +4,13 @@ from decimal import Decimal
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, model_validator
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.exc import IntegrityError
 from ..security import actor, db_session, require, permissions
 from ..models import SKU, now
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceStream as Stream, MarketplaceJob as Job, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceExpenseImport as ExpenseImport
 from ..connectors.marketplace_work import CONTRACTS
+from ..connectors import ads_search
 from ..connectors.ozon_readonly import FIRST_CAPTURE_REQUIRED
 from ..connectors.marketplace_sales import configured
 from ..services import marketplace_work as work
@@ -73,15 +74,20 @@ def sources(user=Depends(require('integrations.read')), db=Depends(db_session)):
     account_tenant(user)
     # Reading status does not enable synchronization or make external requests.
     accounts = db.scalars(select(Account).where(Account.tenant_id == user['tenant_id'])).all()
-    streams = db.scalars(select(Stream).where(Stream.tenant_id == user['tenant_id'])).all()
-    jobs = db.scalars(select(Job).where(Job.tenant_id == user['tenant_id']).order_by(Job.created_at.desc()).limit(50)).all()
+    streams = db.scalars(select(Stream).where(Stream.tenant_id == user['tenant_id'],
+        or_(Stream.kind != 'search_queries', Stream.enabled.is_(True)))).all()
+    jobs = db.scalars(select(Job).where(Job.tenant_id == user['tenant_id'],
+        or_(Job.kind != 'search_queries', Job.stream_id.in_([stream.id for stream in streams])))
+        .order_by(Job.created_at.desc()).limit(50)).all()
     return {'accounts': [{'id': account.id, 'provider': account.provider, 'label': account.label,
         'configured': configured(account.provider) and account.account_key == work.account_key(account.provider), 'next_request_at': work.instant(account.next_request_at),
         'streams': [{'id': stream.id, 'kind': stream.kind, 'enabled': stream.enabled, 'interval_minutes': stream.interval_minutes,
-            'version': stream.version, 'last_success_at': stream.last_success_at, 'error': stream.error,
+            'version': stream.version, 'last_success_at': stream.last_success_at, 'error': ads_search.search_stream_error(stream.kind, stream.error),
             'next_run_at': work.instant(stream.next_run_at), 'next_request_at': work.instant(stream.next_request_at),
             'supported': (account.provider, stream.kind) in CONTRACTS,
-            'limitation': stream.error or ('Ozon не подключён: сначала выполните успешную проверочную загрузку.' if account.provider == 'ozon' and stream.kind in FIRST_CAPTURE_REQUIRED and not stream.last_success_at else 'Контракт источника пока не подтверждён.' if (account.provider, stream.kind) not in CONTRACTS else None)}
+            **({'configured': work.stream_configured(account.provider, stream.kind)} if stream.kind in ads_search.INTERVALS else {}),
+            'limitation': (ads_search.PERFORMANCE_MISSING if stream.kind in ads_search.OZON_KINDS and
+                           not work.stream_configured(account.provider, stream.kind) else None) or ads_search.search_stream_error(stream.kind, stream.error) or ('Ozon не подключён: сначала выполните успешную проверочную загрузку.' if account.provider == 'ozon' and stream.kind in FIRST_CAPTURE_REQUIRED and not stream.last_success_at else 'Контракт источника пока не подтверждён.' if (account.provider, stream.kind) not in CONTRACTS else None)}
             for stream in streams if stream.account_id == account.id]} for account in accounts],
         'jobs': [work.public_job(job) for job in jobs], 'worker_required': True}
 
@@ -109,7 +115,7 @@ def configure(identity: str, body: StreamInput, user=Depends(require('integratio
     account_tenant(user)
     stream = owned(db, Stream, identity, user['tenant_id'])
     account = owned(db, Account, stream.account_id, user['tenant_id'])
-    if body.enabled and ((account.provider, stream.kind) not in CONTRACTS or not configured(account.provider) or account.account_key != work.account_key(account.provider)):
+    if body.enabled and ((account.provider, stream.kind) not in CONTRACTS or not work.stream_configured(account.provider, stream.kind) or account.account_key != work.account_key(account.provider)):
         raise HTTPException(422, 'Сначала подтвердите контракт источника и настройте серверные доступы.')
     if body.enabled and account.provider == 'ozon' and stream.kind in FIRST_CAPTURE_REQUIRED and (not stream.last_success_at or stream.error):
         raise HTTPException(422, 'Сначала выполните успешную проверочную загрузку этого потока. Проверьте подписку Ozon и права ключа.')
@@ -118,18 +124,24 @@ def configure(identity: str, body: StreamInput, user=Depends(require('integratio
             Job.status == 'done').order_by(Job.updated_at.desc()).limit(1))
         if not checked or checked.result.get('coverage_scope') != 'partial':
             raise HTTPException(422, 'Сначала проверьте доступ загрузкой отчёта Яндекс Маркета. NO_DATA допускает повторную проверку раз в день.')
+    if stream.kind == 'search_queries' and stream.next_request_at and work.instant(stream.next_request_at) > now():
+        next_run = work.instant(stream.next_request_at)
+    else:
+        next_run = now()
     minimum = max(1440 if account.provider == 'ym' and stream.kind in ('funnel','payments','ads','promos','reviews','questions') else work.KINDS[stream.kind], (work.request_interval(account.provider, stream.kind)+59)//60)
     if body.interval_minutes < minimum:
         raise HTTPException(422, f'Минимальный интервал потока для подключённого ключа: {minimum} мин.')
     claim(db, stream, body.version)
-    stream.enabled, stream.interval_minutes, stream.next_run_at = body.enabled, body.interval_minutes, now()
+    stream.enabled, stream.interval_minutes, stream.next_run_at = body.enabled, body.interval_minutes, next_run
     log(db, user, 'marketplace.stream_configured', {'stream_id': identity, **body.model_dump()})
     db.commit()
     return {'ok': True, 'version': stream.version}
 
 
 class Capture(BaseModel):
-    kind: Literal['orders', 'sales', 'catalog', 'stocks', 'finance', 'reviews', 'prices', 'questions', 'ads', 'funnel', 'promos', 'payments']
+    kind: Literal['orders', 'sales', 'catalog', 'stocks', 'finance', 'reviews', 'prices', 'questions', 'ads', 'funnel', 'promos', 'payments',
+                  'ads_zones', 'ads_clusters', 'ads_cluster_list', 'ads_cluster_bids', 'search_queries',
+                  'ozon_ads_daily', 'ozon_ads_products', 'ozon_ads_campaigns']
     since: date
     until: date
 
@@ -142,11 +154,17 @@ def capture(identity: str, body: Capture, user=Depends(require('marketplace_repo
     if body.kind == 'orders' and body.since < work.legacy.today()-timedelta(days=89):
         raise HTTPException(422, 'Историю заказов можно загрузить за последние 90 дней.')
     account = owned(db, Account, identity, user['tenant_id'])
-    if not configured(account.provider) or account.account_key != work.account_key(account.provider):
+    if not work.stream_configured(account.provider, body.kind) or account.account_key != work.account_key(account.provider):
         raise HTTPException(422, 'Настройте доступ именно к этому кабинету, затем повторите загрузку.')
     if (account.provider, body.kind) not in CONTRACTS: raise HTTPException(422, 'Контракт этого потока пока не подтверждён.')
     stream = db.scalar(select(Stream).where(Stream.tenant_id == user['tenant_id'], Stream.account_id == identity, Stream.kind == body.kind))
     if not stream: raise HTTPException(422, 'Сначала завершите подключение кабинета.')
+    if body.kind in ads_search.INTERVALS:
+        first, _ = ads_search.window(body.kind, body.until)
+        if body.kind == 'search_queries' and not stream.enabled:
+            raise HTTPException(422, 'Сначала включите поток поисковых запросов в Синхронизациях.')
+        if body.since < first or (body.kind == 'ozon_ads_products' and body.since < work.legacy.today()-timedelta(days=1)):
+            raise HTTPException(422, 'Период превышает максимальное окно источника.')
     try:
         job, _ = work.enqueue(db, stream, body.since, body.until)
         log(db, user, 'marketplace.capture_requested', {'job_id': job.id, 'kind': body.kind})
@@ -217,6 +235,8 @@ def fact(identity: str, user=Depends(actor), db=Depends(db_session)):
     account_tenant(user)
     row = owned(db, Fact, identity, user['tenant_id'])
     needed = 'catalog.read' if row.kind == 'stocks' else 'finance.read' if row.kind in ('finance','payments') else 'reviews.read' if row.kind in ('reviews', 'questions') else 'sales.read' if row.kind in ('ads', 'funnel', 'promos','prices','price_benchmarks') else 'marketplace_reports.read'
+    if row.kind in ads_search.OZON_KINDS | {'ads_zones', 'ads_cluster_bids'}:
+        needed = 'finance.read'
     if needed not in permissions(user): raise HTTPException(403, 'Нет доступа к исходной операции.')
     return {key: getattr(row, key) for key in ('id','source_id','account_id','kind','external_sku','day','category','amount','quantity','raw','revision','job_id','updated_at')}
 

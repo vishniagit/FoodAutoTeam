@@ -89,7 +89,9 @@ def _created_after_v60():
     return names
 
 
-POST_V60_TABLES = POST_V60_TABLES | _created_after_v60() | M19_TABLES | AK12_TABLES | AK3_TABLES
+MS3_TABLES = {'marketplace_ad_clusters', 'marketplace_search_queries'}
+
+POST_V60_TABLES = MS3_TABLES | POST_V60_TABLES | _created_after_v60() | M19_TABLES | AK12_TABLES | AK3_TABLES
 
 # Tables of the new platform; frozen head-pinned comparisons ignore them.
 A16_TABLES = {'marketplace_stock_days', 'marketplace_analytics_snapshots', 'marketplace_analytics_controls'}
@@ -112,7 +114,7 @@ PLATFORM_TABLES = {'platform_attention_settings','task_dependencies', 'task_ment
                    'supplier_research_shortlists',
                    'supplier_idea_rfqs', 'supplier_idea_rfq_events', 'supplier_offer_versions',
     'supplier_selection_decisions', 'supplier_sample_sourcing', 'supplier_selection_commands',
-                   } | A16_TABLES | M19_TABLES | AK12_TABLES | AK3_TABLES
+                   } | A16_TABLES | M19_TABLES | AK12_TABLES | AK3_TABLES | MS3_TABLES
 
 
 # MS2 is newer than both sets of pinned operating-schema checks.

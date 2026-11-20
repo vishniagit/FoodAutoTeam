@@ -12,6 +12,9 @@ import {
   type QueueItem,
   type Stage,
 } from "./queue-state";
+import { adSearchCopy } from "../ads-search/copy";
+import { MinusPreview } from "../ads-search/MinusPreview";
+import { f3 } from "../autopilot/f3-copy";
 import { queueCopy as t } from "./queue-copy";
 import { useScreenParams } from "../../experience/Navigation";
 import { useExperience } from "../../experience/context";
@@ -48,15 +51,18 @@ import {
 export function ActionDetail({
   id,
   canConfirm,
+  actor,
   close,
   open,
 }: {
   id: string;
   canConfirm: boolean;
+  actor?: string;
   close: () => void;
   open: (id: string) => void;
 }) {
   const client = useQueryClient();
+  const [reason, setReason] = useState("");
   const query = useQuery({
     queryKey: ["platform", "factory", "action", id],
     queryFn: () =>
@@ -76,7 +82,7 @@ export function ActionDetail({
             : "/v3/actions/{identity}/confirm",
           {
             params: { path: { identity: id } },
-            body: { version: query.data!.version },
+            body: { version: query.data!.version, ...(reason && !cancel ? { reason } : {}) },
           },
         ),
       ),
@@ -105,6 +111,8 @@ export function ActionDetail({
       ),
     staleTime: 60_000,
   });
+  const minus = a?.kind === "ads_minus";
+  const needsReason = minus && a?.created_by === actor;
   const before = (a?.preview.before ?? {}) as Record<string, unknown>;
   const after = (a?.preview.after ?? {}) as Record<string, unknown>;
   const card = (value: Record<string, unknown>) => {
@@ -168,14 +176,16 @@ export function ActionDetail({
       </>
     );
   };
+  const phrases = (value: Record<string, unknown>) => Array.isArray(value.norm_queries)
+    ? value.norm_queries.filter((term): term is string => typeof term === "string") : [];
   return (
     <Dialog
       open
       onOpenChange={(v) => {
         if (!v) close();
       }}
-      title={f.diff}
-      description={f.designer}
+      title={minus ? adSearchCopy.draft : f.diff}
+      description={minus ? a?.subject : f.designer}
     >
       <QueryState
         pending={query.isPending}
@@ -184,7 +194,7 @@ export function ActionDetail({
       />
       {a && (
         <div className="stack">
-          <Badge tone={statusTone(a.status)}>{statusName(a.status)}</Badge>
+          <div><Badge tone={statusTone(a.status)}>{statusName(a.status)}</Badge></div>
           {Array.isArray(a.preview.media_links) &&
             a.preview.media_links.length > 0 && (
               <section aria-label={f.publicLinks}>
@@ -208,7 +218,7 @@ export function ActionDetail({
                 </ul>
               </section>
             )}
-          <div className="p10-diff">
+          {minus ? <MinusPreview before={phrases(before)} after={phrases(after)} /> : <div className="p10-diff">
             <section>
               <h3>{f.before}</h3>
               {card(before)}
@@ -217,7 +227,7 @@ export function ActionDetail({
               <h3>{f.after}</h3>
               {card(after)}
             </section>
-          </div>
+          </div>}
           {Array.isArray(a.preview.validation_errors) &&
             a.preview.validation_errors.map((e: unknown) => (
               <p role="alert" key={String(e)}>
@@ -243,14 +253,21 @@ export function ActionDetail({
           {typeof a.response.media_followup_reason === "string" && (
             <p role="alert">{a.response.media_followup_reason}</p>
           )}
-          <p className="small muted">{f.moderation}</p>
+          {!minus && <p className="small muted">{f.moderation}</p>}
+          {minus && a.status === "draft" && <p className="small muted" id="ads-minus-confirm-mode">
+            {a.preview.live_execution ? adSearchCopy.minusLive : adSearchCopy.minusDryRun}
+          </p>}
+          {a.status === "draft" && canConfirm && needsReason && <Input label={f3.reason} value={reason}
+            onChange={event => setReason(event.target.value)} />}
           {a.status === "draft" && (
             <div className="inline">
               <Button
                 variant="primary"
+                aria-describedby={minus ? "ads-minus-confirm-mode" : undefined}
                 disabled={
                   !canConfirm ||
                   change.isPending ||
+                  (needsReason && !reason.trim()) ||
                   Boolean((a.preview.validation_errors as unknown[])?.length) ||
                   a.preview.publication_blocked === true
                 }
