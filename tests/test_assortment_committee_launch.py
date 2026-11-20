@@ -396,3 +396,18 @@ def test_agenda_uses_original_supplier_shortlist_after_new_publication(stand):
     action(stand, meeting, 'open')
     shortlist = get(stand, item_path, 'manager')['material']['shortlist']
     assert shortlist['revision'] == 1 and shortlist['entries'][0]['name'] == 'Кандидат из версии 1'
+
+
+def test_launch_amounts_in_explain_follow_the_role_permission(stand):
+    from apps.api.domains.platform_v3 import explain as explain_api
+    stand.app.include_router(explain_api.router, prefix='/v3')
+    _, _, _, path = introduced(stand)
+    set_estimate(stand, path)
+    today = now().date().isoformat()
+    body = {'source': 'new_products', 'metric': 'limit', 'period': {'since': today, 'until': today},
+            'filters': {'view': 'launch', 'identity': path.rsplit('/', 1)[-1]}}
+    for who in ('chair', 'buyer', 'finance'):
+        shown = send(stand, '/v3/explain', body, who)
+        assert not shown['hidden'] and Decimal(shown['value']) == Decimal('600'), (who, shown)
+    hidden = send(stand, '/v3/explain', body, 'manager')
+    assert hidden['hidden'] and hidden['value'] is None and not hidden['formula']

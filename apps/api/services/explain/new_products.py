@@ -131,10 +131,12 @@ CRITERIA = {'margin': 'Маржа', 'demand': 'Спрос', 'production': 'Пр�
 
 def launch(db, user, body, settings, object_id, label, unit):
     plan, item = committee_launch.accessible(db, user, object_id)
-    if not financial(user):
+    if not (financial(user) or 'launch_budget.amounts.read' in permissions(user)):
         return hidden(body, label, unit)
     view = committee_launch.view(db, user, plan, item)
     budget = view['budget']
+    if budget is None:
+        return hidden(body, label, unit)
     article = identity(body, 'article')
     href = committee_launch.href(plan.id)
     records = []

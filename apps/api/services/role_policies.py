@@ -17,6 +17,7 @@ CONFLICT = 'Настройки изменились. Обновите стран
 PROTECTED = {'team.write', 'approvals.configure'}
 EXTRA_LABELS = {
     'attention.write': 'Изменение порогов внимания',
+    'launch_budget.amounts.read': 'Суммы сметы запуска в «Почему так»',
     'approvals.read': 'Просматривать согласования', 'approvals.create': 'Создавать согласования',
     'approvals.decide': 'Принимать решения по согласованиям', 'approvals.configure': 'Настраивать согласования',
     'tasks.approve': 'Подтверждать выполнение задач', 'notifications.read': 'Получать уведомления',

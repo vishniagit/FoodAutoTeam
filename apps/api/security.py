@@ -61,6 +61,9 @@ for role in ("head", "admin", "buyer"):
 PERMISSIONS['finance'].add('supplier_research.read')
 for role in ('head', 'admin', 'buyer'):
     PERMISSIONS[role].add('supplier_research.manage')
+# Owner 20.11: launch estimate amounts in «Почему так» are a role permission; head/admin have every right.
+for role in ('head', 'admin', 'buyer'):
+    PERMISSIONS[role].add('launch_budget.amounts.read')
 for role in ('head', 'admin', 'finance'):
     PERMISSIONS[role].add('supplier_research.finance')
 
