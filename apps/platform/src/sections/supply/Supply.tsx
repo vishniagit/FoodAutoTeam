@@ -1,3 +1,6 @@
+import type { components as ApiComponents } from "../../api/schema";
+import { LossValue, lossHint, lossRequest } from "../products/LostRevenue";
+import { ms1 } from "../../i18n/ms1";
 import { Info } from "lucide-react";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
@@ -165,6 +168,7 @@ export default function Supply({
 
                 <Input
           label={t.search}
+          placeholder={t.searchPlaceholder}
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
@@ -301,6 +305,9 @@ function SupplyView({
   const data = query.data?.data ?? {},
     sourceRows = rows(data.sources);
   const allRows = rows(data.items ?? data.products);
+  const finance = me.permissions.includes("finance.read");
+  const lossSummary = data.lost_revenue as ApiComponents["schemas"]["LostRevenueSummary"] | undefined;
+  const lossLabel = finance ? ms1.lost28 : ms1.lostUnits;
   const scope = allRows.filter(
     (r) => provider === "all" || !r.provider || r.provider === provider,
   );
@@ -440,6 +447,15 @@ function SupplyView({
           : []),
         product,
         { ...col("available", t.tableStock), size: 72 },
+        {
+          id: "lost_revenue",
+          header: finance ? ms1.lost : ms1.lostUnits,
+          size: 152,
+          meta: { numeric: true },
+          cell: ({ row: { original: r } }) => <LossValue finance={finance}
+            value={r.lost_revenue as ApiComponents["schemas"]["LostRevenue"] | undefined}
+            request={lossRequest(lossSummary?.period, { surface: "supply", sku: text(r.id) })} />,
+        },
         {
           id: "incoming",
           header: t.incoming,
@@ -687,7 +703,7 @@ function SupplyView({
   }, [
     tab,
     canTask, visible, selected, select, data.kinds, quantities,
-    me.permissions, provider, days, threshold, since, until, asOf,
+    me.permissions, provider, days, threshold, since, until, asOf, finance, lossSummary?.period,
   ]);
   return (
     <ScreenLayout
@@ -734,7 +750,7 @@ function SupplyView({
           )}
           {["replenishment", "stock", "turnover"].includes(tab) && <SourceFreshness kinds={["stock", "fulfillment"]} />}
           <ScreenBlock id="summary" title={motionCopy.blockTitles.summary}>
-            <div className="kpi-grid">
+            <div className="kpi-grid" data-count={lossSummary ? 4 : 3}>
               <Kpi
                 hint={t.sourceDate}
                 label={t.count}
@@ -756,8 +772,12 @@ function SupplyView({
                   />
                 }
               />
+              {lossSummary && <Kpi label={lossLabel} hint={lossHint(lossSummary.total, finance)}
+                explain={finance && lossSummary.total.amount.value != null
+                  ? lossRequest(lossSummary.period, { surface: "supply" }) : undefined}
+                attention={kpiAttention(lossSummary.total.attention)}
+                value={<LossValue value={lossSummary.total} finance={finance} marked={false} />} />}
               <Kpi
-                hint={t.maxSelection}
                 label={t.selected}
                 value={<Value value={selected.length} />}
               />
@@ -881,6 +901,7 @@ function SupplyView({
                           "select",
                           "name",
                           "available",
+                          "lost_revenue",
                           "incoming",
                           "daily",
                           "days_stock",

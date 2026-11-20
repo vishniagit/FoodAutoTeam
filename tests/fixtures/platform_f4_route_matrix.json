@@ -5439,5 +5439,52 @@
       "attention.write"
     ],
     "handler": "apps.api.domains.platform_v3.explain.save_attention_settings"
+  },
+  "GET /v3/new-products/ideas/{identity}/unit-calculations": {
+    "actor": true,
+    "permissions": [
+      "finance.read",
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.calculator_history"
+  },
+  "GET /v3/new-products/unit-calculator/defaults": {
+    "actor": true,
+    "permissions": [
+      "finance.read",
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.calculator_defaults"
+  },
+  "GET /v3/products/{sku}/pulse": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.products.pulse"
+  },
+  "POST /v3/new-products/ideas/{identity}/unit-calculations": {
+    "actor": true,
+    "permissions": [
+      "finance.read",
+      "ideas.read",
+      "ideas.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.calculator_save"
+  },
+  "POST /v3/new-products/unit-calculator": {
+    "actor": true,
+    "permissions": [
+      "finance.read",
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.calculator_preview"
+  },
+  "POST /v3/products/{sku}/pulse/export": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.products.export_pulse"
   }
 }

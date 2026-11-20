@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from ...security import require, db_session, permissions
 from ...services import platform_new_products as view, ai_jobs, sku_launch
 from ...services.audit import log
+from ...services import sku_unit_calculator as calc
 from ...domains import growth, development, samples, rfq, supply
 from ...domains.sku_launch import commit
 from ...services.operations import owned
@@ -168,6 +169,34 @@ def launch_action(identity: str, body: sku_launch.Action, user=Depends(require('
     except Exception:
         db.rollback(); raise
     return {'data': result}
+
+
+@router.get('/unit-calculator/defaults', response_model=calc.CalculatorDefaults)
+def calculator_defaults(category: str = Query('', max_length=100), provider: Literal['all', 'wb', 'ozon', 'ym'] = 'all',
+                        idea_id: str | None = Query(None, max_length=64),
+                        user=Depends(require('finance.read')), db=Depends(db_session)):
+    idea = calc.get_idea(db, user, idea_id) if idea_id else None
+    return calc.assumptions(db, user, category.strip(), provider, idea)
+
+
+@router.post('/unit-calculator', response_model=calc.CalculatorResult)
+def calculator_preview(body: calc.CalculatorInput, idea_id: str | None = Query(None, max_length=64),
+                       user=Depends(require('finance.read')), db=Depends(db_session)):
+    idea = calc.get_idea(db, user, idea_id) if idea_id else None
+    return calc.calculate(body, idea=idea)
+
+
+@router.get('/ideas/{identity}/unit-calculations', response_model=list[calc.CalculatorHistoryItem])
+def calculator_history(identity: str, offset: int = Query(0, ge=0, le=100000),
+                       user=Depends(require('finance.read')), db=Depends(db_session)):
+    return calc.history(db, user, calc.get_idea(db, user, identity), offset)
+
+
+@router.post('/ideas/{identity}/unit-calculations', response_model=calc.CalculatorHistoryItem, status_code=201,
+             dependencies=[Depends(require('ideas.write'))])
+def calculator_save(identity: str, body: calc.CalculatorSave, user=Depends(require('finance.read')), db=Depends(db_session)):
+    return calc.save(db, user, calc.get_idea(db, user, identity), body)
+
 
 @router.get('/{kind}/{identity}', response_model=s.NewProductDetail)
 def detail(kind: s.Kind, identity: str, user=Depends(require('ideas.read')), db=Depends(db_session)):

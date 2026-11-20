@@ -1,3 +1,4 @@
+import UnitCalculator from "./UnitCalculator";
 import { FilterBar } from "../../ui/FilterBar";
 import { IdeaLaunch } from "./committee/Launch";
 import { IdeaMarketResearch } from "./MarketResearch";
@@ -378,7 +379,10 @@ function NewProductsWorkspace({
             label: t.research,
             content:
               tab === "research" ? (
-                <Research me={me} open={setSelected} newIdea={() => setForm("idea")} />
+                <div className="stack">
+                  {me.permissions.includes("finance.read") && <UnitCalculator />}
+                  <Research me={me} open={setSelected} newIdea={() => setForm("idea")} />
+                </div>
               ) : undefined,
           },
           {
@@ -538,6 +542,10 @@ function Details({
           </Card>
           {item.kind === "idea" && me.permissions.includes("committee.read") && <Admission ideaId={item.id} />}
           {item.kind === "idea" && <>
+            {allowed("finance.read") && <UnitCalculator key={item.id} canSave={allowed("ideas.write")} idea={{
+              id: item.id, category: str(d.data.category, ""), price: str(d.data.price, ""),
+              cost: str(d.data.cost, ""), target: str(d.data.min_margin_pct, ""),
+            }} />}
             <IdeaMarketResearch ideaId={item.id} me={me} />
             <SupplierResearch ideaId={item.id} me={me}
               linkedRun={new URLSearchParams(location.search).get("supplierRun")} />

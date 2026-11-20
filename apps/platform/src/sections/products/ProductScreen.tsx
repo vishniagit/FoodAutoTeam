@@ -1,3 +1,6 @@
+import ProductPulse from "./ProductPulse";
+import { LossValue, lossHint, lossRequest } from "./LostRevenue";
+import { ms1 } from "../../i18n/ms1";
 import { SourceFreshness } from "../../explain/SourceFreshness";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { type ExplainRequest } from "../../explain/model";
@@ -139,7 +142,8 @@ export default function ProductScreen({ id }: { id: string }) {
           <div className="product-page-heading">
             <PageHeader
               title={d.product.name}
-              subtitle={d.product.code}
+              subtitle=""
+              truncateTitle
               action={
                 <Button
                   variant="ghost"
@@ -220,6 +224,7 @@ export default function ProductScreen({ id }: { id: string }) {
             onChange={setTab}
             items={[
               ["overview", p.overview],
+              ["pulse", ms1.pulse],
               ["data", l1.data],
               ["content", l1.content],
               ["economics", l1.economics],
@@ -261,6 +266,7 @@ export default function ProductScreen({ id }: { id: string }) {
           {tab === "quality" && me.data && (
             <CatalogDocuments me={me.data} sku={id} />
           )}
+          {tab === "pulse" && <ProductPulse id={id} />}
           {tab === "overview" && (
             <>
               <SourceFreshness kinds={["stock"]} />
@@ -294,6 +300,7 @@ export default function ProductScreen({ id }: { id: string }) {
                   attention={kpiAttention(d.product.attention)}
                   value={
                     <Value
+                      interactive={false}
                       value={d.product.stock}
                       snapshotAt={d.product.stock_as_of}
                     />
@@ -307,6 +314,14 @@ export default function ProductScreen({ id }: { id: string }) {
                     .filter(Boolean)
                     .join(" · ")}
                 />
+                {d.product.lost_revenue && <Kpi
+                  label={finance ? ms1.lost : ms1.lostUnits}
+                  hint={lossHint(d.product.lost_revenue, !!finance)}
+                  attention={kpiAttention(d.product.lost_revenue.attention)}
+                  explain={finance && d.product.lost_revenue.amount.value != null
+                    ? lossRequest(d.lost_revenue_period, { sku: id, provider }) : undefined}
+                  value={<LossValue value={d.product.lost_revenue} finance={!!finance} marked={false} />}
+                />}
               </div>
               </ScreenBlock>
               <ScreenBlock

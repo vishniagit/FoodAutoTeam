@@ -1,8 +1,10 @@
 """P4 product sections and persisted registry views; no new database tables."""
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 from . import core_schemas as c
+from ...services.attention_rules import AttentionSignal
 
 
 class ProductFilters(BaseModel):
@@ -15,18 +17,19 @@ class ProductFilters(BaseModel):
     stock_level: Literal['all', 'none', 'low', 'available'] = 'all'
     has_cost: bool | None = None
     attention: bool = False
-    sort: Literal['name', 'revenue', 'stock', 'price'] = 'name'
+    lost_filter: Literal['all', 'positive', 'missing', 'attention'] = 'all'
+    sort: Literal['name', 'revenue', 'stock', 'price', 'lost_revenue'] = 'name'
     direction: Literal['asc', 'desc'] = 'asc'
 
 
-Column = Literal['revenue', 'change', 'trend', 'channels', 'stock', 'status']
+Column = Literal['revenue', 'change', 'trend', 'channels', 'stock', 'status', 'lost_revenue']
 
 
 class RegistryView(BaseModel):
     model_config = ConfigDict(extra='forbid')
     name: str = Field(min_length=1, max_length=80)
     filters: ProductFilters = Field(default_factory=ProductFilters)
-    columns: list[Column] = Field(default_factory=lambda: ['revenue', 'change', 'trend', 'channels', 'stock', 'status'], max_length=6)
+    columns: list[Column] = Field(default_factory=lambda: ['revenue', 'change', 'trend', 'channels', 'stock', 'status', 'lost_revenue'], max_length=7)
 
 
 class ProductPrefs(BaseModel):
@@ -131,3 +134,37 @@ class Export(BaseModel):
     filename: str
     content_base64: str
     media_type: Literal['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
+
+class PulseDay(BaseModel):
+    day: date
+    provider: Literal['wb', 'ozon', 'ym']
+    metrics: dict[str, Decimal | None]
+    attention: dict[str, AttentionSignal]
+    events: list[Literal['price', 'promo_join', 'promo_leave', 'stockout']]
+
+
+class PulseWeek(c.Period):
+    views: Decimal | None
+    opens: Decimal | None
+    cart: Decimal | None
+    orders: Decimal | None
+    to_cart: Decimal | None
+    to_order: Decimal | None
+
+
+class PulseKpi(BaseModel):
+    value: Decimal | None
+    previous: Decimal | None
+    trend: list[Decimal | None]
+    attention: AttentionSignal | None = None
+    reason: str | None = None
+
+
+class ProductPulse(BaseModel):
+    period: c.Period
+    daily: list[PulseDay]
+    weeks: list[PulseWeek]
+    finance_visible: bool
+    reason: str | None
+    kpis: dict[Literal['wb', 'ozon', 'ym'], dict[str, PulseKpi]] = Field(default_factory=dict)

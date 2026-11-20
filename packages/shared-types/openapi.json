@@ -42180,11 +42180,28 @@
                 "name",
                 "revenue",
                 "stock",
-                "price"
+                "price",
+                "lost_revenue"
               ],
               "type": "string",
               "default": "name",
               "title": "Sort"
+            }
+          },
+          {
+            "name": "lost_filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "positive",
+                "missing",
+                "attention"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Lost Filter"
             }
           },
           {
@@ -42409,6 +42426,116 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Timeline"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/{sku}/pulse": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-products"
+        ],
+        "summary": "Pulse",
+        "operationId": "pulse_v3_products__sku__pulse_get",
+        "parameters": [
+          {
+            "name": "sku",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sku"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 14,
+              "default": 28,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductPulse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/{sku}/pulse/export": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-products"
+        ],
+        "summary": "Export Pulse",
+        "operationId": "export_pulse_v3_products__sku__pulse_export_post",
+        "parameters": [
+          {
+            "name": "sku",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sku"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 14,
+              "default": 28,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Export"
                 }
               }
             }
@@ -58342,6 +58469,255 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NewProductRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/new-products/unit-calculator/defaults": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-new-products"
+        ],
+        "summary": "Calculator Defaults",
+        "operationId": "calculator_defaults_v3_new_products_unit_calculator_defaults_get",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Category"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          },
+          {
+            "name": "idea_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idea Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalculatorDefaults"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/new-products/unit-calculator": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-new-products"
+        ],
+        "summary": "Calculator Preview",
+        "operationId": "calculator_preview_v3_new_products_unit_calculator_post",
+        "parameters": [
+          {
+            "name": "idea_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idea Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculatorInput-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalculatorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/new-products/ideas/{identity}/unit-calculations": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-new-products"
+        ],
+        "summary": "Calculator History",
+        "operationId": "calculator_history_v3_new_products_ideas__identity__unit_calculations_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CalculatorHistoryItem"
+                  },
+                  "title": "Response Calculator History V3 New Products Ideas  Identity  Unit Calculations Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-new-products"
+        ],
+        "summary": "Calculator Save",
+        "operationId": "calculator_save_v3_new_products_ideas__identity__unit_calculations_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculatorSave"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalculatorHistoryItem"
                 }
               }
             }
@@ -90351,7 +90727,8 @@
               "content_missing",
               "processing_error",
               "feedback_unanswered",
-              "cohort_gap"
+              "cohort_gap",
+              "lost_revenue"
             ],
             "title": "Rule"
           },
@@ -92281,6 +92658,634 @@
           "tariff_date"
         ],
         "title": "Calculator"
+      },
+      "CalculatorDefault": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Value"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "source"
+        ],
+        "title": "CalculatorDefault"
+      },
+      "CalculatorDefaults": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "commission": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalculatorDefault"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "logistics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalculatorDefault"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fulfillment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalculatorDefault"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_margin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Margin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "commission",
+          "logistics",
+          "fulfillment",
+          "target_margin"
+        ],
+        "title": "CalculatorDefaults"
+      },
+      "CalculatorHistoryItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/CalculatorInput-Output"
+          },
+          "result": {
+            "$ref": "#/components/schemas/CalculatorResult"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "inputs",
+          "result"
+        ],
+        "title": "CalculatorHistoryItem"
+      },
+      "CalculatorInput-Input": {
+        "properties": {
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
+              }
+            ],
+            "title": "Price"
+          },
+          "discount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,3}|(?=[\\d.]{1,10}0*$)\\d{0,3}\\.\\d{0,6}0*$)"
+              }
+            ],
+            "title": "Discount"
+          },
+          "discount_kind": {
+            "type": "string",
+            "enum": [
+              "seller",
+              "marketplace"
+            ],
+            "title": "Discount Kind",
+            "default": "seller"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
+              }
+            ],
+            "title": "Cost"
+          },
+          "packaging": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
+              }
+            ],
+            "title": "Packaging"
+          },
+          "scheme": {
+            "type": "string",
+            "enum": [
+              "fbo",
+              "fbs"
+            ],
+            "title": "Scheme"
+          },
+          "commission": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,3}|(?=[\\d.]{1,10}0*$)\\d{0,3}\\.\\d{0,6}0*$)"
+              }
+            ],
+            "title": "Commission"
+          },
+          "logistics": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
+              }
+            ],
+            "title": "Logistics"
+          },
+          "storage": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
+              }
+            ],
+            "title": "Storage"
+          },
+          "turnover_days": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
+              }
+            ],
+            "title": "Turnover Days"
+          },
+          "buyout": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,3}|(?=[\\d.]{1,10}0*$)\\d{0,3}\\.\\d{0,6}0*$)"
+              }
+            ],
+            "title": "Buyout"
+          },
+          "reverse_logistics": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
+              }
+            ],
+            "title": "Reverse Logistics"
+          },
+          "ads": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,3}|(?=[\\d.]{1,10}0*$)\\d{0,3}\\.\\d{0,6}0*$)"
+              }
+            ],
+            "title": "Ads"
+          },
+          "tax": {
+            "type": "string",
+            "enum": [
+              "none",
+              "usn6",
+              "usn15",
+              "osno"
+            ],
+            "title": "Tax"
+          },
+          "vat": {
+            "type": "integer",
+            "enum": [
+              0,
+              5,
+              7,
+              20
+            ],
+            "title": "Vat"
+          },
+          "fulfillment": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
+              }
+            ],
+            "title": "Fulfillment"
+          },
+          "target_margin": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,3}|(?=[\\d.]{1,10}0*$)\\d{0,3}\\.\\d{0,6}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Margin"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "price",
+          "discount",
+          "cost",
+          "packaging",
+          "scheme",
+          "commission",
+          "logistics",
+          "storage",
+          "turnover_days",
+          "buyout",
+          "reverse_logistics",
+          "ads",
+          "tax",
+          "vat",
+          "fulfillment",
+          "target_margin"
+        ],
+        "title": "CalculatorInput"
+      },
+      "CalculatorInput-Output": {
+        "properties": {
+          "price": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)",
+            "title": "Price"
+          },
+          "discount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,3}|(?=[\\d.]{1,10}0*$)\\d{0,3}\\.\\d{0,6}0*$)",
+            "title": "Discount"
+          },
+          "discount_kind": {
+            "type": "string",
+            "enum": [
+              "seller",
+              "marketplace"
+            ],
+            "title": "Discount Kind",
+            "default": "seller"
+          },
+          "cost": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)",
+            "title": "Cost"
+          },
+          "packaging": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)",
+            "title": "Packaging"
+          },
+          "scheme": {
+            "type": "string",
+            "enum": [
+              "fbo",
+              "fbs"
+            ],
+            "title": "Scheme"
+          },
+          "commission": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,3}|(?=[\\d.]{1,10}0*$)\\d{0,3}\\.\\d{0,6}0*$)",
+            "title": "Commission"
+          },
+          "logistics": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)",
+            "title": "Logistics"
+          },
+          "storage": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)",
+            "title": "Storage"
+          },
+          "turnover_days": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)",
+            "title": "Turnover Days"
+          },
+          "buyout": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,3}|(?=[\\d.]{1,10}0*$)\\d{0,3}\\.\\d{0,6}0*$)",
+            "title": "Buyout"
+          },
+          "reverse_logistics": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)",
+            "title": "Reverse Logistics"
+          },
+          "ads": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,3}|(?=[\\d.]{1,10}0*$)\\d{0,3}\\.\\d{0,6}0*$)",
+            "title": "Ads"
+          },
+          "tax": {
+            "type": "string",
+            "enum": [
+              "none",
+              "usn6",
+              "usn15",
+              "osno"
+            ],
+            "title": "Tax"
+          },
+          "vat": {
+            "type": "integer",
+            "enum": [
+              0,
+              5,
+              7,
+              20
+            ],
+            "title": "Vat"
+          },
+          "fulfillment": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)",
+            "title": "Fulfillment"
+          },
+          "target_margin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,3}|(?=[\\d.]{1,10}0*$)\\d{0,3}\\.\\d{0,6}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Margin"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "price",
+          "discount",
+          "cost",
+          "packaging",
+          "scheme",
+          "commission",
+          "logistics",
+          "storage",
+          "turnover_days",
+          "buyout",
+          "reverse_logistics",
+          "ads",
+          "tax",
+          "vat",
+          "fulfillment",
+          "target_margin"
+        ],
+        "title": "CalculatorInput"
+      },
+      "CalculatorResult": {
+        "properties": {
+          "seller_price": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Seller Price"
+          },
+          "buyer_price": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Buyer Price"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "roi": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roi"
+          },
+          "break_even_price": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Break Even Price"
+          },
+          "max_discount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Discount"
+          },
+          "max_target_discount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Target Discount"
+          },
+          "target_margin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Margin"
+          },
+          "waterfall": {
+            "items": {
+              "$ref": "#/components/schemas/WaterfallLine"
+            },
+            "type": "array",
+            "title": "Waterfall"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seller_price",
+          "buyer_price",
+          "waterfall"
+        ],
+        "title": "CalculatorResult"
+      },
+      "CalculatorSave": {
+        "properties": {
+          "inputs": {
+            "$ref": "#/components/schemas/CalculatorInput-Input"
+          },
+          "request_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "inputs",
+          "request_key"
+        ],
+        "title": "CalculatorSave"
       },
       "CalendarSettings": {
         "properties": {
@@ -100238,7 +101243,8 @@
               "content_queue",
               "feedback",
               "synchronizations",
-              "role_people"
+              "role_people",
+              "lost_revenue"
             ],
             "title": "Source"
           },
@@ -110883,6 +111889,106 @@
         ],
         "title": "Listing"
       },
+      "LostRevenue": {
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "units": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "excluded_offers": {
+            "type": "integer",
+            "title": "Excluded Offers"
+          },
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "units",
+          "excluded_offers"
+        ],
+        "title": "LostRevenue"
+      },
+      "LostRevenueProduct": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "units": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "excluded_offers": {
+            "type": "integer",
+            "title": "Excluded Offers"
+          },
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "amount",
+          "units",
+          "excluded_offers"
+        ],
+        "title": "LostRevenueProduct"
+      },
+      "LostRevenueSummary": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/Period-Output"
+          },
+          "total": {
+            "$ref": "#/components/schemas/LostRevenue"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LostRevenueProduct"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "total"
+        ],
+        "title": "LostRevenueSummary"
+      },
       "Manifest": {
         "properties": {
           "account_id": {
@@ -116500,6 +117606,16 @@
             "title": "Refreshing",
             "default": false
           },
+          "lost_revenue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LostRevenueSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "committee": {
             "items": {
               "$ref": "#/components/schemas/DayNotice"
@@ -121655,6 +122771,16 @@
             "title": "Refreshing",
             "default": false
           },
+          "lost_revenue_period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Period-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "product": {
             "$ref": "#/components/schemas/ProductItem"
           },
@@ -121931,13 +123057,25 @@
             "title": "Attention",
             "default": false
           },
+          "lost_filter": {
+            "type": "string",
+            "enum": [
+              "all",
+              "positive",
+              "missing",
+              "attention"
+            ],
+            "title": "Lost Filter",
+            "default": "all"
+          },
           "sort": {
             "type": "string",
             "enum": [
               "name",
               "revenue",
               "stock",
-              "price"
+              "price",
+              "lost_revenue"
             ],
             "title": "Sort",
             "default": "name"
@@ -122064,6 +123202,16 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "lost_revenue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LostRevenue"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "attention": {
             "anyOf": [
@@ -122311,6 +123459,68 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ProductPrefs"
+      },
+      "ProductPulse": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/Period-Output"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/PulseDay"
+            },
+            "type": "array",
+            "title": "Daily"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/PulseWeek"
+            },
+            "type": "array",
+            "title": "Weeks"
+          },
+          "finance_visible": {
+            "type": "boolean",
+            "title": "Finance Visible"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "kpis": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/PulseKpi"
+              },
+              "type": "object"
+            },
+            "propertyNames": {
+              "enum": [
+                "wb",
+                "ozon",
+                "ym"
+              ]
+            },
+            "type": "object",
+            "title": "Kpis"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "daily",
+          "weeks",
+          "finance_visible",
+          "reason"
+        ],
+        "title": "ProductPulse"
       },
       "ProductTaskInput": {
         "properties": {
@@ -123588,6 +124798,237 @@
           "revoked_at"
         ],
         "title": "PublicationView"
+      },
+      "PulseDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Metrics"
+          },
+          "attention": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AttentionSignal"
+            },
+            "type": "object",
+            "title": "Attention"
+          },
+          "events": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "price",
+                "promo_join",
+                "promo_leave",
+                "stockout"
+              ]
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "provider",
+          "metrics",
+          "attention",
+          "events"
+        ],
+        "title": "PulseDay"
+      },
+      "PulseKpi": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous"
+          },
+          "trend": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Trend"
+          },
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "previous",
+          "trend"
+        ],
+        "title": "PulseKpi"
+      },
+      "PulseWeek": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since"
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
+          },
+          "opens": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opens"
+          },
+          "cart": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cart"
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders"
+          },
+          "to_cart": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Cart"
+          },
+          "to_order": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Order"
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "until",
+          "views",
+          "opens",
+          "cart",
+          "orders",
+          "to_cart",
+          "to_order"
+        ],
+        "title": "PulseWeek"
       },
       "PushError": {
         "properties": {
@@ -125679,11 +127120,12 @@
                 "trend",
                 "channels",
                 "stock",
-                "status"
+                "status",
+                "lost_revenue"
               ]
             },
             "type": "array",
-            "maxItems": 6,
+            "maxItems": 7,
             "title": "Columns"
           }
         },
@@ -141552,7 +142994,8 @@
                 "content_missing",
                 "processing_error",
                 "feedback_unanswered",
-                "cohort_gap"
+                "cohort_gap",
+                "lost_revenue"
               ]
             },
             "type": "object",
@@ -141624,7 +143067,8 @@
                 "content_missing",
                 "processing_error",
                 "feedback_unanswered",
-                "cohort_gap"
+                "cohort_gap",
+                "lost_revenue"
               ]
             },
             "type": "object",
@@ -144112,6 +145556,25 @@
           "complete"
         ],
         "title": "Waterfall"
+      },
+      "WaterfallLine": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "amount"
+        ],
+        "title": "WaterfallLine"
       },
       "WbImportRequest": {
         "properties": {
@@ -150033,6 +151496,16 @@
       },
       "apps__api__domains__platform_v3__product_schemas__ProductPage": {
         "properties": {
+          "lost_revenue_period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Period-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/ProductItem"

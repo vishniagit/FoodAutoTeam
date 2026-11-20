@@ -520,7 +520,20 @@ def capture_funnel(db, job, account, rows):
         from .marketplace_ozon_funnel import normalize
         rows = list(normalize(rows, job.until))
     week_end = job.until-timedelta(days=1)
-    db.execute(delete(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'funnel'))
+    scope = (Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'funnel')
+    bucket = week_end + timedelta(days=6-week_end.weekday())
+    if account.provider == 'wb':
+        # The upstream request is rolling. Keep its actual end date, but retain
+        # only the newest successful observation for each calendar week.
+        scope += (Fact.day.between(bucket-timedelta(days=6), bucket),)
+        newer_empty = select(Job.id).where(Job.tenant_id == job.tenant_id, Job.account_id == account.id,
+            Job.kind == 'funnel', Job.status == 'done', Job.until > job.until,
+            Job.until <= bucket+timedelta(days=1), Job.result['products'].as_integer() == 0,
+            Job.result['superseded'].as_boolean().is_not(True))
+        if db.scalar(select(Fact.id).where(*scope, Fact.day > week_end).limit(1)) or db.scalar(newer_empty.limit(1)):
+            job.result = {'products': 0, 'superseded': True}
+            return
+    db.execute(delete(Fact).where(*scope))
     db.flush()
     seen = set()
     for raw in rows:
@@ -532,7 +545,8 @@ def capture_funnel(db, job, account, rows):
         selected, past = statistic.get('selected') or {}, statistic.get('past') or {}
         keep = lambda p: {k: v for k, v in p.items() if k != 'wbClub'}
         upsert_offer(db, account, nm, str(product.get('vendorCode') or ''), str(product.get('title') or ''))
-        save_fact(db, job, str(nm), str(nm), week_end, 'week', Decimal(str(selected.get('orderSum') or 0)), selected.get('orderCount') or 0,
+        key = f'{nm}:{bucket}' if account.provider == 'wb' else str(nm)
+        save_fact(db, job, key, str(nm), week_end, 'week', Decimal(str(selected.get('orderSum') or 0)), selected.get('orderCount') or 0,
                   {'product': {k: product.get(k) for k in ('nmId', 'title', 'vendorCode', 'productRating', 'feedbackRating', 'stocks')},
                    'selected': keep(selected), 'past': keep(past)})
     job.result = {'products': len(seen)}

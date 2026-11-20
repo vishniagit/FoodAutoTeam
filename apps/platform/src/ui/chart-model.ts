@@ -22,6 +22,7 @@ export type ChartDataset = {
   categoryIds?: string[];
   pointIds?: string[];
   aggregation?: "sum" | "last" | "average" | "none";
+  waterfallUnit?: "source";
   partial?: boolean;
   reason?: string;
 };
@@ -467,6 +468,7 @@ export function prepareChart(
     }
   }
   const detail = unitDetail(data.unit);
+  const scaleWaterfall = waterfall && detail.unit === "₽" && data.waterfallUnit !== "source";
   const details = series.map((s) => ({
     ...s,
     values: s.values.map((v) => {
@@ -499,7 +501,7 @@ export function prepareChart(
   return {
     labels,
     series:
-      waterfall && detail.unit === "₽"
+      scaleWaterfall
         ? series.map((s) => ({
             ...s,
             values: s.values.map((v) =>
@@ -516,7 +518,7 @@ export function prepareChart(
     unit:
       share || settings.mode === "change"
         ? "%"
-        : waterfall && detail.unit === "₽"
+        : scaleWaterfall
           ? t.million
           : data.unit,
     detailUnit: share || settings.mode === "change" ? "%" : detail.unit,

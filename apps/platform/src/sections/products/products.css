@@ -354,3 +354,37 @@
   white-space: normal;
   line-height: 1.4;
 }
+
+@container (max-width: 560px) {
+  :root .live-shell .p4-detail .card.kpi > .kpi-service {
+    display: block;
+    -webkit-line-clamp: unset;
+    max-height: none;
+    overflow: visible;
+  }
+}
+@media (max-width: 767px) {
+  :root .live-shell .product-page-heading h1:has(.page-header-title) {
+    align-items: start;
+    font-size: var(--type-title3-size);
+    line-height: var(--type-title3-line);
+    overflow-wrap: normal;
+  }
+
+  .product-page-heading .page-header-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: start;
+  }
+}

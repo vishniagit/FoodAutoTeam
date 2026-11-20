@@ -143,6 +143,7 @@ const screens: Record<BlockFamily, string[]> = {
     "attention",
     "urgent-replenishment",
     "marketing-week",
+    "lost-revenue",
   ],
   sales: ["summary-0", "summary-1", "trend", "providers", "movers"],
   finance: ["summary", "trend", "registry", "totals", "scenarios"],
@@ -300,6 +301,14 @@ explain(
   "Число берётся из воронки новых продуктов с учётом прав пользователя.",
   "/new-products",
 );
+explain(
+  "home.lost-revenue",
+  "Упущено за 28 дней",
+  "Оценка выручки за дни, когда офферы были без остатка.",
+  "Для каждого оффера средняя выручка в день с остатком умножается на число наблюдавшихся дней без остатка. При наличии менее семи дней с остатком оценка по офферу пропускается.",
+  "/products",
+);
+blockCatalog["home.lost-revenue"].code = ["lost_revenue.py"];
 explain(
   "home.tasks",
   "Мои задачи",

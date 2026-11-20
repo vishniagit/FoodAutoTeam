@@ -153,7 +153,7 @@ def prices(db, user, skus):
 
 def listing(db, user, *, q='', status='active', provider='all', no_sales=None, has_cost=None, abc='',
             sort='name', cursor=None, limit=50, identity=None, content_data=None, category='',
-            stock_level='all', attention=False, attention_reason='', direction=None, period=None, only_attention=False):
+            stock_level='all', attention=False, attention_reason='', direction=None, period=None, only_attention=False, lost_filter='all'):
     core.authorize(user, 'catalog.read')
     if has_cost is not None and 'finance.read' not in permissions(user): raise HTTPException(403, 'Нет права на себестоимость')
     window = core.period(period, db, user) if period else core.period(db=db, user=user)
@@ -233,7 +233,11 @@ def listing(db, user, *, q='', status='active', provider='all', no_sales=None, h
     from . import attention_rules
     from .explain.products import annotate_product
     thresholds = attention_rules.read(db, user)
+    from . import lost_revenue
+    loss_window = core.period(period or '28d', db, user)
+    loss, _ = lost_revenue.by_product(db, user, [row['id'] for row in rows], loss_window, provider)
     for row in rows:
+        row['lost_revenue'] = loss[row['id']]
         annotate_product(thresholds, row)
     classify(rows)
     categories = sorted({r['category'] for r in rows if r['category']})
@@ -252,14 +256,20 @@ def listing(db, user, *, q='', status='active', provider='all', no_sales=None, h
             (stock_level == 'all' or r['stock']['value'] is not None and
              (Decimal(r['stock']['value']) == 0 if stock_level == 'none' else
               0 < Decimal(r['stock']['value']) <= 10 if stock_level == 'low' else Decimal(r['stock']['value']) > 10))]
+    loss_key = 'amount' if finance else 'units'
+    if lost_filter != 'all':
+        rows = [row for row in rows if
+                (Decimal(row['lost_revenue'][loss_key]['value'] or '0') > 0 if lost_filter == 'positive'
+                 else row['lost_revenue'][loss_key]['value'] is None if lost_filter == 'missing'
+                 else row['lost_revenue']['attention'] is not None)]
     descending = direction == 'desc' if direction else sort != 'name'
     def key(row):
         if sort == 'name': return (False, row['name'].casefold(), row['id'])
-        value = row[sort]['value']
+        value = row['lost_revenue'][loss_key]['value'] if sort == 'lost_revenue' else row[sort]['value']
         return (value is None, Decimal(value) * (-1 if descending else 1) if value is not None else Decimal(0), row['id'])
     rows.sort(key=key, reverse=sort == 'name' and descending); total = len(rows)
     scope = core.cursor_scope(user, 'products', [q, status, provider, no_sales, has_cost, abc, sort, bool(period), str(window.since), str(window.until), identity,
-        category, stock_level, attention, attention_reason, direction, only_attention])
+        category, stock_level, attention, attention_reason, direction, only_attention, lost_filter])
     after = core.decode_cursor(cursor, scope)
     if after is not None:
         try:
@@ -269,7 +279,7 @@ def listing(db, user, *, q='', status='active', provider='all', no_sales=None, h
         except (ValueError, TypeError, ArithmeticError): raise HTTPException(422, 'Неверный курсор товаров') from None
         rows = [r for r in rows if (key(r) < after if sort == 'name' and descending else key(r) > after)]
     page = rows[:limit]
-    return {'items': page, 'total': total, 'period': window, 'categories': categories,
+    return {'items': page, 'total': total, 'period': window, 'lost_revenue_period': loss_window, 'categories': categories,
             'next_cursor': core.encode_cursor(scope, list(key(page[-1]))) if len(rows) > limit else None}
 
 
@@ -287,6 +297,11 @@ def detail(db, user, identity, *, period=None, provider='all'):
     window = core.period(db=db, user=user)
     content = content_v2.audit(db, user)
     page = listing(db, user, status='', identity=identity, content_data=content)
+    if period or provider != 'all':
+        from . import lost_revenue
+        page['lost_revenue_period'] = core.period(period or '28d', db, user)
+        loss, _ = lost_revenue.by_product(db, user, [identity], page['lost_revenue_period'], provider)
+        page['items'][0]['lost_revenue'] = loss[identity]
     product = page['items'][0]
     cards = [content_card(c) for c in content['items'] if c['sku_id'] == identity]
     # ABC is defined against the full active assortment, including in detail.
@@ -319,7 +334,7 @@ def detail(db, user, identity, *, period=None, provider='all'):
     differences = [{'field': k, 'values': values} for k, values in fields.items() if len(set(values.values())) > 1]
     sales_providers = ('wb', 'ozon', 'ym') if provider == 'all' else (provider,)
     daily = {(str(r['dimensions']['day']), r['dimensions']['provider']): r['metrics'] for r in days}
-    return {**extra, 'sales_period': sales_window, 'product_period': window,
+    return {**extra, 'sales_period': sales_window, 'product_period': window, 'lost_revenue_period': page['lost_revenue_period'],
         'weekly': [{'day': r['dimensions']['week'], 'provider': r['dimensions']['provider'], 'metrics': r['metrics']} for r in weeks],
         'product': product, 'content': extra['content'], 'content_reason': content['limitation'] if not cards else None,
         'differences': differences, 'daily': [{'day': day, 'provider': provider, 'metrics': daily.get((str(day), provider), missing_metrics())}

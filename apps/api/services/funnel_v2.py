@@ -1,8 +1,9 @@
 """WB sales funnel by product: card opens, adds to cart and orders for the
 last 7 full days against the 7 before, as WB counts them. Read-only."""
+from datetime import timedelta
 from decimal import Decimal
-from sqlalchemy import select
-from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceOffer as Offer
+from sqlalchemy import func, select
+from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceJob as Job, MarketplaceOffer as Offer
 
 FIELDS = ('openCount', 'cartCount', 'orderCount', 'orderSum', 'buyoutCount')
 
@@ -11,12 +12,30 @@ def percent(part, whole):
     return round(part*100/whole, 1) if whole else None
 
 
+def latest_facts(db, tenant, accounts):
+    # Select the newest snapshot per account. Older cards missing from that
+    # snapshot must not reappear in an overview as if they were current.
+    scope = (Fact.tenant_id == tenant, Fact.kind == 'funnel', Fact.account_id.in_(accounts))
+    latest = select(Fact.account_id.label('account'), func.max(Fact.day).label('day')).where(
+        *scope).group_by(Fact.account_id).subquery()
+    facts = db.scalars(select(Fact).join(latest, (latest.c.account == Fact.account_id) &
+        (latest.c.day == Fact.day)).where(*scope).order_by(Fact.day.desc(), Fact.id)).all()
+    if not facts:
+        return facts
+    empty = dict(db.execute(select(Job.account_id, func.max(Job.until)).where(
+        Job.tenant_id == tenant, Job.account_id.in_(accounts), Job.kind == 'funnel',
+        Job.status == 'done', Job.result['products'].as_integer() == 0,
+        Job.result['superseded'].as_boolean().is_not(True)).group_by(Job.account_id)).all())
+    return [row for row in facts if row.account_id not in empty or row.day >= empty[row.account_id]-timedelta(days=1)]
+
+
+
 def by_product(db, tenant, provider='wb'):
     """{sku_id: funnel} summed over the product's WB cards."""
     accounts = {a.id for a in db.scalars(select(Account).where(Account.tenant_id == tenant, Account.provider == provider))}
     offers = {(o.account_id, o.external_sku): o.sku_id for o in db.scalars(select(Offer).where(Offer.tenant_id == tenant, Offer.sku_id.is_not(None)))}
     result = {}
-    for f in db.scalars(select(Fact).where(Fact.tenant_id == tenant, Fact.kind == 'funnel', Fact.account_id.in_(accounts or ['']))):
+    for f in latest_facts(db, tenant, accounts):
         sku = offers.get((f.account_id, f.external_sku))
         if not sku: continue
         raw = f.raw or {}
@@ -91,7 +110,7 @@ def overview(db, user, provider='wb'):
     accounts = {a.id for a in db.scalars(select(Account).where(Account.tenant_id == tenant, Account.provider == provider))}
     period, unlinked = None, 0
     linked = {(o.account_id, o.external_sku) for o in db.scalars(select(Offer).where(Offer.tenant_id == tenant, Offer.sku_id.is_not(None)))}
-    for f in db.scalars(select(Fact).where(Fact.tenant_id == tenant, Fact.kind == 'funnel', Fact.account_id.in_(accounts or ['']))):
+    for f in latest_facts(db, tenant, accounts):
         raw = f.raw or {}
         period = period or {'now': (raw.get('selected') or {}).get('period'), 'before': (raw.get('past') or {}).get('period')}
         if (f.account_id, f.external_sku) not in linked: unlinked += 1

@@ -1,0 +1,56 @@
+.ms1-pulse {
+  container: ms1-pulse / inline-size;
+}
+
+.ms1-pulse-filters,
+.ms1-pulse-table-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s2);
+}
+
+.ms1-pulse-table-filter {
+  margin-block-end: var(--s2);
+}
+
+.ms1-pulse-filters .segmented-item:focus-visible {
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+.ms1-pulse-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+}
+
+.ms1-pulse-charts > .card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ms1-pulse-charts > .card > .chart-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.ms1-pulse-charts .chart-panel > .empty {
+  flex: 1;
+}
+
+:root .live-shell .ms1-pulse-kpis > .card.kpi {
+  padding: var(--s3);
+}
+
+:root .live-shell .ms1-pulse-kpis .card.kpi .kpi-comparison {
+  gap: var(--s1);
+}
+
+@container ms1-pulse (max-width: 740px) {
+  .ms1-pulse-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

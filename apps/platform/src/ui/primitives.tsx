@@ -48,6 +48,7 @@ import {
 import { layoutCopy as l1 } from "../i18n/layout";
 import { AttentionIcon, AttentionMark, attentionProps, type AttentionLevel } from "./Attention";
 import { money, delta } from "../lib/format";
+import { usePhoneLayout } from "./usePhoneLayout";
 
 export type Tone =
   "neutral" | "success" | "warning" | "serious" | "danger" | "info";
@@ -947,6 +948,7 @@ export function Kpi({
   evidence,
   inverse,
   attention,
+  attentionIconOnly,
   note,
   explain,
 }: {
@@ -955,6 +957,7 @@ export function Kpi({
   inverse?: boolean;
   /** V25: the tile needs action — value in the status colour plus an icon and a word. */
   attention?: { level: AttentionLevel; label: string; title?: string };
+  attentionIconOnly?: boolean;
   /** V25: what period or object the value is for, shown in the comparison row of a tile without a comparison. */
   note?: string;
   evidence?: import("./BlockMenu-model").BlockEvidence;
@@ -1018,7 +1021,7 @@ export function Kpi({
         </KpiNumberScope.Provider>
       </strong>
       <div className="kpi-bottom kpi-trend">
-        {(attention || note) && change == null && !values && (
+        {(attention || note) && change == null && !values && !attentionIconOnly && (
           <div className="kpi-comparison">
             {attention ? (
               <AttentionMark level={attention.level} title={attention.title}>
@@ -1029,7 +1032,7 @@ export function Kpi({
             )}
           </div>
         )}
-        {(change != null || values) && (
+        {(change != null || values || attention && attentionIconOnly) && (
           <div className="kpi-comparison">
             {change != null ? <Delta value={change} inverse={inverse} /> : <span />}
             {/* Beside a change and a sparkline there is no room for words: the icon carries the level, the
@@ -1226,12 +1229,14 @@ export function PageHeader({
   action,
   level = 1,
   section,
+  truncateTitle,
 }: {
   title: string;
   subtitle: string;
   action?: ReactNode;
   level?: 1 | 2;
   section?: string;
+  truncateTitle?: boolean;
 }) {
   const Heading = level === 1 ? "h1" : "h2";
   return (
@@ -1244,7 +1249,7 @@ export function PageHeader({
               size={28}
             />
           )}
-          {title}
+          {truncateTitle ? <TruncatedPageTitle title={title} /> : title}
         </Heading>
         {subtitle && <p>{subtitle}</p>}
       </div>
@@ -1255,6 +1260,18 @@ export function PageHeader({
       </div>
     </header>
   );
+}
+function TruncatedPageTitle({ title }: { title: string }) {
+  const phone = usePhoneLayout();
+  if (!phone) return <span title={title}>{title}</span>;
+  return <SparkPopover.Root>
+    <SparkPopover.Trigger className="page-header-title" title={title}>{title}</SparkPopover.Trigger>
+    <SparkPopover.Portal>
+      <SparkPopover.Content className="popover" sideOffset={8} collisionPadding={12} aria-label={title}>
+        {title}
+      </SparkPopover.Content>
+    </SparkPopover.Portal>
+  </SparkPopover.Root>;
 }
 export function Toolbar({ children }: { children: ReactNode }) {
   return <div className="toolbar">{children}</div>;

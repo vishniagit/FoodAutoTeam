@@ -18,6 +18,12 @@
 .p12-supply .kpi-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+@container (min-width: 720px) {
+  :root .live-shell [data-p12-tab="replenishment"] .kpi-grid[data-count="4"] {
+    --kpi-columns: 4;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 .p12-supply .kpi > strong {
   font-size: var(--type-title2-size);
   line-height: var(--type-title2-line);
@@ -283,4 +289,13 @@
 .p12-recommended-quantity > button {
   display: inline-flex;
   flex: none;
+}
+
+@container (min-width: 960px) {
+  [data-p12-tab="replenishment"] .data-table .table-scroll :is(th, td) {
+    padding-inline: var(--s1);
+  }
+  [data-p12-tab="replenishment"] .data-table .table-scroll th.col-fit:not(.col-actions) .data-table-heading {
+    min-width: 0;
+  }
 }

@@ -12,21 +12,19 @@ import palette from "./palette.tokens.json" with { type: "json" };
 import { charts as t } from "../i18n/charts";
 import { responsiveChartHeight, waterfallLayout } from "./chart-layout";
 
-export function chartColor(id: string, css: CSSStyleDeclaration) {
+export function chartColorToken(id: string) {
   const base = marketplace(id);
-  if (["wb", "ozon", "ym"].includes(base))
-    return css.getPropertyValue(`--mp-${base}`).trim();
-  if (base === "total") return css.getPropertyValue("--accent").trim();
+  if (["wb", "ozon", "ym"].includes(base)) return `--mp-${base}`;
+  if (base === "total") return "--accent";
   const slot = palette.order.indexOf(base);
   const hash = [...base].reduce(
     (n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0,
     0,
   );
-  return css
-    .getPropertyValue(
-      `--series-${slot >= 0 ? slot + 1 : (hash % palette.order.length) + 1}`,
-    )
-    .trim();
+  return `--series-${slot >= 0 ? slot + 1 : (hash % palette.order.length) + 1}`;
+}
+export function chartColor(id: string, css: CSSStyleDeclaration) {
+  return css.getPropertyValue(chartColorToken(id)).trim();
 }
 export function tooltipRows(data: PreparedChart, index: number) {
   const root = document.createElement("div");
@@ -247,18 +245,10 @@ export function chartOptions(
                 )
                   return "";
                 if (waterfall) {
-                  const millions = /₽|руб/.test(data.unit)
-                    ? value *
-                      (/млн/.test(data.unit)
-                        ? 1
-                        : /тыс/.test(data.unit)
-                          ? 0.001
-                          : 0.000001)
-                    : value;
                   return new Intl.NumberFormat("ru-RU", {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
-                  }).format(millions);
+                  }).format(value);
                 }
                 return new Intl.NumberFormat("ru-RU", {
                   notation: Math.abs(value) >= 10000 ? "compact" : "standard",

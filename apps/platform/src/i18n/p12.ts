@@ -9,6 +9,7 @@ export const p12 = {
   supply: "Закупки и склад",
   settings: "Настройки",
   search: "Поиск по названию или артикулу",
+  searchPlaceholder: "Название или код",
   all: "Все площадки",
   tabs: {
     replenishment: "Что заказать",

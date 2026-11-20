@@ -19,7 +19,7 @@ def explain(db, user, body):
         'new_products': new_products.explain, 'cash_forecast': secondary_finance.cash,
         'unit_scenarios': secondary_finance.unit,
     }
-    from . import secondary_sales, operational, tables
+    from . import secondary_sales, operational, tables, lost_revenue
     adapters.update({
         'sales_analysis': secondary_sales.explain,
         'work_queue': operational.work_queue,
@@ -29,6 +29,7 @@ def explain(db, user, body):
         'feedback': operational.feedback,
         'synchronizations': operational.synchronizations,
         'role_people': operational.role_people,
+        'lost_revenue': lost_revenue.explain,
     })
     settings = attention_rules.read(db, user)
     if body.source == 'sales_summary':

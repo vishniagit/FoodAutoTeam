@@ -1,4 +1,5 @@
 import type { components } from "../../api/schema";
+import { ms1 } from "../../i18n/ms1";
 import { p } from "./copy";
 export type Product = components["schemas"]["ProductItem"];
 export type Measure = components["schemas"]["Measure"];
@@ -14,6 +15,7 @@ export const defaultFilters: Filters = {
   stock_level: "all",
   has_cost: null,
   attention: false,
+  lost_filter: "all",
   sort: "revenue",
   direction: "desc",
 };
@@ -23,6 +25,7 @@ export const columnNames = {
   trend: p.trend,
   channels: p.channels,
   stock: p.stock,
+  lost_revenue: ms1.lost,
   status: p.status,
 };
 export type Column = keyof typeof columnNames;
@@ -39,23 +42,16 @@ export const registryPrefs = (
   views: value?.views ?? [],
 });
 export function filtersFor(view: View, finance: boolean): Filters {
+  const filters = { ...defaultFilters, ...view.filters };
+  if (finance) return filters;
+  const allowedSort = filters.sort === "stock" || filters.sort === "lost_revenue";
   return {
-    ...defaultFilters,
-    ...view.filters,
-    has_cost: finance ? (view.filters?.has_cost ?? null) : null,
-    ...(!finance
-      ? {
-          abc: "" as const,
-          sort:
-            view.filters?.sort === "stock"
-              ? ("stock" as const)
-              : ("name" as const),
-          direction:
-            view.filters?.sort === "stock"
-              ? (view.filters.direction ?? "asc")
-              : "asc",
-        }
-      : {}),
+    ...filters,
+    has_cost: null,
+    abc: "",
+    lost_filter: filters.lost_filter === "attention" ? "all" : filters.lost_filter,
+    sort: allowedSort ? filters.sort : "name",
+    direction: allowedSort ? filters.direction : "asc",
   };
 }
 export const number = (value: Measure | undefined): number | null =>

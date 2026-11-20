@@ -1,3 +1,5 @@
+import { LossValue, lossRequest } from "./LostRevenue";
+import { ms1 } from "../../i18n/ms1";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { AttentionFilter } from "../../explain/AttentionFilter";
 import { SourceFreshness } from "../../explain/SourceFreshness";
@@ -103,6 +105,7 @@ const COLUMN_SIZES: Record<string, number> = {
   revenue: 148,
   change: 112,
   stock: 88,
+  lost_revenue: 164,
   trend: 128,
   channels: 140,
   status: 184,
@@ -258,7 +261,14 @@ export default function Products({
   const explain = (metric: string, row: Product): ExplainRequest | undefined =>
     pages?.[0]?.period && { source: "products", metric, period: pages[0].period,
       filters: { sku: row.id, provider: metric === "stock" || !drillPeriod ? "all" : filters.provider } };
-  const chosenColumns = prefs.current.columns ?? defaultView.columns!;
+  const defaults = defaultView.columns!;
+  const storedColumns = prefs.current.columns ?? defaults;
+  const priorDefault = defaults.filter(column => column !== "lost_revenue");
+  const chosenColumns = storedColumns.length === priorDefault.length && priorDefault.every(column => storedColumns.includes(column))
+    ? defaults
+    : storedColumns;
+  const lossLabel = finance ? ms1.lost : ms1.lostUnits;
+  const lossPeriod = pages?.[0]?.lost_revenue_period;
   const availableColumns = (Object.keys(columnNames) as Column[]).filter(
     (c) => finance || !["revenue", "change", "channels"].includes(c),
   );
@@ -309,6 +319,7 @@ export default function Products({
     !!filters.category,
     !!filters.abc,
     filters.stock_level !== "all",
+    filters.lost_filter !== "all",
     filters.has_cost !== null,
   ].filter(Boolean).length;
   function sortHeader(id: Filters["sort"], label: string) {
@@ -401,6 +412,8 @@ export default function Products({
       accessorFn: (product) =>
         id === "revenue"
           ? product.revenue.value
+          : id === "lost_revenue"
+            ? (finance ? product.lost_revenue?.amount.value : product.lost_revenue?.units.value)
           : id === "change"
             ? product.change_pct.value
             : id === "stock"
@@ -414,15 +427,17 @@ export default function Products({
                   : product.sparkline.map((point) => point.day).join(" "),
       size: COLUMN_SIZES[id] ?? 112,
       meta: {
-        numeric: ["revenue", "change", "stock"].includes(id),
-        label: columnNames[id],
+        numeric: ["revenue", "change", "stock", "lost_revenue"].includes(id),
+        label: id === "lost_revenue" ? lossLabel : columnNames[id],
       },
-      header: ["revenue", "stock"].includes(id)
-        ? () => sortHeader(id as Filters["sort"], columnNames[id])
+      header: ["revenue", "stock", "lost_revenue"].includes(id)
+        ? () => sortHeader(id as Filters["sort"], id === "lost_revenue" ? lossLabel : columnNames[id])
         : columnNames[id],
       cell: ({ row: { original: r } }) =>
         id === "revenue" ? (
           <ExplainValue request={explain("revenue", r)} label={p.revenue}><Value interactive={false} value={r.revenue} currency /></ExplainValue>
+        ) : id === "lost_revenue" ? (
+          <LossValue value={r.lost_revenue} finance={finance} request={lossRequest(lossPeriod, { sku: r.id, provider: filters.provider })} />
         ) : id === "change" ? (
           <Delta
             value={
@@ -720,6 +735,14 @@ export default function Products({
                   }
                   options={p.stockOptions}
                 />
+                <Select label={lossLabel} value={filters.lost_filter}
+                  onChange={(value) => change({ lost_filter: value as Filters["lost_filter"] })}
+                  options={[
+                    { value: "all", label: ms1.all },
+                    { value: "positive", label: ms1.positive },
+                    { value: "missing", label: ms1.missing },
+                    ...(finance ? [{ value: "attention", label: ms1.attention }] : []),
+                  ]} />
                 {finance && (
                   <Select
                     label={p.cost}

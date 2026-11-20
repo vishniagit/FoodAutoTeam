@@ -42,7 +42,7 @@ import {
   type ChartSettings,
   type ChartSeries,
 } from "./chart-model";
-import { chartMinHeight, chartOptions } from "./chart-options";
+import { chartColorToken, chartMinHeight, chartOptions } from "./chart-options";
 import { echartsColors } from "./echarts-colors";
 import {
   defaultChartGrain,
@@ -71,6 +71,7 @@ import { fitDetailsMenu } from "./details-menu";
 export type ChartProps = {
   values: (number | null)[];
   label: string;
+  heading?: string;
   type?: "line" | "bar" | "waterfall" | "auto";
   period?: [string, string];
   previousPeriod?: [string, string];
@@ -104,6 +105,7 @@ export type ChartProps = {
   guidance?: import("./use-chart-guidance").Guidance;
   annotations?: import("./use-chart-guidance").Guidance["annotations"];
   aggregation?: ChartDataset["aggregation"];
+  waterfallUnit?: ChartDataset["waterfallUnit"];
   metrics?: {
     id: string;
     label: string;
@@ -172,6 +174,7 @@ export default function Chart(props: ChartProps) {
       ranked: props.ranked,
       reason: props.reason,
       aggregation: props.aggregation,
+      waterfallUnit: props.waterfallUnit,
       grain: props.grain,
     }),
     [
@@ -189,6 +192,7 @@ export default function Chart(props: ChartProps) {
       props.ranked,
       props.reason,
       props.aggregation,
+      props.waterfallUnit,
       props.grain,
       label,
       unit,
@@ -313,7 +317,7 @@ export default function Chart(props: ChartProps) {
   // only the period and unit stay visible as a caption.
   const cardTitle = useContext(CardTitleScope);
   const compact = !!cardTitle && cardTitle === (metric?.label ?? label);
-  const title = `${metric?.label ?? label}${titlePeriod ? ` · ${titlePeriod.map((v) => v.split("-").reverse().join(".")).join(" — ")}` : ""}${data.unit ? ` · ${data.unit}` : ""}`;
+  const title = props.heading ?? `${metric?.label ?? label}${titlePeriod ? ` · ${titlePeriod.map((v) => v.split("-").reverse().join(".")).join(" — ")}` : ""}${data.unit ? ` · ${data.unit}` : ""}`;
   const basis = props.basis ?? t.defaultBasis,
     empty = !data.series.some((s) => s.values.some((v) => v !== null));
   const selected = Math.min(active, Math.max(0, data.labels.length - 1));
@@ -417,7 +421,7 @@ export default function Chart(props: ChartProps) {
       setBusy(false);
     }
   }
-  const identities = dataset.categoryIds
+  const identities: Pick<ChartSeries, "id" | "label" | "color">[] = dataset.categoryIds
     ? [...new Set(dataset.categoryIds)].map((id) => ({
         id,
         label: dataset.labels[dataset.categoryIds!.indexOf(id)],
@@ -462,7 +466,8 @@ export default function Chart(props: ChartProps) {
               aria-pressed={!settings.hidden.includes(s.id)}
               onClick={() => toggle(s.id)}
             >
-              <span aria-hidden="true" className={`mp-marker mp-${s.id}`}>
+              <span aria-hidden="true" className={`mp-marker mp-${s.id}`}
+                style={{ color: s.color ?? `var(${chartColorToken(s.id)})` }}>
                 {marker(s.id)}
               </span>
               <span>{s.label}</span>
@@ -533,10 +538,11 @@ export default function Chart(props: ChartProps) {
         <div>
           {compact ? (
             <>
-              <h2 id={titleId} className="sr-only">{title}</h2>
-              <p className="small muted chart-caption" aria-hidden="true">
+              {props.heading ? <span id={titleId} className="sr-only">{title}</span>
+                : <h2 id={titleId} className="sr-only">{title}</h2>}
+              {!props.heading && title.length > (metric?.label ?? label).length && <p className="small muted chart-caption" aria-hidden="true">
                 {title.slice((metric?.label ?? label).length).replace(/^ · /, "")}
-              </p>
+              </p>}
             </>
           ) : (
             <BlockMenuHint title={label}><h2 id={titleId}>{title}</h2></BlockMenuHint>

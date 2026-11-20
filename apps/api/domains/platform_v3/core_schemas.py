@@ -280,7 +280,25 @@ class ProductChannel(BaseModel):
     share: Measure
 
 
+class LostRevenue(BaseModel):
+    amount: Measure
+    units: Measure
+    excluded_offers: int
+    attention: AttentionSignal | None = None
+
+
+class LostRevenueProduct(LostRevenue, ProductRef):
+    pass
+
+
+class LostRevenueSummary(BaseModel):
+    period: Period
+    total: LostRevenue
+    items: list[LostRevenueProduct] = Field(default_factory=list)
+
+
 class ProductItem(ProductRef):
+    lost_revenue: LostRevenue | None = None
     attention: AttentionSignal | None = None
     is_component: bool = False
     category: str
@@ -312,6 +330,7 @@ class ProductItem(ProductRef):
 
 
 class ProductPage(BaseModel):
+    lost_revenue_period: Period | None = None
     items: list[ProductItem]
     total: int
     next_cursor: str | None
@@ -364,6 +383,7 @@ class OfferEconomics(BaseModel):
 
 
 class ProductDetail(SnapshotState):
+    lost_revenue_period: Period | None = None
     product: ProductItem
     content: list[ProductContent]
     content_reason: str | None
@@ -523,6 +543,7 @@ from ...committee_schemas import DayNotice
 
 
 class MyDay(SnapshotState):
+    lost_revenue: LostRevenueSummary | None = None
     committee: list[DayNotice] = Field(default_factory=list)
     new_products: NewProductDecisions | None = None
     fulfillment_pending: int = 0

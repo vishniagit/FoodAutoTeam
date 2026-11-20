@@ -1,0 +1,46 @@
+.ms1-calculator {
+  container: ms1-calculator / inline-size;
+}
+
+.ms1-calculator-history li {
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.ms1-calculator-history {
+  padding: 0;
+  list-style: none;
+}
+
+.ms1-calculator-history li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ms1-calculator-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--s3);
+}
+
+.ms1-calculator .form-section-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ms1-calculator-form > .form-section {
+  grid-column: auto;
+}
+
+@container ms1-calculator (max-width: 720px) {
+  .ms1-calculator-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container ms1-calculator (max-width: 360px) {
+  .object-inspector .ms1-calculator .kpi-grid.ms1-calculator-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -348,7 +348,11 @@ def combine_signals(extra, ids, period, accounts, provider=None):
         except ValueError:
             continue
         if period.since <= begin and finish <= period.until:
-            funnel.append((a, b))
+            funnel.append((f.account_id, finish, a, b))
+    latest = {}
+    for account, finish, _, _ in funnel:
+        latest[account] = max(latest.get(account, finish), finish)
+    funnel = [(a, b) for account, finish, a, b in funnel if latest[account] == finish]
     return dict(rating=sum(reviews, ZERO)/len(reviews) if reviews else None, low=Decimal(sum(r <= 3 for r in reviews)) if reviews else None,
         reviews=Decimal(len(reviews)) if reviews else None,
         clicks=sum((decimal(r.get('clicks')) for r in ad_rows), ZERO) if ad_rows else None,

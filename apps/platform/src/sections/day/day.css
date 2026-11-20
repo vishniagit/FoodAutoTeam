@@ -208,3 +208,9 @@
 .p3-day .mover .product-cell {
   padding: 0;
 }
+
+@container (max-width: 560px) {
+  :root .live-shell .p3-day .kpi-grid.ms1-day-loss {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

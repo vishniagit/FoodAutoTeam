@@ -11,7 +11,7 @@ from ..security import effective_roles, permissions
 from .audit import log
 
 Rule = Literal['profit', 'sales_drop', 'stock', 'returns', 'drr', 'budget', 'expense_review', 'price', 'stale', 'forecast_gap',
-               'task_deadline', 'content_missing', 'processing_error', 'feedback_unanswered', 'cohort_gap']
+               'task_deadline', 'content_missing', 'processing_error', 'feedback_unanswered', 'cohort_gap', 'lost_revenue']
 Level = Literal['critical', 'serious']
 Provider = Literal['wb', 'ozon', 'ym']
 SourceKind = Literal['sales', 'prices', 'finance', 'tonya', 'unit_sheet', 'fulfillment', 'stock', 'ads',
@@ -96,6 +96,7 @@ DEFAULTS = {
     'processing_error': Threshold(critical=0),
     'feedback_unanswered': Threshold(serious=2, critical=7),
     'cohort_gap': Threshold(serious=0),
+    'lost_revenue': Threshold(serious='5000.00', critical='20000.00'),
 }
 LABELS = {
     'profit': 'Убыток или маржа ниже цели', 'sales_drop': 'Падение продаж, %',
@@ -109,6 +110,7 @@ LABELS = {
     'processing_error': 'Ошибка обработки',
     'feedback_unanswered': 'Обращение без ответа дольше нормы',
     'cohort_gap': 'Нет выкупов за совпадающий период воронки',
+    'lost_revenue': 'Упущенная выручка за окно, ₽',
 }
 LOW = {'profit', 'sales_drop', 'stock', 'price'}
 
@@ -196,7 +198,7 @@ def evaluate(settings, rule, actual, *, target=None, loss=None, unavailable=Fals
         if rule in LOW:
             hit = basis <= threshold if rule == 'sales_drop' or (rule == 'stock' and level == 'critical') else basis < threshold
         else:
-            hit = basis >= threshold if (rule, level) in {('budget', 'serious'), ('drr', 'critical')} else basis > threshold
+            hit = basis >= threshold if (rule, level) in {('budget', 'serious'), ('drr', 'critical'), ('lost_revenue', 'serious'), ('lost_revenue', 'critical')} else basis > threshold
         if hit or (rule == 'stale' and failed and level == 'critical'):
             return AttentionSignal(level=level, rule=rule, threshold=threshold, actual=basis, text=LABELS[rule])
     return None

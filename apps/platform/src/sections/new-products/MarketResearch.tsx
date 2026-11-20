@@ -439,7 +439,7 @@ export function MarketResearchPanel({
   const quota = data?.quota;
   const tracked = data?.recent?.find((r) => r.id === started) ?? data?.recent?.find(isActive) ?? null;
   return (
-    <section className="ir23-panel" aria-labelledby="ir23-panel-title" data-ir23-panel>
+    <section className="card ir23-panel" aria-labelledby="ir23-panel-title" data-ir23-panel>
       <div className="stack ir23-panel-text">
         <h3 id="ir23-panel-title">{ir23.panelTitle}</h3>
         <p className="muted">{ir23.panelHint}</p>

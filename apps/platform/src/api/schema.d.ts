@@ -2125,6 +2125,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/products/{sku}/pulse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pulse */
+        get: operations["pulse_v3_products__sku__pulse_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/products/{sku}/pulse/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Export Pulse */
+        post: operations["export_pulse_v3_products__sku__pulse_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/products/{sku}": {
         parameters: {
             query?: never;
@@ -6777,6 +6811,58 @@ export interface paths {
         put?: never;
         /** Launch Action */
         post: operations["launch_action_v3_new_products_launches__identity__actions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/new-products/unit-calculator/defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calculator Defaults */
+        get: operations["calculator_defaults_v3_new_products_unit_calculator_defaults_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/new-products/unit-calculator": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Calculator Preview */
+        post: operations["calculator_preview_v3_new_products_unit_calculator_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/new-products/ideas/{identity}/unit-calculations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calculator History */
+        get: operations["calculator_history_v3_new_products_ideas__identity__unit_calculations_get"];
+        put?: never;
+        /** Calculator Save */
+        post: operations["calculator_save_v3_new_products_ideas__identity__unit_calculations_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12823,7 +12909,7 @@ export interface components {
             name: string;
             filters?: components["schemas"]["ProductFilters"];
             /** Columns */
-            columns?: ("revenue" | "change" | "trend" | "channels" | "stock" | "status")[];
+            columns?: ("revenue" | "change" | "trend" | "channels" | "stock" | "status" | "lost_revenue")[];
         };
         /** ProductFilters */
         ProductFilters: {
@@ -12869,11 +12955,17 @@ export interface components {
              */
             attention: boolean;
             /**
+             * Lost Filter
+             * @default all
+             * @enum {string}
+             */
+            lost_filter: "all" | "positive" | "missing" | "attention";
+            /**
              * Sort
              * @default name
              * @enum {string}
              */
-            sort: "name" | "revenue" | "stock" | "price";
+            sort: "name" | "revenue" | "stock" | "price" | "lost_revenue";
             /**
              * Direction
              * @default asc
@@ -13456,7 +13548,7 @@ export interface components {
              * Rule
              * @enum {string}
              */
-            rule: "profit" | "sales_drop" | "stock" | "returns" | "drr" | "budget" | "expense_review" | "price" | "stale" | "forecast_gap" | "task_deadline" | "content_missing" | "processing_error" | "feedback_unanswered" | "cohort_gap";
+            rule: "profit" | "sales_drop" | "stock" | "returns" | "drr" | "budget" | "expense_review" | "price" | "stale" | "forecast_gap" | "task_deadline" | "content_missing" | "processing_error" | "feedback_unanswered" | "cohort_gap" | "lost_revenue";
             /** Threshold */
             threshold: string;
             /** Actual */
@@ -15023,7 +15115,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "pnl" | "cashflow" | "unit" | "marketplace_finance" | "sales_summary" | "report" | "myday_kpi" | "budget" | "supply" | "marketing" | "products" | "new_products" | "cash_forecast" | "unit_scenarios" | "sales_analysis" | "work_queue" | "ai_table" | "tasks" | "content_queue" | "feedback" | "synchronizations" | "role_people";
+            source: "pnl" | "cashflow" | "unit" | "marketplace_finance" | "sales_summary" | "report" | "myday_kpi" | "budget" | "supply" | "marketing" | "products" | "new_products" | "cash_forecast" | "unit_scenarios" | "sales_analysis" | "work_queue" | "ai_table" | "tasks" | "content_queue" | "feedback" | "synchronizations" | "role_people" | "lost_revenue";
             /** Metric */
             metric: string;
             period: components["schemas"]["ReportPeriod"];
@@ -15511,6 +15603,7 @@ export interface components {
              * @default false
              */
             refreshing: boolean;
+            lost_revenue?: components["schemas"]["LostRevenueSummary"] | null;
             /** Committee */
             committee?: components["schemas"]["DayNotice"][];
             new_products?: components["schemas"]["NewProductDecisions"] | null;
@@ -15559,6 +15652,63 @@ export interface components {
             task_counts: {
                 [key: string]: number;
             };
+        };
+        /** LostRevenueSummary */
+        LostRevenueSummary: {
+            period: components["schemas"]["Period-Output"];
+            total: components["schemas"]["LostRevenue"];
+            /** Items */
+            items?: components["schemas"]["LostRevenueProduct"][];
+        };
+        /** Period */
+        "Period-Output": {
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** LostRevenue */
+        LostRevenue: {
+            amount: components["schemas"]["Measure"];
+            units: components["schemas"]["Measure"];
+            /** Excluded Offers */
+            excluded_offers: number;
+            attention?: components["schemas"]["AttentionSignal"] | null;
+        };
+        /** Measure */
+        Measure: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
+            /** Value */
+            value?: string | null;
+            /** Known Value */
+            known_value?: string | null;
+            /**
+             * Complete
+             * @default false
+             */
+            complete: boolean;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** LostRevenueProduct */
+        LostRevenueProduct: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            amount: components["schemas"]["Measure"];
+            units: components["schemas"]["Measure"];
+            /** Excluded Offers */
+            excluded_offers: number;
+            attention?: components["schemas"]["AttentionSignal"] | null;
         };
         /** DayNotice */
         DayNotice: {
@@ -15612,34 +15762,6 @@ export interface components {
              * @default fact_sku_day / reports_v3 / money_v2
              */
             source: string;
-        };
-        /** Measure */
-        Measure: {
-            attention?: components["schemas"]["AttentionSignal"] | null;
-            /** Value */
-            value?: string | null;
-            /** Known Value */
-            known_value?: string | null;
-            /**
-             * Complete
-             * @default false
-             */
-            complete: boolean;
-            /** Reason */
-            reason?: string | null;
-        };
-        /** Period */
-        "Period-Output": {
-            /**
-             * Since
-             * Format: date
-             */
-            since: string;
-            /**
-             * Until
-             * Format: date
-             */
-            until: string;
         };
         /** SeriesPoint */
         SeriesPoint: {
@@ -16572,6 +16694,7 @@ export interface components {
         };
         /** ProductPage */
         apps__api__domains__platform_v3__product_schemas__ProductPage: {
+            lost_revenue_period?: components["schemas"]["Period-Output"] | null;
             /** Items */
             items: components["schemas"]["ProductItem"][];
             /** Total */
@@ -16590,6 +16713,7 @@ export interface components {
             code: string;
             /** Name */
             name: string;
+            lost_revenue?: components["schemas"]["LostRevenue"] | null;
             attention?: components["schemas"]["AttentionSignal"] | null;
             /**
              * Is Component
@@ -16732,6 +16856,84 @@ export interface components {
             /** More */
             more: boolean;
         };
+        /** ProductPulse */
+        ProductPulse: {
+            period: components["schemas"]["Period-Output"];
+            /** Daily */
+            daily: components["schemas"]["PulseDay"][];
+            /** Weeks */
+            weeks: components["schemas"]["PulseWeek"][];
+            /** Finance Visible */
+            finance_visible: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Kpis */
+            kpis?: {
+                [key: string]: {
+                    [key: string]: components["schemas"]["PulseKpi"];
+                };
+            };
+        };
+        /** PulseDay */
+        PulseDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /** Metrics */
+            metrics: {
+                [key: string]: string | null;
+            };
+            /** Attention */
+            attention: {
+                [key: string]: components["schemas"]["AttentionSignal"];
+            };
+            /** Events */
+            events: ("price" | "promo_join" | "promo_leave" | "stockout")[];
+        };
+        /** PulseWeek */
+        PulseWeek: {
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+            /** Views */
+            views: string | null;
+            /** Opens */
+            opens: string | null;
+            /** Cart */
+            cart: string | null;
+            /** Orders */
+            orders: string | null;
+            /** To Cart */
+            to_cart: string | null;
+            /** To Order */
+            to_order: string | null;
+        };
+        /** PulseKpi */
+        PulseKpi: {
+            /** Value */
+            value: string | null;
+            /** Previous */
+            previous: string | null;
+            /** Trend */
+            trend: (string | null)[];
+            attention?: components["schemas"]["AttentionSignal"] | null;
+            /** Reason */
+            reason?: string | null;
+        };
         /** ProductDetail */
         ProductDetail: {
             /** Computed At */
@@ -16741,6 +16943,7 @@ export interface components {
              * @default false
              */
             refreshing: boolean;
+            lost_revenue_period?: components["schemas"]["Period-Output"] | null;
             product: components["schemas"]["ProductItem"];
             /** Content */
             content: components["schemas"]["Content"][];
@@ -22103,6 +22306,176 @@ export interface components {
              * Format: uuid
              */
             idempotency_key: string;
+        };
+        /** CalculatorDefaults */
+        CalculatorDefaults: {
+            /** Category */
+            category: string;
+            commission: components["schemas"]["CalculatorDefault"] | null;
+            logistics: components["schemas"]["CalculatorDefault"] | null;
+            fulfillment: components["schemas"]["CalculatorDefault"] | null;
+            /** Target Margin */
+            target_margin: string | null;
+        };
+        /** CalculatorDefault */
+        CalculatorDefault: {
+            /** Value */
+            value: string;
+            /** Source */
+            source: string;
+        };
+        /** CalculatorInput */
+        "CalculatorInput-Input": {
+            /** Price */
+            price: number | string;
+            /** Discount */
+            discount: number | string;
+            /**
+             * Discount Kind
+             * @default seller
+             * @enum {string}
+             */
+            discount_kind: "seller" | "marketplace";
+            /** Cost */
+            cost: number | string;
+            /** Packaging */
+            packaging: number | string;
+            /**
+             * Scheme
+             * @enum {string}
+             */
+            scheme: "fbo" | "fbs";
+            /** Commission */
+            commission: number | string;
+            /** Logistics */
+            logistics: number | string;
+            /** Storage */
+            storage: number | string;
+            /** Turnover Days */
+            turnover_days: number | string;
+            /** Buyout */
+            buyout: number | string;
+            /** Reverse Logistics */
+            reverse_logistics: number | string;
+            /** Ads */
+            ads: number | string;
+            /**
+             * Tax
+             * @enum {string}
+             */
+            tax: "none" | "usn6" | "usn15" | "osno";
+            /**
+             * Vat
+             * @enum {integer}
+             */
+            vat: 0 | 5 | 7 | 20;
+            /** Fulfillment */
+            fulfillment: number | string;
+            /** Target Margin */
+            target_margin: number | string | null;
+        };
+        /** CalculatorResult */
+        CalculatorResult: {
+            /** Seller Price */
+            seller_price: string;
+            /** Buyer Price */
+            buyer_price: string;
+            /** Profit */
+            profit?: string | null;
+            /** Margin */
+            margin?: string | null;
+            /** Roi */
+            roi?: string | null;
+            /** Break Even Price */
+            break_even_price?: string | null;
+            /** Max Discount */
+            max_discount?: string | null;
+            /** Max Target Discount */
+            max_target_discount?: string | null;
+            /** Target Margin */
+            target_margin?: string | null;
+            /** Waterfall */
+            waterfall: components["schemas"]["WaterfallLine"][];
+            /** Reason */
+            reason?: string | null;
+        };
+        /** WaterfallLine */
+        WaterfallLine: {
+            /** Key */
+            key: string;
+            /** Amount */
+            amount: string;
+        };
+        /** CalculatorHistoryItem */
+        CalculatorHistoryItem: {
+            /** Id */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            inputs: components["schemas"]["CalculatorInput-Output"];
+            result: components["schemas"]["CalculatorResult"];
+        };
+        /** CalculatorInput */
+        "CalculatorInput-Output": {
+            /** Price */
+            price: string;
+            /** Discount */
+            discount: string;
+            /**
+             * Discount Kind
+             * @default seller
+             * @enum {string}
+             */
+            discount_kind: "seller" | "marketplace";
+            /** Cost */
+            cost: string;
+            /** Packaging */
+            packaging: string;
+            /**
+             * Scheme
+             * @enum {string}
+             */
+            scheme: "fbo" | "fbs";
+            /** Commission */
+            commission: string;
+            /** Logistics */
+            logistics: string;
+            /** Storage */
+            storage: string;
+            /** Turnover Days */
+            turnover_days: string;
+            /** Buyout */
+            buyout: string;
+            /** Reverse Logistics */
+            reverse_logistics: string;
+            /** Ads */
+            ads: string;
+            /**
+             * Tax
+             * @enum {string}
+             */
+            tax: "none" | "usn6" | "usn15" | "osno";
+            /**
+             * Vat
+             * @enum {integer}
+             */
+            vat: 0 | 5 | 7 | 20;
+            /** Fulfillment */
+            fulfillment: string;
+            /** Target Margin */
+            target_margin: string | null;
+        };
+        /** CalculatorSave */
+        CalculatorSave: {
+            inputs: components["schemas"]["CalculatorInput-Input"];
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key: string;
         };
         /** NewProductDetail */
         NewProductDetail: {
@@ -35226,7 +35599,8 @@ export interface operations {
                 no_sales?: boolean | null;
                 has_cost?: boolean | null;
                 abc?: "" | "A" | "B" | "C";
-                sort?: "name" | "revenue" | "stock" | "price";
+                sort?: "name" | "revenue" | "stock" | "price" | "lost_revenue";
+                lost_filter?: "all" | "positive" | "missing" | "attention";
                 category?: string;
                 stock_level?: "all" | "none" | "low" | "available";
                 attention_reason?: string;
@@ -35333,6 +35707,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Timeline"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pulse_v3_products__sku__pulse_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                sku: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductPulse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_pulse_v3_products__sku__pulse_export_post: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                sku: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Export"];
                 };
             };
             /** @description Validation Error */
@@ -45177,6 +45617,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewProductRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calculator_defaults_v3_new_products_unit_calculator_defaults_get: {
+        parameters: {
+            query?: {
+                category?: string;
+                provider?: "all" | "wb" | "ozon" | "ym";
+                idea_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalculatorDefaults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calculator_preview_v3_new_products_unit_calculator_post: {
+        parameters: {
+            query?: {
+                idea_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalculatorInput-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalculatorResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calculator_history_v3_new_products_ideas__identity__unit_calculations_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalculatorHistoryItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calculator_save_v3_new_products_ideas__identity__unit_calculations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalculatorSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalculatorHistoryItem"];
                 };
             };
             /** @description Validation Error */

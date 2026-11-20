@@ -1,3 +1,6 @@
+import { ms1 } from "../../i18n/ms1";
+import { LossValue, lossHint, lossRequest } from "../products/LostRevenue";
+import { kpiAttention } from "../../explain/screen";
 import { fixedPeriod, monthPeriod, type ExplainRequest } from "../../explain/model";
 import { SourceFreshness, useSourceHealth } from "../../explain/SourceFreshness";
 import { attentionTitle } from "../../ui/Attention";
@@ -244,6 +247,22 @@ export default function Day({
               </Card>
             </ScreenBlock>
           )}
+          {day.lost_revenue && <ScreenBlock id="lost-revenue" title={ms1.lost28}>
+            <div className="kpi-grid ms1-day-loss">
+              <Kpi label={ms1.lost28} hint={lossHint(day.lost_revenue.total, true)}
+                explain={day.lost_revenue.total.amount.value != null ? lossRequest(day.lost_revenue.period) : undefined}
+                attention={kpiAttention(day.lost_revenue.total.attention)}
+                value={<LossValue value={day.lost_revenue.total} finance marked={false} />} />
+              {!!day.lost_revenue.items?.length && <Card title={ms1.top}>
+                <ul className="p3-list">
+                  {day.lost_revenue.items.map(row => <li key={row.id}>
+                    <DrillLink href={`/products/${encodeURIComponent(row.id)}`} title={row.name} />
+                    <LossValue value={row} finance request={lossRequest(day.lost_revenue?.period, { sku: row.id })} />
+                  </li>)}
+                </ul>
+              </Card>}
+            </div>
+          </ScreenBlock>}
           <ScreenBlock id="summary" title={motionCopy.blockTitles.summary}>
             <Card title={motionCopy.blockTitles.summary} className="p3-kpis">
             <div className="kpi-grid" data-count={kpiCount}>

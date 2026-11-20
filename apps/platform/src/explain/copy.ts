@@ -70,5 +70,6 @@ export const explainCopy = {
     processing_error: "Ошибки обработки, шт.",
     feedback_unanswered: "Обращение без ответа, дни",
     cohort_gap: "Пропуски данных воронки, шт.",
+    lost_revenue: "Упущенная выручка за окно, ₽",
   },
 } as const;

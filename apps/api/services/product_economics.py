@@ -20,6 +20,7 @@ from . import calculation_center as costs, money_v2, pnl
 from .expense_scenarios import money
 from .audit import log
 from .product_cost_history import legacy_before
+from .unit_math import contribution, marketplace_expenses
 
 KIND = 'product_economics_scenario'
 ZERO = Decimal(0)
@@ -180,8 +181,8 @@ def sources(db, user, month):
         pct = sum((number(v) for k, v in expense_groups.items() if k in {'commission', 'acquiring', 'ads'}), ZERO)*100/Decimal(hist['revenue']) if complete else None
         fixed = sum((number(v) for k, v in expense_groups.items() if k not in {'commission', 'acquiring', 'ads'}), ZERO)*factor/hist['units'] if complete else None
         offer_cost = base_cost*factor if base_cost is not None and factor else None
-        expenses = price*pct/100+fixed if fresh and complete else None
-        profit = price-offer_cost-expenses if expenses is not None and offer_cost is not None else None
+        expenses = marketplace_expenses(price, pct, fixed) if fresh and complete else None
+        profit, margin = contribution(price, offer_cost, expenses) if expenses is not None and offer_cost is not None else (None, None)
         actions = []
         if offer_cost is None: actions.append({'label': 'Указать себестоимость', 'href': '/finance/calculations/costs?sku='+sku.id})
         if factor is None or ambiguous: actions.append({'label': 'Проверить комплектацию', 'href': '/tools/marketplace-offers'})
@@ -208,7 +209,7 @@ def sources(db, user, month):
             'cost_version': current_cost.version if current_cost else None, 'cost_expected_version': max((v.version for v in cost_rows), default=0),
             'cost_unit': current_cost.unit if current_cost else 'ед. каталога',
             'expenses': serial_money(expenses), 'profit': serial_money(profit),
-            'margin': serial_money(profit*100/price) if profit is not None else None,
+            'margin': serial_money(margin),
             'expense_percent': str(pct) if pct is not None else None, 'expense_fixed': str(fixed) if fixed is not None else None,
             'ads_percent': str(number(expense_groups.get('ads', '0'))*100/Decimal(hist['revenue'])) if complete else None,
             'history': {'since': str(since), 'until': str(until), 'complete': complete, 'units': str(unit_count) if unit_count is not None else None,
@@ -259,8 +260,9 @@ def estimate(source, price, cost, override=None):
         pct, fixed, ads = number(source['expense_percent']), number(source['expense_fixed']), number(source['ads_percent'])
     else:
         return None
-    expenses = price*pct/100+fixed
-    return {'price': price, 'unit_cost': cost, 'expenses': expenses, 'profit': price-cost-expenses,
+    expenses = marketplace_expenses(price, pct, fixed)
+    profit, _ = contribution(price, cost, expenses)
+    return {'price': price, 'unit_cost': cost, 'expenses': expenses, 'profit': profit,
         'advertising': price*ads/100, 'marketplace_costs': expenses-price*ads/100}
 
 

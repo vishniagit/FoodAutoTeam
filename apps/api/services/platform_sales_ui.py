@@ -172,8 +172,10 @@ def funnel(db, user, window, provider, compare='previous_period'):
     # A missing counter in the stored snapshot is unknown, not zero. The legacy
     # helper coalesces absent buyouts to zero; restore the source distinction.
     from ..marketplace_work_models import MarketplaceAccount as Account
-    facts = list(db.scalars(select(Fact).join(Account, Account.id == Fact.account_id).where(
-        Fact.tenant_id == user['tenant_id'], Account.tenant_id == user['tenant_id'], Account.provider == provider, Fact.kind == 'funnel')))
+    from .funnel_v2 import latest_facts
+    accounts = list(db.scalars(select(Account.id).where(
+        Account.tenant_id == user['tenant_id'], Account.provider == provider)))
+    facts = list(latest_facts(db, user['tenant_id'], accounts))
     if window and any(parse((f.raw or {}).get('selected', {}).get('period')) != selected for f in facts):
         data.update(current={}, previous={}, items=[], reason='нет данных: снимки карточек содержат разные периоды воронки')
         return data

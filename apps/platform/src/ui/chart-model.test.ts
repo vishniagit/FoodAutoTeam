@@ -119,6 +119,19 @@ describe("chart data contract", () => {
     );
     expect(waterfall.total).toBe(70);
   });
+  it("keeps a per-unit waterfall in rubles when requested", () => {
+    const source = {
+      labels: ["Цена", "Товар", "Прибыль"],
+      unit: "₽",
+      series: [{ id: "total", label: "Структура цены", values: [700.01, -220.5, 479.51] }],
+    };
+    const settings = { ...defaults, view: "waterfall" as const };
+    const result = prepareChart({ ...source, waterfallUnit: "source" }, settings, true);
+    expect(result.unit).toBe("₽");
+    expect(result.series[0].values).toEqual([700.01, -220.5, 479.51]);
+    expect(result.total).toBe(479.51);
+    expect(prepareChart(source, settings, true).unit).toBe("млн ₽");
+  });
   it("uses the active period and enabled marketplaces for legend shares", () => {
     const source = {
       labels: ["01.10.2026", "02.10.2026"],

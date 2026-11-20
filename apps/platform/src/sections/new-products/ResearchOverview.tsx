@@ -62,6 +62,7 @@ export default function ResearchOverview({
       <State query={query} />
       {data && (
         <>
+          <Card>
           <FilterBar
             count={
               Number(!!filters.q) +
@@ -111,6 +112,7 @@ export default function ResearchOverview({
               )}
             />
           </FilterBar>
+          </Card>
           {!(data.assortments ?? []).length &&
           !data.candidates.length &&
           !data.competitors.length &&
