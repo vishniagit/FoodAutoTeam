@@ -30,6 +30,7 @@ import Chart from "./Chart";
 import { numeric, providerName, actionPayload, type Filters } from "./model";
 import { Value, Missing } from "./shared";
 import Competition from "./Competition";
+import { MarketPromos, PriceFloors, priceRules, displayMoney, oneDecimal } from "./PriceRules";
 import { Tabs } from "../../ui/ContentTabs";
 import { p17 } from "./p17-copy";
 type Price = components["schemas"]["PriceItem"];
@@ -37,9 +38,10 @@ type Action = components["schemas"]["Action-Output"];
 export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
   const explain = useExplain();
   const params = useScreenParams();
-  const [tab, setTab] = useState(() =>
-    params.get("priceTab") === "competition" ? "competition" : "own",
-  );
+  const [tab, setTab] = useState(() => {
+    const value = params.get("priceTab");
+    return value === "competition" || value === "promos" || value === "floors" ? value : "own";
+  });
   const [edit, setEdit] = useState<{
       row: Price;
       kind: "price" | "promo_join";
@@ -73,10 +75,23 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
         items={[
           { value: "own", label: p17.prices },
           { value: "competition", label: p17.competitors },
+          { value: "promos", label: priceRules.promo },
+          { value: "floors", label: priceRules.floors },
         ]}
       />
       {tab === "competition" ? (
         <Competition filters={filters} />
+      ) : tab === "promos" ? (
+        <ScreenBlock id="promo-calendar" title={blockTitle(priceRules.promo, layoutCopy.details)}>
+          <MarketPromos provider={filters.provider} />
+        </ScreenBlock>
+      ) : tab === "floors" ? (
+        <ScreenBlock id="price-floors" title={blockTitle(priceRules.floors, layoutCopy.details)}>
+          <QueryState pending={query.isPending} error={query.error} retry={() => void query.refetch()} />
+          {data && <PriceFloors options={data.items.flatMap(({ id, name, provider }) =>
+            provider === "wb" || provider === "ozon" || provider === "ym" ? [{ id, name, provider }] : [],
+          )} />}
+        </ScreenBlock>
       ) : (
         <>
           <Button onClick={() => setQueue((v) => !v)} aria-pressed={queue}>
@@ -209,8 +224,8 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                 title={blockTitle(t.promotion, layoutCopy.details)}
               >
                 <Card title={t.promotion}>
-                <p className="muted">{data.promotion_reason}</p>
-              </Card>
+                  <Button onClick={() => setTab("promos")}>{priceRules.promoSelect}</Button>
+                </Card>
               </ScreenBlock>
               <ScreenBlock
                 id="details-2"
@@ -480,7 +495,9 @@ function Preview({ before, after }: { before: unknown; after: unknown }) {
                   t.no
                 )
               ) : (
-                String(entry)
+                ["price", "action_price"].includes(key) && String(entry) !== "" ? displayMoney(String(entry))
+                  : key === "discount" && String(entry) !== "" ? `${oneDecimal(String(entry))}\u00a0%`
+                  : entry === "" ? "—" : String(entry)
               )}
             </dd>
           </div>

@@ -211,3 +211,8 @@ def require(permission):
             raise HTTPException(403, 'Недостаточно прав')
         return user
     return dependency
+
+
+# MS2: price limits are set by the head and administrator.
+for _role in ('head', 'admin'):
+    PERMISSIONS[_role].add('price_floors.write')

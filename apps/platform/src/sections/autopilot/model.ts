@@ -18,6 +18,7 @@ export const defaultSettings: Settings = {
   history_days: 28,
   daily_budget: "0",
   max_step_pct: "5",
+  price_mode: "margin",
   min_margin_pct: "15",
   target_stock_days: 28,
   safety_days: 7,
@@ -64,7 +65,7 @@ export function decimal(value: string, max: number, zero = false) {
   );
 }
 export function displayReason(reason: string | null) {
-  if (!reason) return t.eligible;
+  if (!reason) return t.sourceCheck;
   return (
     t.reasons[reason as keyof typeof t.reasons] ??
     (/^[a-z_]+$/.test(reason) ? t.sourceCheck : reason)

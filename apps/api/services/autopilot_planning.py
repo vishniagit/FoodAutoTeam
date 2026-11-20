@@ -18,7 +18,7 @@ def decision(target, title, snapshot, payload=None, reason='ready', blocked=Fals
             'reason': reason, 'blocked': blocked, 'approval': approval, 'amount': str(amount)}
 
 
-def price(db, policy, sku, account, offer, state, settings):
+def price(db, policy, sku, account, offer, state, settings, at=None):
     snapshot = state['snapshot']
     target = account.id + ':' + offer.external_sku if offer else account.id + ':' + sku.id
     if state['price_reasons']:
@@ -52,6 +52,9 @@ def price(db, policy, sku, account, offer, state, settings):
             return decision(target, 'Проверить артикул: ' + sku.name, snapshot, reason='offer_article_missing', blocked=True)
     if achieved > Decimal(thresholds['price_ceiling']):
         return decision(target, 'Цена выходит за пределы: ' + sku.name, snapshot, reason='margin_outside_limits', blocked=True)
+    from .mp_action_safety import check_floor
+    if issue := check_floor(db, sku, account.provider, 'price', payload, achieved, at=at):
+        return decision(target, 'Проверить минимум: ' + sku.name, snapshot, reason=issue, blocked=True)
     step = abs(desired - base) * 100 / base if base else Decimal(100)
     exceeds = step > min(settings.max_step_pct, Decimal(thresholds['max_price_step_pct']))
     return decision(target, 'Изменить цену: ' + sku.name, snapshot, payload,
@@ -179,7 +182,7 @@ def proposals(db, policy, at=None, limit=100, target_id=None):
             for offer in offers or [None]:
                 state = offer_state(db, tenant, sku, account, offer, settings, at)
                 if policy.kind == 'price':
-                    items.append(price(db, policy, sku, account, offer, state, settings))
+                    items.append(price(db, policy, sku, account, offer, state, settings, at))
                 elif policy.kind in ('content', 'ads', 'shipment'):
                     from .autopilot_planning_extra import plan
                     items.extend(plan(db, policy, sku, account, offer, state, settings, at))

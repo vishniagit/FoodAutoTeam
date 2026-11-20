@@ -280,6 +280,15 @@ def delete_template(db, user, code, version):
     return {'deleted': True}
 
 
+def reply_payload(item, text, account_key=None):
+    payload = {'source_id': item['source_id'], 'text': text, 'before': {'text': item['answer'] or ''}}
+    if item['provider'] == 'ozon' and item['kind'] == 'question':
+        payload['sku'] = item['external_sku']
+    if item['provider'] == 'ym':
+        payload['business_id'] = account_key
+    return payload
+
+
 def send(db, user, body):
     from ..domains.platform_v3.actions import Draft
     from ..connectors.mp_actions import action_type
@@ -293,12 +302,9 @@ def send(db, user, body):
         if item['version'] != reply.version or item['answered']:
             raise HTTPException(409, 'Отзыв или вопрос изменился; обновите ленту')
         kind = 'review_reply' if item['kind'] == 'review' else 'question_answer'
-        payload = {'source_id': item['source_id'], 'text': reply.text, 'before': {'text': item['answer'] or ''}}
-        if item['provider'] == 'ozon' and kind == 'question_answer':
-            payload['sku'] = item['external_sku']
-        if item['provider'] == 'ym':
-            account = db.scalar(select(Account).where(Account.tenant_id == user['tenant_id'], Account.id == item['account_id']))
-            payload['business_id'] = account.account_key if account else None
+        account = db.scalar(select(Account).where(Account.tenant_id == user['tenant_id'],
+            Account.id == item['account_id'])) if item['provider'] == 'ym' else None
+        payload = reply_payload(item, reply.text, account.account_key if account else None)
         adapter = action_type(item['provider'], kind, payload)
         errors = adapter.validate()
         if errors:

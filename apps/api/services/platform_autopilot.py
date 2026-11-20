@@ -8,17 +8,17 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 
 from ..autopilot_models import AutopilotPolicy as Policy
-from ..autopilot_schemas import PolicyInput
 from ..connectors.mp_actions import action_type
 from ..marketplace_work_models import MarketplaceAccount, MarketplaceFact as Fact
 from ..models import Audit, Rule, SKU, Task, now
 from ..mp_action_models import MPAction
 from ..security import permissions
-from . import autopilot, autopilot_planning, mp_actions, pagination, rule_config
+from . import autopilot, autopilot_planning, mp_actions, mp_action_safety, pagination, rule_config
+from . import marketplace_discount_rules, marketplace_promo_rules, marketplace_reply_rules, price_economics
 from .audit import log
 from .marketplace_work import digest
 
-KINDS = {'price': 'Цены и акции', 'reply': 'Ответы на отзывы', 'content': 'Контент'}
+KINDS = {'price': 'Цены', 'promo': 'Маржа акций', 'reply': 'Ответы на отзывы и вопросы', 'content': 'Контент'}
 SAFE_MODE = 'drafts'
 
 
@@ -51,6 +51,13 @@ def rule_output(db, user, row):
     condition = {'price': f"Цена не покрывает целевую маржу {settings.get('min_margin_pct', '—')}%; изменение не более {settings.get('max_step_pct', '—')}%",
                  'reply': 'Есть отзыв с проверенным безопасным текстом ответа',
                  'content': 'Контент утверждён и подтверждены данные товара'}.get(row.kind, 'Правило старого ядра')
+    if row.kind == 'promo':
+        condition = f"Маржа акции от {Decimal(settings['min_margin_pct']):.1f}%"
+    elif row.kind == 'price' and settings.get('price_mode') == 'buyer_discount':
+        from .marketplace_price_rules import rubles
+        condition = f"Скидка площадки выросла, цена покупателя ниже {rubles(Decimal(settings['target_buyer_price']))}"
+    elif row.kind == 'reply' and settings.get('reply_triggers'):
+        condition = 'Первый подходящий триггер; стоп-слова требуют ручной обработки'
     return dict(id=row.id, kind=row.kind, provider=row.provider, name=KINDS.get(row.kind, autopilot.KINDS.get(row.kind, row.kind)),
                 enabled=row.mode != 'disabled', version=row.version, condition=condition,
                 effect='Создать задачу для Фабрики карточек' if row.kind == 'content' else 'Создать черновики для подтверждения' if row.kind in KINDS else 'Существующий процесс ядра; настройка здесь недоступна',
@@ -72,9 +79,10 @@ def rules(db, user):
 
 def save_policy(db, user, body):
     access(user, True)
+    from ..domains.platform_v3.autopilot_schemas import PlatformPolicyInput
     # Core configure retains CAS, scope validation, superseding and audit.
     row = autopilot.configure(db, user, body.kind, body.provider,
-        PolicyInput(version=body.version, mode=SAFE_MODE if body.enabled else 'disabled', settings=body.settings))
+        PlatformPolicyInput(version=body.version, mode=SAFE_MODE if body.enabled else 'disabled', settings=body.settings), platform=True)
     log(db, user, 'autopilot.draft_rule_saved', {'rule_id': row.id, 'version': row.version, 'enabled': body.enabled})
     db.commit()
     return rule_output(db, user, row)
@@ -121,7 +129,12 @@ def get_rule(db, user, identity, version, *, lock=False):
 def payload_for(db, policy, item):
     """Adapt existing deterministic proposals to the stricter P7 snapshots."""
     payload = deepcopy(item['payload'])
+    if 'action_kind' in item or 'display_before' in item:
+        return payload, None
     if policy.kind == 'price':
+        sku_id = item['snapshot'].get('sku_id')
+        if payload and sku_id:
+            payload['sku_id'] = sku_id
         before = {'price': str(payload.pop('before'))}
         if policy.provider == 'wb':
             payload['discount'] = int(payload['discount'])
@@ -148,6 +161,38 @@ def payload_for(db, policy, item):
     return payload, None
 
 
+def planned(db, user, policy, cursor):
+    new_settings = (policy.settings.get('reply_triggers') or policy.kind == 'promo' or
+                    policy.settings.get('price_mode') == 'buyer_discount')
+    if not new_settings:
+        return autopilot_planning.proposals(db, policy, limit=100)
+    required = 'reviews.read' if policy.kind == 'reply' else 'sales.read'
+    if not {required, 'mp_actions.read'} <= permissions(user):
+        raise HTTPException(403, 'Нет доступа к пробному прогону этого направления')
+    from ..domains.platform_v3.autopilot_schemas import DraftSettings
+    settings = DraftSettings.model_validate({'max_step_pct': '5', **policy.settings})
+    at = now()
+    if policy.kind == 'reply':
+        return marketplace_reply_rules.proposals(db, user, policy, settings, cursor, at, 100)
+    if policy.kind == 'promo':
+        return marketplace_promo_rules.proposals(db, policy, settings, cursor, at, 100)
+    return marketplace_discount_rules.proposals(db, policy, settings, cursor, at, 100)
+
+
+def price_proof(db, user, provider, kind, sku, payload):
+    policy = db.scalar(price_economics.policy_query(sku.tenant_id, sku.id, provider))
+    if policy is None or not policy.enabled:
+        return None
+    if provider not in price_economics.SYSTEMS:
+        raise HTTPException(422, 'Экономическое свидетельство для этой площадки недоступно')
+    amount, _ = mp_action_safety.price_values(provider, kind, payload)
+    reader = {'id': 'system:price-economics-validation', 'tenant_id': sku.tenant_id, 'roles': ['head']}
+    value = price_economics.preview(db, reader, sku.id, provider, target_price=amount)
+    if value['result']['state'] == 'blocked':
+        raise HTTPException(422, 'Цена не проходит действующую экономическую проверку')
+    return {'target_price': amount, 'policy_version': policy.version, 'preview_hash': value['preview_hash']}
+
+
 def trial(db, user, row, cursor=''):
     access(user)
     items, drafts = [], []
@@ -169,7 +214,7 @@ def trial(db, user, row, cursor=''):
         # A plain projection cannot dirty the ORM instance during a trial.
         policy = SimpleNamespace(tenant_id=row.tenant_id, kind=row.kind, provider=row.provider,
                                  settings=row.settings, cursor=cursor)
-        proposals, next_cursor = autopilot_planning.proposals(db, policy, limit=100)
+        proposals, next_cursor = planned(db, user, policy, cursor)
         for item in proposals:
             reason = item['reason'] if item['blocked'] else None
             if row.kind == 'price' and item['reason'] == 'price_step_exceeded':
@@ -186,27 +231,45 @@ def trial(db, user, row, cursor=''):
                             reason = 'Изменение цены превышает порог правила'
                 except (KeyError, ValueError, TypeError, InvalidOperation):
                     reason = 'Некорректный исходный снимок действия'
-            kind = {'reply': 'review_reply', 'content': 'task'}.get(row.kind, row.kind)
-            key = digest({'rule': row.id, 'version': row.configuration_version, 'target': item['target_ref'],
-                          'snapshot': item['snapshot'], 'payload': payload, 'reason': reason})
+            kind = item.get('action_kind') or {'reply': 'review_reply', 'content': 'task', 'promo': 'promo_join'}.get(row.kind, row.kind)
             before, after = (payload or {}).get('before'), None
+            proof, manual_exit = None, False
             if payload and not reason:
                 if kind == 'task':
                     after = {'title': payload['title'], 'description': payload['description']}
                 else:
                     adapter = action_type(row.provider, kind, payload)
                     errors = adapter.validate()
-                    if errors:
-                        reason = '; '.join(errors)
-                    else:
-                        after = adapter.desired()
+                    manual_exit = adapter.manual_promo_exit() and len(errors) == 1
+                    if errors and not manual_exit:
+                        reason = ', '.join(errors)
+                    elif kind in ('price', 'promo_join'):
+                        try:
+                            sku, errors, _ = mp_action_safety.validate_price(db, user, row.provider, kind, item['title'], payload, lock=False)
+                            reason = ', '.join(errors) or None
+                            if not reason:
+                                proof = price_proof(db, user, row.provider, kind, sku, payload)
+                        except HTTPException as error:
+                            reason = str(error.detail)
+                    after = adapter.desired()
+            key = digest({'rule': row.id, 'version': row.configuration_version, 'target': item['target_ref'],
+                          'snapshot': item['snapshot'], 'payload': payload, 'reason': reason,
+                          'proof': proof['preview_hash'] if proof else None})
+            explanation = item.get('explanation')
+            if manual_exit:
+                explanation = '. '.join(filter(None, (explanation, mp_actions.MANUAL_PROMO_EXIT)))
             candidate = dict(key=key, title=item['title'], kind=kind, subject=item['target_ref'],
-                             before=before, after=after, eligible=reason is None, reason=reason)
+                             before=item.get('display_before', before), after=item.get('display_after', after),
+                             eligible=reason is None, reason=reason, explanation=explanation)
+            if manual_exit:
+                candidate['requires_manual_handling'] = True
             items.append(candidate)
             if candidate['eligible']:
                 payload['autopilot'] = {'rule_id': row.id, 'rule_version': row.configuration_version,
                                         'proposal_hash': key, 'source': 'autopilot', 'target_ref': item['target_ref']}
-                drafts.append(SimpleNamespace(provider=row.provider, kind=kind, subject=item['title'], payload=payload))
+                drafts.append(SimpleNamespace(provider=row.provider, kind=kind, subject=item['title'], payload=payload,
+                                              proof=proof))
+
         version = row.version
     value = dict(rule_id=row.id, version=version, items=items, next_cursor=next_cursor, external_requests=0)
     value['preview_hash'] = digest({**value, 'cursor': cursor})
@@ -251,6 +314,19 @@ def generate(db, user, row, cursor='', preview_hash=None):
         MPAction.tenant_id == user['tenant_id'], MPAction.payload['autopilot']['rule_id'].as_string() == row.id,
         MPAction.payload['autopilot']['proposal_hash'].as_string().in_(hashes)))) if hashes else set()
     drafts = [body for body in drafts if body.payload['autopilot']['proposal_hash'] not in existing]
+    if isinstance(row, Policy) and row.settings.get('reply_triggers'):
+        source = MPAction.payload['source_id'].as_string()
+        sources = [body.payload['source_id'] for body in drafts]
+        answered = set(db.execute(select(MPAction.kind, source).where(
+            MPAction.tenant_id == row.tenant_id, MPAction.provider == row.provider,
+            MPAction.kind.in_(('review_reply', 'question_answer')), source.in_(sources),
+            MPAction.status.in_(('draft', 'confirmed', 'running', 'done', 'verify_failed')))).all()) if sources else set()
+        drafts = [body for body in drafts if (body.kind, body.payload['source_id']) not in answered]
+    for body in drafts:
+        if body.proof is not None:
+            evidence, _ = price_economics.record(db, user, body.payload['sku_id'], body.provider,
+                                                 SimpleNamespace(**body.proof))
+            body.payload['economics_evidence_id'] = evidence.id
     result = mp_actions.create(db, user, drafts, commit=False) if drafts else {'items': [], 'batch_id': None}
     row.last_run_at = now()
     row.last_result = {'scanned': len(preview['items']), 'created': len(result['items']), 'external_writes': 0}

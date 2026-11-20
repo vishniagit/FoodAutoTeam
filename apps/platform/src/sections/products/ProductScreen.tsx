@@ -1,6 +1,7 @@
 import ProductPulse from "./ProductPulse";
 import { LossValue, lossHint, lossRequest } from "./LostRevenue";
 import { ms1 } from "../../i18n/ms1";
+import { PriceFloors, priceRules } from "../sales/PriceRules";
 import { SourceFreshness } from "../../explain/SourceFreshness";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { type ExplainRequest } from "../../explain/model";
@@ -562,8 +563,14 @@ export default function ProductScreen({ id }: { id: string }) {
             </Card>
             </ScreenBlock>
           )}
-          {tab === "economics" &&
-            (finance ? <Economics data={d} /> : <p>{p.financeDenied}</p>)}
+          {tab === "economics" && <>
+            {finance ? <Economics data={d} /> : <p>{p.financeDenied}</p>}
+            {me.data?.permissions.includes("sales.read") && (
+              <ScreenBlock id="price-floors" title={blockTitle(priceRules.floors, layoutCopy.details)}>
+                <PriceFloors options={[{ id: d.product.id, name: d.product.name }]} />
+              </ScreenBlock>
+            )}
+          </>}
           {tab === "quality" && (
             <>
               {!me.data?.permissions.includes("compliance.read") && (

@@ -68,6 +68,8 @@ router.include_router(myday_router)
 router.include_router(tasks_router)
 router.include_router(products_router)
 router.include_router(sales_router)
+from .price_rules import router as price_rules_router
+router.include_router(price_rules_router)
 router.include_router(sales_reports_router)
 
 router.include_router(finance_router)

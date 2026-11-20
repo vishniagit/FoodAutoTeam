@@ -203,8 +203,10 @@ def setup_price(engine,enabled=False,**policy):
 def test_manual_price_corridor_step_warning_and_confirmation_revalidation(client,populated,engine):
     body=setup_price(engine)
     outside=client.post('/v3/actions',json={**body,'payload':{**body['payload'],'price':'1'}})
-    assert outside.status_code==201,outside.text
-    bad=outside.json()['items'][0]
+    assert outside.status_code==422 and 'ниже минимума 50,00 ₽' in outside.json()['detail']
+    above=client.post('/v3/actions',json={**body,'payload':{**body['payload'],'price':'250'}})
+    assert above.status_code==201,above.text
+    bad=above.json()['items'][0]
     assert bad['preview']['validation_errors'] and bad['preview']['validation_warnings']
     assert client.post('/v3/actions/'+bad['id']+'/confirm',json={'version':1}).status_code==422
     row=client.post('/v3/actions',json=body).json()['items'][0]

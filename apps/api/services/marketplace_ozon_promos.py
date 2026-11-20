@@ -34,4 +34,5 @@ def normalize(rows):
                'inPromoActionTotal': integer(row.get('participating_products_count', 0)),
                'eligibleProductsCount': integer(row.get('potential_products_count', 0)),
                'exceptionProductsCount': integer(row.get('banned_products_count', 0)),
-               'stockCountsAvailable': False, 'type': str(row.get('action_type') or '')}
+               'stockCountsAvailable': False, 'type': str(row.get('action_type') or ''),
+               **({'items': row['items']} if isinstance(row.get('items'), list) else {})}

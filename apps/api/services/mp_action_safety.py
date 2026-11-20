@@ -3,24 +3,21 @@ from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 from uuid import uuid4
 from fastapi import HTTPException
-from sqlalchemy import select
-from ..models import SKU, Approval, ApprovalTemplate, Notification
+from sqlalchemy import select, text
+from ..models import SKU, Approval, ApprovalTemplate, Notification, now
 from ..workspace_models import ProductPolicy
 from ..workspace_models import Employee
 from ..workspace_v2_models import WorkspaceProductDetail
-from ..marketplace_work_models import MarketplaceOffer, MarketplaceAccount
 from ..change_models import PriceChange
 from . import approval_gates as gates, approval_objects, change_reviews
 from .audit import log
+from . import marketplace_price_rules as price_rules
 
 
 def product(db, tenant, subject, payload, provider):
     identity = payload.get('sku_id') or (payload.get('factory') or {}).get('sku_id') or subject
     row = db.scalar(select(SKU).where(SKU.tenant_id == tenant, SKU.id == identity))
-    query = select(MarketplaceOffer).join(MarketplaceAccount, MarketplaceAccount.id == MarketplaceOffer.account_id).where(
-        MarketplaceOffer.tenant_id == tenant, MarketplaceAccount.tenant_id == tenant,
-        MarketplaceAccount.provider == provider, MarketplaceOffer.external_sku == str((payload.get('external_sku') if provider=='wb' else payload.get('offer_id')) or ''))
-    offers = list(db.scalars(query))
+    offers = price_rules.linked_offers(db, tenant, provider, payload)
     if row is None:
         ids = {offer.sku_id for offer in offers if offer.sku_id}
         if len(ids) == 1: row = db.scalar(select(SKU).where(SKU.tenant_id == tenant, SKU.id == next(iter(ids))))
@@ -46,17 +43,52 @@ def price_values(provider, kind, payload):
         raise HTTPException(422, 'Нужны новая цена и локальный снимок прежней цены') from None
 
 
-def validate_price(db, user, provider, kind, subject, payload):
-    if kind not in ('price', 'promo_join'): return None, [], []
+def check_floor(db, sku, provider, kind, payload, seller, policy=None, *, at=None):
+    floor = price_rules.effective_floor(db, sku.tenant_id, sku.id, provider, policy)
+    buyer = None
+    for offer in price_rules.linked_offers(db, sku.tenant_id, provider, payload):
+        if offer.sku_id != sku.id:
+            continue
+        samples = price_rules.observations(db, offer, provider, at or now())
+        if samples:
+            _, observed_seller, observed_buyer = samples[0]
+            estimate = (seller * min(1, observed_buyer / observed_seller)).quantize(price_rules.CENT)
+            buyer = min(buyer, estimate) if buyer is not None else estimate
+        if kind == 'promo_join':
+            from . import marketplace_promo_rules
+            terms = marketplace_promo_rules.offer_terms(db, offer, payload.get('promo_id'))
+            if terms:
+                promo_seller, promo_buyer = terms['seller'], terms['buyer']
+                # WB's upload has no price parameter; the saved calendar determines it.
+                if provider == 'wb':
+                    seller = min(seller, promo_seller) if promo_seller is not None else seller
+                if promo_buyer is not None:
+                    buyer = min(buyer, promo_buyer) if buyer is not None else promo_buyer
+    return price_rules.floor_issue(floor, seller, buyer)
+
+
+def validate_price(db, user, provider, kind, subject, payload, *, lock=True):
+    if kind not in ('price', 'promo_join'):
+        return None, [], []
+    if lock and db.get_bind().dialect.name == 'sqlite':
+        db.execute(text('UPDATE skus SET id=id WHERE 0=1'))
     sku = product(db, user['tenant_id'], subject, payload, provider)
-    if not sku or sku.status in ('paused', 'archived'): raise HTTPException(422, 'Укажите действующий товар для проверки ценовой политики')
-    db.scalar(select(SKU).where(SKU.id==sku.id,SKU.tenant_id==sku.tenant_id).with_for_update().execution_options(populate_existing=True))
-    policy = db.scalar(select(ProductPolicy).where(ProductPolicy.tenant_id == sku.tenant_id,
-        ProductPolicy.sku_id == sku.id).with_for_update().execution_options(populate_existing=True))
-    if not policy: raise HTTPException(422, 'Нет данных: заполните ценовой коридор товара')
+    if not sku:
+        raise HTTPException(422, 'Укажите действующий товар для проверки ценовой политики')
+    if lock:
+        sku = db.scalar(select(SKU).where(SKU.id == sku.id, SKU.tenant_id == sku.tenant_id)
+                        .with_for_update().execution_options(populate_existing=True))
+    if not sku or sku.status in ('paused', 'archived'):
+        raise HTTPException(422, 'Укажите действующий товар для проверки ценовой политики')
+    query = select(ProductPolicy).where(ProductPolicy.tenant_id == sku.tenant_id, ProductPolicy.sku_id == sku.id)
+    policy = db.scalar(query.with_for_update().execution_options(populate_existing=True) if lock else query)
     amount, baseline = price_values(provider, kind, payload)
+    if issue := check_floor(db, sku, provider, kind, payload, amount, policy):
+        raise HTTPException(422, issue)
+    if not policy:
+        raise HTTPException(422, 'Нет данных: заполните ценовой коридор товара')
     errors, warnings = [], []
-    if not policy.price_floor <= amount <= policy.price_ceiling:
+    if amount > policy.price_ceiling:
         errors.append('Цена вне коридора товара')
     step = change_reviews.percentage(baseline, amount)
     if step is None or step > policy.max_price_step_pct:

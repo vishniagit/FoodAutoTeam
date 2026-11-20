@@ -1,0 +1,15 @@
+.ms2-price-rules {
+  container-type: inline-size;
+}
+
+.ms2-price-rules :is(td, th, [role="cell"]) {
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+@container (max-width: 650px) {
+  .ms2-price-rules .toolbar > * {
+    max-inline-size: 100%;
+  }
+}

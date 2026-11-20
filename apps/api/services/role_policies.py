@@ -369,3 +369,6 @@ def protect_personal_change(db, user, subject_hash, configuration):
         count_after += PROTECTED <= future.permissions
     if count_before and not count_after:
         raise HTTPException(409, 'Последний активный администратор должен сохранить управление командой и настройку согласований')
+
+
+EXTRA_LABELS['price_floors.write'] = 'Настраивать минимальные цены по площадкам'

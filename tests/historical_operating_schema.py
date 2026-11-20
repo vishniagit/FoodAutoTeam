@@ -115,6 +115,11 @@ PLATFORM_TABLES = {'platform_attention_settings','task_dependencies', 'task_ment
                    } | A16_TABLES | M19_TABLES | AK12_TABLES | AK3_TABLES
 
 
+# MS2 is newer than both sets of pinned operating-schema checks.
+PLATFORM_TABLES.add('marketplace_price_floors')
+POST_V60_TABLES.add('marketplace_price_floors')
+
+
 # Platform columns added to shared tables after the historical heads these tests pin.
 PLATFORM_COLUMNS = {
     ('tasks', 'parent_id'), ('tasks', 'schedule_id'), ('tasks', 'schedule_on'),

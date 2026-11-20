@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 
 from apps.api.autopilot_models import AutopilotPolicy
 from apps.api.autopilot_schemas import Settings
-from apps.api.models import Audit, Base, now
+from apps.api.models import Audit, Base, SKU, now
+from apps.api.workspace_models import ProductPolicy
 from apps.api.mp_action_models import MPAction
 from apps.api.services import platform_autopilot as service
 from tests.test_platform_autopilot import proposal
@@ -31,8 +32,12 @@ def test_parallel_generation_creates_one_draft_and_one_audit(monkeypatch):
     user = {'id': 'head', 'tenant_id': 'p13c', 'roles': ['head']}
     monkeypatch.setattr(service.autopilot_planning, 'proposals', lambda *args, **kwargs: ([proposal()], ''))
     try:
-        Base.metadata.create_all(engine, tables=[model.__table__ for model in (AutopilotPolicy, Audit, MPAction)])
+        Base.metadata.create_all(engine)
         with Session(engine) as db:
+            db.add(SKU(id='sku', tenant_id='p13c', code='P13C', name='Товар', category='Тест',
+                       stock=10, price=100, cost=40, status='active'))
+            db.add(ProductPolicy(tenant_id='p13c', sku_id='sku', price_floor=50, price_ceiling=500,
+                                 max_price_step_pct=20))
             rule = AutopilotPolicy(tenant_id='p13c', kind='price', provider='wb', mode='drafts',
                 creator='head', actor_roles=['head'], observed_since=now(), settings=Settings().model_dump(mode='json'))
             db.add(rule)

@@ -1,7 +1,7 @@
 """Operational domains, imported source data and durable events."""
 from datetime import date, datetime
 from decimal import Decimal
-from sqlalchemy import JSON, Boolean, Date, DateTime, Integer, Numeric, String, UniqueConstraint, LargeBinary, text, Index
+from sqlalchemy import JSON, Boolean, Date, DateTime, Integer, Numeric, String, UniqueConstraint, LargeBinary, text, Index, CheckConstraint, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 from .models import Base, Entity
 
@@ -332,3 +332,13 @@ class DesignProject(Entity, Base):
     status: Mapped[str] = mapped_column(String, default='draft')
     approved_by: Mapped[str | None] = mapped_column(String)
     version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class MarketplacePriceFloor(Base):
+    """A channel-specific minimum per marketplace selling unit."""
+    __tablename__ = 'marketplace_price_floors'
+    __table_args__ = (CheckConstraint('amount > 0', name='ck_marketplace_price_floor_positive'),)
+    tenant_id: Mapped[str] = mapped_column(String, primary_key=True)
+    sku_id: Mapped[str] = mapped_column(ForeignKey('skus.id', ondelete='CASCADE'), primary_key=True)
+    provider: Mapped[str] = mapped_column(String(10), primary_key=True)
+    amount: Mapped[Decimal] = mapped_column(Numeric(18, 2))

@@ -2346,6 +2346,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/sales/price-floors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Price Floors */
+        get: operations["price_floors_v3_sales_price_floors_get"];
+        /** Save Price Floors */
+        put: operations["save_price_floors_v3_sales_price_floors_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/sales/promos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Market Promos */
+        get: operations["market_promos_v3_sales_promos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/sales/marketplaces": {
         parameters: {
             query?: never;
@@ -17515,6 +17550,96 @@ export interface components {
             drr: components["schemas"]["Measure"];
             romi?: components["schemas"]["Measure"] | null;
         };
+        /** FloorPage */
+        FloorPage: {
+            /** Items */
+            items: components["schemas"]["FloorRow"][];
+            /** Can Write */
+            can_write: boolean;
+        };
+        /** FloorRow */
+        FloorRow: {
+            /** Sku Id */
+            sku_id: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /** Amount */
+            amount: string | null;
+            /** Effective */
+            effective: string | null;
+            /** Default Amount */
+            default_amount: string | null;
+        };
+        /** FloorBatch */
+        FloorBatch: {
+            /** Items */
+            items: components["schemas"]["apps__api__domains__platform_v3__price_rules__FloorInput"][];
+            /** Margin Pct */
+            margin_pct?: number | string | null;
+        };
+        /** FloorInput */
+        apps__api__domains__platform_v3__price_rules__FloorInput: {
+            /** Sku Id */
+            sku_id: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /** Expected Amount */
+            expected_amount: number | string | null;
+            /** Amount */
+            amount?: number | string | null;
+        };
+        /** PromoPage */
+        PromoPage: {
+            /** Items */
+            items: components["schemas"]["Promo"][];
+        };
+        /** Promo */
+        Promo: {
+            /** Id */
+            id: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /** Name */
+            name: string;
+            /** Start */
+            start: string | null;
+            /** End */
+            end: string | null;
+            /** Items Count */
+            items_count: number;
+            /** Items */
+            items: components["schemas"]["PromoSKU"][];
+        };
+        /** PromoSKU */
+        PromoSKU: {
+            /** External Sku */
+            external_sku: string;
+            /** Sku Id */
+            sku_id: string | null;
+            /** Name */
+            name: string;
+            /** Joined */
+            joined: boolean;
+            /** Seller Price */
+            seller_price: string | null;
+            /** Buyer Price */
+            buyer_price: string | null;
+            /** Profit */
+            profit: string | null;
+            /** Margin Pct */
+            margin_pct: string | null;
+            /** Reason */
+            reason: string | null;
+        };
         /** MarketplaceReport */
         MarketplaceReport: {
             period: components["schemas"]["Period-Output"];
@@ -24913,12 +25038,12 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "price" | "reply" | "content";
+            kind: "price" | "promo" | "reply" | "content";
             /**
              * Provider
              * @enum {string}
              */
-            provider: "wb" | "ozon";
+            provider: "wb" | "ozon" | "ym";
             /** Version */
             version: number;
             /** Enabled */
@@ -24992,6 +25117,55 @@ export interface components {
             finance_map?: {
                 [key: string]: "revenue" | "returns" | "commission" | "logistics" | "storage" | "ads" | "other" | "tax" | "compensation";
             };
+            /**
+             * Price Mode
+             * @default margin
+             * @enum {string}
+             */
+            price_mode: "margin" | "buyer_discount";
+            /** Target Buyer Price */
+            target_buyer_price?: number | string | null;
+            /** Price Ceiling */
+            price_ceiling?: number | string | null;
+            /** Reply Triggers */
+            reply_triggers?: components["schemas"]["ReplyTrigger"][];
+        };
+        /** ReplyTrigger */
+        ReplyTrigger: {
+            /** Template Code */
+            template_code: string;
+            /**
+             * Kind
+             * @default any
+             * @enum {string}
+             */
+            kind: "any" | "review" | "question";
+            /** Min Rating */
+            min_rating?: number | null;
+            /** Max Rating */
+            max_rating?: number | null;
+            /** Words */
+            words?: string[];
+            /** Stop Words */
+            stop_words?: string[];
+            /**
+             * Media
+             * @default any
+             * @enum {string}
+             */
+            media: "any" | "photo" | "video" | "either" | "none";
+            /** Sku Ids */
+            sku_ids?: string[];
+            /**
+             * Brand
+             * @default
+             */
+            brand: string;
+            /**
+             * Category
+             * @default
+             */
+            category: string;
         };
         /** StockSave */
         StockSave: {
@@ -25062,6 +25236,13 @@ export interface components {
             eligible: boolean;
             /** Reason */
             reason: string | null;
+            /** Explanation */
+            explanation?: string | null;
+            /**
+             * Requires Manual Handling
+             * @default false
+             */
+            requires_manual_handling: boolean;
         };
         /** TrialCreate */
         TrialCreate: {
@@ -36132,6 +36313,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ads"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    price_floors_v3_sales_price_floors_get: {
+        parameters: {
+            query: {
+                sku_ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FloorPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_price_floors_v3_sales_price_floors_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FloorBatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FloorPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    market_promos_v3_sales_promos_get: {
+        parameters: {
+            query?: {
+                identity?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoPage"];
                 };
             };
             /** @description Validation Error */

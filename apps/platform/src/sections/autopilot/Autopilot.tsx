@@ -7,6 +7,7 @@ import DecisionPreview from "./DecisionPreview";
 import { decisionName } from "./decision-preview";
 import { f3 } from "./f3-copy";
 import TaskRules from "./TaskRules";
+import { TrialCandidates } from "./TrialCandidates";
 import Automations from "../automation/Automations";
 import { k10 } from "../automation/copy";
 import { tt as taskCopy } from "../tasks/tools-copy";
@@ -29,6 +30,8 @@ import {
 } from "../../ui/ContextMenu";
 import { result, type Me, type SearchItem } from "../../shell/model";
 import { money } from "../../lib/format";
+import { oneDecimal } from "../sales/PriceRules";
+import { ReplyTriggers, validTriggers, type Trigger, type TriggerRow } from "./ReplyTriggers";
 import {
   Badge,
   Button,
@@ -36,6 +39,7 @@ import {
   Checkbox,
   EmptyState,
   Input,
+  MarketplaceTag,
   Select,
   Switch,
   Toolbar,
@@ -55,7 +59,6 @@ import {
   canConfirm,
   decimal,
   defaultSettings,
-  displayReason,
   identifiers,
   origin,
   queryKey,
@@ -118,72 +121,8 @@ export default function Autopilot({
           <State query={rules} />
           {rules.data &&
             (rules.data.items.length ? (
-              <Card title={t.rules}>
-                <Table
-                  label={t.rules}
-                  headings={[
-                    t.name,
-                    t.condition,
-                    t.effect,
-                    t.status,
-                    t.lastRun,
-                    t.count,
-                    t.actions,
-                  ]}
-                >
-                  {rules.data.items.map((rule) => (
-                    <tr key={rule.id}>
-                      <th scope="row">
-                        {rule.name}
-                        {rule.provider && (
-                          <small className="muted">
-                            {" "}
-                            · {t.providers[rule.provider as Provider]}
-                          </small>
-                        )}
-                      </th>
-                      <td>{rule.condition}</td>
-                      <td>{rule.effect}</td>
-                      <td>
-                        <Badge tone={rule.enabled ? "success" : "neutral"}>
-                          {rule.enabled ? t.enabled : t.disabled}
-                        </Badge>
-                      </td>
-                      <td>
-                        <DateValue value={rule.last_run_at} time />
-                      </td>
-                      <td>
-                        {rule.kind === "stock_low" ||
-                        rule.kind === "content" ? (
-                          <Missing reason={t.task} />
-                        ) : (
-                          rule.draft_count
-                        )}
-                      </td>
-                      <td>
-                        <div className="autopilot-actions">
-                          <Button
-                            size="compact"
-                            onClick={() => setTrial(rule)}
-                            disabled={!Object.hasOwn(t.ruleKinds, rule.kind)}
-                          >
-                            {t.trial}
-                          </Button>
-                          {rules.data.can_configure && (
-                            <Button
-                              size="compact"
-                              onClick={() => setEditing(rule)}
-                              disabled={!Object.hasOwn(t.ruleKinds, rule.kind)}
-                            >
-                              {t.editRule}
-                            </Button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </Table>
-              </Card>
+              <RuleList items={rules.data.items} trial={setTrial}
+                edit={rules.data.can_configure ? setEditing : undefined} />
             ) : (
               <EmptyState title={t.noRules} reason={t.noRulesReason} />
             ))}
@@ -220,6 +159,69 @@ export default function Autopilot({
   );
 }
 
+function RuleList({ items, trial, edit }: {
+  items: Rule[];
+  trial: (rule: Rule) => void;
+  edit?: (rule: Rule) => void;
+}) {
+  function actions(rule: Rule, compact = false) {
+    const disabled = !Object.hasOwn(t.ruleKinds, rule.kind);
+    const runTrial = <Button size="compact" disabled={disabled} onClick={() => trial(rule)}>{t.trial}</Button>;
+    if (compact && edit && !disabled) {
+      return <ContextMenu label={rule.name} actions={objectActions({ edit: () => edit(rule) })}>
+        <div className="autopilot-rule-actions" tabIndex={-1}>
+          {runTrial}
+          <ContextMenuButton />
+        </div>
+      </ContextMenu>;
+    }
+    return <div className="autopilot-rule-actions">
+      {runTrial}
+      {!compact && edit && <Button size="compact" disabled={disabled} onClick={() => edit(rule)}>{t.editRule}</Button>}
+    </div>;
+  }
+
+  function status(rule: Rule) {
+    return <Badge tone={rule.enabled ? "success" : "neutral"}>{rule.enabled ? t.enabled : t.disabled}</Badge>;
+  }
+
+  function drafts(rule: Rule) {
+    return rule.kind === "stock_low" || rule.kind === "content" ? <Missing reason={t.task} /> : rule.draft_count;
+  }
+
+  return <Card title={t.rules} className="autopilot-rules">
+    <Table label={t.rules} headings={[t.name, t.condition, t.effect, t.status, t.lastRun, t.count, t.actions]}>
+      {items.map((rule) => (
+        <tr key={rule.id}>
+          <th scope="row">
+            {rule.name}
+            {rule.provider && <small className="muted"> · {t.providers[rule.provider as Provider]}</small>}
+          </th>
+          <td>{rule.condition}</td>
+          <td>{rule.effect}</td>
+          <td>{status(rule)}</td>
+          <td><DateValue value={rule.last_run_at} time /></td>
+          <td>{drafts(rule)}</td>
+          <td>{actions(rule)}</td>
+        </tr>
+      ))}
+    </Table>
+    <ul className="autopilot-rule-cards" role="list" aria-label={t.rules}>
+      {items.map((rule) => (
+        <li key={rule.id} className="autopilot-rule-card">
+          <h3 className="autopilot-subject" title={rule.name}>{rule.name}</h3>
+          <div className="autopilot-rule-meta">
+            {rule.provider && <MarketplaceTag market={rule.provider} />}
+            {status(rule)}
+          </div>
+          <dl><div><dt>{t.count}</dt><dd>{drafts(rule)}</dd></div></dl>
+          {actions(rule, true)}
+        </li>
+      ))}
+    </ul>
+  </Card>;
+}
+
 function RuleEditor({
   rule,
   close,
@@ -233,6 +235,16 @@ function RuleEditor({
   const [kind, setKind] = useState(rule?.kind ?? "price"),
     [provider, setProvider] = useState(rule?.provider ?? "wb"),
     [enabled, setEnabled] = useState(rule?.enabled ?? true);
+  const [priceMode, setPriceMode] = useState<Settings["price_mode"]>(
+    rule?.settings.price_mode === "buyer_discount" ? "buyer_discount" : "margin",
+  );
+  const [target, setTarget] = useState(String(rule?.settings.target_buyer_price ?? ""));
+  const [ceiling, setCeiling] = useState(String(rule?.settings.price_ceiling ?? ""));
+  const [triggers, setTriggers] = useState<TriggerRow[]>(() =>
+    Array.isArray(rule?.settings.reply_triggers)
+      ? (rule.settings.reply_triggers as Trigger[]).map((row, index) => ({ ...row, key: String(index) })) : [],
+  );
+  const buyerMode = kind === "price" && priceMode === "buyer_discount";
   const [step, setStep] = useState(String(rule?.settings.max_step_pct ?? "5")),
     [margin, setMargin] = useState(
       String(rule?.settings.min_margin_pct ?? "15"),
@@ -270,16 +282,20 @@ function RuleEditor({
       const settings: Settings = {
         ...defaultSettings,
         ...rule?.settings,
-        max_step_pct: step,
-        min_margin_pct: margin,
+        max_step_pct: step.replace(",", "."),
+        min_margin_pct: margin.replace(",", "."),
+        price_mode: buyerMode ? "buyer_discount" : "margin",
+        target_buyer_price: buyerMode ? target.replace(",", ".") : null,
+        price_ceiling: buyerMode && ceiling ? ceiling.replace(",", ".") : null,
+        reply_triggers: kind === "reply" ? triggers.map(({ key, ...body }) => { void key; return body; }) : [],
         sku_ids: identifiers(scope),
         account_ids: identifiers(accounts),
       };
       return result(
         api.PUT("/v3/autopilot/rules/policy", {
           body: {
-            kind: kind as "price" | "reply" | "content",
-            provider: provider as "wb" | "ozon",
+            kind: kind as "price" | "promo" | "reply" | "content",
+            provider: provider as Provider,
             version: rule?.version ?? 0,
             enabled,
             settings,
@@ -301,7 +317,10 @@ function RuleEditor({
         /^\d+$/.test(schedule) &&
         Number(schedule) <= 10080 &&
         note.trim().length >= 3
-      : decimal(step, 25) && decimal(margin, 99.99, true);
+      : decimal(step.replace(",", "."), 25) && decimal(margin.replace(",", "."), 99.99, true) &&
+        (!buyerMode || decimal(target.replace(",", "."), Number.MAX_SAFE_INTEGER) &&
+          (!ceiling || decimal(ceiling.replace(",", "."), Number.MAX_SAFE_INTEGER))) &&
+        (kind !== "reply" || validTriggers(triggers) && (provider !== "ym" || triggers.length > 0));
   function submit(event: FormEvent) {
     event.preventDefault();
     if (valid) save.mutate();
@@ -320,7 +339,13 @@ function RuleEditor({
           <Select
             label={t.fieldKind}
             value={kind}
-            onChange={setKind}
+            onChange={(value) => {
+              setKind(value);
+              if (provider === "ym" && value !== "reply" && value !== "promo") {
+                setProvider("wb");
+                setAccounts("");
+              }
+            }}
             options={Object.entries(t.ruleKinds).map(([value, label]) => ({
               value,
               label,
@@ -370,11 +395,15 @@ function RuleEditor({
                 options={[
                   { value: "wb", label: t.providers.wb },
                   { value: "ozon", label: t.providers.ozon },
+                  ...(kind === "promo" || kind === "reply" ? [{ value: "ym", label: t.providers.ym }] : []),
                 ]}
               />
             )}
             {kind === "price" && (
               <>
+                <Select label={t.priceMode} value={priceMode ?? "margin"}
+                  onChange={(value) => setPriceMode(value as Settings["price_mode"])}
+                  options={[{ value: "margin", label: t.priceMargin }, { value: "buyer_discount", label: t.priceBuyerDiscount }]} />
                 <Input
                   label={t.threshold}
                   inputMode="decimal"
@@ -382,10 +411,16 @@ function RuleEditor({
                   onChange={(event) => setStep(event.target.value)}
                   required
                 />
-                <p className="small muted">{t.thresholdHint}</p>
+                <p className="small muted">{buyerMode ? t.buyerDiscountHint : t.thresholdHint}</p>
+                {buyerMode && <>
+                  <Input label={t.targetBuyerPrice} inputMode="decimal" value={target}
+                    onChange={(event) => setTarget(event.target.value)} required />
+                  <Input label={t.priceCeiling} inputMode="decimal" value={ceiling}
+                    onChange={(event) => setCeiling(event.target.value)} />
+                </>}
               </>
             )}
-            {kind === "price" && (
+            {(kind === "price" && !buyerMode || kind === "promo") && (
               <Input
                 label={t.margin}
                 inputMode="decimal"
@@ -394,6 +429,7 @@ function RuleEditor({
                 required
               />
             )}
+            {kind === "reply" && <ReplyTriggers rows={triggers} onChange={setTriggers} />}
             <RuleScope
               provider={provider as Provider}
               scope={scope}
@@ -537,13 +573,13 @@ function Snapshot({ value }: { value: unknown }) {
         <div key={key}>
           <dt>{t.fields[key as keyof typeof t.fields]}</dt>
           <dd>
-            {key === "price" && Number.isFinite(Number(entry))
-              ? money(Number(entry))
-              : key === "discount"
-                ? `${String(entry)}%`
-                : typeof entry === "string" || typeof entry === "number"
-                  ? String(entry)
-                  : t.missing}
+            {entry == null ? t.missing
+              : ["price", "seller_price", "buyer_price", "action_price"].includes(key)
+                ? money(Number(entry))
+                : key === "discount" || key === "margin_pct"
+                  ? `${oneDecimal(String(entry))}\u00a0%`
+                  : key === "joined" ? entry ? t.joined : t.notJoined
+                    : typeof entry === "string" || typeof entry === "number" ? String(entry) : t.missing}
           </dd>
         </div>
       ))}
@@ -614,26 +650,7 @@ function RuleTrial({
       <State query={trial} />
       {trial.data &&
         (trial.data.items.length ? (
-          <div className="stack">
-            {trial.data.items.map((item) => (
-              <section className="autopilot-candidate" key={item.key}>
-                <strong>{item.title}</strong>
-                <Badge tone={item.eligible ? "success" : "warning"}>
-                  {displayReason(item.reason)}
-                </Badge>
-                <div className="autopilot-diff">
-                  <div>
-                    <h4>{t.before}</h4>
-                    <Snapshot value={item.before} />
-                  </div>
-                  <div>
-                    <h4>{t.after}</h4>
-                    <Snapshot value={item.after} />
-                  </div>
-                </div>
-              </section>
-            ))}
-          </div>
+          <TrialCandidates items={trial.data.items} />
         ) : (
           <EmptyState title={t.noTrial} reason={t.noTrialReason} />
         ))}
