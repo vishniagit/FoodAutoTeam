@@ -120,9 +120,11 @@ export default function ProductPulse({ id }: { id: string }) {
   const finance = !!data?.finance_visible;
   const metrics = pulseMetrics(group, finance);
   const evidence = !!selectedProvider && hasEvidence(selectedProvider);
-  const annotations = daily.flatMap(row => row.events.length ? [{
-    day: row.day, label: row.events.map(key => ms1.event[key]).join(" · "),
-  }] : []);
+  // Stock-outs are already visible on the stock chart; marking every such day buried the price and promo events.
+  const annotations = daily.flatMap(row => {
+    const events = row.events.filter(key => key !== "stockout");
+    return events.length ? [{ day: row.day, label: events.map(key => ms1.event[key]).join(" · ") }] : [];
+  });
   const columns: ColumnDef<Day>[] = [
     { id: "day", header: ms1.date, size: 113, cell: ({ row }) => date(row.original.day) },
     ...metrics.map((key): ColumnDef<Day> => ({

@@ -126,7 +126,7 @@ function CalculatorForm({ idea, canSave, seed }: { idea?: Idea; canSave: boolean
   function field(key: NumericKey) {
     const showSource = benchmarkKeys.some(item => item === key)
       || (!!idea && ["price", "cost", "target_margin"].includes(key));
-    return <Input label={fieldLabels[key]} inputMode="decimal" value={String(draft[key] ?? "")}
+    return <Input label={fieldLabels[key]} inputMode="decimal" value={String(draft[key] ?? "").replace(".", ",")}
       readOnly={key === "target_margin" && !!idea}
       hint={sources[key] ?? (showSource ? ms1.manual : undefined)}
       onChange={event => {
