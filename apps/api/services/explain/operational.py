@@ -74,6 +74,11 @@ def count(body, records, levels, label, source, href, freshness=()):
                     gaps=[] if records else [gap('По выбранным условиям записей нет', href)])
 
 
+ACTION_KINDS = {'price': 'Цена', 'promo_join': 'Участие в акции', 'promo_leave': 'Выход из акции',
+                'review_reply': 'Ответ на отзыв', 'question_answer': 'Ответ на вопрос', 'card_create': 'Создание карточки',
+                'card_update': 'Изменение карточки', 'card_media': 'Медиа карточки'}
+
+
 def source_notes(db, user, kind, href, provider=None):
     from ..attention_freshness import sources
 
@@ -281,7 +286,7 @@ def work_queue(db, user, body, settings):
         href = link('/autopilot', tab='journal', **options)
         for r in pages(lambda **p: platform_autopilot.decisions(db, user, **options, **p, decorate=False, identity=record_id)):
             rule = (r['payload'].get('autopilot') or {}).get('rule_id') or r['kind']
-            records.append(Record(((rule, rule), provider_group(r['provider'])), r['id'],
+            records.append(Record(((rule, ACTION_KINDS.get(r['kind'], 'Действие площадки')), provider_group(r['provider'])), r['id'],
                                   r['subject'], link('/autopilot', tab='journal'),
                                   marks.error(settings, r['status']), r['created_at'].date()))
         label, source = 'Решения автопилота', 'Журнал действий'

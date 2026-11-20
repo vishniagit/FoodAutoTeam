@@ -189,6 +189,11 @@
   white-space: nowrap;
   display: block;
 }
+.factory-queue-issues .badge > svg {
+  display: inline-block;
+  vertical-align: text-bottom;
+  margin-inline-end: 4px;
+}
 .factory-queue .product-thumb {
   width: 40px;
   height: 40px;
