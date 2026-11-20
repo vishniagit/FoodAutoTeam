@@ -348,7 +348,7 @@ def combine_signals(extra, ids, period, accounts, provider=None):
         except ValueError:
             continue
         if period.since <= begin and finish <= period.until:
-            funnel.append((f.account_id, finish, a, b))
+            funnel.append((getattr(f, "account_id", None), finish, a, b))
     latest = {}
     for account, finish, _, _ in funnel:
         latest[account] = max(latest.get(account, finish), finish)

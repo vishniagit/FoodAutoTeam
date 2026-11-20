@@ -110,6 +110,7 @@ def test_knowledge_versions_acl_search_archiving_and_atomic_audit(client, engine
 def test_marketplace_configuration_capture_is_queue_only_and_redacts_secrets(client, engine, monkeypatch):
     from apps.api.domains import marketplace_work as api
     monkeypatch.setattr(api, 'configured', lambda _: True)
+    monkeypatch.setattr(api.work, 'stream_configured', lambda *_: True)  # MS3: per-stream check (Ozon Performance keys)
     monkeypatch.setattr(api.work, 'account_key', lambda _: 'one')
     with Session(engine) as db:
         db.add(MarketplaceAccount(id='wb', tenant_id='pa1', provider='wb', account_key='one', label='WB', secret_ref='SECRET-REFERENCE'))
