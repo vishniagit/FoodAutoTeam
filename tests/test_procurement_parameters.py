@@ -66,8 +66,10 @@ def test_batch_cas_rolls_back_earlier_items_and_isolates_tenants(client):
     login(client,'viewer');assert client.post('/v2/supply/parameters/batch',json={'items':[body(sku,sid)]}).status_code==403
 
 
-@pytest.mark.parametrize('change',[{'production_days':True},{'moq':0},{'unit_price':'NaN'},{'delivery_days':-1},{'effective_on':str(today()+timedelta(days=1))}])
+@pytest.mark.parametrize('change',[{'production_days':True},{'moq':0},{'unit_price':'NaN'},{'delivery_days':-1},{'effective_on':'tomorrow'}])
 def test_invalid_parameters_never_write_history(client,change):
+    # Tomorrow is taken when the test runs, not at collection: a long run can cross midnight (MSK).
+    if change.get('effective_on')=='tomorrow':change={'effective_on':str(today()+timedelta(days=1))}
     sku,_,_=facts(client);sid=supplier();login(client)
     assert client.post('/v2/supply/parameters/batch',json={'items':[body(sku,sid,**change)]}).status_code==422
     with Session(app.state.engine) as db:assert db.scalar(select(func.count()).select_from(History))==0
