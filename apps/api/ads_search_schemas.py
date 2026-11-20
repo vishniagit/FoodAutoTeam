@@ -53,6 +53,12 @@ class AdProduct(AdMetrics):
     minus: list[str] | None = None
 
 
+class BidProposal(BaseModel):
+    action_id: str
+    bid: Decimal
+    explanation: str
+
+
 class AdCluster(AdMetrics):
     phrase: str
     ctr: Decimal | None
@@ -64,6 +70,7 @@ class AdCluster(AdMetrics):
     attention: AttentionSignal | None = None
     status: Literal['active', 'excluded', 'archived'] | None = None
     bid: Decimal | None = None
+    bid_proposal: BidProposal | None = None
 
 
 class AdsDetail(BaseModel):

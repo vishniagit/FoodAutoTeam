@@ -36,6 +36,7 @@ export function origin(action: Action) {
 export function canConfirm(action: Action) {
   return (
     action.status === "draft" &&
+    action.preview.can_confirm !== false &&
     !(
       Array.isArray(action.preview.validation_errors) &&
       action.preview.validation_errors.length

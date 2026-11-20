@@ -23,6 +23,8 @@ FINAL = {'succeeded', 'cancelled', 'superseded', 'failed'}
 
 
 def can_operate(user, kind):
+    if kind == 'ads_bid':
+        return 'ads_bid.write' in permissions(user)
     required = {RIGHTS['price' if kind == 'promo' else kind]}
     if kind in ('price', 'promo', 'ads', 'purchase', 'finance'):
         required.add('finance.read')
@@ -61,7 +63,9 @@ def transition(db, action, status, reason, actor='system:autopilot', **snapshot)
 
 
 def configure(db, user, kind, provider, body, *, platform=False):
-    if kind not in (KINDS.keys() | {'promo'} if platform else KINDS) or provider not in (('wb', 'ozon', 'ym') if platform else ('wb', 'ozon')):
+    if (kind not in (KINDS.keys() | {'promo', 'ads_bid'} if platform else KINDS)
+            or provider not in (('wb', 'ozon', 'ym') if platform else ('wb', 'ozon'))
+            or kind == 'ads_bid' and provider != 'wb'):
         raise HTTPException(422, 'Неизвестное направление')
     if 'automation.write' not in permissions(user) or not can_operate(user, kind):
         raise HTTPException(403, 'Нет права на настройку этого направления')
@@ -74,7 +78,7 @@ def configure(db, user, kind, provider, body, *, platform=False):
         Policy.provider == provider).with_for_update().execution_options(populate_existing=True))
     if (row.version if row else 0) != body.version:
         raise HTTPException(409, 'Настройки изменились, обновите страницу')
-    platform_fields = {'price_mode', 'target_buyer_price', 'price_ceiling', 'reply_triggers'}
+    platform_fields = {'price_mode', 'target_buyer_price', 'price_ceiling', 'reply_triggers', 'ads_bid'}
     if not platform and row and platform_fields & row.settings.keys():
         raise HTTPException(409, 'Это правило настраивается в Автопилоте новой платформы')
     if platform and body.mode not in ('disabled', 'drafts'):

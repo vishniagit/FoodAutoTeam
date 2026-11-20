@@ -10,7 +10,7 @@ import { result } from "../../shell/model";
 import { Badge, Button, Card, Checkbox, EmptyState, Select, Textarea } from "../../ui/primitives";
 import { TableRows } from "../../ui/TableRows";
 import { ActionDetail } from "../factory/Actions";
-import { adSearchCopy as c } from "../ads-search/copy";
+import { adSearchCopy as c, bidCopy } from "../ads-search/copy";
 import { mergedMinus, minusChanges, minusTerms, showMoney, showNumber, showPercent } from "../ads-search/model";
 import { MinusPreview } from "../ads-search/MinusPreview";
 import type { Filters } from "./model";
@@ -137,7 +137,7 @@ function CampaignDetail({ campaign, period, financial, draftActor }: {
 function ClusterTable({ data, campaign, sku, financial }: { data: Detail; campaign: Campaign; sku: string; financial: boolean }) {
   if (!data.clusters.length) return <EmptyState title={c.noData} reason={c.noClusters} />;
   const headings = [c.cluster, ...(financial ? [c.spend] : []), c.views, c.clicks, c.ctr, ...(financial ? [c.cpc] : []),
-    c.orders, ...(financial ? [c.orderCost] : []), c.position];
+    c.orders, ...(financial ? [c.orderCost] : []), bidCopy.adPosition, c.bid, bidCopy.proposed];
   return <TableRows tableId="ads-search.clusters" caption={c.cluster}
       headings={headings} defaultVisible={headings.map((_, index) => index)}>
       {data.clusters.map(row => {
@@ -149,8 +149,7 @@ function ClusterTable({ data, campaign, sku, financial }: { data: Detail; campai
           <div className="ms3-tags">{row.attention && <AttentionMark level={row.attention.level} title={attentionTitle(row.attention)}>
             {row.attention.text}
           </AttentionMark>}
-            {row.status && <Badge>{c.clusterStatus[row.status]}</Badge>}
-            {financial && row.bid != null && <small>{c.bid} {showMoney(row.bid)}</small>}</div>
+            {row.status && <Badge>{c.clusterStatus[row.status]}</Badge>}</div>
         </td>
           {financial && <td className="numeric"><ExplainValue request={row.spend == null ? undefined : request}>{showMoney(row.spend)}</ExplainValue></td>}
           <td className="numeric">{showNumber(row.views)}</td><td className="numeric">{showNumber(row.clicks)}</td><td className="numeric">{showPercent(row.ctr)}</td>
@@ -158,6 +157,13 @@ function ClusterTable({ data, campaign, sku, financial }: { data: Detail; campai
           <td className="numeric">{showNumber(row.orders)}</td>
           {financial && <td className="numeric">{showMoney(row.order_cost)}</td>}
           <td className="numeric">{showNumber(row.avg_position)}</td>
+          <td className="numeric">{showMoney(row.bid)}</td>
+          <td className="numeric">
+            {/* The reason travels as the link title; a disclosure inside a numeric cell broke the row height. */}
+            {row.bid_proposal ? <a className="ms3-bid-proposal" href={`/autopilot?tab=queue&action=${encodeURIComponent(row.bid_proposal.action_id)}`}
+              title={row.bid_proposal.explanation}
+              aria-label={bidCopy.openDraft(showMoney(row.bid_proposal.bid), row.phrase)}>{showMoney(row.bid_proposal.bid)}</a> : showMoney(null)}
+          </td>
         </tr>;
       })}
     </TableRows>;

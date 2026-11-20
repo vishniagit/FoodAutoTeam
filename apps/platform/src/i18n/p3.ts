@@ -136,6 +136,8 @@ export const p3 = {
     review_reply: "Ответ на отзыв",
     question_answer: "Ответ на вопрос",
     ads_minus: "Минус-фразы WB",
+    ads_cluster_bid: "Ставка кластера WB",
+    ads_campaign_pause: "Пауза кампании WB",
   },
   actionStatuses: {
     draft: "Черновик",

@@ -217,6 +217,7 @@ export default function Actions({
               preview={action.preview}
               subject={action.subject}
               attributes={category.data?.attributes}
+              kind={action.kind}
             />
             {Array.isArray(errors) && errors.length > 0 && (
               <p role="alert">
@@ -232,6 +233,7 @@ export default function Actions({
             </p>
             {action.status === "draft" &&
               canConfirm &&
+              action.preview.can_confirm !== false &&
               action.created_by === me.id && (
                 <label>
                   {f3.reason}
@@ -242,7 +244,7 @@ export default function Actions({
                   />
                 </label>
               )}
-            {action.status === "draft" && canConfirm && (
+            {action.status === "draft" && canConfirm && action.preview.can_confirm !== false && (
               <Button
                 variant="primary"
                 disabled={

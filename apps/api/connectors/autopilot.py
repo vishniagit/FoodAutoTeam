@@ -18,7 +18,8 @@ class ExecutionError(Exception):
 def enabled(provider, kind, tenant):
     from ..services.marketplace_work import configured_tenant
     wave = {'card_create', 'card_update', 'card_media', 'price', 'promo_join', 'promo_leave', 'review_reply', 'question_answer'}
-    supported = {'wb': (wave - {'promo_leave'}) | {'ads', 'reply', 'content', 'ads_minus'}, 'ozon': wave | {'ads', 'reply'}, 'ym': wave}
+    supported = {'wb': (wave - {'promo_leave'}) | {'ads', 'reply', 'content', 'ads_minus', 'ads_cluster_bid', 'ads_campaign_pause'},
+                 'ozon': wave | {'ads', 'reply'}, 'ym': wave}
     credentials = bool(os.getenv('WB_API_TOKEN')) if provider == 'wb' else bool(
         os.getenv('OZON_PERFORMANCE_CLIENT_ID') and os.getenv('OZON_PERFORMANCE_CLIENT_SECRET')) if kind == 'ads' else bool(
         os.getenv('YANDEX_API_TOKEN') and os.getenv('YANDEX_BUSINESS_ID')) if provider == 'ym' else bool(
