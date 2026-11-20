@@ -543,6 +543,9 @@ def get_rows(db, user, obj, filters, sorts, limit, cursor=None, since=None, unti
 
 def stale_marks(db, user, obj, cols, items):
     """T24: mark accepted AI values whose inputs changed since (the same fingerprint as the «Устаревшие» run scope)."""
+    gone = (obj.binding or {}).get('gone') or {}
+    for item in items:
+        if item['id'] in gone: item['gone_on'] = gone[item['id']]
     ai_cols = [c for c in cols if c.type == 'ai']
     if not ai_cols or not items: return items
     from .ai_table_ai import EMPTY, ai_value, latest_accepted

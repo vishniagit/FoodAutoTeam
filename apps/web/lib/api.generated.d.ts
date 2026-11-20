@@ -27091,6 +27091,8 @@ export interface components {
             scope?: ("empty" | "stale" | "selected" | "sample") | null;
             /** Filters */
             filters?: components["schemas"]["Filter"][];
+            /** Sorts */
+            sorts?: components["schemas"]["Sort"][];
             /** Max Jobs */
             max_jobs?: number | null;
         };
@@ -40136,6 +40138,8 @@ export interface components {
             };
             /** Stale */
             stale?: string[];
+            /** Gone On */
+            gone_on?: string | null;
         };
         /** RowsCreate */
         RowsCreate: {
@@ -43363,6 +43367,11 @@ export interface components {
              * @default 0
              */
             auto_jobs: number;
+            /**
+             * Gone
+             * @default 0
+             */
+            gone: number;
             /** Version */
             version: number;
         };

@@ -270,6 +270,82 @@ def test_daily_refresh_skips_when_rights_are_gone(client):
         assert obj.binding['last_error'].startswith('Обновление пропущено') and obj.binding['last_attempt_at']
 
 
+
+def test_rows_gone_from_source_are_marked_not_deleted(client):
+    login(client, 'head'); t = seed_reviews(client, old=False)
+    table = create(client, 'reviews').json(); identity = table['id']
+    before = rows(client, identity)
+    assert before and all(r['gone_on'] is None for r in before)
+    with Session(app.state.engine) as db:
+        victim = db.scalar(select(AITableRow).where(AITableRow.table_id == identity).order_by(AITableRow.position))
+        victim_id, source = victim.id, victim.cells['src_id']
+        db.delete(db.get(Review, source)); db.commit()
+    synced = client.post(f'{ROOT}/{identity}/sync').json()
+    assert synced['gone'] == 1
+    after = {r['id']: r for r in rows(client, identity)}
+    assert after[victim_id]['gone_on'] and sum(1 for r in after.values() if r['gone_on']) == 1
+    first = after[victim_id]['gone_on']
+    # The date stays the first day it was missed; a row that comes back loses the mark.
+    assert client.post(f'{ROOT}/{identity}/sync').json()['gone'] == 1
+    assert {r['id']: r for r in rows(client, identity)}[victim_id]['gone_on'] == first
+    with Session(app.state.engine) as db:
+        db.add(Review(id=source, tenant_id=t, source_id='t24-back', channel='WB', sku_id='', text='Вернулся', rating=4, safety_flag=False))
+        db.commit()
+    assert client.post(f'{ROOT}/{identity}/sync').json()['gone'] == 0
+    assert all(r['gone_on'] is None for r in rows(client, identity))
+
+
+def test_rows_that_only_left_the_period_are_not_marked(client):
+    login(client, 'head'); seed_reviews(client, old=False)
+    table = create(client, 'reviews').json(); identity = table['id']
+    with Session(app.state.engine) as db:
+        row = db.scalar(select(AITableRow).where(AITableRow.table_id == identity).order_by(AITableRow.position))
+        db.get(Review, row.cells['src_id']).created_at = now() - timedelta(days=200)
+        row.cells = {**row.cells, 'day': str((now() - timedelta(days=200)).date())}
+        db.commit()
+    assert client.post(f'{ROOT}/{identity}/sync').json()['gone'] == 0
+
+
+def test_skipped_daily_refresh_rings_the_owner_once_and_resolves(client):
+    login(client, 'head'); seed_reviews(client, old=False)
+    table = create(client, 'reviews').json(); identity = table['id']
+    with Session(app.state.engine) as db:
+        obj = db.get(AITable, identity); roles = obj.binding['roles']
+        obj.binding = {**obj.binding, 'schedule': 'daily', 'roles': ['logistician'], 'last_synced_at': None}
+        db.commit()
+        assert ai_table_sync.due(db, now().replace(hour=12)) == 0
+    bell = client.get('/notifications/inbox?state=all&limit=100').json()['items']
+    notices = [n for n in bell if n['kind'] == 'table.refresh_failed']
+    assert len(notices) == 1 and notices[0]['href'] == '/tables/' + identity and notices[0]['unread']
+    assert table['name'] in notices[0]['title'] and notices[0]['priority'] == 'warning'
+    # Another person does not see it.
+    login(client, 'admin')
+    assert not [n for n in client.get('/notifications/inbox?state=all&limit=100').json()['items'] if n['kind'] == 'table.refresh_failed']
+    login(client, 'head')
+    with Session(app.state.engine) as db:
+        obj = db.get(AITable, identity); obj.binding = {**obj.binding, 'roles': roles}; db.commit()
+    assert client.post(f'{ROOT}/{identity}/sync').status_code == 200
+    notice = next(n for n in client.get('/notifications/inbox?state=all&limit=100').json()['items'] if n['kind'] == 'table.refresh_failed')
+    assert notice['resolved_at'] and not notice['unread']
+
+
+def test_sample_takes_the_first_rows_of_the_view_sort(client):
+    login(client, 'head'); seed_reviews(client, old=False)
+    table = create(client, 'reviews').json(); identity = table['id']
+    from apps.api.ai_table_schemas import AIRun
+    from apps.api.services import ai_tables, ai_table_ai
+    with Session(app.state.engine) as db:
+        obj = db.get(AITable, identity)
+        user = ai_table_sync_user(db, obj)
+        col = next(c for c in ai_tables.columns(db, obj) if c.key == 'topics')
+        plain = ai_table_ai.candidates(db, user, obj, col, AIRun(column='topics', scope='sample'))[1]
+        by_rating = ai_table_ai.candidates(db, user, obj, col, AIRun(column='topics', scope='sample',
+                                                                     sorts=[{'key': 'rating', 'direction': 'asc'}]))[1]
+    ratings = [cells.get('rating') for _, cells, _ in by_rating]
+    ratings = [int(r) for r in ratings]
+    assert ratings == sorted(ratings) and ratings[0] == 1
+    assert [r.id for r, _, _ in plain] != [r.id for r, _, _ in by_rating]
+
 def test_refreshing_copy_of_any_system_source(client):
     login(client, 'head'); seed_reviews(client, old=False)
     response = client.post(f'{ROOT}/system:reviews/copy', json={'name': 'Отзывы · рабочая', 'refresh': True})

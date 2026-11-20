@@ -288,9 +288,11 @@ def candidates(db, user, obj, col, body):
     if body.row_ids: query = query.where(Row.id.in_(body.row_ids))
     rows = list(db.scalars(query.order_by(Row.position, Row.id)))
     if body.row_ids and len(rows) != len(body.row_ids): raise HTTPException(404, 'Выбранная строка не найдена')
-    if filters:
-        visible = {r['id'] for r in tables.get_rows(db, user, obj, filters, [], tables.CAP + 1)['items']}
-        rows = [r for r in rows if r.id in visible]
+    sorts = list(getattr(body, 'sorts', None) or [])
+    if filters or sorts:
+        order = [r['id'] for r in tables.get_rows(db, user, obj, filters, sorts, tables.CAP + 1)['items']]
+        rank = {identity: index for index, identity in enumerate(order)}
+        rows = sorted((r for r in rows if r.id in rank), key=lambda r: rank[r.id])
     active = set(db.scalars(select(Run.row_id).where(Run.tenant_id == obj.tenant_id, Run.table_id == obj.id,
                                                      Run.column_id == col.id, Run.status.in_(ACTIVE))))
     accepted = latest_accepted(db, obj, col, [r.id for r in rows])

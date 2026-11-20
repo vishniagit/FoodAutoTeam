@@ -46,7 +46,7 @@ INTEGRATION_TITLES={
 }
 INTEGRATION_KINDS=tuple(INTEGRATION_TITLES)
 LAUNCH_KINDS=('committee.launch_review_due',)
-OTHER_KINDS=('ai.job','discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event','marketing.tomorrow','marketing.overdue')+INTEGRATION_KINDS+COMMITTEE_KINDS+LAUNCH_KINDS
+OTHER_KINDS=('ai.job','table.refresh_failed','discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event','marketing.tomorrow','marketing.overdue')+INTEGRATION_KINDS+COMMITTEE_KINDS+LAUNCH_KINDS
 SUPPORTED_KINDS=TASK_KINDS+APPROVAL_KINDS+OTHER_KINDS
 EVENTS={
     'payout.mismatch':('finance.read','Обнаружено расхождение выплаты','/finance','Проверить выплаты'),
@@ -158,6 +158,10 @@ def visible_predicate(user):
                         MarketingPlacement.status.in_(('planned', 'agreed'))),
                     and_(Notice.kind == 'marketing.overdue', MarketingPlacement.planned_on < day,
                          MarketingPlacement.status == 'agreed')))))
+    # A skipped daily refresh of an AI table: its owner, while the table exists.
+    from ..ai_table_models import AITable
+    allowed.append(and_(Notice.kind=='table.refresh_failed',Notice.subject==user['id'],
+        source_exists(AITable,user,Notice.object_ref,AITable.deleted_at.is_(None))))
     # V25: a finished AI job belongs to its requester only.
     allowed.append(and_(Notice.kind=='ai.job',Notice.subject==user['id'],exists(select(AIJob.id).where(
         AIJob.tenant_id==user['tenant_id'],AIJob.id==Notice.object_ref,AIJob.requested_by==user['id'],
@@ -337,6 +341,9 @@ def item(row,user,context):
         if job and job.task_code in SUPPLIER_OFFER_TASKS and 'supplier_research.manage' not in permissions(user):
             return None
         return inbox_item(context['db'],user,n,result,job)
+    elif n.kind=='table.refresh_failed':
+        result.update(role_label='Личное',href='/tables/'+quote(n.object_ref,safe=''),action_label='Открыть таблицу',priority='warning',
+            description='Ежедневное обновление из источника пропущено. Причина — на плашке источника в таблице.')
     elif n.kind=='ai.budget80':
         result.update(href='/tools/ai-gateway',action_label='Проверить AI-бюджет',priority='warning',
             description='Проверьте использование месячного бюджета и действующие ограничения.')

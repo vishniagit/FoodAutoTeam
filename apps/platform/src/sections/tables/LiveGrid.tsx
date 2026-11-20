@@ -498,6 +498,9 @@ export default function LiveGrid({
     const readOnlyCell = !writable || !editable(column);
     // T24: an accepted AI value whose input changed since — «устарело».
     const stale = !suggestion && !!row.stale?.includes(column.key);
+    // The refreshing source no longer has this row: muted, the first column says so.
+    const gone = !!row.gone_on;
+    const goneMark = gone && x === 0 ? ` · ${t24.gone}` : "";
     return {
       kind: GridCellKind.Text,
       column,
@@ -505,8 +508,8 @@ export default function LiveGrid({
       displayData: suggestion
         ? `${t.done}: ${display(column, suggestion.output?.value)}`
         : stale
-          ? `${display(column, value)} · ${t24.stale}`
-          : display(column, value),
+          ? `${display(column, value)} · ${t24.stale}${goneMark}`
+          : `${display(column, value)}${goneMark}`,
       allowWrapping: layout.wrap_columns.includes(column.key),
       allowOverlay: writable && editable(column),
       readonly: !writable || !editable(column),
@@ -520,7 +523,9 @@ export default function LiveGrid({
             ? { bgCell: color("--warning-soft") }
           : String(value).startsWith("#ОШИБКА")
             ? { textDark: color("--danger"), bgCell: color("--danger-soft") }
-            : {}),
+            : gone
+              ? { textDark: color("--muted"), bgCell: color("--fill-tertiary") }
+              : {}),
       },
     } as TypedCell;
   };
