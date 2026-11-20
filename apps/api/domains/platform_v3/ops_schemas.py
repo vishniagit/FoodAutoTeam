@@ -262,6 +262,7 @@ class Costs(BaseModel):
 
 
 class FeedbackItem(BaseModel):
+    attention: AttentionSignal | None = None
     id: str
     source_id: str
     account_id: str | None
@@ -370,6 +371,7 @@ class SupplyTask(Input):
 
 
 class Stream(BaseModel):
+    attention: AttentionSignal | None = None
     provider: str
     kind: str
     name: str

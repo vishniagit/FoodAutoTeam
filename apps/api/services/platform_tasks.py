@@ -69,8 +69,8 @@ def mine_condition(user):
     return or_(Task.assignee_id.in_(own), and_(Task.assignee_id.is_(None), Task.id.in_(created)))
 
 
-def listing(db, user, *, scope='team', role='', source='', status='active', q='', due_from=None, due_until=None,
-            assignee_id='', overdue=False, sort='due', cursor=None, limit=50, preset='all', view='all', type_code=''):
+def listing_query(db, user, *, scope='team', role='', source='', status='active', q='', due_from=None, due_until=None,
+                  assignee_id='', overdue=False, preset='all', view='all', type_code=''):
     core.authorize(user, 'tasks.read')
     query = query_visible_tasks(user)
     if type_code: query = query.where(Task.type_code == type_code)
@@ -102,6 +102,14 @@ def listing(db, user, *, scope='team', role='', source='', status='active', q=''
     if due_from and due_until and due_from > due_until: raise HTTPException(422, 'Неверный диапазон сроков')
     from .search import contains_text
     if q: query = query.where(contains_text(db, (Task.title,), q))
+    return query
+
+
+def listing(db, user, *, scope='team', role='', source='', status='active', q='', due_from=None, due_until=None,
+            assignee_id='', overdue=False, sort='due', cursor=None, limit=50, preset='all', view='all', type_code=''):
+    query = listing_query(db, user, scope=scope, role=role, source=source, status=status, q=q, due_from=due_from,
+                          due_until=due_until, assignee_id=assignee_id, overdue=overdue, preset=preset, view=view,
+                          type_code=type_code)
     total = db.scalar(select(func.count()).select_from(query.subquery()))
     descending = sort == 'newest'
     last_due = datetime(9999, 12, 31, tzinfo=timezone.utc)
@@ -154,6 +162,11 @@ def listing(db, user, *, scope='team', role='', source='', status='active', q=''
                            'labels': (t.sla_snapshot or {}).get('platform', {}).get('labels', []),
                            'comment_count': counts.get(t.id, 0), 'type_code': t.type_code, 'stage': t.stage,
                            'approval_required': t.status=='waiting' or t.id in waiting_ids}) for t in rows]
+    from . import attention_rules, dd2_attention
+    marker = dd2_attention.task_marker(db, user, attention_rules.read(db, user)) if items else None
+    for item in items:
+        if signal := marker(item):
+            item['attention'] = signal
     def row_key(t):
         if sort == 'priority': return [t.priority, utc(t.due_at).isoformat() if t.due_at else last_due.isoformat(), t.id]
         v = getattr(t, 'created_at' if descending else 'priority' if sort == 'priority' else 'due_at')

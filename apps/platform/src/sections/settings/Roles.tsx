@@ -1,3 +1,5 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { countRequest } from "../../explain/operational";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { components } from "../../api/schema";
@@ -245,7 +247,9 @@ function Editor({
       <div className="stack dashboard-gap">
         <p className="muted">
           {t.basedOn}
-          {role.base_label} · {t.people(role.people_count)}
+          {role.base_label} · <ExplainValue request={countRequest("role_people", { role: role.code })}>
+            {t.people(role.people_count)}
+          </ExplainValue>
         </p>
         {renaming && can && (
           <Input

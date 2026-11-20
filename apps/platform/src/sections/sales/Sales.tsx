@@ -97,7 +97,7 @@ export default function Sales({
   };
   return (
     <div className="p5-sales stack dashboard-gap">
-      {salesAccess && <SourceFreshness kinds={tab === "prices" ? ["prices"] : ["sales"]}
+      {salesAccess && <SourceFreshness kinds={tab === "prices" ? ["prices"] : tab === "elasticity" ? ["sales", "prices"] : ["sales"]}
         providers={filters.provider && filters.provider !== "all" ? [filters.provider] : undefined} />}
       <div className="p5-tabs">
         <Tabs

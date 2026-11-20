@@ -1,3 +1,7 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { countRequest } from "../../explain/operational";
+import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
+import { AttentionLabel } from "../../explain/AttentionLabel";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -111,7 +115,9 @@ export default function Automations({ me }: { me: Me }) {
           </p>
           <div className="k10-meta">
             <span>
-              {t.runs}: {new Intl.NumberFormat("ru-RU").format(rule.run_count)}
+              {t.runs} <ExplainValue request={countRequest("work_queue", { view: "automations", rule_id: rule.id, status: "done" })}>
+                {new Intl.NumberFormat("ru-RU").format(rule.run_count)}
+              </ExplainValue>
             </span>
             <span>
               {t.lastRun}:{" "}
@@ -462,15 +468,18 @@ function RuleHistory({ rule, close }: { rule: Rule; close: () => void }) {
         }),
       ),
   });
+  const filtered = useAttentionFilter(query.data?.items ?? [], (row) => !!row.attention);
   return (
     <SidePanel open close={close} title={t.history} description={rule.name}>
       <State query={query} />
       {query.data && !query.data.items.length && (
         <EmptyState title={t.emptyHistory} reason={t.historyReason} />
       )}
-      {query.data?.items.map((run) => (
+      <AttentionFilter {...filtered.controls} />
+      {filtered.rows.map((run) => (
         <article className="k10-rule" key={run.event_key}>
           <strong>{run.status === "done" ? t.done : t.failedRun}</strong>
+          <AttentionLabel signal={run.attention} />
           <DateValue value={run.at} time />
           <p className="k10-error">
             {typeof run.detail === "string"

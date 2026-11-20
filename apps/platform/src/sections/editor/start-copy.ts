@@ -1,4 +1,5 @@
 export const start = {
+  shownProjects: "Проектов на странице",
   continue: "Продолжить",
   all: "Все проекты",
   recent: "Последние проекты",

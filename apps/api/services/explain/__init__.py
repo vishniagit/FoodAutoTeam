@@ -19,6 +19,17 @@ def explain(db, user, body):
         'new_products': new_products.explain, 'cash_forecast': secondary_finance.cash,
         'unit_scenarios': secondary_finance.unit,
     }
+    from . import secondary_sales, operational, tables
+    adapters.update({
+        'sales_analysis': secondary_sales.explain,
+        'work_queue': operational.work_queue,
+        'ai_table': tables.explain,
+        'tasks': operational.tasks,
+        'content_queue': operational.content,
+        'feedback': operational.feedback,
+        'synchronizations': operational.synchronizations,
+        'role_people': operational.role_people,
+    })
     settings = attention_rules.read(db, user)
     if body.source == 'sales_summary':
         for view, adapter in (('marketplace', sales.stored_report), ('prices', sales.prices), ('geo', sales.geography), ('funnel', sales.funnel)):

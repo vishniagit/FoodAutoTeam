@@ -190,7 +190,7 @@ def funnel(db, user, window, provider, compare='previous_period'):
     return data
 
 
-def prices(db, user, window, provider='all'):
+def prices(db, user, window, provider='all', *, evidence=False):
     from . import prices_v2, price_effect_v2
     source = prices_v2.overview(db, user, provider)
     data = base.prices(db, user, provider, source=source)
@@ -215,7 +215,7 @@ def prices(db, user, window, provider='all'):
                 row['action_context'].update(offer_id=snapshot.get('offer_id'), product_id=snapshot.get('product_id') or snapshot.get('id'))
     effects = []
     if finance:
-        report = price_effect_v2.report(db, user, until=window.until)
+        report = price_effect_v2.report(db, user, until=window.until, evidence=evidence)
         for r in report['items']:
             if not str(window.since) <= r['week'] <= str(window.until) or provider != 'all' and r['provider'] != provider: continue
             effects.append(dict(id=r['id'], code=r['code'], name=r['name'], provider=r['provider'], day=r['week'],
@@ -224,6 +224,7 @@ def prices(db, user, window, provider='all'):
                     reason='нет данных: мало наблюдений или база продаж меньше 100 шт.'),
                 revenue_change=core.measure(r['revenue_change'] if Decimal(r.get('revenue_before') or 0) >= SMALL else None,
                     reason='нет данных: мало наблюдений или база выручки меньше 1 000 ₽'),
+                **({'evidence': r['evidence']} if evidence else {}),
                 conclusion=' '.join(str((r.get('conclusion') or {}).get(k) or '') for k in ('title', 'text'))))
     return {**data, 'effects': effects, 'effect_reason': None if effects else 'нет данных: нет подтверждённых изменений цены с достаточной базой в выбранном периоде',
         'snapshot_reason': 'Цены и участие в акциях — текущий загруженный снимок; период применяется только к эффекту изменения цены.'}

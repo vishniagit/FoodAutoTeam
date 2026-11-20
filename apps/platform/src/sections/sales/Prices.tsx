@@ -54,6 +54,10 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
       staleTime: 60_000,
     }),
     data = query.data;
+  const effects = useAttentionFilter(data?.effects ?? [], (row) => !!row.attention);
+  const effectRequest = (metric: string, row: (typeof effects.rows)[number]): ExplainRequest | undefined =>
+    data?.period ? { source: "sales_analysis", metric, period: data.period,
+      filters: { view: "price_effect", provider: row.provider, sku: row.id, day: row.day } } : undefined;
   const request = (metric: string, offer?: string): ExplainRequest | undefined => data?.period && offer ? ({
     source: "sales_summary", metric, period: fixedPeriod(data.period),
     filters: { view: "prices", provider: filters.provider ?? "all", offer },
@@ -213,11 +217,12 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                 title={blockTitle(t.priceEffect, layoutCopy.details)}
               >
                 <Card title={t.priceEffect}>
+                <AttentionFilter {...effects.controls} />
                 {data.effects.length ? (
                   <DataTable
                       defaultVisible={(ids) => ids.slice(0, 6)} tableId="sales.prices.2"
                     caption={t.priceEffect}
-                    data={data.effects}
+                    data={effects.rows}
                     columns={[
                       { accessorKey: "name", header: t.product },
                       {
@@ -237,7 +242,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                         meta: { numeric: true },
                         header: t.before,
                         cell: ({ row }) => (
-                          <Value value={row.original.before} currency />
+                          <ExplainValue request={numeric(row.original.before) === null ? undefined : effectRequest("before", row.original)}><Value value={row.original.before} currency /></ExplainValue>
                         ),
                       },
                       {
@@ -245,7 +250,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                         meta: { numeric: true },
                         header: t.observedAfter,
                         cell: ({ row }) => (
-                          <Value value={row.original.after} currency />
+                          <ExplainValue request={numeric(row.original.after) === null ? undefined : effectRequest("after", row.original)}><Value value={row.original.after} currency /></ExplainValue>
                         ),
                       },
                       {
@@ -253,7 +258,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                         meta: { numeric: true },
                         header: t.deltaUnits,
                         cell: ({ row }) => (
-                          <Value value={row.original.units_change} percent />
+                          <ExplainValue request={numeric(row.original.units_change) === null ? undefined : effectRequest("units_change", row.original)} attention={row.original.attention}><Value value={row.original.units_change} percent /></ExplainValue>
                         ),
                       },
                       {
@@ -261,7 +266,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                         meta: { numeric: true },
                         header: t.deltaRevenue,
                         cell: ({ row }) => (
-                          <Value value={row.original.revenue_change} percent />
+                          <ExplainValue request={numeric(row.original.revenue_change) === null ? undefined : effectRequest("revenue_change", row.original)}><Value value={row.original.revenue_change} percent /></ExplainValue>
                         ),
                       },
                       { accessorKey: "conclusion", header: t.conclusion },

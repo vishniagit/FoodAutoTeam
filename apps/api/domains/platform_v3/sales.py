@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from ...security import actor, db_session, require
 from ...services import platform_sales_ui as service, platform_core as core
 from ...services import attention_rules
+from ...services.explain import secondary_sales
 from . import core_schemas as s, sales_schemas as ui
 
 router = APIRouter(prefix='/sales', tags=['platform-sales'])
@@ -23,8 +24,7 @@ from . import insights_schemas as analyses_schemas
 
 @router.get('/elasticity', response_model=analyses_schemas.Elasticity)
 def elasticity(opts=Depends(options), user=Depends(require('finance.read')), sales=Depends(sales_user), db=Depends(db_session)):
-    from ...services import insight_analyses
-    return insight_analyses.elasticity(db, user, **opts)
+    return secondary_sales.elasticity(db, user, **opts, settings=attention_rules.read(db, user))
 
 
 @router.get('/seasonality', response_model=analyses_schemas.Seasonality)
@@ -35,8 +35,11 @@ def seasonality(opts=Depends(options), user=Depends(sales_user), db=Depends(db_s
 
 @router.get('/buyouts', response_model=analyses_schemas.Buyouts)
 def buyouts(opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):
-    from ...services import insight_analyses
-    return insight_analyses.buyouts(db, user, **opts)
+    result = secondary_sales.buyouts(db, user, **opts, settings=attention_rules.read(db, user))
+    for row in [*result['items'], *result['providers']]:
+        for key in ('orders', 'sales', 'units', 'returns'):
+            row.pop(key, None)
+    return result
 
 
 @router.get('/overview', response_model=ui.Overview)
@@ -47,7 +50,7 @@ def overview(compare: Literal['previous_period', 'previous_year', 'none'] = 'pre
 
 @router.get('/abc', response_model=ui.ABC)
 def abc(opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):
-    return service.abc(db, user, **opts)
+    return secondary_sales.abc(db, user, **opts, settings=attention_rules.read(db, user))
 
 
 @router.get('/trends', response_model=ui.Trends)
@@ -79,7 +82,7 @@ def prices(opts=Depends(options), user=Depends(sales_user), db=Depends(db_sessio
     from ...services import platform_snapshots
     params = dict(since=str(opts['window'].since), until=str(opts['window'].until), provider=opts['provider'])
     result = platform_snapshots.read(db, user, 'sales_prices', params, lambda: service.prices(db, user, **opts))
-    return {**attention_rules.annotate_prices(db, user, result), 'period': opts['window']}
+    return {**secondary_sales.price_effects(attention_rules.annotate_prices(db, user, result), attention_rules.read(db, user)), 'period': opts['window']}
 
 
 @router.get('/ads', response_model=s.Ads)

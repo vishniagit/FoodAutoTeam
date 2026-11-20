@@ -7,7 +7,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from ...report_schemas import ReportPeriod
 from ..attention_rules import AttentionSignal
 
-Source = Literal['pnl', 'cashflow', 'unit', 'marketplace_finance', 'sales_summary', 'report', 'myday_kpi', 'budget', 'supply', 'marketing', 'products', 'new_products', 'cash_forecast', 'unit_scenarios']
+Source = Literal['pnl', 'cashflow', 'unit', 'marketplace_finance', 'sales_summary', 'report', 'myday_kpi', 'budget',
+                 'supply', 'marketing', 'products', 'new_products', 'cash_forecast', 'unit_scenarios',
+                 'sales_analysis', 'work_queue', 'ai_table', 'tasks', 'content_queue', 'feedback', 'synchronizations', 'role_people']
 
 
 class PathItem(BaseModel):
@@ -72,6 +74,7 @@ class ExplainRow(BaseModel):
     day: date | None = None
     source: str
     href: str | None = None
+    unit: str | None = None
 
 
 class ExplainRows(BaseModel):
@@ -98,3 +101,4 @@ class ExplainResponse(BaseModel):
     gaps: list[LinkNote] = Field(default_factory=list)
     attention: list[AttentionSignal] = Field(default_factory=list)
     hidden: bool = False
+    facts: list[FormulaTerm] = Field(default_factory=list)

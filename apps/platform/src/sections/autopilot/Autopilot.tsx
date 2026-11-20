@@ -1,3 +1,7 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { countRequest } from "../../explain/operational";
+import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
+import { AttentionLabel } from "../../explain/AttentionLabel";
 import { decisionResult, DecisionError } from "./decision-result";
 import DecisionPreview from "./DecisionPreview";
 import { decisionName } from "./decision-preview";
@@ -802,7 +806,8 @@ function DecisionList({
         ? 1500
         : false,
   });
-  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const filtered = useAttentionFilter(query.data?.pages.flatMap((page) => page.items) ?? [], (row) => !!row.attention);
+  const items = filtered.rows;
   type Decision = (typeof items)[number];
   const selectionControl = (item: Decision) => !journal && canDecide && item.status === "draft" ? (
     <Checkbox
@@ -815,7 +820,11 @@ function DecisionList({
     open: () => setInspect(item.id), preview: () => setInspect(item.id),
     code: item.id, href: `/#action=${encodeURIComponent(item.id)}`,
   });
-  const statusBadge = (item: Decision) => <Badge tone={item.status === "dry_run_ok" || item.status === "done" ? "success" : "neutral"}>{t.statuses[item.status]}</Badge>;
+  const statusBadge = (item: Decision) => (
+    <ExplainValue request={countRequest("work_queue", { view: "decisions", record_id: item.id })} attention={item.attention}>
+      {t.statuses[item.status]}
+    </ExplainValue>
+  );
   const phoneColumns: ColumnDef<Decision>[] = [
     {id: "subject", header: t.subject, cell: ({row}) => decisionName(row.original.preview, row.original.subject)},
     {id: "provider", header: t.provider, cell: ({row}) => t.providers[row.original.provider]},
@@ -863,6 +872,7 @@ function DecisionList({
       aside={<Button onClick={() => void query.refetch()}>{t.refresh}</Button>}
     >
       <State query={query} />
+      <AttentionFilter {...filtered.controls} />
       {!journal &&
         canDecide &&
         items.some((item) => item.status === "draft") && (
@@ -1154,17 +1164,19 @@ function SignalTasks({ select }: { select: (item: SearchItem) => void }) {
     getNextPageParam: (last) => last.next_cursor ?? undefined,
     staleTime: 60_000,
   });
-  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const filtered = useAttentionFilter(query.data?.pages.flatMap((page) => page.items) ?? [], (row) => !!row.attention);
+  const items = filtered.rows;
   return (
     <Card title={t.signals}>
       <p className="muted">{t.signalHint}</p>
       <State query={query} />
+      <AttentionFilter {...filtered.controls} />
       {query.data &&
         (items.length ? (
           <ul className="live-list">
             {items.map((item) => (
               <li key={item.id}>
-                <span>{item.title}</span>
+                <span>{item.title} <AttentionLabel signal={item.attention} compact /></span>
                 <Button
                   size="compact"
                   onClick={() =>

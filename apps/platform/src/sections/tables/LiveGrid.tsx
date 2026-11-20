@@ -1,3 +1,4 @@
+import { explainCopy } from "../../explain/copy";
 import {
   useCallback,
   useEffect,
@@ -208,6 +209,7 @@ export default function LiveGrid({
   layout,
   summary,
   toggleGroup,
+  explainAggregate,
   autoSize,
   widths,
   reorder,
@@ -217,6 +219,7 @@ export default function LiveGrid({
   layout: Required<Layout>;
   summary?: Summary;
   toggleGroup: (key: string) => void;
+  explainAggregate?: (column?: string, groupKey?: string) => void;
   autoSize: number;
   widths: (value: Record<string, number>) => void;
   reorder: (keys: string[]) => void;
@@ -501,6 +504,7 @@ export default function LiveGrid({
     // The refreshing source no longer has this row: muted, the first column says so.
     const gone = !!row.gone_on;
     const goneMark = gone && x === 0 ? ` · ${t24.gone}` : "";
+    const attentionMark = x === 0 && row.attention ? ` · ${explainCopy[row.attention.level]}` : "";
     return {
       kind: GridCellKind.Text,
       column,
@@ -509,7 +513,7 @@ export default function LiveGrid({
         ? `${t.done}: ${display(column, suggestion.output?.value)}`
         : stale
           ? `${display(column, value)} · ${t24.stale}${goneMark}`
-          : `${display(column, value)}${goneMark}`,
+          : `${display(column, value)}${goneMark}${attentionMark}`,
       allowWrapping: layout.wrap_columns.includes(column.key),
       allowOverlay: writable && editable(column),
       readonly: !writable || !editable(column),
@@ -525,7 +529,9 @@ export default function LiveGrid({
             ? { textDark: color("--danger"), bgCell: color("--danger-soft") }
             : gone
               ? { textDark: color("--muted"), bgCell: color("--fill-tertiary") }
-              : {}),
+              : x === 0 && row.attention
+                ? { bgCell: color(row.attention.level === "critical" ? "--danger-soft" : "--warning-soft") }
+                : {}),
       },
     } as TypedCell;
   };
@@ -711,9 +717,15 @@ export default function LiveGrid({
                   ]);
                   return;
                 }
-                if (entry && "group" in entry) toggleGroup(entry.group.key);
-                else if (entry && "row" in entry && columns[x])
-                  inspect(entry.row, columns[x]);
+                if (entry && "group" in entry) {
+                  if (x > 0 && column && entry.group.columns[column.key]?.count) explainAggregate?.(column.key, entry.group.key);
+                  else toggleGroup(entry.group.key);
+                } else if (entry && "row" in entry && column) {
+                  inspect(entry.row, column);
+                } else if (y === entries.length + (more ? 1 : 0) && layout.summary !== "none") {
+                  if (column && summary?.columns[column.key]?.count) explainAggregate?.(column.key);
+                  else if (x === 0) explainAggregate?.();
+                }
               }}
               onColumnResize={(_, width, index) => {
                 if (columns[index])

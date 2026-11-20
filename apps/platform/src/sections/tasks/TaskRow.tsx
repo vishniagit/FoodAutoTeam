@@ -1,3 +1,4 @@
+import { AttentionLabel } from "../../explain/AttentionLabel";
 import { t15 } from "./t15-copy";
 import { TaskChildren } from "./TaskChildren";
 import { TaskCustomValues } from "./CustomTaskFields";
@@ -191,6 +192,7 @@ export function TaskRow({
         >
           {task.title}
         </button>
+        <AttentionLabel signal={task.attention} compact />
         <TaskCustomValues id={task.id} typeCode={task.type_code} />
         <TaskChips
           task={task}

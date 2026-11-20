@@ -1,3 +1,7 @@
+import { SourceFreshness } from "../../explain/SourceFreshness";
+import { ExplainValue } from "../../explain/ExplainValue";
+import { countRequest } from "../../explain/operational";
+import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { effectiveRoles } from "../../shell/model";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
@@ -123,6 +127,7 @@ export default function Feedback({
     () => feed.data?.pages.flatMap((p) => p.items) ?? [],
     [feed.data],
   );
+  const attention = useAttentionFilter(rows, (row) => !!row.attention);
   const templates = useQuery({
     queryKey: ["platform", "feedback", "templates"],
     queryFn: () => result(api.GET("/v3/feedback/templates")),
@@ -398,13 +403,15 @@ export default function Feedback({
             error={feed.error}
             retry={() => void feed.refetch()}
           />
+          <AttentionFilter {...attention.controls} />
+          <SourceFreshness kinds={["feedback"]} providers={filters.provider === "all" ? undefined : [filters.provider]} />
           {!feed.isPending &&
             !feed.isError &&
             (rows.length ? (
                 <ScreenBlock id="registry" title={layoutCopy.registry}>
                   <Feed
                 canTask={me.permissions.includes("tasks.write")}
-                rows={rows}
+                rows={attention.rows}
                 selected={selected}
                 canWrite={canWrite}
                 toggle={(item, v) =>
@@ -590,9 +597,9 @@ function Feed({
                   <time className="muted small" dateTime={item.created_at}>
                     {date(item.created_at)}
                   </time>
-                  <Badge tone={item.answered ? "success" : "neutral"}>
+                  <ExplainValue request={countRequest("feedback", { record_id: item.id })} attention={item.attention}>
                     {item.answered ? f.statuses.answered : f.unanswered}
-                  </Badge>
+                  </ExplainValue>
                 </div>
                 <div className="p11-row-content">
                   <Photo item={item} />

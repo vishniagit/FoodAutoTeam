@@ -150,3 +150,28 @@
   }
   .explain-threshold-row > :is(:first-child, label) { grid-column: 1 / -1; }
 }
+
+.inline-attention {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  color: var(--serious);
+}
+
+.inline-attention[data-attention="critical"] {
+  color: var(--danger);
+}
+
+
+.explain-facts {
+  display: grid;
+  gap: var(--s1);
+  margin: 0;
+}
+.explain-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s1) var(--s2);
+}
+.explain-facts dd { margin: 0; }

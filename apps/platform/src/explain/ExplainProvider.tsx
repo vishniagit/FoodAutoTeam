@@ -126,6 +126,12 @@ function ExplanationContent({ data, path, setPath }: {
             ))}
             {formula.length > 1 && data.value != null && <> = <strong className="numeric">{number(data.value, data.unit)}</strong></>}
           </p>
+          {!!data.facts?.length && <dl className="explain-facts">
+            {data.facts.map((fact) => <div key={fact.label}>
+              <dt>{readable(fact.label)}</dt>
+              <dd className="numeric">{number(fact.value, fact.unit ?? data.unit)}</dd>
+            </div>)}
+          </dl>}
         </section>
       )}
       {!data.hidden && data.breakdown && <Contributors data={data} choose={(key) => setPath(step(path, data.breakdown!.dimension, key))} />}
@@ -140,7 +146,7 @@ function ExplanationContent({ data, path, setPath }: {
                   {row.href ? <DrillLink compact href={row.href} title={row.label}>{row.label}</DrillLink> : row.label}
                   <span className="muted explain-meta">{row.day ? date(row.day) + " · " : ""}{row.source}</span>
                 </div>
-                <span className="numeric">{number(row.value, data.unit)}</span>
+                <span className="numeric">{number(row.value, row.unit ?? data.unit)}</span>
               </li>
             ))}
           </ul>

@@ -1,3 +1,6 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { countRequest } from "../../explain/operational";
+import { SourceFreshness } from "../../explain/SourceFreshness";
 import { effectiveRoles } from "../../shell/model";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
@@ -81,6 +84,7 @@ function InsightBody() {
       {data && (
         <>
           <ScreenBlock id="summary" title={layoutCopy.summary}>
+            <SourceFreshness kinds={["feedback"]} providers={provider === "all" ? undefined : [provider]} />
             <div className="kpi-grid">
             {data.providers.map((p) => (
               <Kpi
@@ -106,6 +110,18 @@ function InsightBody() {
               />
             ))}
           </div>
+            {!period && <div className="row">
+              {data.providers.filter((p) => p.count).map((p) => (
+                <span key={p.provider}>{marketName(p.provider)} · {f.count}{" "}
+                  <ExplainValue request={countRequest("feedback", { provider: p.provider, kind: "review", history_days: Number(days) })}>
+                    {p.count}
+                  </ExplainValue>{" · "}{f.unanswered}{" "}
+                  <ExplainValue request={countRequest("feedback", { provider: p.provider, kind: "review", history_days: Number(days), open_only: true })}>
+                    {p.unanswered}
+                  </ExplainValue>
+                </span>
+              ))}
+            </div>}
           </ScreenBlock>
           <ScreenBlock
             id="details"

@@ -1,4 +1,5 @@
 """H13 wire contracts. Monetary/decimal values are strings throughout."""
+from ...services.attention_rules import AttentionSignal
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
@@ -25,6 +26,7 @@ class InsightFactor(Strict):
 
 
 class InsightSignal(Strict):
+    attention: AttentionSignal | None = None
     key: str
     label: str
     values: dict[str, str | None] = Field(default_factory=dict)
@@ -39,6 +41,7 @@ class InsightAction(Strict):
 
 
 class InsightItem(Strict):
+    attention: AttentionSignal | None = None
     id: str
     name: str
     code: str = ''
@@ -131,6 +134,7 @@ class Analyses(Strict):
 
 
 class ElasticityPoint(Strict):
+    attention: AttentionSignal | None = None
     day: str
     price: str | None
     units: str | None
@@ -138,6 +142,7 @@ class ElasticityPoint(Strict):
 
 
 class ElasticityItem(Strict):
+    attention: AttentionSignal | None = None
     id: str
     name: str
     code: str
@@ -181,6 +186,7 @@ class ChannelMargins(Strict):
 
 
 class BuyoutItem(Strict):
+    attention: AttentionSignal | None = None
     id: str
     name: str
     buyout: str | None
@@ -188,6 +194,7 @@ class BuyoutItem(Strict):
 
 
 class BuyoutProvider(Strict):
+    attention: AttentionSignal | None = None
     provider: str
     buyout: str | None
     returns_rate: str | None

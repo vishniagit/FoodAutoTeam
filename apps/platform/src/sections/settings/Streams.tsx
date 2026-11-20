@@ -1,3 +1,8 @@
+import { AttentionLabel } from "../../explain/AttentionLabel";
+import { ExplainValue } from "../../explain/ExplainValue";
+import { countRequest } from "../../explain/operational";
+import { attentionOf } from "../../explain/model";
+import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { FormSection } from "../../ui/primitives";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -30,6 +35,11 @@ export default function Streams({ me }: { me: Me }) {
       result(api.GET("/v3/settings/streams", { signal })),
     staleTime: 60_000,
   });
+  const accounts = rows(query.data?.accounts);
+  const allStreams = accounts.flatMap((account) => rows(account.streams));
+  const attention = useAttentionFilter(allStreams, (stream) => !!attentionOf(stream.attention));
+  const jobs = useAttentionFilter(rows(query.data?.jobs), (job) => !!attentionOf(job.attention));
+  const markedIds = new Set(attention.rows.map((stream) => stream.id));
   const [selection, setSelection] = useState<{
     stream: Row;
     account: Row;
@@ -80,6 +90,7 @@ export default function Streams({ me }: { me: Me }) {
         }
       >
         <State query={query} />
+        <AttentionFilter {...attention.controls} />
         {query.data &&
           (rows(query.data.accounts).length ? (
             rows(query.data.accounts).map((account) => (
@@ -104,13 +115,19 @@ export default function Streams({ me }: { me: Me }) {
                     t.actions,
                   ]}
                 >
-                  {rows(account.streams).map((stream) => (
+                  {rows(account.streams).filter((stream) => markedIds.has(stream.id)).map((stream) => (
                     <tr key={text(stream.id)}>
                       <th scope="row">
                         {t.kinds[text(stream.kind) as keyof typeof t.kinds] ??
                           text(stream.kind)}
                       </th>
-                      <td>{stream.enabled ? t.enabled : t.disabled}</td>
+                      <td>
+                        <ExplainValue request={countRequest("synchronizations", { view: "runs", provider: account.provider,
+                          account: account.id, stream: stream.kind })}>
+                          {stream.enabled ? t.enabled : t.disabled}
+                        </ExplainValue>
+                        <AttentionLabel signal={attentionOf(stream.attention)} compact />
+                      </td>
                       <td className="numeric">
                         {text(stream.interval_minutes)}
                       </td>
@@ -175,9 +192,14 @@ export default function Streams({ me }: { me: Me }) {
           ))}
       </Card>
       {!!rows(query.data?.jobs).length && (
-        <Card className="p18-card" title={t.jobs}>
+        <Card className="p18-card" title={t.jobs} aside={
+          <ExplainValue request={countRequest("synchronizations", { view: "runs", recent: true })}>
+            {rows(query.data?.jobs).length}
+          </ExplainValue>
+        }>
+          <AttentionFilter {...jobs.controls} />
           <Table label={t.jobs} headings={[t.name, t.since, t.until, t.status]}>
-            {rows(query.data?.jobs).map((job) => (
+            {jobs.rows.map((job) => (
               <tr key={text(job.id)}>
                 <th scope="row">
                   {t.kinds[text(job.kind) as keyof typeof t.kinds] ??
@@ -190,7 +212,10 @@ export default function Streams({ me }: { me: Me }) {
                   <DateValue value={job.until} />
                 </td>
                 <td>
-                  <Status value={job.status} />
+                  <ExplainValue request={countRequest("synchronizations", { view: "runs", record_id: job.id })}>
+                    <Status value={job.status} />
+                  </ExplainValue>
+                  <AttentionLabel signal={attentionOf(job.attention)} compact />
                 </td>
               </tr>
             ))}

@@ -87359,6 +87359,16 @@
             ],
             "title": "Abc"
           },
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "profit": {
             "$ref": "#/components/schemas/Measure"
           },
@@ -88099,6 +88109,16 @@
       },
       "Action-Output": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -90326,7 +90346,12 @@
               "expense_review",
               "price",
               "stale",
-              "forecast_gap"
+              "forecast_gap",
+              "task_deadline",
+              "content_missing",
+              "processing_error",
+              "feedback_unanswered",
+              "cohort_gap"
             ],
             "title": "Rule"
           },
@@ -91788,6 +91813,16 @@
       },
       "BuyoutItem": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -91831,6 +91866,16 @@
       },
       "BuyoutProvider": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "provider": {
             "type": "string",
             "title": "Provider"
@@ -100185,7 +100230,15 @@
               "products",
               "new_products",
               "cash_forecast",
-              "unit_scenarios"
+              "unit_scenarios",
+              "sales_analysis",
+              "work_queue",
+              "ai_table",
+              "tasks",
+              "content_queue",
+              "feedback",
+              "synchronizations",
+              "role_people"
             ],
             "title": "Source"
           },
@@ -100830,6 +100883,16 @@
             "type": "string",
             "title": "Name"
           },
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "provider": {
             "type": "string",
             "title": "Provider"
@@ -100898,6 +100961,16 @@
       },
       "ElasticityItem": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -100957,6 +101030,16 @@
       },
       "ElasticityPoint": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "day": {
             "type": "string",
             "title": "Day"
@@ -102316,6 +102399,13 @@
             "type": "boolean",
             "title": "Hidden",
             "default": false
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/FormulaTerm"
+            },
+            "type": "array",
+            "title": "Facts"
           }
         },
         "type": "object",
@@ -102472,6 +102562,17 @@
               }
             ],
             "title": "Href"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
           }
         },
         "type": "object",
@@ -103073,6 +103174,16 @@
       },
       "FeedbackItem": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -105494,6 +105605,16 @@
       },
       "GroupSummary": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "key": {
             "type": "string",
             "title": "Key"
@@ -107453,6 +107574,16 @@
       },
       "InsightItem": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -107725,6 +107856,16 @@
       },
       "InsightSignal": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "key": {
             "type": "string",
             "title": "Key"
@@ -123734,6 +123875,16 @@
       },
       "QueueItem": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -127504,6 +127655,16 @@
       },
       "RowOut": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -131727,6 +131888,16 @@
       },
       "SignalTask": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -133225,7 +133396,10 @@
               "unit_sheet",
               "fulfillment",
               "stock",
-              "ads"
+              "ads",
+              "synchronizations",
+              "feedback",
+              "content"
             ],
             "title": "Source"
           },
@@ -133478,6 +133652,16 @@
       },
       "Stream": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "provider": {
             "type": "string",
             "title": "Provider"
@@ -137988,6 +138172,16 @@
       },
       "TableSummary": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "count": {
             "type": "integer",
             "title": "Count"
@@ -139146,6 +139340,16 @@
       },
       "TaskDetail": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -139541,6 +139745,16 @@
       },
       "TaskItem": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -140614,6 +140828,16 @@
       },
       "TeamPeople": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/TeamPerson"
@@ -140675,6 +140899,16 @@
       },
       "TeamPerson": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -141313,7 +141547,12 @@
                 "expense_review",
                 "price",
                 "stale",
-                "forecast_gap"
+                "forecast_gap",
+                "task_deadline",
+                "content_missing",
+                "processing_error",
+                "feedback_unanswered",
+                "cohort_gap"
               ]
             },
             "type": "object",
@@ -141335,7 +141574,10 @@
                 "unit_sheet",
                 "fulfillment",
                 "stock",
-                "ads"
+                "ads",
+                "synchronizations",
+                "feedback",
+                "content"
               ]
             },
             "type": "object",
@@ -141377,7 +141619,12 @@
                 "expense_review",
                 "price",
                 "stale",
-                "forecast_gap"
+                "forecast_gap",
+                "task_deadline",
+                "content_missing",
+                "processing_error",
+                "feedback_unanswered",
+                "cohort_gap"
               ]
             },
             "type": "object",
@@ -141399,7 +141646,10 @@
                 "unit_sheet",
                 "fulfillment",
                 "stock",
-                "ads"
+                "ads",
+                "synchronizations",
+                "feedback",
+                "content"
               ]
             },
             "type": "object",

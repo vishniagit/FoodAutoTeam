@@ -31,8 +31,13 @@ def queue(stage: Stage | None = None, provider: Provider | None = None, source: 
           assignee: str | None = Query(None, max_length=100), has_issues: bool | None = None,
           q: str = Query('', max_length=120), limit: int = Query(50, ge=1, le=100),
           cursor: str | None = Query(None, max_length=2048), user=Depends(actor), db=Depends(read_session)):
-    return service.queue(db, user, stage=stage, provider=provider, assignee=assignee,
-                         has_issues=has_issues, q=q, limit=limit, cursor=cursor, source=source)
+    from ...services import attention_rules, dd2_attention
+    result = service.queue(db, user, stage=stage, provider=provider, assignee=assignee,
+                           has_issues=has_issues, q=q, limit=limit, cursor=cursor, source=source)
+    settings = attention_rules.read(db, user)
+    for row in result['items']:
+        row['attention'] = dd2_attention.content(settings, row)
+    return result
 
 
 @router.get('/products/{sku}', response_model=FactoryProduct)

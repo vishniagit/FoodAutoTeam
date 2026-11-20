@@ -1,5 +1,6 @@
+import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { ExplainValue } from "../../explain/ExplainValue";
-import { fixedPeriod, type ExplainRequest } from "../../explain/model";
+import { fixedPeriod, type ExplainRequest, type Period } from "../../explain/model";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { lazy, Suspense, useState } from "react";
@@ -17,6 +18,9 @@ import { amount } from "../insights/model";
 import "../insights/analyses.css";
 import PriceAdvice from "../ai/PriceAdvice";
 const PriceScatter = lazy(() => import("./PriceScatter"));
+function explain(period: Period, view: string, metric: string, provider: string, sku?: string, day?: string): ExplainRequest {
+  return { source: "sales_analysis", metric, period, filters: { view, provider, sku, day, provider_total: !sku } };
+}
 export function Elasticity({ filters }: { filters: Filters }) {
   const query = useQuery({
     queryKey: ["platform", "sales", "elasticity", filters],
@@ -26,7 +30,8 @@ export function Elasticity({ filters }: { filters: Filters }) {
       ),
   });
   const [selected, setSelected] = useState("");
-  const rows = query.data?.items ?? [];
+  const attention = useAttentionFilter(query.data?.items ?? [], (row) => !!row.attention);
+  const rows = attention.rows;
   const item =
     rows.find((r) => `${r.id}:${r.provider}` === selected) ?? rows[0];
   const points = [...(item?.points ?? [])].sort(
@@ -59,6 +64,7 @@ export function Elasticity({ filters }: { filters: Filters }) {
             title={blockTitle(a7.elasticity, layoutCopy.details)}
           >
             <Card title={a7.elasticity}>
+            <AttentionFilter {...attention.controls} />
             {rows.length ? (
               <DataTable
                 tableId="sales.elasticity"
@@ -95,7 +101,9 @@ export function Elasticity({ filters }: { filters: Filters }) {
                     accessorKey: "elasticity",
                     header: a7.elasticity,
                     meta: { numeric: true },
-                    cell: ({ row }) => amount(row.original.elasticity),
+                    cell: ({ row }) => <ExplainValue
+                      request={explain(query.data!.period, "elasticity", "elasticity", row.original.provider, row.original.id)}
+                      attention={row.original.attention}>{amount(row.original.elasticity)}</ExplainValue>,
                   },
                   { accessorKey: "confidence", header: a7.confidence },
                 ]}
@@ -133,7 +141,9 @@ export function Elasticity({ filters }: { filters: Filters }) {
                     accessorKey: "units",
                     header: a7.unitsWeek,
                     meta: { numeric: true },
-                    cell: ({ row }) => amount(row.original.units),
+                    cell: ({ row }) => <ExplainValue
+                      request={explain(query.data!.period, "elasticity", "elasticity", item.provider, item.id, row.original.day)}
+                      attention={row.original.attention}>{amount(row.original.units)}</ExplainValue>,
                   },
                   {
                     accessorKey: "market_change",
@@ -194,6 +204,7 @@ export function Buyouts({ filters }: { filters: Filters }) {
         api.GET("/v3/sales/buyouts", { params: { query: filters }, signal }),
       ),
   });
+  const attention = useAttentionFilter(query.data?.items ?? [], (row) => !!row.attention);
   return (<Card title={a7.buyouts}>
       <QueryState
         pending={query.isPending}
@@ -203,31 +214,38 @@ export function Buyouts({ filters }: { filters: Filters }) {
       {query.data && (
         <>
           <p className="muted">{query.data.reason}</p>
+          <AttentionFilter {...attention.controls} />
           <div className="row">
             {query.data.providers.map((p) => (
               <span key={p.provider}>
                 {providerName(p.provider)} · {a7.buyout}:{" "}
-                {amount(p.buyout, "%")}
+                <ExplainValue request={explain(query.data!.period, "buyouts", "buyout", p.provider)} attention={p.attention}>
+                  {amount(p.buyout, "%")}
+                </ExplainValue>
               </span>
             ))}
           </div>
           <DataTable
             tableId="sales.buyouts"
             caption={a7.buyouts}
-            data={query.data.items.slice(0, 5)}
+            data={attention.rows.slice(0, 5)}
             columns={[
               { accessorKey: "name", header: t.product },
               {
                 accessorKey: "buyout",
                 header: a7.buyout,
                 meta: { numeric: true },
-                cell: ({ row }) => amount(row.original.buyout, "%"),
+                cell: ({ row }) => <ExplainValue request={explain(query.data!.period, "buyouts", "buyout", filters.provider, row.original.id)} attention={row.original.attention}>
+                  {amount(row.original.buyout, "%")}
+                </ExplainValue>,
               },
               {
                 accessorKey: "returns_rate",
                 header: a7.returns,
                 meta: { numeric: true },
-                cell: ({ row }) => amount(row.original.returns_rate, "%"),
+                cell: ({ row }) => <ExplainValue request={explain(query.data!.period, "buyouts", "returns_rate", filters.provider, row.original.id)}>
+                  {amount(row.original.returns_rate, "%")}
+                </ExplainValue>,
               },
             ]}
           />

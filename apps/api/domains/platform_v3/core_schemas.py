@@ -86,6 +86,7 @@ class Comment(BaseModel):
 
 
 class TaskItem(BaseModel):
+    attention: AttentionSignal | None = None
     id: str
     title: str
     status: TaskStatus

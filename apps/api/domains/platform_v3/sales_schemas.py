@@ -46,6 +46,7 @@ class Trends(c.Trends):
 
 
 class ABCItem(c.ABCItem):
+    attention: AttentionSignal | None = None
     profit: c.Measure
     profit_abc: Literal['A', 'B', 'C'] | None
     xyz: Literal['X', 'Y', 'Z'] | None = None
@@ -84,6 +85,7 @@ class Funnel(c.Funnel):
 
 
 class Effect(c.ProductRef):
+    attention: AttentionSignal | None = None
     provider: str
     day: str
     before: c.Measure

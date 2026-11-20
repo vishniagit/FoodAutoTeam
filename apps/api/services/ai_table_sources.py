@@ -187,9 +187,11 @@ def get_rows(db, user, obj, filters, sorts, limit, cursor, since=None, until=Non
     items = filtered(deepcopy(cached[1]), filters, sorts, cols)
     fingerprint = digest([obj.id, cached[0], [f.model_dump() for f in filters], [s.model_dump() for s in sorts]])
     offset = offset_cursor(cursor, fingerprint)
-    return {'items': [{'id': r['id'], 'cells': {c.key: r.get(c.key) for c in cols}, 'version': 1, 'position': offset + i,
+    selected = items[offset:offset + limit]
+    marker = system_attention(db, user, key, since, until) if selected else None
+    return {'items': [{'id': r['id'], 'attention': marker(r), 'cells': {c.key: r.get(c.key) for c in cols}, 'version': 1, 'position': offset + i,
                        'missing': {c.key: 'нет данных: поле отсутствует, доступ ограничен или загрузка неполна' for c in cols if r.get(c.key) is None}}
-                      for i, r in enumerate(items[offset:offset + limit])],
+                      for i, r in enumerate(selected)],
             'next_cursor': encode_cursor({'q': fingerprint, 'offset': offset + limit}) if len(items) > offset + limit else None,
             'version': 1, 'reason': 'нет данных: источник ещё не загружен или строки не прошли фильтр' if not items else None}
 
@@ -247,3 +249,35 @@ def lookup(db, user, column, field, value, stack):
         else: out = getattr(obj, field, None)
         result.append(out)
     return result if column.config.get('multiple') else result[0]
+
+
+def system_attention(db, user, key, since, until):
+    from datetime import datetime, time, timezone
+    from ..models import now
+    from . import attention_rules as rules, dd2_attention, reports_v3
+    from ..report_schemas import ReportPeriod
+
+    settings = rules.read(db, user)
+    if key == 'stocks':
+        return lambda row: rules.evaluate(settings, 'stock', row['available'])
+    if key == 'reviews':
+        instant = now()
+        return lambda row: dd2_attention.feedback(settings, {
+            'status': row['status'], 'answered': bool(row.get('answer')) or row['status'] == 'answered',
+            'created_at': datetime.combine(datetime.fromisoformat(row['day']).date(), time.min, tzinfo=timezone.utc),
+        }, instant)
+    if key == 'sales':
+        before = reports_v3.previous_period(ReportPeriod(since=since, until=until), 'previous_period')
+        previous = {(r['id'].rsplit(':', 2)[0], r['provider'], r['day']): r
+                    for r in load(db, user, key, before.since, before.until)}
+
+        def mark(row):
+            day = datetime.fromisoformat(row['day']).date()
+            old = previous.get((row['id'].rsplit(':', 2)[0], row['provider'], str(before.since + (day - since))))
+            if old:
+                return dd2_attention.strongest(rules.metric_attention(
+                    settings, metric, Decimal(row[metric]) if row[metric] is not None else None,
+                    Decimal(old[metric]) if old[metric] is not None else None)
+                    for metric in ('revenue', 'units'))
+        return mark
+    return lambda row: None
