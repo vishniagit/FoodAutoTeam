@@ -212,6 +212,16 @@ def sync(db, user, obj, items=None):
         row.cells, _ = tables.computed(db, user, obj, cols, {**before, **diff})
         row.version += 1; row.updated_by = user['id']; row.updated_at = now()
         tables.history(db, user, obj, row, before, row.cells); updated.append(row)
+    # Rows the source no longer has: marked, not deleted (a person decides). For a source read over a
+    # sliding period only rows dated inside the current period count: older ones simply left the window.
+    since, until = period(binding) if binding.get('since_days') else (None, None)
+    gone_before = dict(binding.get('gone') or {})
+    gone = {}
+    for identity, row in by_source.items():
+        if identity in seen or row.deleted_at is not None: continue
+        day = str(row.cells.get('day') or '')[:10]
+        if since and (not day or day < since.isoformat()): continue
+        gone[row.id] = gone_before.get(row.id) or today().isoformat()
     if active + len(fresh) > tables.CAP:
         raise HTTPException(422, f'В таблице было бы больше {tables.CAP} строк; обновление не выполнено. Сократите период источника')
     position = max((r.position for r in rows), default=0)
@@ -225,8 +235,9 @@ def sync(db, user, obj, items=None):
     for row in created:
         tables.history(db, user, obj, row, {}, row.cells); tables.row_event(db, user, obj, row, 'created')
     stamp = now().isoformat()
-    result = {'added': len(created), 'updated': len(updated), 'total': active + len(created), 'synced_at': stamp}
-    obj.binding = {**binding, 'last_synced_at': stamp, 'last_result': result, 'last_error': None}
+    result = {'added': len(created), 'updated': len(updated), 'total': active + len(created), 'gone': len(gone), 'synced_at': stamp}
+    obj.binding = {**binding, 'last_synced_at': stamp, 'last_result': result, 'last_error': None, 'gone': gone}
+    resolve_failure(db, obj)
     tables.changed(db, user, obj, [r.id for r in created + updated], 'source_synced')
     log(db, user, 'table.source_synced', {'table_id': obj.id, 'source': binding['source'], 'added': len(created), 'updated': len(updated)})
     return {**result, 'change_id': tables.change_id(db), 'auto_jobs': 0}
@@ -294,5 +305,36 @@ def due(db, at=None):
         except HTTPException as exc:
             detail = exc.detail.get('message') if isinstance(exc.detail, dict) else exc.detail
             obj.binding = {**binding, 'last_attempt_at': at.isoformat(), 'last_error': f'Обновление пропущено: {detail}'[:500]}
+            notify_failure(db, obj, obj.binding['last_error'])
         db.commit()
     return done
+
+
+FAILED_KIND = 'table.refresh_failed'
+
+
+def notify_failure(db, obj, text):
+    """Bell notice for the table owner when the daily refresh was skipped; one notice per table, re-raised each day."""
+    from ..models import Notification
+    from sqlalchemy.exc import SQLAlchemyError
+    title = f'ИИ-таблица «{obj.name}» не обновилась'[:250]
+    try:
+        with db.begin_nested():
+            notice = db.scalar(select(Notification).where(Notification.tenant_id == obj.tenant_id, Notification.kind == FAILED_KIND,
+                                                          Notification.object_ref == obj.id, Notification.role == 'personal'))
+            if notice is None:
+                db.add(Notification(tenant_id=obj.tenant_id, kind=FAILED_KIND, object_ref=obj.id, role='personal', subject=obj.owner,
+                                    title=title, created_at=now(), last_event_at=now()))
+            else:
+                notice.title, notice.subject, notice.resolved_at = title, obj.owner, None
+                notice.event_count, notice.last_event_at = notice.event_count + 1, now()
+    except SQLAlchemyError:
+        import logging
+        logging.getLogger(__name__).warning('table %s: refresh failure notice not written', obj.id, exc_info=True)
+
+
+def resolve_failure(db, obj):
+    from ..models import Notification
+    for notice in db.scalars(select(Notification).where(Notification.tenant_id == obj.tenant_id, Notification.kind == FAILED_KIND,
+                                                        Notification.object_ref == obj.id, Notification.resolved_at.is_(None))):
+        notice.resolved_at = now()

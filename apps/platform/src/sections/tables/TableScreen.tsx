@@ -646,7 +646,7 @@ function Content({
                 busy={action.busy && aiSelection?.scope === "sample"}
                 disabled={action.busy}
                 onClick={() => {
-                  const body = { column: aiKey, all_empty: false, scope: "sample" as const, filters };
+                  const body = { column: aiKey, all_empty: false, scope: "sample" as const, filters, sorts };
                   setAiSelection(body);
                   void action.run(
                     () =>

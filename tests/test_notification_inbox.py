@@ -153,6 +153,10 @@ def seed_supported(db):
                       subject_id='fixture-offer:1', requested_by='alice', roles=['head'],
                       idempotency_key='inbox-supplier-quote', status='done')
     db.add(quote_job);db.flush();notify_job(db,quote_job)
+    from apps.api.ai_table_models import AITable
+    from apps.api.services.ai_table_sync import notify_failure
+    table = AITable(tenant_id=TENANT, name='Отзывы', owner='alice', acl={}, binding={'target': 'source_sync'})
+    db.add(table); db.flush(); notify_failure(db, table, 'Обновление пропущено')
     notice('integration.onec_stock_stale', 'onec_stock')
     notice('integration.key_issued', 'onec-stock-test-issued')
     notice('integration.key_revoked', 'onec-stock-test-revoked')
@@ -184,8 +188,8 @@ def test_every_active_notification_kind_has_verified_context_and_a_real_target(r
     assert response.status_code==200,response.text
     rows=response.json()['items']
     assert {row['kind'] for row in rows}==set(inbox.SUPPORTED_KINDS)
-    assert len(rows)==37 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
-    assert api.get(ROOT+'/summary').json()['unread_count']==37
+    assert len(rows)==38 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
+    assert api.get(ROOT+'/summary').json()['unread_count']==38
     assert any('Разбор коммерческого предложения' in row['title'] for row in rows if row['kind'] == 'ai.job')
     fulfillment = [row for row in rows if row['kind'].startswith('integration.')]
     assert all(row['href'] == '/supply?tab=warehouse' and row['title'].startswith('Склад фулфилмента') for row in fulfillment)

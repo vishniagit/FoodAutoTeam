@@ -53,6 +53,7 @@ class SyncOut(Input):
     synced_at: str
     change_id: str | None = None
     auto_jobs: int = 0
+    gone: int = 0
     version: int
 
 
@@ -168,6 +169,8 @@ class AIRun(Input):
     # empty — пустые ячейки; stale — ИИ-значения с изменившимся входом; selected — row_ids; sample — 5 пустых строк.
     scope: Literal['empty', 'stale', 'selected', 'sample'] | None = None
     filters: list[Filter] = Field(default_factory=list, max_length=20)
+    # The view's sort: «Проба на 5 строках» takes the first rows the person sees, not the table's insertion order.
+    sorts: list[Sort] = Field(default_factory=list, max_length=10)
     max_jobs: int | None = Field(default=None, ge=1, le=100, strict=True)
 
     @model_validator(mode='after')
@@ -289,6 +292,8 @@ class RowOut(Input):
     missing: dict[str, str] = Field(default_factory=dict)
     # T24: AI columns whose accepted value was made from inputs that have changed since («устарело»).
     stale: list[str] = Field(default_factory=list)
+    # T24 follow-up: the refreshing source no longer has this row (ISO date it was first missed).
+    gone_on: str | None = None
 
 
 class RowsOut(Input):

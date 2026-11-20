@@ -107,6 +107,11 @@ export default function RowCards({
                       />
                       {item.index + 1}
                     </label>
+                    {entry.row.gone_on && (
+                      <span className="t24-stale" title={t24.goneHint(entry.row.gone_on.split("-").reverse().join("."))}>
+                        {t24.gone}
+                      </span>
+                    )}
                     <dl>
                       {columns.map((column) => (
                         <div key={column.key}>

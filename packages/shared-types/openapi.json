@@ -87745,6 +87745,14 @@
             "maxItems": 20,
             "title": "Filters"
           },
+          "sorts": {
+            "items": {
+              "$ref": "#/components/schemas/Sort"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Sorts"
+          },
           "max_jobs": {
             "anyOf": [
               {
@@ -127422,6 +127430,17 @@
             },
             "type": "array",
             "title": "Stale"
+          },
+          "gone_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gone On"
           }
         },
         "additionalProperties": false,
@@ -137378,6 +137397,11 @@
           "auto_jobs": {
             "type": "integer",
             "title": "Auto Jobs",
+            "default": 0
+          },
+          "gone": {
+            "type": "integer",
+            "title": "Gone",
             "default": 0
           },
           "version": {

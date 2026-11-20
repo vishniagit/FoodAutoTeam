@@ -15,7 +15,7 @@ type Binding = {
   auto_run?: boolean;
   last_synced_at?: string | null;
   last_error?: string | null;
-  last_result?: { total?: number } | null;
+  last_result?: { total?: number; gone?: number } | null;
 };
 
 export function syncedLabel(value?: string | null, today = new Date()) {
@@ -75,6 +75,7 @@ export default function SourceBar({ table, writable }: { table: Detail; writable
         <span className="muted">
           · {syncedLabel(binding.last_synced_at)}
           {binding.last_result?.total != null ? ` · ${t24.source.rows(binding.last_result.total)}` : ""}
+          {binding.last_result?.gone ? ` · ${t24.source.gone(binding.last_result.gone)}` : ""}
         </span>
       </p>
       {writable && (
