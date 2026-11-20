@@ -1,7 +1,7 @@
 """Authenticated P9 report builder, documents, dashboards and automations."""
 from datetime import date
 from typing import Literal
-from fastapi import APIRouter, Depends, Query as QueryParam
+from fastapi import APIRouter, Depends, HTTPException, Query as QueryParam
 from ...security import actor, db_session
 from ...report_models import SavedReport, Dashboard
 from ... import report_schemas as s
