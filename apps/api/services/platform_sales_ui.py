@@ -282,6 +282,10 @@ def ads(db, user, window, provider='all'):
         revenue = row.get('revenue', {}).get('value')
         if revenue is None or Decimal(revenue) < SMALL:
             row['drr'] = core.redact(user, core.measure(reason='нет данных: неполная или малая база выручки меньше 1 000 ₽'))
-    data['reason'] = ((data['reason'] or '')+' Кампании — только WB. Расход Ozon и ЯМ по начислениям — выберите площадку Ozon или ЯМ. '
-                      'Статистика кампаний Ozon появится после подключения ключа Ozon Performance (Настройки → Интеграции). ДРР кампаний использует атрибутированную выручку.').strip()
+    # MS3 loads Ozon Performance itself; the note only says where each marketplace's numbers come from.
+    note = {'wb': 'ДРР кампаний использует атрибутированную выручку.',
+            'ozon': 'Кампании Ozon — из Ozon Performance, когда поток включён в «Синхронизациях»; иначе расход по начислениям.',
+            'ym': 'Расход ЯМ — по начислениям и отчёту бустинга.'}.get(provider,
+            'Кампании WB и Ozon Performance — по их статистике, расход ЯМ — по начислениям. ДРР кампаний использует атрибутированную выручку.')
+    data['reason'] = ((data['reason'] or '') + ' ' + note).strip()
     return data

@@ -46,7 +46,7 @@ export function pulseMetrics(group: Group, finance: boolean) {
 }
 
 function formatted(key: Metric, raw: string | null | undefined) {
-  if (raw == null) return <span className="muted" title={ms1.noObservation}>{ms1.noData}</span>;
+  if (raw == null) return <span className="muted" title={ms1.noObservation} aria-label={ms1.noData}>—</span>;
   const value = Number(raw);
   return currency.includes(key) ? money(value) : percentages.includes(key) ? formatPct(value) : counts.format(value);
 }
