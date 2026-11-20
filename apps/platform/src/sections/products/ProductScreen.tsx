@@ -1,3 +1,7 @@
+import { SourceFreshness } from "../../explain/SourceFreshness";
+import { ExplainValue } from "../../explain/ExplainValue";
+import { type ExplainRequest } from "../../explain/model";
+import { kpiAttention } from "../../explain/screen";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { CustomFields } from "../../ui/CustomFields";
@@ -115,6 +119,9 @@ export default function ProductScreen({ id }: { id: string }) {
   const annotations = markers.data?.items?.map(row => ({
     day: row.day, label: `${row.title} · ${marketingCopy.clicks} ${clickDays.get(row.day) ?? 0}`,
   }));
+  const explain = (metric: string): ExplainRequest | undefined => d && ({
+    source: "products", metric, period: d.product_period ?? d.sales_period, filters: { sku: id },
+  });
   return (
     <ScreenLayout
       page={`products:${tab}:${id}`}
@@ -178,6 +185,7 @@ export default function ProductScreen({ id }: { id: string }) {
                     p.stock,
                     <Value
                       key="stock"
+                      interactive={false}
                       value={d.product.stock}
                       snapshotAt={d.product.stock_as_of}
                     />,
@@ -255,11 +263,13 @@ export default function ProductScreen({ id }: { id: string }) {
           )}
           {tab === "overview" && (
             <>
+              <SourceFreshness kinds={["stock"]} />
               <ScreenBlock id="summary" title={layoutCopy.summary}>
                 <div className="kpi-grid">
                 <Kpi
                   label={p.revenue}
-                  value={<Value value={d.product.revenue} currency />}
+                  explain={explain("revenue")}
+                  value={<Value interactive={false} value={d.product.revenue} currency />}
                   hint={
                     <>
                       <RevenueBasis basis="operational" />{" "}
@@ -269,7 +279,8 @@ export default function ProductScreen({ id }: { id: string }) {
                 />
                 <Kpi
                   label={p.units}
-                  value={<Value value={d.product.units} />}
+                  explain={explain("units")}
+                  value={<Value interactive={false} value={d.product.units} />}
                   hint={d.product.units.reason || p.period}
                 />
                 <Kpi
@@ -279,6 +290,8 @@ export default function ProductScreen({ id }: { id: string }) {
                 />
                 <Kpi
                   label={p.stock}
+                  explain={explain("stock")}
+                  attention={kpiAttention(d.product.attention)}
                   value={
                     <Value
                       value={d.product.stock}
@@ -575,7 +588,9 @@ export default function ProductScreen({ id }: { id: string }) {
                 id="details-6"
                 title={blockTitle(p.checks, layoutCopy.details)}
               >
-                <Card title={p.checks}>
+                <Card title={p.checks} aside={<ExplainValue request={explain("quality")} label={p.checks}>
+                  {d.quality.checks.filter((row) => row.ok).length} / {d.quality.checks.length}
+                </ExplainValue>}>
                 {d.quality.checks.length ? (
                   <ul className="live-list">
                     {d.quality.checks.map((c) => (

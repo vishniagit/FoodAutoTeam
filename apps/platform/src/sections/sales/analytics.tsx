@@ -1,3 +1,6 @@
+import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
+import { SourceFreshness } from "../../explain/SourceFreshness";
+import { kpiAttention } from "../../explain/screen";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { useExplain } from "../../explain/context";
 import { fixedPeriod, type ExplainRequest } from "../../explain/model";
@@ -598,6 +601,7 @@ export function Ads({
   filters: Filters;
   select: SelectProduct;
 }) {
+  const showExplain = useExplain();
   const [unprofitable, setUnprofitable] = useState(false);
   const query = useQuery({
       queryKey: ["platform", "sales", "ads", filters],
@@ -608,6 +612,14 @@ export function Ads({
       staleTime: 60_000,
     }),
     data = query.data;
+  const marks = useAttentionFilter([...(data?.campaigns ?? []), ...(data?.items ?? [])], (row) => !!row.attention);
+  const shown = (key: "campaigns" | "items") => (data?.[key] ?? []).filter((row) =>
+    (!marks.controls.only || row.attention) && (!unprofitable || (row.romi?.value != null && Number(row.romi.value) < 0)),
+  );
+  const request = (metric: string, id?: string | null, kind?: "campaigns" | "items") => data && ({
+    source: "marketing" as const, metric, period: data.period,
+    filters: { view: "campaigns", provider: filters.provider, ...(id ? { [kind === "campaigns" ? "campaign" : "sku"]: id } : {}) },
+  });
   return (
     <ScreenLayout page="sales:ads" className="stack dashboard-gap">
       <QueryState
@@ -617,6 +629,8 @@ export function Ads({
       />
       {data && (
         <>
+          <SourceFreshness kinds={["ads", "finance"]} providers={filters.provider === "all" ? [] : [filters.provider]} />
+          <AttentionFilter {...marks.controls} />
           <Badge>{t.readOnly}</Badge>
           <p className="muted">{a7.romiReason}</p>
           <Button aria-pressed={unprofitable}
@@ -634,12 +648,14 @@ export function Ads({
                 }
                 value={
                   <Value
-                    value={data.summary[key]}
+                    value={data.summary[key]} interactive={false}
                     currency={key === "spend"}
                     percent={key === "drr"}
                   />
                 }
                 hint={t.readOnly}
+                attention={kpiAttention(data.summary[key]?.attention)}
+                explain={request(key)}
               />
             ))}
           </div>
@@ -668,20 +684,26 @@ export function Ads({
                 ranked
                 label={key === "campaigns" ? t.campaigns : t.products}
                 type="bar"
-                labels={(data[key] ?? []).map((r) => r.name)}
-                values={(data[key] ?? []).map((r) => numeric(r.spend))}
+                labels={shown(key).map((r) => r.name)}
+                values={shown(key).map((r) => numeric(r.spend))}
+                pointAttention={(point) => shown(key)[Number(point.pointId)]?.attention}
+                onPointClick={(point) => {
+                  const row = shown(key)[Number(point.pointId)];
+                  const detail = row && request(point.metric === "orders" ? "orders" : "spend", row.id, key);
+                  if (detail) showExplain?.(detail);
+                }}
                 unit={t.rubles}
                 reason={t.adsMissing}
                 metrics={["spend", "orders"].map((metric) => ({
                   id: metric,
                   label: metric === "spend" ? t.spend : t.metrics.orders,
                   data: {
-                    labels: (data[key] ?? []).map((r) => r.name),
+                    labels: shown(key).map((r) => r.name),
                     series: [
                       {
                         id: "wb",
                         label: t.providers[1].label,
-                        values: (data[key] ?? []).map((r) =>
+                        values: shown(key).map((r) =>
                           numeric(r[metric as "spend" | "orders"]),
                         ),
                       },
@@ -690,15 +712,11 @@ export function Ads({
                   },
                 }))}
               />
-              {(data[key] ?? []).length ? (
+              {shown(key).length ? (
                 <DataTable
                     defaultVisible={(ids) => ids.slice(0, 7)} tableId={`sales.ads.${key}`}
                   caption={key === "campaigns" ? t.campaigns : t.products}
-                  data={(data[key] ?? []).filter(
-                      (r) =>
-                        !unprofitable ||
-                        (r.romi?.value != null && Number(r.romi.value) < 0),
-                    )}
+                  data={shown(key)}
                     columns={[
                     {
                       accessorKey: "name",
@@ -726,7 +744,9 @@ export function Ads({
                       header: t.spend,
                       accessorFn: (r) => numeric(r.spend),
                       cell: ({ row }) => (
-                        <Value value={row.original.spend} currency />
+                        <ExplainValue request={row.original.id ? request("spend", row.original.id, key) : undefined} attention={row.original.spend.attention}>
+                          <Value value={row.original.spend} interactive={false} currency />
+                        </ExplainValue>
                       ),
                     },
                     {
@@ -734,7 +754,9 @@ export function Ads({
                       header: t.revenue,
                       accessorFn: (r) => numeric(r.revenue),
                       cell: ({ row }) => (
-                        <Value value={row.original.revenue} currency />
+                        <ExplainValue request={row.original.id ? request("revenue", row.original.id, key) : undefined} attention={row.original.revenue.attention}>
+                          <Value value={row.original.revenue} interactive={false} currency />
+                        </ExplainValue>
                       ),
                     },
                     {
@@ -742,7 +764,9 @@ export function Ads({
                       header: t.metrics.drr,
                       accessorFn: (r) => numeric(r.drr),
                       cell: ({ row }) => (
-                        <Value value={row.original.drr} percent />
+                        <ExplainValue request={row.original.id ? request("drr", row.original.id, key) : undefined} attention={row.original.drr.attention}>
+                          <Value value={row.original.drr} interactive={false} percent />
+                        </ExplainValue>
                       ),
                     },
                       {
@@ -758,7 +782,9 @@ export function Ads({
                       header: t.metrics.orders,
                       accessorFn: (r) => numeric(r.orders),
                       cell: ({ row }) => (
-                          <Value value={row.original.orders} />
+                          <ExplainValue request={row.original.id ? request("orders", row.original.id, key) : undefined} attention={row.original.orders.attention}>
+                          <Value value={row.original.orders} interactive={false} />
+                        </ExplainValue>
                         ),
                       },
                   ]}

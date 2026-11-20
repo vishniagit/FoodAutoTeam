@@ -117,6 +117,7 @@ class ProductDetail(c.ProductDetail):
     cost_history: list[Cost]
     cost_reason: str | None
     quality: Quality
+    product_period: c.Period | None = None
     sales_period: c.Period
     weekly: list[c.SeriesPoint]
 

@@ -58,7 +58,11 @@ class LaunchMilestoneView(Contract):
     link: LaunchLink | None
 
 
+from .services.attention_rules import AttentionSignal
+
+
 class LaunchBudgetLine(Contract):
+    attention: AttentionSignal | None = None
     article: Article
     label: str
     limit: str | None

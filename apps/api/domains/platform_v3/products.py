@@ -15,12 +15,12 @@ def listing(q: str = Query('', max_length=120), status: Literal['active', 'draft
             abc: Literal['', 'A', 'B', 'C'] = '', sort: Literal['name', 'revenue', 'stock', 'price'] = 'name',
             category: str = Query('', max_length=100), stock_level: Literal['all', 'none', 'low', 'available'] = 'all',
             attention_reason: str = Query('', max_length=64),
-            attention: bool = False, direction: Literal['asc', 'desc'] | None = None,
+            attention: bool = False, only_attention: bool = False, direction: Literal['asc', 'desc'] | None = None,
             cursor: str | None = Query(None, max_length=2048), limit: int = Query(50, ge=1, le=200),
             user=Depends(require('catalog.read')), db=Depends(read_session)):
     return service.listing(db, user, q=q, status=status, provider=provider, no_sales=no_sales, has_cost=has_cost,
                            abc=abc, sort=sort, cursor=cursor, limit=limit, category=category,
-                           stock_level=stock_level, attention=attention, attention_reason=attention_reason, direction=direction, period=period)
+                           stock_level=stock_level, attention=attention, attention_reason=attention_reason, direction=direction, period=period, only_attention=only_attention)
 
 
 @router.get('/matching', response_model=p.Matching)

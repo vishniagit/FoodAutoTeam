@@ -27336,6 +27336,7 @@ export interface components {
         };
         /** AdItem */
         AdItem: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /** Id */
             id: string | null;
             /** Name */
@@ -27921,7 +27922,7 @@ export interface components {
              * Rule
              * @enum {string}
              */
-            rule: "profit" | "sales_drop" | "stock" | "returns" | "drr" | "budget" | "expense_review" | "price" | "stale";
+            rule: "profit" | "sales_drop" | "stock" | "returns" | "drr" | "budget" | "expense_review" | "price" | "stale" | "forecast_gap";
             /** Threshold */
             threshold: string;
             /** Actual */
@@ -29854,6 +29855,7 @@ export interface components {
         };
         /** ComparableCandidate */
         ComparableCandidate: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             selection?: components["schemas"]["SelectionComparison"] | null;
             /** Candidate Id */
             candidate_id: string;
@@ -31400,7 +31402,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "pnl" | "cashflow" | "unit" | "marketplace_finance" | "sales_summary" | "report" | "myday_kpi" | "budget";
+            source: "pnl" | "cashflow" | "unit" | "marketplace_finance" | "sales_summary" | "report" | "myday_kpi" | "budget" | "supply" | "marketing" | "products" | "new_products" | "cash_forecast" | "unit_scenarios";
             /** Metric */
             metric: string;
             period: components["schemas"]["ReportPeriod"];
@@ -32837,6 +32839,8 @@ export interface components {
         };
         /** Forecast */
         Forecast: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
+            period?: components["schemas"]["ReportPeriod"] | null;
             /** Revenue */
             revenue: string | null;
             /** Ending */
@@ -34251,6 +34255,7 @@ export interface components {
         };
         /** LaunchBudgetLine */
         LaunchBudgetLine: {
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /**
              * Article
              * @enum {string}
@@ -35760,6 +35765,7 @@ export interface components {
              * Format: date
              */
             until: string;
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /**
              * Previous Since
              * Format: date
@@ -38298,6 +38304,7 @@ export interface components {
             /** Cost Reason */
             cost_reason: string | null;
             quality: components["schemas"]["Quality"];
+            product_period?: components["schemas"]["Period-Output"] | null;
             sales_period: components["schemas"]["Period-Output"];
             /** Weekly */
             weekly: components["schemas"]["SeriesPoint"][];
@@ -38414,6 +38421,7 @@ export interface components {
             code: string;
             /** Name */
             name: string;
+            attention?: components["schemas"]["AttentionSignal"] | null;
             /**
              * Is Component
              * @default false
@@ -42241,7 +42249,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "sales" | "prices" | "finance" | "tonya" | "unit_sheet" | "fulfillment";
+            source: "sales" | "prices" | "finance" | "tonya" | "unit_sheet" | "fulfillment" | "stock" | "ads";
             /** Provider */
             provider?: ("wb" | "ozon" | "ym") | null;
             /**
@@ -74993,6 +75001,7 @@ export interface operations {
                 stock_level?: "all" | "none" | "low" | "available";
                 attention_reason?: string;
                 attention?: boolean;
+                only_attention?: boolean;
                 direction?: ("asc" | "desc") | null;
                 cursor?: string | null;
                 limit?: number;

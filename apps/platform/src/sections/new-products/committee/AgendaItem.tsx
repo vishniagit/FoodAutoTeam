@@ -1,3 +1,5 @@
+import { ExplainValue } from "../../../explain/ExplainValue";
+import { snapshotPeriod } from "../../../explain/screen";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { api } from "../../../api/client";
@@ -609,7 +611,10 @@ function ScoreCard({ item }: { item: Item }) {
       <p>
         {item.score === null
           ? t.noScore
-          : `${item.score} / 100 · ${t.recommendation} — ${t.outcomes[item.recommendation!]}`}
+          : <><ExplainValue request={item.material.finance_hidden ? undefined : {
+            source: "new_products", metric: "score", period: snapshotPeriod(),
+            filters: { view: "score", identity: item.id },
+          }}>{item.score} / 100</ExplainValue> · {t.recommendation} — {t.outcomes[item.recommendation!]}</>}
       </p>
       <ul className="ak12-list">
         {criteria.map((criterion) => {

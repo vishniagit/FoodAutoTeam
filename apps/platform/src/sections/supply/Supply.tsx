@@ -1,3 +1,9 @@
+import { Info } from "lucide-react";
+import { ExplainValue } from "../../explain/ExplainValue";
+import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
+import { SourceFreshness } from "../../explain/SourceFreshness";
+import { attentionOf, type ExplainRequest } from "../../explain/model";
+import { snapshotPeriod, kpiAttention } from "../../explain/screen";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { responseEvidence } from "../../ui/BlockMenu-model";
 import { useRegistryTableState } from "../../ui/table-preferences";
@@ -306,11 +312,22 @@ function SupplyView({
     focus ? display.filter((row) => row.id === focus) : display,
     search,
   );
-  const visible = tab === "replenishment" ? urgent(filtered, sort) : filtered;
+  const marked = useAttentionFilter(filtered, (row) => !!attentionOf(row.attention));
+  const visible = tab === "replenishment" ? urgent(marked.rows, sort) : marked.rows;
+  const since = record(data.period).since;
+  const until = record(data.period).until;
+  const asOf = data.as_of ?? data.until ?? data.updated_at;
   const canTask =
     tab === "replenishment" &&
     me.permissions.includes("procurement.order.write");
   const columns = useMemo<ColumnDef<Row>[]>(() => {
+    const request = (metric: string, row: Row): ExplainRequest | undefined => {
+      if (!["replenishment", "stock", "turnover"].includes(tab) || !row.id) return;
+      return {
+        source: "supply", metric, filters: { view: tab, sku: text(row.id), provider, days, threshold },
+        period: typeof since === "string" && typeof until === "string" ? { since, until } : snapshotPeriod(asOf),
+      };
+    };
     const col = (
       key: string,
       label: string,
@@ -335,16 +352,18 @@ function SupplyView({
             <Missing reason={r.reason} />
           )
         ) : (
-          <Value
-            value={r[key]}
-            currency={kind === "money"}
-            reason={r.reason ?? r.next_action}
-          />
+          <ExplainValue request={
+            key === "days_stock" ? request(key, r)
+              : key === "inventory_value" && tab === "turnover" ? request("known_value", r)
+                : key === "available" && tab === "stock" ? request("stock", r) : undefined
+          } attention={key === "days_stock" || key === "available" && tab === "stock" ? attentionOf(r.attention) : undefined} label={label}>
+            <Value value={r[key]} currency={kind === "money"} reason={r.reason ?? r.next_action} />
+          </ExplainValue>
         ),
     });
     const product: ColumnDef<Row> = {
       id: "name",
-      size: 192,
+      size: 180,
       accessorFn: (r) => text(r.name ?? r.sku_name),
       header: t.name,
       cell: ({ row: { original: r } }) => (
@@ -494,11 +513,12 @@ function SupplyView({
         {
           id: "quantity",
           header: t.tableQuantity,
-          size: 88,
+          size: 96,
           meta: { numeric: true },
           accessorFn: (r) => numeric(quantities[text(r.id)] ?? r.quantity),
           cell: ({ row: { original: r } }) =>
             canTask ? (
+              <div className="p12-recommended-quantity">
               <input type="number" min="0" step="1" aria-label={`${t.quantity}: ${text(r.name)}`} disabled={r.stock_fresh === false}
                 value={
                   quantities[text(r.id)] ?? (r.quantity == null ? "" : String(r.quantity))
@@ -510,14 +530,18 @@ function SupplyView({
                   }))
                 }
               />
+              <ExplainValue request={request("quantity", r)} label={t.tableQuantity}><Info size={15} aria-hidden="true" /></ExplainValue>
+              </div>
             ) : (
-              <Value value={r.quantity} reason={r.reason} />
+              <ExplainValue request={request("quantity", r)} label={t.tableQuantity}>
+                <Value value={r.quantity} reason={r.reason} />
+              </ExplainValue>
             ),
         },
         {
           id: "amount",
           header: t.amount,
-          size: 124,
+          size: 108,
           meta: { numeric: true },
           accessorFn: (r) =>
             quantities[text(r.id)] !== undefined && numeric(quantities[text(r.id)]) !== numeric(r.quantity) ? null : numeric(record(r.funding).amount),
@@ -525,11 +549,11 @@ function SupplyView({
             <Value value={getValue()} currency reason={t.checkCalculation} />
           ),
         },
-        { ...col("supplier_name", t.supplier, "text"), size: 112 },
+        { ...col("supplier_name", t.supplier, "text"), size: 104 },
         {
           id: "actions",
           header: t.tableAction,
-          size: 116,
+          size: 100,
           enableSorting: false,
           meta: { actions: true },
           cell: ({ row: { original: r } }) =>
@@ -663,7 +687,7 @@ function SupplyView({
   }, [
     tab,
     canTask, visible, selected, select, data.kinds, quantities,
-    me.permissions,
+    me.permissions, provider, days, threshold, since, until, asOf,
   ]);
   return (
     <ScreenLayout
@@ -708,6 +732,7 @@ function SupplyView({
               ))}
             </div>
           )}
+          {["replenishment", "stock", "turnover"].includes(tab) && <SourceFreshness kinds={["stock", "fulfillment"]} />}
           <ScreenBlock id="summary" title={motionCopy.blockTitles.summary}>
             <div className="kpi-grid">
               <Kpi
@@ -791,7 +816,11 @@ function SupplyView({
                 {a7.ending}
               </Button>
               <p className="muted">{a7.endingHint}</p>
-              <ScreenBlock id="forecast" title={layoutCopy.forecast}><ForecastSummary period={period} provider={provider} /></ScreenBlock>
+              {me.permissions.includes("sales.read") && me.permissions.includes("catalog.read") && (
+                <ScreenBlock id="forecast" title={layoutCopy.forecast}>
+                  <ForecastSummary period={period} provider={provider} />
+                </ScreenBlock>
+              )}
             </>
           )}
           {tab === "turnover" && (
@@ -808,6 +837,11 @@ function SupplyView({
               {me.permissions.includes("finance.read") && (
                 <Kpi label={a7.frozen} value={<Value value={data.frozen_value} currency />}
                   hint={text(data.reason)}
+                  attention={kpiAttention(data.attention)}
+                  explain={typeof since === "string" && typeof until === "string" ? {
+                    source: "supply", metric: "frozen_value", period: { since, until },
+                    filters: { view: "turnover", provider, threshold },
+                  } : undefined}
                 />
               )}
             </>
@@ -830,6 +864,7 @@ function SupplyView({
                   )}
                   unit={chartCopy.units}
                   basis={chartCopy.stockBasis}
+                  pointAttention={(point) => attentionOf(visible[Number(point.pointId)]?.attention)}
                   partial={data.has_more === true}
                 />
               </Suspense>
@@ -838,6 +873,7 @@ function SupplyView({
           )}
           <ScreenBlock id="registry" title={t.tabs[tab]}>
             <Card title={t.tabs[tab]}>
+              <AttentionFilter {...marked.controls} />
               {visible.length ? (
                 <DataTable tableId={`supply.${tab}`} defaultWrap={2}
                   defaultVisible={
@@ -927,6 +963,12 @@ function Warehouse({
     products = filterRows(rows(data.products).map((row) => ({
       ...row, name: [text(row.name_1c, ""), text(record(row.sku).name, "")].join(" "),
     })), search);
+  const marked = useAttentionFilter(products, (row) => !!attentionOf(record(row).attention));
+  const stockRequest = (row?: Row, store?: string): ExplainRequest => ({
+    source: "supply", metric: "stock", period: snapshotPeriod(record(data.snapshot).as_of),
+    filters: { view: "warehouse", ...(row && record(row.sku).id ? { sku: text(record(row.sku).id) } : {}),
+      ...(store ? { warehouse: store } : {}) },
+  });
   const [matchCode, setMatchCode] = useState<string>();
   const matchingPanel = useRef<HTMLDivElement>(null);
   const canReview = me.permissions.includes("procurement.write");
@@ -986,7 +1028,11 @@ function Warehouse({
       id: "total",
       accessorFn: (r) => numeric(r.total),
       header: t.total,
-      cell: ({ row: { original: r } }) => <Value value={r.total} />,
+      cell: ({ row: { original: r } }) => (
+        <ExplainValue request={record(r.sku).id ? stockRequest(r) : undefined} attention={attentionOf(r.attention)} label={t.total}>
+          <Value value={r.total} />
+        </ExplainValue>
+      ),
     },
     {
       id: "warehouses",
@@ -999,12 +1045,12 @@ function Warehouse({
         )),
     },
   ];
-  const productTable = query.data && (products.length ? (
+  const productTable = query.data && <><AttentionFilter {...marked.controls} />{marked.rows.length ? (
     <DataTable
       defaultVisible={(ids) => ids.slice(0, 6)}
       tableId="supply.warehouse"
       caption={p27.byProduct}
-      data={products}
+      data={marked.rows}
       columns={columns}
       virtual={products.length > 40}
     />
@@ -1013,7 +1059,7 @@ function Warehouse({
       title={t.empty}
       reason={search ? t.noMatches : (query.data.reason ?? t.emptyReason)}
     />
-  ));
+  )}</>;
   if (embedded) {
     return (
       <Card title={p27.title} footer={<a className="p27-link" href="/supply?tab=warehouse">{p27.openWarehouse}</a>}>
@@ -1040,7 +1086,7 @@ function Warehouse({
                       <tr key={text(row.name)}>
                         <th scope="row">{text(row.name)}</th>
                         <td><Value value={row.articles} /></td>
-                        <td><Value value={row.total} /></td>
+                        <td><ExplainValue request={stockRequest(undefined, text(row.name))} label={p27.units}><Value value={row.total} /></ExplainValue></td>
                       </tr>
                     ))}
                   </Table>

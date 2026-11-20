@@ -516,6 +516,13 @@ def view(db, user, plan, item):
                     'href': f'/supply?tab=orders&selected={quote(o.id, safe="")}', 'day': o.expected_on}
         overage = latest_overage(db, plan)
         approval = approval_for(db, overage) if overage else None
+        if 'finance.read' in permissions(user):
+            from .attention_rules import read
+            from .explain.new_products import budget_attention
+            from .explain.drill import mark
+            settings = read(db, user)
+            for line in lines:
+                mark(line, budget_attention(settings, line))
         budget_view = {'estimate_version': plan.estimate_version, 'can_request_overage': can_request_overage(user), 'confirmed_by': plan.confirmed_by,
             'confirmed_at': plan.confirmed_at, 'basis': plan.estimate.get('basis'), 'lines': lines,
             'orders': [order_basis(o) for o in orders if o.status in ORDER_STATES],

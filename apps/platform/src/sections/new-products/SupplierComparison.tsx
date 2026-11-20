@@ -1,3 +1,7 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
+import { snapshotPeriod } from "../../explain/screen";
+import { type ExplainRequest } from "../../explain/model";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -32,7 +36,15 @@ function ComparisonView({ data, briefId }: { data: Comparison; briefId: string }
   const [sample, setSample] = useState<SelectionComparison | null>(null);
   const [first, setFirst] = useState("");
   const [second, setSecond] = useState("");
-  const { candidates, finance_visible: finance } = data;
+  const { finance_visible: finance } = data;
+  const filtered = useAttentionFilter(data.candidates, (candidate) => !!candidate.attention);
+  const candidates = filtered.rows;
+  const explain = (item: Candidate, key: Criterion): ExplainRequest | undefined => {
+    const metric = { tco: "tco_batch", unit: "tco_unit", margin: "margin_pct" }[key as "tco" | "unit" | "margin"];
+    if (!finance || !metric) return;
+    return { source: "new_products", metric, period: snapshotPeriod(item.economics?.rate_on),
+      filters: { view: "quote", identity: briefId, candidate: item.candidate_id } };
+  };
   const { left, right, alternatives } = selectedPair(candidates, first, second);
   const rows = new Map(candidates.map((item) => [
     item.candidate_id, new Map(criteria(item, finance).map((entry) => [entry.key, entry])),
@@ -43,6 +55,7 @@ function ComparisonView({ data, briefId }: { data: Comparison; briefId: string }
     <PageHeader level={2} title={t.comparison} subtitle="" />
     {data.target ? <TargetFacts target={data.target} /> : <p className="muted">{t.noTarget}</p>}
     {finance ? data.market_research_ref && <p className="muted">{t.internal}</p> : <p className="muted">{t.financeOnly}</p>}
+    <AttentionFilter {...filtered.controls} />
     {candidates.length === 0 ? <p className="muted">{t.noComparison}</p> : <>
       <div className="pp2-wide" tabIndex={0} role="region" aria-label={t.comparisonLabel}>
         <table className="pp2-matrix">
@@ -61,7 +74,7 @@ function ComparisonView({ data, briefId }: { data: Comparison; briefId: string }
               <td key={item.candidate_id}><ConditionMetric item={item} /></td>)}</tr>
             {metrics.map((metric) => <tr key={metric}>
             <th scope="row">{t.metrics[metric]}</th>
-            {candidates.map((item) => <td key={item.candidate_id} className={numeric.has(metric) ? "pp2-number" : undefined}><Metric entry={rows.get(item.candidate_id)?.get(metric)} /></td>)}
+            {candidates.map((item) => <td key={item.candidate_id} className={numeric.has(metric) ? "pp2-number" : undefined}><Metric entry={rows.get(item.candidate_id)?.get(metric)} request={explain(item, metric)} attention={metric === "margin" ? item.attention : undefined} /></td>)}
           </tr>)}
           </tbody>
         </table>
@@ -81,8 +94,8 @@ function ComparisonView({ data, briefId }: { data: Comparison; briefId: string }
           {metrics.map((metric) => <div key={metric}>
             <dt>{t.metrics[metric]}</dt>
             <dd className={right ? "pp2-pair" : undefined}>
-              <Metric entry={rows.get(left.candidate_id)?.get(metric)} />
-              {right && <Metric entry={rows.get(right.candidate_id)?.get(metric)} />}
+              <Metric entry={rows.get(left.candidate_id)?.get(metric)} request={explain(left, metric)} attention={metric === "margin" ? left.attention : undefined} />
+              {right && <Metric entry={rows.get(right.candidate_id)?.get(metric)} request={explain(right, metric)} attention={metric === "margin" ? right.attention : undefined} />}
             </dd>
           </div>)}
         </dl>
@@ -130,9 +143,9 @@ function CandidatePicker({ label, value, items, change }: {
   </Field>;
 }
 
-function Metric({ entry }: { entry?: Projection }) {
+function Metric({ entry, request, attention }: { entry?: Projection; request?: ExplainRequest; attention?: Candidate["attention"] }) {
   return <div className="pp2-metric">
-    <span className={entry?.value ? undefined : "muted"}>{entry?.value ?? t.unavailable}</span>
+    <ExplainValue request={request} attention={attention}><span className={entry?.value ? undefined : "muted"}>{entry?.value ?? t.unavailable}</span></ExplainValue>
     {entry?.note && <small className="muted">{entry.note}</small>}
   </div>;
 }

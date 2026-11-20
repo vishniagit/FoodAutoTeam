@@ -269,3 +269,18 @@
   margin: 0;
   max-width: 96ch;
 }
+
+
+.p12-recommended-quantity {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.p12-recommended-quantity > input {
+  flex: 1;
+  min-inline-size: 0;
+}
+.p12-recommended-quantity > button {
+  display: inline-flex;
+  flex: none;
+}

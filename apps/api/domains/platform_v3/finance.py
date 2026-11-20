@@ -160,6 +160,8 @@ def unit(month: str, user=Depends(require('finance.read')), db=Depends(db_sessio
     sources = jsonable_encoder(sources)
     from ...services.unit_sync_view import enrich
     sources = enrich(db, user, month, sources)
+    from ...services.explain.secondary_finance import annotate_unit
+    annotate_unit(db, user, sources, scenarios)
     attention_rules.annotate_unit(db, user, sources['items'])
     for item in sources['items']:
         source = item.get('source', {})

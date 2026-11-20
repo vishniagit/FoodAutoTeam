@@ -1,3 +1,6 @@
+import { ExplainValue } from "../../../explain/ExplainValue";
+import { AttentionFilter, useAttentionFilter } from "../../../explain/AttentionFilter";
+import { snapshotPeriod } from "../../../explain/screen";
 import { pp3 } from "../../../i18n/pp3";
 import { sampleHref, type Selection } from "../supplier-selection-model";
 import { useQuery } from "@tanstack/react-query";
@@ -374,15 +377,16 @@ const submit = (mutate: () => void) => (event: FormEvent<HTMLFormElement>) => {
   mutate();
 };
 
-function BudgetLines({ lines }: { lines: Budget["lines"] }) {
+function BudgetLines({ lines, plan }: { lines: Budget["lines"]; plan?: Plan }) {
+  const filtered = useAttentionFilter(lines, (line) => !!line.attention);
   return (
-    <div className="ak3-budget-lines">
+    <><AttentionFilter {...filtered.controls} /><div className="ak3-budget-lines">
       <div className="ak3-budget-heading" aria-hidden="true">
         {[t.article, t.limit, t.committed, t.actual, t.excess].map((label) => (
           <strong key={label}>{label}</strong>
         ))}
       </div>
-      {lines.map((line) => (
+      {filtered.rows.map((line) => (
         <dl className="ak3-budget-line" key={line.article}>
           <div>
             <dt>{t.article}</dt>
@@ -401,13 +405,18 @@ function BudgetLines({ lines }: { lines: Budget["lines"] }) {
             <div key={key}>
               <dt>{label}</dt>
               <dd>
-                {key === "excess" && !line[key] ? "—" : displayMoney(line[key])}
+                <ExplainValue request={!plan || line[key] == null ? undefined : {
+                  source: "new_products", metric: key, period: snapshotPeriod(plan.as_of),
+                  filters: { view: "launch", identity: plan.id, article: line.article },
+                }} attention={key === (line.excess ? "excess" : "actual") ? line.attention : undefined} label={label}>
+                  {key === "excess" && !line[key] ? "—" : displayMoney(line[key])}
+                </ExplainValue>
               </dd>
             </div>
           ))}
         </dl>
       ))}
-    </div>
+    </div></>
   );
 }
 
@@ -463,7 +472,7 @@ function BudgetPanel({
               : "Лимиты ещё не заданы."}
         </p>
         {budget.basis && <p className="muted">{budget.basis}</p>}
-        <BudgetLines lines={budget.lines} />
+        <BudgetLines lines={budget.lines} plan={plan} />
         <ButtonGroup>
           {plan.can_confirm &&
             !budget.confirmed_at &&

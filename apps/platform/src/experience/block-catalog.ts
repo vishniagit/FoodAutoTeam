@@ -145,7 +145,7 @@ const screens: Record<BlockFamily, string[]> = {
     "marketing-week",
   ],
   sales: ["summary-0", "summary-1", "trend", "providers", "movers"],
-  finance: ["summary", "trend", "registry", "totals"],
+  finance: ["summary", "trend", "registry", "totals", "scenarios"],
   supply: ["summary", "chart", "registry", "warehouse", "orders"],
   team: ["summary", "people"],
   "new-products": ["summary", "table", "registry", "committee-new", "committee-upcoming", "committee-queue",
@@ -353,6 +353,13 @@ explain(
   "Склад фулфилмента",
   "Последний загруженный снимок складских остатков.",
   "Остатки берутся из локально сохранённых данных 1С и сопоставляются с товарами. Отсутствующий или устаревший снимок сопровождается причиной; это не подтверждение фактического наличия сегодня.",
+);
+explain(
+  "finance.scenarios",
+  "Сохранённые сценарии",
+  "Расчёт прибыли по сохранённой версии сценария и офферу.",
+  "Прибыль складывается из выручки за вычетом себестоимости и расходов за каждый день. Версия хранит использованные допущения и данные.",
+  "/finance?tab=unit",
 );
 explain(
   "finance.totals",

@@ -1,3 +1,5 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { SourceFreshness } from "../../explain/SourceFreshness";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { DrillLink, useDrillDown } from "../../experience/Navigation";
@@ -38,16 +40,20 @@ export default function MarketingWeek({ canWrite = false, finance = false }: { c
       footer={<DrillLink title={m.allMarketing} href="/sales?tab=ads&marketing=calendar" className="text-link">{m.allMarketing}</DrillLink>}
     >
       <MarketingState loading={query.isPending} error={query.error} retry={query.refetch}>
+        <SourceFreshness kinds={["ads", "finance"]} />
         {spend && spend.total !== null && hasSpend && (
           <div className="m25-spend">
             <div className="m25-figure">
               <span className="muted small">{w.total}</span>
-              <strong>{money(spend.total)}</strong>
+              <strong><ExplainValue request={{ source: "marketing", metric: "spend", period: { since: spend.since, until: spend.until }, filters: { view: "week" } }}>
+                {money(spend.total)}
+              </ExplainValue></strong>
               <small className="muted">{weekChange(spend)}</small>
             </div>
             <div className="m25-figure">
               <span className="muted small">{w.drr}</span>
-              <strong>{spend.drr == null ? "—" : weekPercent(spend.drr)}</strong>
+              <strong><ExplainValue request={{ source: "marketing", metric: "drr", period: { since: spend.since, until: spend.until },
+                filters: { view: "week" } }} attention={spend.attention}>{spend.drr == null ? "—" : weekPercent(spend.drr)}</ExplainValue></strong>
               <small className="muted" title={w.drrHint}>{spend.drr == null ? w.noDrr : w.drrBase(money(spend.revenue))}</small>
             </div>
           </div>

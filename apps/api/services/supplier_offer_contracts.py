@@ -3,9 +3,10 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
+from .attention_rules import AttentionSignal
 from .supplier_selection_projection import SelectionComparison
 
-from pydantic import Field, StrictInt, StringConstraints, model_validator
+from pydantic import PrivateAttr, Field, StrictInt, StringConstraints, model_validator
 
 from .supplier_research_contracts import Identity, Key, Strict
 
@@ -283,6 +284,7 @@ class SupplierQuoteChannelMargin(Strict):
 
 
 class SupplierQuoteEconomics(Strict):
+    _tco_parts: dict[str, Decimal] = PrivateAttr(default_factory=dict)
     order_units: int | None = None
     currency: Currency | None = None
     rate: Decimal | None = None
@@ -301,6 +303,8 @@ class SupplierQuoteEconomics(Strict):
 
 
 class ComparableCandidate(Strict):
+    _offer_id: str | None = PrivateAttr(default=None)
+    attention: AttentionSignal | None = None
     selection: SelectionComparison | None = None
     candidate_id: str
     name: str

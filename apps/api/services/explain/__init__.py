@@ -2,7 +2,7 @@
 from fastapi import HTTPException
 
 from .. import attention_rules
-from . import finance, myday, reports, sales
+from . import finance, myday, reports, sales, supply, marketing, products, new_products, secondary_finance
 
 
 def explain(db, user, body):
@@ -15,6 +15,9 @@ def explain(db, user, body):
         'pnl': finance.pnl_adapter, 'budget': finance.budget_adapter, 'cashflow': finance.cash_adapter,
         'unit': finance.unit_adapter, 'marketplace_finance': finance.marketplace_finance,
         'report': reports.report_adapter, 'myday_kpi': myday.myday_adapter,
+        'supply': supply.explain, 'marketing': marketing.explain, 'products': products.explain,
+        'new_products': new_products.explain, 'cash_forecast': secondary_finance.cash,
+        'unit_scenarios': secondary_finance.unit,
     }
     settings = attention_rules.read(db, user)
     if body.source == 'sales_summary':

@@ -54,6 +54,10 @@ def sources(db, user, instant=None):
         kinds.update(('sales', 'prices'))
     if 'finance.read' in grants:
         kinds.add('finance')
+    if 'catalog.read' in grants:
+        kinds.add('stocks')
+    if grants & {'marketing.read', 'sales.read'}:
+        kinds.add('ads')
     if kinds and exists(MarketplaceAccount, MarketplaceStream):
         streams = db.execute(select(MarketplaceAccount.provider, MarketplaceStream.kind,
                                      MarketplaceStream.last_success_at, MarketplaceStream.error)
@@ -62,7 +66,7 @@ def sources(db, user, instant=None):
             .where(MarketplaceAccount.tenant_id == tenant, MarketplaceStream.kind.in_(kinds),
                    MarketplaceStream.enabled.is_(True)).order_by(MarketplaceAccount.provider, MarketplaceStream.kind))
         for provider, kind, timestamp, error in streams:
-            check(kind, timestamp, provider=provider, failed=bool(error))
+            check('stock' if kind == 'stocks' else kind, timestamp, provider=provider, failed=bool(error))
     if 'finance.read' in grants and exists(FinancialLinkedSource):
         links = db.scalars(select(FinancialLinkedSource).where(
             FinancialLinkedSource.tenant_id == tenant, FinancialLinkedSource.enabled.is_(True)))

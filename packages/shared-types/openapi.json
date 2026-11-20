@@ -42236,6 +42236,16 @@
             }
           },
           {
+            "name": "only_attention",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Only Attention"
+            }
+          },
+          {
             "name": "direction",
             "in": "query",
             "required": false,
@@ -88359,6 +88369,16 @@
       },
       "AdItem": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "anyOf": [
               {
@@ -90305,7 +90325,8 @@
               "budget",
               "expense_review",
               "price",
-              "stale"
+              "stale",
+              "forecast_gap"
             ],
             "title": "Rule"
           },
@@ -95818,6 +95839,16 @@
       },
       "ComparableCandidate": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "selection": {
             "anyOf": [
               {
@@ -100148,7 +100179,13 @@
               "sales_summary",
               "report",
               "myday_kpi",
-              "budget"
+              "budget",
+              "supply",
+              "marketing",
+              "products",
+              "new_products",
+              "cash_forecast",
+              "unit_scenarios"
             ],
             "title": "Source"
           },
@@ -104754,6 +104791,26 @@
       },
       "Forecast": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "revenue": {
             "anyOf": [
               {
@@ -109213,6 +109270,16 @@
       },
       "LaunchBudgetLine": {
         "properties": {
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "article": {
             "type": "string",
             "enum": [
@@ -114026,6 +114093,16 @@
             "type": "string",
             "format": "date",
             "title": "Until"
+          },
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "previous_since": {
             "type": "string",
@@ -121542,6 +121619,16 @@
           "quality": {
             "$ref": "#/components/schemas/Quality"
           },
+          "product_period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Period-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "sales_period": {
             "$ref": "#/components/schemas/Period-Output"
           },
@@ -121836,6 +121923,16 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "is_component": {
             "type": "boolean",
@@ -133126,7 +133223,9 @@
               "finance",
               "tonya",
               "unit_sheet",
-              "fulfillment"
+              "fulfillment",
+              "stock",
+              "ads"
             ],
             "title": "Source"
           },
@@ -141213,7 +141312,8 @@
                 "budget",
                 "expense_review",
                 "price",
-                "stale"
+                "stale",
+                "forecast_gap"
               ]
             },
             "type": "object",
@@ -141233,7 +141333,9 @@
                 "finance",
                 "tonya",
                 "unit_sheet",
-                "fulfillment"
+                "fulfillment",
+                "stock",
+                "ads"
               ]
             },
             "type": "object",
@@ -141274,7 +141376,8 @@
                 "budget",
                 "expense_review",
                 "price",
-                "stale"
+                "stale",
+                "forecast_gap"
               ]
             },
             "type": "object",
@@ -141294,7 +141397,9 @@
                 "finance",
                 "tonya",
                 "unit_sheet",
-                "fulfillment"
+                "fulfillment",
+                "stock",
+                "ads"
               ]
             },
             "type": "object",

@@ -1,3 +1,7 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { AttentionFilter } from "../../explain/AttentionFilter";
+import { SourceFreshness } from "../../explain/SourceFreshness";
+import { type ExplainRequest } from "../../explain/model";
 import { layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { BlockMenu } from "../../ui/BlockMenu";
@@ -214,6 +218,7 @@ export default function Products({
     }, 350);
     return () => clearTimeout(timer);
   });
+  const [onlyAttention, setOnlyAttention] = useState(false);
   const listing = useInfiniteQuery({
     queryKey: [
       "platform",
@@ -222,6 +227,7 @@ export default function Products({
       me.id,
       drillPeriod,
       attentionReason,
+      onlyAttention,
       filters,
     ],
     initialPageParam: undefined as string | undefined,
@@ -232,6 +238,7 @@ export default function Products({
             query: {
               ...filters,
               attention_reason: attentionReason,
+              only_attention: onlyAttention || undefined,
               period: drillPeriod,
               cursor: pageParam,
               limit: 200,
@@ -248,6 +255,9 @@ export default function Products({
     () => pages?.flatMap((page) => page.items) ?? [],
     [pages],
   );
+  const explain = (metric: string, row: Product): ExplainRequest | undefined =>
+    pages?.[0]?.period && { source: "products", metric, period: pages[0].period,
+      filters: { sku: row.id, provider: metric === "stock" || !drillPeriod ? "all" : filters.provider } };
   const chosenColumns = prefs.current.columns ?? defaultView.columns!;
   const availableColumns = (Object.keys(columnNames) as Column[]).filter(
     (c) => finance || !["revenue", "change", "channels"].includes(c),
@@ -412,7 +422,7 @@ export default function Products({
         : columnNames[id],
       cell: ({ row: { original: r } }) =>
         id === "revenue" ? (
-          <Value value={r.revenue} currency />
+          <ExplainValue request={explain("revenue", r)} label={p.revenue}><Value interactive={false} value={r.revenue} currency /></ExplainValue>
         ) : id === "change" ? (
           <Delta
             value={
@@ -424,7 +434,7 @@ export default function Products({
         ) : id === "channels" ? (
           <Channels product={r} />
         ) : id === "stock" ? (
-          <Value value={r.stock} snapshotAt={r.stock_as_of} />
+          <ExplainValue request={explain("stock", r)} attention={r.attention} label={p.stock}><Value interactive={false} value={r.stock} snapshotAt={r.stock_as_of} /></ExplainValue>
         ) : (
           <StatusBadge product={r} reason={statusReason(r)} />
         ),
@@ -783,6 +793,9 @@ export default function Products({
             </BulkBar>
           )}
           {!finance && <p className="section-note">{p.noFinancialColumns}</p>}
+          <SourceFreshness kinds={["stock"]} />
+          <AttentionFilter count={onlyAttention ? pages?.[0]?.total ?? 0 : rows.filter((row) => row.attention).length}
+            only={onlyAttention} onChange={setOnlyAttention} />
           <QueryState
             pending={listing.isPending}
             error={listing.error}
@@ -848,12 +861,12 @@ export default function Products({
                         </button>
                         <strong title={r.name}>{r.name}</strong>
                         <small>{r.code}</small>
-                        <Value value={r.revenue} currency />
+                        <ExplainValue request={explain("revenue", r)} label={p.revenue}><Value interactive={false} value={r.revenue} currency /></ExplainValue>
                         <Trend product={r} />
                         <Channels product={r} />
                         <span>
                           {p.stock}:{" "}
-                          <Value value={r.stock} snapshotAt={r.stock_as_of} />
+                          <ExplainValue request={explain("stock", r)} attention={r.attention} label={p.stock}><Value interactive={false} value={r.stock} snapshotAt={r.stock_as_of} /></ExplainValue>
                         </span>
                         <StatusBadge product={r} reason={statusReason(r)} />
                         <Button

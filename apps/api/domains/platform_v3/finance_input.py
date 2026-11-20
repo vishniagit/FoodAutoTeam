@@ -168,7 +168,8 @@ def source_apply(identity: str, body: sources_api.Apply, user=Depends(require('f
 
 @router.get('/finance/calendar', response_model=s.Data)
 def calendar(months: str = Query(min_length=7, max_length=95), user=Depends(require('finance.read')), db=Depends(db_session)):
-    return jsonable_encoder(service.plans(db, user, months))
+    from ...services.explain.secondary_finance import annotate_cash
+    return jsonable_encoder(annotate_cash(db, user, service.plans(db, user, months)))
 
 
 @router.put('/finance/plans/{identity}', response_model=s.Data)

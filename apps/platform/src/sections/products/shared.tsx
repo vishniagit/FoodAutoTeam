@@ -42,11 +42,13 @@ export function Value({
   currency = false,
   percent = false,
   snapshotAt,
+  interactive = true,
 }: {
   value?: Measure;
   currency?: boolean;
   percent?: boolean;
   snapshotAt?: string | null;
+  interactive?: boolean;
 }) {
   const n =
     snapshotAt && value?.value == null && value?.known_value != null
@@ -58,10 +60,11 @@ export function Value({
         {p.noOwnSalesShort}
       </span>
     );
-  if (n === null) return <Missing reason={value?.reason} />;
-  // "≥ 0" says nothing: an incomplete snapshot with nothing counted is unknown.
-  if (snapshotAt && !value?.complete && n === 0)
-    return <Missing reason={value?.reason ?? p.partialMeasure} />;
+  // A partial snapshot with no counted stock remains unknown.
+  if (n === null || (snapshotAt && !value?.complete && n === 0)) {
+    const reason = value?.reason ?? p.partialMeasure;
+    return interactive ? <Missing reason={reason} /> : <Quiet reason={reason} />;
+  }
   return (
     <span
       title={

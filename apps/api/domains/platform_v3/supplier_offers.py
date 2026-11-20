@@ -139,4 +139,5 @@ def read_job(identity: s.Identity, user=Depends(manage), db=Depends(db_session))
 
 @router.get('/comparisons/{brief_id}', response_model=s.SupplierQuoteComparison)
 def comparison(brief_id: s.Identity, user=Depends(actor), db=Depends(db_session)):
-    return supplier_offer_comparison.comparison(db, user, brief_id)
+    from ...services.explain.new_products import comparison_attention
+    return comparison_attention(db, user, supplier_offer_comparison.comparison(db, user, brief_id))

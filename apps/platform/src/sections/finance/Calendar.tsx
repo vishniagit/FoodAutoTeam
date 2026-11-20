@@ -1,3 +1,7 @@
+import { useExplain } from "../../explain/context";
+import Chart from "../sales/Chart";
+import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
+import { attentionOf } from "../../explain/model";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { monthPeriod, type ExplainRequest } from "../../explain/model";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
@@ -34,6 +38,11 @@ import {
 import { ExportButton } from "./InputShared";
 export default function Calendar({ months, me }: { months: string[]; me: Me }) {
   const range = { since: monthPeriod(months[0]).since, until: monthPeriod(months.at(-1)!).until };
+  const showExplain = useExplain();
+  const forecast = (account: unknown, metric: "funding_gap" | "net", day?: string): ExplainRequest => ({
+    source: "cash_forecast", metric, period: range, filters: { account: text(account) },
+    path: day ? [{ dimension: "account", key: text(account) }, { dimension: "day", key: day }] : [],
+  });
   const cash = (metric: string, account: unknown, month?: unknown): ExplainRequest => ({
     source: "cashflow", metric, period: range, filters: { view: "dds", account: text(account) },
     path: month ? [{ dimension: "month", key: text(month) }] : [],
@@ -52,6 +61,7 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
         }),
       ),
   });
+  const marked = useAttentionFilter(list(query.data?.cashflow), (row) => !!attentionOf(row.attention));
   const dictionary = useQuery({
     queryKey: [...financeKey, "dictionary"],
     queryFn: () => response(api.GET("/v3/finance/dictionary")),
@@ -100,9 +110,13 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
             >
               <Card title={f2.cashflow}>
             <p className="muted">{f2.forecastHint}</p>
-            {list(query.data.cashflow).length === 0 && <NoData />}
-            {list(query.data.cashflow).map((account) => (
-              <section key={text(account.code)}>
+            <AttentionFilter {...marked.controls} />
+            {marked.rows.length === 0 && <NoData />}
+            {marked.rows.map((account) => {
+              const pending = list(record(account.forecast).daily);
+              const balances = new Map(pending.map((row) => [text(row.day), Number(row.balance)]));
+              const days = [...balances.keys()];
+              return <section key={text(account.code)}>
                 <h3>{text(account.name)}</h3>
                 <p>
                   {f2.opening}: <ExplainValue request={cash("opening", account.code)}><Value value={account.opening} /></ExplainValue> ·{" "}
@@ -129,11 +143,25 @@ export default function Calendar({ months, me }: { months: string[]; me: Me }) {
                 <p>
                   {f2.forecast}:{" "}
                   {account.forecast
-                    ? text(record(account.forecast).funding_gap, f.missing)
+                    ? <ExplainValue request={forecast(account.code, "funding_gap")} attention={attentionOf(account.attention)} label={f2.forecast}>
+                        <Value value={record(account.forecast).funding_gap} />
+                      </ExplainValue>
                     : f2.missingBalance}
                 </p>
-              </section>
-            ))}
+                {days.length > 0 && (
+                  <Chart id={`finance.cash-forecast.${text(account.code)}`} label={f2.forecast}
+                    labels={days.map(date)} pointIds={days} values={days.map((day) => balances.get(day) ?? null)} unit="₽"
+                    pointAttention={(point) => {
+                      const warning = attentionOf(account.attention);
+                      const balance = balances.get(point.pointId ?? "");
+                      return warning && balance !== undefined && -balance > Number(warning.threshold)
+                        ? { ...warning, actual: String(-balance) } : undefined;
+                    }}
+                    onPointClick={(point) => showExplain?.(forecast(account.code, "net", point.pointId))}
+                  />
+                )}
+              </section>;
+            })}
           </Card>
             </ScreenBlock>
             <ScreenBlock

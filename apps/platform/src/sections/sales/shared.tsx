@@ -28,14 +28,16 @@ export function Value({
   value,
   currency = false,
   percent = false,
+  interactive = true,
 }: {
   value?: Measure | null;
   currency?: boolean;
   percent?: boolean;
+  interactive?: boolean;
 }) {
   const n = numeric(value);
   return n === null ? (
-    <Missing reason={value?.reason} />
+    interactive ? <Missing reason={value?.reason} /> : <span className="muted" title={value?.reason ?? t.missingReason}>{t.missing}</span>
   ) : (
     <AnimatedNumber scope="kpi" value={n} format={v => currency ? money(v) : percent ? formatPct(v) : nf.format(v).replace(/-/g, "−")}/>
   );

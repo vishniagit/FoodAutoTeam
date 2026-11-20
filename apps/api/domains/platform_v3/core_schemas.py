@@ -280,6 +280,7 @@ class ProductChannel(BaseModel):
 
 
 class ProductItem(ProductRef):
+    attention: AttentionSignal | None = None
     is_component: bool = False
     category: str
     brand: str
@@ -453,6 +454,7 @@ class Prices(BaseModel):
 
 
 class AdItem(BaseModel):
+    attention: AttentionSignal | None = None
     id: str | None
     name: str
     spend: Measure

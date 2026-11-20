@@ -3,6 +3,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 from pydantic import Field
+from ...services.attention_rules import AttentionSignal
 from ...report_schemas import Strict, ReportPeriod, AIEstimate, SummaryResult
 
 
@@ -200,6 +201,8 @@ class Buyouts(Strict):
 
 
 class Forecast(Strict):
+    attention: AttentionSignal | None = None
+    period: ReportPeriod | None = None
     revenue: str | None
     ending: int | None
     at: str

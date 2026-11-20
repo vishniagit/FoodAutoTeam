@@ -1,3 +1,5 @@
+import { ExplainValue } from "../../explain/ExplainValue";
+import { snapshotPeriod } from "../../explain/screen";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { TableRows } from "../../ui/TableRows";
@@ -44,7 +46,9 @@ export function Matching({
               layoutCopy.details,
             )}
           >
-            <Card title={`${p.missing} · ${query.data.missing.length}`}>
+            <Card title={p.missing} aside={<ExplainValue label={p.missing} request={{ source: "products", metric: "missing", period: snapshotPeriod() }}>
+              {query.data.missing.length}
+            </ExplainValue>}>
             <div className="table-scroll" tabIndex={0}>
               <TableRows tableId="products.matching.missing" caption={`${p.missing} · ${query.data.missing.length}`}
                   headings={
@@ -85,7 +89,9 @@ export function Matching({
               layoutCopy.details,
             )}
           >
-            <Card title={`${p.unlinked} · ${query.data.unlinked.length}`}>
+            <Card title={p.unlinked} aside={<ExplainValue label={p.unlinked} request={{ source: "products", metric: "unlinked", period: snapshotPeriod() }}>
+              {query.data.unlinked.length}
+            </ExplainValue>}>
             <div className="table-scroll" tabIndex={0}>
               <TableRows tableId="products.matching.unlinked" caption={`${p.unlinked} · ${query.data.unlinked.length}`}
                   headings={
@@ -125,7 +131,9 @@ export function Matching({
               layoutCopy.details,
             )}
           >
-            <Card title={`${p.aliases} · ${query.data.aliases.length}`}>
+            <Card title={p.aliases} aside={<ExplainValue label={p.aliases} request={{ source: "products", metric: "aliases", period: snapshotPeriod() }}>
+              {query.data.aliases.length}
+            </ExplainValue>}>
             <p className="muted">{p.aliasHint}</p>
             <div className="table-scroll" tabIndex={0}>
               <TableRows tableId="products.matching.aliases" caption={`${p.aliases} · ${query.data.aliases.length}`}

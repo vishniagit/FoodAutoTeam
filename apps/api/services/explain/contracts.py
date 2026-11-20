@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from ...report_schemas import ReportPeriod
 from ..attention_rules import AttentionSignal
 
-Source = Literal['pnl', 'cashflow', 'unit', 'marketplace_finance', 'sales_summary', 'report', 'myday_kpi', 'budget']
+Source = Literal['pnl', 'cashflow', 'unit', 'marketplace_finance', 'sales_summary', 'report', 'myday_kpi', 'budget', 'supply', 'marketing', 'products', 'new_products', 'cash_forecast', 'unit_scenarios']
 
 
 class PathItem(BaseModel):

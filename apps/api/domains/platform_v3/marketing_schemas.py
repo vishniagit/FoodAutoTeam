@@ -244,10 +244,14 @@ class MarketingWeekSource(BaseModel):
     reason: str | None
 
 
+from ...services.attention_rules import AttentionSignal
+
+
 class MarketingWeekSpend(BaseModel):
     """V25: ad spend of the last 7 loaded days; amounts are None without finance access."""
     since: date
     until: date
+    attention: AttentionSignal | None = None
     previous_since: date
     previous_until: date
     total: Decimal | None

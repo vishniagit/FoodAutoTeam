@@ -10,6 +10,7 @@ from ...workspace_models import Supplier
 from ...services import stock_v2, wb_stock_v2, turnover_v2, stuck_v2, onec_stock, shipments_v2, purchase_orders_v2, supplier_directory, lots_v2
 from ...domains.workspace_v2 import recommendations
 from ...services.platform_ops_cache import cached
+from ...services.explain import supply as detail
 from . import ops_schemas as s
 from .ops_common import private_response, whole_assortment
 from .core_schemas import TaskCreate, TaskDetail
@@ -22,7 +23,12 @@ router = APIRouter(prefix='/supply', tags=['platform-supply'], dependencies=[Dep
 def forecast(period: str = Query('30d', max_length=32), provider: Literal['all', 'wb', 'ozon', 'ym'] = 'all',
              user=Depends(require('procurement.read')), db=Depends(db_session)):
     from ...services import insight_analyses, platform_core
-    return insight_analyses.forecast(db, user, platform_core.period(period, db, user), provider)
+    window = platform_core.period(period, db, user)
+    data = insight_analyses.forecast(db, user, window, provider)
+    from ...services import attention_rules
+    settings = attention_rules.read(db, user)
+    warning = detail.source_warning(settings, stock_v2.overview(db, user, provider))
+    return {**detail.mark(data, warning), 'period': window}
 
 
 def screen(data):
@@ -48,7 +54,9 @@ def replenishment(user=Depends(require('procurement.read')), db=Depends(db_sessi
                                 for row in stock['products'] if row['id'] == item['id']]
         return screen(data)
     freshness = onec_stock.warehouse_freshness(db, user['tenant_id'])
-    return cached(db, user, 'replenishment', build, freshness['status'])
+    result = cached(db, user, 'replenishment', build, freshness['status'])
+    detail.annotate(db, user, result['data'], 'replenishment')
+    return result
 
 
 @router.post('/task', response_model=TaskDetail, status_code=201, dependencies=[Depends(require('procurement.read'))])
@@ -75,20 +83,24 @@ def create_task(body: s.SupplyTask, user=Depends(require('tasks.write')), db=Dep
 
 @router.get('/stock', response_model=s.SupplyScreen)
 def stock(provider: Literal['all', 'wb', 'ozon', 'ym'] = 'all', user=Depends(require('catalog.read')), db=Depends(db_session)):
-    return cached(db, user, 'stock', lambda: screen(stock_v2.overview(db, user, provider)), provider)
+    result = cached(db, user, 'stock', lambda: screen(stock_v2.overview(db, user, provider)), provider)
+    detail.annotate(db, user, result['data'], 'stock')
+    return result
 
 
 @router.get('/warehouse', response_model=s.SupplyScreen)
 def warehouse(user=Depends(require('catalog.read')), db=Depends(db_session)):
     data = onec_stock.overview(db, user['tenant_id'])
     data['freshness'] = onec_stock.warehouse_freshness(db, user['tenant_id'])
-    return screen(data)
+    return screen(detail.annotate(db, user, data, 'warehouse'))
 
 
 @router.get('/wb', response_model=s.SupplyScreen)
 def wb(days: int = Query(28), user=Depends(require('catalog.read')), db=Depends(db_session)):
     horizon(days)
-    return cached(db, user, 'wb-stock', lambda: screen(wb_stock_v2.report(db, user, days)), days)
+    result = cached(db, user, 'wb-stock', lambda: screen(wb_stock_v2.report(db, user, days)), days)
+    detail.annotate(db, user, result['data'], 'wb')
+    return result
 
 
 @router.get('/stuck', response_model=s.SupplyScreen)
@@ -101,13 +113,18 @@ def turnover(period: str = Query('30d', max_length=32), provider: Literal['all',
              threshold: int = Query(90, ge=1, le=730), user=Depends(require('catalog.read')), db=Depends(db_session)):
     from ...services import insight_analyses, platform_core
     window = platform_core.period(period, db, user)
-    return cached(db, user, 'turnover-a7', lambda: screen(insight_analyses.turnover(db, user, window, provider, threshold)), period, provider, threshold)
+    result = cached(db, user, 'turnover-a7', lambda: screen(insight_analyses.turnover(db, user, window, provider, threshold)), period, provider, threshold)
+    detail.annotate(db, user, result['data'], 'turnover')
+    result['data']['period'] = window.model_dump(mode='json')
+    return result
 
 
 @router.get('/ozon-regions', response_model=s.SupplyScreen)
 def ozon_regions(days: int = Query(28), user=Depends(require('catalog.read')), db=Depends(db_session)):
     horizon(days)
-    return cached(db, user, 'ozon-regions', lambda: screen(shipments_v2.plan(db, user, days)), days)
+    result = cached(db, user, 'ozon-regions', lambda: screen(shipments_v2.plan(db, user, days)), days)
+    detail.annotate(db, user, result['data'], 'ozon')
+    return result
 
 
 @router.get('/orders', response_model=s.SupplyScreen)

@@ -153,7 +153,7 @@ def prices(db, user, skus):
 
 def listing(db, user, *, q='', status='active', provider='all', no_sales=None, has_cost=None, abc='',
             sort='name', cursor=None, limit=50, identity=None, content_data=None, category='',
-            stock_level='all', attention=False, attention_reason='', direction=None, period=None):
+            stock_level='all', attention=False, attention_reason='', direction=None, period=None, only_attention=False):
     core.authorize(user, 'catalog.read')
     if has_cost is not None and 'finance.read' not in permissions(user): raise HTTPException(403, 'Нет права на себестоимость')
     window = core.period(period, db, user) if period else core.period(db=db, user=user)
@@ -230,6 +230,11 @@ def listing(db, user, *, q='', status='active', provider='all', no_sales=None, h
             'cost': core.redact(user, core.measure(cost)), 'has_cost': cost is not None if finance else None,
             'content_rating': core.measure(sum(ratings)/len(ratings) if ratings else None),
             'content_errors': sum(v['errors'] for v in content) if content else None, 'no_sales_30d': no_sale})
+    from . import attention_rules
+    from .explain.products import annotate_product
+    thresholds = attention_rules.read(db, user)
+    for row in rows:
+        annotate_product(thresholds, row)
     classify(rows)
     categories = sorted({r['category'] for r in rows if r['category']})
     if attention or attention_reason:
@@ -242,6 +247,7 @@ def listing(db, user, *, q='', status='active', provider='all', no_sales=None, h
             (has_cost is None or r['has_cost'] == has_cost) and (not abc or r['abc'] == abc) and
             (not category or r['category'] == category) and
             (not attention or flagged.get(r['id']) or r['content_errors']) and
+            (not only_attention or r.get('attention')) and
             (not attention_reason or (r['content_errors'] is None if attention_reason == 'missing_content' else any(flag['key'] == attention_reason for flag in flagged.get(r['id'], [])))) and
             (stock_level == 'all' or r['stock']['value'] is not None and
              (Decimal(r['stock']['value']) == 0 if stock_level == 'none' else
@@ -253,7 +259,7 @@ def listing(db, user, *, q='', status='active', provider='all', no_sales=None, h
         return (value is None, Decimal(value) * (-1 if descending else 1) if value is not None else Decimal(0), row['id'])
     rows.sort(key=key, reverse=sort == 'name' and descending); total = len(rows)
     scope = core.cursor_scope(user, 'products', [q, status, provider, no_sales, has_cost, abc, sort, bool(period), str(window.since), str(window.until), identity,
-        category, stock_level, attention, attention_reason, direction])
+        category, stock_level, attention, attention_reason, direction, only_attention])
     after = core.decode_cursor(cursor, scope)
     if after is not None:
         try:
@@ -313,7 +319,7 @@ def detail(db, user, identity, *, period=None, provider='all'):
     differences = [{'field': k, 'values': values} for k, values in fields.items() if len(set(values.values())) > 1]
     sales_providers = ('wb', 'ozon', 'ym') if provider == 'all' else (provider,)
     daily = {(str(r['dimensions']['day']), r['dimensions']['provider']): r['metrics'] for r in days}
-    return {**extra, 'sales_period': sales_window,
+    return {**extra, 'sales_period': sales_window, 'product_period': window,
         'weekly': [{'day': r['dimensions']['week'], 'provider': r['dimensions']['provider'], 'metrics': r['metrics']} for r in weeks],
         'product': product, 'content': extra['content'], 'content_reason': content['limitation'] if not cards else None,
         'differences': differences, 'daily': [{'day': day, 'provider': provider, 'metrics': daily.get((str(day), provider), missing_metrics())}

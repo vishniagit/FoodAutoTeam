@@ -84,4 +84,5 @@ def prices(opts=Depends(options), user=Depends(sales_user), db=Depends(db_sessio
 
 @router.get('/ads', response_model=s.Ads)
 def ads(opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):
-    return service.ads(db, user, **opts)
+    from ...services.explain.marketing import annotate_ads
+    return annotate_ads(db, user, service.ads(db, user, **opts), **opts)

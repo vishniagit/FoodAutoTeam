@@ -86,8 +86,9 @@ def normalize(target, terms, finance, *, today):
         base /= vat
     elif not finance.price_includes_vat and target.vat == 'gross':
         base *= vat
-    extra = sum(cost.amount_rub for key in s.SupplierQuoteCosts.model_fields
-                if (cost := getattr(finance.costs, key)).treatment == 'add')
+    e._tco_parts = {'goods': base, **{key: cost.amount_rub for key in s.SupplierQuoteCosts.model_fields
+                    if (cost := getattr(finance.costs, key)).treatment == 'add'}}
+    extra = sum(e._tco_parts.values()) - base
     e.tco_batch = money(base + extra)
     e.tco_unit = money((base + extra) / target.units)
     return e
@@ -216,6 +217,7 @@ def comparison(db, user, identity):
         result.candidates.append(item)
         if not offer:
             continue
+        item._offer_id = offer.id
         item.offer_revision = offer.revision
         if offer.status == 'draft':
             item.status, item.reason = 'draft', 'Закупщик ещё не подтвердил КП'
@@ -235,5 +237,6 @@ def comparison(db, user, identity):
         if private_finance:
             finance = s.FinanceInputs.model_validate(offer.finance) if offer.finance else None
             item.economics = normalize(target, terms, finance, today=service.today())
-            add_benchmarks(item.economics, finance, report, goal, scenarios)
+            if finance is not None:
+                add_benchmarks(item.economics, finance, report, goal, scenarios)
     return result

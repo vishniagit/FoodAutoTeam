@@ -10,12 +10,13 @@ from ..platform_models import AttentionSettings
 from ..security import effective_roles, permissions
 from .audit import log
 
-Rule = Literal['profit', 'sales_drop', 'stock', 'returns', 'drr', 'budget', 'expense_review', 'price', 'stale']
+Rule = Literal['profit', 'sales_drop', 'stock', 'returns', 'drr', 'budget', 'expense_review', 'price', 'stale', 'forecast_gap']
 Level = Literal['critical', 'serious']
 Provider = Literal['wb', 'ozon', 'ym']
-SourceKind = Literal['sales', 'prices', 'finance', 'tonya', 'unit_sheet', 'fulfillment']
+SourceKind = Literal['sales', 'prices', 'finance', 'tonya', 'unit_sheet', 'fulfillment', 'stock', 'ads']
 FRESHNESS_DAYS: dict[SourceKind, int] = {
     'sales': 2, 'prices': 2, 'finance': 8, 'tonya': 2, 'unit_sheet': 2, 'fulfillment': 2,
+    'stock': 2, 'ads': 2,
 }
 
 
@@ -86,6 +87,7 @@ DEFAULTS = {
     'expense_review': Threshold(serious=7),
     'price': Threshold(critical=0),
     'stale': Threshold(critical=0),
+    'forecast_gap': Threshold(critical=0),
 }
 LABELS = {
     'profit': 'Убыток или маржа ниже цели', 'sales_drop': 'Падение продаж, %',
@@ -93,6 +95,7 @@ LABELS = {
     'drr': 'ДРР выше цели', 'budget': 'Исполнение бюджета, %',
     'expense_review': 'Расход без статьи или на проверке, дней',
     'price': 'Цена ниже минимума', 'stale': 'Источник устарел или синхронизация упала',
+    'forecast_gap': 'Прогноз показывает кассовый разрыв',
 }
 LOW = {'profit', 'sales_drop', 'stock', 'price'}
 

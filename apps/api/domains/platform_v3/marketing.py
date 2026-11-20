@@ -144,6 +144,7 @@ def week(request: Request, user=Depends(reader), db=Depends(db_session)):
     day = links.today()
     yesterday = day - timedelta(days=1)
     from ...services import marketing_week, platform_core
+    from ...services.explain.marketing import annotate_week
     window = platform_core.period('7d', db, user)
     upcoming, finished, placed = [], [], 0
     for row in service.list_rows(db, user):
@@ -156,7 +157,7 @@ def week(request: Request, user=Depends(reader), db=Depends(db_session)):
             finished.append(row)
     return {'upcoming': service.placement_views(db, user, upcoming[::-1], base(request)),
             'yesterday': service.placement_views(db, user, finished, base(request)),
-            'spend': marketing_week.spend(db, user, placed)}
+            'spend': annotate_week(db, user, marketing_week.spend(db, user, placed))}
 
 
 @router.get('/markers', response_model=s.MarketingMarkers)

@@ -359,7 +359,8 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
         'pending_units': evidence.get('pending_units', 0),
         'warnings': ['Нет истории дней с положительным остатком: оценка по 30 календарным дням'] if any(c['in_stock_days'] is None for c in shortages) else [],
         'lots': evidence['lots'][:20], 'lots_total': len(evidence['lots']), 'channels': shortages, 'blockers': blockers,
-        'basis': 'catalog_units_registered_warehouse_and_open_orders'}
+        'basis': 'catalog_units_registered_warehouse_and_open_orders',
+        'calculation': {'daily': str(daily), 'horizon': horizon, 'channel_need': str(raw)}}
     if money_visible:
         price, source, quote_id = None, None, None
         quoted = [q for q in evidence['quotes'] if q['supplier_id'] == line['supplier_id'] and q['quantity'] == quantity]

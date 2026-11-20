@@ -200,6 +200,9 @@ export function Unit({ month }: { month: string }) {
     <ScreenLayout page="finance:unit">
       <>
       <ScreenBlock id="channels" title={a7.channels}><ChannelMargins month={month} /></ScreenBlock>
+        {query.data && list(query.data.scenarios.items).length > 0 && (
+          <SavedUnitScenarios month={month} scenarios={list(query.data.scenarios.items)} />
+        )}
         {!!unlinkedScope.count && (
           <ScreenBlock
             id="details"
@@ -210,6 +213,13 @@ export function Unit({ month }: { month: string }) {
         </Card>
           </ScreenBlock>
         )}
+      <State query={query} />
+      {query.data && (
+          <ScreenBlock
+            id="details-1"
+            title={blockTitle(unitSync.planTitle, layoutCopy.details)}
+          >
+            <Card title={unitSync.planTitle}>
       <Toolbar>
         <ExportButton
           body={{
@@ -237,13 +247,6 @@ export function Unit({ month }: { month: string }) {
           onChange={setProvider}
         />
       </Toolbar>
-      <State query={query} />
-      {query.data && (
-          <ScreenBlock
-            id="details-1"
-            title={blockTitle(unitSync.planTitle, layoutCopy.details)}
-          >
-            <Card title={unitSync.planTitle}>
           {comparisons.length ? (
             <Table
               tableId="finance.readouts.2"
@@ -286,13 +289,14 @@ export function Unit({ month }: { month: string }) {
                     />
                   </td>
                   <td className="numeric">
-                    <Value
+                    <ExplainValue request={{ source: "unit_scenarios", metric: "ff", period: monthPeriod(month), filters: { offer: text(r.offer_id) } }}
+                      attention={attentionOf(record(r.fulfillment).attention)} label={unitSync.ff}><Value
                       value={record(r.fulfillment).per_unit}
                       reason={text(
                         record(r.fulfillment).reason,
                         unitSync.missing,
                       )}
-                    />
+                    /></ExplainValue>
                     {!!record(r.fulfillment).basis && (
                       <small
                         title={
@@ -575,5 +579,38 @@ export function Payouts() {
       )}
     </>
     </ScreenLayout>
+  );
+}
+
+
+function SavedUnitScenarios({ month, scenarios }: { month: string; scenarios: ReturnType<typeof list> }) {
+  const projected = scenarios.flatMap((revision) => {
+    const snapshot = record(revision.snapshot);
+    return list(snapshot.items).map((row) => ({
+      ...row, revisionId: text(revision.id), scenario: text(record(snapshot.inputs).name),
+    }));
+  });
+  const marked = useAttentionFilter(projected, (row) => !!attentionOf(record(row).attention));
+  return (
+    <ScreenBlock id="scenarios" title={unitSync.savedScenarios}>
+      <Card title={unitSync.savedScenarios}>
+        <AttentionFilter {...marked.controls} />
+        <Table tableId="finance.unit.scenarios" caption={unitSync.savedScenarios} headings={[unitSync.scenario, f.code, unitSync.scenarioProfit]}>
+          {marked.rows.map((row) => (
+            <tr key={row.revisionId + text(record(row).offer_id)}>
+              <th scope="row">{row.scenario}</th>
+              <td>{text(record(row).name)}</td>
+              <td className="numeric">
+                <ExplainValue request={{ source: "unit_scenarios", metric: "profit", period: monthPeriod(month),
+                  filters: { revision: row.revisionId, offer: text(record(row).offer_id) } }}
+                  attention={attentionOf(record(row).attention)} label={unitSync.scenarioProfit}>
+                  <Value value={record(record(row).totals).profit} />
+                </ExplainValue>
+              </td>
+            </tr>
+          ))}
+        </Table>
+      </Card>
+    </ScreenBlock>
   );
 }

@@ -1,3 +1,4 @@
+import { monthPeriod } from "../../explain/model";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -46,6 +47,8 @@ export default function Calendar({
         <div className="m19-budget" aria-label={m.budgetPeriod}>
           {(["plan", "actual", "linked", "unlinked"] as const).map((key) => (
             <Kpi key={key} label={m[key]} value={money(budget?.[key])}
+              explain={finance && budget ? { source: "marketing", metric: key, period: monthPeriod(range.month.slice(0, 7)),
+                filters: { view: "calendar" } } : undefined}
               hint={finance ? (budget?.[key] == null ? m.empty : monthLabel(anchor)) : m.noAccess} />
           ))}
         </div>

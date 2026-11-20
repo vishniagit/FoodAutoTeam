@@ -68,6 +68,18 @@
   align-items: center;
   gap: var(--s1);
   min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.explain-crumbs li > :is(button, [aria-current="step"]) {
+  flex-shrink: 1;
+  min-inline-size: 0;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-align: start;
+}
+.explain-crumbs li > button {
+  height: auto;
+  min-block-size: var(--control-compact);
 }
 .explain-crumbs [aria-current="step"] { font-weight: 600; }
 .explain-crumb-sep { color: var(--muted); flex: none; }
