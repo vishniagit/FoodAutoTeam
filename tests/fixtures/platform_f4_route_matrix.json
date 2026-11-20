@@ -5439,5 +5439,26 @@
       "attention.write"
     ],
     "handler": "apps.api.domains.platform_v3.explain.save_attention_settings"
+  },
+  "GET /v3/sales/ads/detail": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.ads_search.ads_detail"
+  },
+  "GET /v3/sales/search-clusters": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.ads_search.search_clusters"
+  },
+  "GET /v3/sales/search-queries": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.ads_search.search_queries"
   }
 }

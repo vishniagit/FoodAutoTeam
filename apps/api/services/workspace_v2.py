@@ -26,6 +26,7 @@ def source_status(db, tenant):
     # A stream with no verified source contract (Ozon reviews, questions and
     # ads; the WB-only funnel) can never load and is not shown as pending.
     from ..connectors.marketplace_work import CONTRACTS
+    from ..connectors.ads_search import search_stream_error
     rows = db.execute(select(Stream,Account).join(Account,and_(Account.id == Stream.account_id,Account.tenant_id == Stream.tenant_id)).where(Stream.tenant_id == tenant).order_by(Account.provider,Stream.kind)).all()
     from .marketplace_work import instant, ACTIVE
     at = now()
@@ -38,7 +39,7 @@ def source_status(db, tenant):
         latest[job.stream_id] = job
     result = []
     for stream, account in rows:
-        if (account.provider, stream.kind) not in CONTRACTS:
+        if (account.provider, stream.kind) not in CONTRACTS or (stream.kind == 'search_queries' and not stream.enabled):
             continue
         job = latest.get(stream.id)
         retry = instant(job.next_attempt_at) if job and job.status in (*ACTIVE, 'scheduled') else None
@@ -49,7 +50,7 @@ def source_status(db, tenant):
             ahead = [instant(value) for value in db.scalars(select(Job.next_attempt_at).where(Job.tenant_id == tenant, Job.stream_id == stream.id,
                 Job.status.in_((*ACTIVE, 'scheduled')), Job.next_attempt_at.is_not(None)))]
             retry, queued_behind = min((value for value in ahead if value > at), default=None), True
-        message=(job.error if job else stream.error) or ''
+        message=search_stream_error(stream.kind, job.error if job else stream.error) or ''
         quota=message.startswith('Площадка ограничила')
         waiting = bool(job and job.status == 'scheduled' or stream.enabled and retry and retry > at and (quota or not message))
         denied = bool((job.error if job else stream.error) and any(key in (job.error if job else stream.error).lower() for key in ('доступ', 'ключ', '401', '403')))

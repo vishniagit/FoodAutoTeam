@@ -69,6 +69,7 @@ export const explainCopy = {
     content_missing: "Отсутствующие материалы, шт.",
     processing_error: "Ошибки обработки, шт.",
     feedback_unanswered: "Обращение без ответа, дни",
+    ad_cluster_waste: "Расход за 7 дней без заказов, ₽",
     cohort_gap: "Пропуски данных воронки, шт.",
   },
 } as const;

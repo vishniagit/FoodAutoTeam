@@ -4,7 +4,7 @@ import json
 import time
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import StreamingResponse
@@ -67,7 +67,8 @@ def snapshot(request, since):
                 result.append(('notification', row.id, str(row.last_event_at) + ':' + str(row.event_count),
                                {'id': row.id, 'kind': row.kind, 'event_count': row.event_count}))
         if 'integrations.read' in permissions(user):
-            for stream in db.scalars(select(MarketplaceStream).where(MarketplaceStream.tenant_id == user['tenant_id'], MarketplaceStream.last_success_at >= since)
+            for stream in db.scalars(select(MarketplaceStream).where(MarketplaceStream.tenant_id == user['tenant_id'], MarketplaceStream.last_success_at >= since,
+                                     or_(MarketplaceStream.kind != 'search_queries', MarketplaceStream.enabled.is_(True)))
                                      .order_by(MarketplaceStream.last_success_at, MarketplaceStream.id)):
                 result.append(('sync_completed', stream.id, str(stream.last_success_at), {'id': stream.id, 'kind': stream.kind, 'last_success_at': stream.last_success_at}))
         if 'tables.read' in permissions(user):

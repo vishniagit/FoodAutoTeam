@@ -135,6 +135,7 @@ export const p3 = {
     promo_leave: "Выход из акции",
     review_reply: "Ответ на отзыв",
     question_answer: "Ответ на вопрос",
+    ads_minus: "Минус-фразы WB",
   },
   actionStatuses: {
     draft: "Черновик",

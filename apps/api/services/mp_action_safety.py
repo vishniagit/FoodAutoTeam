@@ -151,3 +151,52 @@ def actor_name(db,tenant,identity):
     if key not in cache:
         cache[key]=db.scalar(select(Employee.name).where(Employee.tenant_id==tenant,Employee.subject==identity).order_by(Employee.id).limit(1)) or 'Нет данных: имя участника'
     return cache[key]
+
+
+def prepare_ads_minus(db, user, body):
+    """Build the replacement from the last complete local get-minus response."""
+    from ..connectors.mp_actions import clean, positive
+    from ..connectors.http import ResponseError
+    from ..marketplace_work_models import MarketplaceFact
+    from .ads_search_capture import phrases
+    from .marketplace_work import account_key
+
+    payload = body.payload
+    required = {'account_id', 'campaign_id', 'external_sku', 'phrases'}
+    if (body.provider != 'wb' or set(payload) - {'remove_phrases'} != required
+            or not isinstance(payload['account_id'], str)
+            or not all(len(str(payload[key])) <= 19 and positive(payload[key]) for key in ('campaign_id', 'external_sku'))):
+        raise HTTPException(422, 'Укажите кабинет, кампанию, SKU WB и новые минус-фразы.')
+    account = db.scalar(select(MarketplaceAccount).where(MarketplaceAccount.id == payload['account_id'],
+        MarketplaceAccount.tenant_id == user['tenant_id'], MarketplaceAccount.provider == 'wb'))
+    if not account:
+        raise HTTPException(404, 'Кабинет WB не найден')
+    if account.account_key != account_key('wb'):
+        raise HTTPException(409, 'Кабинет WB не подключён к текущему ключу')
+    campaign, sku = (str(int(payload[key])) for key in ('campaign_id', 'external_sku'))
+    snapshot = next((row for row in db.scalars(select(MarketplaceFact).where(
+        MarketplaceFact.tenant_id == user['tenant_id'], MarketplaceFact.account_id == account.id,
+        MarketplaceFact.kind == 'ads_cluster_list', MarketplaceFact.category == campaign,
+        MarketplaceFact.external_sku == sku)) if 'minus' in row.raw), None)
+    if snapshot is None:
+        raise HTTPException(409, 'Сначала загрузите текущие минус-фразы в Синхронизациях.')
+    try:
+        new = phrases([term.strip() if isinstance(term, str) else term for term in payload['phrases']]) if isinstance(payload['phrases'], list) else phrases(None)
+        removed = phrases(payload.get('remove_phrases', []))
+    except ResponseError:
+        raise HTTPException(422, 'Добавьте непустые минус-фразы.') from None
+    if any(any(ord(char) < 32 for char in term) for term in new):
+        raise HTTPException(422, 'Добавьте непустые минус-фразы без управляющих символов.')
+    before = sorted(snapshot.raw['minus'])
+    if set(removed) - set(before):
+        raise HTTPException(409, 'Список минус-фраз изменился. Обновите данные кампании.')
+    after = sorted((set(before) - set(removed)) | set(new))
+    if before == after:
+        raise HTTPException(422, 'Измените список минус-фраз перед сохранением.')
+    if clean(after) != after:
+        raise HTTPException(422, 'Минус-фразы не должны содержать учётные данные.')
+    if len(after) > 1000:
+        raise HTTPException(422, 'Итоговый список превышает лимит WB: 1000 фраз.')
+    return body.model_copy(update={'subject': f'WB {campaign} · SKU {sku}', 'payload': {
+        'account_id': account.id, 'campaign_id': campaign, 'external_sku': sku,
+        'before': {'norm_queries': before}, 'norm_queries': after}})

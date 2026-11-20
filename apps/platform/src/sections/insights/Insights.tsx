@@ -42,6 +42,8 @@ import {
   type TaskContext,
 } from "./model";
 import { useInsights } from "./queries";
+import SearchSeo from "./SearchSeo";
+import { adSearchCopy } from "../ads-search/copy";
 import Analyses from "./Analyses";
 import Anomalies from "../ai/Anomalies";
 import { AiProgress, aiPhase } from "../../ui/AiProgress";
@@ -530,7 +532,7 @@ export default function Insights({
         : {}),
     }),
   );
-  const [tab, setTab] = useScreenState("tab", (params) => params.get("tab") === "anomalies" ? "anomalies" : ["analyses", "proposals"].includes(params.get("tab") ?? "") ? "analyses" : "changes",
+  const [tab, setTab] = useScreenState("tab", (params) => params.get("tab") === "seo" && me.permissions.includes("sales.read") ? "seo" : params.get("tab") === "anomalies" ? "anomalies" : ["analyses", "proposals"].includes(params.get("tab") ?? "") ? "analyses" : "changes",
   );
   const [sku, setSku] = useState<string | undefined>(
     () => new URLSearchParams(location.search).get("sku") || undefined,
@@ -556,8 +558,8 @@ export default function Insights({
         className="stack insights-screen"
         data-testid="insights"
       >
-        <PageHeader title={t.title} subtitle={t.subtitle} />
-        {tab !== "analyses" && <ScreenBlock id="signals" title={layoutCopy.signals}>
+        <PageHeader title={tab === "seo" ? adSearchCopy.seo : t.title} subtitle={tab === "seo" ? "" : t.subtitle} />
+        {tab !== "analyses" && tab !== "seo" && <ScreenBlock id="signals" title={layoutCopy.signals}>
           <SwitchOffCandidates me={me} />
         </ScreenBlock>}
         <Tabs
@@ -567,9 +569,10 @@ export default function Insights({
           { value: "changes", label: t.overview },
           { value: "analyses", label: t.proposals },
           { value: "anomalies", label: ai.anomalies },
+          ...(me.permissions.includes("sales.read") ? [{value: "seo", label: adSearchCopy.seo}] : []),
         ]}
       />
-      {tab === "anomalies" ? (
+      {tab === "seo" ? <SearchSeo period={filters.period} setPeriod={period => set({ period })} /> : tab === "anomalies" ? (
           <ScreenBlock id="signals-1" title={layoutCopy.signals}>
             <Anomalies me={me} go={go} />
           </ScreenBlock>

@@ -86,6 +86,11 @@ def prices(opts=Depends(options), user=Depends(sales_user), db=Depends(db_sessio
 
 
 @router.get('/ads', response_model=s.Ads)
-def ads(opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):
+def ads(compare: Literal['previous_period', 'previous_year', 'none'] = 'none',
+        opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):
     from ...services.explain.marketing import annotate_ads
-    return annotate_ads(db, user, service.ads(db, user, **opts), **opts)
+    from ...services.reports_v3 import previous_period
+    result = annotate_ads(db, user, service.ads(db, user, **opts), **opts)
+    if compare != 'none' and (prior := previous_period(opts['window'], compare)):
+        result['previous_summary'] = service.ads(db, user, prior, opts['provider'])['summary']
+    return result

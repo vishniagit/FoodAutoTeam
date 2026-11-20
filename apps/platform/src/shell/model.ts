@@ -224,6 +224,7 @@ export const eventKeys = {
     "myday",
     "products",
     "sales",
+    "ads-search",
     "insights",
     "finance",
     "feedback",

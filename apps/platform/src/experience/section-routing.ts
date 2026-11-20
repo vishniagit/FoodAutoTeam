@@ -4,7 +4,7 @@ export const sectionTabs = {
   tasks: ["list", "kanban", "calendar"],
   tables: ["all", "own", "shared", "system"],
   reports: ["saved", "builder", "dashboards", "marketplaces"],
-  insights: ["changes", "analyses", "anomalies"],
+  insights: ["changes", "analyses", "anomalies", "seo"],
   sales: [
     "overview",
     "trends",
@@ -64,6 +64,7 @@ export const sectionTabs = {
     "task-types",
     "users",
     "integrations",
+    "synchronizations",
     "onec",
     "notifications",
     "audit",

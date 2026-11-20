@@ -79,3 +79,37 @@
   margin: 0;
 }
 .ai-function-budget dd { margin: 0; }
+
+.p18-stream-accounts {
+  container: p18-streams / inline-size;
+}
+
+@container p18-streams (min-width: 58rem) {
+  .p18-stream-account .p12-table table {
+    table-layout: fixed;
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .p18-stream-account .p12-table th {
+    white-space: normal;
+  }
+
+  .p18-stream-account .p12-table thead th:first-child {
+    inline-size: 18%;
+  }
+
+  .p18-stream-account .p12-table thead th:nth-child(3) {
+    inline-size: 10%;
+  }
+
+  .p18-stream-account .p12-table thead th:last-child {
+    inline-size: 14%;
+  }
+
+  .p18-stream-account .p18-actions > .button {
+    max-inline-size: 100%;
+    block-size: auto;
+    white-space: normal;
+  }
+}

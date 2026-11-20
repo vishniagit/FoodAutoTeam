@@ -8,7 +8,7 @@ from ...security import actor, db_session
 from ...services import mp_actions
 
 Provider = Literal['wb', 'ozon', 'ym']
-Kind = Literal['card_create', 'card_update', 'card_media', 'price', 'promo_join', 'promo_leave', 'review_reply', 'question_answer']
+Kind = Literal['card_create', 'card_update', 'card_media', 'price', 'promo_join', 'promo_leave', 'review_reply', 'question_answer', 'ads_minus']
 Status = Literal['draft', 'confirmed', 'running', 'done', 'failed', 'verify_failed', 'cancelled', 'dry_run_ok']
 router = APIRouter(prefix='/actions', tags=['marketplace-actions'])
 

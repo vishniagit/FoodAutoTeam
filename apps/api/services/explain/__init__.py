@@ -19,11 +19,13 @@ def explain(db, user, body):
         'new_products': new_products.explain, 'cash_forecast': secondary_finance.cash,
         'unit_scenarios': secondary_finance.unit,
     }
-    from . import secondary_sales, operational, tables
+    from . import secondary_sales, operational, tables, ads_search
     adapters.update({
         'sales_analysis': secondary_sales.explain,
         'work_queue': operational.work_queue,
         'ai_table': tables.explain,
+        'ads_clusters': ads_search.clusters,
+        'search_queries': ads_search.search,
         'tasks': operational.tasks,
         'content_queue': operational.content,
         'feedback': operational.feedback,

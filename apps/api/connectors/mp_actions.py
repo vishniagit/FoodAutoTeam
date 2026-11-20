@@ -14,7 +14,7 @@ YM = 'https://api.partner.market.yandex.ru'
 WB_DOC = 'https://dev.wildberries.ru/openapi/item-management'
 OZ_DOC = 'https://docs.ozon.ru/api/seller/'
 YM_DOC = 'https://yandex.ru/dev/market/partner-api/doc/ru/reference/'
-KINDS = ('card_create', 'card_update', 'card_media', 'price', 'promo_join', 'promo_leave', 'review_reply', 'question_answer')
+KINDS = ('card_create', 'card_update', 'card_media', 'price', 'promo_join', 'promo_leave', 'review_reply', 'question_answer', 'ads_minus')
 SECRET_KEYS = {'authorization', 'api-key', 'api_key', 'token', 'access_token', 'password', 'secret', 'headers', 'credentials'}
 
 
@@ -522,7 +522,54 @@ class PromoJoin(ActionType): kind = 'promo_join'
 class PromoLeave(ActionType): kind = 'promo_leave'
 class ReviewReply(ActionType): kind = 'review_reply'
 class QuestionAnswer(ActionType): kind = 'question_answer'
-TYPES = {cls.kind: cls for cls in (CardCreate, CardUpdate, CardMedia, Price, PromoJoin, PromoLeave, ReviewReply, QuestionAnswer)}
+class AdsMinus(ActionType):
+    kind = 'ads_minus'
+    host = 'https://advert-api.wildberries.ru'
+
+    def validate(self, payload=None):
+        p = self.payload if payload is None else payload
+        before = p.get('before')
+        if (self.provider != 'wb' or not all(positive(p.get(key)) for key in ('campaign_id', 'external_sku'))
+                or not isinstance(before, dict) or not self.valid_terms(before.get('norm_queries'))
+                or not self.valid_terms(p.get('norm_queries'))):
+            return ['Нужны кабинет WB и полный список минус-фраз до и после изменения']
+        return super().validate(p)
+
+    @staticmethod
+    def valid_terms(terms):
+        return isinstance(terms, list) and len(terms) <= 1000 and all(
+            isinstance(term, str) and term.strip() and not any(ord(c) < 32 for c in term) for term in terms)
+
+    def desired(self):
+        return {'norm_queries': self.payload['norm_queries']}
+
+    def ids(self):
+        return {'advert_id': int(self.payload['campaign_id']), 'nm_id': int(self.payload['external_sku'])}
+
+    def build_request(self):
+        return RequestSpec('POST', self.host, '/adv/v0/normquery/set-minus', {**self.ids(), **self.desired()},
+                           'https://dev.wildberries.ru/openapi/promotion')
+
+    def submit(self):
+        spec = self.build_request()
+        return self.call(spec.method, spec.host, spec.path, spec.body, write=True)
+
+    def read_current(self):
+        ids = self.ids()
+        data = self.call('POST', self.host, '/adv/v0/normquery/get-minus', {'items': [ids]})
+        items = data.get('items') if isinstance(data, dict) else None
+        if isinstance(items, list):
+            for item in items:
+                if (isinstance(item, dict) and all(item.get(key) == value for key, value in ids.items())
+                        and self.valid_terms(item.get('norm_queries'))):
+                    return {'norm_queries': sorted(set(item['norm_queries']))}
+        raise ExecutionError('source_contract_mismatch')
+
+    def verify(self, after):
+        return after == self.desired()
+
+
+TYPES = {cls.kind: cls for cls in (CardCreate, CardUpdate, CardMedia, Price, PromoJoin, PromoLeave, ReviewReply, QuestionAnswer, AdsMinus)}
 
 
 def action_type(provider, kind, payload, executor=None):

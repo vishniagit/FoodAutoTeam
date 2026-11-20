@@ -1,0 +1,826 @@
+[
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales?tab=ads&marketing=campaigns&provider=wb&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/sales?tab=ads&marketing=campaigns&provider=wb&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "heading": "Продажи",
+  "active": [
+   "Реклама",
+   "Кампании площадок"
+  ]
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales?tab=ads&marketing=campaigns&provider=wb&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/sales?tab=ads&marketing=campaigns&provider=wb&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "heading": "Продажи",
+  "active": [
+   "Реклама",
+   "Кампании площадок"
+  ]
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales?tab=ads&marketing=campaigns&provider=ozon&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/sales?tab=ads&marketing=campaigns&provider=ozon&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "heading": "Продажи",
+  "active": [
+   "Реклама",
+   "Кампании площадок"
+  ]
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales?tab=ads&marketing=campaigns&provider=ozon&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/sales?tab=ads&marketing=campaigns&provider=ozon&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "heading": "Продажи",
+  "active": [
+   "Реклама",
+   "Кампании площадок"
+  ]
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/insights?tab=seo&period=2026-11-13%3A2026-11-19",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/insights?tab=seo&period=2026-11-13%3A2026-11-19",
+  "heading": "Поиск и SEO",
+  "active": [
+   "Поиск и SEO"
+  ]
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/insights?tab=seo&period=2026-11-13%3A2026-11-19",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/insights?tab=seo&period=2026-11-13%3A2026-11-19",
+  "heading": "Поиск и SEO",
+  "active": [
+   "Поиск и SEO"
+  ]
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 1440,
+  "route": "/settings?tab=synchronizations",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/settings?tab=synchronizations",
+  "heading": "Настройки",
+  "active": [
+   "Синхронизации"
+  ],
+  "settings": "synchronizations"
+ },
+ {
+  "role": "head",
+  "theme": "light",
+  "width": 390,
+  "route": "/settings?tab=synchronizations",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/settings?tab=synchronizations",
+  "heading": "Настройки",
+  "active": [
+   "Синхронизации"
+  ],
+  "settings": "synchronizations"
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales?tab=ads&marketing=campaigns&provider=wb&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/sales?tab=ads&marketing=campaigns&provider=wb&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "heading": "Продажи",
+  "active": [
+   "Реклама",
+   "Кампании площадок"
+  ]
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales?tab=ads&marketing=campaigns&provider=wb&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/sales?tab=ads&marketing=campaigns&provider=wb&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "heading": "Продажи",
+  "active": [
+   "Реклама",
+   "Кампании площадок"
+  ]
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales?tab=ads&marketing=campaigns&provider=ozon&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/sales?tab=ads&marketing=campaigns&provider=ozon&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "heading": "Продажи",
+  "active": [
+   "Реклама",
+   "Кампании площадок"
+  ]
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales?tab=ads&marketing=campaigns&provider=ozon&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/sales?tab=ads&marketing=campaigns&provider=ozon&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "heading": "Продажи",
+  "active": [
+   "Реклама",
+   "Кампании площадок"
+  ]
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/insights?tab=seo&period=2026-11-13%3A2026-11-19",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/insights?tab=seo&period=2026-11-13%3A2026-11-19",
+  "heading": "Поиск и SEO",
+  "active": [
+   "Поиск и SEO"
+  ]
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/insights?tab=seo&period=2026-11-13%3A2026-11-19",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/insights?tab=seo&period=2026-11-13%3A2026-11-19",
+  "heading": "Поиск и SEO",
+  "active": [
+   "Поиск и SEO"
+  ]
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/settings?tab=synchronizations",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/settings?tab=synchronizations",
+  "heading": "Настройки",
+  "active": [
+   "Синхронизации"
+  ],
+  "settings": "synchronizations"
+ },
+ {
+  "role": "head",
+  "theme": "dark",
+  "width": 390,
+  "route": "/settings?tab=synchronizations",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/settings?tab=synchronizations",
+  "heading": "Настройки",
+  "active": [
+   "Синхронизации"
+  ],
+  "settings": "synchronizations"
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales?tab=ads&marketing=campaigns&provider=wb&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/sales?tab=ads&marketing=campaigns&provider=wb&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "heading": "Продажи",
+  "active": [
+   "Реклама",
+   "Кампании площадок"
+  ]
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales?tab=ads&marketing=campaigns&provider=wb&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/sales?tab=ads&marketing=campaigns&provider=wb&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "heading": "Продажи",
+  "active": [
+   "Реклама",
+   "Кампании площадок"
+  ]
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/sales?tab=ads&marketing=campaigns&provider=ozon&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/sales?tab=ads&marketing=campaigns&provider=ozon&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "heading": "Продажи",
+  "active": [
+   "Реклама",
+   "Кампании площадок"
+  ]
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/sales?tab=ads&marketing=campaigns&provider=ozon&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/sales?tab=ads&marketing=campaigns&provider=ozon&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "heading": "Продажи",
+  "active": [
+   "Реклама",
+   "Кампании площадок"
+  ]
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/insights?tab=seo&period=2026-11-13%3A2026-11-19",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/insights?tab=seo&period=2026-11-13%3A2026-11-19",
+  "heading": "Поиск и SEO",
+  "active": [
+   "Поиск и SEO"
+  ]
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/insights?tab=seo&period=2026-11-13%3A2026-11-19",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/insights?tab=seo&period=2026-11-13%3A2026-11-19",
+  "heading": "Поиск и SEO",
+  "active": [
+   "Поиск и SEO"
+  ]
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 1440,
+  "route": "/settings?tab=synchronizations",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/settings?tab=synchronizations",
+  "heading": "Настройки",
+  "active": [
+   "Синхронизации"
+  ],
+  "settings": "synchronizations"
+ },
+ {
+  "role": "manager",
+  "theme": "light",
+  "width": 390,
+  "route": "/settings?tab=synchronizations",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/settings?tab=synchronizations",
+  "heading": "Настройки",
+  "active": [
+   "Синхронизации"
+  ],
+  "settings": "synchronizations"
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales?tab=ads&marketing=campaigns&provider=wb&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/sales?tab=ads&marketing=campaigns&provider=wb&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "heading": "Продажи",
+  "active": [
+   "Реклама",
+   "Кампании площадок"
+  ]
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales?tab=ads&marketing=campaigns&provider=wb&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/sales?tab=ads&marketing=campaigns&provider=wb&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "heading": "Продажи",
+  "active": [
+   "Реклама",
+   "Кампании площадок"
+  ]
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/sales?tab=ads&marketing=campaigns&provider=ozon&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/sales?tab=ads&marketing=campaigns&provider=ozon&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "heading": "Продажи",
+  "active": [
+   "Реклама",
+   "Кампании площадок"
+  ]
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/sales?tab=ads&marketing=campaigns&provider=ozon&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/sales?tab=ads&marketing=campaigns&provider=ozon&period=2026-11-13%3A2026-11-19&compare=previous_period",
+  "heading": "Продажи",
+  "active": [
+   "Реклама",
+   "Кампании площадок"
+  ]
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/insights?tab=seo&period=2026-11-13%3A2026-11-19",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/insights?tab=seo&period=2026-11-13%3A2026-11-19",
+  "heading": "Поиск и SEO",
+  "active": [
+   "Поиск и SEO"
+  ]
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/insights?tab=seo&period=2026-11-13%3A2026-11-19",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/insights?tab=seo&period=2026-11-13%3A2026-11-19",
+  "heading": "Поиск и SEO",
+  "active": [
+   "Поиск и SEO"
+  ]
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 1440,
+  "route": "/settings?tab=synchronizations",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/settings?tab=synchronizations",
+  "heading": "Настройки",
+  "active": [
+   "Синхронизации"
+  ],
+  "settings": "synchronizations"
+ },
+ {
+  "role": "manager",
+  "theme": "dark",
+  "width": 390,
+  "route": "/settings?tab=synchronizations",
+  "tab": "",
+  "checks": [
+   "legacy",
+   "content",
+   "hover",
+   "focus",
+   "axe",
+   "layout-rhythm",
+   "block-rules",
+   "table-text-cut",
+   "menu-offscreen",
+   "v20"
+  ],
+  "defects": 0,
+  "address": "/settings?tab=synchronizations",
+  "heading": "Настройки",
+  "active": [
+   "Синхронизации"
+  ],
+  "settings": "synchronizations"
+ }
+]

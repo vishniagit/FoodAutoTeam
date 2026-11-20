@@ -112,6 +112,9 @@ def marketplace_streams(user=Depends(require('integrations.read')), db=Depends(d
             signal = dd2_attention.sync(attention, {**stream, 'state': state}, instant)
             if signal:
                 stream['attention'] = signal.model_dump(mode='json')
+            from ...connectors.ads_search import INTERVALS
+            if stream['kind'] in INTERVALS:
+                continue  # MS3 errors are selected from fixed connector messages.
             stream['error'] = 'Ошибка загрузки; проверьте доступ источника' if stream['error'] else None
             stream['limitation'] = stream['error'] or (
                 'Контракт источника пока не подтверждён' if not stream['supported'] else None)

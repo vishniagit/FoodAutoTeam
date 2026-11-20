@@ -11,7 +11,7 @@ from ..security import effective_roles, permissions
 from .audit import log
 
 Rule = Literal['profit', 'sales_drop', 'stock', 'returns', 'drr', 'budget', 'expense_review', 'price', 'stale', 'forecast_gap',
-               'task_deadline', 'content_missing', 'processing_error', 'feedback_unanswered', 'cohort_gap']
+               'task_deadline', 'content_missing', 'processing_error', 'feedback_unanswered', 'cohort_gap', 'ad_cluster_waste']
 Level = Literal['critical', 'serious']
 Provider = Literal['wb', 'ozon', 'ym']
 SourceKind = Literal['sales', 'prices', 'finance', 'tonya', 'unit_sheet', 'fulfillment', 'stock', 'ads',
@@ -67,6 +67,8 @@ class Thresholds(BaseModel):
         if any(not 1 <= days <= 365 for days in self.freshness_days.values()):
             raise ValueError('Норма свежести должна быть от 1 до 365 дней')
         for rule, value in self.rules.items():
+            if rule == 'ad_cluster_waste' and any(level is not None and level < 0 for level in (value.serious, value.critical)):
+                raise ValueError('Порог расхода кластера должен быть неотрицательным')
             if value.serious is not None and value.critical is not None:
                 low = rule in LOW
                 if (value.critical > value.serious if low else value.critical < value.serious):
@@ -96,6 +98,7 @@ DEFAULTS = {
     'processing_error': Threshold(critical=0),
     'feedback_unanswered': Threshold(serious=2, critical=7),
     'cohort_gap': Threshold(serious=0),
+    'ad_cluster_waste': Threshold(serious=Decimal('300.00')),
 }
 LABELS = {
     'profit': 'Убыток или маржа ниже цели', 'sales_drop': 'Падение продаж, %',
@@ -109,6 +112,7 @@ LABELS = {
     'processing_error': 'Ошибка обработки',
     'feedback_unanswered': 'Обращение без ответа дольше нормы',
     'cohort_gap': 'Нет выкупов за совпадающий период воронки',
+    'ad_cluster_waste': 'Тратит без заказов',
 }
 LOW = {'profit', 'sales_drop', 'stock', 'price'}
 
@@ -196,7 +200,7 @@ def evaluate(settings, rule, actual, *, target=None, loss=None, unavailable=Fals
         if rule in LOW:
             hit = basis <= threshold if rule == 'sales_drop' or (rule == 'stock' and level == 'critical') else basis < threshold
         else:
-            hit = basis >= threshold if (rule, level) in {('budget', 'serious'), ('drr', 'critical')} else basis > threshold
+            hit = basis >= threshold if (rule, level) in {('budget', 'serious'), ('drr', 'critical'), ('ad_cluster_waste', 'serious'), ('ad_cluster_waste', 'critical')} else basis > threshold
         if hit or (rule == 'stale' and failed and level == 'critical'):
             return AttentionSignal(level=level, rule=rule, threshold=threshold, actual=basis, text=LABELS[rule])
     return None

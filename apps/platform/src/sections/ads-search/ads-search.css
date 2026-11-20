@@ -1,0 +1,96 @@
+.ms3-screen {
+  container: ms3 / inline-size;
+  min-inline-size: 0;
+}
+
+.ms3-screen :is(td, th, p, button, li, dd) {
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+.ms3-screen .ms3-text-button {
+  text-align: start;
+  white-space: normal;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.ms3-screen .ms3-text-button[aria-pressed="true"] {
+  font-weight: 650;
+}
+
+.ms3-fields, .ms3-charts {
+  display: grid;
+  gap: var(--s3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-inline-size: 0;
+}
+
+.ms3-fields { max-inline-size: 52rem; }
+.ms3-fields > *, .ms3-charts > * { min-inline-size: 0; }
+.ms3-charts .chart-heading h2 { padding-inline-end: calc(var(--block-trigger) + var(--s2)); }
+.ms3-tags, .ms3-page { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: center; }
+.ms3-tags { margin-block-start: var(--s1); }
+.ms3-detail { padding-block-start: var(--s3); }
+.ms3-campaign-strip, .ms3-campaign-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--s2) var(--s4);
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+}
+.ms3-campaign-strip dd, .ms3-campaign-meta dd { margin: var(--s1) 0 0; font-weight: 650; }
+.ms3-campaign-strip dt, .ms3-campaign-meta dt { color: var(--muted); }
+.ms3-campaign-meta div { display: grid; gap: var(--s2); }
+.ms3-sku-strip { max-inline-size: 40rem; }
+.ms3-minus summary { cursor: pointer; margin-block-end: var(--s3); }
+.ms3-minus-preview, .ms3-minus-controls { display: grid; gap: var(--s2); }
+.ms3-minus-preview ul { display: grid; gap: var(--s1); padding: 0; margin: 0; list-style: none; }
+.ms3-minus-preview li { padding: var(--s1) var(--s2); border-radius: var(--r2); }
+.ms3-minus-preview .ms3-minus-added { background: var(--accent-soft); }
+.ms3-minus-preview .ms3-minus-removed { color: var(--muted); }
+.ms3-minus-controls { max-block-size: 12rem; overflow: auto; }
+
+@container ms3 (max-width: 46rem) {
+  .ms3-fields, .ms3-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ms3-screen .data-table[data-table-wrap] .data-table-cell:has(.ms3-phrase) {
+  display: block;
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  -webkit-line-clamp: unset;
+}
+
+.ms3-screen [data-table-id="seo.clusters"] .table-scroll th.col-fit .data-table-heading {
+  min-inline-size: 0;
+}
+
+.ms3-screen [data-table-id="seo.clusters"] .table-scroll th[data-column="Кластер"] .data-table-heading {
+  min-inline-size: 13rem;
+}
+
+.ms3-screen .ms3-fields .select {
+  inline-size: 100%;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+.ms3-screen .ms3-fields .select > .select-value {
+  display: block;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  -webkit-line-clamp: unset;
+}
+
+.ms3-fields .select > span:has(> svg) {
+  flex: 0 0 auto;
+}

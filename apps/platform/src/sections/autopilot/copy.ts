@@ -144,6 +144,7 @@ export const t = {
     promo_leave: "Выход из акции",
     review_reply: "Ответ на отзыв",
     question_answer: "Ответ на вопрос",
+    ads_minus: "Минус-фразы WB",
     card_create: "Создание карточки",
     card_update: "Изменение карточки",
     card_media: "Медиа карточки",

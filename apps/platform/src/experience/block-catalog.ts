@@ -238,6 +238,27 @@ function explain(
 ) {
   blockCatalog[id] = { ...blockCatalog[id], title, what, how, href };
 }
+// Promotion and seller SEO read the completed marketplace captures.
+const adsSearchSource = source("Синхронизации площадок", "/settings?tab=synchronizations");
+const seoHref = "/insights?tab=seo";
+const campaignHref = "/sales?tab=ads&marketing=campaigns";
+for (const [id, title, what, how, href] of [
+  ["sales.campaign-detail", "Кампании площадок", "Расход и результаты рекламы по кампаниям, товарам и кластерам.",
+    "У WB статистика зон и кластеров показывает два среза расхода кампании. У Ozon расход и продажи поступают из Performance API.", campaignHref],
+  ["insights.search-clusters", "Поисковые кластеры наших карточек", "Показы и результаты рекламы WB по кластеру, SKU и кампании.",
+    "Данные берутся из дневной статистики кластеров и реестра статусов WB.", seoHref],
+  ["insights.seo-dynamics", "Позиции по дням", "Средняя позиция показа и заказы за день по выбранному кластеру.",
+    "Дневные значения передаёт WB в рекламной статистике по кластерам.", seoHref],
+  ["insights.seo-card", "Проверка карточки", "Слова кластеров с кликами или заказами, которых нет в сохранённой карточке WB.",
+    "Слова кластера сравниваются с названием и описанием карточки после нормализации регистра и русских окончаний.", seoHref],
+  ["insights.seo-zones", "Поиск и рекомендации", "Доли показов и заказов SKU по зонам WB.",
+    "Доля рассчитывается от суммы показов или заказов по загруженным зонам за выбранный период.", seoHref],
+]) {
+  blockCatalog[id] = {
+    id, title, what, how, href,
+    sources: [adsSearchSource], refresh: "После успешной синхронизации площадки", code: ["ads_search.py"],
+  };
+}
 // H18: «Отчёт WB/Ozon» charts.
 explain(
   "sales.top",
