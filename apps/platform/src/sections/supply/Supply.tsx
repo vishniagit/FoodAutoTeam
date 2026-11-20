@@ -549,7 +549,7 @@ function SupplyView({
             <Value value={getValue()} currency reason={t.checkCalculation} />
           ),
         },
-        { ...col("supplier_name", t.supplier, "text"), size: 104 },
+        { ...col("supplier_name", t.supplier, "text"), size: 100 },
         {
           id: "actions",
           header: t.tableAction,
