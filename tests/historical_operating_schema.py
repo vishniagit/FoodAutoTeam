@@ -35,7 +35,7 @@ POST_V60_TABLES = {
     'workspace_signal_rules', 'workspace_order_batches', 'workspace_product_details', 'workspace_reply_templates', 'workspace_task_schedules', 'workspace_processes', 'workspace_process_runs',
     'marketplace_accounts', 'marketplace_sync_streams', 'marketplace_sync_jobs',
     'marketplace_sync_pages', 'marketplace_offers', 'marketplace_facts',
-    'marketplace_expense_imports', 'marketplace_promo_items',
+    'marketplace_expense_imports',
     'warehouse_stock_snapshots', 'warehouse_stock_rows', 'integration_keys', 'onec_stock_attempts',
     'discovery_policies', 'discovery_searches', 'discovery_candidates',
     'saved_discoveries', 'manufacturer_profiles', 'development_dossiers',
@@ -120,6 +120,9 @@ PLATFORM_TABLES = {'platform_attention_settings','task_dependencies', 'task_ment
 # MS2 is newer than both sets of pinned operating-schema checks.
 PLATFORM_TABLES.add('marketplace_price_floors')
 POST_V60_TABLES.add('marketplace_price_floors')
+# MS4 promotion participation snapshots, likewise newer than the pinned heads.
+PLATFORM_TABLES.add('marketplace_promo_items')
+POST_V60_TABLES.add('marketplace_promo_items')
 
 
 # Platform columns added to shared tables after the historical heads these tests pin.
