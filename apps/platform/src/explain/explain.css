@@ -175,3 +175,13 @@
   gap: var(--s1) var(--s2);
 }
 .explain-facts dd { margin: 0; }
+/* In table cells the level is the icon alone (the legend above the table names it, the word stays for screen readers and in the tooltip). */
+.data-table td .explain-marked .attention-mark-text {
+  position: absolute;
+  width: 0px;
+  height: 0px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.data-table td .explain-marked { flex-wrap: nowrap; }

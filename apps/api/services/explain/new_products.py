@@ -8,7 +8,7 @@ from .common import bad, decimal, gap, keys, link, term
 from .drill import choose, entry, financial, hidden, identity, note, path_response
 
 LABELS = {'tco_batch': ('TCO партии', '₽'), 'tco_unit': ('TCO за единицу', '₽'),
-          'margin_pct': ('Маржа идеи', '%'), 'score': ('Итоговая оценка комитета', 'балл'),
+          'margin_pct': ('Маржа идеи', '%'), 'score': ('Итоговая оценка комитета', 'из 100'),
           'limit': ('Смета запуска', '₽'), 'actual': ('Оплачено по смете', '₽'),
           'committed': ('Обязательства по смете', '₽'), 'excess': ('Перерасход сметы', '₽')}
 COSTS = {'goods': 'Стоимость партии с учётом курса и НДС', 'delivery': 'Доставка', 'duties': 'Пошлины',

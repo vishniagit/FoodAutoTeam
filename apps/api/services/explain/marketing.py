@@ -72,7 +72,7 @@ def campaign_rows(db, user, window, metric, settings):
         yield entry([('wb', PROVIDERS['wb']), (fact.category, campaign), (sku_id, name), dated_key(fact.day)],
                     fact.id, name, values[metric], 'Статистика кампаний WB', day=fact.day, href=ROUTE,
                     attention=ad_warning(settings, values['drr'], None, None, 'wb', sku.category if sku else None)
-                    if financial(user) else None,
+                    if financial(user) and metric in ('drr', 'spend', 'revenue') else None,
                     basis={'spend': spend, 'revenue': revenue})
 
 

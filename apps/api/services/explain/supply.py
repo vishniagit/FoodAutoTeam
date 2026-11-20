@@ -61,6 +61,9 @@ def replenish_formula(records, value, depth):
     row = records[0].basis
     pipe = row.get('pipeline') or {}
     calculation = pipe.get('calculation')
+    if value is None:
+        # Nothing to order was calculated (no sales history, stale stock): the gaps say why, a formula of zeros would not.
+        return []
     if not calculation:
         return [term('Рекомендация по закупке', value)]
     daily = decimal(calculation['daily'])
