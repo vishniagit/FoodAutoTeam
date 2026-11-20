@@ -29,6 +29,7 @@ class MarketplaceStream(Entity, Base):
     error: Mapped[str | None] = mapped_column(String(500))
     error_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
+    promo_state: Mapped[dict | None] = mapped_column(JSON)
 
 
 class MarketplaceJob(Entity, Base):
@@ -67,9 +68,12 @@ class MarketplacePage(Entity, Base):
 
 class MarketplaceOffer(Entity, Base):
     __tablename__ = 'marketplace_offers'
-    __table_args__ = (UniqueConstraint('tenant_id', 'account_id', 'external_sku', name='uq_marketplace_offer'),Index('ix_marketplace_offer_tenant_sku','tenant_id','sku_id'),)
+    __table_args__ = (UniqueConstraint('tenant_id', 'account_id', 'external_sku', name='uq_marketplace_offer'),
+                      Index('ix_marketplace_offer_tenant_sku', 'tenant_id', 'sku_id'),
+                      Index('ix_marketplace_offer_product', 'tenant_id', 'account_id', 'product_id'))
     account_id: Mapped[str] = mapped_column(String)
     external_sku: Mapped[str] = mapped_column(String(120))
+    product_id: Mapped[str | None] = mapped_column(String(120))
     article: Mapped[str] = mapped_column(String(200), default='')
     name: Mapped[str] = mapped_column(String(500), default='')
     barcodes: Mapped[list] = mapped_column(JSON, default=list)
@@ -100,6 +104,30 @@ class MarketplaceFact(Entity, Base):
     revision: Mapped[int] = mapped_column(Integer, default=1)
     normalizer_version: Mapped[str] = mapped_column(String(80), default='', server_default='')
     job_id: Mapped[str] = mapped_column(String)
+
+
+class MarketplacePromoItem(Entity, Base):
+    __tablename__ = 'marketplace_promo_items'
+    __table_args__ = (
+        UniqueConstraint('tenant_id', 'account_id', 'provider', 'promo_id', 'external_sku', name='uq_marketplace_promo_item'),
+        Index('ix_marketplace_promo_side', 'tenant_id', 'account_id', 'provider', 'promo_id', 'in_action'),
+    )
+    account_id: Mapped[str] = mapped_column(String)
+    provider: Mapped[str] = mapped_column(String(10))
+    promo_id: Mapped[str] = mapped_column(String(120))
+    # Identity issued by the source: WB nmID or Ozon product_id.
+    external_sku: Mapped[str] = mapped_column(String(120))
+    in_action: Mapped[bool] = mapped_column(Boolean)
+    price: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))
+    plan_price: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))
+    discount: Mapped[Decimal | None] = mapped_column(Numeric(7, 2))
+    plan_discount: Mapped[Decimal | None] = mapped_column(Numeric(7, 2))
+    currency: Mapped[str | None] = mapped_column(String(3))
+    captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    promo_type: Mapped[str] = mapped_column(String(60))
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    raw: Mapped[dict] = mapped_column(JSON)
 
 
 class MarketplaceExpenseImport(Entity, Base):

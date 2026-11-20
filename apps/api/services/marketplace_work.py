@@ -17,17 +17,23 @@ from ..connectors import ads_search
 from ..connectors.http import ConnectorError, RateLimitError, ResponseError
 from ..connectors.ozon_readonly import CapabilityError
 from . import marketplace_reports as legacy
+from . import promo_capture
 from .audit import log
 from .operations import exception_task, resolve_task, emit
 
 KINDS = {'orders': 120, 'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440, 'reviews': 60, 'prices': 180, 'questions': 60, 'ads': 1440, 'funnel': 720, 'promos': 1440, 'payments': 1440}
 KINDS.update(ads_search.INTERVALS)
+KINDS['promo_items'] = min(promo_capture.INTERVALS.values())
 
 
 def stream_configured(provider, kind):
     if provider == 'ozon' and kind in ads_search.OZON_KINDS:
         return all(ads_search.performance_credentials())
     return configured(provider)
+
+
+def minimum_interval(provider, kind):
+    return promo_capture.INTERVALS[provider] if kind == 'promo_items' else KINDS[kind]
 
 
 EXPENSES = {'cost': 'Себестоимость периода', 'commission': 'Комиссии', 'logistics': 'Логистика',
@@ -66,9 +72,20 @@ def ensure_accounts(db, tenant):
         for kind, minutes in KINDS.items():
             if kind in ads_search.INTERVALS and (provider, kind) not in ads_search.CONTRACTS:
                 continue
+            campaign_items = kind == 'promo_items'
+            if campaign_items:
+                if provider not in promo_capture.INTERVALS or tenant != configured_tenant() or not configured(provider):
+                    continue
+                minutes = minimum_interval(provider, kind)
             if not db.scalar(select(Stream).where(Stream.tenant_id == tenant, Stream.account_id == account.id, Stream.kind == kind)):
-                db.add(Stream(tenant_id=tenant, account_id=account.id, kind=kind,
-                    interval_minutes=1440 if provider == 'ym' and kind in ('funnel','payments','ads','promos','reviews','questions') else minutes, enabled=False))
+                stream = Stream(tenant_id=tenant, account_id=account.id, kind=kind,
+                    interval_minutes=1440 if provider == 'ym' and kind in ('funnel','payments','ads','promos','reviews','questions') else minutes,
+                    enabled=campaign_items)
+                db.add(stream)
+                if campaign_items:
+                    db.flush()
+                    log(db, {'tenant_id': tenant, 'id': promo_capture.SYSTEM}, 'marketplace.promo_items_enabled',
+                        {'account_id': account.id, 'stream_id': stream.id, 'interval_minutes': minutes})
     db.flush()
     return accounts
 
@@ -127,10 +144,21 @@ def schedule(db):
     if not tenant: return
     accounts = {account.id: account for account in ensure_accounts(db, tenant)}
     for stream in db.scalars(select(Stream).where(Stream.tenant_id == tenant, Stream.enabled.is_(True),
-            or_(Stream.next_run_at.is_(None), Stream.next_run_at <= now())).with_for_update()):
+            or_(Stream.next_run_at.is_(None), Stream.next_run_at <= now()))
+            .order_by(Stream.kind == 'promo_items', Stream.id).with_for_update()):
         account = accounts.get(stream.account_id)
         if not account or not stream_configured(account.provider, stream.kind): continue
         if (account.provider, stream.kind) not in CONTRACTS: continue
+        if stream.kind == 'promo_items':
+            at = now()
+            calendar_active = db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.account_id == account.id,
+                Job.kind == 'promos', Job.status.in_(ACTIVE)).limit(1))
+            if calendar_active:
+                continue
+            checkpoint, next_run = promo_capture.prepare(db, stream, account, at)
+            if checkpoint is None:
+                stream.next_run_at = next_run
+                continue
         end = legacy.today()
         # Initial history is split into <=31-day jobs by moving backwards after
         # each successful window. Subsequent runs recheck the recent 31 days.
@@ -258,6 +286,18 @@ def claim_job(engine, *, account_id=None):
                     Stream.account_id == account.id, Stream.kind.in_(wb_peers(job.kind))))
                 if peer and instant(peer) > current:
                     db.rollback(); continue
+            if job.kind == 'promo_items' and not job.checkpoint:
+                checkpoint, next_run = promo_capture.prepare(db, stream, account, current)
+                if checkpoint is None:
+                    # No request was made. Release the account reservation.
+                    db.execute(update(Account).where(Account.id == account.id).values(
+                        next_request_at=account.next_request_at).execution_options(synchronize_session=False))
+                    job.status, job.error, job.result = 'done', None, {'items': 0, 'skipped': True}
+                    if stream.enabled:
+                        stream.next_run_at = next_run
+                    db.commit()
+                    continue
+                job.checkpoint = checkpoint
             changed = db.execute(update(Job).where(Job.id == job.id, Job.status.in_(ACTIVE), Job.next_attempt_at <= current,
                 or_(Job.lease_until.is_(None), Job.lease_until <= current)).values(status='running', lease_token=token,
                 lease_until=current+timedelta(seconds=180), attempts=Job.attempts+1).execution_options(synchronize_session=False))
@@ -278,17 +318,20 @@ def claim_job(engine, *, account_id=None):
     return None
 
 
-def upsert_offer(db, account, sku, article='', name='', barcodes=None, authoritative=False):
+def upsert_offer(db, account, sku, article='', name='', barcodes=None, authoritative=False, product_id=None):
     if not sku or len(str(sku)) > 120: raise ResponseError('missing_sales_sku')
+    product_id = str(product_id) if product_id else None
     offer = db.scalar(select(Offer).where(Offer.tenant_id == account.tenant_id, Offer.account_id == account.id, Offer.external_sku == str(sku)).with_for_update())
     if not offer:
-        offer = Offer(tenant_id=account.tenant_id, account_id=account.id, external_sku=str(sku), article=article[:200], name=name[:500], barcodes=barcodes or [])
+        offer = Offer(tenant_id=account.tenant_id, account_id=account.id, external_sku=str(sku), article=article[:200],
+                      name=name[:500], barcodes=barcodes or [], product_id=product_id)
         db.add(offer); db.flush()
     else:
         changes = {}
         if article and article[:200] != offer.article: changes['article'] = article[:200]
         if name and (authoritative or not offer.name) and name[:500] != offer.name: changes['name'] = name[:500]
         if barcodes is not None and barcodes != offer.barcodes: changes['barcodes'] = barcodes
+        if product_id is not None and product_id != offer.product_id: changes['product_id'] = product_id
         if changes:
             changed = db.execute(update(Offer).where(Offer.id == offer.id, Offer.tenant_id == offer.tenant_id, Offer.version == offer.version).values(**changes, version=Offer.version+1).execution_options(synchronize_session=False))
             if not changed.rowcount: raise ResponseError('offer_version_conflict')
@@ -330,11 +373,15 @@ def save_fact(db, job, source_id, sku, day, category, amount, quantity, raw, war
 
 
 def finish_capture(db, job, account):
+    stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
     rows = []
-    for payload in db.scalars(select(Page.payload).where(Page.tenant_id == job.tenant_id, Page.job_id == job.id).order_by(Page.number)):
-        rows.extend(payload)
-        if len(rows) > 1_000_000: raise ResponseError('report_size_limit')
-    if account.provider == 'ym':
+    if job.kind != 'promo_items':
+        for payload in db.scalars(select(Page.payload).where(Page.tenant_id == job.tenant_id, Page.job_id == job.id).order_by(Page.number)):
+            rows.extend(payload)
+            if len(rows) > 1_000_000: raise ResponseError('report_size_limit')
+    if job.kind == 'promo_items':
+        promo_capture.publish(db, account, stream, job)
+    elif account.provider == 'ym':
         from .yandex_market import capture
         capture(db, job, account, rows)
     elif job.kind in ads_search.INTERVALS:
@@ -370,7 +417,9 @@ def finish_capture(db, job, account):
                 identities = {str(raw['sku'])} if raw.get('sku') else set()
                 identities.update(str(source['sku']) for source in raw.get('sources', []) if source.get('sku'))
                 if not identities: raise ResponseError('missing_sales_sku')
-                for sku in identities: upsert_offer(db, account, sku, str(raw.get('offer_id') or ''), str(raw.get('name') or ''), raw.get('barcodes', []), authoritative=True)
+                for sku in identities:
+                    upsert_offer(db, account, sku, str(raw.get('offer_id') or ''), str(raw.get('name') or ''),
+                                 raw.get('barcodes', []), authoritative=True, product_id=raw.get('id') or raw.get('product_id'))
         from .assortment import import_assortment
         mapping = import_assortment(db, job.tenant_id)
         job.result = {'cards': len(rows), 'assortment': mapping}
@@ -431,13 +480,18 @@ def finish_capture(db, job, account):
             except ValueError: raise ResponseError('invalid_promo_date') from None
             save_fact(db, job, str(raw['id']), '', day, str(raw.get('type') or ''), None, raw.get('inPromoActionTotal'), raw)
         job.result = {'promos': len(rows)}
+        if rows:
+            items_stream = db.scalar(select(Stream).where(Stream.tenant_id == job.tenant_id, Stream.account_id == account.id,
+                                                         Stream.kind == 'promo_items', Stream.enabled.is_(True)))
+            if items_stream and (account.provider != 'wb' or not items_stream.next_request_at):
+                items_stream.next_run_at = now()
     elif job.kind == 'prices':
         capture_prices(db, job, account, rows)
     if job.kind in ('stocks', 'prices'):
         from .marketplace_analytics import save_snapshot
         save_snapshot(db, job)
     # Order history counts marketplace units without changing catalog workflows.
-    if job.kind != 'orders':
+    if job.kind not in ('orders', 'promo_items'):
         for offer in db.scalars(select(Offer).where(Offer.tenant_id == job.tenant_id, Offer.account_id == account.id, Offer.sku_id.is_(None))):
             exception_task(db, job.tenant_id, 'marketplace_mapping', offer.id,
                 f'Связать товар {account.provider.upper()}: {offer.name or offer.article or offer.external_sku}', 'product_manager')
@@ -451,8 +505,9 @@ def finish_capture(db, job, account):
             # marketplace); this only closes tasks raised by earlier versions.
             if indicator['risk'] != 'depleted':
                 resolve_task(db, job.tenant_id, 'marketplace_stockout', ref)
-    stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
-    if job.result.get('coverage_scope') == 'partial':
+    if job.kind == 'promo_items':
+        stream.error, stream.error_since = None, None
+    elif job.result.get('coverage_scope') == 'partial':
         if job.result.get('available_reports'): stream.last_success_at = now()
         stream.error = 'Часть отчётов Яндекс Маркета недоступна (NO_DATA). Показана только полученная часть; период не подтверждён полностью.'
         stream.error_since = stream.error_since or now()
@@ -671,15 +726,23 @@ async def process_one(engine, lease):
             # Force a write fence on SQLite as well as a PG row lock before using
             # any response from a potentially expired worker.
             if not db.execute(update(Job).where(Job.id == job.id, Job.lease_token == lease['token']).values(updated_at=now())).rowcount: return False
-            if pacing.get('wait_seconds'):
+            calendar_read = rows is not None and lease['provider'] == 'wb' and job.kind in ('promos', 'promo_items')
+            if calendar_read or pacing.get('wait_seconds'):
                 quota_stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
+                cooldown = max(pacing.get('wait_seconds', 0), request_interval('wb', job.kind) if calendar_read else 0)
                 quota_stream.next_request_at = max(instant(quota_stream.next_request_at) if quota_stream.next_request_at else now(),
-                    now()+timedelta(seconds=pacing['wait_seconds']))
+                    now()+timedelta(seconds=cooldown))
             if rows is not None:
-                if job.pages >= 2000: raise ResponseError('pagination_limit_exceeded')
+                if job.pages >= (10000 if job.kind == 'promo_items' else 2000): raise ResponseError('pagination_limit_exceeded')
                 if not done and checkpoint == job.checkpoint: raise ResponseError('pagination_cursor_did_not_advance')
-                if not done and any(value == checkpoint for value in db.scalars(select(Page.next_cursor).where(Page.job_id == job.id, Page.tenant_id == job.tenant_id))):
-                    raise ResponseError('pagination_cursor_did_not_advance')
+                if not done:
+                    previous = select(Page.next_cursor).where(Page.job_id == job.id, Page.tenant_id == job.tenant_id)
+                    if job.kind == 'promo_items':
+                        if checkpoint.get('last_id') and db.scalar(previous.where(
+                                Page.next_cursor['last_id'].as_string() == checkpoint['last_id']).limit(1)):
+                            raise ResponseError('pagination_cursor_did_not_advance')
+                    elif any(value == checkpoint for value in db.scalars(previous)):
+                        raise ResponseError('pagination_cursor_did_not_advance')
                 db.add(Page(tenant_id=job.tenant_id, job_id=job.id, number=job.pages+1, request_cursor=job.checkpoint,
                     next_cursor=checkpoint, payload=rows, payload_hash=digest(rows)))
                 # A saved page is progress: backoff and the attempt cap count
@@ -689,7 +752,10 @@ async def process_one(engine, lease):
                 if rows is not None:
                     # Store the complete response first: if processing fails it
                     # is retried from the saved pages without a new request.
-                    job.checkpoint = {**checkpoint, 'fetched': True}; db.commit()
+                    job.checkpoint = {**checkpoint, 'fetched': True}
+                    if job.kind == 'promo_items':
+                        job.checkpoint = {**job.checkpoint, 'captured_at': now().isoformat()}
+                    db.commit()
                     job = db.scalar(select(Job).where(Job.id == lease['id'], Job.tenant_id == lease['tenant'], Job.lease_token == lease['token']).with_for_update())
                     if not job: return False
                 account = db.scalar(select(Account).where(Account.id == job.account_id, Account.tenant_id == job.tenant_id).with_for_update())
@@ -735,6 +801,9 @@ async def process_one(engine, lease):
             job.next_attempt_at = now()+timedelta(seconds=delay)
             job.lease_token = job.lease_until = None
             stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
+            if lease['provider'] == 'wb' and job.kind in ('promos', 'promo_items') and not lease['checkpoint'].get('fetched'):
+                deadline = now() + timedelta(seconds=request_interval('wb', job.kind))
+                stream.next_request_at = max(deadline, instant(stream.next_request_at) or deadline)
             # A request limit only paces a stream that already has data: the job
             # keeps the message, the stream is not reported as broken. Before a
             # first success the screens still explain why nothing is shown.

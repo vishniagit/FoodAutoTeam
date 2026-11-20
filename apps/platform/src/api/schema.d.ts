@@ -15201,7 +15201,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "pnl" | "cashflow" | "unit" | "marketplace_finance" | "sales_summary" | "report" | "myday_kpi" | "budget" | "supply" | "marketing" | "products" | "new_products" | "cash_forecast" | "unit_scenarios" | "sales_analysis" | "work_queue" | "ai_table" | "tasks" | "content_queue" | "feedback" | "synchronizations" | "role_people" | "ads_clusters" | "search_queries" | "lost_revenue";
+            source: "pnl" | "cashflow" | "unit" | "marketplace_finance" | "sales_summary" | "report" | "myday_kpi" | "budget" | "supply" | "marketing" | "products" | "new_products" | "cash_forecast" | "unit_scenarios" | "sales_analysis" | "work_queue" | "ai_table" | "tasks" | "content_queue" | "feedback" | "synchronizations" | "role_people" | "ads_clusters" | "search_queries" | "lost_revenue" | "promo_margin";
             /** Metric */
             metric: string;
             period: components["schemas"]["ReportPeriod"];
@@ -17653,6 +17653,8 @@ export interface components {
         PromoPage: {
             /** Items */
             items: components["schemas"]["Promo"][];
+            /** Financial */
+            financial: boolean;
         };
         /** Promo */
         Promo: {
@@ -17669,15 +17671,23 @@ export interface components {
             start: string | null;
             /** End */
             end: string | null;
+            /** Joined At */
+            joined_at: string | null;
+            /** Candidates At */
+            candidates_at: string | null;
             /** Items Count */
             items_count: number;
             /** Items */
             items: components["schemas"]["PromoSKU"][];
+            /** Reason */
+            reason: string | null;
         };
         /** PromoSKU */
         PromoSKU: {
             /** External Sku */
             external_sku: string;
+            /** Source Sku */
+            source_sku: string;
             /** Sku Id */
             sku_id: string | null;
             /** Name */
@@ -17688,12 +17698,23 @@ export interface components {
             seller_price: string | null;
             /** Buyer Price */
             buyer_price: string | null;
+            /** Action Price */
+            action_price: string | null;
+            /** Plan Discount */
+            plan_discount: string | null;
+            /** Max Action Price */
+            max_action_price: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Captured At */
+            captured_at: string | null;
             /** Profit */
             profit: string | null;
             /** Margin Pct */
             margin_pct: string | null;
             /** Reason */
             reason: string | null;
+            attention: components["schemas"]["AttentionSignal"] | null;
         };
         /** MarketplaceReport */
         MarketplaceReport: {
@@ -24084,7 +24105,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "orders" | "sales" | "catalog" | "stocks" | "finance" | "reviews" | "prices" | "questions" | "ads" | "funnel" | "promos" | "payments" | "ads_zones" | "ads_clusters" | "ads_cluster_list" | "ads_cluster_bids" | "search_queries" | "ozon_ads_daily" | "ozon_ads_products" | "ozon_ads_campaigns";
+            kind: "orders" | "sales" | "catalog" | "stocks" | "finance" | "reviews" | "prices" | "questions" | "ads" | "funnel" | "promos" | "promo_items" | "payments" | "ads_zones" | "ads_clusters" | "ads_cluster_list" | "ads_cluster_bids" | "search_queries" | "ozon_ads_daily" | "ozon_ads_products" | "ozon_ads_campaigns";
             /**
              * Since
              * Format: date
@@ -36780,6 +36801,8 @@ export interface operations {
         parameters: {
             query?: {
                 identity?: string | null;
+                offset?: number;
+                limit?: number | null;
             };
             header?: never;
             path?: never;

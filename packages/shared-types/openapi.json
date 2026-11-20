@@ -43456,6 +43456,35 @@
               ],
               "title": "Identity"
             }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
           }
         ],
         "responses": {
@@ -94716,6 +94745,7 @@
               "ads",
               "funnel",
               "promos",
+              "promo_items",
               "payments",
               "ads_zones",
               "ads_clusters",
@@ -102656,7 +102686,8 @@
               "role_people",
               "ads_clusters",
               "search_queries",
-              "lost_revenue"
+              "lost_revenue",
+              "promo_margin"
             ],
             "title": "Source"
           },
@@ -125927,6 +125958,30 @@
             ],
             "title": "End"
           },
+          "joined_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joined At"
+          },
+          "candidates_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidates At"
+          },
           "items_count": {
             "type": "integer",
             "title": "Items Count"
@@ -125937,6 +125992,17 @@
             },
             "type": "array",
             "title": "Items"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           }
         },
         "additionalProperties": false,
@@ -125947,8 +126013,11 @@
           "name",
           "start",
           "end",
+          "joined_at",
+          "candidates_at",
           "items_count",
-          "items"
+          "items",
+          "reason"
         ],
         "title": "Promo"
       },
@@ -125960,12 +126029,17 @@
             },
             "type": "array",
             "title": "Items"
+          },
+          "financial": {
+            "type": "boolean",
+            "title": "Financial"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "items"
+          "items",
+          "financial"
         ],
         "title": "PromoPage"
       },
@@ -125974,6 +126048,10 @@
           "external_sku": {
             "type": "string",
             "title": "External Sku"
+          },
+          "source_sku": {
+            "type": "string",
+            "title": "Source Sku"
           },
           "sku_id": {
             "anyOf": [
@@ -126018,6 +126096,65 @@
             ],
             "title": "Buyer Price"
           },
+          "action_price": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Price"
+          },
+          "plan_discount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Discount"
+          },
+          "max_action_price": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Action Price"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "captured_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Captured At"
+          },
           "profit": {
             "anyOf": [
               {
@@ -126052,20 +126189,37 @@
               }
             ],
             "title": "Reason"
+          },
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "external_sku",
+          "source_sku",
           "sku_id",
           "name",
           "joined",
           "seller_price",
           "buyer_price",
+          "action_price",
+          "plan_discount",
+          "max_action_price",
+          "currency",
+          "captured_at",
           "profit",
           "margin_pct",
-          "reason"
+          "reason",
+          "attention"
         ],
         "title": "PromoSKU"
       },
@@ -151759,6 +151913,7 @@
               "ads",
               "funnel",
               "promos",
+              "promo_items",
               "payments",
               "ads_zones",
               "ads_clusters",

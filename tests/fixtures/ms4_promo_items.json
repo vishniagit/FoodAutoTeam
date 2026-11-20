@@ -1,0 +1,22 @@
+{
+  "wb_joined": {"data": {"nomenclatures": [
+    {"id": 44, "inAction": true, "price": 120.34, "currencyCode": "RUB", "planPrice": 60.03, "discount": 10, "planDiscount": 50}
+  ]}},
+  "wb_candidates": {"data": {"nomenclatures": [
+    {"id": 42, "inAction": false, "price": 125.50, "currencyCode": "RUB", "planPrice": 100.07, "discount": 0, "planDiscount": 20}
+  ]}},
+  "wb_unavailable": {"errorText": "Акция закончилась или не существует"},
+  "ozon_joined": {"products": [
+    {"id": 2003, "price": {"amount": "103.50", "currency": "RUB"}, "action_price": {"amount": "60.23", "currency": "RUB"},
+     "max_action_price": {"amount": "85.20", "currency": "RUB"}, "alert_max_action_price": {"amount": "80.11", "currency": "RUB"},
+     "marketplace_seller_price": {"amount": "91.32", "currency": "RUB"}, "min_seller_price": {"amount": "59.50", "currency": "RUB"},
+     "add_mode": "SELLER", "stock": 14, "min_stock": 2}
+  ], "total": 2, "last_id": "2003"},
+  "ozon_joined_tail": {"products": [
+    {"id": 2010, "action_price": {"amount": "61.18", "currency": "RUB"}, "add_mode": "AUTO", "stock": 11, "min_stock": 3}
+  ], "total": 2, "last_id": "2010"},
+  "ozon_candidates": {"products": [
+    {"id": 2001, "price": {"amount": "125.50", "currency": "RUB"}, "action_price": {"amount": "100.19", "currency": "RUB"},
+     "max_action_price": {"amount": "110.50", "currency": "RUB"}, "min_stock": 2}
+  ], "total": 1, "last_id": "2001"}
+}

@@ -1,0 +1,1094 @@
+##### /api/v1/calendar/promotions
+servers:
+- url: https://dp-calendar-api.wildberries.ru
+get:
+  operationId: getV1CalendarPromotions
+  x-readonly-method: true
+  x-category: discountsandprices
+  tags:
+  - Календарь акций
+  security:
+  - HeaderApiKey: []
+  summary: Список акций
+  description: 'Метод возвращает список [акций](/openapi/promotion#tag/promoCalendar/operation/getV1CalendarPromotionsDetails) в WB с датами и временем проведения.
+
+
+    <div class="description_limit">
+
+    <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца для всех методов категории <strong>Календарь акций</strong>:
+
+
+
+    | Тип | Период | Лимит | Интервал | Всплеск |
+
+    | --- | --- | --- | --- | --- |
+
+    | Персональный | 6 сек | 10 запросов | 600 мс | 5 запросов |
+
+    | Сервисный | 6 сек | 10 запросов | 600 мс | 5 запросов |
+
+    | Базовый с секретом | 6 сек | 10 запросов | 600 мс | 5 запросов |
+
+    | Базовый | 1 ч | 1 запрос | 1 ч | 1 запрос |
+
+    </div>
+
+    '
+  parameters:
+  - in: query
+    name: startDateTime
+    description: Начало периода, формат `YYYY-MM-DDTHH:MM:SSZ`
+    required: true
+    schema:
+      type: string
+      format: date-time
+      example: '2023-09-01T00:00:00Z'
+  - in: query
+    name: endDateTime
+    description: Конец периода, формат `YYYY-MM-DDTHH:MM:SSZ`
+    required: true
+    schema:
+      type: string
+      format: date-time
+      example: '2024-08-01T23:59:59Z'
+  - in: query
+    name: allPromo
+    description: "Показать акции:\n  - `false` — доступные для участия\n  - `true` — все акции\n"
+    schema:
+      type: boolean
+      default: false
+    required: true
+  - in: query
+    name: limit
+    description: Количество запрашиваемых акций
+    schema:
+      type: integer
+      format: uint
+      minimum: 1
+      maximum: 1000
+      example: 10
+  - in: query
+    name: offset
+    description: После какого элемента выдавать данные
+    schema:
+      type: integer
+      format: uint
+      minimum: 0
+      example: 0
+  responses:
+    '200':
+      description: Успешно
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: object
+                description: Данные ответа
+                properties:
+                  promotions:
+                    type: array
+                    description: Список акций
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                          example: 123
+                          description: ID акции
+                        name:
+                          type: string
+                          example: скидки
+                          description: Название акции
+                        startDateTime:
+                          type: string
+                          format: date-time
+                          example: '2023-06-05T21:00:00Z'
+                          description: Начало акции
+                        endDateTime:
+                          type: string
+                          format: date-time
+                          example: '2023-06-05T21:00:00Z'
+                          description: Конец акции
+                        type:
+                          type: string
+                          enum:
+                          - regular
+                          - auto
+                          description: "Тип акции:\n  - `regular` — акция\n  - `auto` — автоакция\n"
+    '400':
+      description: Неправильный запрос
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              errorText:
+                type: string
+                description: Текст ошибки
+                example: Failed to parse data
+    '401':
+      description: Не авторизован
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки
+              code:
+                type: string
+                description: Внутренний код ошибки
+              requestId:
+                type: string
+                description: Уникальный ID запроса
+              origin:
+                type: string
+                description: ID внутреннего сервиса WB
+              status:
+                type: number
+                description: HTTP статус-код
+              statusText:
+                type: string
+                description: Расшифровка HTTP статус-кода
+              timestamp:
+                type: string
+                format: date-time
+                description: Дата и время запроса
+          example:
+            title: unauthorized
+            detail: 'token problem; token is malformed: could not base64 decode signature: illegal base64 data at input byte 84'
+            code: 07e4668e--a53a3d31f8b0-[UK-oWaVDUqNrKG]; 03bce=277; 84bd353bf-75
+            requestId: 7b80742415072fe8b6b7f7761f1d1211
+            origin: ag-marketplace
+            status: 401
+            statusText: Unauthorized
+            timestamp: '2024-09-30T06:52:38Z'
+    '402':
+      description: Требуется платёж
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки. Ошибка возвращается только сервисам из [Каталога решений для бизнеса](/business-solutions)
+          example:
+            title: payment required
+            detail: wb solution for business has insufficient funds on its balance. please top up the balance in the company's personal account https://dev.wildberries.ru/company
+    '403':
+      description: Доступ запрещён
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки
+              code:
+                type: string
+                description: Внутренний код ошибки
+              requestId:
+                type: string
+                description: ID запроса
+              origin:
+                type: string
+                description: ID внутреннего сервиса WB
+              status:
+                type: number
+                description: HTTP статус-код
+              statusText:
+                type: string
+                description: Расшифровка HTTP статус-кода
+              timestamp:
+                type: string
+                format: date-time
+                description: Дата и время запроса
+          examples:
+            Response403TokenCategory:
+              value:
+                status: 403
+                statusText: Forbidden
+                title: Forbidden
+                detail: scope is not allowed for this resource
+                requestId: 2dbf6fc9-bad8-4ef9-a058-c938a8553ba5
+                origin: ag-marketplace
+                timestamp: '2026-09-03T13:55:15Z'
+              description: Неверная категория токена
+    '429':
+      description: Слишком много запросов
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки
+              code:
+                type: string
+                description: Внутренний код ошибки
+              requestId:
+                type: string
+                description: Уникальный ID запроса
+              origin:
+                type: string
+                description: ID внутреннего сервиса WB
+              status:
+                type: number
+                description: HTTP статус-код
+              statusText:
+                type: string
+                description: Расшифровка HTTP статус-кода
+              timestamp:
+                type: string
+                format: date-time
+                description: Дата и время запроса
+          example:
+            title: too many requests
+            detail: limited by c122a060-a7fb-4bb4-abb0-32fd4e18d489
+            code: 07e4668e-ac2242c5c8c5-[UK-4dx7JUdskGZ]
+            requestId: 9d3c02cc698f8b041c661a7c28bed293
+            origin: ag-marketplace
+            status: 429
+            statusText: Too Many Requests
+            timestamp: '2024-09-30T06:52:38Z'
+  x-tagKey: promoCalendar
+
+##### /api/v1/calendar/promotions/details
+servers:
+- url: https://dp-calendar-api.wildberries.ru
+get:
+  operationId: getV1CalendarPromotionsDetails
+  x-readonly-method: true
+  x-category: discountsandprices
+  tags:
+  - Календарь акций
+  security:
+  - HeaderApiKey: []
+  summary: Детальная информация об акциях
+  description: 'Метод возвращает подробную информацию об [акции](/openapi/promotion#tag/promoCalendar/operation/getV1CalendarPromotionsDetails) по ID.
+
+
+    <div class="description_limit">
+
+    <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца для всех методов категории <strong>Календарь акций</strong>:
+
+
+
+    | Тип | Период | Лимит | Интервал | Всплеск |
+
+    | --- | --- | --- | --- | --- |
+
+    | Персональный | 6 сек | 10 запросов | 600 мс | 5 запросов |
+
+    | Сервисный | 6 сек | 10 запросов | 600 мс | 5 запросов |
+
+    | Базовый с секретом | 6 сек | 10 запросов | 600 мс | 5 запросов |
+
+    | Базовый | 1 ч | 1 запрос | 1 ч | 1 запрос |
+
+    </div>
+
+    '
+  parameters:
+  - in: query
+    description: ID акций, по которым нужно вернуть информацию
+    name: promotionIDs
+    required: true
+    schema:
+      type: array
+      items:
+        type: integer
+      example:
+      - 1
+      - 3
+      - 64
+      uniqueItems: true
+      minItems: 1
+      maxItems: 100
+  responses:
+    '200':
+      description: Успешно
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: object
+                description: Данные ответа
+                properties:
+                  promotions:
+                    type: array
+                    description: Список акций
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                          description: ID акции
+                          example: 123
+                        name:
+                          type: string
+                          description: Название акции
+                          example: ХИТЫ ГОДА
+                        description:
+                          type: string
+                          description: Описание акции
+                          example: В акции принимают участие самые популярные товары 2023 года. Карточки товаров будут выделены плашкой «ХИТ ГОДА», чтобы покупатели замечали эти товары среди других. Также
+                            они будут размещены под баннерами на главной странице и примут участие в PUSH-уведомлениях. С ценами для вступления в акцию вы можете ознакомиться ниже.
+                        advantages:
+                          type: array
+                          description: Преимущества акции
+                          example:
+                          - Плашка
+                          - Баннер
+                          - Топ выдачи товаров
+                          items:
+                            type: string
+                        startDateTime:
+                          type: string
+                          example: '2023-06-05T21:00:00Z'
+                          description: Начало акции
+                        endDateTime:
+                          type: string
+                          example: '2023-06-05T21:00:00Z'
+                          description: Конец акции
+                        inPromoActionLeftovers:
+                          description: Количество товаров с остатками, участвующих в акции
+                          type: integer
+                          example: 45
+                        inPromoActionTotal:
+                          type: integer
+                          description: Общее количество товаров, участвующих в акции
+                          example: 123
+                        notInPromoActionLeftovers:
+                          type: integer
+                          example: 3
+                          description: Количество товаров с остатками, не участвующих в акции
+                        notInPromoActionTotal:
+                          type: integer
+                          example: 10
+                          description: Общее количество товаров, не участвующих в акции
+                        participationPercentage:
+                          type: integer
+                          description: Уже участвующие в акции товары, %. Рассчитывается по товарам в акции и с остатком
+                          example: 10
+                        type:
+                          type: string
+                          enum:
+                          - regular
+                          - auto
+                          example: auto
+                          description: "Тип акции:\n  - `regular` — акция\n  - `auto` — автоакция\n"
+                        exceptionProductsCount:
+                          type: integer
+                          format: uint
+                          example: 10
+                          description: 'Количество товаров, исключенных из автоакции до её старта. Только при `"type": "auto"`.
+
+                            <br>В момент старта акции эти товары автоматически будут без скидки
+
+                            '
+                        ranging:
+                          type: array
+                          description: Ранжирование (если подключено)
+                          items:
+                            type: object
+                            properties:
+                              condition:
+                                type: string
+                                description: "Тип [ранжирования](https://seller.wildberries.ru/help-center/article/A-385):\n  - `productsInPromotion` — продвижение получат товары продавца, участвующие в\
+                                  \ акции\n  - `calculateProducts` — продвижение получат любые товара продавца, предложенные к участию в акции\n  - `allProducts` — продвижение получат все товары продавца\n"
+                              participationRate:
+                                type: integer
+                                format: uint
+                                minimum: 0
+                                maximum: 100
+                                description: Количество товаров продавца для перехода на следующий уровень ранжирования, %
+                              boost:
+                                type: integer
+                                format: uint
+                                description: Текущий уровень поднятия в поиске, %
+                          example:
+                          - condition: productsInPromotion
+                            participationRate: 10
+                            boost: 7
+                          - condition: calculateProducts
+                            participationRate: 20
+                            boost: 17
+                          - condition: allProducts
+                            participationRate: 35
+                            boost: 30
+    '400':
+      description: Неправильный запрос
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              errorText:
+                type: string
+                description: Текст ошибки
+                example: Failed to parse data
+    '401':
+      description: Не авторизован
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки
+              code:
+                type: string
+                description: Внутренний код ошибки
+              requestId:
+                type: string
+                description: Уникальный ID запроса
+              origin:
+                type: string
+                description: ID внутреннего сервиса WB
+              status:
+                type: number
+                description: HTTP статус-код
+              statusText:
+                type: string
+                description: Расшифровка HTTP статус-кода
+              timestamp:
+                type: string
+                format: date-time
+                description: Дата и время запроса
+          example:
+            title: unauthorized
+            detail: 'token problem; token is malformed: could not base64 decode signature: illegal base64 data at input byte 84'
+            code: 07e4668e--a53a3d31f8b0-[UK-oWaVDUqNrKG]; 03bce=277; 84bd353bf-75
+            requestId: 7b80742415072fe8b6b7f7761f1d1211
+            origin: ag-marketplace
+            status: 401
+            statusText: Unauthorized
+            timestamp: '2024-09-30T06:52:38Z'
+    '402':
+      description: Требуется платёж
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки. Ошибка возвращается только сервисам из [Каталога решений для бизнеса](/business-solutions)
+          example:
+            title: payment required
+            detail: wb solution for business has insufficient funds on its balance. please top up the balance in the company's personal account https://dev.wildberries.ru/company
+    '403':
+      description: Доступ запрещён
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки
+              code:
+                type: string
+                description: Внутренний код ошибки
+              requestId:
+                type: string
+                description: ID запроса
+              origin:
+                type: string
+                description: ID внутреннего сервиса WB
+              status:
+                type: number
+                description: HTTP статус-код
+              statusText:
+                type: string
+                description: Расшифровка HTTP статус-кода
+              timestamp:
+                type: string
+                format: date-time
+                description: Дата и время запроса
+          examples:
+            Response403TokenCategory:
+              value:
+                status: 403
+                statusText: Forbidden
+                title: Forbidden
+                detail: scope is not allowed for this resource
+                requestId: 2dbf6fc9-bad8-4ef9-a058-c938a8553ba5
+                origin: ag-marketplace
+                timestamp: '2026-09-03T13:55:15Z'
+              description: Неверная категория токена
+    '429':
+      description: Слишком много запросов
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки
+              code:
+                type: string
+                description: Внутренний код ошибки
+              requestId:
+                type: string
+                description: Уникальный ID запроса
+              origin:
+                type: string
+                description: ID внутреннего сервиса WB
+              status:
+                type: number
+                description: HTTP статус-код
+              statusText:
+                type: string
+                description: Расшифровка HTTP статус-кода
+              timestamp:
+                type: string
+                format: date-time
+                description: Дата и время запроса
+          example:
+            title: too many requests
+            detail: limited by c122a060-a7fb-4bb4-abb0-32fd4e18d489
+            code: 07e4668e-ac2242c5c8c5-[UK-4dx7JUdskGZ]
+            requestId: 9d3c02cc698f8b041c661a7c28bed293
+            origin: ag-marketplace
+            status: 429
+            statusText: Too Many Requests
+            timestamp: '2024-09-30T06:52:38Z'
+  x-tagKey: promoCalendar
+
+##### /api/v1/calendar/promotions/nomenclatures
+servers:
+- url: https://dp-calendar-api.wildberries.ru
+get:
+  operationId: getV1CalendarPromotionsNomenclatures
+  x-readonly-method: true
+  x-category: discountsandprices
+  tags:
+  - Календарь акций
+  security:
+  - HeaderApiKey: []
+  summary: Список товаров для участия в акции
+  description: "Метод формирует список товаров, подходящих для участия в [акции](/openapi/promotion#tag/promoCalendar/operation/getV1CalendarPromotionsDetails). Эти товары можно добавить в акцию с помощью\
+    \ [отдельного метода](/openapi/promotion#tag/promoCalendar/operation/postV1CalendarPromotionsUpload).\n\n<div class=\"description_important\">\n  Данный метод неприменим для автоакций.\n</div>\n\n<div\
+    \ class=\"description_limit\">\n<a href=\"/openapi/api-information#tag/introduction/Limity-zaprosov\">Лимит запросов</a> на один профиль продавца для всех методов категории <strong>Календарь акций</strong>:\n\
+    \n| Период | Лимит | Интервал | Всплеск |\n| --- | --- | --- | --- |\n| 6 сек | 10 запросов | 600 мс | 5 запросов |\n\n</div>\n"
+  parameters:
+  - in: query
+    name: promotionID
+    description: ID акции
+    schema:
+      type: integer
+      example: 1
+    required: true
+  - in: query
+    name: inAction
+    description: "Участвует в акции:\n  - `true` — да\n  - `false` — нет\n"
+    schema:
+      type: boolean
+      example: true
+      default: false
+    required: true
+  - in: query
+    name: limit
+    description: Количество запрашиваемых товаров
+    schema:
+      type: integer
+      format: uint
+      minimum: 1
+      maximum: 1000
+      example: 10
+  - in: query
+    name: offset
+    description: После какого элемента выдавать данные
+    schema:
+      type: integer
+      format: uint
+      minimum: 0
+      example: 0
+  responses:
+    '200':
+      description: Успешно
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: object
+                description: Данные ответа
+                properties:
+                  nomenclatures:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                          example: 162579635
+                          description: Артикул WB
+                        inAction:
+                          type: boolean
+                          example: true
+                          description: "Участвует в акции:\n  - `true` — да\n  - `false` — нет\n"
+                        price:
+                          type: number
+                          format: float
+                          example: 1500
+                          description: Текущая розничная цена
+                        currencyCode:
+                          type: string
+                          example: RUB
+                          description: Валюта в формате ISO 4217
+                        planPrice:
+                          type: number
+                          format: float
+                          example: 1000
+                          description: Плановая цена (цена во время акции)
+                        discount:
+                          type: integer
+                          example: 15
+                          description: Текущая скидка
+                        planDiscount:
+                          type: integer
+                          example: 34
+                          description: Рекомендуемая скидка для участия в акции
+                    description: Список товаров
+    '400':
+      description: Неправильный запрос
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              errorText:
+                type: string
+                description: Текст ошибки
+                example: Invalid query params
+    '401':
+      description: Не авторизован
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки
+              code:
+                type: string
+                description: Внутренний код ошибки
+              requestId:
+                type: string
+                description: Уникальный ID запроса
+              origin:
+                type: string
+                description: ID внутреннего сервиса WB
+              status:
+                type: number
+                description: HTTP статус-код
+              statusText:
+                type: string
+                description: Расшифровка HTTP статус-кода
+              timestamp:
+                type: string
+                format: date-time
+                description: Дата и время запроса
+          example:
+            title: unauthorized
+            detail: 'token problem; token is malformed: could not base64 decode signature: illegal base64 data at input byte 84'
+            code: 07e4668e--a53a3d31f8b0-[UK-oWaVDUqNrKG]; 03bce=277; 84bd353bf-75
+            requestId: 7b80742415072fe8b6b7f7761f1d1211
+            origin: ag-marketplace
+            status: 401
+            statusText: Unauthorized
+            timestamp: '2024-09-30T06:52:38Z'
+    '402':
+      description: Требуется платёж
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки. Ошибка возвращается только сервисам из [Каталога решений для бизнеса](/business-solutions)
+          example:
+            title: payment required
+            detail: wb solution for business has insufficient funds on its balance. please top up the balance in the company's personal account https://dev.wildberries.ru/company
+    '403':
+      description: Доступ запрещён
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки
+              code:
+                type: string
+                description: Внутренний код ошибки
+              requestId:
+                type: string
+                description: ID запроса
+              origin:
+                type: string
+                description: ID внутреннего сервиса WB
+              status:
+                type: number
+                description: HTTP статус-код
+              statusText:
+                type: string
+                description: Расшифровка HTTP статус-кода
+              timestamp:
+                type: string
+                format: date-time
+                description: Дата и время запроса
+          examples:
+            Response403TokenCategory:
+              value:
+                status: 403
+                statusText: Forbidden
+                title: Forbidden
+                detail: scope is not allowed for this resource
+                requestId: 2dbf6fc9-bad8-4ef9-a058-c938a8553ba5
+                origin: ag-marketplace
+                timestamp: '2026-09-03T13:55:15Z'
+              description: Неверная категория токена
+    '422':
+      description: Ошибка обработки параметров запроса
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              errorText:
+                type: string
+                description: Текст ошибки
+          examples:
+            PromoCompletedOrNotExist:
+              description: Акция завершена, или акция с данным ID не существует
+              value:
+                errorText: Unprocessable entity
+    '429':
+      description: Слишком много запросов
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки
+              code:
+                type: string
+                description: Внутренний код ошибки
+              requestId:
+                type: string
+                description: Уникальный ID запроса
+              origin:
+                type: string
+                description: ID внутреннего сервиса WB
+              status:
+                type: number
+                description: HTTP статус-код
+              statusText:
+                type: string
+                description: Расшифровка HTTP статус-кода
+              timestamp:
+                type: string
+                format: date-time
+                description: Дата и время запроса
+          example:
+            title: too many requests
+            detail: limited by c122a060-a7fb-4bb4-abb0-32fd4e18d489
+            code: 07e4668e-ac2242c5c8c5-[UK-4dx7JUdskGZ]
+            requestId: 9d3c02cc698f8b041c661a7c28bed293
+            origin: ag-marketplace
+            status: 429
+            statusText: Too Many Requests
+            timestamp: '2024-09-30T06:52:38Z'
+  x-tagKey: promoCalendar
+
+##### /api/v1/calendar/promotions/upload
+servers:
+- url: https://dp-calendar-api.wildberries.ru
+post:
+  operationId: postV1CalendarPromotionsUpload
+  x-readonly-method: false
+  x-category: discountsandprices
+  tags:
+  - Календарь акций
+  security:
+  - HeaderApiKey: []
+  summary: Добавить товар в акцию
+  description: "Метод создаёт задание на загрузку товара в [акцию](/openapi/promotion#tag/promoCalendar/operation/getV1CalendarPromotionsDetails).<br>\nСостояние загрузки можно проверить с помощью [отдельных\
+    \ методов](/openapi/item-management#tag/pricesAndDiscounts/operation/getV2HistoryTasks).\n\n<div class=\"description_important\">\n  Данный метод неприменим для автоакций.\n</div>\n\n<div class=\"description_limit\"\
+    >\n<a href=\"/openapi/api-information#tag/introduction/Limity-zaprosov\">Лимит запросов</a> на один профиль продавца для всех методов категории <strong>Календарь акций</strong>:\n\n\n| Тип | Период\
+    \ | Лимит | Интервал | Всплеск |\n| --- | --- | --- | --- | --- |\n| Персональный | 6 сек | 10 запросов | 600 мс | 5 запросов |\n| Сервисный | 6 сек | 10 запросов | 600 мс | 5 запросов |\n| Базовый\
+    \ с секретом | 6 сек | 10 запросов | 600 мс | 5 запросов |\n| Базовый | 1 ч | 1 запрос | 1 ч | 1 запрос |\n</div>\n"
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            data:
+              type: object
+              description: Данные запроса
+              properties:
+                promotionID:
+                  type: integer
+                  description: ID акции
+                  example: 1
+                  minimum: 1
+                uploadNow:
+                  type: boolean
+                  example: true
+                  description: "Установить скидку:\n  - `true` — сейчас\n  - `false` — в момент старта акции\n"
+                nomenclatures:
+                  type: array
+                  description: Артикулы WB, которые можно добавить в акцию
+                  example:
+                  - 75632091
+                  - 31322455
+                  - 642080796
+                  items:
+                    type: integer
+                    minimum: 1
+                  minItems: 1
+                  maxItems: 1000
+                  uniqueItems: true
+  responses:
+    '200':
+      description: Успешно
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: object
+                description: Данные ответа
+                properties:
+                  alreadyExists:
+                    description: Загрузка с такими данными уже существует
+                    type: boolean
+                    example: false
+                  uploadID:
+                    description: ID загрузки
+                    type: integer
+                    example: 11
+    '400':
+      description: Неправильный запрос
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              errorText:
+                type: string
+                description: Текст ошибки
+                example: Invalid query params
+    '401':
+      description: Не авторизован
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки
+              code:
+                type: string
+                description: Внутренний код ошибки
+              requestId:
+                type: string
+                description: Уникальный ID запроса
+              origin:
+                type: string
+                description: ID внутреннего сервиса WB
+              status:
+                type: number
+                description: HTTP статус-код
+              statusText:
+                type: string
+                description: Расшифровка HTTP статус-кода
+              timestamp:
+                type: string
+                format: date-time
+                description: Дата и время запроса
+          example:
+            title: unauthorized
+            detail: 'token problem; token is malformed: could not base64 decode signature: illegal base64 data at input byte 84'
+            code: 07e4668e--a53a3d31f8b0-[UK-oWaVDUqNrKG]; 03bce=277; 84bd353bf-75
+            requestId: 7b80742415072fe8b6b7f7761f1d1211
+            origin: ag-marketplace
+            status: 401
+            statusText: Unauthorized
+            timestamp: '2024-09-30T06:52:38Z'
+    '402':
+      description: Требуется платёж
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки. Ошибка возвращается только сервисам из [Каталога решений для бизнеса](/business-solutions)
+          example:
+            title: payment required
+            detail: wb solution for business has insufficient funds on its balance. please top up the balance in the company's personal account https://dev.wildberries.ru/company
+    '403':
+      description: Доступ запрещён
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки
+              code:
+                type: string
+                description: Внутренний код ошибки
+              requestId:
+                type: string
+                description: ID запроса
+              origin:
+                type: string
+                description: ID внутреннего сервиса WB
+              status:
+                type: number
+                description: HTTP статус-код
+              statusText:
+                type: string
+                description: Расшифровка HTTP статус-кода
+              timestamp:
+                type: string
+                format: date-time
+                description: Дата и время запроса
+          examples:
+            Response403TokenCategory:
+              value:
+                status: 403
+                statusText: Forbidden
+                title: Forbidden
+                detail: scope is not allowed for this resource
+                requestId: 2dbf6fc9-bad8-4ef9-a058-c938a8553ba5
+                origin: ag-marketplace
+                timestamp: '2026-09-03T13:55:15Z'
+              description: Неверная категория токена
+    '422':
+      description: Ошибка обработки параметров запроса
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              errorText:
+                description: Текст ошибки
+                type: string
+                example: Unprocessable entity
+    '429':
+      description: Слишком много запросов
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки
+              code:
+                type: string
+                description: Внутренний код ошибки
+              requestId:
+                type: string
+                description: Уникальный ID запроса
+              origin:
+                type: string
+                description: ID внутреннего сервиса WB
+              status:
+                type: number
+                description: HTTP статус-код
+              statusText:
+                type: string
+                description: Расшифровка HTTP статус-кода
+              timestamp:
+                type: string
+                format: date-time
+                description: Дата и время запроса
+          example:
+            title: too many requests
+            detail: limited by c122a060-a7fb-4bb4-abb0-32fd4e18d489
+            code: 07e4668e-ac2242c5c8c5-[UK-4dx7JUdskGZ]
+            requestId: 9d3c02cc698f8b041c661a7c28bed293
+            origin: ag-marketplace
+            status: 429
+            statusText: Too Many Requests
+            timestamp: '2024-09-30T06:52:38Z'
+  x-tagKey: promoCalendar
+

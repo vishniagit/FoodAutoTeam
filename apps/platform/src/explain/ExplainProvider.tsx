@@ -4,7 +4,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { api } from "../api/client";
 import { DrillLink } from "../experience/Navigation";
-import { date } from "../lib/format";
+import { date, oneDecimal } from "../lib/format";
 import { AttentionMark, attentionTitle } from "../ui/Attention";
 import { SidePanel } from "../ui/SidePanel";
 import { Button, PageHeader, Skeleton } from "../ui/primitives";
@@ -18,8 +18,9 @@ const format = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
 // Money always has kopecks, as everywhere else in the app: «3 000,30 ₽», not «3 000,3 ₽».
 const money = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function number(value?: string | number | null, unit = "") {
+function number(value?: string | number | null, unit = "", promo = false) {
   if (value == null) return t.noData;
+  if (promo && unit === "%") return `${oneDecimal(value)}\u00a0%`;
   return `${(unit === "₽" ? money : format).format(Number(value))}${unit ? " " + unit : ""}`;
 }
 
@@ -71,18 +72,20 @@ function ExplainPanel({ request, close, setPath }: {
       <div className="explain-content stack">
         {query.isPending && <div role="status" aria-label={t.loading}><Skeleton rows={5} /></div>}
         {query.error && <p role="alert">{query.error.message}</p>}
-        {query.data && <ExplanationContent key={JSON.stringify(path)} data={query.data} path={path} setPath={setPath} />}
+        {query.data && <ExplanationContent key={JSON.stringify(path)} data={query.data} source={request.source} path={path} setPath={setPath} />}
       </div>
     </SidePanel>
   );
 }
 
-function ExplanationContent({ data, path, setPath }: {
+function ExplanationContent({ data, source, path, setPath }: {
   data: Explanation;
+  source: ExplainRequest["source"];
   path: Path;
   setPath: (path: Path) => void;
 }) {
   const formula = visibleFormula(data);
+  const promo = source === "promo_margin";
   return (
     <>
       {path.length > 0 && (
@@ -104,7 +107,7 @@ function ExplanationContent({ data, path, setPath }: {
       )}
       <section className="explain-section">
         <PageHeader level={2} subtitle="" title={data.label} />
-        <strong className="explain-amount numeric">{number(data.value, data.unit)}</strong>
+        <strong className="explain-amount numeric">{number(data.value, data.unit, promo)}</strong>
         <p>{period(data.period)}</p>
         {!!data.filters?.length && <p className="muted">{t.filters} · {data.filters.join(" / ")}</p>}
         {data.previous_period && (
@@ -121,10 +124,10 @@ function ExplanationContent({ data, path, setPath }: {
             {formula.map((part, index) => (
               <span key={index}>
                 {index > 0 && ` ${part.operator} `}{!index && part.operator === "−" ? "− " : ""}
-                {readable(part.label)} <b className="numeric">{number(part.value, part.unit ?? data.unit)}</b>
+                {readable(part.label)} <b className="numeric">{number(part.value, part.unit ?? data.unit, promo)}</b>
               </span>
             ))}
-            {formula.length > 1 && data.value != null && <> = <strong className="numeric">{number(data.value, data.unit)}</strong></>}
+            {formula.length > 1 && data.value != null && <> = <strong className="numeric">{number(data.value, data.unit, promo)}</strong></>}
           </p>
           {!!data.facts?.length && <dl className="explain-facts">
             {data.facts.map((fact) => <div key={fact.label}>

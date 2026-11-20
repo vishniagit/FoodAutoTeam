@@ -29,7 +29,7 @@ def product(db, tenant, subject, payload, provider):
 def price_values(provider, kind, payload):
     try:
         raw = payload.get('action_price') if kind == 'promo_join' else payload.get('price')
-        # WB joins at its existing discounted price; other providers send action_price.
+        # Legacy WB drafts may carry the price only in their base price field.
         if raw is None and provider == 'wb': raw = payload.get('price')
         amount = Decimal(str(raw))
         before = (payload.get('price_before') if kind=='promo_join' else payload.get('before')) or payload.get('before') or {}
@@ -61,6 +61,8 @@ def check_floor(db, sku, provider, kind, payload, seller, policy=None, *, at=Non
                 promo_seller, promo_buyer = terms['seller'], terms['buyer']
                 # WB's upload has no price parameter; the saved calendar determines it.
                 if provider == 'wb':
+                    if terms.get('captured_at') and (promo_seller is None or seller != promo_seller):
+                        raise HTTPException(422, 'Для входа используйте цену акции из снимка WB')
                     seller = min(seller, promo_seller) if promo_seller is not None else seller
                 if promo_buyer is not None:
                     buyer = min(buyer, promo_buyer) if buyer is not None else promo_buyer

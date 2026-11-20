@@ -9,6 +9,7 @@ from pydantic import Field, field_validator, model_validator
 from ...autopilot_schemas import Settings, Strict
 from ...security import db_session, require
 from ...services import marketplace_price_rules as floors, marketplace_promo_rules as promos
+from ...services.attention_rules import AttentionSignal
 from .ops_common import private_response
 from .sales import sales_user
 
@@ -74,14 +75,21 @@ def save_price_floors(body: FloorBatch, user=Depends(require('price_floors.write
 
 class PromoSKU(Strict):
     external_sku: str
+    source_sku: str
     sku_id: str | None
     name: str
     joined: bool
     seller_price: Decimal | None
     buyer_price: Decimal | None
+    action_price: Decimal | None
+    plan_discount: Decimal | None
+    max_action_price: Decimal | None
+    currency: str | None
+    captured_at: datetime | None
     profit: Decimal | None
     margin_pct: Decimal | None
     reason: str | None
+    attention: AttentionSignal | None
 
 
 class Promo(Strict):
@@ -90,14 +98,19 @@ class Promo(Strict):
     name: str
     start: datetime | None
     end: datetime | None
+    joined_at: datetime | None
+    candidates_at: datetime | None
     items_count: int
     items: list[PromoSKU]
+    reason: str | None
 
 
 class PromoPage(Strict):
     items: list[Promo]
+    financial: bool
 
 
 @router.get('/promos', response_model=PromoPage)
-def market_promos(identity: Identity | None = None, user=Depends(sales_user), db=Depends(db_session)):
-    return promos.overview(db, user, identity)
+def market_promos(identity: Identity | None = None, offset: int = Query(0, ge=0),
+                  limit: int | None = Query(None, ge=1, le=100), user=Depends(sales_user), db=Depends(db_session)):
+    return promos.overview(db, user, identity, offset, limit)

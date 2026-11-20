@@ -13,3 +13,35 @@
     max-inline-size: 100%;
   }
 }
+
+.promo-items .select-field > .select {
+  height: auto;
+  text-align: start;
+  padding-block: var(--s2);
+  white-space: normal;
+}
+
+.promo-items .select > span:last-child {
+  flex-shrink: 0;
+}
+
+.promo-items-summary {
+  margin-block: var(--s2);
+  color: var(--muted);
+}
+
+.promo-items-sku,
+.promo-items-reason {
+  display: block;
+  color: var(--muted);
+}
+
+.promo-items-reason {
+  margin-top: var(--s1);
+}
+
+@container (max-width: 650px) {
+  .promo-items .select-field {
+    min-inline-size: 0;
+  }
+}

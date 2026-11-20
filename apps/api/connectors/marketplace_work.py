@@ -3,7 +3,7 @@ import os
 import base64
 import json
 from datetime import date, datetime, time, timedelta, timezone
-from . import ads_search
+from . import ads_search, promo_items
 from .marketplace_orders import WB_ORDERS, OZON_FBO
 from .marketplace_statistics import WB_STATISTICS_PAGE
 from .ozon_reviews import REVIEWS as OZON_REVIEWS
@@ -51,8 +51,8 @@ ADS_PAGE = 50
 ADS_STATUSES = (9, 11, 7)
 # Promo calendar: promos for the next 60 days, then their details with how
 # many of our items are in and out. A basic token: 1 request per hour.
-WB_PROMOS = Method('wb.promos', 'GET', '/api/v1/calendar/promotions', 'promos')
-WB_PROMO_DETAILS = Method('wb.promo_details', 'GET', '/api/v1/calendar/promotions/details', 'promos')
+WB_PROMOS = Method('wb.promos', 'GET', '/api/v1/calendar/promotions', 'promo_calendar')
+WB_PROMO_DETAILS = Method('wb.promo_details', 'GET', '/api/v1/calendar/promotions/details', 'promo_calendar')
 PROMOS_DAYS, PROMO_IDS = 60, 100
 WB_PRICES = Method('wb.prices', 'GET', '/api/v2/list/goods/filter', 'prices')
 OZON_PRICES = Method('ozon.prices', 'POST', '/v5/product/info/prices', 'prices')
@@ -67,7 +67,8 @@ CONTRACTS = {
     # Read-only; the contract is checked on the first live load (2026-10-13).
     ('wb', 'funnel'): ('https://seller-analytics-api.wildberries.ru', WB_FUNNEL, 1801),
     # Read-only; the contract is checked on the first live load (2026-10-13).
-    ('wb', 'promos'): ('https://dp-calendar-api.wildberries.ru', WB_PROMOS, 3601),
+    ('wb', 'promos'): (promo_items.WB_CALENDAR_HOST, WB_PROMOS, 3601),
+    ('wb', 'promo_items'): (promo_items.WB_CALENDAR_HOST, promo_items.WB_ITEMS, 3601),
     ('wb', 'finance'): ('https://finance-api.wildberries.ru', WB_FINANCE, 61),
     # Read-only; verified against the connected account, 2026-10-11. Faster
     # paging got a multi-minute 429 lockout from WB.
@@ -87,6 +88,7 @@ CONTRACTS = {
     ('ozon', 'questions'): ('https://api-seller.ozon.ru', OZON_QUESTIONS, 1),
     ('ozon', 'funnel'): ('https://api-seller.ozon.ru', OZON_ANALYTICS, 61),
     ('ozon', 'promos'): ('https://api-seller.ozon.ru', OZON_PROMOS, 1),
+    ('ozon', 'promo_items'): ('https://api-seller.ozon.ru', promo_items.OZON_PRODUCTS, 1),
 }
 for _kind in ('catalog', 'orders', 'stocks', 'prices', 'sales', 'finance', 'funnel', 'payments', 'ads', 'promos', 'reviews', 'questions'):
     CONTRACTS['ym', _kind] = ('https://api.partner.market.yandex.ru',
@@ -97,7 +99,8 @@ CONTRACTS.update(ads_search.CONTRACTS)
 
 
 # WB counts request limits per API category; streams of one category share it.
-WB_CATEGORIES = {'sales': 'statistics', 'orders': 'statistics', 'reviews': 'feedbacks', 'questions': 'feedbacks'}
+WB_CATEGORIES = {'sales': 'statistics', 'orders': 'statistics', 'reviews': 'feedbacks', 'questions': 'feedbacks',
+                 'promos': promo_items.WB_CALENDAR_HOST, 'promo_items': promo_items.WB_CALENDAR_HOST}
 
 
 def wb_peers(kind):
@@ -109,7 +112,7 @@ def wb_peers(kind):
 def basic_wb_token():
     """Pacing only; decoded claims never authorize access to application data."""
     try:
-        encoded = os.environ.get('WB_API_TOKEN', '').split('.')[1]
+        encoded = wb_token().split('.')[1]
         claims = json.loads(base64.urlsafe_b64decode(encoded + '=' * (-len(encoded) % 4)))
         return isinstance(claims, dict) and claims.get('acc') == 1
     except (IndexError, ValueError, TypeError):
@@ -183,6 +186,8 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
     owned = client is None
     client = client or client_for(provider, kind)
     try:
+        if kind == 'promo_items':
+            return await promo_items.fetch(provider, checkpoint, client)
         if kind == 'orders':
             from .marketplace_orders import fetch
             return await fetch(provider, since, until, checkpoint, client)

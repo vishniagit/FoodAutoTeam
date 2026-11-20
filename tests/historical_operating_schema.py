@@ -35,7 +35,7 @@ POST_V60_TABLES = {
     'workspace_signal_rules', 'workspace_order_batches', 'workspace_product_details', 'workspace_reply_templates', 'workspace_task_schedules', 'workspace_processes', 'workspace_process_runs',
     'marketplace_accounts', 'marketplace_sync_streams', 'marketplace_sync_jobs',
     'marketplace_sync_pages', 'marketplace_offers', 'marketplace_facts',
-    'marketplace_expense_imports',
+    'marketplace_expense_imports', 'marketplace_promo_items',
     'warehouse_stock_snapshots', 'warehouse_stock_rows', 'integration_keys', 'onec_stock_attempts',
     'discovery_policies', 'discovery_searches', 'discovery_candidates',
     'saved_discoveries', 'manufacturer_profiles', 'development_dossiers',
@@ -124,6 +124,7 @@ POST_V60_TABLES.add('marketplace_price_floors')
 
 # Platform columns added to shared tables after the historical heads these tests pin.
 PLATFORM_COLUMNS = {
+    ('marketplace_sync_streams', 'promo_state'), ('marketplace_offers', 'product_id'),
     ('tasks', 'parent_id'), ('tasks', 'schedule_id'), ('tasks', 'schedule_on'),
     ('workspace_task_schedules', 'weekdays'), ('workspace_task_schedules', 'interval_days'),
     ('workspace_task_schedules', 'anchor_on'), ('workspace_task_schedules', 'assignee_id'),
@@ -143,6 +144,7 @@ PLATFORM_COLUMNS = {
     ('ideas', 'category'), ('ideas', 'audience'),  # IR23 market research inputs
 }
 PLATFORM_INDEXES = {
+    'ix_marketplace_offer_product',
     'ix_marketing_creators_tenant_id', 'ix_marketing_placements_tenant_id', 'ix_marketing_placement_plan',
     'ix_marketing_expense_placement', 'ix_short_links_tenant_id', 'ix_short_link_placement',
     'ix_short_link_clicks_tenant_id', 'ix_short_click_day', 'ix_short_click_link_day',

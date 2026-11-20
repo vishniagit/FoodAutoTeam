@@ -10,7 +10,7 @@ from threading import Lock
 from sqlalchemy import func, or_, select, text, update
 from sqlalchemy.orm import Session
 from ..connectors.autopilot import ExecutionError, MarketplaceExecutor, enabled
-from ..connectors.marketplace_work import request_interval, basic_wb_token
+from ..connectors.marketplace_work import request_interval, basic_wb_token, wb_peers
 from ..connectors.mp_actions import ReadPending, action_type, clean, contains, has_editor_media, EDITOR_PUBLICATION_NOTICE
 from ..models import now
 from ..mp_action_models import MPAction, MPActionLane
@@ -81,7 +81,7 @@ def reserve_request(db, provider, kind, tenant, at):
     group = 'catalog' if kind.startswith('card_') or kind == 'catalog' else 'prices' if kind == 'price' else 'promos' if kind.startswith('promo_') else 'reviews' if kind == 'review_reply' else 'questions'
     if kind == 'ads_minus':
         group = 'ads_cluster_list'
-    groups = ('reviews', 'questions') if provider == 'wb' and group in ('reviews', 'questions') else (group,)
+    groups = (group, *wb_peers(group)) if provider == 'wb' else (group,)
     reserved = db.execute(update(MarketplaceAccount).where(MarketplaceAccount.id == account.id,
         or_(MarketplaceAccount.next_request_at.is_(None), MarketplaceAccount.next_request_at <= at))
         .values(next_request_at=at + timedelta(seconds=max(interval(provider, kind), 61 if provider == 'wb' else 1)))
