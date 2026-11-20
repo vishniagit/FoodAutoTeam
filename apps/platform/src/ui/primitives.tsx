@@ -46,7 +46,7 @@ import {
   Info,
 } from "lucide-react";
 import { layoutCopy as l1 } from "../i18n/layout";
-import { AttentionMark, attentionProps, type AttentionLevel } from "./Attention";
+import { AttentionIcon, AttentionMark, attentionProps, type AttentionLevel } from "./Attention";
 import { money, delta } from "../lib/format";
 
 export type Tone =
@@ -1032,7 +1032,13 @@ export function Kpi({
         {(change != null || values) && (
           <div className="kpi-comparison">
             {change != null ? <Delta value={change} inverse={inverse} /> : <span />}
-            {attention && <AttentionMark level={attention.level} title={attention.title}>{attention.label}</AttentionMark>}
+            {/* Beside a change and a sparkline there is no room for words: the icon carries the level, the
+                rule is in the tooltip and the accessible name; the tile itself already has the stripe and colour. */}
+            {attention && (
+              <span className="kpi-attention" role="img" aria-label={attention.label} title={attention.title ?? attention.label}>
+                <AttentionIcon level={attention.level} />
+              </span>
+            )}
             {values && (
               <Sparkline
                 aggregation={aggregation}

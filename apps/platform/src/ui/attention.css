@@ -58,3 +58,10 @@
   font-size: var(--type-footnote-size);
   line-height: var(--type-footnote-line);
 }
+
+/* DD1: the level icon in a tile comparison row next to the change and the sparkline. */
+:root .live-shell .card.kpi .kpi-comparison > .kpi-attention {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
