@@ -316,6 +316,7 @@ body:has(.p26-fullscreen) {
 }
 .p26-mobile-summary {
   display: flex;
+  flex: none;
   gap: 8px;
   flex-wrap: wrap;
   padding: 8px;

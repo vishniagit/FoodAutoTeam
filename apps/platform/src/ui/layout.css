@@ -353,10 +353,14 @@
   text-align: left;
 }
 .object-tab-menu .object-tab span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 240px;
+  display: block;
+  min-width: 0;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+.object-tab-menu .object-tab svg,
+.object-tab-menu .object-tab > .button {
+  flex: none;
 }
 .live-shell .product-page {
   padding: 0;

@@ -160,7 +160,7 @@ it("shows counters and warns before saving a rule without a matching trial", asy
     </QueryClientProvider>,
   );
   expect(await screen.findByText(f3.hints.stuck)).toBeTruthy();
-  expect(screen.getByRole("columnheader", { name: f3.workdays })).toBeTruthy();
+  expect(screen.getByRole("columnheader", { name: (name) => name.startsWith(f3.workdays) })).toBeTruthy();
   expect(screen.getByRole("button", { name: f3.run })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: tt.edit }));
   expect(screen.getByText(f3.trialWarning)).toBeTruthy();

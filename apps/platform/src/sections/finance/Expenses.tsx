@@ -35,6 +35,7 @@ import {
 } from "./model";
 import {
   Failure,
+  financeDictionary,
   financeKey,
   History,
   NoData,
@@ -114,10 +115,7 @@ export default function Expenses({ month, me }: { month: string; me: Me }) {
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, [tab, setTab, me.permissions, active]);
-  const dictionary = useQuery({
-    queryKey: [...financeKey, "dictionary"],
-    queryFn: () => response(api.GET("/v3/finance/dictionary")),
-  });
+  const dictionary = useQuery(financeDictionary);
   return (
     <ScreenLayout page="finance:expenses">
       <ScreenBlock id="content" title={layoutCopy.content}>

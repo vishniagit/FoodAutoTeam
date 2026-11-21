@@ -214,7 +214,7 @@ function BaseDataTable<T>({
     if ((actions || onOpen) && !result.some((c) => c.id === "actions"))
       result.push({
         id: "actions",
-        header: p24.actions,
+        header: () => <span className="sr-only">{p24.actions}</span>,
         enableSorting: false,
         size: 64,
         cell: ({ row }) =>

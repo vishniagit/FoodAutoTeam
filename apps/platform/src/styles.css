@@ -4535,21 +4535,28 @@ input:is([type="checkbox"], [type="radio"]):disabled {
   padding-block: var(--s2);
 }
 /* The value keeps its full title and can use two lines in narrow toolbars. */
-:root .select:has(> .select-value) {
+:root .select:has(> [data-select-value]) {
   height: auto;
   min-height: var(--control);
   padding-block: var(--s2);
 }
-:root .select > .select-value:first-child,
+:root .select > [data-select-value],
 :root .period-trigger > .select-value {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   min-width: 0;
+  overflow-wrap: break-word;
   overflow: hidden;
   text-overflow: clip;
   white-space: normal;
   line-height: 1.4;
+}
+:root .select > [data-select-value] {
+  flex: 1 1 0;
+}
+:root .select > [data-select-value] + span {
+  flex: none;
 }
 
 /* F21: a P&L issue in a table cell is read in full; the clamp is for inline notes only. */

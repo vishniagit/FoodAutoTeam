@@ -41,6 +41,7 @@ function blockRules() {
   // button-tight / button-height: buttons on one line within one card or page header.
   // F21 field-tight: inputs, native selects and select triggers are checked the same way.
   const FIELD = 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),select,textarea,[role="combobox"],.select';
+  const INLINE_ACTION = '.explain-value,.p31-task-title';
   const byHost = new Map();
   for (const button of controls(root, ',' + FIELD)) {
     const rect = visibleRect(button);
@@ -63,7 +64,8 @@ function blockRules() {
         const tight = a.matches(FIELD) || b.matches(FIELD) ? 'field-tight' : 'button-tight';
         if (gap < 6 && gap > -Math.min(ra.width, rb.width)) add(tight, ra.left < rb.left ? a : b, `${round(gap)} px between «${label(a)}» and «${label(b)}»; minimum 6`);
         else if (gap < 6) add(tight, a, `«${label(a)}» overlaps «${label(b)}»`);
-        if (tight === 'button-tight' && a.parentElement === b.parentElement && gap < 48 && Math.abs(ra.height - rb.height) > 4)
+        const comparableButtons = a.matches(INLINE_ACTION) === b.matches(INLINE_ACTION);
+        if (tight === 'button-tight' && comparableButtons && a.parentElement === b.parentElement && gap < 48 && Math.abs(ra.height - rb.height) > 4)
           add('button-height', a, `heights ${round(ra.height)} and ${round(rb.height)} px in one group (tolerance 4)`);
       }
     }

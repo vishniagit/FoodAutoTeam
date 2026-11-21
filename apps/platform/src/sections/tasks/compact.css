@@ -588,6 +588,15 @@ main:has(.p23-route:not([hidden]) .p31-tasks) > .p23-help-trigger {
 .t1-approval h3 {
   margin: 0;
 }
+.t1-approval > .row-between {
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.t1-approval .p31-chip {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
 .t1-timeline {
   list-style: none;
   padding: 0;
@@ -721,10 +730,12 @@ main:has(.p23-route:not([hidden]) .p31-tasks) > .p23-help-trigger {
 }
 .live-shell .p31-board .p31-board-card .p31-task-title {
   flex: 1 0 100%;
+  display: -webkit-box;
   height: auto;
   max-height: none;
   -webkit-line-clamp: 3;
   line-clamp: 3;
+  white-space: normal;
   overflow-wrap: break-word;
 }
 .p3-calendar-day {

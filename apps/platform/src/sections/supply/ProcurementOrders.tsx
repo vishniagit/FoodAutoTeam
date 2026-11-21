@@ -551,9 +551,11 @@ export function ProcurementOrders({
           </Toolbar>
           <Failure error={error} />
           <ScreenBlock id="orders" title={p20.copy037}>
-            <Button aria-pressed={board} onClick={() => setBoard(!board)}>
-              {p23.board}
-            </Button>
+            <Card title={p20.copy037} aside={
+              <Button aria-pressed={board} onClick={() => setBoard(!board)}>
+                {p23.board}
+              </Button>
+            }>
             {board ? (
               <TransitionBoard
                 columns={rows(data.statuses).map((s) => ({
@@ -589,7 +591,6 @@ export function ProcurementOrders({
                 }}
               />
             ) : items.length ? (
-              <Card title={p20.copy037}>
                 <div className="p20-table">
                   <TableRows tableId="supply.procurement.orders" caption={p20.copy037} headings={<>
                       <tr>
@@ -693,13 +694,13 @@ export function ProcurementOrders({
                       ))}
                   </TableRows>
                 </div>
-              </Card>
             ) : (
               <EmptyState
                 title={p20.copy046}
                 reason={all.length ? p20.copy047 : p20.copy048}
               />
             )}
+            </Card>
           </ScreenBlock>
         </>
       )}

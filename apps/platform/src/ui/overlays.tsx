@@ -205,11 +205,33 @@ export function Menu({
     disabled?: boolean;
   }[];
 }) {
+  const [open, setOpen] = useState(false);
+  const triggerElement = useRef<HTMLButtonElement>(null);
+  const detached = useRef(false);
+  useEffect(() => {
+    const anchor = triggerElement.current;
+    if (!open || !anchor || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) return;
+      detached.current = true;
+      setOpen(false);
+    });
+    observer.observe(anchor);
+    return () => observer.disconnect();
+  }, [open]);
   return (
-    <Menus.Root modal={modal}>
-      <Menus.Trigger asChild>{trigger}</Menus.Trigger>
+    <Menus.Root modal={modal} open={open} onOpenChange={setOpen}>
+      <Menus.Trigger asChild ref={triggerElement}>{trigger}</Menus.Trigger>
       <Menus.Portal>
-        <Menus.Content className={`menu ${contentClassName}`} sideOffset={6}>
+        <Menus.Content
+          className={`menu ${contentClassName}`}
+          sideOffset={6}
+          onCloseAutoFocus={(event) => {
+            if (!detached.current) return;
+            event.preventDefault();
+            detached.current = false;
+          }}
+        >
           {items.map((i) => (
             <Menus.Item
               className="menu-item"

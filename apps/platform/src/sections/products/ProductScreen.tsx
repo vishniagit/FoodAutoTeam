@@ -264,9 +264,6 @@ export default function ProductScreen({ id }: { id: string }) {
           {tab === "media" && me.data?.permissions.includes("design.read") && (
             <ProductPhotos sku={id} />
           )}
-          {tab === "quality" && me.data && (
-            <CatalogDocuments me={me.data} sku={id} />
-          )}
           {tab === "pulse" && <ProductPulse id={id} />}
           {tab === "overview" && (
             <>
@@ -573,7 +570,11 @@ export default function ProductScreen({ id }: { id: string }) {
           </>}
           {tab === "quality" && (
             <>
-              {!me.data?.permissions.includes("compliance.read") && (
+              {me.data?.permissions.includes("compliance.read") ? (
+                <ScreenBlock id="details-5" title={blockTitle(p.documents, layoutCopy.details)}>
+                  <CatalogDocuments me={me.data} sku={id} />
+                </ScreenBlock>
+              ) : (
                 <ScreenBlock
                   id="details-5"
                   title={blockTitle(p.documents, layoutCopy.details)}

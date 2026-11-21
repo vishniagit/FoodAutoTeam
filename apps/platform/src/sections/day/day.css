@@ -90,13 +90,17 @@
 .p3-day .mover .sparkline-control {
   width: 72px;
 }
-.p3-day .p31-task {
+.p3-day .card.p3-tasks {
+  container: day-tasks / inline-size;
+}
+.live-shell .p3-day .p31-task.p24-task {
   display: flex;
   align-items: center;
   min-width: 0;
   gap: 8px;
   padding: 8px 0;
   min-height: 48px;
+  height: auto;
   border-bottom: 1px solid var(--border);
 }
 .p3-day .p31-task:last-of-type {
@@ -135,6 +139,28 @@
   white-space: nowrap;
   line-height: var(--type-subhead-line);
   letter-spacing: var(--type-subhead-tracking);
+}
+@container day-tasks (max-width: 560px) {
+  .live-shell .p3-day .p31-task.p24-task {
+    flex-wrap: wrap;
+  }
+  .live-shell .p3-day .p31-task-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    height: auto;
+    max-height: none;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  .live-shell .p3-day .p31-task > .p31-chips {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    max-width: none;
+    order: 1;
+  }
 }
 .p3-day .p31-due {
   flex: 0 0 auto;

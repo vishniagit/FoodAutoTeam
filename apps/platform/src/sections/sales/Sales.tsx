@@ -81,6 +81,7 @@ export default function Sales({
     });
   });
   const salesAccess = me.permissions.includes("sales.read");
+  const canReadMarketplaceReport = me.permissions.includes("marketplace_reports.read");
   const [storedTab, setTab] = useScreenState(
     "tab",
     (params) => params.get("tab") || "overview",
@@ -156,7 +157,11 @@ export default function Sales({
           value={tab}
           onChange={setTab}
           label={t.title}
-          items={t.tabs.filter(item => (salesAccess || item.value === "ads") && (item.value !== "elasticity" || me.permissions.includes("finance.read"))).map((item) => ({
+          items={t.tabs.filter(item =>
+            (salesAccess || item.value === "ads") &&
+            (item.value !== "elasticity" || me.permissions.includes("finance.read")) &&
+            (item.value !== "marketplaces" || canReadMarketplaceReport)
+          ).map((item) => ({
             ...item,
             content:
               tab === item.value ? (
@@ -186,6 +191,7 @@ export default function Sales({
           }))}
         />
         {tab === "elasticity" && !me.permissions.includes("finance.read") && <EmptyState title={t.noData} reason={a7.financeRequired}/>}
+        {tab === "marketplaces" && !canReadMarketplaceReport && <EmptyState title={t.noData} reason={t.marketplaceReportDenied} />}
       </div>
     </div>
   );

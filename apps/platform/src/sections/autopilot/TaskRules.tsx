@@ -7,7 +7,8 @@ import { api } from "../../api/client";
 import { result } from "../../shell/model";
 import { Button, Card, EmptyState, Input } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
-import { DateValue, Failure, State, Table, record } from "../../ui/Operations";
+import { DateValue, Failure, State, record } from "../../ui/Operations";
+import { TableRows } from "../../ui/TableRows";
 import { tt as t } from "../tasks/tools-copy";
 import "../tasks/task-tools.css";
 const key = ["platform", "task-rules"];
@@ -36,25 +37,20 @@ export default function TaskRules() {
   });
   const [editing, setEditing] = useState<Rule | null>(null);
   const [history, setHistory] = useState<string | null>(null);
+  const headings = [t.name, t.role, f3.workdays, f3.open, f3.overdue, f3.unassigned, t.created, t.checked];
+  if (query.data?.can_configure) headings.push(t.actions);
   return (
-    <Card title={t.rules} className="p16-table p16-rules">
+    <Card title={t.rules} className="p16-rules">
       <State query={query} />
       <Failure error={run.error} />
       {calendar.data?.version === 0 && <p role="status">{f3.calendar}</p>}
       {query.data && (
-        <Table
-          label={t.rules}
-          headings={[
-            t.name,
-            t.role,
-            f3.workdays,
-            f3.open,
-            f3.overdue,
-            f3.unassigned,
-            t.created,
-            t.checked,
-            t.actions,
-          ]}
+        <TableRows
+          tableId="autopilot.task-rules"
+          caption={t.rules}
+          headings={headings}
+          columnKinds={["longtext", "text", "number", "number", "number", "number", "number", "date", "actions"]}
+          defaultVisible={headings.map((_, index) => index)}
         >
           {query.data.items.map((r) => (
             <tr key={r.code}>
@@ -86,8 +82,8 @@ export default function TaskRules() {
               <td>
                 <DateValue value={r.last_run_at} time />
               </td>
-              <td>
-                {query.data.can_configure && (
+              {query.data.can_configure && (
+                <td>
                   <div className="row p16-wrap">
                     <Button
                       disabled={
@@ -102,11 +98,11 @@ export default function TaskRules() {
                       {t.history}
                     </Button>
                   </div>
-                )}
-              </td>
+                </td>
+              )}
             </tr>
           ))}
-        </Table>
+        </TableRows>
       )}
       <Dialog
         description={t.actions}

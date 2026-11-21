@@ -53,6 +53,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
         result(
           api.GET("/v3/sales/prices", { params: { query: filters }, signal }),
         ),
+      enabled: tab === "own" || tab === "floors",
       staleTime: 60_000,
     }),
     data = query.data;

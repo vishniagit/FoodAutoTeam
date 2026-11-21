@@ -77,8 +77,9 @@ export function CatalogDocuments({ me, sku }: { me: Me; sku?: string }) {
         title={blockTitle(c.documents, layoutCopy.details)}
       >
         <Card title={c.documents}>
-        <div className="table-scroll" tabIndex={0}>
+        {query.data && (
           <TableRows tableId="products.documents" caption={c.documents}
+              emptyState={<p>{c.noDocuments}</p>}
               headings={
                 <>
                   <tr>
@@ -92,7 +93,7 @@ export function CatalogDocuments({ me, sku }: { me: Me; sku?: string }) {
                 </>
               }
             >
-              {query.data?.items.map((r) => (
+              {query.data.items.map((r) => (
                 <tr key={r.id}>
                   <td>{r.sku_name}</td>
                   <td>
@@ -132,8 +133,7 @@ export function CatalogDocuments({ me, sku }: { me: Me; sku?: string }) {
                 </tr>
               ))}
             </TableRows>
-        </div>
-        {query.data?.items.length === 0 && <p>{c.noDocuments}</p>}
+        )}
       </Card>
       </ScreenBlock>
       <div className="inline">

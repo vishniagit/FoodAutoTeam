@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Me } from "../../shell/model";
 import Fulfillment, { composition } from "./Fulfillment";
 import { ff as t } from "./fulfillment-copy";
+import { unitSync } from "../finance/unit-sync-copy";
 
 const api = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn() }));
 vi.mock("../../api/client", () => ({ api }));
@@ -46,9 +47,12 @@ afterEach(() => {
 });
 function mount(
   permissions = ["procurement.read", "procurement.write", "catalog.write"],
+  payroll = false,
 ) {
-  api.GET.mockImplementation((path: string) =>
-    ok(
+  api.GET.mockImplementation((path: string) => {
+    if (path === "/v3/finance/dictionary") return ok({ payroll_access: payroll });
+    if (path === "/v3/finance/unit-links") return ok({ items: [], products: [] });
+    return ok(
       path.endsWith("/history")
         ? {
             items: [
@@ -62,8 +66,8 @@ function mount(
             ],
           }
         : { items: [article, kit], products: [product], pending: 1 },
-    ),
-  );
+    );
+  });
   api.POST.mockImplementation(() => ok({ updated: 1 }));
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -74,6 +78,19 @@ function mount(
     </QueryClientProvider>,
   );
 }
+
+it("показывает артикулы юнит-экономики только с личным финансовым доступом", async () => {
+  const permissions = ["procurement.read", "finance.read"];
+  mount(permissions);
+  await screen.findByText("Проверьте вкус", { exact: false });
+  expect(screen.queryByRole("tab", { name: unitSync.articles })).toBeNull();
+  expect(api.GET).not.toHaveBeenCalledWith("/v3/finance/unit-links");
+
+  cleanup();
+  mount(permissions, true);
+  await userEvent.click(await screen.findByRole("tab", { name: unitSync.articles }));
+  expect(api.GET).toHaveBeenCalledWith("/v3/finance/unit-links");
+});
 
 it("выбор сам по себе не подтверждает; отправляется версия выбранной строки", async () => {
   mount();

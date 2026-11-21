@@ -53,29 +53,18 @@
   line-height: var(--type-body-line);
   letter-spacing: var(--type-body-tracking);
 }
-.p16-table small {
+:is(.p16-table, .p16-rules) small {
   display: block;
   color: var(--muted);
   margin-top: var(--s1);
   font-weight: 400;
 }
-.p16-rules th:nth-child(1) {
-  width: 27%;
+.p16-rules .table-scroll td.col-actions {
+  min-inline-size: 112px;
 }
-.p16-rules th:nth-child(2) {
-  width: 16%;
-}
-.p16-rules th:nth-child(3) {
-  width: 12%;
-}
-.p16-rules th:nth-child(4) {
-  width: 12%;
-}
-.p16-rules th:nth-child(5) {
-  width: 14%;
-}
-.p16-rules th:nth-child(6) {
-  width: 19%;
+.p16-rules .table-scroll td.col-date > .data-table-cell,
+.p16-rules .table-scroll td.col-date > .data-table-cell time {
+  white-space: normal;
 }
 .p16-templates th:nth-child(1) {
   width: 40%;

@@ -10,7 +10,7 @@ const trigger = [
   'main button[title]', 'main a[title]', 'main [title]',
   'main button', 'main [role="button"]', '.mobile-tabbar button', 'header button',
 ].join(',');
-const inspectLabel = /^(?:новая? |новый |новое |создать(?:\s|$)|добавить(?:\s|$)|настроить(?:\s|$)|редактировать(?:\s|$)|изменить(?:\s|$)|открыть детали|просмотр(?:\s|$)|почему\?|подробнее|как (?:считаем|это работает)|помощь|справка|уведомления|показать (?:детали|настройки)|действия с графиком|все разделы|ещё$)/iu;
+const inspectLabel = /^(?:новая? |новый |новое |создать(?:\s|$)|добавить(?:\s|$)|настроить(?:\s|$)|редактировать(?:\s|$)|изменить(?:\s|$)|открыть детали|просмотр(?:\s|$)|почему(?:\?| так)|пробный прогон$|подробнее|как (?:считаем|это работает)|помощь|справка|уведомления|показать (?:детали|настройки)|действия с графиком|все разделы|ещё$)/iu;
 const skipLabel = /(?:выход|выйти|отправить|удалить|синхронизи|пересчита|импортировать|загрузить файл|добавить строку|добавить ячейку|создать задачу из|создать пустую|создать по шаблону)/iu;
 
 function inventory({ trigger, inspect, skip }) {
@@ -97,18 +97,19 @@ async function inspectOpenElements(page, { limit, onDefect, onOpen, checkedShell
         await handle.click({timeout:800});
       }
       if (page.url() !== originalUrl) { result.outcome = 'navigated'; break; }
-      const opened = await page.evaluateHandle(({selector, prior, item}) => {
-        const fresh = [...document.querySelectorAll(selector)].filter(el =>
-          !prior.includes(el) && el.checkVisibility({visibilityProperty:true}) && el.getBoundingClientRect().width > 1);
-        if (fresh.length) return fresh.find(el => el.matches('[role="dialog"],[role="menu"],[role="listbox"],.shell-side-panel')) || fresh[0];
+      const opened = await page.evaluateHandle(({selector, prior, item, kind}) => {
         if (item.matches('.p23-layout-toolbar button[aria-pressed="true"]')) return item.parentElement;
+        const fresh = [...document.querySelectorAll(selector)].filter(el =>
+          !prior.includes(el) && (kind === 'chart-tooltip' || !el.matches('.chart-tooltip')) &&
+          el.checkVisibility({visibilityProperty:true}) && el.getBoundingClientRect().width > 1);
+        if (fresh.length) return fresh.find(el => el.matches('[role="dialog"],[role="menu"],[role="listbox"],.shell-side-panel')) || fresh[0];
         if (item.getAttribute('aria-expanded') === 'true') {
           const target = document.getElementById(item.getAttribute('aria-controls') || '') ||
             (item.nextElementSibling?.matches('div,section,ul') ? item.nextElementSibling : null);
           if (target?.checkVisibility({visibilityProperty:true})) return target;
         }
         return null;
-      }, {selector: surface, prior: baseline, item: handle});
+      }, {selector: surface, prior: baseline, item: handle, kind:item.kind});
       const target = opened.asElement();
       if (!target) {
         if (item.kind === 'tooltip') result.outcome = 'native-title';
@@ -174,8 +175,10 @@ async function inspectOpenElements(page, { limit, onDefect, onOpen, checkedShell
         if (item.kind === 'chart-tooltip') await page.mouse.move(1, 1).catch(() => {});
         if (nestedOpened) await page.keyboard.press('Escape').catch(() => {});
         if (item.kind === 'layout') await page.locator('.p23-layout-toolbar button[aria-pressed="true"]:visible').first().click({timeout:400}).catch(() => {});
-        if (['disclosure','chart-menu','expand'].includes(item.kind)) {
-          const stillExpanded = await button.evaluate(el => el.getAttribute('aria-expanded') === 'true' || el.closest('details')?.open, undefined, {timeout:300}).catch(() => false);
+        if (['disclosure','chart-menu'].includes(item.kind)) {
+          await button.evaluate(el => {el.parentElement.open = false;}, undefined, {timeout:300}).catch(() => {});
+        } else if (item.kind === 'expand') {
+          const stillExpanded = await button.getAttribute('aria-expanded', {timeout:300}).then(value => value === 'true').catch(() => false);
           if (stillExpanded) await button.click({timeout:400}).catch(() => {});
         }
         await page.evaluate(({x,y}) => scrollTo({left:x, top:y, behavior:'instant'}), scroll).catch(() => {});

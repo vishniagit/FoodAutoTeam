@@ -377,7 +377,7 @@ textarea {
 :root .checkbox::before {
   border-radius: var(--radius-checkbox);
 }
-:root .select:has(> .select-value) {
+:root .select:has(> [data-select-value]) {
   height: auto;
   padding-block: var(--s1);
 }

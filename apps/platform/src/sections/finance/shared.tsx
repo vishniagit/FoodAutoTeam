@@ -1,14 +1,19 @@
 import { TableRows } from "../../ui/TableRows";
 import { AnimatedNumber } from "../../ui/AnimatedNumber";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "../../api/client";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { Badge, Button, EmptyState, Skeleton } from "../../ui/primitives";
 import { date, money, formatPct } from "../../lib/format";
 import { f } from "./copy";
-import { errorMessage, list, number, record, text, type Data } from "./model";
+import { errorMessage, list, number, record, response, text, type Data } from "./model";
 
 export const financeKey = ["platform", "finance"] as const;
+export const financeDictionary = queryOptions({
+  queryKey: [...financeKey, "dictionary"],
+  queryFn: () => response(api.GET("/v3/finance/dictionary")),
+});
 export function useWrite<T, V>(
   fn: (value: V) => Promise<T>,
   done?: (data: T) => void,
