@@ -56,8 +56,9 @@ def replenishment(user=Depends(require('procurement.read')), db=Depends(db_sessi
     freshness = onec_stock.warehouse_freshness(db, user['tenant_id'])
     result = cached(db, user, 'replenishment', build, freshness['status'])
     detail.annotate(db, user, result['data'], 'replenishment')
-    from ...services import lost_revenue, platform_core as core
-    window = core.period('28d', db, user)
+    from ...services import calc_settings, lost_revenue
+    window = lost_revenue.default_period(db, user)
+    result['data']['stockout_days'] = calc_settings.get(db, user['tenant_id'], 'supply.stockout_days')
     items = result['data']['items']
     loss, total = lost_revenue.by_product(db, user, [item['id'] for item in items], window)
     for item in items:

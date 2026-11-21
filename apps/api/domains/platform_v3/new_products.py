@@ -183,7 +183,7 @@ def calculator_defaults(category: str = Query('', max_length=100), provider: Lit
 def calculator_preview(body: calc.CalculatorInput, idea_id: str | None = Query(None, max_length=64),
                        user=Depends(require('finance.read')), db=Depends(db_session)):
     idea = calc.get_idea(db, user, idea_id) if idea_id else None
-    return calc.calculate(body, idea=idea)
+    return calc.calculate(body, idea=idea, rates=calc.tax_rates(db, user['tenant_id']))
 
 
 @router.get('/ideas/{identity}/unit-calculations', response_model=list[calc.CalculatorHistoryItem])

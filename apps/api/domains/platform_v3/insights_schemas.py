@@ -212,6 +212,7 @@ class Forecast(Strict):
     period: ReportPeriod | None = None
     revenue: str | None
     ending: int | None
+    ending_days: int
     at: str
     tempo_days: int
     formula: str

@@ -36,6 +36,11 @@ def minimum_interval(provider, kind):
     return promo_capture.INTERVALS[provider] if kind == 'promo_items' else KINDS[kind]
 
 
+def request_pause(provider, kind):
+    # Two methods in one lease can start a read timeout apart.
+    return request_interval(provider, kind) + (50 if kind in ('search_queries', 'ads_cluster_list') else 0)
+
+
 EXPENSES = {'cost': 'Себестоимость периода', 'commission': 'Комиссии', 'logistics': 'Логистика',
     'storage': 'Хранение', 'ads': 'Реклама', 'other': 'Прочие расходы товара',
     'overhead': 'Общие расходы', 'tax': 'Налоги'}
@@ -303,12 +308,7 @@ def claim_job(engine, *, account_id=None):
                 lease_until=current+timedelta(seconds=180), attempts=Job.attempts+1).execution_options(synchronize_session=False))
             if not changed.rowcount: db.rollback(); continue
             if not fetched:
-                interval = request_interval(account.provider, job.kind)
-                # For two methods in one lease, the second can start one read
-                # timeout after the first. Space successive second calls too.
-                if job.kind in ('search_queries', 'ads_cluster_list'):
-                    interval += 50
-                stream.next_request_at = current+timedelta(seconds=interval)
+                stream.next_request_at = current + timedelta(seconds=request_pause(account.provider, job.kind))
             if job.kind in ads_search.INTERVALS and not job.checkpoint:
                 from .ads_search_capture import prepare
                 job.checkpoint = prepare(db, job)

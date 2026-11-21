@@ -78,7 +78,8 @@ def abc(db, user, window, provider='all'):
     usable = bool(data['items']) and all(r['profit']['value'] is not None for r in data['items'])
     if usable:
         ranked = [{**r, 'revenue': r['profit']} for r in data['items']]
-        products.classify(ranked)
+        from .abc_v2 import revenue_limits
+        products.classify(ranked, revenue_limits(db, user['tenant_id']))
         classes = {r['id']: r['abc'] for r in ranked}
         for row in data['items']: row['profit_abc'] = classes[row['id']]
     matrix = []

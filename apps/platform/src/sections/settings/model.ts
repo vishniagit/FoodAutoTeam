@@ -25,6 +25,7 @@ export type SettingsTab =
   | "calendar"
   | "task-types"
   | "system"
+  | "calculations"
   | "attention";
 export function availableTabs(
   me: Pick<Me, "permissions" | "roles"> & Partial<Pick<Me, "effective_roles">>,
@@ -49,6 +50,7 @@ export function availableTabs(
     ...(me.permissions.includes("audit.read") ? ["audit", "system"] : []),
     "sessions",
     "attention",
+    "calculations",
     ...(me.permissions.includes("tasks.read")
       ? ["calendar", "task-types"]
       : []),

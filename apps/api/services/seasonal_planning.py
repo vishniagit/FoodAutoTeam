@@ -22,7 +22,7 @@ def bound_source(raw):
     return raw,None
 
 
-def aggregate(raw,as_of):
+def aggregate(raw,as_of,training_days=model.TRAINING_DAYS):
     groups=defaultdict(list);labels=set();identities=set()
     for day,channel,account,units,stock in raw:
         day=date.fromisoformat(day)
@@ -31,7 +31,7 @@ def aggregate(raw,as_of):
         if key in identities:raise ValueError('Duplicate frozen daily account source')
         identities.add(key);labels.add((channel,account));groups[day].append((channel,account,units,stock))
     observations=[];missing=0;oos=overlap=0;training_missing=training_oos=training_overlap=0
-    training_start=as_of-timedelta(days=56)
+    training_start=as_of-timedelta(days=training_days)
     for day,items in sorted(groups.items()):
         complete={(row[0],row[1]) for row in items}==labels
         actual_oos=any(row[3]<=0 for row in items)
@@ -49,17 +49,17 @@ def aggregate(raw,as_of):
         'label_basis':'manual_recorded_channel_account_union_before_cutoff_not_verified_external_cabinets'}
 
 
-def rolling(raw,as_of):
+def rolling(raw,as_of,training_days=model.TRAINING_DAYS):
     targets=sorted({date.fromisoformat(row[0]) for row in raw if date.fromisoformat(row[0])<as_of})[-14:]
     rows=[];errors=[];relative=[];excluded=0
     for day in targets:
         prior=[row for row in raw if date.fromisoformat(row[0])<day]
-        observations,coverage=aggregate(prior,day)
+        observations,coverage=aggregate(prior,day,training_days)
         labels={(row[1],row[2]) for row in prior}
         actual=[row for row in raw if row[0]==day.isoformat()]
         if not labels or {(row[1],row[2]) for row in actual}!=labels or any(row[4]<=0 for row in actual):
             excluded+=1;continue
-        prediction=model.forecast(observations,day)
+        prediction=model.forecast(observations,day,training_days=training_days)
         if not prediction['reliable']:continue
         actual_units=sum(row[3] for row in actual)
         predicted=Decimal(prediction['daily_forecast'][0]['units']);error=abs(predicted-actual_units)
@@ -98,13 +98,14 @@ def demand_basis(report,params):
 
 
 def compute(raw,source,as_of,scenario,params,stock,available,transit,consistent,supplier_blocked):
-    observations,coverage=aggregate(raw,as_of)
-    report=model.forecast(observations,as_of,manual_profile(scenario.get('manual_monthly_profile')))
+    training_days = params.get('training_days', model.TRAINING_DAYS)
+    observations,coverage=aggregate(raw,as_of,training_days)
+    report=model.forecast(observations,as_of,manual_profile(scenario.get('manual_monthly_profile')),training_days=training_days)
     report['training']['censored_training_dates']=report['training']['recorded_stockout_dates']
     report['training']['recorded_stockout_dates']=coverage['recorded_oos_training_dates']
     report['training']['incomplete_account_training_dates']=coverage['incomplete_account_training_dates']
     report['training']['censor_overlap_dates']=coverage['training_censor_overlap_dates']
-    baseline=model.forecast(observations,as_of)
+    baseline=model.forecast(observations,as_of,training_days=training_days)
     manual=scenario.get('manual_daily') is not None
     daily=Decimal(scenario['manual_daily']) if manual else Decimal(report['daily'])
     basis=demand_basis(report,params)
@@ -139,6 +140,6 @@ def compute(raw,source,as_of,scenario,params,stock,available,transit,consistent,
         'reliable':report['reliable'],'observed_days':report['training']['observed_stocked_dates'],'manual':manual,
         'correction_reason':scenario['correction_reason'].strip(),'season':'1','seasonal_report':report,'procurement_basis':basis}
     return {'forecast':predicted,'recommendation':recommendation,'shelf_capacity':str(shelf_capacity) if shelf_capacity is not None else None,
-        'backtest':rolling(raw,as_of),'history':[{'day':row.day.isoformat(),'units':row.units,'included':bool(row.stock)} for row in observations],
+        'backtest':rolling(raw,as_of,training_days),'history':[{'day':row.day.isoformat(),'units':row.units,'included':bool(row.stock)} for row in observations],
         'history_days':len(observations),'excluded_stockout_days':coverage['recorded_oos_dates'],'excluded_censored_days':coverage['censored_dates'],
         'seasonal_source':{**source,**coverage,'raw':raw}}

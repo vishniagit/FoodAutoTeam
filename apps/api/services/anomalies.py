@@ -16,6 +16,7 @@ from ..report_models import FactSKUDay as Fact, BITS
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceSnapshot as Snapshot
 from ..security import permissions
 from .marketplace_reports import today
+from . import calc_settings
 
 
 def month_shift(day, delta):
@@ -33,6 +34,8 @@ def calculate(db, user, days=28, end=None):
     start = end - timedelta(days=days-1)
     monetary = 'finance.read' in allowed
     tenant = user['tenant_id']
+    minimum = calc_settings.get(db, tenant, 'insights.anomaly_base')
+    z_threshold = calc_settings.get(db, tenant, 'insights.anomaly_z')
     products = {s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant))}
     series = defaultdict(dict)
     for row in db.scalars(select(Fact).where(Fact.tenant_id == tenant, Fact.grain == 'offer',
@@ -55,7 +58,7 @@ def calculate(db, user, days=28, end=None):
             baseline = [daily.get(day-timedelta(days=i)) for i in range(1, 29)]
             # All 28 observed complete days are required. No observations means no signal.
             if any(p is None or 'units' not in p['valid'] for p in baseline): continue
-            if sum(p['units'] for p in baseline) / 28 < 5: continue
+            if sum(p['units'] for p in baseline) / 28 < minimum: continue
             for metric in (('units', 'revenue') if monetary else ('units',)):
                 if metric not in daily[day]['valid'] or any(metric not in p['valid'] for p in baseline): continue
                 values = [float(p[metric]) for p in baseline]
@@ -65,7 +68,7 @@ def calculate(db, user, days=28, end=None):
                 # A z-score is undefined for a zero-variance baseline.
                 if not sd: continue
                 z = (value-mean)/sd
-                if abs(z) >= 3:
+                if abs(z) >= z_threshold:
                     add('sales', products[sku].name+' · '+provider, metric, daily[day][metric],
                         round(mean, 2), z, day, '/sales?sku='+quote(sku)+'&provider='+provider, abs(z))
     if monetary:
@@ -122,7 +125,8 @@ def cached(db, user, days=28):
     if 'reports.read' not in allowed:
         raise HTTPException(403, 'Нет права на подсказки')
     tenant = user['tenant_id']
-    version = (db.scalar(select(func.max(Fact.updated_at)).where(Fact.tenant_id == tenant)),
+    version = (calc_settings.get(db, tenant, 'insights.anomaly_base'),
+               calc_settings.get(db, tenant, 'insights.anomaly_z'), db.scalar(select(func.max(Fact.updated_at)).where(Fact.tenant_id == tenant)),
                db.scalar(select(func.max(OpexEntry.updated_at)).where(OpexEntry.tenant_id == tenant)),
                db.scalar(select(func.max(Snapshot.captured_at)).where(Snapshot.tenant_id == tenant, Snapshot.kind == 'stocks')),
                db.scalar(select(func.max(SKU.updated_at)).where(SKU.tenant_id == tenant)))

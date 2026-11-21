@@ -9,6 +9,7 @@ from sqlalchemy import select
 from ..ads_search_models import MarketplaceAdCluster as Cluster
 from ..connectors.mp_actions import AdsMinus, clean
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceOffer as Offer
+from . import calc_settings
 from .ads_search import average_position, cluster_states
 from .autopilot_planning import decision
 from .marketplace_data_policy import business_day
@@ -52,8 +53,8 @@ def data_for_strategy(strategy, spend, orders, position, unit_price, cpo, drr, s
     return None, None, None
 
 
-def proposed_rate(current, deviation, settings, step):
-    if abs(deviation) < Decimal('.1'):
+def proposed_rate(current, deviation, settings, step, dead_zone=Decimal('.1')):
+    if abs(deviation) < dead_zone:
         return None
     share = max(-step / 100, min(step / 100, deviation))
     lower = max(Decimal(settings.min_bid), current * (1 - step / 100))
@@ -67,7 +68,7 @@ def proposed_rate(current, deviation, settings, step):
     return int(new) if (new - current) * deviation > 0 else None
 
 
-def cluster_decision(pair, term, rows, state, current, unit_price, settings, step, start, end):
+def cluster_decision(pair, term, rows, state, current, unit_price, settings, step, start, end, dead_zone=Decimal('.1')):
     strategy = settings.strategy
     spend = complete_sum([row.spend for row in rows])
     views, clicks, orders = (measured(rows, key) for key in ('views', 'clicks', 'orders'))
@@ -97,12 +98,13 @@ def cluster_decision(pair, term, rows, state, current, unit_price, settings, ste
         deviation = (value - target) / target
         if strategy != 'position':
             deviation = -deviation
-        if abs(deviation) < Decimal('.1'):
-            reason = 'Отклонение меньше 10 %'
+        if abs(deviation) < dead_zone:
+            percent = format((dead_zone * 100).normalize(), 'f').replace('.', ',')
+            reason = f'Отклонение меньше {percent} %'
         elif deviation > 0 and strategy != 'position' and not views:
             reason = 'Для повышения ставки по CPO или ДРР нужны показы'
         else:
-            new = proposed_rate(current, deviation, settings, step)
+            new = proposed_rate(current, deviation, settings, step, dead_zone)
             if new is None:
                 reason = 'Нет целой ставки в нужном направлении в пределах шага и границ'
     title = f'WB {campaign} · SKU {sku} · {term}'
@@ -164,6 +166,7 @@ def campaigns(db, tenant):
 def proposals(db, policy, config, cursor, at, limit):
     settings = config.ads_bid
     tenant = policy.tenant_id
+    dead_zone = calc_settings.get(db, tenant, 'ads.dead_zone_pct') / 100
     accounts = select(Account.id).where(Account.tenant_id == tenant, Account.provider == 'wb',
                                         Account.account_key == account_key('wb'))
     if config.account_ids:
@@ -209,7 +212,7 @@ def proposals(db, policy, config, cursor, at, limit):
             rejected[pair][term] = spend
             continue
         proposals.append(cluster_decision(pair, term, rows, state, bids.get(key), prices.get((account, sku)),
-                                          settings, config.max_step_pct, start, end))
+                                          settings, config.max_step_pct, start, end, dead_zone))
 
     for pair, terms in sorted(rejected.items()):
         proposals.append(minus_decision(pair, terms, minus.get(pair), settings, start, end))

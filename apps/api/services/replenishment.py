@@ -19,7 +19,7 @@ from ..order_payment_models import OrderPaymentPlan
 from ..shipment_models import ShipmentPlan
 from ..warehouse_stock_models import WarehouseStockSnapshot
 from ..workspace_models import PurchaseOrder, Quote, Receipt, SalesDay, BundleComponent
-from . import inventory, order_payments
+from . import calc_settings, inventory, order_payments
 from .marketplace_reports import today
 from .marketplace_work import instant
 from .marketplace_data_policy import business_day
@@ -117,6 +117,9 @@ def bounded(db, statement):
 
 def context(db, user):
     tenant, day = user['tenant_id'], today()
+    velocity_days = calc_settings.get(db, tenant, 'supply.velocity_days')
+    default_safety = calc_settings.get(db, tenant, 'supply.safety_days')
+    default_lead = calc_settings.get(db, tenant, 'supply.lead_days')
     skus = bounded(db, select(SKU).options(load_only(SKU.id, SKU.stock, SKU.version, raiseload=True)).where(SKU.tenant_id == tenant, SKU.status == 'active'))
     ids = [s.id for s in skus]
     order_fields = ('id','tenant_id','sku_id','supplier_id','status','quantity','expected_on','version')
@@ -136,7 +139,7 @@ def context(db, user):
     protected = {m.reference for m in pending_rows if m.kind == 'receipt'}
     history = list(db.execute(select(SalesDay.sku_id, SalesDay.channel, SalesDay.account,
         func.count(func.distinct(SalesDay.day))).where(SalesDay.tenant_id == tenant,
-        SalesDay.sku_id.in_(ids), SalesDay.day > day-timedelta(days=30), SalesDay.day <= day,
+        SalesDay.sku_id.in_(ids), SalesDay.day > day-timedelta(days=velocity_days), SalesDay.day <= day,
         SalesDay.stock > 0).group_by(SalesDay.sku_id, SalesDay.channel, SalesDay.account))) if ids else []
     stock_days = defaultdict(dict)
     for sid, channel, account, days in history:
@@ -179,7 +182,8 @@ def context(db, user):
         own['free'] = max(0, own['available'] - reserved[sku.id])
         own['over_reserved'] = reserved[sku.id] > own['available']
         own['shipment_reconciliation_required']=any(s['sent_unreconciled'] for s in shipment_details[sku.id])
-        result[sku.id] = {'today': day, 'own': own, 'orders': [], 'quotes': [], 'money_visible': costs(user),
+        result[sku.id] = {'today': day, 'velocity_days': velocity_days, 'default_safety': default_safety,
+                          'default_lead': default_lead, 'own': own, 'orders': [], 'quotes': [], 'money_visible': costs(user),
             'fulfillment_blockers': mapping_blockers[sku.id],
             'warehouse_as_of': str(snapshot.as_of) if snapshot else None,
             'warehouse_freshness': freshness,
@@ -222,6 +226,7 @@ def context(db, user):
 def project(line, product, evidence, parameter=None, *, money_visible=False):
     """Allocate common own stock once and count only orders due in the horizon."""
     day = evidence['today']
+    velocity_days = evidence.get('velocity_days', 30)
     lead = line['lead_days']
     horizon = line['target_days'] + (lead or 0)
     arrival = day + timedelta(days=lead or 0)
@@ -255,7 +260,7 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
         days = channel.get('in_stock_days', history_days)
         if days is None and 'stock_days' in evidence or days == 0:
             missing_history = True
-        rate = Decimal(channel['units'])/Decimal(days or 30)
+        rate = Decimal(channel['units'])/Decimal(days or velocity_days)
         inbound = sum(s.get('inbound', 0) for s in evidence['shipments']
             if not channel.get('bundle_component') and s.get('provider') == provider
             and (s.get('account') in {None, channel.get('account')} or sum(c.get('provider', k).lower() == provider and not c.get('bundle_component') for k, c in planning_channels.items()) == 1)
@@ -357,7 +362,7 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
         'warehouse_as_of': evidence['warehouse_as_of'], 'orders': orders,
         'rounding': {'moq': moq, 'pack_size': pack, 'rounded_quantity': quantity},
         'pending_units': evidence.get('pending_units', 0),
-        'warnings': ['Нет истории дней с положительным остатком: оценка по 30 календарным дням'] if any(c['in_stock_days'] is None for c in shortages) else [],
+        'warnings': [f'Нет истории дней с положительным остатком: оценка по календарному периоду ({velocity_days} дн.)'] if any(c['in_stock_days'] is None for c in shortages) else [],
         'lots': evidence['lots'][:20], 'lots_total': len(evidence['lots']), 'channels': shortages, 'blockers': blockers,
         'basis': 'catalog_units_registered_warehouse_and_open_orders',
         'calculation': {'daily': str(daily), 'horizon': horizon, 'channel_need': str(raw)}}

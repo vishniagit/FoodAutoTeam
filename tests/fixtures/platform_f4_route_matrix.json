@@ -1557,6 +1557,11 @@
     ],
     "handler": "apps.api.domains.platform_v3.settings.automation"
   },
+  "GET /v3/settings/calculations": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.calculations.calculation_settings"
+  },
   "GET /v3/settings/calendar": {
     "actor": true,
     "permissions": [
@@ -3761,6 +3766,13 @@
     ],
     "handler": "apps.api.domains.prompts.append_version"
   },
+  "POST /v3/settings/calculations/reset": {
+    "actor": true,
+    "permissions": [
+      "calc_settings.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.calculations.reset_calculation_settings"
+  },
   "POST /v3/settings/calendar/preview": {
     "actor": true,
     "permissions": [
@@ -4605,6 +4617,13 @@
       "team.write"
     ],
     "handler": "apps.api.domains.platform_v3.admin_knowledge.configure_task"
+  },
+  "PUT /v3/settings/calculations": {
+    "actor": true,
+    "permissions": [
+      "calc_settings.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.calculations.save_calculation_settings"
   },
   "PUT /v3/settings/calendar": {
     "actor": true,

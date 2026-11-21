@@ -7,7 +7,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import load_only
 from ..calendar_models import BusinessCalendar
 from ..workspace_models import PurchaseOrder, Receipt, SalesDay
-from . import scoped_forecast as model, seasonal_planning
+from . import calc_settings, scoped_forecast as model, seasonal_planning
 from .operations import forecast as baseline
 
 MAX_INVENTORY_ROWS = 5000
@@ -23,6 +23,12 @@ def registered_parameters(db,tenant,sku_id,supplier_id,today,fallback,overrides)
     result={**fallback,**{key:basis[key] if basis else None for key in ('lead_days','moq','pack_size')}}
     if row:
         result.update(safety_days=row.safety_days,shelf_life_days=row.shelf_life_days,parameter_version=row.version,parameter_source_ref=row.source_ref)
+    for key in ('lead_days', 'safety_days'):
+        if result[key] is None:
+            result[key] = calc_settings.get(db, tenant, f'supply.{key}')
+    training_days = calc_settings.get(db, tenant, 'supply.forecast_days')
+    if training_days != seasonal_planning.model.TRAINING_DAYS:
+        result['training_days'] = training_days
     manual=[]
     for key in ('lead_days','moq','pack_size'):
         if overrides.get(key) is not None:result[key]=overrides[key];manual.append(key)
@@ -96,9 +102,10 @@ def compute(source, scenario, parameters, stock, balance, transit, supplier_bloc
         Decimal(transit) if not balance.get('source_blocker') else None, source.as_of, bool(balance['consistent']))
     core = model.forecast(source, scenario['forecast_mode'], season=Decimal(scenario['season']),
         manual_daily=Decimal(scenario['manual_daily']) if scenario.get('manual_daily') is not None else None,
-        correction_reason=scenario['correction_reason'], manual_profile=profile, inventory=inventory)
+        correction_reason=scenario['correction_reason'], manual_profile=profile, inventory=inventory,
+        training_days=parameters.get('training_days', seasonal_planning.model.TRAINING_DAYS))
     source = decode_source(core['source'])
-    observations, _ = model._aggregate(source.raw, source.as_of)
+    observations, _ = model._aggregate(source.raw, source.as_of, parameters.get('training_days', seasonal_planning.model.TRAINING_DAYS))
     daily = Decimal(core['forecast']['daily']) if core['forecast']['daily'] is not None else None
     manual = core['forecast']['manual_daily_applied']
     seasonal = scenario['forecast_mode'] == 'seasonal'

@@ -103,7 +103,12 @@ def configure_stream(identity: str, body: MarketplaceStreamSettings,
 def marketplace_streams(user=Depends(require('integrations.read')), db=Depends(db_session)):
     from ...models import now
     from ...services import attention_rules, dd2_attention
+    from ...services.marketplace_work import CONTRACTS, request_pause
     value = marketplace_work.sources(user, db)
+    value['request_limits'] = [
+        {'provider': provider, 'kind': kind, 'seconds': request_pause(provider, kind)}
+        for provider, kind in sorted(CONTRACTS)
+    ]
     attention = attention_rules.read(db, user)
     instant = now()
     for account in value['accounts']:

@@ -23,6 +23,7 @@ WORDS = {
     'calculation.candidate_promoted': 'Передал кандидата в разработку',
     'calculation.budget_saved': 'Сохранил расчёт бюджета',
     'calculation.forecast_saved': 'Сохранил прогноз',
+    'calculation.settings_changed': 'Изменил параметр расчётов',
     'calculation.order_draft_created': 'Подготовил черновик заказа из расчёта',
     'task.created': 'Поставил задачу', 'task.status_changed': 'Изменил статус задачи', 'task.assigned': 'Назначил исполнителя', 'tasks.exported': 'Выгрузил задачи',
     'purchase.created': 'Создал заказ поставщику', 'purchase.changed': 'Изменил заказ поставщику', 'purchase.received': 'Принял заказ на склад',

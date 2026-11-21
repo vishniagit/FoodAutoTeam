@@ -253,7 +253,7 @@ def forecast(db, user, body, settings, provider, label, unit):
     if body.metric == 'ending':
         entries = {}
         for row in stock['products']:
-            if row['quantity_complete'] and row['days'] is not None and decimal(row['days']) <= 14:
+            if row['quantity_complete'] and row['days'] is not None and decimal(row['days']) <= data['ending_days']:
                 entries.setdefault(row['id'], entry([(row['provider'], PROVIDERS[row['provider']]), (row['id'], row['name'])],
                     row['id'], row['name'], 1, 'Снимок остатков площадки', href=link(ROUTE, sku=row['id'])))
         return path_response(body, label, unit, ('provider', 'sku'), list(entries.values()), value=value,

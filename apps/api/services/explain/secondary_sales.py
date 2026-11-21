@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import Field
 
 from ...security import permissions
-from .. import attention_rules as rules, insight_analyses as analyses, platform_core as core
+from .. import attention_rules as rules, calc_settings, insight_analyses as analyses, platform_core as core
 from .. import platform_products, platform_sales_ui as sales, reports_v3
 from .common import PROVIDERS, bad, decimal, gap, link, percent, response, term
 from .contracts import ExplainBreakdown, ExplainContributor, ExplainRow, ExplainRows, LinkNote
@@ -219,6 +219,7 @@ def sku_explanation(db, user, body, settings, options, provider, sku, day, row, 
         records = [ExplainRow(key=sku, label=row['name'], value=value, source=source,
                               href=link('/products/' + sku, tab='sales'), unit='шт.')]
     elif options.view == 'abc' and row:
+        weeks = calc_settings.get(db, user['tenant_id'], 'abc.xyz_weeks')
         if metric in ('share', 'variation'):
             total = sum((max(value_for(r, 'revenue') or 0, 0) for r in data['items']), Decimal(0))
             cumulative_before = sum((max(value_for(r, 'revenue') or 0, 0) for r in data['items']
@@ -226,16 +227,16 @@ def sku_explanation(db, user, body, settings, options, provider, sku, day, row, 
             formula = ([term('Выручка SKU', value_for(row, 'revenue'), unit='₽'),
                         term('Общая положительная выручка', total or None, '÷', '₽'),
                         term('Процент', 100, '×', '')] if metric == 'share' else
-                       [term('Стандартное отклонение к средним продажам за 8 недель', value, unit='%')])
+                       [term(f'Стандартное отклонение к средним продажам ({weeks} нед.)', value, unit='%')])
             evidence_terms = [term('Доля выручки', value_for(row, 'share'), unit='%'),
                               term('Накопленная доля до SKU', percent(cumulative_before, total), unit='%'),
                               term('Накопленная доля с SKU', percent(cumulative_before + (value_for(row, 'revenue') or 0), total), unit='%'),
-                              term('Коэффициент вариации за 8 недель', value_for(row, 'variation'), unit='%')]
+                              term(f'Коэффициент вариации ({weeks} нед.)', value_for(row, 'variation'), unit='%')]
             label = f'{label} · {row["abc"] or "—"}/{row["xyz"] or "—"}'
         else:
             formula = [term('Сумма по дням', value, unit=unit)]
         date_metric = 'units' if metric in ('variation', 'units') else 'profit_known' if metric == 'profit' else 'revenue'
-        window = ReportPeriod(since=body.period.until-timedelta(days=55), until=body.period.until) if metric == 'variation' else body.period
+        window = ReportPeriod(since=body.period.until-timedelta(days=7*weeks-1), until=body.period.until) if metric == 'variation' else body.period
         facts = core.aggregate(db, user, window, ['day'], provider, metrics=[date_metric], filters={'sku': [sku]})[0]
         records = [ExplainRow(key=r['dimensions']['day'], label=row['name'],
                               value=value_for(r['metrics'], date_metric), day=r['dimensions']['day'],

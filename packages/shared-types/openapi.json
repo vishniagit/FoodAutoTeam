@@ -56725,6 +56725,116 @@
         }
       }
     },
+    "/v3/settings/calculations": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-settings"
+        ],
+        "summary": "Calculation Settings",
+        "operationId": "calculation_settings_v3_settings_calculations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalcSettingsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-settings"
+        ],
+        "summary": "Save Calculation Settings",
+        "operationId": "save_calculation_settings_v3_settings_calculations_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalcBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalcSettingsView"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Параметры изменились"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/calculations/reset": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-settings"
+        ],
+        "summary": "Reset Calculation Settings",
+        "operationId": "reset_calculation_settings_v3_settings_calculations_reset_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalcReset"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalcSettingsView"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Параметры изменились"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/search": {
       "get": {
         "tags": [
@@ -93563,6 +93673,310 @@
         ],
         "title": "Buyouts"
       },
+      "CalcBatch": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "changes": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "maxProperties": 80,
+            "minProperties": 1,
+            "title": "Changes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "changes"
+        ],
+        "title": "CalcBatch"
+      },
+      "CalcHistoryItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "actor",
+          "key",
+          "before",
+          "after",
+          "version"
+        ],
+        "title": "CalcHistoryItem"
+      },
+      "CalcParameter": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "int",
+              "decimal",
+              "percent",
+              "money",
+              "days",
+              "bool",
+              "enum"
+            ],
+            "title": "Kind"
+          },
+          "default": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "minimum": {
+            "type": "string",
+            "title": "Minimum"
+          },
+          "maximum": {
+            "type": "string",
+            "title": "Maximum"
+          },
+          "step": {
+            "type": "string",
+            "title": "Step"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "screen": {
+            "type": "string",
+            "title": "Screen"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "unit",
+          "kind",
+          "default",
+          "value",
+          "minimum",
+          "maximum",
+          "step",
+          "description",
+          "screen",
+          "options",
+          "changed"
+        ],
+        "title": "CalcParameter"
+      },
+      "CalcReset": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 80,
+            "minItems": 1,
+            "title": "Keys"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "keys"
+        ],
+        "title": "CalcReset"
+      },
+      "CalcSection": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/CalcParameter"
+            },
+            "type": "array",
+            "title": "Parameters"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "parameters"
+        ],
+        "title": "CalcSection"
+      },
+      "CalcSettingsView": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "can_write": {
+            "type": "boolean",
+            "title": "Can Write"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/CalcSection"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/CalcHistoryItem"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "can_write",
+          "sections",
+          "history"
+        ],
+        "title": "CalcSettingsView"
+      },
       "CalculationCostInput": {
         "properties": {
           "expected_version": {
@@ -93965,6 +94379,15 @@
               }
             ],
             "title": "Target Margin"
+          },
+          "turnover_days": {
+            "type": "integer",
+            "title": "Turnover Days"
+          },
+          "buyout": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Buyout"
           }
         },
         "type": "object",
@@ -93973,7 +94396,9 @@
           "commission",
           "logistics",
           "fulfillment",
-          "target_margin"
+          "target_margin",
+          "turnover_days",
+          "buyout"
         ],
         "title": "CalculatorDefaults"
       },
@@ -107467,6 +107892,18 @@
           "can_write": {
             "type": "boolean",
             "title": "Can Write"
+          },
+          "default_margin_pct": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Margin Pct"
           }
         },
         "additionalProperties": false,
@@ -107695,6 +108132,10 @@
             ],
             "title": "Ending"
           },
+          "ending_days": {
+            "type": "integer",
+            "title": "Ending Days"
+          },
           "at": {
             "type": "string",
             "title": "At"
@@ -107717,6 +108158,7 @@
         "required": [
           "revenue",
           "ending",
+          "ending_days",
           "at",
           "tempo_days",
           "formula",

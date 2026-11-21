@@ -10,7 +10,7 @@ from ..marketplace_work_models import MarketplaceFact as Fact
 from ..mp_action_models import MPAction
 from ..security import permissions
 from ..report_schemas import ReportPeriod
-from . import attention_rules, lost_revenue, platform_core as core, platform_products, workspace_v2
+from . import calc_settings, attention_rules, lost_revenue, platform_core as core, platform_products, workspace_v2
 from .marketplace_reports import today
 from .insights_v3 import daily_captures
 from .offer_units import confirmed_factor
@@ -298,8 +298,9 @@ def pulse(db, user, identity, days):
     end = today()-timedelta(days=1)
     window = ReportPeriod(since=end-timedelta(days=days-1), until=end)
     previous_window = ReportPeriod(since=window.since-timedelta(days=days), until=window.since-timedelta(days=1))
-    extended = ReportPeriod(since=previous_window.since, until=end)
     tenant, show_money = user['tenant_id'], 'finance.read' in permissions(user)
+    compare_days = calc_settings.get(db, tenant, 'products.pulse_compare_days')
+    extended = ReportPeriod(since=min(previous_window.since, window.since-timedelta(days=compare_days)), until=end)
     offers = lost_revenue.linked_offers(db, tenant, [identity])
     if not offers:
         return {'period': window, 'daily': [], 'weeks': [], 'finance_visible': show_money,
@@ -313,7 +314,7 @@ def pulse(db, user, identity, days):
     events = action_events(db, tenant, identity, offers, window, show_money)
     daily, previous = defaultdict(list), defaultdict(list)
     sales_history = {}
-    for offset in range(days*2):
+    for offset in range((end-extended.since).days+1):
         day = extended.since+timedelta(days=offset)
         for provider, related in sorted(by_provider.items()):
             observed = [stock_by_day.get(offer.id, {}).get(day) for offer in related]
@@ -326,7 +327,7 @@ def pulse(db, user, identity, days):
             metrics = {key: total([row[key] for row in rows]) for key in
                        ('orders', 'sales', 'buyouts', 'returns', 'stock', 'ad_orders', 'reviews')}
             metrics['rating'] = ratio(sum(row['rating_sum'] for row in rows), sum(row['rating_count'] for row in rows))
-            before = sales_history.get((day-timedelta(days=7), provider))
+            before = sales_history.get((day-timedelta(days=compare_days), provider))
             sales_history[day, provider] = metrics['sales']
             signals = {}
             if before and metrics['sales'] is not None:
@@ -347,7 +348,8 @@ def pulse(db, user, identity, days):
                          rating_sum=sum(row['rating_sum'] for row in rows),
                          rating_count=sum(row['rating_count'] for row in rows))
             if day < window.since:
-                previous[provider].append(entry)
+                if day >= previous_window.since:
+                    previous[provider].append(entry)
                 continue
             if any(row is not None and not row.in_stock for row in observed):
                 events[day, provider].add('stockout')

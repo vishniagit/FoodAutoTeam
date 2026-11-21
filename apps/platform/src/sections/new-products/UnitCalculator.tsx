@@ -30,14 +30,14 @@ export default function UnitCalculator({ idea, canSave = false }: { idea?: Idea;
   const [open, setOpen] = useState(false);
   const defaults = useQuery({
     queryKey: ["platform", "new-products", idea?.id, "unit-calculator-defaults"],
-    enabled: open && !!idea?.category,
+    enabled: open,
     queryFn: ({ signal }) => result(api.GET("/v3/new-products/unit-calculator/defaults",
-      { signal, params: { query: { idea_id: idea!.id } } })),
+      { signal, params: { query: { idea_id: idea?.id } } })),
   });
   return <Card className="ms1-calculator" title={ms1.calculator}>
     <div className="stack">
       <div><Button aria-expanded={open} onClick={() => setOpen(value => !value)}>{open ? ms1.closeCalculator : ms1.calculate}</Button></div>
-      {open && (idea?.category && defaults.isPending ? <Skeleton rows={3} /> : <>
+      {open && (defaults.isPending ? <Skeleton rows={3} /> : <>
         {defaults.error && <QueryState pending={false} error={defaults.error} retry={() => void defaults.refetch()} />}
         <CalculatorForm idea={idea} canSave={canSave} seed={defaults.data} />
       </>)}
@@ -52,6 +52,8 @@ function CalculatorForm({ idea, canSave, seed }: { idea?: Idea; canSave: boolean
     commission: seed?.commission?.value ?? initial.commission,
     logistics: seed?.logistics?.value ?? initial.logistics,
     fulfillment: seed?.fulfillment?.value ?? initial.fulfillment,
+    turnover_days: String(seed?.turnover_days ?? initial.turnover_days),
+    buyout: seed?.buyout ?? initial.buyout,
   }));
   const [category, setCategory] = useState(idea?.category ?? "");
   const [provider, setProvider] = useState<Provider>("all");

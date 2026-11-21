@@ -16,7 +16,7 @@ from ..models import SKU
 from ..workspace_v2_models import WorkspaceProductDetail
 from ..report_models import FactSKUDay as Fact, BITS
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceSnapshot as Snapshot, MarketplaceFact as MPFact
-from . import reports_v3 as reports, platform_core as core
+from . import calc_settings, reports_v3 as reports, platform_core as core
 from .today_metrics import days
 
 ZERO = Decimal(0)
@@ -282,12 +282,16 @@ def compute(db, user, since, until, compare='previous_period', provider='all', c
             actions=actions(key, main['key'] if main else None, signals) if kind == 'sku' and skus[key].status not in ('paused', 'archived') else [])
         return obj, daily
     products = [item('sku', s)[0] for s in sorted(skus) if ('sku', s) in groups or s == sku_id]
+    change_pct = calc_settings.get(db, user['tenant_id'], 'insights.change_pct')
+    change_money = calc_settings.get(db, user['tenant_id'], 'insights.change_money')
+    change_units = calc_settings.get(db, user['tenant_id'], 'insights.change_units')
+
     def eligible(p):
         metric = p['metrics']['revenue_operational' if monetary else 'units']
         # No finance permission: rank and threshold on units only, so money
         # cannot be inferred from membership or order.
-        threshold = max(Decimal(1000) if monetary else Decimal(5), abs(decimal(metric['previous']))/10)
-        return p['delta'] is not None and abs(decimal(p['delta'])) >= threshold and sum(decimal(p['metrics']['units'][k]) for k in ('current', 'previous')) >= 5
+        threshold = max(change_money if monetary else Decimal(change_units), abs(decimal(metric['previous'])) * change_pct / 100)
+        return p['delta'] is not None and abs(decimal(p['delta'])) >= threshold and sum(decimal(p['metrics']['units'][k]) for k in ('current', 'previous')) >= change_units
     ranked = sorted((p for p in products if eligible(p)), key=lambda p: (-abs(decimal(p['delta'])), p['id']))
     growth = [p for p in ranked if decimal(p['delta']) > 0][:10]
     decline = [p for p in ranked if decimal(p['delta']) < 0][:10]

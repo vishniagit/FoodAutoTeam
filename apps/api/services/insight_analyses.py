@@ -15,7 +15,7 @@ from ..models import SKU
 from ..report_models import FactSKUDay
 from ..report_schemas import ReportPeriod
 from ..security import permissions
-from . import platform_core as core
+from . import calc_settings, platform_core as core
 from .insights_v3 import decimal as dec, wire, ratio
 
 PROVIDERS = {'all': 'Все площадки', 'wb': 'WB', 'ozon': 'Ozon', 'ym': 'Яндекс Маркет', 'own': 'Свой склад'}
@@ -38,11 +38,12 @@ def xyz_matrix(items):
 
 
 def add_xyz(db, user, window, provider, items):
-    from .abc_v2 import variation, xyz
-    # Eight consecutive full seven-day windows, aligned with the existing XYZ.
-    start = window.until-timedelta(days=55)
+    from .abc_v2 import variation, variation_limits, xyz
+    count = calc_settings.get(db, user['tenant_id'], 'abc.xyz_weeks')
+    limits = variation_limits(db, user['tenant_id'])
+    start = window.until-timedelta(days=7*count-1)
     rows, totals = core.aggregate(db, user, ReportPeriod(since=start, until=window.until), ['sku', 'day'], provider, metrics=['units'])
-    weeks = defaultdict(lambda: [Decimal(0)]*8)
+    weeks = defaultdict(lambda: [Decimal(0)]*count)
     for row in rows:
         value = val(row['metrics']['units'])
         if value is not None:
@@ -50,7 +51,7 @@ def add_xyz(db, user, window, provider, items):
     for row in items:
         values = weeks[row['id']]
         cv = variation(values) if totals['units']['complete'] and values[0] > 0 else None
-        row.update(xyz=xyz(cv), variation=wire(cv*100) if cv is not None else None)
+        row.update(xyz=xyz(cv, limits), variation=wire(cv*100) if cv is not None else None)
     return xyz_matrix(items)
 
 
@@ -141,9 +142,10 @@ def forecast(db, user, window, provider='all'):
     stock_end = today()-timedelta(days=1)
     coverage = SalesCoverage(db, user['tenant_id'], stock_end-timedelta(days=27), stock_end)
     known = bool(rows) and all(coverage.complete(r['provider'], stock_end-timedelta(days=27), stock_end) and r.get('quantity_complete') for r in rows)
-    ending = {r['id'] for r in rows if r.get('quantity_complete') and r['days'] is not None and dec(r['days']) <= 14}
+    ending_days = calc_settings.get(db, user['tenant_id'], 'supply.stockout_days')
+    ending = {r['id'] for r in rows if r.get('quantity_complete') and r['days'] is not None and dec(r['days']) <= ending_days}
     return dict(revenue=wire(forecast_month(val(mtd['revenue_operational']), val(tempo['revenue_operational']), at)),
-                ending=len(ending) if known else None, at=str(at), tempo_days=28,
+                ending=len(ending) if known else None, ending_days=ending_days, at=str(at), tempo_days=28,
                 formula='Факт с начала месяца + выручка последних 28 дней / 28 × оставшиеся дни месяца. Оценка по темпу, без учёта сезонности.',
                 reason='Остатки — текущий снимок, темп склада — последние 28 дней. Число заканчивающихся товаров недоступно при неполной истории продаж или остатков.')
 
@@ -157,6 +159,8 @@ def step_elasticity(before_price, after_price, before_units, after_units):
 def elasticity(db, user, window, provider='all'):
     from . import price_effect_v2 as price
     from .sales_coverage import SalesCoverage
+    min_steps = calc_settings.get(db, user['tenant_id'], 'insights.elasticity_steps')
+    min_units = calc_settings.get(db, user['tenant_id'], 'insights.elasticity_units')
     data, start = price.weekly(db, user['tenant_id'], window.until, active_only=True)
     markets = price.market_weeks(db, user['tenant_id'], start, window.until)
     coverage = SalesCoverage(db, user['tenant_id'], start, window.until)
@@ -167,7 +171,7 @@ def elasticity(db, user, window, provider='all'):
         steps, points = [], []
         for c in price.changes(weeks):
             day = start+timedelta(days=c['week']*7)
-            if not window.since <= day <= window.until or len(c['side']) != 2 or len(c['later']) != 2 or c['units_before'] < 5: continue
+            if not window.since <= day <= window.until or len(c['side']) != 2 or len(c['later']) != 2 or c['units_before'] < min_units: continue
             if not all(coverage.complete(p, start+timedelta(days=min(idx)*7), start+timedelta(days=max(idx)*7+6)) for idx in (c['side'], c['later'])): continue
             # Buyer price is weighted over the same two-week windows as units.
             def paid(idx):
@@ -184,9 +188,9 @@ def elasticity(db, user, window, provider='all'):
         sku = skus.get(sku_id)
         if not sku: continue
         items.append(dict(id=sku_id, name=sku.name, code=sku.code, provider=p, steps=len(steps),
-                          elasticity=wire(median(steps)) if len(steps) >= 2 else None,
-                          confidence='Наблюдаемая связь' if len(steps) >= 2 else 'Мало данных: нужно 2 ступени', points=points))
-    return dict(period=window, items=items, reason='Корреляция, а не доказательство влияния цены. Две недели до / две после; контроль — выручка площадки. Медиана минимум двух ступеней; история до 13 недель.')
+                          elasticity=wire(median(steps)) if len(steps) >= min_steps else None,
+                          confidence='Наблюдаемая связь' if len(steps) >= min_steps else f'Мало данных: минимум {min_steps}', points=points))
+    return dict(period=window, items=items, reason=f'Наблюдаемая связь цены и продаж. Две недели до / две после; контроль — выручка площадки. Для медианы нужно ценовых ступеней: {min_steps}; история до 13 недель.')
 
 
 def romi(ad_revenue, margin, spend):
@@ -369,9 +373,9 @@ def compute(db, user, since, until, provider='all', threshold=90):
     if {'sales.read', 'procurement.read', 'catalog.read'} <= rights:
         data = forecast(db, user, window, provider)
         amount = dec(data['revenue']) if data['revenue'] is not None else None
-        answer = (f'Выручка месяца {fmt(amount, "₽")} (темп 28 дней); ' if money else '')+f'Закончатся за 14 дней: {data["ending"] if data["ending"] is not None else "нет данных"} товаров'
+        answer = (f'Выручка месяца {fmt(amount, "₽")} (темп 28 дней); ' if money else '')+f'Закончатся за {data["ending_days"]} дней: {data["ending"] if data["ending"] is not None else "нет данных"} товаров'
         add('forecast', 'Прогноз выручки и остатков' if money else 'Прогноз остатков', 'Когда закончится товар', answer, '/supply?tab=replenishment&ending=1',
-            [number('Закончатся за 14 дней', data['ending'])], available=data['ending'] is not None or amount is not None, partial=True, reason='Прогноз по темпу; текущий снимок остатков. Формула и ограничения — в полном анализе.')
+            [number(f"Закончатся за {data['ending_days']} дней", data['ending'])], available=data['ending'] is not None or amount is not None, partial=True, reason='Прогноз по темпу; текущий снимок остатков. Формула и ограничения — в полном анализе.')
     if 'sales.read' in rights and money:
         data = elasticity(db, user, window, provider)
         known = [r for r in data['items'] if r['elasticity'] is not None]

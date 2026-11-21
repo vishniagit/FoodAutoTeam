@@ -9,6 +9,7 @@ import { f3 } from "./f3-copy";
 import TaskRules from "./TaskRules";
 import { TrialCandidates } from "./TrialCandidates";
 import { BidRule, bidForm, bidSettings, validBidForm } from "./BidRule";
+import { calculationValues, useCalculationSettings, type CalcValue } from "../settings/calculation-model";
 import { bidCopy } from "../ads-search/copy";
 import Automations from "../automation/Automations";
 import { k10 } from "../automation/copy";
@@ -31,6 +32,7 @@ import {
   objectActions,
 } from "../../ui/ContextMenu";
 import { result, type Me, type SearchItem } from "../../shell/model";
+import { QueryState } from "../../shell/Screens";
 import { money } from "../../lib/format";
 import { oneDecimal } from "../sales/PriceRules";
 import { ReplyTriggers, validTriggers, type Trigger, type TriggerRow } from "./ReplyTriggers";
@@ -241,6 +243,22 @@ function RuleEditor({
   campaignOptions: string[];
   editBids: boolean;
 }) {
+  const defaults = useCalculationSettings(!rule);
+  if (!rule && !defaults.data) return <Dialog open onOpenChange={open => { if (!open) close(); }} title={t.newRule} description={t.configureHint}>
+    <QueryState pending={defaults.isPending} error={defaults.error} retry={() => void defaults.refetch()} />
+  </Dialog>;
+  return <RuleForm rule={rule} close={close} accountOptions={accountOptions}
+    campaignOptions={campaignOptions} editBids={editBids} organization={calculationValues(defaults.data)} />;
+}
+
+function RuleForm({ rule, close, accountOptions, campaignOptions, editBids, organization }: {
+  rule: Rule | null;
+  close: () => void;
+  accountOptions: RuleAccount[];
+  campaignOptions: string[];
+  editBids: boolean;
+  organization: Record<string, CalcValue>;
+}) {
   const client = useQueryClient();
   const [kind, setKind] = useState(rule?.kind ?? "price"),
     [provider, setProvider] = useState(rule?.provider ?? "wb"),
@@ -255,11 +273,13 @@ function RuleEditor({
       ? (rule.settings.reply_triggers as Trigger[]).map((row, index) => ({ ...row, key: String(index) })) : [],
   );
   const buyerMode = kind === "price" && priceMode === "buyer_discount";
-  const [bid, setBid] = useState(() => bidForm(rule?.settings.ads_bid as Settings["ads_bid"]));
+  const [bid, setBid] = useState(() => bidForm(rule?.settings.ads_bid as Settings["ads_bid"], rule ? undefined : organization));
   const [step, setStep] = useState(String(rule?.settings.max_step_pct ?? "5")),
-    [margin, setMargin] = useState(
-      String(rule?.settings.min_margin_pct ?? "15"),
-    );
+    [margin, setMargin] = useState(String(rule?.settings.min_margin_pct ?? "15"));
+  const [bidStep, setBidStep] = useState(String(rule?.kind === "ads_bid" ? rule.settings.max_step_pct : organization["ads.step_pct"] ?? ""));
+  const [promoMargin, setPromoMargin] = useState(String(rule?.kind === "promo" ? rule.settings.min_margin_pct : organization["prices.promo_margin_pct"] ?? ""));
+  const currentStep = kind === "ads_bid" ? bidStep : step;
+  const currentMargin = kind === "promo" ? promoMargin : margin;
   const [scope, setScope] = useState(
       Array.isArray(rule?.settings.sku_ids)
         ? rule.settings.sku_ids.join(", ")
@@ -293,8 +313,8 @@ function RuleEditor({
       const settings: Settings = {
         ...defaultSettings,
         ...rule?.settings,
-        max_step_pct: step.replace(",", "."),
-        min_margin_pct: margin.replace(",", "."),
+        max_step_pct: currentStep.replace(",", "."),
+        min_margin_pct: currentMargin.replace(",", "."),
         price_mode: buyerMode ? "buyer_discount" : "margin",
         target_buyer_price: buyerMode ? target.replace(",", ".") : null,
         price_ceiling: buyerMode && ceiling ? ceiling.replace(",", ".") : null,
@@ -329,8 +349,8 @@ function RuleEditor({
         /^\d+$/.test(schedule) &&
         Number(schedule) <= 10080 &&
         note.trim().length >= 3
-      : kind === "ads_bid" ? validBidForm(bid) && decimal(step.replace(",", "."), 25)
-      : decimal(step.replace(",", "."), 25) && decimal(margin.replace(",", "."), 99.99, true) &&
+      : kind === "ads_bid" ? validBidForm(bid) && decimal(currentStep.replace(",", "."), 25)
+      : decimal(step.replace(",", "."), 25) && decimal(currentMargin.replace(",", "."), 99.99, true) &&
         (!buyerMode || decimal(target.replace(",", "."), Number.MAX_SAFE_INTEGER) &&
           (!ceiling || decimal(ceiling.replace(",", "."), Number.MAX_SAFE_INTEGER))) &&
         (kind !== "reply" || validTriggers(triggers) && (provider !== "ym" || triggers.length > 0));
@@ -437,16 +457,16 @@ function RuleEditor({
               <Input
                 label={t.margin}
                 inputMode="decimal"
-                value={margin}
-                onChange={(event) => setMargin(event.target.value)}
+                value={currentMargin}
+                onChange={(event) => (kind === "promo" ? setPromoMargin : setMargin)(event.target.value)}
                 required
               />
             )}
             {kind === "reply" && <ReplyTriggers rows={triggers} onChange={setTriggers} />}
             {kind === "ads_bid" && <>
               <BidRule form={bid} change={setBid} campaigns={campaignOptions} />
-              <Input label={bidCopy.maxStep} inputMode="decimal" value={step}
-                onChange={event => setStep(event.target.value)} required />
+              <Input label={bidCopy.maxStep} inputMode="decimal" value={bidStep}
+                onChange={event => setBidStep(event.target.value)} required />
               <p className="small muted">{bidCopy.bidUnit}</p>
             </>}
             <RuleScope
