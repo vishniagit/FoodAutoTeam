@@ -338,6 +338,9 @@ def tick(engine, *, at=None, months=None):
         try:
             refreshed += bool(refresh(engine, pk, at=at))
         except HTTPException as error:
+            if error.status_code != 403:
+                import logging
+                logging.getLogger(__name__).warning('snapshot %s refused: HTTP %s %s', pk[1], error.status_code, str(error.detail)[:120])
             failed += error.status_code != 403
         except Exception as error:
             # No exception payloads, credentials, or financial data in worker logs: kind, type and code location only.
