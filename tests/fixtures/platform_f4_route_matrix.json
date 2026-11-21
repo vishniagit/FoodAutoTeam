@@ -5528,5 +5528,19 @@
       "sales.read"
     ],
     "handler": "apps.api.domains.platform_v3.ads_search.search_queries"
+  },
+  "GET /v3/price-economics/rates": {
+    "actor": true,
+    "permissions": [
+      "price_economics.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.price_economics.rates"
+  },
+  "POST /v3/price-economics/freeze": {
+    "actor": true,
+    "permissions": [
+      "price_economics.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.price_economics.freeze"
   }
 }

@@ -1,7 +1,6 @@
 """Local price inputs shared by draft validation and rule previews."""
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_FLOOR
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import HTTPException
 from sqlalchemy import or_, select, text
@@ -66,47 +65,27 @@ def floor_row(sku, provider, base, override):
     return {'sku_id': sku, 'provider': provider, 'amount': override, 'effective': effective, 'default_amount': base}
 
 
-ECONOMICS_REASONS = {
-    'sku_archived': 'Товар выведен из ассортимента',
-    'missing_economics_policy': 'Нет сохранённых ставок экономики по площадке',
-    'rates_not_effective_yet': 'Ставки ещё не действуют',
-    'rates_expired': 'Срок ставок истёк',
-    'nonpositive_margin_denominator': 'Сумма ставок и целевой маржи должна быть меньше 100%',
-    'required_price_money_overflow': 'Расчётная цена выше допустимого значения',
-}
-
-
-def economics(db, tenant, sku, provider, at):
-    # The caller controls disclosure; only the resolved SKU and marketplace enter the calculation.
-    account = {'tenant_id': tenant, 'roles': ['head']}
-    source = price_economics.source(db, account, sku, provider, allow_marketplace=True)
-    try:
-        day = at.astimezone(ZoneInfo(source['business_timezone'])).date()
-    except ZoneInfoNotFoundError:
-        return 'Проверьте часовой пояс рабочего календаря', None
-    reason, inputs = price_economics.economics_inputs(source['sku'], source['economics_policy'], day)
-    return ECONOMICS_REASONS.get(reason), inputs
-
-
 def save_floors(db, user, body):
     tenant = user['tenant_id']
     ids = {item.sku_id for item in body.items}
     if db.get_bind().dialect.name == 'sqlite':
         db.execute(text('UPDATE skus SET id=id WHERE 0=1'))
-    skus = set(db.scalars(select(SKU.id).where(SKU.tenant_id == tenant, SKU.id.in_(ids))
-                         .order_by(SKU.id).with_for_update()))
-    if skus != ids:
+    skus = {sku.id: sku for sku in db.scalars(select(SKU).where(SKU.tenant_id == tenant, SKU.id.in_(ids))
+                                           .order_by(SKU.id).with_for_update())}
+    if skus.keys() != ids:
         raise HTTPException(404, 'Товар не найден в вашей организации')
-    at = now()
+    rates_context = price_economics.RateContext(db, tenant, now(), list(skus.values())) if body.margin_pct is not None else None
     saved = []
     for item in body.items:
         amount = item.amount
-        if body.margin_pct is not None:
-            reason, inputs = economics(db, tenant, item.sku_id, item.provider, at)
+        rates = None
+        if rates_context is not None:
+            rates = price_economics.resolve_rates(rates_context, skus[item.sku_id], item.provider)
+            reason, inputs = rates.reason, price_economics.resolved_inputs(rates)
             if inputs is not None:
                 reason, cents = price_economics.margin_price(inputs, body.margin_pct)
                 if reason:
-                    reason = ECONOMICS_REASONS[reason]
+                    reason = price_economics.REASONS[reason]
                 elif cents <= 0:
                     reason = 'Нет положительной расчётной цены'
                 else:
@@ -131,8 +110,10 @@ def save_floors(db, user, body):
             log(db, user, 'marketplace.price_floor_saved', {'sku_id': item.sku_id, 'provider': item.provider,
                 'before': format(old, '.2f') if old is not None else None,
                 'after': format(amount, '.2f') if amount is not None else None,
-                'margin_pct': str(body.margin_pct) if body.margin_pct is not None else None})
-        saved.append(floor_row(item.sku_id, item.provider, policy.price_floor if policy else None, amount))
+                'margin_pct': str(body.margin_pct) if body.margin_pct is not None else None,
+                'economics_source': rates.source.model_dump(mode='json') if rates else None})
+        saved.append({**floor_row(item.sku_id, item.provider, policy.price_floor if policy else None, amount),
+                      'economics_source': rates.source if rates else None})
     db.commit()
     return {'items': saved, 'can_write': True}
 

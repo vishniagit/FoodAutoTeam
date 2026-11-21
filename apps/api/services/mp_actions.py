@@ -50,6 +50,10 @@ def output(row, db=None, *, user=None):
         if row.kind == 'ads_minus' or row.kind in ads_bid.ACTION_KINDS:
             from ..connectors.autopilot import enabled
             value['preview']['live_execution'] = enabled(row.provider, row.kind, row.tenant_id)
+    value['preview'] = {key: data for key, data in value['preview'].items()
+                        if key not in ('calculated_economics_token', 'calculated_economics_margin')}
+    if user is not None and 'price_economics.read' not in permissions(user):
+        value['preview'].pop('economics_source', None)
     if row.kind in ads_bid.ACTION_KINDS and user is not None:
         value['preview'] = {**value['preview'], 'can_confirm': 'ads_bid.write' in permissions(user)}
     if 'bid_evidence' in row.payload and user is not None and 'finance.read' not in permissions(user):
@@ -96,6 +100,14 @@ def create(db, user, bodies, *, commit=True, bidder=False):
         preview = {'before': payload.get('before'), 'after': clean(adapter.desired()) if not errors else None,
                    'validation_errors': errors, 'validation_warnings': adapter.warnings() + warnings, 'source': 'local_snapshot',
                    'notice': 'Снимок из локальных данных. Перед живой записью площадка читается повторно.'}
+        if getattr(body, 'economics_source', None):
+            preview['economics_source'] = body.economics_source
+        if getattr(body, 'price_source', None):
+            preview['price_source'] = body.price_source
+        if getattr(body, 'economics_token', None):
+            preview.update(calculated_economics_token=body.economics_token,
+                           calculated_economics_margin=str(body.economics_margin))
+            preview['validation_warnings'].append(safety.FACT_RATES_WARNING)
         if bidder:
             if issue := ads_bid.confirmation_issue(db, user['tenant_id'], body.kind, body.payload):
                 raise HTTPException(409, issue)
@@ -221,11 +233,13 @@ def list_projection(query):
         MPAction.payload['autopilot'], MPAction.preview['validation_errors'],
         case((feedback, MPAction.payload['text']), else_=None),
         case((feedback, MPAction.payload['before']), else_=None),
-        MPAction.payload['sku_id'], MPAction.payload['external_sku'], MPAction.payload['offer_id'])
+        MPAction.payload['sku_id'], MPAction.payload['external_sku'], MPAction.payload['offer_id'],
+        MPAction.preview['calculated_economics_token'].as_string().is_not(None))
 
 
 def list_output(result, db=None, *, user=None):
-    row, autopilot, errors, text, before, *ids = result
+    row, autopilot, errors, text, before, sku_id, external_sku, offer_id, calculated = result
+    ids = (sku_id, external_sku, offer_id)
     keys = {k: v for k, v in zip(('sku_id', 'external_sku', 'offer_id'), ids) if v not in (None, '')}
     fields = ('id', 'tenant_id', 'provider', 'kind', 'subject', 'status', 'error', 'batch_id',
               'created_by', 'confirmed_by', 'created_at', 'updated_at', 'confirmed_at', 'finished_at', 'version')
@@ -233,6 +247,8 @@ def list_output(result, db=None, *, user=None):
     if text is not None:
         payload.update(text=text, before=before)
     preview = {'validation_errors': errors or []}
+    if calculated:
+        preview['calculated_economics'] = True
     if row.kind in ads_bid.ACTION_KINDS and user is not None:
         preview['can_confirm'] = 'ads_bid.write' in permissions(user)
     if db is not None:

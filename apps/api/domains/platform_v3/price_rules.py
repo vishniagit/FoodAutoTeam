@@ -10,6 +10,7 @@ from ...autopilot_schemas import Settings, Strict
 from ...security import db_session, require
 from ...services import marketplace_price_rules as floors, marketplace_promo_rules as promos
 from ...services.attention_rules import AttentionSignal
+from ...services.price_economics import RateOrigin
 from .ops_common import private_response
 from .sales import sales_user
 
@@ -25,6 +26,7 @@ class FloorRow(Strict):
     amount: Decimal | None
     effective: Decimal | None
     default_amount: Decimal | None
+    economics_source: RateOrigin | None = None
 
 
 class FloorPage(Strict):
@@ -90,6 +92,9 @@ class PromoSKU(Strict):
     margin_pct: Decimal | None
     reason: str | None
     attention: AttentionSignal | None
+    economics_source: RateOrigin | None = None
+    price_source: Literal['max_action_price'] | None = None
+    cost_source: RateOrigin | None = None
 
 
 class Promo(Strict):

@@ -30,6 +30,8 @@ import Chart from "./Chart";
 import { numeric, providerName, actionPayload, type Filters } from "./model";
 import { Value, Missing } from "./shared";
 import Competition from "./Competition";
+import { EconomicsRates } from "./EconomicsRates";
+import { ratesCopy } from "./economics-model";
 import { MarketPromos, PriceFloors, priceRules, displayMoney, oneDecimal } from "./PriceRules";
 import { Tabs } from "../../ui/ContentTabs";
 import { p17 } from "./p17-copy";
@@ -38,8 +40,10 @@ type Action = components["schemas"]["Action-Output"];
 export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
   const explain = useExplain();
   const params = useScreenParams();
+  const canReadRates = me.permissions.includes("price_economics.read");
   const [tab, setTab] = useState(() => {
     const value = params.get("priceTab");
+    if (value === "economics" && canReadRates) return value;
     return value === "competition" || value === "promos" || value === "floors" ? value : "own";
   });
   const [edit, setEdit] = useState<{
@@ -54,6 +58,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
           api.GET("/v3/sales/prices", { params: { query: filters }, signal }),
         ),
       staleTime: 60_000,
+      enabled: tab === "own" || tab === "floors",
     }),
     data = query.data;
   const effects = useAttentionFilter(data?.effects ?? [], (row) => !!row.attention);
@@ -77,9 +82,12 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
           { value: "competition", label: p17.competitors },
           { value: "promos", label: priceRules.promo },
           { value: "floors", label: priceRules.floors },
+          ...(canReadRates ? [{ value: "economics", label: ratesCopy.tab }] : []),
         ]}
       />
-      {tab === "competition" ? (
+      {tab === "economics" && canReadRates ? (
+        <EconomicsRates key={filters.provider} provider={filters.provider} />
+      ) : tab === "competition" ? (
         <Competition filters={filters} />
       ) : tab === "promos" ? (
         <ScreenBlock id="promo-calendar" title={blockTitle(priceRules.promo, layoutCopy.details)}>

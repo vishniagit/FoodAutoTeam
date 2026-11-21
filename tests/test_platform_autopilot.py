@@ -306,11 +306,11 @@ def test_scheduler_creates_only_p7_drafts_even_with_live_flags(client, engine, p
 
 def test_real_price_sources_generate_the_expected_four_percent_change(client, engine):
     from apps.api.workspace_models import ProductPolicy
-    from apps.api.autopilot_models import AutopilotEconomics
+    from tests.ms7_fixture import fact
     with Session(engine) as db:
         db.scalar(select(ProductPolicy)).price_floor = 52
-        economics = db.scalar(select(AutopilotEconomics))
-        economics.unit_cost, economics.logistics, economics.storage = 20, 1, 1
+        db.get(SKU, 'sku').cost = 20
+        fact(db, 'one', 'sku', commission=100, logistics=10, ads=50, storage=10)
         db.commit()
     rule = create_rule(client)
     ready = trial(client, rule)

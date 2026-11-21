@@ -1,5 +1,6 @@
 """P13c contracts reuse the exact core configuration and P7 action schemas."""
 from ...services.attention_rules import AttentionSignal
+from ...services.price_economics import RateOrigin
 from datetime import datetime
 from decimal import Decimal
 from typing import Literal
@@ -185,6 +186,8 @@ class Candidate(Strict):
     reason: str | None
     explanation: str | None = None
     requires_manual_handling: bool = False
+    economics_source: RateOrigin | None = None
+    price_source: Literal['max_action_price'] | None = None
 
 
 class Trial(Strict):

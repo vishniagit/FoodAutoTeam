@@ -131,3 +131,6 @@ router.include_router(committee_router)
 
 from .ads_search import router as ads_search_router
 router.include_router(ads_search_router)
+
+from .price_economics import router as price_economics_router
+router.include_router(price_economics_router)

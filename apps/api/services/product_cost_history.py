@@ -21,7 +21,7 @@ def legacy_before(rows):
 
 
 class DatedCosts:
-    def __init__(self, db, tenant, identities):
+    def __init__(self, db, tenant, identities, *, for_returns=True):
         self.rows = defaultdict(list)
         self.raw = defaultdict(list)
         self.return_estimated = set()
@@ -34,23 +34,28 @@ class DatedCosts:
             latest = {}
             for row in rows: latest[row.effective_on] = row
             self.rows[sku_id] = sorted(latest.values(), key=lambda r: r.effective_on)
-        self.first_sale = db.scalar(select(func.min(Fact.day)).where(Fact.tenant_id == tenant, Fact.kind.in_(('sales', 'finance')))) if self.rows else None
+        self.first_sale = db.scalar(select(func.min(Fact.day)).where(Fact.tenant_id == tenant, Fact.kind.in_(('sales', 'finance')))) if for_returns and self.rows else None
+
+    def basis(self, sku, day):
+        """The value in force, its version, and the confirmed date sequence."""
+        rows = self.rows.get(sku.id, [])
+        if not rows:
+            return sku.cost if sku.cost and sku.cost > 0 else None, [], None
+        baseline = legacy_before(self.raw[sku.id])
+        known = [row for row in rows if row.effective_on <= day]
+        return known[-1].unit_cost if known else baseline, known, baseline
 
     def value(self, sku, day, *, returned=False):
         if sku is None: return None
-        rows = self.rows.get(sku.id)
-        if not rows: return sku.cost if sku.cost and sku.cost > 0 else None
-        baseline = legacy_before(self.raw.get(sku.id) or rows)
-        known = [row for row in rows if row.effective_on <= day]
-        if not known: return baseline
-        chosen = known[-1]
+        value, known, baseline = self.basis(sku, day)
+        if not known: return value
         if returned:
             if baseline is not None and len({baseline, *(r.unit_cost for r in known)}) == 1: return baseline
             if baseline is None and self.first_sale and known[0].effective_on <= self.first_sale and len({row.unit_cost for row in known}) == 1:
                 return known[0].unit_cost
             # The original sale date is unknown: value at the cost on the return date.
             self.return_estimated.add(sku.id)
-        return chosen.unit_cost
+        return value
 
 
 def record_legacy_edit(db, user, sku, previous_cost=None):

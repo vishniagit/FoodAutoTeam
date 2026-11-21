@@ -971,6 +971,7 @@ function DecisionList({
             </Button>
           </div>
         )}
+      {chosen.some((item) => item.preview.calculated_economics === true) && <p role="status">{t.factsDryRun}</p>}
       {decide.error && <p role="alert">{t.partial}</p>}
       {query.data &&
         (items.length ? (

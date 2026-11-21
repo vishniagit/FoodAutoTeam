@@ -1,5 +1,5 @@
 """New SKU scenario on local facts, with append-only idea calculations."""
-from datetime import datetime, timedelta
+from datetime import datetime
 from decimal import Decimal, ROUND_CEILING, ROUND_DOWN
 from typing import Literal
 from uuid import NAMESPACE_URL, UUID, uuid5
@@ -12,13 +12,12 @@ from sqlalchemy.exc import IntegrityError
 from ..calculation_models import CalculationRecord as Record
 from ..calculation_schemas import Amount, ExactInput, Rate
 from ..models import SKU
-from ..report_models import FactSKUDay as Fact
 from ..unit_sync_models import FFNorm
 from ..workspace_models import Idea
 from .audit import log
 from .calculation_center import digest
 from .lost_revenue import round_money
-from .marketplace_analytics_data import complete
+from . import sku_economics_facts
 from .marketplace_reports import today
 from .unit_math import HUNDRED, contribution, marketplace_expenses
 
@@ -181,28 +180,19 @@ def get_idea(db, user, identity):
 
 def assumptions(db, user, category, provider, idea=None):
     category = category or (idea.category if idea is not None else '')
-    tenant, end = user['tenant_id'], today()-timedelta(days=1)
+    tenant = user['tenant_id']
+    start, end = sku_economics_facts.window(db, tenant, today())
     result = dict(category=category, commission=None, logistics=None, fulfillment=None,
                   target_margin=idea.min_margin_pct if idea is not None else None)
     if not category:
         return result
     ids = select(SKU.id).where(SKU.tenant_id == tenant, SKU.category == category)
-    start = end-timedelta(days=89)
-    query = select(Fact).where(Fact.tenant_id == tenant, Fact.grain == 'offer',
-                              Fact.sku_id.in_(ids), Fact.day.between(start, end))
-    if provider != 'all':
-        query = query.where(Fact.provider == provider)
-    totals = {'commission': [ZERO, ZERO], 'logistics': [ZERO, ZERO]}
-    for row in db.scalars(query):
-        for key, basis in (('commission', 'revenue'), ('logistics', 'units')):
-            if complete(row, key) and complete(row, basis) and getattr(row, basis) > 0:
-                totals[key][0] += getattr(row, key)
-                totals[key][1] += getattr(row, basis)
-    for key, (cost, basis) in totals.items():
-        if basis > 0 and cost >= 0:
-            value = round_money(cost*(HUNDRED if key == 'commission' else 1)/basis)
-            if value <= (HUNDRED if key == 'commission' else 1000000000):
-                result[key] = dict(value=value, source=f'Финансовые факты · {category} · {start:%d.%m.%Y}–{end:%d.%m.%Y}')
+    _, _, facts = sku_economics_facts.aggregate(db, tenant, provider, start, end, category=category, include_ads=False)
+    rates = facts.rates(commission_scale=CENT)
+    for key in ('commission', 'logistics'):
+        if key in rates:
+            result[key] = dict(value=rates[key],
+                               source=f'Финансовые факты · {category} · {start:%d.%m.%Y}–{end:%d.%m.%Y}')
     norms = {}
     for row in db.scalars(select(FFNorm).where(FFNorm.tenant_id == tenant, FFNorm.sku_id.in_(ids),
         FFNorm.month <= end).order_by(FFNorm.month.desc(), FFNorm.created_at.desc(), FFNorm.id.desc())):

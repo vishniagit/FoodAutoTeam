@@ -22,7 +22,7 @@ def price(db, policy, sku, account, offer, state, settings, at=None):
     snapshot = state['snapshot']
     target = account.id + ':' + offer.external_sku if offer else account.id + ':' + sku.id
     if state['price_reasons']:
-        return decision(target, 'Проверить цену: ' + sku.name, snapshot, reason=state['price_reasons'][0], blocked=True)
+        return decision(target, 'Проверить цену: ' + sku.name, snapshot, reason=snapshot.get('economics_reason') or state['price_reasons'][0], blocked=True)
     fact = db.scalar(select(Fact).where(Fact.tenant_id == policy.tenant_id, Fact.account_id == account.id,
         Fact.kind == 'prices', Fact.external_sku == offer.external_sku))
     current, minimum = Decimal(state['current_price']), Decimal(state['minimum_price'])
@@ -111,7 +111,7 @@ def purchase(db, policy, sku, settings, at):
                     reason='stock_below_target', amount=(unit * quantity).quantize(Decimal('.01')))
 
 
-def proposals(db, policy, at=None, limit=100, target_id=None):
+def proposals(db, policy, at=None, limit=100, target_id=None, *, effective_rates=False):
     at = at or now()
     tenant = policy.tenant_id
     settings = Settings.model_validate(policy.settings)
@@ -170,6 +170,10 @@ def proposals(db, policy, at=None, limit=100, target_id=None):
     accounts = list(db.scalars(select(Account).where(Account.tenant_id == tenant, Account.provider == policy.provider)))
     if settings.account_ids:
         accounts = [a for a in accounts if a.id in settings.account_ids]
+    margin_context = None
+    if effective_rates and policy.kind == 'price' and rows and accounts:
+        from .price_economics import RateContext
+        margin_context = RateContext(db, tenant, at, rows)
     items = []
     for sku in rows:
         if policy.kind == 'purchase':
@@ -180,7 +184,7 @@ def proposals(db, policy, at=None, limit=100, target_id=None):
         for account in accounts:
             offers = list(db.scalars(select(Offer).where(Offer.tenant_id == tenant, Offer.account_id == account.id, Offer.sku_id == sku.id)))
             for offer in offers or [None]:
-                state = offer_state(db, tenant, sku, account, offer, settings, at)
+                state = offer_state(db, tenant, sku, account, offer, settings, at, margin_context=margin_context)
                 if policy.kind == 'price':
                     items.append(price(db, policy, sku, account, offer, state, settings, at))
                 elif policy.kind in ('content', 'ads', 'shipment'):

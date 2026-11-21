@@ -13,6 +13,7 @@ from ..marketplace_work_models import MarketplaceAccount as Account, Marketplace
 from .marketplace_work import coverage, instant, digest
 from .marketplace_data_policy import business_day
 from .offer_units import confirmed_factor
+from . import price_economics
 
 MONEY_FIELDS = ('unit_cost', 'logistics', 'storage', 'fees_pct', 'ads_pct', 'returns_pct', 'tax_pct')
 
@@ -95,7 +96,7 @@ def load_page(db, tenant, skus, accounts, settings, at):
     return page
 
 
-def offer_state(db, tenant, sku, account, offer, settings, at=None, *, page=None):
+def offer_state(db, tenant, sku, account, offer, settings, at=None, *, page=None, margin_context=None):
     at = at or now()
     day = business_day(at)
     start, end = day - timedelta(days=settings.history_days), day - timedelta(days=1)
@@ -113,14 +114,22 @@ def offer_state(db, tenant, sku, account, offer, settings, at=None, *, page=None
         Job.kind == 'sales', Job.status == 'done', Job.since <= end, Job.until >= start)))
     if not coverage(jobs, start, end):
         reasons.append('sales_history_incomplete')
-    economics = page['economics'].get((sku.id, account.provider)) if page is not None else db.scalar(select(AutopilotEconomics).where(AutopilotEconomics.tenant_id == tenant,
-        AutopilotEconomics.sku_id == sku.id, AutopilotEconomics.provider == account.provider))
-    economics = economics_data(economics)
+    rates = None
     economic_reasons = []
-    if not economics or not economics['confirmed_by']:
-        economic_reasons.append('economics_unconfirmed')
-    elif not economics['valid_from'] <= str(day) <= economics['valid_until']:
-        economic_reasons.append('economics_expired')
+    if margin_context is not None:
+        rates = price_economics.resolve_rates(margin_context, sku, account.provider)
+        economics = None
+        if rates.reason:
+            economic_reasons.append(rates.reason)
+    else:
+        economics = page['economics'].get((sku.id, account.provider)) if page is not None else db.scalar(select(
+            AutopilotEconomics).where(AutopilotEconomics.tenant_id == tenant, AutopilotEconomics.sku_id == sku.id,
+                                     AutopilotEconomics.provider == account.provider))
+        economics = economics_data(economics)
+        if not economics or not economics['confirmed_by']:
+            economic_reasons.append('economics_unconfirmed')
+        elif not economics['valid_from'] <= str(day) <= economics['valid_until']:
+            economic_reasons.append('economics_expired')
     thresholds = page['thresholds'].get(sku.id) if page is not None else db.scalar(select(ProductPolicy).where(ProductPolicy.tenant_id == tenant, ProductPolicy.sku_id == sku.id))
     food = page['food'].get(sku.id) if page is not None else db.scalar(select(FoodSpecification).where(FoodSpecification.tenant_id == tenant, FoodSpecification.sku_id == sku.id))
     shelf_days = min(thresholds.shelf_life_days, food.shelf_life_days) if thresholds and food and food.shelf_life_days else None
@@ -167,7 +176,17 @@ def offer_state(db, tenant, sku, account, offer, settings, at=None, *, page=None
         incoming = page['incoming'][sku.id]
         from .inventory import summarize_lots
         own_stock = summarize_lots(sku, page['lots'][sku.id], day)
-    minimum = minimum_price(economics, factor, max(settings.min_margin_pct, thresholds.min_margin_pct) if thresholds else settings.min_margin_pct) if economics and factor and not economic_reasons else None
+    minimum = None
+    target_margin = max(settings.min_margin_pct, thresholds.min_margin_pct) if thresholds else settings.min_margin_pct
+    if factor and not economic_reasons:
+        if rates is not None:
+            issue, cents = price_economics.margin_price(price_economics.resolved_inputs(rates, factor=factor), target_margin)
+            if issue:
+                economic_reasons.append(price_economics.REASONS[issue])
+            else:
+                minimum = Decimal(cents) / 100
+        elif economics:
+            minimum = minimum_price(economics, factor, target_margin)
     price_reasons = reasons + economic_reasons
     if thresholds is None:
         price_reasons.append('price_limits_missing')
@@ -198,6 +217,9 @@ def offer_state(db, tenant, sku, account, offer, settings, at=None, *, page=None
                      'supplier_version': supplier.supplier_version, 'lead_days': supplier.lead_days,
                      'moq': supplier.moq, 'pack_units': supplier.pack_units} if supplier else None,
         'incoming_internal_units': incoming or 0, 'own_available_internal_units': own_stock['available']}
+    if rates is not None:
+        snapshot.update(economics_source=rates.source.model_dump(mode='json') if rates.source else None,
+                        economics_token=rates.freeze_token, economics_reason=rates.reason)
     return {'sku_id': sku.id, 'name': sku.name, 'code': sku.code, 'provider': account.provider,
         'account_id': account.id, 'external_sku': external, 'economics': economics,
         'stock': stock, 'daily': str(daily.quantize(Decimal('.000001'))), 'current_price': str(current) if current is not None else None,

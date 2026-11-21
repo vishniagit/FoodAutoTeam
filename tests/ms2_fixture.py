@@ -6,6 +6,7 @@ from sqlalchemy import select
 from apps.api.marketplace_work_models import MarketplaceAccount, MarketplaceFact as Fact, MarketplaceOffer
 from apps.api.models import SKU, now
 from apps.api.price_economics_models import PriceEconomicsPolicy
+from apps.api.report_models import BITS, FactSKUDay
 from apps.api.services.marketplace_data_policy import business_day
 from apps.api.workspace_models import MarketplacePriceFloor, ProductPolicy
 from apps.api.workspace_v2_models import WorkspaceReplyTemplate
@@ -36,6 +37,14 @@ def seed(db, tenant='one', sku_id='sku', wb='account', external='42'):
                 ad_pct=5, logistics_per_unit=10, effective_from=day-timedelta(days=30),
                 fee_source_ref='Fixture fee', ad_source_ref='Fixture ads', logistics_source_ref='Fixture logistics',
                 cost_source_ref='Fixture cost'))
+    # The disabled policies above are still available for explicit evidence
+    # tests. Margin tools now use the matching financial facts instead.
+    for identity, external_id in ((sku_id, external), ('ms2-second', '44')):
+        for provider, account_id in (('wb', wb), ('ozon', 'ms2-ozon')):
+            values = dict(revenue=1000, units=10, commission=100, logistics=100, ads=50)
+            db.add(FactSKUDay(tenant_id=tenant, provider=provider, account_id=account_id,
+                offer=external_id, sku_id=identity, grain='offer', day=day-timedelta(days=1),
+                complete_mask=sum(BITS[key] for key in values), **values))
     db.add(MarketplacePriceFloor(tenant_id=tenant, sku_id=sku_id, provider='wb', amount=75))
     ozon = db.scalar(select(MarketplaceAccount).where(MarketplaceAccount.tenant_id == tenant, MarketplaceAccount.provider == 'ozon'))
     if not ozon:
