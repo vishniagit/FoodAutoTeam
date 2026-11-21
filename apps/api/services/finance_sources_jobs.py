@@ -174,7 +174,12 @@ def process_one(engine, lease, *, fetch=download):
     except (ValueError, KeyError, TypeError) as error:
         code = 'missing_sheet' if str(error).startswith('missing_sheet') else 'schema_changed'
         record_failure(engine, lease, code)
-    except Exception:
+    except Exception as error:
+        # Type and code location only: no payloads, amounts or credentials in worker logs.
+        import logging, traceback
+        frame = traceback.extract_tb(error.__traceback__)[-1]
+        logging.getLogger(__name__).warning('finance source %s failed: %s at %s:%s', lease.get('source_id'), type(error).__name__,
+                                            frame.filename.rsplit('/', 1)[-1], frame.lineno)
         record_failure(engine, lease, 'source_processing_failed')
     return {'state': 'failed'}
 
