@@ -134,7 +134,10 @@ PARAMETERS = {
 
 
 def _read(db, tenant):
-    if db.get_bind().dialect.name == 'sqlite' and not inspect(db.connection()).has_table(PlatformCalcSetting.__tablename__):
+    # A projection session holds no transaction between reads, so inspect through the engine there;
+    # elsewhere stay on the session connection (a shared SQLite connection would otherwise be reset).
+    source = db.get_bind() if db.info.get('projection-request') else db.connection()
+    if db.get_bind().dialect.name == 'sqlite' and not inspect(source).has_table(PlatformCalcSetting.__tablename__):
         return 0, {}
     # Read the revision and overrides in one statement, even at READ COMMITTED.
     seed = select(literal(tenant).label('tenant')).subquery()
@@ -146,9 +149,12 @@ def _read(db, tenant):
 
 
 def _snapshot(db, tenant):
-    db.connection()
-    # Projections can close read transactions between materialized queries.
-    scope = db.info.get('projection-request') or db.get_transaction()
+    # Projections close their read transaction after every materialized query, so they are cached per request
+    # and must not pin a connection; other sessions cache per transaction.
+    scope = db.info.get('projection-request')
+    if scope is None:
+        db.connection()
+        scope = db.get_transaction()
     key = ('calc-settings', tenant)
     saved = db.info.get(key)
     if saved is None or saved[0] is not scope:
