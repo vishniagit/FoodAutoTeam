@@ -338,10 +338,11 @@ def tick(engine, *, at=None, months=None):
         try:
             refreshed += bool(refresh(engine, pk, at=at))
         except HTTPException as error:
-            if error.status_code != 403:
+            # 403: no access any more; 503: sources are being refreshed and the next tick retries. Neither is a failure.
+            if error.status_code not in (403, 503):
                 import logging
                 logging.getLogger(__name__).warning('snapshot %s refused: HTTP %s %s', pk[1], error.status_code, str(error.detail)[:120])
-            failed += error.status_code != 403
+            failed += error.status_code not in (403, 503)
         except Exception as error:
             # No exception payloads, credentials, or financial data in worker logs: kind, type and code location only.
             import logging, traceback
