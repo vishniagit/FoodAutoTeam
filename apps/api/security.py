@@ -221,3 +221,9 @@ def require(permission):
 # MS2: price limits are set by the head and administrator.
 for _role in ('head', 'admin'):
     PERMISSIONS[_role].add('price_floors.write')
+
+DOMAIN_ROLES['price_economics'] = {'marketplace_manager', 'finance', 'analyst'}
+for _role in DOMAIN_ROLES['price_economics'] | {'head', 'admin'}:
+    PERMISSIONS[_role].add('price_economics.read')
+for _role in ('head', 'admin'):
+    PERMISSIONS[_role].add('price_economics.write')

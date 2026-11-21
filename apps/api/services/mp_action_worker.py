@@ -202,8 +202,11 @@ def step(db, provider, *, executor_factory=MarketplaceExecutor, at=None):
                        else adapter.build_request()).dump()
         fixture = row.payload.get('factory', {}).get('source') == 'fixture'
         pending_media = has_editor_media(row.payload)
-        if pending_media or fixture or not enabled(provider, row.kind, row.tenant_id):
-            row.response = {'external_requests': 0, 'reason': EDITOR_PUBLICATION_NOTICE if pending_media else 'Фикстура: только сухой прогон' if fixture else 'Живая запись этого вида выключена'}
+        calculated = bool(row.preview.get('calculated_economics_token'))
+        if pending_media or fixture or calculated or not enabled(provider, row.kind, row.tenant_id):
+            reason = ('Фикстура: только сухой прогон' if fixture else
+                      'Ставки рассчитаны по фактам: только сухой прогон' if calculated else 'Живая запись этого вида выключена')
+            row.response = {'external_requests': 0, 'reason': EDITOR_PUBLICATION_NOTICE if pending_media else reason}
             transition(db, row, 'dry_run_ok', 'system:mp-actions')
             finish_bid_members(db, row, members)
             db.commit()

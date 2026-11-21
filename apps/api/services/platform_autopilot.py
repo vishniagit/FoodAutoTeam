@@ -172,7 +172,7 @@ def planned(db, user, policy, cursor):
     new_settings = (policy.settings.get('reply_triggers') or policy.kind == 'promo' or
                     policy.settings.get('price_mode') == 'buyer_discount' or policy.kind == 'ads_bid')
     if not new_settings:
-        return autopilot_planning.proposals(db, policy, limit=100)
+        return autopilot_planning.proposals(db, policy, limit=100, effective_rates=True)
     required = 'reviews.read' if policy.kind == 'reply' else 'sales.read'
     if not {required, 'mp_actions.read'} <= permissions(user):
         raise HTTPException(403, 'Нет доступа к пробному прогону этого направления')
@@ -224,7 +224,11 @@ def trial(db, user, row, cursor=''):
         policy = SimpleNamespace(tenant_id=row.tenant_id, kind=row.kind, provider=row.provider,
                                  settings=row.settings, cursor=cursor)
         proposals, next_cursor = planned(db, user, policy, cursor)
+        rates_context = None
         for item in proposals:
+            economics_source = item['snapshot'].get('economics_source')
+            economics_token = item['snapshot'].get('economics_token')
+            price_source = item['snapshot'].get('price_source')
             reason = item['reason'] if item['blocked'] else None
             if row.kind == 'price' and item['reason'] == 'price_step_exceeded':
                 reason = 'Изменение цены превышает порог товара или правила'
@@ -258,12 +262,28 @@ def trial(db, user, row, cursor=''):
                             reason = ', '.join(errors) or None
                             if not reason:
                                 proof = price_proof(db, user, row.provider, kind, sku, payload)
+                                if kind == 'price' and not economics_source:
+                                    rates_context = rates_context or price_economics.RateContext(db, row.tenant_id, now())
+                                    rates_context.load([sku])
+                                    rates = price_economics.resolve_rates(rates_context, sku, row.provider)
+                                    economics_source = rates.source.model_dump(mode='json') if rates.source else None
+                                    economics_token = rates.freeze_token
+                                if economics_token:
+                                    rates_context = rates_context or price_economics.RateContext(db, row.tenant_id, now())
+                                    rates_context.load([sku])
+                                    rates = price_economics.resolve_rates(rates_context, sku, row.provider)
+                                    amount, _ = mp_action_safety.price_values(row.provider, kind, payload)
+                                    issue = mp_action_safety.calculated_margin_issue(db, sku, amount, rates,
+                                                                                   row.settings['min_margin_pct'],
+                                                                                   kind=kind, payload=payload)
+                                    if issue:
+                                        reason = issue
                         except HTTPException as error:
                             reason = str(error.detail)
                     after = adapter.desired()
             key = digest({'rule': row.id, 'version': row.configuration_version, 'target': item['target_ref'],
                           'snapshot': item['snapshot'], 'payload': payload, 'reason': reason,
-                          'proof': proof['preview_hash'] if proof else None})
+                          'proof': proof['preview_hash'] if proof else None, 'economics_token': economics_token})
             explanation = item.get('explanation')
             if row.kind == 'ads_bid' and 'finance.read' not in permissions(user):
                 explanation = item.get('public_explanation')
@@ -272,6 +292,10 @@ def trial(db, user, row, cursor=''):
             candidate = dict(key=key, title=item['title'], kind=kind, subject=item['target_ref'],
                              before=item.get('display_before', before), after=item.get('display_after', after),
                              eligible=reason is None, reason=reason, explanation=explanation)
+            if economics_source and 'price_economics.read' in permissions(user):
+                candidate['economics_source'] = economics_source
+            if price_source and 'finance.read' in permissions(user):
+                candidate['price_source'] = price_source
             if row.kind == 'promo' and 'finance.read' not in permissions(user):
                 for side in ('before', 'after'):
                     if isinstance(candidate[side], dict):
@@ -286,7 +310,9 @@ def trial(db, user, row, cursor=''):
                 payload['autopilot'] = {'rule_id': row.id, 'rule_version': row.configuration_version,
                                         'proposal_hash': key, 'source': 'autopilot', 'target_ref': item['target_ref']}
                 drafts.append(SimpleNamespace(provider=row.provider, kind=kind, subject=item['title'], payload=payload,
-                                              proof=proof))
+                                              proof=proof, economics_source=economics_source,
+                                              economics_token=economics_token, price_source=price_source,
+                                              economics_margin=row.settings.get('min_margin_pct')))
 
         version = row.version
     value = dict(rule_id=row.id, version=version, items=items, next_cursor=next_cursor, external_requests=0)

@@ -77614,6 +77614,165 @@
         }
       }
     },
+    "/v3/price-economics/rates": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales"
+        ],
+        "summary": "Rates",
+        "operationId": "rates_v3_price_economics_rates_get",
+        "parameters": [
+          {
+            "name": "sku_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sku Id"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "wb",
+                    "ozon",
+                    "ym"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider"
+            }
+          },
+          {
+            "name": "missing",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Missing"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Search"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 30,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatesPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/price-economics/freeze": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-sales"
+        ],
+        "summary": "Freeze",
+        "operationId": "freeze_v3_price_economics_freeze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FreezeRates"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatesPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/settings/modules": {
       "get": {
         "tags": [
@@ -95292,6 +95451,28 @@
             "type": "boolean",
             "title": "Requires Manual Handling",
             "default": false
+          },
+          "economics_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateOrigin"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "max_action_price"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Source"
           }
         },
         "additionalProperties": false,
@@ -107969,6 +108150,16 @@
               }
             ],
             "title": "Default Amount"
+          },
+          "economics_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateOrigin"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -108356,6 +108547,57 @@
           "value"
         ],
         "title": "FormulaTerm"
+      },
+      "FreezeRate": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Sku Id"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider"
+          },
+          "freeze_token": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Freeze Token"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku_id",
+          "provider",
+          "freeze_token"
+        ],
+        "title": "FreezeRate"
+      },
+      "FreezeRates": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FreezeRate"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "FreezeRates"
       },
       "Funnel": {
         "properties": {
@@ -126864,6 +127106,38 @@
                 "type": "null"
               }
             ]
+          },
+          "economics_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateOrigin"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "max_action_price"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Source"
+          },
+          "cost_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateOrigin"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -128630,6 +128904,118 @@
         "additionalProperties": false,
         "type": "object",
         "title": "QuoteTerms"
+      },
+      "RateOrigin": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "policy",
+              "sku",
+              "category",
+              "marketplace",
+              "cost_version",
+              "registered_cost"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "label"
+        ],
+        "title": "RateOrigin"
+      },
+      "RateValue": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Value"
+          },
+          "source": {
+            "$ref": "#/components/schemas/RateOrigin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "source"
+        ],
+        "title": "RateValue"
+      },
+      "RatesPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ResolvedRates"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "can_write": {
+            "type": "boolean",
+            "title": "Can Write"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "can_write"
+        ],
+        "title": "RatesPage"
       },
       "RatingInput": {
         "properties": {
@@ -130794,6 +131180,121 @@
           "import_version"
         ],
         "title": "ResolveImport"
+      },
+      "ResolvedRates": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "title": "Sku Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateOrigin"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fees_pct": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "logistics_per_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ad_pct": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "storage_per_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "freeze_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freeze Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku_id",
+          "code",
+          "name",
+          "provider"
+        ],
+        "title": "ResolvedRates"
       },
       "Restore": {
         "properties": {
@@ -158438,6 +158939,22 @@
               }
             ],
             "title": "Logistics Per Unit"
+          },
+          "storage_per_unit": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storage Per Unit"
           },
           "fee_source_ref": {
             "type": "string",

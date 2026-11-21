@@ -72,18 +72,20 @@ def calendar(db, tenant, at, provider=None, accounts=()):
     return result
 
 
-def quote(db, account, sku, item, at):
+def quote(db, account, sku, item, at, *, context=None):
     floor = prices.effective_floor(db, account.tenant_id, sku.id, account.provider) if sku else None
     issue = prices.floor_issue(floor, item['seller'], item['buyer'])
     if not sku or sku.status != 'active':
-        return None, None, issue, 'Нет связи с действующим товаром', None
+        return None, None, issue, 'Нет связи с действующим товаром', None, None
     if item['seller'] is None or item['seller'] <= 0:
-        return None, None, issue, 'Нет сохранённой цены акции в рублях', None
-    reason, inputs = prices.economics(db, account.tenant_id, sku.id, account.provider, at)
+        return None, None, issue, 'Нет сохранённой цены акции в рублях', None, None
+    context = context or price_economics.RateContext(db, account.tenant_id, at, [sku])
+    rates = price_economics.resolve_rates(context, sku, account.provider)
+    inputs = price_economics.resolved_inputs(rates)
     if inputs is None:
-        return None, None, issue, reason, None
+        return None, None, issue, rates.reason, None, rates
     profit, percent = price_economics.margin_at_price(inputs, item['seller'])
-    return profit.quantize(prices.CENT, rounding=ROUND_HALF_UP), percent, issue, None, inputs
+    return profit.quantize(prices.CENT, rounding=ROUND_HALF_UP), percent, issue, None, inputs, rates
 
 
 def snapshot_state(db, fact, account, *, streams=None):
@@ -101,8 +103,12 @@ def snapshot_query(fact, account):
 
 def snapshot_term(row, offer):
     maximum, currency = promo_capture.ozon_money(row.raw, 'max_action_price') if row.provider == 'ozon' else (None, None)
+    seller = row.plan_price if row.currency == 'RUB' and row.plan_price else None
+    use_maximum = row.provider == 'ozon' and not row.in_action and row.plan_price in (None, 0) and (
+        currency == 'RUB' and row.currency in (None, 'RUB') and maximum is not None and maximum > 0)
     return {'external_sku': offer.external_sku if offer else row.external_sku, 'source_sku': row.external_sku,
-            'joined': row.in_action, 'seller': row.plan_price if row.currency == 'RUB' and row.plan_price else None,
+            'joined': row.in_action, 'seller': maximum if use_maximum else seller,
+            'price_source': 'max_action_price' if use_maximum else None,
             'buyer': None, 'product_id': row.external_sku if row.provider == 'ozon' else None,
             'currency': row.currency, 'action_price': row.plan_price,
             'plan_discount': row.plan_discount, 'max_action_price': maximum if row.currency == currency else None,
@@ -220,8 +226,10 @@ def overview(db, user, identity=None, offset=0, limit=None):
                  if state else len(terms(fact)))
         items = []
         if identity is not None:
-            for _, sku, item in page(db, fact, account, state, offset, limit):
-                profit, margin, floor, reason, _ = quote(db, account, sku, item, at) if financial else (None,) * 5
+            batch = list(page(db, fact, account, state, offset, limit))
+            context = price_economics.RateContext(db, tenant, at, [sku for _, sku, _ in batch if sku]) if financial else None
+            for _, sku, item in batch:
+                profit, margin, floor, reason, _, rates = quote(db, account, sku, item, at, context=context) if financial else (None,) * 6
                 items.append({'external_sku': item['external_sku'], 'sku_id': sku.id if sku else None,
                               'source_sku': item.get('source_sku', item['external_sku']),
                               'name': sku.name if sku else 'Товар не связан', 'joined': item['joined'],
@@ -233,7 +241,10 @@ def overview(db, user, identity=None, offset=0, limit=None):
                               'captured_at': item.get('captured_at'),
                               'attention': attention(margin, threshold_for(rules.get(account.provider), account, sku)),
                               'margin_pct': margin.quantize(prices.CENT, rounding=ROUND_HALF_UP) if margin is not None else None,
-                              'reason': floor or reason})
+                              'price_source': item.get('price_source') if financial else None,
+                              'economics_source': rates.source if rates else None,
+                              'cost_source': rates.cost.source if rates and rates.cost else None,
+                              'reason': '; '.join(filter(None, (reason, floor))) or None})
         raw = fact.raw or {}
         result.append({'id': fact.id, 'provider': account.provider, 'name': raw.get('name') or fact.source_id,
                        'start': moment(raw.get('startDateTime')), 'end': moment(raw.get('endDateTime')),
@@ -246,6 +257,7 @@ def proposals(db, policy, settings, cursor, at, limit):
     from .autopilot_planning import decision
     result = []
     threshold = settings.min_margin_pct
+    context = price_economics.RateContext(db, policy.tenant_id, at)
     for fact, account in sorted(calendar(db, policy.tenant_id, at, policy.provider, settings.account_ids), key=lambda entry: entry[0].id):
         title = (fact.raw or {}).get('name') or fact.source_id
         if fact.id < cursor.split(':', 1)[0]:
@@ -267,9 +279,13 @@ def proposals(db, policy, settings, cursor, at, limit):
             joined = item['joined']
             kind = 'promo_leave' if joined else 'promo_join'
             title_sku = f'{sku.name if sku else item["external_sku"]} · {title}'
-            _, margin, floor, reason, _ = quote(db, account, sku, item, at)
+            if sku and sku.id not in context.costs_loaded:
+                context.load([sku])
+            _, margin, floor, reason, _, rates = quote(db, account, sku, item, at, context=context)
             snapshot = {'sku_id': sku.id if sku else None, 'margin_pct': str(margin) if margin is not None else None,
-                        'floor_issue': floor}
+                        'floor_issue': floor, 'price_source': item.get('price_source'),
+                        'economics_source': rates.source.model_dump(mode='json') if rates and rates.source else None,
+                        'economics_token': rates.freeze_token if rates else None}
             if item.get('captured_at'):
                 # A new capture of the same terms must not produce a duplicate draft.
                 target = f'{account.id}:{fact.source_id}:{item["source_sku"]}'

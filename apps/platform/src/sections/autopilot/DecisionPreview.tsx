@@ -1,3 +1,5 @@
+import type { components } from "../../api/schema";
+import { rateSource, ratesCopy } from "../sales/economics-model";
 import { TableRows } from "../../ui/TableRows";
 import { decisionDiff, decisionName } from "./decision-preview";
 import type { Attribute } from "../../ui/ActionFields";
@@ -27,6 +29,7 @@ export default function DecisionPreview({
   const product = preview.product as { photo_url?: string | null } | undefined;
   const photo = product?.photo_url;
   const warnings = preview.validation_warnings;
+  const economics = preview.economics_source as components["schemas"]["RateOrigin"] | undefined;
   return (
     <section className="f3-decision" aria-label={t.confirm}>
       {!advertising && <div className="f3-product-row">
@@ -60,6 +63,8 @@ export default function DecisionPreview({
       {typeof preview.explanation === "string" && <div className="stack">
         <h4>{bidCopy.why}</h4><p>{preview.explanation}</p>
       </div>}
+      {economics && <p>{ratesCopy.source} · {rateSource(economics)}</p>}
+      {preview.price_source === "max_action_price" && <p>{ratesCopy.maximum}</p>}
       {Array.isArray(warnings) &&
         warnings.map((warning, i) => (
           <p role="status" key={i}>

@@ -1,0 +1,55 @@
+.economics-rate-platforms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--s3);
+}
+
+.economics-rate-platforms section {
+  min-inline-size: 0;
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.economics-rate-platforms h4 {
+  margin: 0;
+}
+
+.economics-rate-values {
+  display: grid;
+  gap: var(--s1);
+  margin: 0;
+}
+
+.economics-rate-values > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s2);
+  align-items: baseline;
+}
+
+.economics-rate-values dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.economics-rate-values small,
+.economics-rate-code {
+  display: block;
+  white-space: normal;
+}
+
+.economics-rates .toolbar {
+  align-items: end;
+}
+
+.economics-rates .data-table .table-search {
+  display: none;
+}
+
+.economics-rates .data-table[data-table-wrap] .data-table-cell:has(.economics-rate-source, .economics-rate-values) {
+  display: block;
+  white-space: normal;
+  -webkit-line-clamp: unset;
+}

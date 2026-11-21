@@ -3,6 +3,7 @@ import type { components } from "../../api/schema";
 import { money } from "../../lib/format";
 import { record } from "../../ui/Operations";
 import { Badge, Button } from "../../ui/primitives";
+import { rateSource, ratesCopy } from "../sales/economics-model";
 import { oneDecimal } from "../sales/PriceRules";
 import { t } from "./copy";
 import { displayReason } from "./model";
@@ -88,6 +89,8 @@ export function TrialCandidates({ items }: { items: Candidate[] }) {
             {item.requires_manual_handling ? t.manualHandling : t.eligible}
           </Badge>
           {item.explanation && <p>{item.explanation}</p>}
+          {item.economics_source && <p>{rateSource(item.economics_source)}</p>}
+          {item.price_source === "max_action_price" && <p>{ratesCopy.maximum}</p>}
         </div>
         <TrialDiff item={item} />
       </section>
@@ -98,6 +101,7 @@ export function TrialCandidates({ items }: { items: Candidate[] }) {
         <section className="autopilot-candidate" key={item.key}>
           <h4 className="autopilot-subject" title={item.title}>{item.title}</h4>
           <p className="autopilot-candidate-status">{displayReason(item.reason)}</p>
+          {item.economics_source && <p>{rateSource(item.economics_source)}</p>}
         </section>
       ))}
     </details>}

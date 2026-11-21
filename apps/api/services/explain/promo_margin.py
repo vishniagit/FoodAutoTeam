@@ -43,17 +43,25 @@ def explain(db, user, body, settings):
     if not item:
         return response(body, label, unit, None, gaps=[gap('В актуальном снимке нет этого SKU.')])
 
-    profit, margin, floor, reason, inputs = promos.quote(db, account, sku, item, at)
+    profit, margin, floor, reason, inputs, rates = promos.quote(db, account, sku, item, at)
     freshness = [LinkNote(text='Состав и цена из снимка площадки', updated_at=item['captured_at'])] if item.get('captured_at') else []
+    if item.get('price_source') == 'max_action_price':
+        freshness.append(LinkNote(text='Расчёт по максимальной цене акции'))
+    if rates and rates.source:
+        freshness.append(LinkNote(text=price_economics.source_label(rates.source)))
+    if rates and rates.cost:
+        freshness.append(LinkNote(text=price_economics.source_label(rates.cost.source)))
     if inputs is None:
         return response(body, label, unit, None, freshness=freshness, gaps=[gap(reason)])
     price = item['seller']
-    cost, logistics, fees, ads = inputs
+    cost, logistics, fees, ads, storage = inputs
     rate = 100 * price_economics.RATE_SCALE
     charges = (
-        ('Себестоимость', Decimal(cost) / 100), ('Комиссия', price * fees / rate),
+        ('Себестоимость', Decimal(cost) / price_economics.COST_SCALE), ('Комиссия', price * fees / rate),
         ('Логистика', Decimal(logistics) / 100), ('Реклама', price * ads / rate),
     )
+    if rates.storage_per_unit is not None:
+        charges += (('Хранение', Decimal(storage) / 100),)
     formula = [term('Цена в акции', price, unit='₽')]
     displayed = [(name, amount.quantize(CENT, rounding=ROUND_HALF_UP)) for name, amount in charges]
     formula.extend(term(name, amount, '−', '₽') for name, amount in displayed)
@@ -65,5 +73,8 @@ def explain(db, user, body, settings):
         formula = [term('Прибыль', profit, unit='₽'), term('Цена в акции', price, '÷', '₽'), term('Перевод в проценты', 100, '×', '')]
     else:
         facts = []
+    gaps = [gap(floor)] if floor else []
+    if rates.storage_per_unit is None:
+        gaps.append(gap('Нет данных о хранении. Хранение в расчёте не учтено.'))
     return response(body, label, unit, margin.quantize(CENT, rounding=ROUND_HALF_UP) if is_margin else profit,
-                    formula=formula, facts=facts, freshness=freshness, gaps=[gap(floor)] if floor else [])
+                    formula=formula, facts=facts, freshness=freshness, gaps=gaps)

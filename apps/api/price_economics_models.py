@@ -16,6 +16,8 @@ class PriceEconomicsPolicy(Entity,Base):
     fees_pct: Mapped[Decimal]=mapped_column(Numeric(8,4))
     ad_pct: Mapped[Decimal]=mapped_column(Numeric(8,4))
     logistics_per_unit: Mapped[Decimal]=mapped_column(Numeric(18,2))
+    storage_per_unit: Mapped[Decimal | None]=mapped_column(Numeric(18,2),nullable=True)
+    fact_source: Mapped[dict | None]=mapped_column(JSON,nullable=True)
     fee_source_ref: Mapped[str]=mapped_column(String(500))
     ad_source_ref: Mapped[str]=mapped_column(String(500))
     logistics_source_ref: Mapped[str]=mapped_column(String(500))

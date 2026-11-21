@@ -15,6 +15,7 @@ import { Button, Card, Checkbox, EmptyState, Input, MarketplaceTag, Select, Tool
 import { decisionResult } from "../autopilot/decision-result";
 import { exactAmount } from "../finance/model";
 import { providerName } from "./model";
+import { rateSource, ratesCopy } from "./economics-model";
 import "./price-rules.css";
 
 type Floor = components["schemas"]["FloorRow"];
@@ -128,10 +129,11 @@ export function PriceFloors({ options }: { options: Option[] }) {
         },
       }));
     },
-    onSuccess: async () => {
+    onSuccess: async (value) => {
       setEdit(null);
       setSelected([]);
-      toast.success(t.saved);
+      const sources = [...new Set(value.items.filter((row) => row.economics_source).map((row) => rateSource(row.economics_source)))];
+      toast.success(t.saved, sources.length ? { description: sources.join(" · ") } : undefined);
       await client.invalidateQueries({ queryKey: ["platform", "marketplace-price-floors"] });
     },
   });
@@ -260,7 +262,10 @@ function PromoDetails({ selected }: { selected: Promo }) {
   ];
   if (financial) columns.push({
     id: "actionPrice", header: t.actionPrice, meta: { numeric: true },
-    cell: ({ row }) => promoMoney(row.original.action_price, row.original.currency),
+    cell: ({ row }) => row.original.price_source === "max_action_price" ? <>
+      {promoMoney(row.original.seller_price, row.original.currency)}
+      <small className="promo-items-reason">{ratesCopy.maximum}</small>
+    </> : promoMoney(row.original.action_price, row.original.currency),
   });
   if (promo?.provider === "wb") columns.push({
     id: "planDiscount", header: t.planDiscount, meta: { numeric: true },
@@ -278,6 +283,7 @@ function PromoDetails({ selected }: { selected: Promo }) {
       <ExplainValue request={explain("margin_pct", row.original)} label={t.marginValue} attention={row.original.attention}>
         {row.original.margin_pct == null ? t.empty : `${oneDecimal(row.original.margin_pct)}\u00a0%`}
       </ExplainValue>
+      {row.original.economics_source && <small className="promo-items-reason">{rateSource(row.original.economics_source)}</small>}
       {row.original.reason && <small className="promo-items-reason">{row.original.reason}</small>}
     </> },
   );

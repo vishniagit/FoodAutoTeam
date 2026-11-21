@@ -11,7 +11,7 @@ from ..workspace_v2_models import WorkspaceProductDetail
 from ..change_models import PriceChange
 from . import approval_gates as gates, approval_objects, change_reviews
 from .audit import log
-from . import marketplace_price_rules as price_rules
+from . import marketplace_price_rules as price_rules, price_economics
 
 
 def product(db, tenant, subject, payload, provider):
@@ -136,21 +136,57 @@ def create_review(db, user, action, sku):
     return {'price_change_id': review.id, 'approval_id': approval.id}
 
 
+FACT_RATES_WARNING = 'Ставки рассчитаны по фактам. Черновик доступен для сухого прогона.'
+
+
+def calculated_margin_issue(db, sku, amount, rates, rule_margin, *, kind, payload):
+    factor = 1
+    if kind == 'price':
+        from .offer_units import confirmed_factor
+        factor = max((confirmed_factor(offer) or 1 for offer in
+                      price_rules.linked_offers(db, sku.tenant_id, rates.provider, payload)
+                      if offer.sku_id == sku.id), default=1)
+    inputs = price_economics.resolved_inputs(rates, factor=factor)
+    if inputs is None:
+        return rates.reason
+    policy = db.scalar(select(ProductPolicy).where(ProductPolicy.tenant_id == sku.tenant_id, ProductPolicy.sku_id == sku.id))
+    margin = max(Decimal(rule_margin), policy.min_margin_pct if policy else 0)
+    issue, cents = price_economics.margin_price(inputs, margin)
+    if issue:
+        return price_economics.REASONS[issue]
+    if amount < Decimal(cents) / 100:
+        return 'Цена ниже минимума по действующим ставкам экономики'
+    return None
+
+
 def confirm_price(db, user, action):
     sku, errors, warnings = validate_price(db, user, action.provider, action.kind, action.subject, action.payload)
     if sku is None: return
     if errors: raise HTTPException(422, {'message': 'Ценовая политика не допускает изменение', 'errors': errors, 'warnings': warnings})
+    amount, baseline = price_values(action.provider, action.kind, action.payload)
+    if token := action.preview.get('calculated_economics_token'):
+        from ..connectors.autopilot import enabled
+        if enabled(action.provider, action.kind, action.tenant_id):
+            raise HTTPException(409, 'Для живой записи нужна действующая политика и её экономическое свидетельство')
+        context = price_economics.RateContext(db, sku.tenant_id, now(), [sku], lock=True)
+        rates = price_economics.resolve_rates(context, sku, action.provider)
+        if rates.freeze_token != token:
+            raise HTTPException(409, 'Ставки или себестоимость изменились. Создайте новый черновик')
+        if issue := calculated_margin_issue(db, sku, amount, rates, action.preview['calculated_economics_margin'],
+                                            kind=action.kind, payload=action.payload):
+            raise HTTPException(422, issue)
     identity = action.preview.get('price_change_id')
     review = db.scalar(select(PriceChange).where(PriceChange.tenant_id == sku.tenant_id,
         PriceChange.id == identity).with_for_update()) if identity else None
     if review:
-        if review.sku_id != sku.id or review.system != action.provider or review.amount != price_values(action.provider, action.kind, action.payload)[0]:
+        if review.sku_id != sku.id or review.system != action.provider or review.amount != amount:
             raise HTTPException(409, 'Согласование не соответствует черновику')
         change_reviews.require_current(db, review)
         gates.consume_gate(db, user, 'price_change', review, 'mp_action.confirm:' + action.id)
     else:
         from types import SimpleNamespace
-        amount, baseline = price_values(action.provider, action.kind, action.payload)
+        change_reviews.economics_binding(db, sku.tenant_id, sku.id, action.provider, amount,
+                                         action.payload.get('economics_evidence_id'), True)
         required = gates.requirements(db, sku.tenant_id, 'price_change', SimpleNamespace(amount=amount, baseline_amount=baseline))
         if required['enabled']: raise HTTPException(409, 'Политика требует согласования цены. Создайте новый черновик')
 
