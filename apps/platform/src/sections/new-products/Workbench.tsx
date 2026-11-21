@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { api } from "../../api/client";
-import { Button, Card, EmptyState, Select } from "../../ui/primitives";
+import { Button, Card, EmptyState, Select, Toolbar } from "../../ui/primitives";
 import { DataTable } from "../../ui/data";
 import { type Me } from "../../shell/model";
 import { money } from "../../lib/format";
@@ -169,86 +169,64 @@ export default function Workbench({
     },
   ];
   if (!allowed) return <EmptyState title={t.noData} reason={t.noRights} />;
+  const title = tab === "launch" ? t.checks : permitted.find((choice) => choice.value === resource)?.label ?? t.samples;
   return (
     <ScreenLayout page={`new-products:${tab}`} className="stack dashboard-gap">
-      <div className="row-between np-wrap">
-        {tab === "samples" && (
-          <Select
-            label={t.view}
-            value={resource}
-            onChange={(v) => {
-              setResource(v as Resource);
-              setOffset(0);
-            }}
-            options={permitted}
-          />
-        )}
-        <div className="row np-wrap">
-          {tab === "samples" && me.permissions.includes("samples.write") && (
-            <Button onClick={() => setForm("sample")}>{t.newSample}</Button>
+      <ScreenBlock id="details" title={blockTitle(title, layoutCopy.details)}>
+        <Card title={title}>
+          {tab === "samples" && (
+            <Toolbar>
+              <Select
+                label={t.view}
+                value={resource}
+                onChange={(v) => {
+                  setResource(v as Resource);
+                  setOffset(0);
+                }}
+                options={permitted}
+              />
+              {me.permissions.includes("samples.write") && (
+                <Button onClick={() => setForm("sample")}>{t.newSample}</Button>
+              )}
+              {me.permissions.includes("suppliers.write") && (
+                <>
+                  <Button onClick={() => setForm("rfq")}>{t.newRFQ}</Button>
+                  <Button onClick={() => setForm("quote")}>{t.newQuote}</Button>
+                </>
+              )}
+            </Toolbar>
           )}
-          {tab === "samples" && me.permissions.includes("suppliers.write") && (
+          <State
+            pending={query.isPending}
+            error={query.error}
+            retry={() => void query.refetch()}
+          />
+          {data && (
             <>
-              <Button onClick={() => setForm("rfq")}>{t.newRFQ}</Button>
-              <Button onClick={() => setForm("quote")}>{t.newQuote}</Button>
+              <p className="muted">{str(data.source)}</p>
+              {rows(data.items).length ? (
+                <DataTable
+                  defaultVisible={(ids) => ids.slice(0, 6)}
+                  tableId="new-products.workbench.1"
+                  data={rows(data.items)}
+                  columns={columns}
+                  caption={tab === "launch" ? t.checks : t.samples}
+                />
+              ) : (
+                <EmptyState title={t.noData} reason={str(data.reason)} />
+              )}
+              <div className="row">
+                <Button disabled={!offset} onClick={() => setOffset(Math.max(0, offset - 50))}>
+                  {t.previous}
+                </Button>
+                <Button disabled={data.has_more !== true} onClick={() => setOffset(offset + 50)}>
+                  {t.next}
+                </Button>
+              </div>
             </>
           )}
-        </div>
-      </div>
-      <State
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
-      {data && (
-        <>
-          <p className="muted">{str(data.source)}</p>
-          <ScreenBlock
-            id="details"
-            title={blockTitle(
-              tab === "launch"
-                ? t.checks
-                : (permitted.find((c) => c.value === resource)?.label ??
-                    t.samples),
-              layoutCopy.details,
-            )}
-          >
-            <Card
-            title={
-              tab === "launch"
-                ? t.checks
-                : (permitted.find((c) => c.value === resource)?.label ??
-                  t.samples)
-            }
-          >
-            {rows(data.items).length ? (
-              <DataTable
-                  defaultVisible={(ids) => ids.slice(0, 6)} tableId="new-products.workbench.1"
-                data={rows(data.items)}
-                columns={columns}
-                caption={tab === "launch" ? t.checks : t.samples}
-              />
-            ) : (
-              <EmptyState title={t.noData} reason={str(data.reason)} />
-            )}
-          </Card>
-          </ScreenBlock>
-          <div className="row">
-            <Button
-              disabled={!offset}
-              onClick={() => setOffset(Math.max(0, offset - 50))}
-            >
-              {t.previous}
-            </Button>
-            <Button
-              disabled={data.has_more !== true}
-              onClick={() => setOffset(offset + 50)}
-            >
-              {t.next}
-            </Button>
-          </div>
-        </>
-      )}
+        </Card>
+      </ScreenBlock>
       {form && <Forms mode={form} close={() => setForm(null)} />}{" "}
       {action && <RecordAction {...action} done={() => setAction(null)} />}
     </ScreenLayout>

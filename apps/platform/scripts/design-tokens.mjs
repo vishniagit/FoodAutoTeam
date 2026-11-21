@@ -230,7 +230,7 @@ const shared = `
 `;
 function typography(phone) {
   const styles = [
-    ["caption", 11, 12, 400],
+    ["caption", 12, 12, 400],
     ["footnote", 12, 13, 400],
     ["subhead", 13, 15, 400],
     ["body", 14, 17, 400],

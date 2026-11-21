@@ -1,4 +1,4 @@
-.data-table { min-width: 0; max-width: 100%; width: 100%; }
+.data-table { min-width: 0; max-width: 100%; width: 100%; container-type: inline-size; }
 .data-table-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); }
 .data-table-view { margin-left: auto; }
 .data-table-toolbar .table-search { width: min(240px, 100%); min-width: 0; }
@@ -96,6 +96,11 @@
    text shares the rest; long text (comment, basis, reason, decision, product
    name) wraps fully without a line clamp from a readable minimum width. */
 .data-table table[data-layout="auto"] { table-layout: auto; width: 100%; }
+@container (max-width: 1200px) {
+  .data-table .table-scroll > table[data-layout="auto"] > :is(thead, tbody) > tr > :is(th, td):not(.selection-cell) {
+    padding-inline: var(--s1);
+  }
+}
 .data-table table[data-layout="auto"] :is(.data-table-heading, .sort-button) { overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .data-table .table-scroll :is(th, td).col-fit { width: 1%; }
 /* A fitted header wraps by words, from a width that keeps it to two or three lines. */
@@ -109,6 +114,9 @@
 .data-table table[data-layout="auto"] td:is(.col-text, .col-longtext) > .data-table-cell { overflow-wrap: break-word; }
 .data-table .table-scroll td.col-longtext > .data-table-cell {
   display: block; min-width: 240px; overflow: visible; white-space: normal; -webkit-line-clamp: none; text-overflow: clip;
+}
+.data-table table[data-layout="fixed"] td.col-longtext > .data-table-cell {
+  min-width: 0;
 }
 .data-table .table-scroll td.col-longtext .data-table-cell :is(.product-cell, .p12-product, .p4-match-name) :is(strong, span, a) {
   display: block; overflow: visible; white-space: normal; -webkit-line-clamp: none; text-overflow: clip;

@@ -10,6 +10,7 @@ import {
   Button,
   Card,
   Checkbox,
+  EmptyState,
   Input,
   Select,
   Toolbar,
@@ -31,6 +32,8 @@ import { supplyKey } from "./queries";
 import { actorLabel, ff as t } from "./fulfillment-copy";
 import "./fulfillment.css";
 import UnitArticles from "./UnitArticles";
+import { f } from "../finance/copy";
+import { financeDictionary } from "../finance/shared";
 import { unitSync } from "../finance/unit-sync-copy";
 
 type Change =
@@ -64,18 +67,21 @@ export function composition(value: unknown, products: Row[], kind = "article") {
 
 export default function Fulfillment({ me }: { me: Me }) {
   const client = useQueryClient();
+  const canReadProcurement = me.permissions.includes("procurement.read");
+  const canReadFinance = me.permissions.includes("finance.read");
+  const finance = useQuery({ ...financeDictionary, enabled: canReadFinance });
+  const canReadUnit = canReadFinance && finance.data?.payroll_access === true;
   const query = useQuery({
     queryKey: [...supplyKey, "fulfillment"],
     queryFn: ({ signal }) =>
       result(api.GET("/v3/supply/fulfillment", { signal })),
-    enabled: me.permissions.includes("procurement.read"),
+    enabled: canReadProcurement,
   });
-  const [kind, setKind] = useState(
-      me.permissions.includes("procurement.read") ? "article" : "unit",
-    ),
+  const [selectedKind, setKind] = useState(canReadProcurement ? "article" : "unit"),
     [status, setStatus] = useState(""),
     [confidence, setConfidence] = useState(""),
     [search, setSearch] = useState("");
+  const kind = !canReadProcurement ? "unit" : selectedKind === "unit" && !canReadUnit ? "article" : selectedKind;
   const [selected, setSelected] = useState<Record<string, number>>({}),
     [editing, setEditing] = useState<Row | null>(null),
     [history, setHistory] = useState<Row | null>(null);
@@ -121,20 +127,25 @@ export default function Fulfillment({ me }: { me: Me }) {
       <ScreenBlock id="details" title={blockTitle(t.title, layoutCopy.details)}>
         <Card title={t.title}>
         <p className="muted">{t.warning}</p>
-        <Tabs
+        {(canReadProcurement || canReadUnit) && <Tabs
           label={t.title}
           value={kind}
           onChange={(v) => chooseFilter(setKind, v)}
           items={[
-            { value: "article", label: t.articles },
-            { value: "kit", label: t.kits },
-            ...(me.permissions.includes("finance.read")
+            ...(canReadProcurement ? [
+              { value: "article", label: t.articles },
+              { value: "kit", label: t.kits },
+            ] : []),
+            ...(canReadUnit
               ? [{ value: "unit", label: unitSync.articles }]
               : []),
           ]}
-        />
-        {kind === "unit" ? (
+        />}
+        {kind === "unit" && canReadUnit ? (
           <UnitArticles me={me} />
+        ) : !canReadProcurement ? (
+          canReadFinance && (finance.isPending || finance.isError) ? <State query={finance} />
+            : <EmptyState title={f.denied} reason={f.payrollHint} />
         ) : (
           <>
             <Toolbar>

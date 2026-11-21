@@ -19,7 +19,7 @@
 .f3-product-row strong {
   overflow-wrap: anywhere;
 }
-.f3-decision table {
+.f3-decision .data-table .table-scroll > table {
   table-layout: fixed;
   width: 100%;
   border-collapse: collapse;
@@ -29,7 +29,13 @@
   padding: var(--s2);
   text-align: left;
   vertical-align: top;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   white-space: normal;
   border-bottom: 1px solid var(--border);
+}
+.f3-decision .data-table .table-scroll td.col-longtext > .data-table-cell {
+  min-width: 0;
+}
+.f3-decision time > span {
+  white-space: nowrap;
 }

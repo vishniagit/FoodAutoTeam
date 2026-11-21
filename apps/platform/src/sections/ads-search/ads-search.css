@@ -81,7 +81,7 @@
   overflow: hidden;
 }
 
-.ms3-screen .ms3-fields .select > .select-value {
+.ms3-screen .ms3-fields .select > [data-select-value] {
   display: block;
   flex: 1 1 0;
   min-inline-size: 0;

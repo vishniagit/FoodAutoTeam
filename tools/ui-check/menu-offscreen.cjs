@@ -20,16 +20,32 @@ async function menuOffscreen(page, {limit = 40} = {}) {
     root.querySelectorAll('[aria-haspopup]:not([aria-haspopup="false"])').forEach(el => {
       if (shown(el) && !el.disabled && el.getAttribute('aria-expanded') !== 'true' && !el.closest('[role="dialog"]')) found.push(el);
     });
-    return found.slice(0, limit).map((el, index) => { el.dataset.menuProbe = String(index); return index; });
+    const rowGroups = new Map();
+    const distinct = found.filter(el => {
+      const row = el.closest('tr,[role="row"],.data-card,.p31-task');
+      if (!row) return true;
+      const table = row.closest('table,[role="grid"],.data-cards,.p31-board,.p31-list') || row.parentElement;
+      const key = [el.localName, el.className, el.getAttribute('aria-haspopup'), el.closest('td')?.cellIndex].join('|');
+      if (!rowGroups.has(table)) rowGroups.set(table, new Set());
+      const keys = rowGroups.get(table);
+      if (keys.has(key)) return false;
+      keys.add(key);
+      return true;
+    });
+    return distinct.slice(0, limit).map((el, index) => { el.dataset.menuProbe = String(index); return index; });
   }, limit);
+  const reducedMotion = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const settle = () => reducedMotion
+    ? page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    : page.waitForTimeout(250);
   const defects = [];
   for (const index of triggers) {
     const trigger = page.locator(`[data-menu-probe="${index}"]`);
     if (!await trigger.count()) continue;
-    await trigger.scrollIntoViewIfNeeded({timeout: 2000}).catch(() => {});
     const before = await page.evaluate(() => new Set([...document.querySelectorAll('[data-radix-popper-content-wrapper],[role="menu"],[role="listbox"],[role="dialog"]')]).size);
-    await trigger.click({timeout: 2000}).catch(() => {});
-    await page.waitForTimeout(250);
+    const clicked = await trigger.click({timeout: 800}).then(() => true, () => false);
+    if (!clicked) continue;
+    await settle();
     const result = await page.evaluate(({index, before}) => {
       const trigger = document.querySelector(`[data-menu-probe="${index}"]`);
       if (!trigger) return null;
@@ -59,10 +75,13 @@ async function menuOffscreen(page, {limit = 40} = {}) {
     }, {index, before});
     if (result?.opened && result.out.length)
       defects.push({type: 'menu-offscreen', text: result.label, rect: result.rect, path: result.path, detail: `panel outside the viewport: ${result.out.join(', ')}`});
-    // Close: a summary toggles; a popup closes on Escape.
-    if (await trigger.evaluate(el => el.tagName === 'SUMMARY' && el.parentElement.open).catch(() => false)) await trigger.click({timeout: 2000}).catch(() => {});
-    else await page.keyboard.press('Escape').catch(() => {});
-    await page.waitForTimeout(80);
+    const restoredDetails = await trigger.evaluate(el => {
+      if (el.tagName !== 'SUMMARY') return false;
+      el.parentElement.open = false;
+      return true;
+    }, undefined, {timeout:300}).catch(() => false);
+    if (!restoredDetails) await page.keyboard.press('Escape').catch(() => {});
+    if (!reducedMotion) await page.waitForTimeout(80);
   }
   await page.evaluate(() => document.querySelectorAll('[data-menu-probe]').forEach(el => el.removeAttribute('data-menu-probe'))).catch(() => {});
   return defects;

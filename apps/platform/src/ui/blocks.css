@@ -609,6 +609,10 @@
   vertical-align: baseline;
   outline-offset: -2px;
 }
+:root .live-shell .card.kpi > .kpi-service:has(button, a[href]) {
+  display: block;
+  overflow: visible;
+}
 :root .live-shell .card.kpi > .kpi-service:empty::before {
   content: "\00a0";
 }

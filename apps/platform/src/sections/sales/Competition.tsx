@@ -78,6 +78,7 @@ export default function Competition({ filters }: { filters: Filters }) {
               {
                 accessorKey: "provider",
                 header: t.sku,
+                meta: { kind: "text" },
                 cell: ({ row: { original: r } }) =>
                   `${providerName(r.provider)} · ${r.external_sku}`,
               },

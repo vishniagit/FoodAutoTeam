@@ -172,7 +172,9 @@ export function Field({
       </label>
       {cloneElement(children, {
         id,
-        "aria-labelledby": children.props["aria-labelledby"] ?? `${id}-label`,
+        "aria-labelledby":
+          children.props["aria-labelledby"] ??
+          (children.props["aria-label"] ? undefined : `${id}-label`),
         "aria-describedby": describedBy,
         "aria-invalid": error ? true : children.props["aria-invalid"],
       })}
@@ -343,6 +345,7 @@ export function FileInput({
 export type Option = { value: string; label: string };
 export function Select({
   label,
+  accessibleLabel,
   value,
   onChange,
   options,
@@ -356,6 +359,7 @@ export function Select({
   required?: boolean;
   disabled?: boolean;
   label: string;
+  accessibleLabel?: string;
   value: string;
   onChange: (value: string) => void;
   options: readonly Option[];
@@ -370,10 +374,10 @@ export function Select({
       <Field label={label} hint={hint} error={error} className="select-field">
         <Dropdown.Trigger
           className="select"
-          aria-label={label}
+          aria-label={accessibleLabel ?? label}
           title={options.find((o) => o.value === value)?.label}
         >
-          <Dropdown.Value className="select-value" />
+          <Dropdown.Value data-select-value="" />
           <Dropdown.Icon>
             <ChevronDown size={14} />
           </Dropdown.Icon>

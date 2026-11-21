@@ -11,6 +11,7 @@ import {
   FormSection,
 } from "../../ui/primitives";
 import PeriodPicker from "../../ui/PeriodPicker";
+import { TableRows } from "../../ui/TableRows";
 import { QueryState } from "../../shell/Screens";
 import { Dialog } from "../../ui/overlays";
 import { StatusActions } from "./ProductStatus";
@@ -141,44 +142,38 @@ function DataForms({ data, me }: { data: Data; me: Me }) {
       </Card>
       <SpecForm id={core.id} value={data.spec} write={write} />
       <Card title={c.operations}>
-        <div className="table-scroll" tabIndex={0}>
-          <table>
-            <thead>
-              <tr>
-                <th>{c.value}</th>
-                <th>{c.source}</th>
-                <th>{c.mode}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.attributes.map((r) => (
-                <tr key={r.key}>
-                  <td>
-                    <strong>{r.label}</strong>
-                    <div>
-                      {r.value == null
-                        ? c.missing
-                        : typeof r.value === "boolean"
-                          ? r.value
-                            ? c.yes
-                            : c.no
-                          : String(r.value)}
-                    </div>
-                  </td>
-                  <td>
-                    {r.source_ref || c.sourceMissing}
-                    {r.source_current === false && <small> · {c.stale}</small>}
-                  </td>
-                  <td>
-                    {r.may_write && core.status !== "archived" && (
-                      <Button onClick={() => setAttr(r)}>{c.edit}</Button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <TableRows
+          tableId="catalog.product-attributes"
+          caption={c.operations}
+          headings={[c.value, c.source, c.mode]}
+          columnKinds={["longtext", "longtext", "actions"]}
+        >
+          {data.attributes.map((r) => (
+            <tr key={r.key}>
+              <td>
+                <strong>{r.label}</strong>
+                <div>
+                  {r.value == null
+                    ? c.missing
+                    : typeof r.value === "boolean"
+                      ? r.value
+                        ? c.yes
+                        : c.no
+                      : String(r.value)}
+                </div>
+              </td>
+              <td>
+                {r.source_ref || c.sourceMissing}
+                {r.source_current === false && <small> · {c.stale}</small>}
+              </td>
+              <td>
+                {r.may_write && core.status !== "archived" && (
+                  <Button onClick={() => setAttr(r)}>{c.edit}</Button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </TableRows>
       </Card>
       <Dialog
         open={!!attr}

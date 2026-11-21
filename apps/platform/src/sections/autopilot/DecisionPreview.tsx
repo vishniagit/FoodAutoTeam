@@ -7,7 +7,27 @@ import { f3 as t } from "./f3-copy";
 import { TrialDiff } from "./TrialCandidates";
 import { bidCopy } from "../ads-search/copy";
 import { record } from "../../ui/Operations";
+import { date, keepNumbers } from "../../lib/format";
 import "./decision-preview.css";
+
+const isoDate = /(\b\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?\b)/g;
+
+function diffValue(value: string) {
+  return keepNumbers(value).split(isoDate).map((part, index) => {
+    if (index % 2 === 0 || !Number.isFinite(Date.parse(part))) return part;
+    const day = part.slice(0, 10);
+    const clock = part.slice(11).match(/^([\d:.]+)(.*)$/);
+    return (
+      <time key={index} dateTime={part}>
+        <span>{date(day)}</span>
+        {clock && <>
+          {" "}<span>{clock[1].replace(".", ",")}</span>
+          {clock[2] && <> {" "}<span>{clock[2] === "Z" ? "UTC" : clock[2]}</span></>}
+        </>}
+      </time>
+    );
+  });
+}
 export default function DecisionPreview({
   preview,
   subject,
@@ -45,7 +65,8 @@ export default function DecisionPreview({
         <strong>{decisionName(preview, subject)}</strong>
       </div>}
       {advertising ? <TrialDiff item={{ kind, before: record(preview.before), after: record(preview.after) }} /> :
-        <TableRows emptyState={<p>{t.noChanges}</p>} tableId="autopilot.decision-preview" caption={t.confirm} headings={<>
+        <TableRows emptyState={<p>{t.noChanges}</p>} tableId="autopilot.decision-preview" caption={t.confirm}
+          columnKinds={["longtext", "longtext", "longtext"]} headings={<>
             <tr>
               <th>{t.field}</th>
               <th>{t.before}</th>
@@ -55,8 +76,8 @@ export default function DecisionPreview({
             {rows.map((row, i) => (
               <tr key={i}>
                 <th scope="row">{row.label}</th>
-                <td>{row.before}</td>
-                <td>{row.after}</td>
+                <td data-sort-value={row.before}>{diffValue(row.before)}</td>
+                <td data-sort-value={row.after}>{diffValue(row.after)}</td>
               </tr>
             ))}
           </TableRows>}

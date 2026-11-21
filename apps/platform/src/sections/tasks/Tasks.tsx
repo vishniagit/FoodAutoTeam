@@ -1001,6 +1001,23 @@ export default function Tasks({
                       : effectiveGroup,
                   collapseKey = `${kind}:${group.key}`,
                   folded = collapsed.includes(collapseKey);
+                const heading = kind !== "none" && (
+                  <button
+                    className="p31-group-heading"
+                    aria-expanded={!folded}
+                    onClick={() =>
+                      setCollapsed(
+                        folded
+                          ? collapsed.filter((k) => k !== collapseKey)
+                          : [...collapsed, collapseKey],
+                      )
+                    }
+                  >
+                    <ChevronDown size={14} className={folded ? "p31-folded" : ""} />
+                    <span className="p31-group-name">{group.label || k10.noStage}</span>
+                    <span className="muted">{group.items.length}</span>
+                  </button>
+                );
                 return (
                   <section
                     key={group.key}
@@ -1013,36 +1030,16 @@ export default function Tasks({
                     }}
                     onDrop={(e) => drop(e, group.key, kind)}
                   >
-                    {kind !== "none" && (
-                      <button
-                        className="p31-group-heading"
-                        aria-expanded={!folded}
-                        onClick={() =>
-                          setCollapsed(
-                            folded
-                              ? collapsed.filter((k) => k !== collapseKey)
-                              : [...collapsed, collapseKey],
-                          )
-                        }
-                      >
-                        <ChevronDown
-                          size={14}
-                          className={folded ? "p31-folded" : ""}
-                        />
-                        {group.label || k10.noStage}
-                        <span className="muted">{group.items.length}</span>
-                      </button>
-                    )}
-                    {filters.view === "kanban" &&
-                      me.permissions.includes("tasks.write") && (
-                        <IconButton
-                          label={`${v6.add}: ${group.label}`}
-                          className="v6-board-add"
-                          onClick={create}
-                        >
-                          <Plus size={14} />
-                        </IconButton>
-                      )}
+                    {filters.view === "kanban" ? (
+                      <div className="p31-board-heading">
+                        {heading}
+                        {me.permissions.includes("tasks.write") && (
+                          <IconButton label={`${v6.add}: ${group.label}`} className="v6-board-add" onClick={create}>
+                            <Plus size={14} />
+                          </IconButton>
+                        )}
+                      </div>
+                    ) : heading}
                     {!folded &&
                       group.items.map((task) =>
                         filters.view === "kanban" ? (

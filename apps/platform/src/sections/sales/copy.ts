@@ -58,6 +58,7 @@ export const sales = {
   percent: "%",
   missing: "—",
   noData: "нет данных",
+  marketplaceReportDenied: "Нет доступа к отчёту площадок.",
   missingReason: "нет данных: источник не загружен или неполон",
   daily: "Выручка по дням",
   shares: "Доли площадок",

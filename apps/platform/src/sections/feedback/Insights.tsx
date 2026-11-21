@@ -101,7 +101,18 @@ function InsightBody() {
                     p.average.replace(".", ",")
                   )
                 }
-                hint={`${f.count}: ${p.count} · ${f.unanswered}: ${p.unanswered}`}
+                hint={!period && p.count > 0 ? (
+                  <>
+                    {f.count}: {" "}
+                    <ExplainValue label={f.count} request={countRequest("feedback", { provider: p.provider, kind: "review", history_days: Number(days) })}>
+                      {p.count}
+                    </ExplainValue>
+                    {" · "}{f.unanswered}: {" "}
+                    <ExplainValue label={f.unanswered} request={countRequest("feedback", { provider: p.provider, kind: "review", history_days: Number(days), open_only: true })}>
+                      {p.unanswered}
+                    </ExplainValue>
+                  </>
+                ) : `${f.count}: ${p.count} · ${f.unanswered}: ${p.unanswered}`}
                 values={p.rating_trend.map((v) =>
                   v.average == null ? null : Number(v.average),
                 )}
@@ -110,18 +121,6 @@ function InsightBody() {
               />
             ))}
           </div>
-            {!period && <div className="row">
-              {data.providers.filter((p) => p.count).map((p) => (
-                <span key={p.provider}>{marketName(p.provider)} · {f.count}{" "}
-                  <ExplainValue request={countRequest("feedback", { provider: p.provider, kind: "review", history_days: Number(days) })}>
-                    {p.count}
-                  </ExplainValue>{" · "}{f.unanswered}{" "}
-                  <ExplainValue request={countRequest("feedback", { provider: p.provider, kind: "review", history_days: Number(days), open_only: true })}>
-                    {p.unanswered}
-                  </ExplainValue>
-                </span>
-              ))}
-            </div>}
           </ScreenBlock>
           <ScreenBlock
             id="details"

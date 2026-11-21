@@ -85,8 +85,10 @@ export function SectionTabs({
       {!phone && overflow.length > 0 && (
         <span data-tab-overflow="true">{menu(t.more, overflow)}</span>
       )}
-      {!phone &&
-        groups.slice(1).map((group) => menu(group.label, items.filter((i) => group.values.includes(i.value))))}
+      {!phone && groups.slice(1).map((group) => {
+        const entries = items.filter((item) => group.values.includes(item.value));
+        return entries.length ? menu(group.label, entries) : null;
+      })}
     </div>
   );
   return (

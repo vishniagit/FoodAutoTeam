@@ -17,6 +17,9 @@ test('menu-offscreen: details and aria-haspopup panels must stay in the viewport
     assert.deepEqual(await types(page), ['menu-offscreen']);
     await page.addStyleTag({content: '.menu>div{position:fixed;left:16px;right:16px;bottom:16px;top:auto;width:auto}'});
     assert.deepEqual(await types(page), []);
+    await page.addStyleTag({content: '.menu>div{top:8px;bottom:auto;z-index:2;height:150px}'});
+    assert.deepEqual(await types(page), []);
+    assert.equal(await page.locator('details[open]').count(), 0, 'the panel can cover its own trigger');
 
     // A popup button whose panel opens past the right edge.
     await page.setContent(style + `<main style="text-align:right"><button aria-haspopup="menu" aria-controls="m" onclick="document.getElementById('m').hidden=false">⋯</button>
@@ -29,5 +32,11 @@ test('menu-offscreen: details and aria-haspopup panels must stay in the viewport
     // An in-flow disclosure is page content, not a popover.
     await page.setContent(style + `<main><details><summary>Подробнее</summary><div style="width:2000px">длинный текст</div></details></main>`);
     assert.deepEqual(await types(page), []);
+
+    await page.setContent(style + `<main><table>
+      <tr><td><details class="menu"><summary>Меню первой строки</summary><div>Пункт</div></details></td></tr>
+      <tr><td><details class="menu"><summary>Меню второй строки</summary><div>Пункт</div></details></td></tr>
+    </table></main>`);
+    assert.deepEqual((await menuOffscreen(page)).map(d => d.text), ['Меню первой строки']);
   } finally { await browser.close(); }
 });

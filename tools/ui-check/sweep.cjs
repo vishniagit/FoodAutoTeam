@@ -20,7 +20,7 @@
 const {chromium} = require(process.env.PW);
 const fs = require('fs');
 const path = require('path');
-const {shadowView} = require('./view-shadow.cjs');
+const {shadowView, explainUsingShadowView} = require('./view-shadow.cjs');
 const {layoutRhythm, compareHeading} = require('./layout-rhythm.cjs');
 const {blockRules} = require('./block-rules.cjs');
 const {tableTextCut} = require('./table-text-cut.cjs');
@@ -47,6 +47,7 @@ const NO_EVIDENCE = process.env.EVIDENCE === 'none';
 const ALL_PAGES = process.env.PAGES === 'all';
 const sampleKeys = new Set();
 const OPEN_LIMIT = Number(process.env.OPEN_LIMIT || 0);
+const OPEN_ROUTE_PATTERN = process.env.OPEN_ROUTE_PATTERN && new RegExp(process.env.OPEN_ROUTE_PATTERN);
 const SPA_NAVIGATION = process.env.SPA_NAVIGATION === '1';
 const MATRIX = process.env.MATRIX === '1';
 const BASIC_WIDTHS = (process.env.BASIC_WIDTHS || '').split(',').filter(Boolean).map(Number);
@@ -56,6 +57,14 @@ const openSampleKeys = new Set();
 const coverage = [];
 const completeRoutes = new Set();
 const sessions = new Map();
+const readOnlyPosts = new Set([
+  '/api/v3/reports/query', '/api/v3/reports/query-batch', '/api/v3/reports/chart-guidance',
+  '/api/v3/explain', '/api/v3/new-products/unit-calculator',
+]);
+
+function isReadOnlyPost(pathname) {
+  return readOnlyPosts.has(pathname) || /^\/api\/v3\/autopilot\/rules\/[^/]+\/trial$/.test(pathname);
+}
 
 const slug = s => s.replace(/^\//, '').replace(/[^\wа-яё-]+/gi, '_').slice(0, 60) || 'home';
 const defects = [];
@@ -225,12 +234,16 @@ function detect() {
   // 6. Near-empty main area (no data, no empty state explanation).
   const main = document.querySelector('main') || document.body;
   const words = (main.innerText || '').split(/\s+/).filter(Boolean).length;
-  // A short screen is fine when it explains itself and offers a way forward (an explained empty state).
-  const explained = [...main.querySelectorAll('[role="status"],.empty,[class*="empty"],[data-empty]')].some(visible)
+  // A read-only empty state can explain what is missing without offering a write action.
+  const reason = [...main.querySelectorAll('.empty > p,[data-empty]')].some(el =>
+    visible(el) && el.textContent.trim() && !/^нет данных[.!]?$/iu.test(el.textContent.trim())) ||
+    [...main.querySelectorAll('.card p')].some(el =>
+      visible(el) && /^нет данных[.!]\s+\p{L}/iu.test(el.textContent.trim()));
+  const explained = reason || [...main.querySelectorAll('[role="status"],.empty,[class*="empty"],[data-empty]')].some(visible)
     && [...main.querySelectorAll('button,a[href]')].some(visible);
   const populated = [...main.querySelectorAll('[role="listitem"],ul>li,ol>li,tbody>tr:not([aria-hidden])')]
     .some(el => visible(el) && el.textContent.trim().length >= 3 && el.querySelector('button,a[href]'));
-  if (words < 8 || (words < 25 && !explained && !populated)) out.push({type: 'near-empty', text: (main.innerText || '').slice(0, 120), rect: rectOf(main), detail: `${words} words${explained ? ', explained' : ''}`, path: 'main'});
+  if (!explained && (words < 8 || (words < 25 && !populated))) out.push({type: 'near-empty', text: (main.innerText || '').slice(0, 120), rect: rectOf(main), detail: `${words} words`, path: 'main'});
   return out;
 }
 
@@ -352,8 +365,14 @@ async function sweepCombo(role, theme, widths, onState, routesForRole) {
           if (shadow) return r.fulfill({json:shadow});
         }
         if (!['GET', 'HEAD'].includes(req.method()) &&
-            (req.method() !== 'POST' || !['/api/v3/reports/query', '/api/v3/reports/query-batch', '/api/v3/reports/chart-guidance'].includes(url.pathname))) return r.fulfill({json:{}});
-        if (req.method() === 'POST') return r.fulfill({response: await r.fetch({maxRedirects:0, headers:{...req.headers(), origin:process.env.AUTH_ORIGIN || BASE}})});
+            (req.method() !== 'POST' || !isReadOnlyPost(url.pathname))) return r.fulfill({json:{}});
+        if (req.method() === 'POST') {
+          const query = url.pathname === '/api/v3/explain' && explainUsingShadowView(req.postDataJSON());
+          return r.fulfill({response: await r.fetch({maxRedirects:0,
+            headers:{...req.headers(), origin:process.env.AUTH_ORIGIN || BASE},
+            ...(query ? {postData:query} : {}),
+          })});
+        }
         return r.continue();
       });
       // Force the theme without touching saved preferences on the server.
@@ -387,7 +406,15 @@ async function sweepCombo(role, theme, widths, onState, routesForRole) {
         };
       });
       async function signIn() {
-        const resp = await page.request.post(BASE + '/api/auth/local/login', {maxRedirects:0, headers: {origin: process.env.AUTH_ORIGIN || BASE}, data: {login, password}});
+        const request = () => page.request.post(BASE + '/api/auth/local/login', {maxRedirects:0, headers: {origin: process.env.AUTH_ORIGIN || BASE}, data: {login, password}});
+        let resp = await request();
+        // The stand returns a short Retry-After while another login owns the database lock.
+        for (let attempt = 0; resp.status() === 429 && attempt < 3; attempt++) {
+          const seconds = Number(resp.headers()['retry-after']);
+          if (!(seconds > 0 && seconds <= 5)) break;
+          await page.waitForTimeout(seconds * 1000);
+          resp = await request();
+        }
         if (!resp.ok()) throw new Error(`login ${role}: ${resp.status()}`);
         sessions.set(role, await page.context().cookies());
         unauthorized = false;
@@ -471,7 +498,8 @@ async function sweepCombo(role, theme, widths, onState, routesForRole) {
           continue;
         }
         const settings = V20 && route === '/settings?tab=profile';
-    const tabsHaveAddresses = V20 && /^\/(?:products\/[^?]+\?|finance\?tab=expenses|sales\?tab=prices|reports\?tab=marketplaces)/.test(route);
+    const tabsHaveAddresses = V20 && (/^\/(?:products\/[^?]+\?|finance\?tab=expenses|sales\?tab=prices|reports\?tab=marketplaces)/.test(route) ||
+      route.startsWith('/sales?tab=ads&marketing='));
     const tabSelector = route.startsWith('/tasks?') && route.includes('&task=') ? '.task-inspector [role="tab"]' :
       settings ? 'main .p23-route:not([hidden]) .p12-settings .p12-tabs > .content-tabs > [role="tablist"] [role="tab"]:not([aria-selected="true"])' :
           route.includes('?tab=') ? 'main .p23-route:not([hidden]) :is(.p6-tabs button,[role="tabpanel"] [role="tab"])' : 'main .p23-route:not([hidden]) :is([role="tab"],.p6-tabs button)';
@@ -489,11 +517,14 @@ async function sweepCombo(role, theme, widths, onState, routesForRole) {
         if (MATRIX && page.viewportSize().width !== firstWidth) await page.setViewportSize({width:firstWidth, height:900});
         const t = tab.group ? page.getByRole('tablist', {name:tab.group, exact:true}).getByRole('tab', {name:tab.name, exact:true}).first() :
           page.locator(tabSelector).filter({hasText:new RegExp('^\\s*' + tab.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$')}).first();
-            try { await t.click({timeout:3000}); } catch {
-          if (V20) {
-            defects.push({type:'tab-error', text:'Tab could not be opened', role, theme, width:firstWidth, route, tab:tab.name});
-            continue;
-          }
+            const clickTab = () => t.click({timeout:3000}).then(() => true, () => false);
+            if (!await clickTab() && V20) {
+              // A preceding probe can leave a popup above the tab or close the inspector.
+              const restored = await navigate(page, route, false).then(() => settle(page)).then(() => true, () => false);
+              if (!restored || !await clickTab()) {
+                defects.push({type:'tab-error', text:'Tab could not be opened', role, theme, width:firstWidth, route, tab:tab.name});
+                continue;
+              }
             }
             try { await settle(page); } catch (error) {
               if (!browser.isConnected() || page.isClosed()) throw error;
@@ -568,7 +599,7 @@ async function sweepCombo(role, theme, widths, onState, routesForRole) {
             defects.push({...d, role, theme, width, route, tab: tab.name, crop: file, page: pageFile});
           }
           if (consoleErrors) { defects.push({type: 'console-error', text: consoleErrors, role, theme, width, route, tab: tab.name}); }
-          if (V20 && OPEN_LIMIT > 0) {
+          if (V20 && OPEN_LIMIT > 0 && (!OPEN_ROUTE_PATTERN || OPEN_ROUTE_PATTERN.test(route))) {
             const state = {role, theme, width, route, tab: tab.name};
             const addressBefore = page.url();
             const opened = await inspectOpenElements(page, {
@@ -621,4 +652,4 @@ async function main({onState, afterSweep, routesForRole} = {}) {
   console.log(summary);
 }
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
-module.exports = {detect, main};
+module.exports = {detect, isReadOnlyPost, main};

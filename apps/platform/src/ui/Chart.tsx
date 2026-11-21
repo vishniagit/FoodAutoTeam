@@ -295,6 +295,7 @@ export default function Chart(props: ChartProps) {
   const context = useContext(Context),
     figure = useRef<HTMLElement>(null),
     plot = useRef<HTMLDivElement>(null),
+    menu = useRef<HTMLDetailsElement>(null),
     instance = useRef<EChartsType | null>(null);
   const onPointClick = useRef(props.onPointClick);
   useEffect(() => {
@@ -310,8 +311,39 @@ export default function Chart(props: ChartProps) {
   const [active, setActive] = useState(0),
     [width, setWidth] = useState(0),
     [open, setOpen] = useState(false),
+    [menuOpen, setMenuOpen] = useState(false),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const details = menu.current;
+    if (!menuOpen || !details) return;
+    const summary = details.querySelector("summary");
+    const dismissOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !details.contains(event.target)) details.open = false;
+    };
+    const reposition = (event: Event) => {
+      if (!details.open || (event.target instanceof Node && details.contains(event.target))) return;
+      const bounds = details.getBoundingClientRect();
+      if (bounds.bottom <= 0 || bounds.top >= window.innerHeight) details.open = false;
+      else fitDetailsMenu(details);
+    };
+    const dismissOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !details.open) return;
+      const returnFocus = details.contains(document.activeElement);
+      details.open = false;
+      if (returnFocus) summary?.focus();
+    };
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("keydown", dismissOnEscape);
+    document.addEventListener("scroll", reposition, { capture: true, passive: true });
+    window.addEventListener("resize", reposition);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside);
+      document.removeEventListener("keydown", dismissOnEscape);
+      document.removeEventListener("scroll", reposition, true);
+      window.removeEventListener("resize", reposition);
+    };
+  }, [menuOpen]);
   const titlePeriod = data.range ?? dataset.period;
   // H17 §1: inside a card with the same title the chart does not repeat it;
   // only the period and unit stay visible as a caption.
@@ -885,8 +917,12 @@ export default function Chart(props: ChartProps) {
             </Modal.Portal>
           </Modal.Root>
           <details
+            ref={menu}
             className="chart-export chart-menu"
-            onToggle={(event) => fitDetailsMenu(event.currentTarget)}
+            onToggle={(event) => {
+              fitDetailsMenu(event.currentTarget);
+              setMenuOpen(event.currentTarget.open);
+            }}
           >
             <summary aria-label={t.actions}>
               <SlidersHorizontal size={18} />
@@ -908,7 +944,10 @@ export default function Chart(props: ChartProps) {
               />
               <Button
                 variant="ghost"
-                onClick={() => setOpen(true)}
+                onClick={() => {
+                  if (menu.current) menu.current.open = false;
+                  setOpen(true);
+                }}
                 icon={<Settings2 size={16} />}
               >
                 {t.settings}

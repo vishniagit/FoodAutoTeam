@@ -8,6 +8,7 @@ import {
 } from "react";
 import { DataTable } from "./data";
 import type { ContextAction } from "./ContextMenu";
+import type { ColumnKind } from "./table-meta";
 
 type Markup = {
   children?: ReactNode;
@@ -69,6 +70,7 @@ export function TableRows({
   children,
   defaultVisible,
   columnIds,
+  columnKinds,
   emptyState,
   wide,
 }: {
@@ -78,6 +80,7 @@ export function TableRows({
   children: ReactNode;
   defaultVisible?: number[];
   columnIds?: string[];
+  columnKinds?: readonly ColumnKind[];
   emptyState?: ReactNode;
   /** H18: a genuinely wide analytical table (e.g. months as columns). */
   wide?: boolean;
@@ -149,6 +152,7 @@ export function TableRows({
       header: () => label,
       meta: {
         label: String(cellValue(label) || ids[index]),
+        kind: columnKinds?.[index],
         // Unknown stays undefined so the shared kind inference can still see dates, codes and text.
         numeric: numeric[index] || undefined,
         actions: ids[index] === "actions",

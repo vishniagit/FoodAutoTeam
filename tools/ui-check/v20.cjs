@@ -32,9 +32,24 @@ function visualReadability({ overlayOnly = false, navigation = true } = {}) {
   function add(type, el, text, detail, box = el.getBoundingClientRect()) {
     out.push({ type, text: text.trim().slice(0, 100), detail, path: cssPath(el), rect: rectOf(box) });
   }
+  const colors = new Map();
+  let context;
   function color(value) {
-    const match = value.match(/^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/);
-    return match ? match.slice(1, 4).map(Number).concat(Number(match[4] ?? 1)) : null;
+    if (colors.has(value)) return colors.get(value);
+    const match = value.match(/^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/);
+    let rgba = match ? match.slice(1, 4).map(Number).concat(Number(match[4] ?? 1)) : null;
+    if (!rgba && CSS.supports('color', value)) {
+      context ??= document.createElement('canvas').getContext('2d', {willReadFrequently:true});
+      if (context) {
+        context.clearRect(0, 0, 1, 1);
+        context.fillStyle = value;
+        context.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+        rgba = [r, g, b, a / 255];
+      }
+    }
+    colors.set(value, rgba);
+    return rgba;
   }
   const composite = (fg, bg) => fg.slice(0, 3).map((value, i) => value * fg[3] + bg[i] * (1 - fg[3]));
   const luminance = rgb => rgb.slice(0, 3).reduce((sum, value, i) => {
@@ -104,7 +119,7 @@ function visualReadability({ overlayOnly = false, navigation = true } = {}) {
       if (size > 0 && size <= 14 && /[\p{L}\d]{2}/u.test(text) &&
           !el.closest(':disabled,[aria-disabled="true"],[aria-hidden="true"]:not([role="tooltip"])')) {
         const ratio = contrast(el, cs);
-        if (ratio !== null && ratio < 4.49) add('small-text-contrast', el, text, `${ratio.toFixed(2)}:1, ${size}px (min 4.5:1)`);
+        if (ratio !== null && ratio < 4.5) add('small-text-contrast', el, text, `${ratio.toFixed(3)}:1, ${size}px (min 4.5:1)`);
       }
       if (/\d/.test(text) && cs.whiteSpace !== 'nowrap') {
         const wrapped = [...node.data.matchAll(quantities)].find(match => lines(range, node, match.index, match[0].length).length > 1);
@@ -151,6 +166,8 @@ function visualReadability({ overlayOnly = false, navigation = true } = {}) {
   for (const el of overlays) {
     const box = el.getBoundingClientRect();
     const style = styleOf(el);
+    const chart = el.matches('.chart-tooltip') && el.closest('.chart')?.getBoundingClientRect();
+    if (chart && (chart.bottom <= 0 || chart.top >= innerHeight || chart.right <= 0 || chart.left >= innerWidth)) continue;
     if (box.left < -2 || box.right > innerWidth + 2 || box.top < -2 || box.bottom > innerHeight + 2) {
       // Inline disclosures are part of the scrollable page. A portal or
       // positioned menu/tooltip must fit without scrolling the page itself.
@@ -203,6 +220,22 @@ function visualReadability({ overlayOnly = false, navigation = true } = {}) {
       const main = document.querySelector('main');
       const candidates = main ? [...main.querySelectorAll(controls)].filter(el => visible(el) && !el.closest('[inert],:disabled,[aria-disabled="true"]')) : [];
       const documentScroll = document.scrollingElement;
+      function canRevealInPage(el) {
+        const positions = [[documentScroll, documentScroll.scrollLeft, documentScroll.scrollTop, false]];
+        for (let node = el.parentElement; node && node !== documentScroll; node = node.parentElement) {
+          const overflow = styleOf(node).overflowY;
+          if (node.scrollHeight > node.clientHeight + 2 && ['auto', 'scroll', 'hidden'].includes(overflow))
+            positions.push([node, node.scrollLeft, node.scrollTop, overflow === 'hidden']);
+        }
+        try {
+          el.scrollIntoView({block:'center', inline:'nearest', behavior:'instant'});
+          if (positions.some(([node, , top, hidden]) => hidden && node.scrollTop !== top)) return false;
+          const box = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+        } finally {
+          for (const [node, left, top] of positions) node.scrollTo({left, top, behavior:'instant'});
+        }
+      }
       const scrollers = new Map();
       for (const el of candidates) {
         let scroller = el.parentElement;
@@ -226,6 +259,8 @@ function visualReadability({ overlayOnly = false, navigation = true } = {}) {
             if (x <= rect.left || x >= rect.right || y <= rect.top || y >= rect.bottom || y <= barBox.top || y >= barBox.bottom) continue;
             const stack = document.elementsFromPoint(x, y);
             if (!bar.contains(stack[0]) || !stack.some(hit => el.contains(hit)) || el.contains(document.elementFromPoint(x, (rect.top + rect.bottom) / 2))) continue;
+            // The inner list can end under the bar while the outer page still scrolls.
+            if (scroller !== documentScroll && canRevealInPage(el)) continue;
             add('bottom-nav-cover', el, el.getAttribute('aria-label') || el.innerText || '', 'Control centre remains covered at maximum scroll');
             out.at(-1).scrollEnd = scroller === documentScroll ? '' : cssPath(scroller);
           }

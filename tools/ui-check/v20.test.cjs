@@ -59,6 +59,38 @@ test('V20 checks fixed menus, clipped text and blocked controls, and allows scro
   } finally { await browser.close(); }
 });
 
+test('V20 measures OKLCH text on CSS mixed surfaces', async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CH, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  try {
+    const page = await browser.newPage();
+    await page.setContent(`<style>
+      body{background:oklch(20% 0 0);font:12px sans-serif}
+      main{background:color-mix(in srgb, white 10%, transparent)}
+      p{color:oklch(51% 0 0)}
+    </style><main><p>Слабый контраст</p></main>`);
+    assert((await page.evaluate(visualReadability)).some(d => d.type === 'small-text-contrast'));
+    await page.addStyleTag({content:'p{color:oklch(85% 0 0)}'});
+    assert.deepEqual(await page.evaluate(visualReadability), []);
+  } finally { await browser.close(); }
+});
+
+test('V20 allows a nested list whose last action can be revealed by scrolling the page', async () => {
+  const browser = await chromium.launch({executablePath:process.env.CH, args:['--no-sandbox', '--disable-dev-shm-usage']});
+  try {
+    const page = await browser.newPage({viewport:{width:390, height:800}});
+    await page.setContent(`<style>
+      body{margin:0}.navigation{position:fixed;inset:auto 0 0;height:60px;background:white;z-index:2}
+      main{padding-top:600px;padding-bottom:100px}.list{height:190px;overflow:auto}.rows{height:300px}
+    </style><main><div class="list"><div class="rows"></div><button>Последнее действие списка</button></div></main>
+    <nav class="navigation">Разделы</nav>`);
+    assert(!(await page.evaluate(visualReadability)).some(d => d.type === 'bottom-nav-cover'));
+    assert.equal(await page.evaluate(() => scrollY), 0);
+    assert.equal(await page.locator('.list').evaluate(el => el.scrollTop), 0);
+    await page.addStyleTag({content:'main{padding-bottom:0}'});
+    assert((await page.evaluate(visualReadability)).some(d => d.type === 'bottom-nav-cover' && d.text === 'Последнее действие списка'));
+  } finally { await browser.close(); }
+});
+
 test('V20 opens sampled controls, measures actual scrolling, and restores the base screen', async () => {
   const browser = await chromium.launch({ executablePath: process.env.CH, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   try {
@@ -104,5 +136,19 @@ test('V20 detects intersecting labels in an open toolbar', async () => {
     assert((await page.evaluate(visualReadability, {overlayOnly:true})).some(d => d.type === 'overlay-text-overlap'));
     await page.addStyleTag({content: '.tight{width:auto}'});
     assert.deepEqual(await page.evaluate(visualReadability, {overlayOnly:true}), []);
+  } finally { await browser.close(); }
+});
+
+test('V20 ignores tooltips on charts scrolled out of view but still checks visible charts', async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CH, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  try {
+    const page = await browser.newPage({ viewport: { width:390, height:800 } });
+    await page.setContent(`<style>
+      body{height:1300px}.chart{position:absolute;left:20px;top:1000px;width:350px;height:200px}
+      .chart-tooltip{position:absolute;left:320px;top:0;width:80px;background:white}
+    </style><main><div class="chart"><div class="chart-tooltip">Подпись</div></div></main>`);
+    assert(!(await page.evaluate(visualReadability)).some(d => d.type === 'menu-offscreen'));
+    await page.evaluate(() => scrollTo(0, 600));
+    assert((await page.evaluate(visualReadability)).some(d => d.type === 'menu-offscreen'));
   } finally { await browser.close(); }
 });

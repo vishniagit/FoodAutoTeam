@@ -183,3 +183,17 @@
   justify-content: flex-end;
   gap: var(--s2);
 }
+
+@container (max-width: 1200px) {
+  [data-table-id="finance.pnl.1"] .table-scroll td:is([data-column="article"], [data-column="source"]) > .data-table-cell {
+    display: block;
+    min-inline-size: 0;
+    max-inline-size: 14rem;
+    overflow: visible;
+  }
+
+  [data-table-id="finance.pnl.1"] .table-scroll td[data-column="article"] .p6-line-label {
+    display: block;
+    overflow: visible;
+  }
+}

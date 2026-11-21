@@ -37,6 +37,19 @@ test('block rules: each §9 detector catches its defect and accepts the repaired
     // One group, two heights.
     await check(`<section class="card"><div class="card-heading"><h2>Сводка</h2><div class="actions"><button class="button">Обновить</button><button class="button tall" style="height:44px">Ещё</button></div></div><p>Текст</p></section>`,
       'button-height', '.actions .tall{height:32px!important}');
+    // A metric beside a standard action keeps its inline text size; its hit area still needs clearance.
+    const expenseActions = `<main><section class="card"><div class="actions" style="align-items:center">
+      <button class="button">Неразобранные расходы</button><button class="explain-value" style="height:24px">0</button>
+    </div></section></main>`;
+    await page.setContent(base + expenseActions);
+    assert.deepEqual(await types(page), []);
+    await page.addStyleTag({content:'.actions{gap:0}'});
+    assert.deepEqual(await types(page), ['button-tight']);
+
+    await page.setContent(base + `<main><section class="card"><div class="actions" style="align-items:center">
+      <button class="button" aria-label="Статус">○</button><button class="p31-task-title" style="height:64px">Длинное название задачи</button>
+    </div></section></main>`);
+    assert.deepEqual(await types(page), []);
     // A chart header with only controls.
     await check(`<section class="card"><div class="card-heading"><h2 class="t" style="display:none">Выручка</h2><button class="button">Открыть детали</button></div><p>График</p></section>`,
       'header-without-title', '.card-heading .t{display:block!important}');

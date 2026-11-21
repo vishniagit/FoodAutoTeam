@@ -166,7 +166,9 @@
   color: var(--text);
 }
 .chart-panel .chart-legend button[aria-pressed="false"] {
-  opacity: 0.4;
+  color: var(--muted);
+  background: var(--surface-hover);
+  text-decoration: line-through;
 }
 .chart-panel .chart-legend small {
   color: var(--muted);
@@ -279,6 +281,12 @@
   right: 0;
   min-width: min(320px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
+  max-height: var(--details-menu-room, none);
+  overflow-y: auto;
+}
+.chart-menu[data-side="above"] > div {
+  top: auto;
+  bottom: 100%;
 }
 /* H18: flip to the other edge of the summary when the panel would leave the viewport (details-menu.ts). */
 .chart-export[data-align="start"] > div {
@@ -373,6 +381,8 @@
 }
 .chart-tooltip {
   max-width: min(440px, 75vw);
+  overflow-wrap: break-word;
+  white-space: normal;
   font-size: var(--type-subhead-size);
   line-height: var(--type-subhead-line);
   letter-spacing: var(--type-subhead-tracking);
@@ -384,8 +394,12 @@
   white-space: normal;
 }
 .chart-tooltip-row strong {
+  flex-shrink: 0;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+.chart-tooltip-row > span {
+  min-width: 0;
 }
 .waterfall-note {
   margin: 0;

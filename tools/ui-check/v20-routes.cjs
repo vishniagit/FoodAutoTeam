@@ -12,6 +12,13 @@ async function auditRoutes(routes, read, me) {
   for (const route of routes) {
     const url = new URL(route, 'http://localhost');
     const tab = url.searchParams.get('tab');
+    if (url.pathname === '/new-products' && tab !== 'committee' && !has('ideas.read')) continue;
+    if (url.pathname === '/new-products' && tab === 'committee' && !has('committee.read')) continue;
+    if (url.pathname === '/supply' && !has('procurement.read')) {
+      if (['orders','lots','shipments','parameters','risks','quarantine','issues'].includes(tab)) continue;
+      if (tab === 'fulfillment' && !has('finance.read')) continue;
+      if (tab === 'conditions' && !(has('catalog.read') && has('suppliers.read'))) continue;
+    }
     // The Settings tabs are local state (including Synchronizations, which
     // the URL normalizer redirects). The sweep clicks the visible tabs.
     if (url.pathname === '/settings' && tab !== 'profile') continue;
@@ -34,7 +41,12 @@ async function auditRoutes(routes, read, me) {
     if (url.pathname === '/sales' && ['trends', 'marketplaces'].includes(tab)) {
       out.push(...presetted(route, 'provider', ['wb', 'ozon']));
     }
-    if (url.pathname === '/sales' && tab === 'prices') out.push(route + '&priceTab=competition');
+    if (url.pathname === '/sales' && tab === 'prices') {
+      out.push(...presetted(route, 'priceTab', ['competition', 'promos', 'floors']));
+    }
+    if (url.pathname === '/sales' && tab === 'ads' && has('sales.read')) {
+      out.push(...['wb', 'ozon'].map(provider => route + '&marketing=campaigns&provider=' + provider));
+    }
     if (url.pathname === '/reports' && tab === 'builder') {
       out.push(...presetted(route, 'template', matchingKeys(source('sections/reports/starters.ts'), /\bid: "([^"]+)"/g)));
     }
@@ -46,7 +58,7 @@ async function auditRoutes(routes, read, me) {
   }
   if (routes.some(route => route.startsWith('/products?'))) {
     const id = (await read('/api/v3/products?limit=1'))?.items?.[0]?.id;
-    if (id) out.push(...['overview', 'sales', 'stocks', 'data', 'content', 'economics', 'quality', 'history', ...(has('design.read') ? ['media'] : [])]
+    if (id) out.push(...['overview', 'pulse', 'sales', 'stocks', 'data', 'content', 'economics', 'quality', 'history', ...(has('design.read') ? ['media'] : [])]
       .map(tab => '/products/' + encodeURIComponent(id) + '?tab=' + tab));
   }
   if (routes.some(route => route.startsWith('/tables?'))) {
@@ -57,6 +69,10 @@ async function auditRoutes(routes, read, me) {
   if (routes.some(route => route.startsWith('/tasks?'))) {
     const task = (await read('/api/v3/tasks?limit=1'))?.items?.[0];
     if (task) out.push('/tasks?tab=list&task=' + encodeURIComponent(task.id), '/tasks/' + encodeURIComponent(task.id));
+  }
+  if (has('autopilot.read') && routes.includes('/autopilot?tab=queue')) {
+    const draft = (await read('/api/v3/autopilot/decisions?status=draft&limit=1'))?.items?.[0];
+    if (draft) out.push('/autopilot?tab=queue&action=' + encodeURIComponent(draft.id));
   }
   if (routes.some(route => route.startsWith('/reports?'))) {
     const report = (await read('/api/v3/reports'))?.items?.[0];

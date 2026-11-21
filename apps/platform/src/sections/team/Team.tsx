@@ -464,7 +464,8 @@ function TaskList({
           {me.permissions.includes("team.write") && (
             <>
               <Select
-                label={`${t.assignee} · ${task.title}`}
+                label={t.assignee}
+                accessibleLabel={`${t.assignee} · ${task.title}`}
                 value={assignments[task.id] ?? task.assignee_id ?? "none"}
                 onChange={(v) =>
                   setAssignments({ ...assignments, [task.id]: v })
