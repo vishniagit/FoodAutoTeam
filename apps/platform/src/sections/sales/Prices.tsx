@@ -59,7 +59,6 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
         ),
       enabled: tab === "own" || tab === "floors",
       staleTime: 60_000,
-      enabled: tab === "own" || tab === "floors",
     }),
     data = query.data;
   const effects = useAttentionFilter(data?.effects ?? [], (row) => !!row.attention);

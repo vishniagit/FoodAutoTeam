@@ -23222,6 +23222,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/price-economics/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rates */
+        get: operations["rates_v3_price_economics_rates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/price-economics/freeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Freeze */
+        post: operations["freeze_v3_price_economics_freeze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v2/settings/modules": {
         parameters: {
             query?: never;
@@ -29316,6 +29350,9 @@ export interface components {
              * @default false
              */
             requires_manual_handling: boolean;
+            economics_source?: components["schemas"]["RateOrigin"] | null;
+            /** Price Source */
+            price_source?: "max_action_price" | null;
         };
         /** CandidateIdea */
         CandidateIdea: {
@@ -33546,6 +33583,7 @@ export interface components {
             effective: string | null;
             /** Default Amount */
             default_amount: string | null;
+            economics_source?: components["schemas"]["RateOrigin"] | null;
         };
         /** FocusCard */
         FocusCard: {
@@ -33671,6 +33709,23 @@ export interface components {
             operator: "+" | "−" | "×" | "÷";
             /** Unit */
             unit?: string | null;
+        };
+        /** FreezeRate */
+        FreezeRate: {
+            /** Sku Id */
+            sku_id: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /** Freeze Token */
+            freeze_token: string;
+        };
+        /** FreezeRates */
+        FreezeRates: {
+            /** Items */
+            items: components["schemas"]["FreezeRate"][];
         };
         /** Funnel */
         Funnel: {
@@ -39665,6 +39720,10 @@ export interface components {
             /** Reason */
             reason: string | null;
             attention: components["schemas"]["AttentionSignal"] | null;
+            economics_source?: components["schemas"]["RateOrigin"] | null;
+            /** Price Source */
+            price_source?: "max_action_price" | null;
+            cost_source?: components["schemas"]["RateOrigin"] | null;
         };
         /** PromoteInput */
         PromoteInput: {
@@ -40148,6 +40207,37 @@ export interface components {
             basis?: {
                 [key: string]: components["schemas"]["SupplierQuoteManual"] | components["schemas"]["SupplierQuoteFragment"];
             };
+        };
+        /** RateOrigin */
+        RateOrigin: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "policy" | "sku" | "category" | "marketplace" | "cost_version" | "registered_cost";
+            /** Label */
+            label: string;
+            /** Since */
+            since?: string | null;
+            /** Until */
+            until?: string | null;
+            /** Reference */
+            reference?: string | null;
+        };
+        /** RateValue */
+        RateValue: {
+            /** Value */
+            value: string;
+            source: components["schemas"]["RateOrigin"];
+        };
+        /** RatesPage */
+        RatesPage: {
+            /** Items */
+            items: components["schemas"]["ResolvedRates"][];
+            /** Can Write */
+            can_write: boolean;
+            /** Next Cursor */
+            next_cursor?: string | null;
         };
         /** RatingInput */
         RatingInput: {
@@ -40958,6 +41048,30 @@ export interface components {
             };
             /** Import Version */
             import_version: number;
+        };
+        /** ResolvedRates */
+        ResolvedRates: {
+            /** Sku Id */
+            sku_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            source?: components["schemas"]["RateOrigin"] | null;
+            fees_pct?: components["schemas"]["RateValue"] | null;
+            logistics_per_unit?: components["schemas"]["RateValue"] | null;
+            ad_pct?: components["schemas"]["RateValue"] | null;
+            storage_per_unit?: components["schemas"]["RateValue"] | null;
+            cost?: components["schemas"]["RateValue"] | null;
+            /** Reason */
+            reason?: string | null;
+            /** Freeze Token */
+            freeze_token?: string | null;
         };
         /** Restore */
         Restore: {
@@ -50079,6 +50193,8 @@ export interface components {
             ad_pct: number | string;
             /** Logistics Per Unit */
             logistics_per_unit: number | string;
+            /** Storage Per Unit */
+            storage_per_unit?: number | string | null;
             /** Fee Source Ref */
             fee_source_ref: string;
             /** Ad Source Ref */
@@ -98744,6 +98860,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rates_v3_price_economics_rates_get: {
+        parameters: {
+            query?: {
+                sku_id?: string | null;
+                provider?: ("wb" | "ozon" | "ym") | null;
+                missing?: boolean;
+                cursor?: string;
+                search?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatesPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    freeze_v3_price_economics_freeze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FreezeRates"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatesPage"];
                 };
             };
             /** @description Validation Error */
