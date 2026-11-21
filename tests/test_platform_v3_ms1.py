@@ -163,6 +163,11 @@ def test_calculator_matches_unit_and_handles_edges():
     assert calculated.max_discount == Decimal('50.85')
     assert calculated.max_target_discount == Decimal('33.90')
     assert sku_unit_calculator.calculate(model.model_copy(update={'buyout': Decimal(0)})).profit is None
+    # A marketplace-funded discount keeps the seller price; the room is the seller's own discount, not «100 %».
+    funded = sku_unit_calculator.calculate(model.model_copy(update={'discount_kind': 'marketplace'}))
+    assert funded.max_discount is not None and funded.max_discount < Decimal('100')
+    seller_only = sku_unit_calculator.calculate(model.model_copy(update={'discount': Decimal(0)}))
+    assert funded.max_discount == seller_only.max_discount
     assert sku_unit_calculator.calculate(model.model_copy(update={'price': Decimal(0)})).margin is None
     at_zero_target = sku_unit_calculator.calculate(model.model_copy(update={
         'target_margin': Decimal(0), 'cost': Decimal(0), 'logistics': Decimal(0)}))

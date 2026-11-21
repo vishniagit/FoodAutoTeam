@@ -139,8 +139,7 @@ def calculate(inputs, *, idea=None):
         minimum = minimum_price(goal)
         if minimum is None or minimum > inputs.price:
             return None
-        if inputs.discount_kind == 'marketplace':
-            return HUNDRED
+        # A marketplace-funded discount leaves the seller price intact; the answer is then the seller's own room for a discount.
         discount = min(HUNDRED, (1-minimum/inputs.price)*HUNDRED).quantize(CENT, rounding=ROUND_DOWN)
         # At a zero effective selling price margin is undefined.
         return HUNDRED-CENT if require_margin and discount == HUNDRED else discount
