@@ -130,6 +130,7 @@ POST_V60_TABLES.add('platform_calc_settings')
 # Platform columns added to shared tables after the historical heads these tests pin.
 PLATFORM_COLUMNS = {
     ('marketplace_sync_streams', 'promo_state'), ('marketplace_offers', 'product_id'),
+    ('price_economics_policies', 'storage_per_unit'), ('price_economics_policies', 'fact_source'),  # MS7
     ('tasks', 'parent_id'), ('tasks', 'schedule_id'), ('tasks', 'schedule_on'),
     ('workspace_task_schedules', 'weekdays'), ('workspace_task_schedules', 'interval_days'),
     ('workspace_task_schedules', 'anchor_on'), ('workspace_task_schedules', 'assignee_id'),

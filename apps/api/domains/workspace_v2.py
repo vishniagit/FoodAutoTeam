@@ -21,6 +21,12 @@ from ..services.task_visibility import query_visible_tasks
 from ..services.task_presenter import task_dict
 from ..services.access_scope_guard import sku_predicates,context_for_actor
 
+
+def days_word(n):
+    """«1 день», «3 дня», «30 дней» — the setting may now change the window."""
+    tail = n % 100
+    word = 'дней' if 11 <= tail <= 14 else {1: 'день', 2: 'дня', 3: 'дня', 4: 'дня'}.get(n % 10, 'дней')
+    return f'{n} {word}'
 from ..workspace_v2_schemas import ProductPage,ProductView
 
 from ..services.report_cache import cached
@@ -789,7 +795,7 @@ def supply_line(p,basis):
     # Loaded sales show none and the stock reports list no rows: the marketplaces
     # list only products with stock, so this is a product that stopped, not a gap.
     idle=bool(planning_channels) and p.get('unit_factor_confirmed',False) and all(c['sales_complete'] and c.get('units') is not None and c['stock'] is not None and not c['units'] and not c['stock'] for c in planning_channels.values())
-    if idle:reason=f'Не продавался {velocity_days} дн., на складах площадок нет — закажите, если товар ещё нужен, или уберите в архив'
+    if idle:reason=f'Не продавался {days_word(velocity_days)}, на складах площадок нет — закажите, если товар ещё нужен, или уберите в архив'
     elif not p['unit_factor_confirmed']:reason='Подтвердите единицы продажи и упаковки'
     elif not usable:reason='Обновите источник продаж и остатков: данные отсутствуют, неполны или устарели'
     elif not p['unit_factor_confirmed']:reason='Подтвердите единицы продажи и упаковки'
