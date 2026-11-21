@@ -339,7 +339,11 @@ def tick(engine, *, at=None, months=None):
             refreshed += bool(refresh(engine, pk, at=at))
         except HTTPException as error:
             failed += error.status_code != 403
-        except Exception:
-            # No exception payloads, credentials, or financial data in worker logs.
+        except Exception as error:
+            # No exception payloads, credentials, or financial data in worker logs: kind, type and code location only.
+            import logging, traceback
+            frame = traceback.extract_tb(error.__traceback__)[-1]
+            logging.getLogger(__name__).warning('snapshot %s failed: %s at %s:%s', pk[1], type(error).__name__,
+                                                frame.filename.rsplit('/', 1)[-1], frame.lineno)
             failed += 1
     return {'refreshed': refreshed, 'failed': failed}
