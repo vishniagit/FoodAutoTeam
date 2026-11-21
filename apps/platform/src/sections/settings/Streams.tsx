@@ -24,6 +24,7 @@ import {
 import PeriodPicker from "../../ui/PeriodPicker";
 import { t } from "./p18-copy";
 import { adminKey } from "./p18-model";
+import { calculations as limitsCopy } from "./calculation-copy";
 import LocalStreams from "./LocalStreams";
 import "./p18.css";
 
@@ -36,6 +37,7 @@ export default function Streams({ me }: { me: Me }) {
     staleTime: 60_000,
   });
   const accounts = rows(query.data?.accounts);
+  const requestLimits = rows(query.data?.request_limits);
   const allStreams = accounts.flatMap((account) => rows(account.streams));
   const attention = useAttentionFilter(allStreams, (stream) => !!attentionOf(stream.attention));
   const jobs = useAttentionFilter(rows(query.data?.jobs), (job) => !!attentionOf(job.attention));
@@ -90,6 +92,18 @@ export default function Streams({ me }: { me: Me }) {
         }
       >
         <State query={query} />
+        {!!requestLimits.length && <details>
+          <summary>{limitsCopy.syncLimits}</summary>
+          <p>{limitsCopy.syncLimitsHint}</p>
+          {Object.entries(t.providers).map(([provider, label]) => <details key={provider}>
+            <summary>{label}</summary>
+            <ul>{requestLimits.filter(row => row.provider === provider).map(row => (
+              <li key={text(row.kind)}>
+                {t.kinds[text(row.kind) as keyof typeof t.kinds] ?? text(row.kind)} · {Number(row.seconds).toLocaleString("ru-RU")}{"\u00a0"}{limitsCopy.seconds}
+              </li>
+            ))}</ul>
+          </details>)}
+        </details>}
         <AttentionFilter {...attention.controls} />
         {query.data &&
           (rows(query.data.accounts).length ? (

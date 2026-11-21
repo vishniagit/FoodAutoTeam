@@ -2,6 +2,7 @@
 from datetime import timedelta, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
+from . import calc_settings
 from sqlalchemy import delete, insert, select
 
 from ..connectors.http import ResponseError
@@ -36,12 +37,18 @@ def promo_facts(db, account):
 def prepare(db, stream, account, at):
     state = stream.promo_state or {}
     sides, waiting = [], []
+    interval = stream.interval_minutes
+    if account.provider == 'ozon':
+        hours = calc_settings.get(db, account.tenant_id, 'prices.ozon_promo_hours')
+        # An explicitly slower synchronization schedule remains authoritative.
+        interval = max(interval, hours * 60)
+    days = calc_settings.get(db, account.tenant_id, 'prices.wb_promo_days') if account.provider == 'wb' else None
     for fact in promo_facts(db, account):
         raw = fact.raw or {}
         start, end = dates(raw)
         if not start or not end or end <= at or not fact.source_id.isascii() or not fact.source_id.isdecimal() or int(fact.source_id) <= 0:
             continue
-        if account.provider == 'wb' and (raw.get('type') != 'regular' or start > at + timedelta(days=14)):
+        if account.provider == 'wb' and (raw.get('type') != 'regular' or start > at + timedelta(days=days)):
             continue
         meta = {'promo_id': fact.source_id, 'promo_type': str(raw.get('type') or '')[:60],
                 'starts_at': start.isoformat(), 'ends_at': end.isoformat()}
@@ -51,7 +58,7 @@ def prepare(db, stream, account, at):
         for joined in (True, False):
             freshness = moment(record.get(side_key(joined)))
             if account.provider == 'ozon' and freshness:
-                due = freshness + timedelta(minutes=stream.interval_minutes)
+                due = freshness + timedelta(minutes=interval)
                 if due > at:
                     waiting.append(due)
                     continue
@@ -64,7 +71,7 @@ def prepare(db, stream, account, at):
                 if cursor == [side['promo_id'], side['in_action']]:
                     return ordered[(index + 1) % len(ordered)], None
         return ordered[0], None
-    return None, min(waiting, default=at + timedelta(minutes=stream.interval_minutes))
+    return None, min(waiting, default=at + timedelta(minutes=interval))
 
 
 def side_key(joined):

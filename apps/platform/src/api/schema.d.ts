@@ -6256,6 +6256,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/settings/calculations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calculation Settings */
+        get: operations["calculation_settings_v3_settings_calculations_get"];
+        /** Save Calculation Settings */
+        put: operations["save_calculation_settings_v3_settings_calculations_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/calculations/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Calculation Settings */
+        post: operations["reset_calculation_settings_v3_settings_calculations_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/search": {
         parameters: {
             query?: never;
@@ -17613,6 +17648,8 @@ export interface components {
             items: components["schemas"]["FloorRow"][];
             /** Can Write */
             can_write: boolean;
+            /** Default Margin Pct */
+            default_margin_pct?: string | null;
         };
         /** FloorRow */
         FloorRow: {
@@ -20370,6 +20407,8 @@ export interface components {
             revenue: string | null;
             /** Ending */
             ending: number | null;
+            /** Ending Days */
+            ending_days: number;
             /** At */
             at: string;
             /** Tempo Days */
@@ -21315,6 +21354,94 @@ export interface components {
             rules?: {
                 [key: string]: components["schemas"]["JsonValue"];
             }[];
+        };
+        /** CalcSettingsView */
+        CalcSettingsView: {
+            /** Version */
+            version: number;
+            /** Can Write */
+            can_write: boolean;
+            /** Sections */
+            sections: components["schemas"]["CalcSection"][];
+            /** History */
+            history: components["schemas"]["CalcHistoryItem"][];
+        };
+        /** CalcSection */
+        CalcSection: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Parameters */
+            parameters: components["schemas"]["CalcParameter"][];
+        };
+        /** CalcParameter */
+        CalcParameter: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Unit */
+            unit: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "int" | "decimal" | "percent" | "money" | "days" | "bool" | "enum";
+            /** Default */
+            default: string | number | boolean | null;
+            /** Value */
+            value: string | number | boolean | null;
+            /** Minimum */
+            minimum: string;
+            /** Maximum */
+            maximum: string;
+            /** Step */
+            step: string;
+            /** Description */
+            description: string;
+            /** Screen */
+            screen: string;
+            /** Options */
+            options: string[];
+            /** Changed */
+            changed: boolean;
+        };
+        /** CalcHistoryItem */
+        CalcHistoryItem: {
+            /** Id */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Actor */
+            actor: string;
+            /** Key */
+            key: string;
+            /** Before */
+            before: string | number | boolean | null;
+            /** After */
+            after: string | number | boolean | null;
+            /** Version */
+            version: number;
+        };
+        /** CalcBatch */
+        CalcBatch: {
+            /** Version */
+            version: number;
+            /** Changes */
+            changes: {
+                [key: string]: string | number | boolean | null;
+            };
+        };
+        /** CalcReset */
+        CalcReset: {
+            /** Version */
+            version: number;
+            /** Keys */
+            keys: string[];
         };
         /** SearchResults */
         SearchResults: {
@@ -22519,6 +22646,10 @@ export interface components {
             fulfillment: components["schemas"]["CalculatorDefault"] | null;
             /** Target Margin */
             target_margin: string | null;
+            /** Turnover Days */
+            turnover_days: number;
+            /** Buyout */
+            buyout: string;
         };
         /** CalculatorDefault */
         CalculatorDefault: {
@@ -45179,6 +45310,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Automation"];
+                };
+            };
+        };
+    };
+    calculation_settings_v3_settings_calculations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalcSettingsView"];
+                };
+            };
+        };
+    };
+    save_calculation_settings_v3_settings_calculations_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalcBatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalcSettingsView"];
+                };
+            };
+            /** @description Параметры изменились */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_calculation_settings_v3_settings_calculations_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalcReset"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalcSettingsView"];
+                };
+            };
+            /** @description Параметры изменились */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -41,7 +41,7 @@ export function ForecastSummary({
             </p>
           )}
           <p>
-            {a7.ending}: <ExplainValue request={query.data.period ? {
+            {a7.ending(query.data.ending_days ?? 14)}: <ExplainValue request={query.data.period ? {
               source: "supply", metric: "ending", period: query.data.period, filters: { view: "forecast", provider },
             } : undefined} attention={attentionOf(query.data.attention)}>{query.data.ending ?? a7.unavailable}</ExplainValue>
           </p>

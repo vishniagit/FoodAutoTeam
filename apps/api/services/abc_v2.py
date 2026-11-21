@@ -18,17 +18,24 @@ from math import sqrt
 from sqlalchemy import select, func
 from ..marketplace_work_models import MarketplaceFact as Fact
 from ..security import permissions
-from . import money_v2
+from . import calc_settings, money_v2
 from .marketplace_reports import today as moscow_today
 
 LIMITS = (('A', Decimal(80)), ('B', Decimal(95)))
-LOW_DAYS = 14
 WEEKS = 8
 XYZ = ((Decimal('0.25'), 'X'), (Decimal('0.5'), 'Y'))
 NAMES = {'A': 'Основная выручка', 'B': 'Средний вклад', 'C': 'Малый вклад'}
 
 
-def classify(revenues):
+def revenue_limits(db, tenant):
+    return tuple((grade, calc_settings.get(db, tenant, f'abc.{grade.lower()}_pct')) for grade in 'AB')
+
+
+def variation_limits(db, tenant):
+    return tuple((calc_settings.get(db, tenant, f'abc.{grade.lower()}_pct') / 100, grade) for grade in 'XY')
+
+
+def classify(revenues, limits=LIMITS):
     """Class, share and cumulative share for each key, by descending revenue.
     A product is in A while the share before it is under 80 %, so the leader
     is always A; products with no positive revenue are C."""
@@ -38,7 +45,7 @@ def classify(revenues):
         if value <= 0 or not total:
             out[key] = ('C', Decimal(0), before); continue
         share = value*100/total
-        grade = next((g for g, limit in LIMITS if before < limit), 'C')
+        grade = next((g for g, limit in limits if before < limit), 'C')
         before += share
         out[key] = (grade, share, before)
     return out
@@ -51,13 +58,14 @@ def variation(weeks):
     return Decimal(sqrt(sum((Decimal(w)-mean)**2 for w in weeks)/len(weeks)))/mean
 
 
-def xyz(cv):
+def xyz(cv, limits=XYZ):
     if cv is None: return None
-    return next((g for limit, g in XYZ if cv <= limit), 'Z')
+    return next((g for limit, g in limits if cv <= limit), 'Z')
 
 
-def weekly(db, tenant, until, count=WEEKS):
+def weekly(db, tenant, until, count=None):
     """Units sold per product key in each of the count weeks ending at until."""
+    count = calc_settings.get(db, tenant, 'abc.xyz_weeks') if count is None else count
     start = until-timedelta(days=7*count-1)
     accounts = money_v2.accounts_of(db, tenant)
     offers, skus, _ = money_v2.catalog(db, tenant)
@@ -83,9 +91,10 @@ def warnings(db, user):
     if 'catalog.read' not in permissions(user): return None
     from . import stock_v2
     out = {}
+    low_days = calc_settings.get(db, user['tenant_id'], 'supply.stockout_days')
     for s in stock_v2.overview(db, user)['products']:
         days = int(s['days']) if s['days'] is not None else None
-        if s['status'] == 'out' or (s['status'] in ('ok', 'one_region', 'deficit') and days is not None and days < LOW_DAYS):
+        if s['status'] == 'out' or (s['status'] in ('ok', 'one_region', 'deficit') and days is not None and days < low_days):
             out.setdefault(s['id'], []).append({'provider': s['provider'], 'out': s['status'] == 'out', 'days': days})
     return out
 
@@ -97,8 +106,10 @@ def report(db, user, days):
     prev_since, prev_until = money_v2.previous(since, until)
     earlier = money_v2.sales(db, user, prev_since, prev_until)
     rows = {key_of(p): p for p in data['products']}
-    now_class = classify({k: Decimal(p['revenue']) for k, p in rows.items()})
-    then_class = classify({key_of(p): Decimal(p['revenue']) for p in earlier['products']})
+    limits = revenue_limits(db, user['tenant_id'])
+    xyz_limits = variation_limits(db, user['tenant_id'])
+    now_class = classify({k: Decimal(p['revenue']) for k, p in rows.items()}, limits)
+    then_class = classify({key_of(p): Decimal(p['revenue']) for p in earlier['products']}, limits)
     stock = warnings(db, user)
     weeks, count = weekly(db, user['tenant_id'], until)
     total = sum((Decimal(p['revenue']) for p in rows.values() if Decimal(p['revenue']) > 0), Decimal(0))
@@ -115,7 +126,7 @@ def report(db, user, days):
                       'revenue': p['revenue'], 'previous_revenue': p['previous_revenue'], 'units': p['units'],
                       'channels': {c: v['revenue'] for c, v in p['channels'].items()},
                       'previous_grade': before[0] if before else None,
-                      'xyz': xyz(cv), 'variation': round(float(cv)*100) if cv is not None else None,
+                      'xyz': xyz(cv, xyz_limits), 'variation': round(float(cv)*100) if cv is not None else None,
                       'stock': (stock or {}).get(p['id'], []) if p['id'] else []})
     items.sort(key=lambda i: (-Decimal(i['revenue']), i['name']))
     # Products that sold before and not at all now: a leader that vanished matters.

@@ -342,7 +342,8 @@ def recommendation(sku_id: str, supplier_id: str, user=Depends(require('procurem
         row = daily.setdefault(d.day, SimpleNamespace(day=d.day, stock=0, units=0))
         row.units += d.units
         row.stock += d.stock
-    prediction = forecast(list(daily.values()))
+    from ..services import calc_settings
+    prediction = forecast(list(daily.values()), training_days=calc_settings.get(db, user['tenant_id'], 'supply.forecast_days'))
     policy = db.scalar(select(ProductPolicy).where(ProductPolicy.tenant_id == user['tenant_id'], ProductPolicy.sku_id == sku_id))
     transit = sum(max(0, o.quantity - sum(r.received for r in db.scalars(select(Receipt).where(Receipt.tenant_id == user['tenant_id'], Receipt.order_id == o.id)))) for o in db.scalars(select(PurchaseOrder).where(PurchaseOrder.tenant_id == user['tenant_id'], PurchaseOrder.sku_id == sku_id, PurchaseOrder.status.in_(['approved', 'in_transit']))))
     from ..services.scoped_planning import registered_parameters

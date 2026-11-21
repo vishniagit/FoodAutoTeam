@@ -23,6 +23,7 @@ from .supply import router as supply_router
 from .procurement import router as procurement_router
 from .procurement_ops import router as procurement_ops_router
 from .settings import router as settings_router
+from .calculations import router as calculations_router
 from .search import router as search_router
 from .factory import router as factory_router
 from .new_products import router as new_products_router
@@ -81,6 +82,7 @@ router.include_router(supply_router)
 router.include_router(procurement_router)
 router.include_router(procurement_ops_router)
 router.include_router(settings_router)
+router.include_router(calculations_router)
 router.include_router(search_router)
 router.include_router(factory_router)
 router.include_router(new_products_router)

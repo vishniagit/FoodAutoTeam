@@ -16,7 +16,7 @@ from ..calendar_models import BusinessCalendar
 from ..security import db_session, require
 from ..workspace_models import ProductPolicy, PurchaseOrder, Receipt, SalesDay, Supplier
 from ..services.inventory import stock_summary
-from ..services import seasonal_planning
+from ..services import calc_settings, seasonal_planning
 from ..services import scoped_forecast, scoped_planning
 from ..services import scoped_demand_options
 from .paged_lists import clean_search
@@ -109,7 +109,7 @@ def aggregate(rows):
             for day, group in sorted(groups.items())]
 
 
-def backtest(days):
+def backtest(days, training_days=seasonal_planning.model.TRAINING_DAYS):
     observed = [d for d in days if d.stock > 0]
     if len(observed) < 28:
         return {'available': False, 'reason': 'Нужно 28 доступных дней: 14 для обучения и 14 для проверки', 'sample_count': 0, 'mape_sample_count': 0, 'mae': None, 'mape_pct': None, 'rows': []}
@@ -117,7 +117,7 @@ def backtest(days):
     for actual in observed[-14:]:
         # Strictly earlier dates only; no future sales, season factor or correction.
         training = [d for d in days if d.day < actual.day]
-        prediction = forecast(training)
+        prediction = forecast(training, training_days=training_days)
         if not prediction['reliable']:
             return {'available': False, 'reason': 'Недостаточно доступных дней в обучающем окне: нужно минимум 14 для каждой проверяемой даты',
                     'sample_count': 0, 'mape_sample_count': 0, 'mae': None, 'mape_pct': None, 'rows': []}
@@ -140,7 +140,9 @@ def preview(body: Scenario, user=Depends(require('procurement.read')), db=Depend
     sku = owned(db, SKU, body.sku_id, tenant)
     if body.sku_version is not None and sku.version!=body.sku_version:raise HTTPException(409,'Товар изменился; обновите выбранный SKU')
     supplier = owned(db, Supplier, body.supplier_id, tenant) if body.supplier_id else None
-    if not supplier and any(v is None for v in (body.lead_days, body.moq, body.pack_size)):
+    default_lead = calc_settings.get(db, tenant, 'supply.lead_days')
+    training_days = calc_settings.get(db, tenant, 'supply.forecast_days')
+    if not supplier and (body.moq is None or body.pack_size is None or body.lead_days is None and default_lead is None):
         raise HTTPException(422, 'Выберите поставщика или укажите срок, MOQ и размер упаковки')
     seasonal=body.forecast_mode=='seasonal'
     if seasonal:
@@ -152,8 +154,8 @@ def preview(body: Scenario, user=Depends(require('procurement.read')), db=Depend
         history = list(db.scalars(select(SalesDay).where(SalesDay.tenant_id == tenant, SalesDay.sku_id == sku.id,
                                                        SalesDay.day <= today, SalesDay.day >= today - timedelta(days=365)).order_by(SalesDay.day)))
         days = aggregate(history)
-        prediction = forecast(days, season=body.season)
-        baseline = forecast(days)
+        prediction = forecast(days, season=body.season, training_days=training_days)
+        baseline = forecast(days, training_days=training_days)
         daily = body.manual_daily if body.manual_daily is not None else Decimal(prediction['daily'])
     orders = list(db.scalars(select(PurchaseOrder).where(PurchaseOrder.tenant_id == tenant, PurchaseOrder.sku_id == sku.id,
                                                         PurchaseOrder.status.in_(['approved', 'in_transit']))))
@@ -207,7 +209,7 @@ def preview(body: Scenario, user=Depends(require('procurement.read')), db=Depend
             'stock': sku.stock, 'stock_balance': balance, 'available_stock': balance['available'], 'in_transit': transit, 'actual_in_transit': actual_transit,
             'parameters': purchasing_parameters,
             'shelf_capacity': str(money(shelf_capacity)) if shelf_capacity is not None else None,
-            'recommendation': recommendation, 'backtest': backtest(days)}
+            'recommendation': recommendation, 'backtest': backtest(days, training_days)}
 
 
 def scoped_preview(body,user,db):
@@ -218,7 +220,8 @@ def scoped_preview(body,user,db):
     if body.sku_version is not None and sku.version!=body.sku_version:raise HTTPException(409,'Товар изменился; обновите выбранный SKU')
     supplier=db.scalar(select(Supplier).where(Supplier.tenant_id==user['tenant_id'],Supplier.id==body.supplier_id)) if body.supplier_id else None
     if body.supplier_id and supplier is None:raise HTTPException(404,'Поставщик не найден')
-    if supplier is None and any(value is None for value in (body.lead_days,body.moq,body.pack_size)):
+    default_lead = calc_settings.get(db, user['tenant_id'], 'supply.lead_days')
+    if supplier is None and (body.moq is None or body.pack_size is None or body.lead_days is None and default_lead is None):
         raise HTTPException(422,'Выберите поставщика или укажите срок, MOQ и кратность')
     zone=scoped_planning.calendar_zone(db,user['tenant_id'])
     try:today=utc(now()).astimezone(ZoneInfo(zone)).date()

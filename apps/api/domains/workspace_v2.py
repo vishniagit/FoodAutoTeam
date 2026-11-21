@@ -1,6 +1,6 @@
 """New workspace API, preserving existing domain write contracts."""
 from ..security import effective_roles
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from uuid import UUID
 from typing import Annotated, Literal
@@ -367,7 +367,7 @@ def create_product_task(sku_id:str,body:ProductTaskInput,user=Depends(require('t
 @router.get('/products/{sku_id}/supply')
 def product_supply(sku_id:str,user=Depends(require('procurement.read')),db=Depends(db_session)):
     """The order recommendation for one product, computed as in the order list."""
-    start,end=read.period();catalog=read.products(db,user,start,end,status='',limit=1000)
+    start,end=supply_period(db,user);catalog=read.products(db,user,start,end,status='',limit=1000)
     p=next((x for x in catalog['items'] if x['id']==sku_id),None)
     if p is None:raise HTTPException(404,'Товар не найден')
     return {**supply_line(p,supply_basis(db,user)),'status':p['status']}
@@ -715,6 +715,13 @@ def evaluate(user=Depends(require('automation.write')),db=Depends(db_session)):
     except IntegrityError:db.rollback();raise HTTPException(409,'Проверка уже выполняется')
     return {'items':result}
 
+def supply_period(db, user):
+    from ..services import calc_settings
+    _, end = read.period()
+    days = calc_settings.get(db, user['tenant_id'], 'supply.velocity_days')
+    return end - timedelta(days=days-1), end
+
+
 def supply_basis(db,user):
     """Primary supplier terms and the cover target, shared by the order list, the product card and rule S1."""
     from ..supplier_sku_models import SupplierSKUCondition
@@ -734,6 +741,11 @@ def supply_line(p,basis):
     from decimal import ROUND_CEILING
     conditions,suppliers,target,default_lead=basis[:4]
     parameters=basis[4].get(p['id']) if len(basis)>4 else None
+    evidence = basis[5].get(p['id'], {}) if len(basis)>5 else {}
+    velocity_days = evidence.get('velocity_days', 30)
+    default_safety = evidence.get('default_safety')
+    if default_safety is not None:
+        target = default_safety
     condition=conditions.get(p['id'])
     view=basis[6] if len(basis)>6 else None
     supplier_id=view.primary(p['id']) if view else condition.supplier_id if condition else parameters.supplier_id if parameters else None
@@ -742,6 +754,8 @@ def supply_line(p,basis):
     current=bool(supplier and (resolved is not None or condition and condition.sku_version==p['version'] and condition.supplier_version==supplier.version))
     if parameters and (not current or parameters.supplier_id!=supplier_id):parameters=None
     actual_lead=resolved['lead_days'] if resolved else condition.lead_days if current and condition else None
+    if actual_lead is None:
+        actual_lead = evidence.get('default_lead')
     actual_moq=resolved['moq'] if resolved else condition.moq if current and condition else None
     pack=resolved['pack_size'] if resolved else condition.pack_units if current and condition else None
     missing_parameters=[]
@@ -751,7 +765,7 @@ def supply_line(p,basis):
     if resolved and resolved['state'] in {'conflict','blocked','review'}:missing_parameters.append('conditions_review')
     if parameters:
         for key in ('shelf_life_days','safety_days'):
-            if getattr(parameters,key) is None:missing_parameters.append(key)
+            if getattr(parameters,key) is None and (key != 'safety_days' or default_safety is None):missing_parameters.append(key)
         if parameters.safety_days is not None:target=parameters.safety_days
     # An unknown lead never becomes a confirmed default; only the inventory
     # view below remains available while the actionable recommendation is null.
@@ -768,23 +782,23 @@ def supply_line(p,basis):
         return provider.upper()+(' / '+channel.get('account',key[:8]) if multiple else '')
     missing=sorted(source_label(k) for k in planning_channels if k not in usable)
     units=sum(c['units'] for c in usable.values());stock=sum(c['stock'] for c in usable.values()) if usable else None
-    covers=[Decimal(c['stock'])*30/Decimal(c['units']) for c in usable.values() if c['units']>0]
+    covers=[Decimal(c['stock'])*velocity_days/Decimal(c['units']) for c in usable.values() if c['units']>0]
     days=min(covers).quantize(Decimal('.1')) if covers else None
-    enough=bool(usable) and bool(units) and not missing and all(Decimal(c['stock'])*30>=Decimal(c['units'])*threshold for c in usable.values())
+    enough=bool(usable) and bool(units) and not missing and all(Decimal(c['stock'])*velocity_days>=Decimal(c['units'])*threshold for c in usable.values())
     reason=None
     # Loaded sales show none and the stock reports list no rows: the marketplaces
     # list only products with stock, so this is a product that stopped, not a gap.
     idle=bool(planning_channels) and p.get('unit_factor_confirmed',False) and all(c['sales_complete'] and c.get('units') is not None and c['stock'] is not None and not c['units'] and not c['stock'] for c in planning_channels.values())
-    if idle:reason='Не продавался 30 дней, на складах площадок нет — закажите, если товар ещё нужен, или уберите в архив'
+    if idle:reason=f'Не продавался {velocity_days} дн., на складах площадок нет — закажите, если товар ещё нужен, или уберите в архив'
     elif not p['unit_factor_confirmed']:reason='Подтвердите единицы продажи и упаковки'
     elif not usable:reason='Обновите источник продаж и остатков: данные отсутствуют, неполны или устарели'
     elif not p['unit_factor_confirmed']:reason='Подтвердите единицы продажи и упаковки'
-    elif not units:reason='Нет продаж за 30 дней'
+    elif not units:reason=f'Нет продаж за период ({velocity_days} дн.)'
     needed=None
     if not reason and not enough and not missing_parameters:
-        raw=sum((max(Decimal(0),Decimal(c['units'])*threshold/30-Decimal(c['stock'])) for c in usable.values()),Decimal(0))
+        raw=sum((max(Decimal(0),Decimal(c['units'])*threshold/velocity_days-Decimal(c['stock'])) for c in usable.values()),Decimal(0))
         needed=int((max(raw,Decimal(moq))/pack).to_integral_value(rounding=ROUND_CEILING))*pack if raw>0 else 0
-    if len(basis)<6 and parameters and needed and parameters.shelf_life_days is not None and units and Decimal(stock or 0)+needed>Decimal(units)*parameters.shelf_life_days/30:
+    if len(basis)<6 and parameters and needed and parameters.shelf_life_days is not None and units and Decimal(stock or 0)+needed>Decimal(units)*parameters.shelf_life_days/velocity_days:
         reason='MOQ и запас превышают прогноз продаж до окончания срока годности';needed=None
     estimate=0 if enough else needed
     line={**{k:p[k] for k in ('id','code','name','version')},'stock':stock,'days_stock':str(days) if days is not None else None,
@@ -797,13 +811,12 @@ def supply_line(p,basis):
         'enough':enough and not missing_parameters,'idle':idle,'units_30':units if usable else None,'target_days':target,'primary_outdated':bool(condition and (not supplier or not current or view and view.binding_state(condition)!='current'))}
     if len(basis)>5 and p['id'] in basis[5]:
         from ..services.replenishment import project
-        evidence=basis[5][p['id']]
         return project(line,p,evidence,parameters,money_visible='quotes' in evidence and evidence.get('money_visible',False))
     return line
 
 @router.get('/supply/recommendations')
 def recommendations(user=Depends(require('procurement.read')),db=Depends(db_session)):
-    start,end=read.period();catalog=read.products(db,user,start,end,limit=1000)
+    start,end=supply_period(db,user);catalog=read.products(db,user,start,end,limit=1000)
     basis=supply_basis(db,user)
     from ..services.replenishment import explode_bundles
     items=[supply_line(p,basis) for p in explode_bundles(db,user,catalog['items'],basis[5])]
@@ -849,7 +862,7 @@ def validate_orders(body,user,db):
         # this SKU must observe the newly created draft after waiting here.
         list(db.scalars(select(SKU).where(SKU.tenant_id==user['tenant_id'],SKU.id.in_([line.sku_id for line in body.items])).order_by(SKU.id).with_for_update()))
         list(db.scalars(select(Supplier).where(Supplier.tenant_id==user['tenant_id'],Supplier.id.in_([line.supplier_id for line in body.items])).order_by(Supplier.id).with_for_update()))
-        start,end=read.period();catalog=read.products(db,user,start,end,limit=1000)
+        start,end=supply_period(db,user);catalog=read.products(db,user,start,end,limit=1000)
         basis=supply_basis(db,user)
         from ..services.replenishment import explode_bundles
         current={p['id']:supply_line(p,basis) for p in explode_bundles(db,user,catalog['items'],basis[5])}

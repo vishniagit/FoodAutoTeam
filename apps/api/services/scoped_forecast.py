@@ -117,18 +117,18 @@ def source_dict(source):
 def source_hash(source): return sha256(_json(source_dict(source)).encode('utf-8')).hexdigest()
 
 
-def _aggregate(raw, as_of):
+def _aggregate(raw, as_of, training_days=seasonal.TRAINING_DAYS):
     # Existing coverage kernel is explicitly registered-label union, not authority
     # over external accounts. Recompute this union separately for each backtest.
-    return aggregate([_raw(row) for row in raw], as_of)
+    return aggregate([_raw(row) for row in raw], as_of, training_days)
 
 
-def _predict(observations, as_of, mode, season=Decimal(1), profile=None):
-    if mode == 'seasonal': return seasonal.forecast(observations, as_of, manual_profile=profile)
-    return baseline([SimpleNamespace(day=row.day, units=row.units, stock=row.stock) for row in observations], season=season)
+def _predict(observations, as_of, mode, season=Decimal(1), profile=None, training_days=seasonal.TRAINING_DAYS):
+    if mode == 'seasonal': return seasonal.forecast(observations, as_of, manual_profile=profile, training_days=training_days)
+    return baseline([SimpleNamespace(day=row.day, units=row.units, stock=row.stock) for row in observations], season=season, training_days=training_days)
 
 
-def _backtest(source, mode):
+def _backtest(source, mode, training_days):
     targets = sorted({row.day for row in source.raw})[-14:]
     rows = []; errors = []; relative = []; excluded = 0
     for target in targets:
@@ -137,8 +137,8 @@ def _backtest(source, mode):
         actual = [row for row in source.raw if row.day == target]
         if not labels or {(row.channel, row.manual_account_label) for row in actual} != labels or any(row.registered_stock == 0 for row in actual):
             excluded += 1; continue
-        observations, _ = _aggregate(prior, target)
-        predicted = _predict(observations, target, mode)
+        observations, _ = _aggregate(prior, target, training_days)
+        predicted = _predict(observations, target, mode, training_days=training_days)
         if not predicted['reliable']: continue
         value = Decimal(predicted['daily_forecast'][0]['units'] if mode == 'seasonal' else predicted['daily'])
         units = sum(row.units for row in actual)
@@ -169,7 +169,7 @@ def _inventory(value, as_of):
 
 
 def forecast(source: CapturedSource, mode: Literal['baseline', 'seasonal'], *, season=Decimal(1), manual_daily=None,
-             correction_reason='', manual_profile=None, inventory=None):
+             correction_reason='', manual_profile=None, inventory=None, training_days=seasonal.TRAINING_DAYS):
     if not isinstance(source, CapturedSource) or type(source.raw) is not tuple: raise ValueError('Expected immutable captured source')
     if mode not in ALGORITHMS: raise ValueError('Unknown scoped forecast mode')
     if not isinstance(correction_reason, str) or len(correction_reason) > 1000: raise ValueError('Invalid bounded correction reason')
@@ -185,11 +185,11 @@ def forecast(source: CapturedSource, mode: Literal['baseline', 'seasonal'], *, s
     if source.blocker is not None:
         if source.blocker not in ('source_row_limit_exceeded', 'source_bytes_limit_exceeded', 'invalid_source_values', 'duplicate_daily_account_source', 'aggregated_daily_units_limit_exceeded'): raise ValueError('Unknown source blocker')
         checked = CapturedSource(source.scope, source.as_of, source.timezone, source.starts_on, (), source.blocker)
-    try: observations, coverage = _aggregate(checked.raw, checked.as_of)
+    try: observations, coverage = _aggregate(checked.raw, checked.as_of, training_days)
     except ValueError:
         checked = CapturedSource(source.scope, source.as_of, source.timezone, source.starts_on, (), 'aggregated_daily_units_limit_exceeded')
-        observations, coverage = _aggregate((), checked.as_of)
-    predicted = _predict(observations, checked.as_of, mode, season, manual_profile)
+        observations, coverage = _aggregate((), checked.as_of, training_days)
+    predicted = _predict(observations, checked.as_of, mode, season, manual_profile, training_days)
     reliable = bool(predicted['reliable']) and checked.blocker is None
     daily = manual_daily if manual_daily is not None and reliable else Decimal(predicted['daily'])
     daily_forecast = [{'day': (checked.as_of+timedelta(days=index)).isoformat(), 'units': format(daily, '.6f')} for index in range(84)] if reliable and (mode == 'baseline' or manual_daily is not None) else (predicted.get('daily_forecast', []) if reliable else [])
@@ -200,7 +200,7 @@ def forecast(source: CapturedSource, mode: Literal['baseline', 'seasonal'], *, s
             'daily_forecast': daily_forecast,
             'reliable': reliable, 'manual_daily_applied': manual_daily is not None and reliable,
             'correction_reason': correction_reason.strip() if manual_daily is not None else ''},
-        'backtest': _backtest(checked, mode), 'inventory': _inventory(inventory, checked.as_of),
+        'backtest': _backtest(checked, mode, training_days), 'inventory': _inventory(inventory, checked.as_of),
         'recommendation_integrated': False, 'external_writes': False}
 
 
@@ -215,6 +215,8 @@ def freeze(source, mode, **scenario):
         'inventory': {'registered': str(inv.registered) if inv.registered is not None else None,
             'available': str(inv.available) if inv.available is not None else None, 'in_transit': str(inv.in_transit) if inv.in_transit is not None else None,
             'as_of': inv.as_of.isoformat() if inv.as_of else None, 'consistent': inv.consistent} if inv else None}
+    if 'training_days' in scenario:
+        inputs['training_days'] = scenario['training_days']
     snapshot = {'algorithm_version': ALGORITHMS[mode], 'inputs': inputs, 'result': result}
     if len(_json(snapshot).encode('utf-8')) > MAX_BYTES: raise ValueError('Frozen scoped source/report exceeds2MiB')
     return snapshot
@@ -230,5 +232,6 @@ def replay(snapshot):
     if profile: profile = seasonal.ManualProfile(tuple(Decimal(value) for value in profile['factors']), profile['source'], profile['version'], date.fromisoformat(profile['effective_from']), date.fromisoformat(profile['effective_until']))
     if inv: inv = GlobalInventory(*(Decimal(inv[key]) if inv[key] is not None else None for key in ('registered', 'available', 'in_transit')), date.fromisoformat(inv['as_of']) if inv['as_of'] else None, inv['consistent'])
     result = forecast(source, mode, season=Decimal(inputs['season']), manual_daily=Decimal(inputs['manual_daily']) if inputs['manual_daily'] is not None else None,
-        correction_reason=inputs['correction_reason'], manual_profile=profile, inventory=inv)
+        correction_reason=inputs['correction_reason'], manual_profile=profile, inventory=inv,
+        training_days=inputs.get('training_days', seasonal.TRAINING_DAYS))
     return {'matches': result == snapshot['result'], 'result': result, 'scope': 'frozen_scoped_source_no_current_database_reads'}

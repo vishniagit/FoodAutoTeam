@@ -12,6 +12,7 @@ from typing import Iterable
 ALGORITHM = 'seasonal-calendar56-v1'
 MAX_SOURCE_ROWS = 1100
 MIN_COVERED_DATES = 14
+TRAINING_DAYS = 56
 MIN_FACTOR = Decimal('0.1')
 MAX_FACTOR = Decimal('5')
 UNIT_PRECISION = Decimal('0.000001')
@@ -82,7 +83,7 @@ def _year(rows: tuple[Observation, ...], year: int) -> tuple[list[int], list[Dec
     return counts, means
 
 
-def _profile(rows: tuple[Observation, ...], as_of: date, manual: ManualProfile | None) -> tuple[tuple[Decimal, ...], dict]:
+def _profile(rows: tuple[Observation, ...], as_of: date, manual: ManualProfile | None, training_days: int) -> tuple[tuple[Decimal, ...], dict]:
     ones = (Decimal(1),) * 12
     latest = as_of.year - 1
     counts, means = _year(rows, latest)
@@ -94,7 +95,7 @@ def _profile(rows: tuple[Observation, ...], as_of: date, manual: ManualProfile |
         metadata = {**base, 'source': 'manual_monthly_profile', 'manual_source': manual.source.strip(), 'manual_version': manual.version,
                     'effective_from': manual.effective_from.isoformat(), 'effective_until': manual.effective_until.isoformat(),
                     'verification': 'manual_assumptions_not_externally_verified', 'normalization': 'manual_factors_used_as_declared'}
-        if manual.effective_from > as_of - timedelta(days=56) or manual.effective_until < as_of + timedelta(days=83):
+        if manual.effective_from > as_of - timedelta(days=training_days) or manual.effective_until < as_of + timedelta(days=83):
             return ones, {**metadata, 'state': 'fallback', 'reason': 'manual_profile_does_not_cover_training_and_forecast'}
         return manual.factors, {**metadata, 'state': 'manual', 'reason': 'explicit_manual_profile'}
     if any(count < MIN_COVERED_DATES for count in counts):
@@ -118,10 +119,10 @@ def _units(value: Decimal) -> str:
     return format(value.quantize(UNIT_PRECISION), '.6f')
 
 
-def _forecast(rows: tuple[Observation, ...], as_of: date, manual: ManualProfile | None) -> dict:
+def _forecast(rows: tuple[Observation, ...], as_of: date, manual: ManualProfile | None, training_days: int) -> dict:
     cutoff = tuple(row for row in rows if row.day < as_of)
-    factors, profile = _profile(cutoff, as_of, manual)
-    start = as_of - timedelta(days=56)
+    factors, profile = _profile(cutoff, as_of, manual, training_days)
+    start = as_of - timedelta(days=training_days)
     window = tuple(row for row in cutoff if row.day >= start)
     observed = tuple(row for row in window if row.stock > 0)
     weights = [(row.day - start).days + 1 for row in observed]
@@ -138,21 +139,22 @@ def _forecast(rows: tuple[Observation, ...], as_of: date, manual: ManualProfile 
             'reliable': len(observed) >= MIN_COVERED_DATES, 'reliability_basis': 'minimum_training_coverage_not_measured_accuracy',
             'baseline_deseasonalized_daily': _units(baseline), 'daily': _units(sum((Decimal(row['units']) for row in daily), Decimal(0)) / 84),
             'weeks': weeks, 'daily_forecast': daily, 'profile': {**profile, 'factors': [str(value) for value in factors]},
-            'training': {'from': start.isoformat(), 'until_exclusive': as_of.isoformat(), 'calendar_days': 56,
+            'training': {'from': start.isoformat(), 'until_exclusive': as_of.isoformat(), 'calendar_days': training_days,
                          'observed_stocked_dates': len(observed), 'recorded_stockout_dates': len(window) - len(observed),
-                         'missing_dates': 56 - len(window), 'weight_basis': 'calendar_recency_1_through_56'},
+                         'missing_dates': training_days - len(window), 'weight_basis': f'calendar_recency_1_through_{training_days}'},
             'excluded_future_or_current_dates': len(rows) - len(cutoff),
             'limitations': {'missing_dates_zero_imputed': False, 'stock_basis': 'recorded_SKU_series_stock_not_verified_physical_availability',
                             'coverage_all_accounts_verified': False, 'units_rounding': 'daily_to_6_decimals_then_weekly_sum',
                             'accuracy_guaranteed': False, 'external_writes': 0}}
 
 
-def forecast(observations: Iterable[Observation], as_of: date, manual_profile: ManualProfile | None = None) -> dict:
+def forecast(observations: Iterable[Observation], as_of: date, manual_profile: ManualProfile | None = None,
+             *, training_days: int = TRAINING_DAYS) -> dict:
     _date(as_of)
     rows = normalize(observations)
     with localcontext() as context:
         context.prec = 40
-        return _forecast(rows, as_of, manual_profile)
+        return _forecast(rows, as_of, manual_profile, training_days)
 
 
 def backtest(observations: Iterable[Observation], as_of: date, targets: int = 14) -> dict:
@@ -167,7 +169,7 @@ def backtest(observations: Iterable[Observation], as_of: date, targets: int = 14
     with localcontext() as context:
         context.prec = 40
         for actual in eligible:
-            prediction = _forecast(rows, actual.day, None)
+            prediction = _forecast(rows, actual.day, None, TRAINING_DAYS)
             if not prediction['reliable']:
                 continue
             predicted = Decimal(prediction['daily_forecast'][0]['units'])

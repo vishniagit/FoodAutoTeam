@@ -311,8 +311,9 @@ function SupplyView({
   const scope = allRows.filter(
     (r) => provider === "all" || !r.provider || r.provider === provider,
   );
+  const stockoutDays = numeric(data.stockout_days) ?? 14;
   const display = tab === "replenishment" && ending ? scope.filter(
-            (r) => numeric(r.days_stock) !== null && numeric(r.days_stock)! <= 14,
+            (r) => numeric(r.days_stock) !== null && numeric(r.days_stock)! <= stockoutDays,
           )
         : scope;
   const filtered = filterRows(
@@ -833,7 +834,7 @@ function SupplyView({
           {tab === "replenishment" && (
             <>
               <Button aria-pressed={ending} onClick={() => setEnding(!ending)}>
-                {a7.ending}
+                {a7.ending(stockoutDays)}
               </Button>
               <p className="muted">{a7.endingHint}</p>
               {me.permissions.includes("sales.read") && me.permissions.includes("catalog.read") && (

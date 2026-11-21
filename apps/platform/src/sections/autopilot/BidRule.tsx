@@ -1,3 +1,4 @@
+import type { CalcValue } from "../settings/calculation-model";
 import type { components } from "../../api/schema";
 import { Checkbox, Input, Select } from "../../ui/primitives";
 import { decimal } from "./model";
@@ -22,10 +23,10 @@ const defaults = {
 type NumericField = keyof typeof defaults;
 export type BidForm = typeof defaults & { strategy: Strategy; campaign_ids: string[] };
 
-export function bidForm(saved?: Settings | null): BidForm {
+export function bidForm(saved?: Settings | null, organization: Record<string, CalcValue> = {}): BidForm {
   const values = { ...defaults };
   for (const key of Object.keys(values) as NumericField[]) {
-    values[key] = String(saved?.[key] ?? defaults[key]);
+    values[key] = String(saved ? saved[key] ?? defaults[key] : organization[`ads.${key}`] ?? defaults[key]);
   }
   return { ...values, strategy: saved?.strategy ?? "cpo", campaign_ids: saved?.campaign_ids ?? [] };
 }

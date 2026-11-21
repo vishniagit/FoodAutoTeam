@@ -123,6 +123,8 @@ POST_V60_TABLES.add('marketplace_price_floors')
 # MS4 promotion participation snapshots, likewise newer than the pinned heads.
 PLATFORM_TABLES.add('marketplace_promo_items')
 POST_V60_TABLES.add('marketplace_promo_items')
+PLATFORM_TABLES.add('platform_calc_settings')
+POST_V60_TABLES.add('platform_calc_settings')
 
 
 # Platform columns added to shared tables after the historical heads these tests pin.

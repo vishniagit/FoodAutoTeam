@@ -16,6 +16,7 @@ from ..report_models import FactSKUDay as Fact
 from ..unit_sync_models import FFNorm
 from ..workspace_models import Idea
 from .audit import log
+from . import calc_settings
 from .calculation_center import digest
 from .lost_revenue import round_money
 from .marketplace_analytics_data import complete
@@ -24,7 +25,13 @@ from .unit_math import HUNDRED, contribution, marketplace_expenses
 
 ZERO = Decimal(0)
 CENT = Decimal('.01')
-TAX_RATES = {'none': ZERO, 'usn6': Decimal('.06'), 'usn15': Decimal('.15'), 'osno': Decimal('.25')}
+TAX_RATES = {'none': ZERO, **{code: Decimal(calc_settings.PARAMETERS[f'unit.{code}_pct'].default) / HUNDRED
+                              for code in ('usn6', 'usn15', 'osno')}}
+
+
+def tax_rates(db, tenant):
+    return {'none': ZERO, **{code: calc_settings.get(db, tenant, f'unit.{code}_pct') / HUNDRED
+                              for code in ('usn6', 'usn15', 'osno')}}
 KIND = 'new_sku_unit_calculation'
 
 
@@ -90,9 +97,11 @@ class CalculatorDefaults(BaseModel):
     logistics: CalculatorDefault | None
     fulfillment: CalculatorDefault | None
     target_margin: Decimal | None
+    turnover_days: int
+    buyout: Decimal
 
 
-def calculate(inputs, *, idea=None):
+def calculate(inputs, *, idea=None, rates=TAX_RATES):
     target = idea.min_margin_pct if idea is not None else inputs.target_margin
     buyer = inputs.price * (1-inputs.discount/HUNDRED)
     seller = buyer if inputs.discount_kind == 'seller' else inputs.price
@@ -106,7 +115,7 @@ def calculate(inputs, *, idea=None):
     storage = inputs.storage * inputs.turnover_days / 30
     fixed = logistics + reverse + storage + inputs.packaging + inputs.fulfillment
     vat_rate = Decimal(inputs.vat) / (HUNDRED + inputs.vat)
-    tax = TAX_RATES[inputs.tax]
+    tax = rates[inputs.tax]
     variable = inputs.commission + inputs.ads + vat_rate*HUNDRED
     slope = 1-variable/HUNDRED
     unit_fixed = inputs.cost + fixed
@@ -183,11 +192,13 @@ def assumptions(db, user, category, provider, idea=None):
     category = category or (idea.category if idea is not None else '')
     tenant, end = user['tenant_id'], today()-timedelta(days=1)
     result = dict(category=category, commission=None, logistics=None, fulfillment=None,
+                  turnover_days=calc_settings.get(db, tenant, 'unit.turnover_days'),
+                  buyout=calc_settings.get(db, tenant, 'unit.buyout_pct'),
                   target_margin=idea.min_margin_pct if idea is not None else None)
     if not category:
         return result
     ids = select(SKU.id).where(SKU.tenant_id == tenant, SKU.category == category)
-    start = end-timedelta(days=89)
+    start = end-timedelta(days=calc_settings.get(db, tenant, 'unit.facts_days') - 1)
     query = select(Fact).where(Fact.tenant_id == tenant, Fact.grain == 'offer',
                               Fact.sku_id.in_(ids), Fact.day.between(start, end))
     if provider != 'all':
@@ -232,7 +243,7 @@ def save(db, user, idea, body):
     query = select(Record).where(Record.tenant_id == tenant, Record.request_key == key, Record.kind == KIND)
     row = db.scalar(query)
     if row is None:
-        result = calculate(body.inputs, idea=idea).model_dump(mode='json')
+        result = calculate(body.inputs, idea=idea, rates=tax_rates(db, tenant)).model_dump(mode='json')
         snapshot = {'idea_id': idea.id, 'inputs': inputs, 'result': result}
         row = Record(tenant_id=tenant, kind=KIND, request_key=key, request_hash=fingerprint,
                      fingerprint=digest(snapshot), snapshot=snapshot, created_by=user['id'])

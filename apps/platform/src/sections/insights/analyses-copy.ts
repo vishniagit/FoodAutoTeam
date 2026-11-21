@@ -38,9 +38,9 @@ export const a7 = {
   returns: "Возвраты, %",
   forecast: "Прогноз месяца",
   formula: "Формула прогноза",
-  ending: "Закончатся за 14 дней",
+  ending: (days: number) => `Закончатся за ${days} дн.`,
   endingHint:
-    "Только товары с известным запасом до 14 дней; текущие остатки и темп последних 28 дней.",
+    "Фильтр учитывает товары с известным остатком в днях. Горизонт задаётся в параметрах расчётов.",
 };
 
 /** U22: plain-language analysis cards — question, why it matters, one practical action; method in «Как считается». */
@@ -65,7 +65,7 @@ export const analysisPlain: Record<string, { question: string; why: string; acti
   },
   forecast: {
     question: "Когда закончится товар",
-    why: "Прогноз выручки месяца и товары, которые закончатся в ближайшие 14 дней.",
+    why: "Прогноз выручки месяца и товары, которые скоро закончатся.",
     action: { label: "Что заказать", href: "/supply?tab=replenishment&ending=1" },
   },
   elasticity: {

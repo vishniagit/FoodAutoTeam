@@ -61,7 +61,8 @@ def replay(row):
     saved = row.result_snapshot
     days = [SimpleNamespace(day=date.fromisoformat(d['day']), units=d['units'], stock=int(d['included'])) for d in saved['history']]
     inputs, params = row.input_snapshot['scenario'], saved['parameters']
-    predicted = forecast(days, season=Decimal(inputs['season']))
+    training_days = params.get('training_days', seasonal_planning.model.TRAINING_DAYS)
+    predicted = forecast(days, season=Decimal(inputs['season']), training_days=training_days)
     daily = Decimal(inputs['manual_daily']) if inputs['manual_daily'] is not None else Decimal(predicted['daily'])
     # All blockers are reconstructed from facts frozen at calculation time.
     if params.get('missing_parameters'):
@@ -80,10 +81,10 @@ def replay(row):
         shelf_capacity = max(Decimal(0), daily * params['shelf_life_days'] * Decimal('0.5') - saved['stock'] - saved['in_transit'])
         if recommendation['quantity'] > shelf_capacity:
             recommendation = {'quantity': 0, 'blocked': True, 'reason': 'Физический запас и MOQ превышают вместимость по сроку годности'}
-    forecast_result = {**predicted, 'baseline_daily': forecast(days)['daily'], 'daily': str(money(daily)),
+    forecast_result = {**predicted, 'baseline_daily': forecast(days, training_days=training_days)['daily'], 'daily': str(money(daily)),
         'weeks': [str(money(daily * 7))] * 12, 'manual': inputs['manual_daily'] is not None,
         'correction_reason': inputs['correction_reason'].strip(), 'season': inputs['season']}
-    testing = backtest(days)
+    testing = backtest(days, training_days)
     return {'forecast': forecast_result, 'recommendation': recommendation, 'backtest': testing,
             'matches': forecast_result == saved['forecast'] and
                        recommendation == saved['recommendation'] and testing == saved['backtest'],

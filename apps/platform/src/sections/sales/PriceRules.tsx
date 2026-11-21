@@ -137,7 +137,7 @@ export function PriceFloors({ options }: { options: Option[] }) {
   });
   function open(row: Floor | "margin") {
     save.reset();
-    const amount = row === "margin" ? null : row.amount;
+    const amount = row === "margin" ? query.data?.default_margin_pct : row.amount;
     const [rubles, kopecks = ""] = amount?.split(".") ?? [];
     setValue(rubles === undefined ? "" : `${rubles},${kopecks.padEnd(2, "0")}`);
     setEdit(row);

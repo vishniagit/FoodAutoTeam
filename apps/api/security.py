@@ -79,6 +79,7 @@ for role in ('head', 'admin', 'finance', 'marketplace_manager'):
 for role in ('head', 'admin'):
     PERMISSIONS[role].add('ads_search.minus.write')
     PERMISSIONS[role].add('ads_bid.write')
+    PERMISSIONS[role].add('calc_settings.write')
 
 # Voting and chair powers also require appointment on the specific meeting.
 for role in ROLES:

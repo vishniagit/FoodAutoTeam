@@ -374,3 +374,4 @@ def protect_personal_change(db, user, subject_hash, configuration):
 
 EXTRA_LABELS['price_floors.write'] = 'Настраивать минимальные цены по площадкам'
 EXTRA_LABELS['ads_bid.write'] = 'Настраивать биддер и подтверждать ставки и паузы WB'
+EXTRA_LABELS['calc_settings.write'] = 'Изменять параметры расчётов организации'

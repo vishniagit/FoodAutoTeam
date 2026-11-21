@@ -51,3 +51,14 @@ class AttentionSettings(Base):
     tenant_id: Mapped[str] = mapped_column(String, primary_key=True)
     version: Mapped[int] = mapped_column(Integer)
     rules: Mapped[dict] = mapped_column(JSON)
+
+
+class PlatformCalcSetting(Base):
+    __tablename__ = 'platform_calc_settings'
+
+    tenant_id: Mapped[str] = mapped_column(String, primary_key=True)
+    key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    value: Mapped[object] = mapped_column(JSON, nullable=False)
+    version: Mapped[int] = mapped_column(BigInteger)
+    changed_by: Mapped[str] = mapped_column(String)
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

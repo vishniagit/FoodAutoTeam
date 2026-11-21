@@ -11,11 +11,12 @@ from ..marketplace_work_models import MarketplaceAccount as Account, Marketplace
 from ..marketplace_work_models import MarketplaceJob as Job, MarketplaceOffer as Offer
 from ..models import SKU
 from ..security import permissions
-from . import attention_rules, marketplace_analytics_data, platform_core as core
+from . import attention_rules, calc_settings, marketplace_analytics_data, platform_core as core
 from .marketplace_work import coverage
 
-MIN_DAYS = 7
-LITTLE = 'Мало данных: меньше 7 дней с остатком'
+def default_period(db, user):
+    days = calc_settings.get(db, user['tenant_id'], 'products.lost_days')
+    return core.period(f'{days}d', db, user)
 
 
 def round_money(value):
@@ -95,6 +96,7 @@ def estimates(db, user, ids, window, provider='all'):
     tenant = user['tenant_id']
     if not ids:
         return []
+    min_days = calc_settings.get(db, tenant, 'products.lost_min_stock_days')
     offers = linked_offers(db, tenant, ids, provider)
     stock = stock_history(db, tenant, offers, window)
     facts = {}
@@ -116,8 +118,8 @@ def estimates(db, user, ids, window, provider='all'):
         observed = stock.get(offer.id, [])
         in_stock = [row.day for row in observed if row.in_stock]
         missing = [row for row in observed if not row.in_stock]
-        if len(in_stock) < MIN_DAYS:
-            values.append(Estimate(offer, provider, missing, len(in_stock), None, None, LITTLE))
+        if len(in_stock) < min_days:
+            values.append(Estimate(offer, provider, missing, len(in_stock), None, None, f'Мало данных: меньше {min_days} дней с остатком'))
             continue
         known = coverage_by_account.get((offer.account_id, 'sales'), set())
         evidence = [facts.get((offer.account_id, offer.external_sku, day), (0, Decimal(0)) if day in known else (None, None))
@@ -156,7 +158,7 @@ def home(db, user):
         return None
     from .platform_products import catalog
     skus = catalog(db, user)
-    window = core.period('28d', db, user)
+    window = default_period(db, user)
     items, total = by_product(db, user, [sku.id for sku in skus], window)
     top = [dict(id=sku.id, code=sku.code, name=sku.name, **items[sku.id]) for sku in skus
            if Decimal(items[sku.id]['amount']['value'] or 0) > 0]

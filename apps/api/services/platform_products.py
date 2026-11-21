@@ -77,13 +77,15 @@ def absent_metrics(totals, linked):
             core.measure(reason=value['reason'] or core.MISSING) for key, value in totals.items()}
 
 
-def classify(rows):
+def classify(rows, limits=None):
+    from .abc_v2 import LIMITS
+    limits = LIMITS if limits is None else limits
     valid = [r for r in rows if r['revenue']['value'] is not None and Decimal(r['revenue']['value']) > 0]
     valid.sort(key=lambda r: (-Decimal(r['revenue']['value']), r['id']))
     total = sum((Decimal(r['revenue']['value']) for r in valid), Decimal(0)); cumulative = Decimal(0)
     for r in rows: r['abc'] = None; r['share'] = core.measure()
     for r in valid:
-        r['abc'] = 'A' if cumulative/total < Decimal('.8') else 'B' if cumulative/total < Decimal('.95') else 'C'
+        r['abc'] = next((grade for grade, limit in limits if cumulative / total < limit / 100), 'C')
         r['share'] = core.measure((Decimal(r['revenue']['value'])*100/total).quantize(Decimal('.01')))
         cumulative += Decimal(r['revenue']['value'])
     return rows
@@ -94,7 +96,8 @@ def rankings(db, user, window, provider='all', *, revenue_metric='revenue'):
     skus = catalog(db, user); _, channels = attributes(db, user, skus)
     rows = [{**{k: getattr(s, k) for k in ('id', 'code', 'name')}, **values.get((s.id,), absent_metrics(totals, channels[s.id]))}
             for s in skus if provider == 'all' or provider in channels[s.id]]
-    classify(rows)
+    from .abc_v2 import revenue_limits
+    classify(rows, revenue_limits(db, user['tenant_id']))
     return sorted(rows, key=lambda r: (r['revenue']['value'] is None, -Decimal(r['revenue']['value'] or 0), r['id']))
 
 
@@ -234,12 +237,13 @@ def listing(db, user, *, q='', status='active', provider='all', no_sales=None, h
     from .explain.products import annotate_product
     thresholds = attention_rules.read(db, user)
     from . import lost_revenue
-    loss_window = core.period(period or '28d', db, user)
+    loss_window = core.period(period, db, user) if period else lost_revenue.default_period(db, user)
     loss, _ = lost_revenue.by_product(db, user, [row['id'] for row in rows], loss_window, provider)
     for row in rows:
         row['lost_revenue'] = loss[row['id']]
         annotate_product(thresholds, row)
-    classify(rows)
+    from .abc_v2 import revenue_limits
+    classify(rows, revenue_limits(db, user['tenant_id']))
     categories = sorted({r['category'] for r in rows if r['category']})
     if attention or attention_reason:
         from .attention_v2 import flags

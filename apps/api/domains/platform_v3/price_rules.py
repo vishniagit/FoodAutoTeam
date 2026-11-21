@@ -30,6 +30,7 @@ class FloorRow(Strict):
 class FloorPage(Strict):
     items: list[FloorRow]
     can_write: bool
+    default_margin_pct: Decimal | None = None
 
 
 class FloorInput(Strict):

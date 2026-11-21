@@ -12,6 +12,7 @@ from ..security import permissions
 from ..workspace_models import MarketplacePriceFloor as Floor, ProductPolicy
 from . import price_economics, prices_v2
 from .audit import log
+from . import calc_settings
 from .marketplace_data_policy import business_day
 
 PROVIDERS = ('wb', 'ozon', 'ym')
@@ -58,7 +59,8 @@ def floor_rows(db, user, identities):
         Floor.tenant_id == tenant, Floor.sku_id.in_(ids)))}
     return {'items': [floor_row(sku, provider, defaults.get(sku), overrides.get((sku, provider)))
                       for sku in identities for provider in PROVIDERS],
-            'can_write': 'price_floors.write' in permissions(user)}
+            'can_write': 'price_floors.write' in permissions(user),
+            'default_margin_pct': calc_settings.get(db, user['tenant_id'], 'prices.floor_margin_pct')}
 
 
 def floor_row(sku, provider, base, override):
@@ -134,7 +136,8 @@ def save_floors(db, user, body):
                 'margin_pct': str(body.margin_pct) if body.margin_pct is not None else None})
         saved.append(floor_row(item.sku_id, item.provider, policy.price_floor if policy else None, amount))
     db.commit()
-    return {'items': saved, 'can_write': True}
+    return {'items': saved, 'can_write': True,
+            'default_margin_pct': calc_settings.get(db, tenant, 'prices.floor_margin_pct')}
 
 
 def linked_offers(db, tenant, provider, payload):
@@ -153,7 +156,7 @@ def observations(db, offer, provider, at, limit=1):
     sale_time = Fact.raw['date' if provider == 'wb' else 'accrual_date'].as_string()
     facts = db.scalars(select(Fact).where(
         Fact.tenant_id == offer.tenant_id, Fact.account_id == offer.account_id, Fact.external_sku == offer.external_sku,
-        Fact.kind == 'sales', Fact.category == 'sale', Fact.day.between(today - timedelta(days=7), today))
+        Fact.kind == 'sales', Fact.category == 'sale', Fact.day.between(today - timedelta(days=calc_settings.get(db, offer.tenant_id, 'prices.spp_sales_days')), today))
         .order_by(Fact.day.desc(), sale_time.desc().nulls_last(), Fact.updated_at.desc(), Fact.id.desc()).limit(limit))
     result = []
     for fact in facts:

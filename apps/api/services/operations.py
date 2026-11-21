@@ -61,9 +61,9 @@ def unit_economics(price, cost, fees_pct, logistics=Decimal(0), ad_pct=Decimal(0
     return {'profit': str(profit), 'margin_pct': str(money(profit / price * 100)), 'break_even_ad_pct': str(money((price - cost - logistics) / price * 100 - fees_pct))}
 
 
-def forecast(days, weeks=12, season=Decimal(1)):
+def forecast(days, weeks=12, season=Decimal(1), *, training_days=56):
     # Days out of stock are missing demand observations, not zero sales.
-    observed = [d for d in sorted(days, key=lambda d: d.day)[-56:] if d.stock > 0]
+    observed = [d for d in sorted(days, key=lambda d: d.day)[-training_days:] if d.stock > 0]
     if not observed:
         return {'daily': '0.00', 'weeks': [], 'reliable': False, 'observed_days': 0}
     weighted = sum(Decimal(d.units) * (i + 1) for i, d in enumerate(observed))
