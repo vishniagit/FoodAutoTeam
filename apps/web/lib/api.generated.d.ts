@@ -27585,6 +27585,11 @@ export interface components {
             external_sku: string;
             /** Title */
             title: string;
+            /**
+             * Clusters
+             * @default 0
+             */
+            clusters: number;
             /** Zones */
             zones: components["schemas"]["Zone"][];
             /** Minus */

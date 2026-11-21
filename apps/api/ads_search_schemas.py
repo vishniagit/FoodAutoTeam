@@ -49,6 +49,7 @@ class Campaign(AdMetrics):
 class AdProduct(AdMetrics):
     external_sku: str
     title: str
+    clusters: int = 0
     zones: list[Zone]
     minus: list[str] | None = None
 

@@ -89770,6 +89770,11 @@
             "type": "string",
             "title": "Title"
           },
+          "clusters": {
+            "type": "integer",
+            "title": "Clusters",
+            "default": 0
+          },
           "zones": {
             "items": {
               "$ref": "#/components/schemas/Zone"

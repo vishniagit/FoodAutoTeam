@@ -110,13 +110,14 @@ function CampaignDetail({ campaign, period, financial, draftActor }: {
     </dl>}
     {isWb && (rows?.length || sku) ? <div className="ms3-fields"><Select label={c.sku} value={sku || "none"}
       onChange={value => setSku(value === "none" ? "" : value)} options={[{value: "none", label: c.pickSku}, ...(rows ?? []).map(row =>
-        ({value: row.external_sku, label: `${row.external_sku} · ${row.title}`}))]} /></div> : null}
+        ({value: row.external_sku, label: `${row.external_sku} · ${row.title}${row.clusters ? ` · ${c.clustersCount(row.clusters)}` : ""}`}))]} /></div> : null}
     <QueryState pending={query.isPending} error={query.error} retry={() => void query.refetch()} />
     {rows && (rows.length ? (!isWb || !sku) && <TableRows tableId={`ads-search.${campaign.provider}.products`}
-      caption={c.product} headings={[c.product, c.sku, ...(financial ? [c.spend] : []), c.clicks, c.orders, ...(financial ? [c.drr] : [])]}>
+      caption={c.product} headings={[c.product, c.sku, c.clustersColumn, ...(financial ? [c.spend] : []), c.clicks, c.orders, ...(financial ? [c.drr] : [])]}>
       {rows.map(row => <tr key={row.external_sku}>
         <td>{isWb ? <button className="ms3-text-button" type="button" onClick={() => setSku(row.external_sku)}>{row.title}</button> : row.title}</td>
         <td>{row.external_sku}</td>
+        <td className="numeric">{row.clusters ? showNumber(row.clusters) : "—"}</td>
         {financial && <td className="numeric">{showMoney(row.spend)}</td>}
         <td className="numeric">{showNumber(row.clicks)}</td>
         <td className="numeric">{showNumber(row.orders)}</td>

@@ -205,9 +205,12 @@ def advertising(db, user, window, provider='all', account_id=None, campaign_id=N
             current = [row for row in sku_facts if row.external_sku == sku]
             minus = next((row.raw['minus'] for row in listing if row.external_sku == sku and 'minus' in row.raw), None)
             products.append({'external_sku': sku, 'title': product_titles.get((aid, sku)) or f'SKU {sku}',
+                             'clusters': len({row.phrase for row in in_window if row.external_sku == sku}),
                              **ad_metrics(current, financial),
                              'zones': zones([row for row in zone_facts if row.external_sku == sku], financial),
                              'minus': minus if can_see_minus else None})
+        # A merged card lists every nm of the campaign; WB returns clusters only for the advertised ones, so those come first.
+        products.sort(key=lambda row: (-(row['clusters'] > 0), -(row.get('spend') or 0), -(row.get('clicks') or 0), row['external_sku']))
         if external_sku:
             if external_sku not in skus:
                 raise HTTPException(404, 'SKU не найден в кампании')

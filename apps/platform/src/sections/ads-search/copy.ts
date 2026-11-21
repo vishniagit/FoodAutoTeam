@@ -1,4 +1,6 @@
 export const adSearchCopy = {
+  clustersColumn: "Кластеры",
+  clustersCount: (count: number) => `кластеров: ${count}`,
   seo: "Поиск и SEO",
   wb: "Реклама WB по кластерам и зонам",
   ozon: "Реклама Ozon Performance",
