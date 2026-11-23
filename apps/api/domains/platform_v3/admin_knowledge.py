@@ -120,7 +120,10 @@ def marketplace_streams(user=Depends(require('integrations.read')), db=Depends(d
             from ...connectors.ads_search import INTERVALS
             if stream['kind'] in INTERVALS:
                 continue  # MS3 errors are selected from fixed connector messages.
-            stream['error'] = 'Ошибка загрузки; проверьте доступ источника' if stream['error'] else None
+            from ...services import sync_messages
+            stream['error'] = sync_messages.public(stream['error'], 'Ошибка загрузки; проверьте доступ источника')
+            if not stream['enabled'] and 'next_request_at' in stream:
+                stream['next_request_at'] = None  # a switched-off stream has no next request
             stream['limitation'] = stream['error'] or (
                 'Контракт источника пока не подтверждён' if not stream['supported'] else None)
     value['jobs'] = [safe_job(job) for job in value['jobs']]

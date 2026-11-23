@@ -42,9 +42,12 @@ def overview(db, user):
         disconnected = s.kind in OZON_KINDS and not stream_configured(account.provider, s.kind)
         status = statuses.get(s.id, {}) if not disconnected else {}
         waiting = status.get('status') == 'waiting'
+        # A retry after a quota or failure is a warning with its reason; an ordinary scheduled run is not.
+        from .sync_messages import waiting as waiting_message
+        held = waiting_message(search_stream_error(s.kind, status.get('error'))) if waiting else None
         streams.append({'provider': account.provider, 'provider_name': PROVIDERS.get(account.provider, account.provider),
-                        'kind': s.kind, 'name': KINDS.get(s.kind, s.kind), 'state': 'off' if disconnected else 'warning' if waiting else stream_state(s, supported, instant), 'waiting': waiting,
-                        'last_success_at': utc(s.last_success_at), 'error': PERFORMANCE_MISSING if disconnected else 'Следующая попытка запланирована.' if waiting else search_stream_error(s.kind, s.error),
+                        'kind': s.kind, 'name': KINDS.get(s.kind, s.kind), 'state': 'off' if disconnected else 'warning' if held else stream_state(s, supported, instant), 'waiting': waiting,
+                        'last_success_at': utc(s.last_success_at), 'error': PERFORMANCE_MISSING if disconnected else held if held else None if waiting else search_stream_error(s.kind, s.error),
                         'next_attempt_at': status.get('next_attempt_at') if waiting else None, 'interval_minutes': s.interval_minutes})
     order = {'error': 0, 'stale': 1, 'warning': 2, 'ok': 3, 'off': 4, 'unsupported': 5}
     streams.sort(key=lambda s: (order[s['state']], s['provider'], s['kind']))

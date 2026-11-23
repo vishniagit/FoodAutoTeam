@@ -378,3 +378,41 @@ def test_new_future_row_is_not_confirmed_automatically_when_the_clock_advances(l
     row=next(row for row in data['rows'] if row['after']['amount']=='200.00')
     assert row['reason']=='initial_review_required' and not row['selected_default']
     with Session(engine) as db:assert db.scalar(select(func.count()).select_from(OpexEntry))==1
+
+
+def _fail_once(engine, code):
+    with Session(engine) as db:
+        due = db.scalar(select(Job).order_by(Job.created_at.desc())).next_attempt_at
+    lease = jobs.claim_job(engine, due)
+    assert lease
+    jobs.record_failure(engine, lease, code)
+    with Session(engine) as db:
+        return db.scalar(select(Job).order_by(Job.created_at.desc()))
+
+
+def test_transient_failure_retries_every_two_hours_until_the_next_daily_run(linked):
+    client,engine,_user,_state=linked;source=create(client)
+    with Session(engine) as db:
+        db.get(Source,source['id']).next_run_at=jobs.now()+timedelta(hours=20);db.commit()
+    response=client.post(ROOT+'/'+source['id']+'/sync',json={'version':source['version'],'request_key':str(uuid4())})
+    assert response.status_code==202,response.text
+    for attempt in range(1,5):
+        job=_fail_once(engine,'source_network_error')
+        assert job.state=='retry' and service.utc(job.next_attempt_at)<=jobs.now()+timedelta(hours=1),attempt
+    for attempt in range(5,8):
+        job=_fail_once(engine,'source_network_error')
+        wait=service.utc(job.next_attempt_at)-jobs.now()
+        assert job.state=='retry' and timedelta(minutes=119)<=wait<=timedelta(minutes=121),(attempt,wait)
+    with Session(engine) as db:
+        db.get(Source,source['id']).next_run_at=jobs.now()+timedelta(hours=1);db.commit()
+    job=_fail_once(engine,'source_network_error')
+    assert job.state=='failed' and job.error_code=='source_network_error'
+
+
+def test_permanent_failure_still_stops_at_once(linked):
+    client,engine,_user,_state=linked;source=create(client)
+    with Session(engine) as db:
+        db.get(Source,source['id']).next_run_at=jobs.now()+timedelta(hours=20);db.commit()
+    response=client.post(ROOT+'/'+source['id']+'/sync',json={'version':source['version'],'request_key':str(uuid4())})
+    assert response.status_code==202,response.text
+    assert _fail_once(engine,'source_access_required').state=='failed'

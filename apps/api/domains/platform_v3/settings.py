@@ -27,7 +27,8 @@ def integrations(user=Depends(require('integrations.read')), db=Depends(db_sessi
     tokens = {provider: 'задан' if all(os.getenv(k) for k in keys) else 'не задан' for provider, keys in {
         'wb': ('WB_API_TOKEN',), 'ozon': ('OZON_CLIENT_ID', 'OZON_API_KEY'), 'ym': ('YANDEX_API_TOKEN',),
     }.items()}
-    streams = [{**row, 'error': 'Ошибка синхронизации; проверьте доступ источника' if row.get('error') else None}
+    from ...services import sync_messages
+    streams = [{**row, 'error': sync_messages.public(row.get('error'), 'Ошибка синхронизации; проверьте доступ источника')}
                for row in data['streams']]
     warehouse = onec_stock.overview(db, user['tenant_id'])['snapshot']
     from ...models import now

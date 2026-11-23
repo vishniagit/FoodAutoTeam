@@ -73,15 +73,25 @@ def claim_job(engine, instant=None, *, source_id=None, tenant=None):
     return None
 
 
+PERMANENT = frozenset({'owner_access_revoked', 'source_access_required', 'missing_sheet', 'schema_changed',
+    'invalid_workbook', 'source_too_large', 'unsafe_redirect', 'invalid_google_url'})
+FAST_ATTEMPTS, CATCH_UP, HANDOVER = 5, timedelta(hours=2), timedelta(minutes=30)
+
+
 def record_failure(engine, lease, code, delay=None):
     with Session(engine) as db:
         source = owned(db, lease['tenant'], lease['source_id'], lock=True)
         job = db.scalar(select(Job).where(Job.id == lease['id'], Job.tenant_id == lease['tenant'], Job.lease_token == lease['token']).with_for_update())
         if job is None: return
-        terminal = code in {'owner_access_revoked', 'source_access_required', 'missing_sheet', 'schema_changed',
-            'invalid_workbook', 'source_too_large', 'unsafe_redirect', 'invalid_google_url'} or job.attempts >= 5
+        attempt_at = now() + timedelta(seconds=delay or min(3600, 30 * 2**min(job.attempts, 6)))
+        upcoming = utc(source.next_run_at) if source.next_run_at else None
+        if code not in PERMANENT and job.attempts >= FAST_ATTEMPTS:
+            # A transient failure (network, timeout, rate limit) outlasting the fast retries is tried every two hours
+            # instead of waiting a whole day; the next daily slot takes over once it is close.
+            attempt_at = max(attempt_at, now() + CATCH_UP)
+        terminal = code in PERMANENT or job.attempts >= FAST_ATTEMPTS and (upcoming is None or attempt_at >= upcoming - HANDOVER)
         job.state = 'failed' if terminal else 'retry'; job.error_code = code
-        job.next_attempt_at = now() + timedelta(seconds=delay or min(3600, 30 * 2**min(job.attempts, 6)))
+        job.next_attempt_at = attempt_at
         job.lease_token = None; job.lease_until = None
         source.last_error_code = code
         exception_task(db, source.tenant_id, 'finance_source_sync', source.id,
