@@ -25,9 +25,14 @@ def test_structure_endpoint_matches_direct_bytes_empty_and_normal(client, popula
         seed(client)
     with Session(client.app.state.engine) as db:
         direct = expense_structure.report(db, client.app.state.user, *pnl.month_dates('2026-10'))
-    expected = JSONResponse(jsonable_encoder(Structure.model_validate(direct))).body
     cold = client.get('/v3/finance/structure?period=2026-10')
-    assert cold.status_code == 200 and cold.content == expected
+    assert cold.status_code == 200
+    # The snapshot envelope adds when it was calculated; the report itself is byte-identical.
+    meta = cold.json()
+    assert meta['computed_at'] and meta['refreshing'] is False
+    expected = JSONResponse(jsonable_encoder(Structure.model_validate(
+        {**direct, 'computed_at': meta['computed_at'], 'refreshing': False}))).body
+    assert cold.content == expected
     assert cold.headers['cache-control'] == 'no-store'
     with Session(client.app.state.engine) as db:
         row = db.scalar(select(Snapshot).where(Snapshot.kind == 'expense_structure'))
