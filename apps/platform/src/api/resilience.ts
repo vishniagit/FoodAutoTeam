@@ -1,4 +1,4 @@
-import { ApiError, NetworkError, retryAfter } from "./result";
+import { ApiError, NetworkError, RequestTimeoutError, retryAfter } from "./result";
 
 /** Transport retries transient failures. Query retries are reserved for snapshot preparation. */
 export const transientStatus = (status: number) => [502, 503, 504].includes(status);
@@ -17,12 +17,19 @@ export const queryDefaults = {
   refetchOnMount: (query: { state: { error: unknown } }) => !query.state.error,
 } as const;
 
-function pause(ms: number, signal?: AbortSignal) {
+function requestCancelled(signal: AbortSignal) {
+  const reason: unknown = signal.reason;
+  return reason instanceof DOMException && reason.name === "AbortError"
+    ? reason
+    : new DOMException("Request cancelled", "AbortError");
+}
+
+function pause(ms: number, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
-    if (signal?.aborted) { reject(signal.reason); return; }
-    const abort = () => { clearTimeout(timer); reject(signal?.reason); };
-    const timer = setTimeout(() => { signal?.removeEventListener("abort", abort); resolve(); }, ms);
-    signal?.addEventListener("abort", abort, { once: true });
+    if (signal.aborted) { reject(requestCancelled(signal)); return; }
+    const abort = () => { clearTimeout(timer); reject(requestCancelled(signal)); };
+    const timer = setTimeout(() => { signal.removeEventListener("abort", abort); resolve(); }, ms);
+    signal.addEventListener("abort", abort, { once: true });
   });
 }
 
@@ -30,17 +37,19 @@ export async function resilientFetch(input: RequestInfo | URL, init?: RequestIni
   const request = new Request(input, init);
   for (let attempt = 0; ; attempt++) {
     const deadline = new AbortController();
-    const timer = request.method === "GET" ? setTimeout(() => deadline.abort(), 25_000) : undefined;
+    const signal = AbortSignal.any([request.signal, deadline.signal]);
+    const timer = request.method === "GET"
+      ? setTimeout(() => deadline.abort(new RequestTimeoutError("Request Timeout")), 25_000)
+      : undefined;
     try {
-      const response = await fetch(new Request(request.clone(), {
-        signal: AbortSignal.any([request.signal, deadline.signal]),
-      }));
+      const response = await fetch(new Request(request.clone(), { signal }));
       if (request.method !== "GET" || !transientStatus(response.status) || retryAfter(response) !== undefined || attempt === 2)
         return response;
       await response.body?.cancel();
     } catch (error) {
-      if (request.signal.aborted || deadline.signal.aborted || !(error instanceof TypeError))
-        throw error;
+      if (signal.reason instanceof RequestTimeoutError) throw signal.reason;
+      if (request.signal.aborted) throw requestCancelled(request.signal);
+      if (!(error instanceof TypeError)) throw error;
       if (request.method !== "GET" || attempt === 2) throw new NetworkError(error.message, { cause: error });
     } finally {
       clearTimeout(timer);

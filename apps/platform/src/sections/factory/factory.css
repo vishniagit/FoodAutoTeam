@@ -57,13 +57,11 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
 }
-.p10-diff p {
+.p10-diff p,
+.p10-factory .comparison-side > p {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   margin: 0;
-}
-.p10-diff section {
-  min-width: 0;
 }
 .p10-diff pre {
   white-space: pre-wrap;

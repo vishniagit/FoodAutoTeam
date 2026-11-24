@@ -98,7 +98,7 @@ export function EconomicsRates({ skuId, provider }: { skuId?: string; provider?:
     </div>}
     {!skuId && rows.length > 0 && <DataTable<Rates> tableId="sales.economics-rates" caption={title} data={rows} columns={[
       {
-        id: "product", header: t.product, cell: ({ row: { original: row } }) => <>
+        id: "product", header: t.product, minSize: 172, cell: ({ row: { original: row } }) => <>
           <strong>{row.name}</strong><small className="muted economics-rate-code">{row.code}</small>
           {query.data?.can_write && row.freeze_token && <Checkbox
             label={`${t.select} · ${row.name} · ${providerName(row.provider)}`}
@@ -111,7 +111,7 @@ export function EconomicsRates({ skuId, provider }: { skuId?: string; provider?:
         {rateSource(row.source)}
         {row.reason && <small className="muted economics-rate-code">{row.reason}</small>}
       </div> },
-      { id: "rates", header: t.rates, cell: ({ row }) => <Components row={row.original} /> },
+      { id: "rates", header: t.rates, minSize: 264, cell: ({ row }) => <Components row={row.original} /> },
     ]} />}
     {!skuId && (cursors.length > 0 || query.data?.next_cursor) && <Toolbar>
       {cursors.length > 0 && <Button onClick={() => {

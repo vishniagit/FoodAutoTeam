@@ -995,6 +995,16 @@ input[aria-invalid] {
   color: var(--accent);
   font-weight: 600;
 }
+.tabs.segmented.tabs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s1);
+  overflow: visible;
+}
+.tabs-grid .tab {
+  min-inline-size: 0;
+  white-space: normal;
+}
 .tab-body {
   padding: var(--s5);
 }
@@ -4554,6 +4564,8 @@ input:is([type="checkbox"], [type="radio"]):disabled {
 }
 :root .select > [data-select-value] {
   flex: 1 1 0;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
 }
 :root .select > [data-select-value] + span {
   flex: none;

@@ -19,6 +19,7 @@ export class ApiError extends Error {
 }
 
 export class NetworkError extends Error {}
+export class RequestTimeoutError extends Error {}
 
 export async function result<T>(
   request: Promise<{ data?: T; error?: unknown; response: Response }>,

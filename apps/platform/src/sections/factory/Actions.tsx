@@ -22,6 +22,7 @@ import { date } from "../../lib/format";
 import { statusTone } from "../../ui/status";
 import { DataTable } from "../../ui/data";
 import { FilterBar } from "../../ui/FilterBar";
+import { Comparison } from "../../ui/Comparison";
 import { Photo } from "../products/shared";
 import {
   MarketplaceTag,
@@ -214,16 +215,10 @@ export function ActionDetail({
                 </ul>
               </section>
             )}
-          {minus ? <MinusPreview before={phrases(before)} after={phrases(after)} /> : <div className="p10-diff">
-            <section>
-              <h3>{f.before}</h3>
-              {card(before)}
-            </section>
-            <section>
-              <h3>{f.after}</h3>
-              {card(after)}
-            </section>
-          </div>}
+          {minus ? <MinusPreview before={phrases(before)} after={phrases(after)} /> : <Comparison
+            before={{ label: f.before, content: card(before) }}
+            after={{ label: f.afterChange, content: card(after) }}
+          />}
           {Array.isArray(a.preview.validation_errors) &&
             a.preview.validation_errors.map((e: unknown) => (
               <p role="alert" key={String(e)}>

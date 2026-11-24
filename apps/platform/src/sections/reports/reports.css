@@ -171,11 +171,6 @@
 .r3-metrics[open] > summary {
   margin-bottom: var(--s4);
 }
-.r3-step .tabs {
-  display: flex;
-  flex-wrap: wrap;
-  overflow: visible;
-}
 .r3-step fieldset,
 .r3-period {
   border: 0;
@@ -213,9 +208,12 @@
   letter-spacing: var(--type-body-tracking);
 }
 .r3-dimension-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
-  gap: var(--s2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.r3-dimension-options .r3-option {
+  padding-block: 0;
 }
 .r3-dimension-options .r3-option > :last-child {
   min-inline-size: 0;

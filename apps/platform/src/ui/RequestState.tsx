@@ -1,14 +1,23 @@
-import { ApiError, NetworkError } from "../api/result";
+import { isCancelledError } from "@tanstack/react-query";
+import { ApiError, NetworkError, RequestTimeoutError } from "../api/result";
 import { p12 } from "../i18n/p12";
 import { shell as t } from "../i18n/shell";
 import { SlowRequest } from "../shell/SlowRequest";
 import { Button, EmptyState } from "./primitives";
 
+export function isRequestCancellation(error: unknown) {
+  return isCancelledError(error) ||
+    (typeof error === "object" && error !== null && "name" in error && error.name === "AbortError");
+}
+
 export function canRetry(error: unknown) {
-  return !(error instanceof ApiError && [400, 401, 403, 404, 422].includes(error.status));
+  return !isRequestCancellation(error) &&
+    !(error instanceof ApiError && [400, 401, 403, 404, 422].includes(error.status));
 }
 
 export function failure(error: unknown): string {
+  if (isRequestCancellation(error)) return "";
+  if (error instanceof RequestTimeoutError) return t.requestTimeout;
   if (error instanceof NetworkError) return t.networkError;
   if (!(error instanceof ApiError)) return t.failed;
   if (error.status === 403) {
@@ -44,6 +53,7 @@ export function QueryState(props: { query: RequestQuery } | { pending: boolean; 
   const data = query?.data as { refreshing?: boolean; computed_at?: string | null } | undefined;
   const preparing = !error && query?.failureReason instanceof ApiError && query.failureReason.retryAfterMs !== undefined;
   const snapshotTime = data?.computed_at;
+  if (isRequestCancellation(error)) return null;
   if (preparing || !error && data?.refreshing)
     return <p role="status" className="muted">{t.preparingData}{snapshotTime && <> · {t.snapshotTime} <time dateTime={snapshotTime}>
       {new Date(snapshotTime).toLocaleString("ru-RU")}

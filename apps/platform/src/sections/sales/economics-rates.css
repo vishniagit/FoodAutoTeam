@@ -34,7 +34,13 @@
 .economics-rate-number {
   white-space: nowrap;
 }
-@container rate-values (max-width: 12rem) {
+.economics-rate-values dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+@container rate-values (width < 15rem) {
   .economics-rate-values > div {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
@@ -42,12 +48,6 @@
   .economics-rate-values dd {
     text-align: start;
   }
-}
-
-.economics-rate-values dd {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-  text-align: end;
 }
 
 .economics-rate-values small,

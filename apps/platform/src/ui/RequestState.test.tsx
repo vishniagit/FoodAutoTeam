@@ -1,12 +1,28 @@
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { CancelledError, QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { ApiError, NetworkError, result } from "../api/result";
+import { ApiError, NetworkError, RequestTimeoutError, result } from "../api/result";
 import { queryDefaults, resilientFetch } from "../api/resilience";
 import { shell as copy } from "../i18n/shell";
-import { failure, QueryState } from "./RequestState";
+import { canRetry, failure, QueryState } from "./RequestState";
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+it("shows a deadline reason and offers to retry the request", () => {
+  render(<QueryState pending={false} error={new RequestTimeoutError()} retry={vi.fn()} />);
+  expect(screen.getByText("Сервер не ответил вовремя")).toBeTruthy();
+  expect(screen.getByRole("button", { name: copy.retry })).toBeTruthy();
+});
+
+it.each([new DOMException("Aborted", "AbortError"), new CancelledError()])(
+  "leaves cancelled requests out of the error UI (%s)",
+  (error) => {
+    const { container } = render(<QueryState pending={false} error={error} retry={vi.fn()} />);
+    expect(failure(error)).toBe("");
+    expect(canRetry(error)).toBe(false);
+    expect(container.childElementCount).toBe(0);
+  },
+);
 
 it("classifies network and HTTP errors using the same status and safe reason", async () => {
   expect(failure(new NetworkError())).toBe(copy.networkError);

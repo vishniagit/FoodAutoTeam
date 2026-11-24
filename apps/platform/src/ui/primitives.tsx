@@ -210,6 +210,7 @@ export function Input({
   label,
   hint,
   error,
+  placeholder,
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & {
   label: string;
@@ -218,9 +219,12 @@ export function Input({
 }) {
   if (props.type === "file")
     return <FileInput label={label} hint={hint} error={error} {...props} />;
+  const fallback = !placeholder?.trim() &&
+    (!props.type || ["text", "search", "tel", "url", "email", "password", "number"].includes(props.type));
   return (
     <Field label={label} hint={hint} error={error} id={props.id}>
-      <input {...props} />
+      <input {...props} placeholder={fallback ? label : placeholder}
+        data-fallback-placeholder={fallback || undefined} />
     </Field>
   );
 }
@@ -228,6 +232,7 @@ export function Textarea({
   label,
   hint,
   error,
+  placeholder,
   ...props
 }: TextareaHTMLAttributes<HTMLTextAreaElement> & {
   label: string;
@@ -236,7 +241,8 @@ export function Textarea({
 }) {
   return (
     <Field label={label} hint={hint} error={error} id={props.id}>
-      <textarea rows={4} {...props} />
+      <textarea rows={4} {...props} placeholder={placeholder?.trim() ? placeholder : label}
+        data-fallback-placeholder={!placeholder?.trim() || undefined} />
     </Field>
   );
 }

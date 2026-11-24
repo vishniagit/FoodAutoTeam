@@ -51,11 +51,13 @@ export function State({
   query: { isPending: boolean; error: Error | null; refetch: () => unknown };
 }) {
   if (query.isPending) return <Skeleton rows={4} />;
-  if (query.error)
+  const message = query.error instanceof Failure && query.error.status === 409
+    ? query.error.message : query.error && failure(query.error);
+  if (message)
     return (
       <EmptyState
         title={t.failed}
-        reason={query.error instanceof Failure && query.error.status === 409 ? query.error.message : failure(query.error)}
+        reason={message}
         action={canRetry(query.error) ? <Button onClick={() => void query.refetch()}>{t.retry}</Button> : undefined}
       />
     );

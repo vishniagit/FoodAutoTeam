@@ -41,11 +41,19 @@ async function auditRoutes(routes, read, me) {
       out.push(...presetted(route, 'provider', ['wb', 'ozon']));
     }
     if (url.pathname === '/sales' && tab === 'prices') {
-      out.push(...presetted(route, 'priceTab', ['competition', 'promos', 'floors',
+      out.push(...presetted(route, 'priceTab', ['own', 'competition', 'promos', 'floors',
         ...(has('price_economics.read') ? ['economics'] : [])]));
+      out.push(...presetted(route + '&priceTab=promos', 'provider', ['wb', 'ozon']),
+        route + '&priceTab=floors&period=30d');
     }
     if (url.pathname === '/sales' && tab === 'ads' && has('sales.read')) {
-      out.push(...['wb', 'ozon'].map(provider => route + '&marketing=campaigns&provider=' + provider));
+      out.push(...presetted(route, 'marketing', ['calendar', 'campaigns', 'creators', 'expenses', 'links', 'placements']));
+      out.push(...presetted(route + '&marketing=campaigns', 'provider', ['wb', 'ozon']),
+        route + '&marketing=campaigns&provider=wb&period=30d');
+    }
+    if (url.pathname === '/supply' && tab === 'marketplace') {
+      out.push(...['wb', 'ozon', 'ym'].flatMap(provider => presetted(
+        route + '&provider=' + provider, 'group', ['products', 'regions', 'warehouses'])));
     }
     if (url.pathname === '/reports' && tab === 'builder') {
       out.push(...presetted(route, 'template', matchingKeys(source('sections/reports/starters.ts'), /\bid: "([^"]+)"/g)));

@@ -196,7 +196,6 @@ function BaseDataTable<T>({
         ...column,
         id,
         size: id === "select" ? 48 : (column.size ?? 120),
-        minSize: 48,
         maxSize: 1200,
         ...(!("accessorKey" in column) &&
         !("accessorFn" in column) &&
@@ -370,15 +369,18 @@ function BaseDataTable<T>({
     ]),
   );
   const kindOf = (id: string) => kinds.get(id) ?? "text";
+  const minColumnWidth = (id: string) => definitions.find((column) => column.id === id)?.minSize;
   // Virtual tables keep a fixed layout: saved width, then the column's own size, then the kind's.
   const fixedWidth = (id: string) => {
-    if (settings.widths[id]) return settings.widths[id];
+    const minimum = minColumnWidth(id);
+    if (settings.widths[id]) return Math.max(settings.widths[id], minimum ?? 0);
     if (id === "select") return 48;
     // 120 is the shared default, not a width the screen asked for.
     const size = definitions.find((c) => c.id === id)?.size;
     const own = size && size !== 120 ? size : undefined;
     const kind = kindOf(id);
-    return own ?? (kind === "select" ? 48 : KIND_WIDTH[kind]);
+    const width = own ?? (kind === "select" ? 48 : KIND_WIDTH[kind]);
+    return width === undefined ? minimum : Math.max(width, minimum ?? 0);
   };
   const estimate =
     (density === "compact" ? 40 : density === "spacious" ? 64 : 48) +
@@ -656,6 +658,7 @@ function BaseDataTable<T>({
                     (fixedWidth(c.id) ??
                       Math.max(
                         KIND_MIN[kindOf(c.id) as ColumnKind] ?? 120,
+                        c.columnDef.minSize ?? 0,
                         headingWordWidth(c.columnDef.header),
                       )),
                   0,
@@ -701,7 +704,7 @@ function BaseDataTable<T>({
                         : undefined
                   }
                 >
-                  <div className="data-table-heading">
+                  <div className="data-table-heading" style={{ minInlineSize: virtual ? undefined : minColumnWidth(h.column.id) }}>
                     {!manualSorting && h.column.getCanSort() ? (
                       <button
                         type="button"
@@ -728,7 +731,7 @@ function BaseDataTable<T>({
                     aria-orientation="vertical"
                     tabIndex={0}
                     aria-label={`${t.resize}: ${descriptors.find((c) => c.id === h.column.id)?.label}`}
-                    aria-valuemin={48}
+                    aria-valuemin={minColumnWidth(h.column.id) ?? 48}
                     aria-valuemax={1200}
                     aria-valuenow={h.column.getSize()}
                     title={t.resizeHelp}
@@ -747,9 +750,9 @@ function BaseDataTable<T>({
                           ...settings,
                           widths: {
                             ...settings.widths,
-                            [h.column.id]: clampWidth(
-                              h.column.getSize() +
-                                (e.key === "ArrowRight" ? 16 : -16),
+                            [h.column.id]: Math.max(
+                              minColumnWidth(h.column.id) ?? 48,
+                              clampWidth(h.column.getSize() + (e.key === "ArrowRight" ? 16 : -16)),
                             ),
                           },
                         });
@@ -820,6 +823,7 @@ function BaseDataTable<T>({
               >
                 <div
                   className="data-table-cell"
+                  style={{ minInlineSize: virtual ? undefined : minColumnWidth(cell.column.id) }}
                   ref={(element) => {
                     if (element) {
                       const value = cell.getValue();

@@ -1,4 +1,5 @@
 const { visualReadability } = require('./v20.cjs');
+const { emptyFields } = require('./empty-fields.cjs');
 
 const surface = [
   '[role="menu"]', '[role="listbox"]', '[role="dialog"]', '[role="alertdialog"]',
@@ -12,12 +13,34 @@ const trigger = [
 ].join(',');
 const inspectLabel = /^(?:новая? |новый |новое |создать(?:\s|$)|добавить(?:\s|$)|настроить(?:\s|$)|редактировать(?:\s|$)|изменить(?:\s|$)|открыть детали|просмотр(?:\s|$)|почему(?:\?| так)|пробный прогон$|подробнее|как (?:считаем|это работает)|помощь|справка|уведомления|показать (?:детали|настройки)|действия с графиком|все разделы|ещё$)/iu;
 const skipLabel = /(?:выход|выйти|отправить|удалить|синхронизи|пересчита|импортировать|загрузить файл|добавить строку|добавить ячейку|создать задачу из|создать пустую|создать по шаблону)/iu;
+const actionTimeout = 3000;
+const surfaceTimeout = 2000;
+
+function openedSurface({ selector, prior, item, kind }) {
+  const visible = el => el?.checkVisibility({ visibilityProperty:true }) && el.getBoundingClientRect().width > 1;
+  if (item.matches('.p23-layout-toolbar button[aria-pressed="true"]')) return item.parentElement;
+  const controlled = document.getElementById(item.getAttribute('aria-controls') || '');
+  if (visible(controlled) && !prior.includes(controlled)) {
+    const enclosing = controlled.closest('[role="menu"],[role="listbox"],[role="dialog"],[role="alertdialog"],.shell-side-panel');
+    return enclosing && !prior.includes(enclosing) ? enclosing : controlled;
+  }
+  const fresh = [...document.querySelectorAll(selector)].filter(el =>
+    !prior.includes(el) && (kind === 'chart-tooltip' || !el.matches('.chart-tooltip')) && visible(el));
+  if (fresh.length) return fresh.find(el => el.matches('[role="dialog"],[role="menu"],[role="listbox"],.shell-side-panel')) || fresh[0];
+  if (item.getAttribute('aria-expanded') === 'true' && item.nextElementSibling?.matches('div,section,ul') &&
+      visible(item.nextElementSibling)) return item.nextElementSibling;
+  return null;
+}
 
 function inventory({ trigger, inspect, skip }) {
   const allow = new RegExp(inspect, 'iu'), deny = new RegExp(skip, 'iu');
   const itemKeys = new Set();
+  const bodyBlocked = getComputedStyle(document.body).pointerEvents === 'none';
+  const modal = [...document.querySelectorAll('[role="dialog"],[role="alertdialog"]')].filter(el =>
+    el.checkVisibility({visibilityProperty:true}) &&
+    (bodyBlocked || el.getAttribute('aria-modal') === 'true' || el.matches('.dialog[data-state="open"]'))).at(-1);
   return [...document.querySelectorAll(trigger)].flatMap((el, index) => {
-    if (!el.checkVisibility({opacityProperty: true, visibilityProperty: true}) ||
+    if ((modal && !modal.contains(el)) || !el.checkVisibility({opacityProperty: true, visibilityProperty: true}) ||
         !el.getBoundingClientRect().width || el.closest('[hidden],[inert],:disabled,[aria-disabled="true"],[aria-hidden="true"]')) return [];
     const name = (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ');
     const title = el.getAttribute('title');
@@ -53,7 +76,7 @@ function inventory({ trigger, inspect, skip }) {
   });
 }
 
-async function inspectOpenElements(page, { limit, onDefect, onOpen, checkedShell = new Set() }) {
+async function inspectOpenElements(page, { limit, onDefect, onOpen, checkedShell = new Set(), checkEmptyFields = false }) {
   const candidates = await page.evaluate(inventory, { trigger, inspect: inspectLabel.source, skip: skipLabel.source });
   await page.locator(trigger).evaluateAll((nodes, candidates) => {
     for (const item of candidates) nodes[item.index]?.setAttribute('data-v20-trigger', String(item.index));
@@ -67,7 +90,6 @@ async function inspectOpenElements(page, { limit, onDefect, onOpen, checkedShell
   for (let i = 0; grouped.some(group => group.length > i); i++) {
     queue.push(...grouped.flatMap(group => group[i] || []));
   }
-  const activeSurfaces = page.locator(surface).filter({visible:true});
   const originalUrl = page.url();
   for (const item of queue) {
     if (results.length >= limit || page.url() !== originalUrl) break;
@@ -77,47 +99,51 @@ async function inspectOpenElements(page, { limit, onDefect, onOpen, checkedShell
     results.push(result);
     const button = page.locator(`[data-v20-trigger="${item.index}"]`);
     const scroll = await page.evaluate(() => ({ x: scrollX, y: scrollY }));
-    const prior = await activeSurfaces.all();
-    const baseline = await Promise.all(prior.map(el => el.elementHandle().catch(() => null)));
-    let nestedOpened = false;
+    const baseline = await page.evaluateHandle(selector => [...document.querySelectorAll(selector)].filter(el =>
+      el.checkVisibility({visibilityProperty:true}) && el.getBoundingClientRect().width > 1), surface);
+    let handle, opened, closeSurface = false, nestedOpened = false;
     try {
-      const handle = await button.elementHandle({timeout:800});
+      if (!await button.count()) {
+        result.outcome = 'changed-trigger';
+        result.detail = 'Trigger was removed after another probe';
+        continue;
+      }
+      handle = await button.elementHandle({timeout:actionTimeout});
       // The DOM can change after reading a select or a data-driven dialog.
       // Require the original trigger label before interacting at its index.
       const unchanged = await handle.evaluate((el, name) => {
         const text = (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ');
         return !text || text.slice(0,100) === name;
       }, item.name);
-      if (!unchanged) { result.outcome = 'changed-trigger'; continue; }
+      if (!unchanged) {
+        result.outcome = 'changed-trigger';
+        result.detail = 'Trigger label changed after another probe';
+        continue;
+      }
       if (item.kind === 'tooltip') {
-        await handle.hover({timeout:800});
+        await handle.hover({timeout:actionTimeout});
       } else if (item.kind === 'chart-tooltip') {
-        await handle.press('ArrowRight', {timeout:800});
-        await page.locator('.chart-tooltip:visible').first().waitFor({state:'visible',timeout:450}).catch(() => {});
+        await handle.scrollIntoViewIfNeeded({timeout:actionTimeout});
+        await handle.press('ArrowRight', {timeout:actionTimeout});
       } else {
-        await handle.click({timeout:800});
+        await handle.click({timeout:actionTimeout});
       }
       if (page.url() !== originalUrl) { result.outcome = 'navigated'; break; }
-      const opened = await page.evaluateHandle(({selector, prior, item, kind}) => {
-        if (item.matches('.p23-layout-toolbar button[aria-pressed="true"]')) return item.parentElement;
-        const fresh = [...document.querySelectorAll(selector)].filter(el =>
-          !prior.includes(el) && (kind === 'chart-tooltip' || !el.matches('.chart-tooltip')) &&
-          el.checkVisibility({visibilityProperty:true}) && el.getBoundingClientRect().width > 1);
-        if (fresh.length) return fresh.find(el => el.matches('[role="dialog"],[role="menu"],[role="listbox"],.shell-side-panel')) || fresh[0];
-        if (item.getAttribute('aria-expanded') === 'true') {
-          const target = document.getElementById(item.getAttribute('aria-controls') || '') ||
-            (item.nextElementSibling?.matches('div,section,ul') ? item.nextElementSibling : null);
-          if (target?.checkVisibility({visibilityProperty:true})) return target;
-        }
-        return null;
-      }, {selector: surface, prior: baseline, item: handle, kind:item.kind});
-      const target = opened.asElement();
+      const args = {selector: surface, prior: baseline, item: handle, kind:item.kind};
+      opened = await page.evaluateHandle(openedSurface, args);
+      if (!opened.asElement() && ['select', 'menu', 'chart-menu', 'popover', 'chart-tooltip'].includes(item.kind)) {
+        await opened.dispose();
+        opened = await page.waitForFunction(openedSurface, args, {timeout:surfaceTimeout}).catch(() => null);
+      }
+      const target = opened?.asElement();
       if (!target) {
         if (item.kind === 'tooltip') result.outcome = 'native-title';
         else if (await handle.evaluate(el => el.getAttribute('aria-expanded') === 'true' || el.closest('details')?.open))
           result.outcome = 'inline-expanded';
+        else result.detail = 'Activation produced no visible surface or expanded state';
         continue;
       }
+      closeSurface = await target.evaluate(el => el.matches('[role="menu"],[role="listbox"],[role="dialog"],[role="alertdialog"],.shell-side-panel,.mobile-navigation'));
       result.outcome = 'opened';
       if (item.shell) checkedShell.add(item.key);
       async function measure(target, record) {
@@ -141,6 +167,7 @@ async function inspectOpenElements(page, { limit, onDefect, onOpen, checkedShell
           });
           Object.assign(record, geometry);
           const found = await page.evaluate(visualReadability, {overlayOnly:true});
+          if (checkEmptyFields) found.push(...await page.evaluate(emptyFields, {overlayOnly:true}));
           for (const defect of found) {
             defect.opener = record.name;
             defect.crop = await onDefect(defect);
@@ -151,11 +178,11 @@ async function inspectOpenElements(page, { limit, onDefect, onOpen, checkedShell
         } finally { await target.evaluate(el => el.removeAttribute('data-v20-open')).catch(() => {}); }
       }
       await measure(target, result);
-      const actions = page.locator('[role="menuitem"]').filter({visible:true})
+      const actions = page.locator('[role="menu"]:visible').last().locator('[role="menuitem"]:visible')
         .filter({hasText:/^(?:Редактировать|Изменить|Почему\?|Открыть детали|Просмотр|Настроить график|Как считаем)$/iu});
-      if (await actions.count()) {
+      if (result.shape === 'menu' && await actions.count()) {
         const label = (await actions.first().innerText()).trim();
-        await actions.first().click({timeout:800});
+        await actions.first().click({timeout:actionTimeout});
         if (page.url() === originalUrl) {
           const panel = page.locator('[role="dialog"],.shell-side-panel').filter({visible:true}).last();
           if (await panel.count()) {
@@ -168,13 +195,26 @@ async function inspectOpenElements(page, { limit, onDefect, onOpen, checkedShell
       }
     } catch (error) {
       result.outcome = 'interaction-error';
-      result.detail = String(error.message || error).split('\n')[0].slice(0, 160);
+      const lines = String(error.message || error).split('\n');
+      result.detail = [lines[0], lines.find(line => /intercepts pointer events|not visible|not stable|outside of the viewport|detached from/.test(line))]
+        .filter(Boolean).map(line => line.trim().replace(/\x1b\[[\d;]*m/g, '')).join(' · ').slice(0, 240);
     } finally {
-      for (const handle of baseline) await handle?.dispose();
+      await baseline.dispose();
       if (page.url() === originalUrl) {
-        await page.keyboard.press('Escape').catch(() => {});
+        if (closeSurface || nestedOpened) await page.keyboard.press('Escape').catch(() => {});
+        if (nestedOpened && await opened?.asElement()?.isVisible().catch(() => false))
+          await page.keyboard.press('Escape').catch(() => {});
+        if (closeSurface) {
+          const panel = opened?.asElement();
+          const hidden = await panel?.waitForElementState('hidden', {timeout:500}).then(() => true, () => false);
+          if (!hidden) {
+            const close = await panel?.$('button[aria-label="Закрыть"]');
+            await close?.click({timeout:actionTimeout}).catch(() => {});
+            await close?.dispose();
+            await panel?.waitForElementState('hidden', {timeout:surfaceTimeout}).catch(() => {});
+          }
+        }
         if (item.kind === 'chart-tooltip') await page.mouse.move(1, 1).catch(() => {});
-        if (nestedOpened) await page.keyboard.press('Escape').catch(() => {});
         if (item.kind === 'layout') await page.locator('.p23-layout-toolbar button[aria-pressed="true"]:visible').first().click({timeout:400}).catch(() => {});
         if (['disclosure','chart-menu'].includes(item.kind)) {
           await button.evaluate(el => {
@@ -186,6 +226,8 @@ async function inspectOpenElements(page, { limit, onDefect, onOpen, checkedShell
         }
         await page.evaluate(({x,y}) => scrollTo({left:x, top:y, behavior:'instant'}), scroll).catch(() => {});
       }
+      await handle?.dispose();
+      await opened?.dispose();
     }
   }
   await page.locator('[data-v20-trigger]').evaluateAll(nodes => nodes.forEach(node => node.removeAttribute('data-v20-trigger')));

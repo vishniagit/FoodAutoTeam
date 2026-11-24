@@ -22,7 +22,8 @@ export function numeric(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 export function Failure({ error }: { error: unknown }) {
-  return error ? <p role="alert">{failure(error)}</p> : null;
+  const message = error ? failure(error) : "";
+  return message ? <p role="alert">{message}</p> : null;
 }
 export function State({
   query,

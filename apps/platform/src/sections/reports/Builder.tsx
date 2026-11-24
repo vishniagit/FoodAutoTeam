@@ -8,7 +8,7 @@ import { ArrowUp, ArrowDown, GripVertical } from "lucide-react";
 import { api } from "../../api/client";
 import type { Me } from "../../shell/model";
 import { Button, Card, Checkbox, Input, EmptyState } from "../../ui/primitives";
-import { Tabs } from "../../ui/ContentTabs";
+import { Tabs } from "../../ui/overlays";
 import { tableKey } from "../tables/model";
 import { response, State, useAction, Failure } from "../tables/shared";
 import { r } from "./copy";
@@ -496,6 +496,7 @@ function Editor({
                 {index === 2 && (
                   <>
                     <Tabs
+                      layout="grid"
                       value={kind ?? "table"}
                       onChange={(value) => {
                         setKind(value as Kind | "auto");

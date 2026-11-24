@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import { queryDefaults, resilientFetch } from "./resilience";
+import { RequestTimeoutError } from "./result";
 
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 it.each([502, 503, 504, "network"])("retries transient GET %s once on recovery", async (status) => {
@@ -56,14 +57,24 @@ it("aborts during backoff without another request", async () => {
   await outcome;
   expect(fetch).toHaveBeenCalledTimes(1);
 });
-it("bounds an unresponsive GET to 25 seconds", async () => {
+it.each(["AbortError", "TimeoutError"])("reports a GET deadline after 25 seconds when fetch rejects with %s", async (name) => {
   vi.useFakeTimers();
   const fetch = vi.fn((request: Request) => new Promise<Response>((_resolve, reject) => {
-    request.signal.addEventListener("abort", () => reject(new DOMException("Timeout", "AbortError")));
+    request.signal.addEventListener("abort", () => reject(new DOMException("Timeout", name)));
   }));
   vi.stubGlobal("fetch", fetch);
-  const outcome = expect(resilientFetch("https://platform.invalid/api/v3/myday")).rejects.toThrow("Timeout");
+  const outcome = expect(resilientFetch("https://platform.invalid/api/v3/myday")).rejects.toBeInstanceOf(RequestTimeoutError);
   await vi.advanceTimersByTimeAsync(25_000);
   await outcome;
   expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it("preserves caller cancellation semantics even with a custom abort reason", async () => {
+  vi.stubGlobal("fetch", (request: Request) => new Promise<Response>((_resolve, reject) => {
+    request.signal.addEventListener("abort", () => reject(request.signal.reason));
+  }));
+  const controller = new AbortController();
+  const pending = resilientFetch("https://platform.invalid/api/v3/myday", { signal: controller.signal });
+  controller.abort(new DOMException("Caller stopped waiting", "TimeoutError"));
+  await expect(pending).rejects.toMatchObject({ name: "AbortError" });
 });

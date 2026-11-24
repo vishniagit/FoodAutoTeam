@@ -45,6 +45,7 @@ import {
 } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
 import { DataTable } from "../../ui/data";
+import { TableCellList } from "../../ui/TableCellList";
 import {
   DateValue,
   Missing,
@@ -373,6 +374,7 @@ function SupplyView({
     const product: ColumnDef<Row> = {
       id: "name",
       size: 180,
+      minSize: 160,
       accessorFn: (r) => text(r.name ?? r.sku_name),
       header: t.name,
       cell: ({ row: { original: r } }) => (
@@ -621,13 +623,13 @@ function SupplyView({
           id: "regions",
           header: t.warehouses,
           cell: ({ row: { original: r } }) =>
-            rows(r.regions).map((c) => (
+            <TableCellList items={rows(r.regions).map((c) => (
               <div key={text(c.name)}>
                 {text(c.name)} · <ExplainValue request={request("stock", r, c.available, text(c.name))} label={t.available}>
                   <Value value={c.available} />
                 </ExplainValue>
               </div>
-            )),
+            ))} />,
         },
         {
           id: "stale",

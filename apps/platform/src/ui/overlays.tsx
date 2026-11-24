@@ -253,17 +253,19 @@ export function Tabs({
   items,
   label = msg("predstavlenie"),
   afterList,
+  layout,
 }: {
   value: string;
   onChange: (v: string) => void;
   items: { value: string; label: string; content?: ReactNode }[];
   label?: string;
   afterList?: ReactNode;
+  layout?: "grid";
 }) {
   return (
     <Tab.Root value={value} onValueChange={onChange}>
       <Tab.List
-        className={`tabs${items.length <= 4 ? " segmented" : ""}`}
+        className={`tabs${layout === "grid" ? " tabs-grid segmented" : items.length <= 4 ? " segmented" : ""}`}
         aria-label={label}
       >
         {items.map((i) => (

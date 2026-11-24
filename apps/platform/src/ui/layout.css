@@ -91,27 +91,35 @@
   height: var(--form-control);
   min-height: var(--form-control);
 }
-.live-shell :is(.toolbar, .filter-bar) .field:not(.file-field) > label {
+.field > [data-fallback-placeholder]::placeholder {
+  opacity: 0;
+}
+.live-shell :is(.toolbar, .filter-bar-search, .filter-bar-actions)
+  .field:has(> :is(input, textarea)[placeholder]:not([placeholder=""])) > label {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
 }
+.live-shell :is(.toolbar, .filter-bar-search, .filter-bar-actions)
+  .field > [data-fallback-placeholder]::placeholder {
+  opacity: 1;
+}
 .live-shell :is(.toolbar, .filter-bar) .select-field {
   min-width: 100px;
   max-width: 240px;
 }
-/* F21 (owner): a select in a filter bar reads «Площадка [Все площадки]» — its
-   label always sits before it, on the same line, never hidden. */
-.live-shell :is(.toolbar, .filter-bar) .select-field:not(.file-field) {
+/* Toolbar selects place labels beside their controls. Filter fields share a
+   stacked layout so wrapping a group keeps every label in the same position. */
+.live-shell .toolbar .select-field {
   flex: 0 0 auto;
   flex-direction: row;
   align-items: center;
   gap: 8px;
   max-width: 100%;
 }
-.live-shell :is(.toolbar, .filter-bar) .select-field:not(.file-field) > label {
+.live-shell .toolbar .select-field > label {
   position: static;
   width: auto;
   height: auto;
@@ -123,20 +131,21 @@
   color: var(--muted);
 }
 .live-shell
-  :is(.toolbar, .filter-bar)
-  .select-field:not(.file-field)
+  .toolbar
+  .select-field
   > :not(label) {
   flex: 0 1 auto;
   width: auto;
   min-width: 0;
   max-width: 240px;
 }
-.live-shell .filter-bar-fields .select-field:not(.file-field) {
-  min-inline-size: min(100%, 12rem);
-  flex-wrap: wrap;
-}
-.live-shell .filter-bar-fields .select-field:not(.file-field) > .select {
+.live-shell .filter-bar-fields .field {
+  flex: 0 1 auto;
   min-inline-size: min(100%, 8rem);
+  max-inline-size: 100%;
+}
+.live-shell .filter-bar-fields .select-field > .select {
+  inline-size: 100%;
 }
 /* A row of fields inside a filter bar is part of that bar: same gaps, wraps. */
 .live-shell .filter-bar-fields > .row {

@@ -60,10 +60,11 @@
       transparent
     );
   }
-  .live-shell .kpi-label {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kpi > :is(.kpi-label, .kpi-service) {
+    min-inline-size: 0;
     white-space: normal;
     overflow-wrap: normal;
     word-break: normal;

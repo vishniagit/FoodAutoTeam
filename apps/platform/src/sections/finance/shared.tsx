@@ -40,9 +40,10 @@ export function State({
   return <QueryState query={query} />;
 }
 export function Failure({ error }: { error: unknown }) {
-  return error ? (
+  const message = error ? errorMessage(error) : "";
+  return message ? (
     <p className="p6-error" role="alert">
-      {errorMessage(error)}
+      {message}
     </p>
   ) : null;
 }

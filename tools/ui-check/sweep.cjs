@@ -16,7 +16,7 @@
 //   MENU_LIMIT      max distinct menus to open per state (default 40)
 //   PARALLEL_CONTEXTS run isolated role/theme contexts in the same Chromium (default 1)
 //   REDUCED_MOTION  reduce or no-preference (default no-preference)
-//   CHECKS          legacy,content,hover,focus,axe,layout-rhythm,block-rules,table-text-cut,menu-offscreen (default); add v20 for the V20 readability detectors
+//   CHECKS          legacy,content,hover,focus,axe,layout-rhythm,block-rules,table-text-cut,menu-offscreen,empty-fields (default); add v20 for the V20 readability detectors
 //   AXE             local axe.min.js to enable WCAG checks in every state
 // Output: OUT/defects.json, OUT/summary.txt, OUT/crops/*.png, OUT/pages/*.png
 const {chromium} = require(process.env.PW);
@@ -30,6 +30,7 @@ const {menuOffscreen} = require('./menu-offscreen.cjs');
 const {visualReadability} = require('./v20.cjs');
 const {auditRoutes} = require('./v20-routes.cjs');
 const {inspectOpenElements} = require('./v20-interactions.cjs');
+const {emptyFields} = require('./empty-fields.cjs');
 const headingBaselines = new Map();
 const {interactionGeometry, hoverDefects, focusDefects} = require('./interactions.cjs');
 
@@ -44,7 +45,7 @@ const HOVER_LIMIT = Number(process.env.HOVER_LIMIT || 24);
 const FOCUS_LIMIT = Number(process.env.FOCUS_LIMIT || 40);
 const MENU_LIMIT = Number(process.env.MENU_LIMIT || 40);
 const PARALLEL_CONTEXTS = Math.max(1, Number(process.env.PARALLEL_CONTEXTS) || 1);
-const CHECKS = new Set((process.env.CHECKS || 'legacy,content,hover,focus,axe,layout-rhythm,block-rules,table-text-cut,menu-offscreen').split(','));
+const CHECKS = new Set((process.env.CHECKS || 'legacy,content,hover,focus,axe,layout-rhythm,block-rules,table-text-cut,menu-offscreen,empty-fields').split(','));
 const V20 = CHECKS.has('v20');
 const SAMPLE_EVIDENCE = process.env.EVIDENCE === 'sample';
 const NO_EVIDENCE = process.env.EVIDENCE === 'none';
@@ -588,6 +589,7 @@ async function sweepCombo(role, theme, widths, onState, routesForRole, preparePa
           if (checks.has('block-rules')) found.push(...await page.evaluate(blockRules));
           // H18 readable tables and popover menus inside the viewport.
           if (checks.has('table-text-cut')) found.push(...await page.evaluate(tableTextCut));
+          if (checks.has('empty-fields')) found.push(...await page.evaluate(emptyFields));
           if (checks.has('menu-offscreen')) found.push(...await menuOffscreen(page, {limit:MENU_LIMIT}));
           if (checks.has('content')) found.push(...await page.evaluate(interactionGeometry));
           // V20 readability detectors (CHECKS=...,v20).
@@ -631,6 +633,7 @@ async function sweepCombo(role, theme, widths, onState, routesForRole, preparePa
             const addressBefore = page.url();
             const opened = await inspectOpenElements(page, {
               limit: OPEN_LIMIT,
+              checkEmptyFields: checks.has('empty-fields'),
               onDefect,
               onOpen: record => openEvidence(page, record, state),
             checkedShell: checkedShell.get(width),
@@ -642,7 +645,13 @@ async function sweepCombo(role, theme, widths, onState, routesForRole, preparePa
               seenKeys.set(key, 1);
               defects.push({...defect, ...state, page:pageFile});
             }
-            if (page.url() !== addressBefore) break;
+            const interactionErrors = errors.splice(0).join(' || ').slice(0, 300);
+            if (interactionErrors) defects.push({type:'console-error', text:interactionErrors, ...state});
+            if (page.url() !== addressBefore) {
+              const previous = new URL(addressBefore);
+              await navigate(page, previous.pathname + previous.search + previous.hash, true);
+              await settle(page);
+            }
           }
           process.stdout.write(`${where}: ${defectCount} (${Date.now()-started}ms)\n`);
           if (!V20 || coverage.length % 20 === 0) writeResults();
