@@ -532,6 +532,31 @@
     overflow: visible;
   }
 }
+/* VR5: on touch the «⋯» trigger is always visible. In a KPI tile it is a compact
+   ghost in the corner (the tap area stays 44px) and the label keeps clear of it,
+   so a long single word («Себестоимость») never runs under the button. */
+@media (hover: none) {
+  :root .live-shell .card.kpi.block-menu-host > .block-menu-trigger.block-menu-trigger {
+    inset-block-start: var(--s1);
+    inset-inline-end: var(--s1);
+    width: 24px;
+    min-width: 24px;
+    height: 24px;
+    min-height: 24px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    color: var(--label-secondary, var(--muted));
+  }
+  :root .live-shell .card.kpi.block-menu-host > .block-menu-trigger.block-menu-trigger::after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+  :root .live-shell .card.kpi.block-menu-host:has(> .block-menu-trigger) > .kpi-label {
+    padding-inline-end: calc(var(--s1) + 24px + 2px - var(--s4));
+  }
+}
 :root .live-shell .card.kpi > .kpi-value {
   display: block;
   min-width: 0;
