@@ -28,6 +28,11 @@ test('block rules: each §9 detector catches its defect and accepts the repaired
       assert(!(await types(page)).includes(type), `${type} must clear after the fix`);
     };
 
+    await check(`<ul><li data-attention="critical" style="box-shadow:inset 3px 0 0 #b00">Критичный остаток</li></ul>`,
+      'attention-stripe-overlap', 'li{padding-inline-start:8px}');
+    await page.setContent(base + '<main><ul><li data-attention="critical" style="box-shadow:3px 0 0 #b00">Внешняя тень</li></ul></main>');
+    assert(!((await types(page)).includes('attention-stripe-overlap')));
+
     // Glued «Почему?» / «Открыть»: 0 px, then the shared 8 px gap.
     await check(`<section class="card"><div class="card-heading"><h2>Аномалии</h2></div><p>Строка</p><div class="row" style="display:flex"><button class="button">Почему?</button><button class="button">Открыть</button></div></section>`,
       'button-tight', '.row{gap:8px}');
@@ -59,6 +64,11 @@ test('block rules: each §9 detector catches its defect and accepts the repaired
     // Short card beside a tall one without stretch.
     await check(`<div class="grid" style="align-items:start"><section class="card"><div class="card-heading"><h2>Сводка дня</h2></div><p>Коротко</p></section><section class="card"><div class="card-heading"><h2>Аномалии</h2></div><p style="height:300px">Длинный список</p></section></div>`,
       'row-height', '.grid{align-items:stretch!important}');
+    await page.setContent(base + `<main><div class="grid" style="align-items:start">
+      <details class="card" open><summary>Что считать</summary><div style="height:200px">Метрики</div></details>
+      <details class="card"><summary>Как показать</summary><p>Варианты</p></details>
+    </div></main>`);
+    assert(!(await types(page)).includes('row-height'));
     // A footer pinned far below a short body leaves a hole.
     await check(`<section class="card" style="height:400px"><div class="card-heading"><h2>Задачи</h2></div><p>Одна строка</p><div class="footer" style="margin-top:auto">Все задачи</div></section>`,
       'empty-gap', '.card{height:auto!important}');

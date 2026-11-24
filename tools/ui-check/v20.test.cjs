@@ -56,6 +56,17 @@ test('V20 checks fixed menus, clipped text and blocked controls, and allows scro
     await page.addStyleTag({ content: '.menu{left:20px;width:300px;overflow:auto}.item{width:auto;white-space:normal}main{padding-bottom:70px}' });
     assert.deepEqual(await page.evaluate(visualReadability), []);
     assert.deepEqual(await page.evaluate(visualReadability, { overlayOnly: true }), []);
+    await page.setContent(`<style>
+      .excerpt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:160px}
+    </style><section role="dialog">
+      <p class="excerpt">Длинный отзыв покупателя с подробным описанием заказа и доставки.</p>
+      <button>Показать текст полностью</button>
+      <p class="excerpt">Другое длинное сообщение покупателя без возможности раскрытия.</p>
+      <button>Закрыть</button>
+    </section>`);
+    const clipped = await page.evaluate(visualReadability, { overlayOnly: true });
+    assert.deepEqual(clipped.filter(d => d.type === 'overlay-text-cut').map(d => d.text),
+      ['Другое длинное сообщение покупателя без возможности раскрытия.']);
   } finally { await browser.close(); }
 });
 

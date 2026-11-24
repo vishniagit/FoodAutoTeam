@@ -1,7 +1,8 @@
 // H17 block rules (docs/platform/design/block-rules.md §9). Runs in the browser and
 // returns {type, text, rect, path, detail} like the other sweep detectors.
 // Types: button-tight, button-height, header-without-title, header-wrap-phone,
-// control-outside-card, row-height, empty-gap, kpi-overflow, kpi-font.
+// control-outside-card, row-height, empty-gap, kpi-overflow, kpi-font,
+// attention-stripe-overlap.
 function blockRules() {
   const root = document.querySelector('main') || document.body;
   const defects = [];
@@ -37,6 +38,29 @@ function blockRules() {
   const cards = [...root.querySelectorAll('.card')].filter(shown);
   const host = el => el.closest('.card,.page-header') || root;
   const sameLine = (a, b) => { const top = Math.max(a.top, b.top), bottom = Math.min(a.bottom, b.bottom); return bottom - top > Math.min(a.height, b.height) / 2; };
+
+  for (const row of root.querySelectorAll(':is(li,.block-row,.card)[data-attention]')) {
+    if (!shown(row)) continue;
+    const style = getComputedStyle(row);
+    // The solid inset shadow occupies the padding box and does not affect layout.
+    const stripe = style.boxShadow.match(/\b([1-9]\d*(?:\.\d+)?)px 0px 0px 0px inset\b/);
+    if (!stripe) continue;
+    const start = row.getBoundingClientRect().left + parseFloat(style.borderLeftWidth);
+    const end = start + Number(stripe[1]);
+    const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent.trim() || !shown(node.parentElement)) continue;
+      const clip = visibleRect(node.parentElement);
+      if (!clip) continue;
+      range.selectNodeContents(node);
+      const overlap = [...range.getClientRects()].some(rect =>
+        Math.min(rect.right, clip.right, end) - Math.max(rect.left, clip.left, start) > 0.5);
+      if (!overlap) continue;
+      add('attention-stripe-overlap', row, 'text intersects the solid inset attention stripe');
+      break;
+    }
+  }
 
   // button-tight / button-height: buttons on one line within one card or page header.
   // F21 field-tight: inputs, native selects and select triggers are checked the same way.
@@ -103,7 +127,10 @@ function blockRules() {
   const parents = new Set(cards.map(card => card.closest('.p23-block') || card).map(el => el.parentElement));
   for (const parent of parents) {
     if (!parent) continue;
-    const items = [...parent.children].filter(el => shown(el) && (el.matches('.p23-block,.card')) && inFlow(el));
+    // Each native disclosure can expand independently. Its collapsed and
+    // expanded height is part of the control state, even in a shared row.
+    const items = [...parent.children].filter(el =>
+      el.matches('.p23-block,.card') && !el.matches('details') && shown(el) && inFlow(el));
     const rows = new Map();
     for (const el of items) { const r = el.getBoundingClientRect(); const key = Math.round(r.top / 3); (rows.get(key) || rows.set(key, []).get(key)).push([el, r]); }
     for (const row of rows.values()) {

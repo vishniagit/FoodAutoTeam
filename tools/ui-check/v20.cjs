@@ -138,6 +138,13 @@ function visualReadability({ overlayOnly = false, navigation = true } = {}) {
           const cutsX = ['hidden', 'clip'].includes(style.overflowX) && clip.scrollWidth > clip.clientWidth + 2;
           const cutsY = ['hidden', 'clip'].includes(style.overflowY) && clip.scrollHeight > clip.clientHeight + 2;
           if ((!cutsX && !cutsY) || !clip.clientWidth) continue;
+          const reveal = clip.nextElementSibling;
+          if (!cutsX && cutsY && Number(style.webkitLineClamp) > 0 && reveal?.matches('button,[role="button"]') &&
+              !reveal.matches(':disabled,[aria-disabled="true"]') && visible(reveal)) {
+            const label = (reveal.getAttribute('aria-label') || reveal.textContent).trim();
+            if ((clip.id && reveal.getAttribute('aria-controls') === clip.id && reveal.getAttribute('aria-expanded') === 'false') ||
+                /^(?:Показать текст полностью|Show full text)$/iu.test(label)) continue;
+          }
           const box = clip.getBoundingClientRect();
           const runs = lines(range, node, 0, node.length);
           if (runs.some(run => (cutsX && (run.right > box.right + 2 || run.left < box.left - 2)) ||
