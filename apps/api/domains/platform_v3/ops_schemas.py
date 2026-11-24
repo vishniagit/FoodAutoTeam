@@ -213,7 +213,7 @@ class SourceHistory(Items):
     changes: list[Data]
 
 
-class Structure(BaseModel):
+class Structure(SnapshotState):
     since: date
     until: date
     rows: list[Data]

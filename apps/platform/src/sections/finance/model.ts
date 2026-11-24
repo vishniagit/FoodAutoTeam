@@ -98,34 +98,31 @@ export function canClose(
   return effectiveRoles(me).includes("head") && closing.can_close;
 }
 export function errorMessage(error: unknown) {
-  return error instanceof FinanceError ? error.message : f.network;
+  return error instanceof FinanceError ? error.message : failure(error);
 }
-export class FinanceError extends Error {
+export class FinanceError extends ApiError {
   constructor(
-    public status: number,
+    status: number,
     message: string,
+    detail?: unknown,
+    retryAfterMs?: number,
   ) {
-    super(message);
+    super(status, detail, retryAfterMs);
+    this.message = message;
   }
 }
 export async function response<T>(
   request: Promise<{ data?: T; error?: unknown; response: Response }>,
 ): Promise<T> {
-  const result = await request;
-  if (!result.response.ok || result.data === undefined) {
-    const detail = record(result.error).detail;
+  try {
+    return await result(request);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    const { status, detail, retryAfterMs } = error;
     throw new FinanceError(
-      result.response.status,
-      typeof detail === "string"
-        ? detail
-        : result.response.status === 403
-          ? f.denied
-          : result.response.status === 422
-            ? f.invalid
-            : f.network,
+      status, typeof detail === "string" && status < 500 ? detail : failure(error), detail, retryAfterMs,
     );
   }
-  return result.data;
 }
 export function eligibleCodes(items: Data[]) {
   return [
@@ -137,3 +134,5 @@ export function eligibleCodes(items: Data[]) {
     ),
   ];
 }
+import { ApiError, result } from "../../api/result";
+import { failure } from "../../ui/RequestState";

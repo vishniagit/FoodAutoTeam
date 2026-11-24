@@ -29,11 +29,20 @@ export const ratesCopy = {
   maximum: "По максимальной цене акции",
   from: "с",
   until: "до",
+  factPeriod: (range: string, days: string) => `Ставки рассчитаны за ${range} (${days} по фактам)`,
 };
 
 type Origin = components["schemas"]["RateOrigin"];
 type Rate = components["schemas"]["ResolvedRates"];
 const pct = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 4 });
+const dayCount = new Intl.NumberFormat("ru-RU", { style: "unit", unit: "day", unitDisplay: "long" });
+
+export function factPeriod([since, until]: readonly string[]) {
+  if (!since || !until) return null;
+  const end = date(until);
+  const start = since.slice(0, 4) === until.slice(0, 4) ? date(since).slice(0, 5) : date(since);
+  return ratesCopy.factPeriod(`${start}–${end}`, dayCount.format((Date.parse(until) - Date.parse(since)) / 86_400_000 + 1));
+}
 
 export function rateSource(source?: Origin | null) {
   if (!source) return ratesCopy.noData;

@@ -28,6 +28,7 @@ export const anomalyCopy = {
   strong: "сильное отклонение",
   notable: "заметное отклонение",
   replenish: "Пополнить",
+  openStock: "Открыть остатки SKU",
   open: "Открыть",
   expenses: "К расходам",
 };
@@ -38,7 +39,7 @@ export type AnomalyAttention = "critical" | "serious" | undefined;
 const providers: Record<string, string> = { wb: "WB", ozon: "Ozon", ym: "ЯМ" };
 const units = (v: string) => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 }).format(Number(v));
 
-export function describeAnomaly(item: AnomalyItem) {
+export function describeAnomaly(item: AnomalyItem, canReplenish: boolean) {
   const match = /^(.*) · (wb|ozon|ym)$/.exec(item.object);
   const name = match ? match[1] : item.object,
     provider = match ? providers[match[2]] : "";
@@ -50,12 +51,16 @@ export function describeAnomaly(item: AnomalyItem) {
       name,
       event: `Остаток ${provider} упал до 0 (накануне ${units(item.expected)} шт.)`,
       title: `Остаток ${provider} упал до 0 (накануне ${units(item.expected)} шт.): ${name}`,
-      action: "пополнить поставку или проверить связь карточки",
+      action: canReplenish ? "пополнить поставку или проверить связь карточки" : "проверить остаток и связь карточки",
       severity: anomalyCopy.urgent,
       attention: "critical" as AnomalyAttention,
       basis: "Товар продавался, а остаток на площадке закончился",
-      href: `/supply?tab=replenishment${sku ? `&selected=${encodeURIComponent(sku)}` : ""}`,
-      go: anomalyCopy.replenish,
+      href: `/supply?${new URLSearchParams({
+        tab: canReplenish ? "replenishment" : "stock",
+        ...(sku ? { selected: sku } : {}),
+        ...(!canReplenish && match ? { provider: match[2] } : {}),
+      })}`,
+      go: canReplenish ? anomalyCopy.replenish : anomalyCopy.openStock,
     };
   if (item.metric === "expense") {
     const ratio = expected > 0 ? new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 }).format(value / expected) : null;

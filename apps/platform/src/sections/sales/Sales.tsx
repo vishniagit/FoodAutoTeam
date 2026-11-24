@@ -15,6 +15,7 @@ import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { chartDestination } from "../../experience/chart-destination";
 import {
   DrillLink,
+  useAddressTab,
   useScreenState,
   useDrillDown,
 } from "../../experience/Navigation";
@@ -48,7 +49,7 @@ import { useOverview, useTrends } from "./queries";
 import { Value, Missing } from "./shared";
 import Chart from "./Chart";
 import { Trends, ABC, Geo, Funnel, Ads } from "./analytics";
-import Prices from "./Prices";
+import Prices, { usePriceTab } from "./Prices";
 import { Elasticity } from "./A7Analytics";
 import { a7 } from "../insights/analyses-copy";
 import MarketplaceReport from "./MarketplaceReport";
@@ -82,11 +83,14 @@ export default function Sales({
   });
   const salesAccess = me.permissions.includes("sales.read");
   const canReadMarketplaceReport = me.permissions.includes("marketplace_reports.read");
-  const [storedTab, setTab] = useScreenState(
-    "tab",
-    (params) => params.get("tab") || "overview",
+  const items = t.tabs.filter(item =>
+    (salesAccess || item.value === "ads") &&
+    (item.value !== "elasticity" || me.permissions.includes("finance.read")) &&
+    (item.value !== "marketplaces" || canReadMarketplaceReport)
   );
-  const tab = salesAccess ? storedTab : "ads";
+  const [tab, setTab] = useAddressTab(items.map(item => item.value), salesAccess ? "overview" : "ads");
+  const priceTabs = usePriceTab(me);
+  const priceFilters = tab === "prices" ? priceTabs.active : undefined;
   const [marketingTab, setMarketingTab] = useMarketingTab(me);
   const showSalesFilters = tab !== "ads" || marketingTab === "campaigns";
   const [periodTouched, setPeriodTouched] = useState(() => new URLSearchParams(location.search).has("period"));
@@ -103,7 +107,7 @@ export default function Sales({
       <div className="p5-tabs">
         <Tabs
           afterList={showSalesFilters ? <>
-      <Toolbar actions={<OverflowActions>      {!["marketplaces", "signals", "elasticity"].includes(tab) && (
+      <Toolbar actions={<OverflowActions>      {(priceFilters?.export ?? !["marketplaces", "signals", "elasticity"].includes(tab)) && (
         <ExportButton
           run={() =>
             response(
@@ -121,12 +125,12 @@ export default function Sales({
         />
       )}</OverflowActions>}>
         <div className="p5-toolbar row">
-          <PeriodPicker
+          {(priceFilters?.period ?? true) && <PeriodPicker
             mode="period"
             label={t.period}
             value={filters.period}
             onChange={(period) => change({ period })}
-          />
+          />}
           <Select
             label={t.provider}
             value={filters.provider}
@@ -135,7 +139,7 @@ export default function Sales({
               change({ provider: provider as Filters["provider"] })
             }
           />
-          <span className="field-with-help">
+          {(priceFilters?.compare ?? true) && <span className="field-with-help">
             <Select
               label={t.compare}
               value={filters.compare}
@@ -149,19 +153,15 @@ export default function Sales({
               text={motionCopy.compareHelp}
               example={motionCopy.compareExample}
             />
-          </span>
+          </span>}
         </div>
       </Toolbar>
 
           </> : undefined}
           value={tab}
-          onChange={setTab}
+          onChange={(value) => setTab(value as typeof tab)}
           label={t.title}
-          items={t.tabs.filter(item =>
-            (salesAccess || item.value === "ads") &&
-            (item.value !== "elasticity" || me.permissions.includes("finance.read")) &&
-            (item.value !== "marketplaces" || canReadMarketplaceReport)
-          ).map((item) => ({
+          items={items.map((item) => ({
             ...item,
             content:
               tab === item.value ? (
@@ -178,7 +178,7 @@ export default function Sales({
                 ) : item.value === "funnel" ? (
                   <Funnel filters={filters} />
                 ) : item.value === "prices" ? (
-                  <Prices filters={filters} me={me} />
+                  <Prices filters={filters} me={me} tabs={priceTabs} />
                 ) : item.value === "marketplaces" ? (
                   <MarketplaceReport filters={filters} me={me} />
                 ) : item.value === "signals" ? (
@@ -224,11 +224,7 @@ function Overview({
   const dailyLabels = useMemo(() => daily?.labels.map(date) ?? [], [daily]);
   return (
     <ScreenLayout evidence={{ ...responseEvidence(data), filters }} page="sales" className="stack dashboard-gap p5-overview">
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       {data && (
         <>
           {[
@@ -494,11 +490,7 @@ function Overview({
           </ScreenBlock>
           <ScreenBlock id="movers" title={motionCopy.blockTitles.movers}>
             <Card title={t.signals}>
-              <QueryState
-                pending={trends.isPending}
-                error={trends.error}
-                retry={() => void trends.refetch()}
-              />
+              <QueryState query={trends} />
               {trends.data && (
                 <Movers data={trends.data} select={select} filters={filters} />
               )}

@@ -144,7 +144,7 @@ export default function ProductPulse({ id }: { id: string }) {
         {selectedProvider && <Select label={ms1.provider} value={selectedProvider} onChange={value => setProvider(value as Provider)}
           options={available.map(value => ({ value, label: providerName(value) }))} />}
       </div>
-      <QueryState pending={query.isPending} error={query.error} retry={() => void query.refetch()} />
+      <QueryState query={query} />
       {data && !evidence && <EmptyState title={ms1.noData} reason={available.length > 1 ? ms1.pulseEmptyProvider
         : available.length ? ms1.pulseEmptySingle : data.reason ?? ms1.noObservation} />}
       {data && selectedProvider && evidence && <>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { components } from "../../api/schema";
 import { api } from "../../api/client";
@@ -9,6 +9,7 @@ import { QueryState } from "../../shell/Screens";
 import { result } from "../../shell/model";
 import { Badge, Button, Card, Checkbox, EmptyState, Select, Textarea } from "../../ui/primitives";
 import { TableRows } from "../../ui/TableRows";
+import { usePhoneLayout } from "../../ui/usePhoneLayout";
 import { ActionDetail } from "../factory/Actions";
 import { adSearchCopy as c, bidCopy } from "../ads-search/copy";
 import { mergedMinus, minusChanges, minusTerms, showMoney, showNumber, showPercent } from "../ads-search/model";
@@ -30,8 +31,9 @@ export function useAdsDetail({period, provider, compare}: Filters) {
   });
 }
 
-function CampaignTable({ rows, provider, select, period, financial }: {
+function CampaignTable({ rows, provider, select, selected, period, financial }: {
   rows: Campaign[]; provider: Campaign["provider"]; select: (campaign: Campaign) => void;
+  selected?: Campaign;
   period: Detail["period"]; financial: boolean;
 }) {
   const adsExplain = useExplain();
@@ -44,7 +46,8 @@ function CampaignTable({ rows, provider, select, period, financial }: {
   return <TableRows tableId={`ads-search.${provider}.campaigns`} caption={provider === "wb" ? c.wb : c.ozon}
     headings={headings} defaultVisible={headings.map((_, index) => index)}>
     {rows.map(row => <tr key={`${row.account_id}/${row.campaign_id}`}>
-      <td><button type="button" className="ms3-text-button" onClick={() => select(row)}>{row.title}</button></td>
+      <td><button type="button" className="ms3-text-button" aria-current={selected === row || undefined}
+        onClick={() => select(row)}>{row.title}</button></td>
       {financial && <td className="numeric">{provider === "wb" && row.spend != null && adsExplain ?
         <ExplainValue request={{source: "ads_clusters", metric: "campaign_spend", period,
           filters: {account_id: row.account_id, campaign_id: row.campaign_id}}}>{showMoney(row.spend)}</ExplainValue>
@@ -74,7 +77,7 @@ export function Campaigns({ data, provider, period, draftActor }: {
       const selection = campaigns.find(row => row.account_id === selected?.account_id && row.campaign_id === selected.campaign_id);
       return <Card key={key} title={key === "wb" ? c.wb : c.ozon} className="stack">
           {campaigns.length ? <>
-            <CampaignTable rows={campaigns} provider={key} select={setSelected} period={data.period} financial={financial} />
+            <CampaignTable rows={campaigns} provider={key} select={setSelected} selected={selection} period={data.period} financial={financial} />
             {selection && <CampaignDetail key={`${selection.account_id}/${selection.campaign_id}`} campaign={selection}
               period={period} financial={financial} draftActor={draftActor} />}
           </> : <EmptyState title={c.noData} reason={key === "ozon" && !data.ozon_connected ? c.noOzon : c.noAds} />}
@@ -87,15 +90,23 @@ function CampaignDetail({ campaign, period, financial, draftActor }: {
   campaign: Campaign; period: string; financial: boolean; draftActor?: string;
 }) {
   const [sku, setSku] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const phone = usePhoneLayout();
   const query = useQuery({ queryKey: ["platform", "ads-search", "campaign", campaign.account_id, campaign.campaign_id, period, sku],
     queryFn: ({ signal }) => result(api.GET("/v3/sales/ads/detail", {params: {query: {
       account_id: campaign.account_id, campaign_id: campaign.campaign_id, provider: campaign.provider, sku: sku || undefined, period,
     }}, signal})), staleTime: 60_000 });
   const rows = query.data?.products;
   const isWb = campaign.provider === "wb";
+  useLayoutEffect(() => {
+    if (phone && isWb) {
+      heading.current?.scrollIntoView({ block: "start" });
+      heading.current?.focus({ preventScroll: true });
+    }
+  }, [phone, isWb, campaign.campaign_id]);
   const product = rows?.find(row => row.external_sku === sku);
   return <div className="ms3-detail stack">
-    <h3>{campaign.title}</h3>
+    <h3 ref={heading} tabIndex={-1}>{campaign.title}</h3>
     {isWb && <dl className="ms3-campaign-strip">
       {financial && <><div><dt>{c.spend}</dt><dd>{showMoney(campaign.spend)}</dd></div>
         <div><dt>{c.outOfClusters}</dt><dd>{showMoney(campaign.reconciliation?.outside_clusters)}</dd></div>
@@ -111,7 +122,7 @@ function CampaignDetail({ campaign, period, financial, draftActor }: {
     {isWb && (rows?.length || sku) ? <div className="ms3-fields"><Select label={c.sku} value={sku || "none"}
       onChange={value => setSku(value === "none" ? "" : value)} options={[{value: "none", label: c.pickSku}, ...(rows ?? []).map(row =>
         ({value: row.external_sku, label: `${row.external_sku} · ${row.title}${row.clusters ? ` · ${c.clustersCount(row.clusters)}` : ""}`}))]} /></div> : null}
-    <QueryState pending={query.isPending} error={query.error} retry={() => void query.refetch()} />
+    <QueryState query={query} />
     {rows && (rows.length ? (!isWb || !sku) && <TableRows tableId={`ads-search.${campaign.provider}.products`}
       caption={c.product} headings={[c.product, c.sku, c.clustersColumn, ...(financial ? [c.spend] : []), c.clicks, c.orders, ...(financial ? [c.drr] : [])]}>
       {rows.map(row => <tr key={row.external_sku}>

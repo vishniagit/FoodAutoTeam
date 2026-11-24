@@ -98,11 +98,7 @@ export default function Signals({ filters, me,
           )
         }
       />
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       {query.data && (
         <>
           <Focus />
@@ -289,11 +285,7 @@ export default function Signals({ filters, me,
         title={blockTitle(t.decisions, layoutCopy.details)}
       >
         <Card title={t.decisions}>
-        <QueryState
-          pending={decisions.isPending}
-          error={decisions.error}
-          retry={() => void decisions.refetch()}
-        />
+        <QueryState query={decisions} />
         {decisions.data?.pages
           .flatMap((p) => p.items)
           .map((d) => (
@@ -324,11 +316,7 @@ export default function Signals({ filters, me,
           description={sales.draftDescription}
           onOpenChange={(open) => !open && setDraftOffer("")}
         >
-          <QueryState
-            pending={prices.isPending}
-            error={prices.error}
-            retry={() => void prices.refetch()}
-          />
+          <QueryState query={prices} />
           {prices.data && <EmptyState reason={sales.noContext} />}
         </Dialog>
       )}
@@ -484,11 +472,7 @@ function DecisionItem({ value }: { value: Decision }) {
       <p>{value.note}</p>
       {expanded && (
         <>
-          <QueryState
-            pending={detail.isPending}
-            error={detail.error}
-            retry={() => void detail.refetch()}
-          />
+          <QueryState query={detail} />
           <ol>
             {value.history.map((event, i) => (
               <li key={i}>

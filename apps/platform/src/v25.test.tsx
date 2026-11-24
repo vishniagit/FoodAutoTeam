@@ -59,10 +59,10 @@ describe("V25 «Мой день»", () => {
     expect(syncProblem({ last_success_at: "2026-11-16T08:00:00Z" }, now)).toBe("больше суток без обновления");
     expect(syncProblem({ last_success_at: "2026-11-18T08:00:00Z" }, now)).toBeNull();
     const base = { kind: "spike", object: "Батончик · wb", value: "1", expected: "10", day: "2026-11-17", href: "/sales" };
-    expect(describeAnomaly({ ...base, metric: "units", z: -6 }).attention).toBe("critical");
-    expect(describeAnomaly({ ...base, metric: "units", z: -3 }).attention).toBe("serious");
-    expect(describeAnomaly({ ...base, metric: "units", value: "40", z: 6 }).attention).toBeUndefined();
-    expect(describeAnomaly({ ...base, kind: "stockout", metric: "stock", value: "0", expected: "83" }).attention).toBe("critical");
+    expect(describeAnomaly({ ...base, metric: "units", z: -6 }, true).attention).toBe("critical");
+    expect(describeAnomaly({ ...base, metric: "units", z: -3 }, true).attention).toBe("serious");
+    expect(describeAnomaly({ ...base, metric: "units", value: "40", z: 6 }, true).attention).toBeUndefined();
+    expect(describeAnomaly({ ...base, kind: "stockout", metric: "stock", value: "0", expected: "83" }, false).attention).toBe("critical");
   });
   it("marks a loss with an icon and a word, not colour alone", () => {
     const { container } = render(

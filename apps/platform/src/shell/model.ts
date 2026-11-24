@@ -7,18 +7,8 @@ export type Prefs = Required<components["schemas"]["Prefs"]>;
 export type Me = Omit<components["schemas"]["Me"], "prefs"> & { prefs: Prefs };
 export type ObjectTab = components["schemas"]["ObjectTab"];
 export type SearchItem = components["schemas"]["SearchItem"];
-export class ApiError extends Error {
-  constructor(public status: number) {
-    super(String(status));
-  }
-}
-export async function result<T>(
-  request: Promise<{ data?: T; response: Response }>,
-): Promise<T> {
-  const { data, response } = await request;
-  if (!response.ok || data === undefined) throw new ApiError(response.status);
-  return data;
-}
+import { result } from "../api/result";
+export { ApiError, result } from "../api/result";
 export const sessionKey = ["session"] as const;
 export const getMe = async (): Promise<Me> => {
   const me = await result(api.GET("/v3/me"));

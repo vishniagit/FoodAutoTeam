@@ -1,5 +1,7 @@
 """Supply drill-down over the replenishment, stock and delivery projections."""
 
+from decimal import InvalidOperation
+
 from fastapi import HTTPException
 from sqlalchemy import select
 
@@ -87,7 +89,7 @@ def replenish_formula(records, value, depth):
 
 
 def explain(db, user, body, settings):
-    keys(body, {'view', 'sku', 'provider', 'days', 'threshold', 'warehouse', 'offer'})
+    keys(body, {'view', 'sku', 'provider', 'days', 'threshold', 'warehouse', 'offer', 'row_provider', 'offers', 'snapshot_on', 'displayed'})
     view = choose(body, 'view', {'replenishment', 'stock', 'warehouse', 'wb', 'ozon', 'turnover', 'forecast'}, 'replenishment')
     provider = choose(body, 'provider', PROVIDERS, 'all')
     core.authorize(user, 'procurement.read' if view in ('replenishment', 'forecast') else 'catalog.read')
@@ -108,6 +110,19 @@ def explain(db, user, body, settings):
     sku = identity(body, 'sku')
     warehouse = identity(body, 'warehouse')
     offer = identity(body, 'offer')
+    row_provider = choose(body, 'row_provider', set(PROVIDERS) | {'own'}, 'all')
+    snapshot_on = identity(body, 'snapshot_on')
+    displayed = identity(body, 'displayed')
+    try:
+        displayed = decimal(displayed)
+    except InvalidOperation:
+        bad()
+    if displayed is not None and (not sku or not displayed.is_finite()):
+        bad()
+    offers = body.filters.get('offers')
+    if offers is not None and (not isinstance(offers, list) or len(offers) > 500 or
+                               any(not isinstance(code, str) or not code or len(code) > 256 for code in offers)):
+        bad()
     if sku and not db.scalar(select(SKU.id).where(SKU.tenant_id == user['tenant_id'], SKU.id == sku)):
         raise HTTPException(404, 'Товар не найден')
     tenant = user['tenant_id']
@@ -132,6 +147,8 @@ def explain(db, user, body, settings):
                 continue
             pipe = row.get('pipeline') or {}
             day = state.get('as_of') or data['as_of']
+            if snapshot_on and str(day)[:10] != snapshot_on:
+                continue
             value = row.get(metric, pipe.get(metric))
             coordinates = [(None, 'Склад фулфилмента'), (row['supplier_id'], row['supplier_name'] or 'Без поставщика'),
                            (product.category, product.category or 'Без категории'), (product.id, row['name']), dated_key(day)]
@@ -206,7 +223,7 @@ def explain(db, user, body, settings):
             if not sku and not warehouse and not offer and view == 'wb':
                 options['value'] = data['totals']['ship_units' if metric == 'ship' else 'stock'] if rows else None
         else:
-            data = stock_v2.overview(db, user, provider)
+            data = stock_v2.overview(db, user, row_provider if row_provider != 'all' else provider)
             rows = data['products']
         source_at = data.get('updated_at')
         source_signal = strongest((source_warning(settings, data), freshness(settings, 'stock', source_at)))
@@ -216,6 +233,17 @@ def explain(db, user, body, settings):
             if not product or sku and sku != product.id or offer and offer != row.get('external_sku', row.get('nm_id')):
                 continue
             market = row.get('provider', view)
+            if row_provider != 'all' and market != row_provider:
+                continue
+            if snapshot_on and str(row.get('snapshot_on') or '') != snapshot_on:
+                continue
+            if offers is not None and set(offers) != {item['external_sku'] for item in row.get('offers', [])}:
+                continue
+            if sku and row_provider != 'all' and not warehouse:
+                if view == 'stock':
+                    options['value'] = row['available']
+                elif view == 'turnover':
+                    options['value'] = row['inventory_value'] if metric == 'known_value' or row['frozen'] else 0
             location = PROVIDERS.get(market, 'Склад фулфилмента' if market == 'own' else market)
             parts = row.get('clusters') if view == 'ozon' else row.get('regions') if view == 'stock' else None
             parts = parts or [row]
@@ -228,15 +256,20 @@ def explain(db, user, body, settings):
                                         stale=source_signal if row.get('stale') or view in ('wb', 'ozon') else None)
                 value = part.get('ship') if metric == 'ship' else stock if metric == 'stock' else (
                     row['inventory_value'] if metric == 'known_value' or row['frozen'] else 0)
-                at = data.get('until') or row.get('snapshot_on') or str(source_dates.get(market) or source_at or '')[:10]
+                at = row.get('snapshot_on') or data.get('until') or str(source_dates.get(market) or source_at or '')[:10]
                 day = dated_key(at) if at else (None, 'Дата снимка неизвестна')
                 receipts.append(entry([(f'{market}:{store}', store), (None, 'Без поставщика'),
                     (product.category, product.category or 'Без категории'), (product.id, row['name']), day],
                     f'{product.id}:{market}:{store}:{row.get("external_sku", row.get("nm_id", ""))}', row['name'],
                     value, source_label, day=at or None, href=link(ROUTE, sku=product.id), attention=warning))
+    if snapshot_on and not receipts:
+        raise HTTPException(404, 'Снимок изменился. Обновите таблицу остатков.')
     levels = ('warehouse', 'supplier', 'category', 'sku', 'day')
-    return path_response(body, label, unit, levels, receipts, href=href,
-                         warning=source_signal, notes=[note(source_label, href, source_at)], **options)
+    result = path_response(body, label, unit, levels, receipts, href=href,
+                           warning=source_signal, notes=[note(source_label, href, source_at)], **options)
+    if displayed is not None and not body.path and displayed != result.value:
+        raise HTTPException(409, 'Значение изменилось. Обновите таблицу и откройте объяснение ещё раз.')
+    return result
 
 
 def forecast(db, user, body, settings, provider, label, unit):

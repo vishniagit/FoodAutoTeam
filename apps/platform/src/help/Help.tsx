@@ -127,7 +127,7 @@ function ArticleView({ article, open }: { article: Article; open: boolean }) {
             <p key={text}>{text}</p>
           ))}
           {section.table && (
-            <div className="p23-help-table">
+            <div className="p23-help-table" role="region" aria-label={section.heading} tabIndex={0}>
               <table>
                 <thead>
                   <tr>

@@ -16,6 +16,7 @@
 }
 
 .economics-rate-values {
+  container: rate-values / inline-size;
   display: grid;
   gap: var(--s1);
   margin: 0;
@@ -23,9 +24,24 @@
 
 .economics-rate-values > div {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) max-content;
   gap: var(--s2);
   align-items: baseline;
+}
+.economics-rate-values dt {
+  overflow-wrap: normal;
+}
+.economics-rate-number {
+  white-space: nowrap;
+}
+@container rate-values (max-width: 12rem) {
+  .economics-rate-values > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .economics-rate-values dd {
+    text-align: start;
+  }
 }
 
 .economics-rate-values dd {

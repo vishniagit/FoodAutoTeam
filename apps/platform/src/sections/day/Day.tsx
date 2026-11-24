@@ -202,11 +202,7 @@ export default function Day({
       </div>}/>
     <ScreenLayout evidence={responseEvidence(day)} page="home" className="stack dashboard-gap p3-day">
       <SourceFreshness kinds={financial ? ["sales", "finance", "tonya", "fulfillment"] : ["sales", "fulfillment"]} />
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       {reports && (
         <ScreenBlock id="ask" title={motionCopy.blockTitles.ask}>
           <AskData key={me.id} me={me} go={go} compact />

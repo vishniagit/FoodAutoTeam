@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { components } from "../../api/schema";
-import { freezeRequest, rateRows, rateSource } from "./economics-model";
+import { factPeriod, freezeRequest, rateRows, rateSource } from "./economics-model";
 
 const source = {
   kind: "sku",
@@ -20,6 +20,10 @@ const row: components["schemas"]["ResolvedRates"] = {
 };
 
 describe("economics rates", () => {
+  it("formats the inclusive window from the API", () => {
+    expect(factPeriod(["2026-08-26", "2026-11-23"])).toBe("Ставки рассчитаны за 26.08–23.11.2026 (90 дней по фактам)");
+    expect(factPeriod(["2026-12-31", "2027-01-01"])).toBe("Ставки рассчитаны за 31.12.2026–01.01.2027 (2 дня по фактам)");
+  });
   it("shows factual dates, monetary precision, and known zeros", () => {
     expect(rateSource(source)).toBe("Факты SKU · 22.08.2026–20.11.2026");
     const [commission, logistics, , storage] = rateRows(row);

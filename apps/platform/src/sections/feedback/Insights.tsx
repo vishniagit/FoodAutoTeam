@@ -76,11 +76,7 @@ function InsightBody() {
         />
         <small className="muted">{f.analyticsHint}</small>
       </Toolbar>
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       {data && (
         <>
           <ScreenBlock id="summary" title={layoutCopy.summary}>

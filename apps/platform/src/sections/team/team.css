@@ -36,6 +36,9 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--s4);
 }
+.p13b-tasks {
+  container: employee-tasks / inline-size;
+}
 .p13b-task {
   display: flex;
   flex-wrap: wrap;
@@ -45,7 +48,7 @@
   border-bottom: 1px solid var(--border);
 }
 .p13b-task > div:first-child {
-  flex: 1;
+  flex: 1 1 12rem;
   min-width: 0;
 }
 .p13b-task .button {
@@ -63,8 +66,23 @@
   overflow: hidden;
   line-height: 1.4;
 }
-@media (max-width: 760px) {
+.p13b-task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: end;
+  min-inline-size: 0;
+}
+.p13b-task-actions > .select-field {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+  max-inline-size: 15rem;
+}
+@container employee-tasks (max-width: 40rem) {
   .p13b-task > div:first-child {
+    flex-basis: 100%;
+  }
+  .p13b-task-actions {
     flex-basis: 100%;
   }
 }

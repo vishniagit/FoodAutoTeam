@@ -100,7 +100,7 @@ class PriceItem(c.PriceItem):
     action_context: dict | None = None
 
 
-class Prices(c.Prices):
+class Prices(c.Prices, c.SnapshotState):
     period: c.Period | None = None
     items: list[PriceItem]
     effects: list[Effect]

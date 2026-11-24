@@ -1,0 +1,12 @@
+.text-excerpt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: var(--type-body-line);
+  margin-block: var(--s1);
+}
+.text-excerpt[data-expanded="false"] {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

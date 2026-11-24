@@ -648,6 +648,14 @@ main:has(.p23-route:not([hidden]) .p31-tasks) > .p23-help-trigger {
     white-space: normal;
     -webkit-line-clamp: 2;
   }
+  .p31-list .p31-task.p24-task {
+    flex-wrap: wrap;
+  }
+  .p31-list .p31-task-title {
+    flex: 1 0 min(100%, 12rem);
+    display: block;
+    max-height: none;
+  }
   .t1-source {
     max-width: 70px;
   }

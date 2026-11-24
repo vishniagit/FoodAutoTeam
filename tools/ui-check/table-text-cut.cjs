@@ -5,8 +5,8 @@
 //   under a clipping overflow or line clamp) with no way to read it. A title tooltip counts
 //   for ordinary columns, never for long-text columns (.col-longtext: comment, basis,
 //   reason, decision, note, description, product name).
-// - table-overflow: at a viewport of 1280 px or more, a table scrolls horizontally inside
-//   itself although it is not marked as a wide analytical table ([data-table-wide]).
+// - table-overflow: a table scrolls in a desktop content area wide enough to
+//   fit normal columns. A docked inspector can leave much less room than the viewport.
 function tableTextCut() {
   const root = document.querySelector('main') || document.body;
   const defects = [];
@@ -52,7 +52,7 @@ function tableTextCut() {
         detail: `${clipsY ? `${el.scrollHeight}px of text in ${el.clientHeight}px` : `${el.scrollWidth}px of text in ${el.clientWidth}px`}${long ? ', long-text column (a tooltip does not count)' : ', no tooltip'}`});
     }
   }
-  if (innerWidth >= 1280) {
+  if (innerWidth >= 1280 && root.clientWidth >= 960) {
     for (const scroller of [...root.querySelectorAll('.table-scroll')].filter(shown)) {
       if (scroller.closest('[data-table-wide]')) continue;
       const table = scroller.querySelector('table');

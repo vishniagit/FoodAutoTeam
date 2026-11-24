@@ -19,8 +19,7 @@ async function auditRoutes(routes, read, me) {
       if (tab === 'fulfillment' && !has('finance.read')) continue;
       if (tab === 'conditions' && !(has('catalog.read') && has('suppliers.read'))) continue;
     }
-    // The Settings tabs are local state (including Synchronizations, which
-    // the URL normalizer redirects). The sweep clicks the visible tabs.
+    // The sweep opens the permitted Settings tabs from the profile.
     if (url.pathname === '/settings' && tab !== 'profile') continue;
     if (url.pathname === '/reports' && tab === 'marketplaces') {
       if (!has('marketplace_reports.read')) continue;
@@ -42,7 +41,8 @@ async function auditRoutes(routes, read, me) {
       out.push(...presetted(route, 'provider', ['wb', 'ozon']));
     }
     if (url.pathname === '/sales' && tab === 'prices') {
-      out.push(...presetted(route, 'priceTab', ['competition', 'promos', 'floors']));
+      out.push(...presetted(route, 'priceTab', ['competition', 'promos', 'floors',
+        ...(has('price_economics.read') ? ['economics'] : [])]));
     }
     if (url.pathname === '/sales' && tab === 'ads' && has('sales.read')) {
       out.push(...['wb', 'ozon'].map(provider => route + '&marketing=campaigns&provider=' + provider));
@@ -73,6 +73,10 @@ async function auditRoutes(routes, read, me) {
   if (has('autopilot.read') && routes.includes('/autopilot?tab=queue')) {
     const draft = (await read('/api/v3/autopilot/decisions?status=draft&limit=1'))?.items?.[0];
     if (draft) out.push('/autopilot?tab=queue&action=' + encodeURIComponent(draft.id));
+  }
+  if (has('mp_actions.read') && routes.includes('/factory?tab=queue')) {
+    const draft = (await read('/api/v3/actions?status=draft&limit=1'))?.items?.[0];
+    if (draft) out.push('/factory?tab=queue&action=' + encodeURIComponent(draft.id));
   }
   if (routes.some(route => route.startsWith('/reports?'))) {
     const report = (await read('/api/v3/reports'))?.items?.[0];

@@ -37,6 +37,9 @@ test('table-text-cut: clamped long text, tooltips and wide tables', async () => 
     // A table wider than its frame at 1440 px, unless marked wide.
     await check(`<section class="data-table"><div class="table-scroll" style="width:600px"><table style="width:1200px"><tr><td>Название</td><td>1</td></tr></table></div></section>`,
       'table-overflow', '.table-scroll table{width:100%!important}');
+    await page.setContent(base + `<main style="width:720px"><div class="table-scroll" style="width:600px"><table style="width:1200px">
+      <tr><td>Таблица рядом с инспектором</td></tr></table></div></main>`);
+    assert.deepEqual(await types(page), []);
     // Ordinary ellipsis with a tooltip, and a wide analytical table, are fine.
     await page.setContent(base + `<main><div class="table-scroll"><table><tr><td><div class="one" title="Москва и Московская область" style="width:80px">Москва и Московская область</div></td></tr></table></div>
       <section class="data-table" data-table-wide="true"><div class="table-scroll" style="width:600px"><table style="width:1200px"><tr><td>A16</td></tr></table></div></section></main>`);

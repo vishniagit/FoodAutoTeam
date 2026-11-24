@@ -15,6 +15,7 @@ import { a7 } from "../insights/analyses-copy";
 import { ForecastSummary } from "./ForecastSummary";
 import { lazyWithRetry as lazy } from "../../ui/lazyWithRetry";
 import { dailyDemand } from "./model";
+import { supplyRowRequest } from "./explain-row";
 import OnecMatching from "./OnecMatching";
 import Fulfillment from "./Fulfillment";
 import { ff } from "./fulfillment-copy";
@@ -23,7 +24,7 @@ import { f1 } from "./f1-copy";
 import { FilterBar as Toolbar } from "../../ui/FilterBar";
 import { SectionTabs } from "../../ui/SectionTabs";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
-import { useScreenState, useScreenParams } from "../../experience/Navigation";
+import { useAddressTab, useScreenState, useScreenParams } from "../../experience/Navigation";
 import { p23 as motionCopy } from "../../i18n/p23";
 import { p20 } from "../../i18n/p20";
 import { Suspense, useMemo, useRef, useState } from "react";
@@ -112,18 +113,15 @@ export default function Supply({
           ].includes(value)
         ? "setup" : "daily";
   const legacy = legacyMarketplaceTabs[params.get("tab") ?? ""];
-  const [tab, setTab] = useScreenState<Tab | ProcurementTab>("tab", () => {
-    const requested = (legacy ? "marketplace" : params.get("tab")) as Tab | ProcurementTab;
-    return allTabs.includes(requested) ? requested : (allowed[0] ?? "stock");
-  });
+  const [tab, setTab] = useAddressTab(allTabs, legacy ? "marketplace" : allowed[0] ?? "stock");
   const [group, setGroup] = useScreenState<MarketplaceGroup>("group", () =>
     legacy ? legacy.group : marketplaceGroup(params.get("group")),
   );
-  const [search, setSearch] = useScreenState("search", ""),
+  const [search, setSearch] = useScreenState("search", () => params.get("q") ?? ""),
     [provider, setProvider] = useState<"all" | "wb" | "ozon" | "ym">(() =>
       legacy ? legacy.provider : marketplaceProvider(params.get("provider")),
     ),
-    [days, setDays] = useState("28");
+    [days, setDays] = useState(() => ["14", "28", "42"].includes(params.get("days") ?? "") ? params.get("days")! : "28");
   return (
     <div className="p12-supply stack dashboard-gap">
       {!allowed.includes("replenishment") && (
@@ -156,11 +154,15 @@ export default function Supply({
                       days: "28",
                     }}
                     onChange={(state) => {
-                      if (allTabs.includes(state.tab as Tab))
-                        setTab(state.tab as Tab);
-                      setSearch(String(state.search ?? ""));
-                      setProvider((state.provider ?? "all") as typeof provider);
-                      setDays(String(state.days ?? "28"));
+                      const nextTab = state.tab as Tab;
+                      const nextSearch = String(state.search ?? "");
+                      const nextProvider = marketplaceProvider(String(state.provider ?? "all"));
+                      const nextDays = String(state.days ?? "28");
+                      if (allTabs.includes(nextTab) && nextTab !== tab)
+                        setTab(nextTab, { q: nextSearch || null, provider: nextProvider, days: nextDays, selected: null });
+                      setSearch(nextSearch);
+                      setProvider(nextProvider);
+                      setDays(nextDays);
                       setFocus("");
                     }}
                   />
@@ -205,7 +207,7 @@ export default function Supply({
           label={t.supply}
           value={tab}
           onChange={(v) => {
-            setTab(v as Tab | ProcurementTab);
+            setTab(v as Tab | ProcurementTab, { selected: null });
             setFocus("");
           }}
           items={allTabs.map((value) => ({
@@ -325,17 +327,16 @@ function SupplyView({
   const since = record(data.period).since;
   const until = record(data.period).until;
   const asOf = data.as_of ?? data.until ?? data.updated_at;
+  const replenishmentDate = record(data.warehouse_freshness).as_of ?? asOf;
   const canTask =
     tab === "replenishment" &&
     me.permissions.includes("procurement.order.write");
   const columns = useMemo<ColumnDef<Row>[]>(() => {
-    const request = (metric: string, row: Row): ExplainRequest | undefined => {
-      if (!["replenishment", "stock", "turnover"].includes(tab) || !row.id) return;
-      return {
-        source: "supply", metric, filters: { view: tab, sku: text(row.id), provider, days, threshold },
-        period: typeof since === "string" && typeof until === "string" ? { since, until } : snapshotPeriod(asOf),
-      };
-    };
+    const request = (metric: string, row: Row, displayed: unknown, warehouse?: string) => supplyRowRequest(metric, row, {
+      view: tab, provider, days, threshold,
+      asOf: tab === "replenishment" ? replenishmentDate : asOf,
+      period: typeof since === "string" && typeof until === "string" ? { since, until } : undefined,
+    }, warehouse, displayed);
     const col = (
       key: string,
       label: string,
@@ -361,9 +362,9 @@ function SupplyView({
           )
         ) : (
           <ExplainValue request={
-            key === "days_stock" ? request(key, r)
-              : key === "inventory_value" && tab === "turnover" ? request("known_value", r)
-                : key === "available" && tab === "stock" ? request("stock", r) : undefined
+            key === "days_stock" ? request(key, r, r[key])
+              : key === "inventory_value" && tab === "turnover" ? request("known_value", r, r[key])
+                : key === "available" && tab === "stock" ? request("stock", r, r[key]) : undefined
           } attention={key === "days_stock" || key === "available" && tab === "stock" ? attentionOf(r.attention) : undefined} label={label}>
             <Value value={r[key]} currency={kind === "money"} reason={r.reason ?? r.next_action} />
           </ExplainValue>
@@ -547,10 +548,11 @@ function SupplyView({
                   }))
                 }
               />
-              <ExplainValue request={request("quantity", r)} label={t.tableQuantity}><Info size={15} aria-hidden="true" /></ExplainValue>
+              {numeric(quantities[text(r.id)] ?? r.quantity) === numeric(r.quantity) &&
+                <ExplainValue request={request("quantity", r, r.quantity)} label={t.tableQuantity}><Info size={15} aria-hidden="true" /></ExplainValue>}
               </div>
             ) : (
-              <ExplainValue request={request("quantity", r)} label={t.tableQuantity}>
+              <ExplainValue request={request("quantity", r, r.quantity)} label={t.tableQuantity}>
                 <Value value={r.quantity} reason={r.reason} />
               </ExplainValue>
             ),
@@ -621,7 +623,9 @@ function SupplyView({
           cell: ({ row: { original: r } }) =>
             rows(r.regions).map((c) => (
               <div key={text(c.name)}>
-                {text(c.name)} · <Value value={c.available} />
+                {text(c.name)} · <ExplainValue request={request("stock", r, c.available, text(c.name))} label={t.available}>
+                  <Value value={c.available} />
+                </ExplainValue>
               </div>
             )),
         },
@@ -704,7 +708,7 @@ function SupplyView({
   }, [
     tab,
     canTask, visible, selected, select, data.kinds, quantities,
-    me.permissions, provider, days, threshold, since, until, asOf, finance, lossSummary?.period,
+    me.permissions, provider, days, threshold, since, until, asOf, replenishmentDate, finance, lossSummary?.period,
   ]);
   return (
     <ScreenLayout

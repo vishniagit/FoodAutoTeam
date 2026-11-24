@@ -2,7 +2,7 @@ import { ExplainValue } from "../../explain/ExplainValue";
 import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
 import { useExplain } from "../../explain/context";
 import { fixedPeriod, type ExplainRequest } from "../../explain/model";
-import { useScreenParams } from "../../experience/Navigation";
+import { useAddressTab } from "../../experience/Navigation";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import DecisionPreview from "../autopilot/DecisionPreview";
@@ -37,15 +37,23 @@ import { Tabs } from "../../ui/ContentTabs";
 import { p17 } from "./p17-copy";
 type Price = components["schemas"]["PriceItem"];
 type Action = components["schemas"]["Action-Output"];
-export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
+const priceTabs = [
+  { value: "own", label: p17.prices, period: true, compare: true, export: true },
+  { value: "competition", label: p17.competitors, period: true, compare: true, export: false },
+  { value: "promos", label: priceRules.promo, period: false, compare: false, export: false },
+  { value: "floors", label: priceRules.floors, period: true, compare: false, export: false },
+  { value: "economics", label: ratesCopy.tab, period: false, compare: false, export: false },
+] as const;
+
+export function usePriceTab(me: Me) {
+  const items = priceTabs.filter(item => item.value !== "economics" || me.permissions.includes("price_economics.read"));
+  const [value, select] = useAddressTab(items.map(item => item.value), "own", "priceTab");
+  return { items, select, active: items.find(item => item.value === value) ?? priceTabs[0] };
+}
+
+export default function Prices({ filters, me, tabs }: { filters: Filters; me: Me; tabs: ReturnType<typeof usePriceTab> }) {
   const explain = useExplain();
-  const params = useScreenParams();
-  const canReadRates = me.permissions.includes("price_economics.read");
-  const [tab, setTab] = useState(() => {
-    const value = params.get("priceTab");
-    if (value === "economics" && canReadRates) return value;
-    return value === "competition" || value === "promos" || value === "floors" ? value : "own";
-  });
+  const tab = tabs.active.value;
   const [edit, setEdit] = useState<{
       row: Price;
       kind: "price" | "promo_join";
@@ -76,16 +84,10 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
       <Tabs
         label={t.prices}
         value={tab}
-        onChange={setTab}
-        items={[
-          { value: "own", label: p17.prices },
-          { value: "competition", label: p17.competitors },
-          { value: "promos", label: priceRules.promo },
-          { value: "floors", label: priceRules.floors },
-          ...(canReadRates ? [{ value: "economics", label: ratesCopy.tab }] : []),
-        ]}
+        onChange={(value) => tabs.select(value as typeof tab)}
+        items={tabs.items.map(item => ({ ...item }))}
       />
-      {tab === "economics" && canReadRates ? (
+      {tab === "economics" ? (
         <EconomicsRates key={filters.provider} provider={filters.provider} />
       ) : tab === "competition" ? (
         <Competition filters={filters} />
@@ -95,7 +97,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
         </ScreenBlock>
       ) : tab === "floors" ? (
         <ScreenBlock id="price-floors" title={blockTitle(priceRules.floors, layoutCopy.details)}>
-          <QueryState pending={query.isPending} error={query.error} retry={() => void query.refetch()} />
+          <QueryState query={query} />
           {data && <PriceFloors options={data.items.flatMap(({ id, name, provider }) =>
             provider === "wb" || provider === "ozon" || provider === "ym" ? [{ id, name, provider }] : [],
           )} />}
@@ -106,11 +108,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
             {t.queue}
           </Button>
           {queue && <Queue filters={filters} canWrite={canWrite} />}
-          <QueryState
-            pending={query.isPending}
-            error={query.error}
-            retry={() => void query.refetch()}
-          />
+          <QueryState query={query} />
           {data && (
             <>
               <p className="p5-note">{data.snapshot_reason}</p>
@@ -232,7 +230,7 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
                 title={blockTitle(t.promotion, layoutCopy.details)}
               >
                 <Card title={t.promotion}>
-                  <Button onClick={() => setTab("promos")}>{priceRules.promoSelect}</Button>
+                  <Button onClick={() => tabs.select("promos")}>{priceRules.promoSelect}</Button>
                 </Card>
               </ScreenBlock>
               <ScreenBlock
@@ -572,11 +570,7 @@ function Queue({ filters, canWrite }: { filters: Filters; canWrite: boolean }) {
       .filter((r) => ["price", "promo_join"].includes(r.kind)) ?? [];
   return (
     <Card title={t.queue}>
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       {mutation.isError && <p role="alert">{t.failed}</p>}
       {rows.map((row) => {
         const errors =
@@ -611,7 +605,7 @@ function Queue({ filters, canWrite }: { filters: Filters; canWrite: boolean }) {
                   {t.confirm}
                 </Button>
               )}
-              {["draft", "confirmed"].includes(row.status) && canWrite && (
+              {row.can_cancel === true && (
                 <Button
                   disabled={mutation.isPending}
                   onClick={() => mutation.mutate({ row, cancel: true })}

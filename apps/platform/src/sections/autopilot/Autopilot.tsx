@@ -983,12 +983,12 @@ function DecisionList({
             >
               {t.confirm}
             </Button>
-            <Button
+            {chosen.length > 0 && chosen.every(item => item.can_cancel === true) && <Button
               disabled={!chosen.length || decide.isPending}
               onClick={() => decide.mutate("cancel")}
             >
               {t.cancel}
-            </Button>
+            </Button>}
           </div>
         )}
       {chosen.some((item) => item.preview.calculated_economics === true) && <p role="status">{t.factsDryRun}</p>}
@@ -1153,12 +1153,12 @@ function ActionInspector({
                 >
                   {t.confirm}
                 </Button>
-                <Button
+                {item.can_cancel === true && <Button
                   disabled={decide.isPending}
                   onClick={() => decide.mutate("cancel")}
                 >
                   {t.cancel}
-                </Button>
+                </Button>}
               </div>
             </>
           )}

@@ -54,7 +54,7 @@ const slug = s => s.replace(/[^a-z0-9._-]/gi, '_');
         await page.waitForTimeout(600);
         if (process.env.TRANSFER === '1') {
           const source=page.locator('[data-chart-id="sales.daily"]').filter({visible:true});
-          await source.locator('.chart-menu summary').click();
+          await source.locator('.chart-menu-trigger').click();
           await source.getByRole('button',{name:'Открыть в конструкторе отчётов',exact:true}).click();
           await page.locator('[data-chart-id="report-transfer"]').waitFor({state:'visible'});
           await page.waitForTimeout(600);

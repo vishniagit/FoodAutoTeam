@@ -1,11 +1,15 @@
-/** Transport owns retries. Query observers must never multiply them. */
+import { ApiError, NetworkError, retryAfter } from "./result";
+
+/** Transport retries transient failures. Query retries are reserved for snapshot preparation. */
 export const transientStatus = (status: number) => [502, 503, 504].includes(status);
 export const retryDelay = (attempt: number) =>
   Math.min(8000, 500 * 3 ** attempt) + Math.floor(Math.random() * 200);
 export const queryDefaults = {
   staleTime: 60_000,
-  retry: () => false,
-  retryDelay,
+  retry: (failures: number, error: unknown) =>
+    failures < 2 && error instanceof ApiError && error.retryAfterMs !== undefined,
+  retryDelay: (attempt: number, error: unknown) =>
+    (error instanceof ApiError ? error.retryAfterMs : undefined) ?? retryDelay(attempt),
   refetchOnWindowFocus: (query: { state: { dataUpdatedAt: number; errorUpdatedAt: number } }) =>
     Date.now() - Math.max(query.state.dataUpdatedAt, query.state.errorUpdatedAt) >= 60_000,
   refetchIntervalInBackground: false,
@@ -31,12 +35,13 @@ export async function resilientFetch(input: RequestInfo | URL, init?: RequestIni
       const response = await fetch(new Request(request.clone(), {
         signal: AbortSignal.any([request.signal, deadline.signal]),
       }));
-      if (request.method !== "GET" || !transientStatus(response.status) || attempt === 2)
+      if (request.method !== "GET" || !transientStatus(response.status) || retryAfter(response) !== undefined || attempt === 2)
         return response;
       await response.body?.cancel();
     } catch (error) {
-      if (request.method !== "GET" || request.signal.aborted || deadline.signal.aborted || attempt === 2 || !(error instanceof TypeError))
+      if (request.signal.aborted || deadline.signal.aborted || !(error instanceof TypeError))
         throw error;
+      if (request.method !== "GET" || attempt === 2) throw new NetworkError(error.message, { cause: error });
     } finally {
       clearTimeout(timer);
     }

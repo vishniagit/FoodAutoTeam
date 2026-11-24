@@ -190,8 +190,13 @@
 }
 .p23-help-article {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--s3);
   margin-block-end: var(--s4);
+}
+.p23-help-article > * {
+  min-width: 0;
 }
 .p23-help-article summary {
   cursor: pointer;
@@ -212,12 +217,16 @@
 }
 .p23-help-table table {
   border-collapse: collapse;
-  min-width: 100%;
+  width: 100%;
+  min-width: 36rem;
+  table-layout: fixed;
 }
 .p23-help-table th,
 .p23-help-table td {
   text-align: start;
   vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
   padding: var(--s2);
   border-bottom: 1px solid var(--border);
 }

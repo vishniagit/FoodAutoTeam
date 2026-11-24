@@ -3,11 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { api } from "../api/client";
+import { result } from "../api/result";
+import { QueryState } from "../ui/RequestState";
 import { DrillLink } from "../experience/Navigation";
 import { date, oneDecimal } from "../lib/format";
 import { AttentionMark, attentionTitle } from "../ui/Attention";
 import { SidePanel } from "../ui/SidePanel";
-import { Button, PageHeader, Skeleton } from "../ui/primitives";
+import { Button, PageHeader } from "../ui/primitives";
 import { ExplainContext } from "./context";
 import { explainCopy as t } from "./copy";
 import { AttentionFilter, useAttentionFilter } from "./AttentionFilter";
@@ -35,6 +37,7 @@ function period(window: Explanation["period"]) {
 export function ExplainProvider({ children }: { children: ReactNode }) {
   const [current, setCurrent] = useState<{ route: string; request: ExplainRequest } | null>(null);
   const route = useRouterState({ select: (state) => state.location.href });
+  if (current && route !== current.route) setCurrent(null);
   const request = route === current?.route ? current.request : null;
   return (
     <ExplainContext.Provider value={(request) => setCurrent({ route, request: { ...request, path: request.path ?? [] } })}>
@@ -59,19 +62,14 @@ function ExplainPanel({ request, close, setPath }: {
   const query = useQuery({
     queryKey: ["explain", request],
     queryFn: async ({ signal }) => {
-      const result = await api.POST("/v3/explain", { body: request, signal });
-      if (result.data) return result.data;
-      const error = result.error as { detail?: unknown } | undefined;
-      throw new Error(typeof error?.detail === "string" ? error.detail : t.error);
+      return result(api.POST("/v3/explain", { body: request, signal }));
     },
-    retry: false,
     staleTime: 0,
   });
   return (
     <SidePanel open close={close} title={t.why} description={t.description} className="object-inspector explain-panel">
       <div className="explain-content stack">
-        {query.isPending && <div role="status" aria-label={t.loading}><Skeleton rows={5} /></div>}
-        {query.error && <p role="alert">{query.error.message}</p>}
+        <QueryState query={query} />
         {query.data && <ExplanationContent key={JSON.stringify(path)} data={query.data} source={request.source} path={path} setPath={setPath} />}
       </div>
     </SidePanel>

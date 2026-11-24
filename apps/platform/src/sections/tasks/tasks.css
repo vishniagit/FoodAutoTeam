@@ -87,6 +87,7 @@
 }
 .p3-task-detail section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s2);
 }
 .p3-description {

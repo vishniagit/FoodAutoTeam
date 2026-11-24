@@ -1,40 +1,13 @@
-import { SlowRequest } from "./SlowRequest";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { shell as s } from "../i18n/shell";
 import { Button, EmptyState } from "../ui/primitives";
 import { date, money } from "../lib/format";
-import { ApiError, result, type SearchItem } from "./model";
+import { result, type SearchItem } from "./model";
 import ProductScreen from "../sections/products/ProductScreen";
 
-export function QueryState({
-  pending,
-  error,
-  retry,
-}: {
-  pending: boolean;
-  error: unknown;
-  retry: () => void;
-}) {
-  if (pending) return <SlowRequest retry={retry}/>;
-  if (error)
-    return (
-      <EmptyState
-        title={s.failed}
-        reason={
-          !navigator.onLine
-            ? s.offlineHint
-            : error instanceof ApiError && error.status === 403
-              ? s.accessDenied
-              : error instanceof ApiError && error.status === 404
-                ? s.notFound
-                : s.networkError
-        }
-        action={<Button onClick={retry}>{s.retry}</Button>}
-      />
-    );
-  return null;
-}
+import { QueryState } from "../ui/RequestState";
+export { QueryState } from "../ui/RequestState";
 function status(value: string) {
   return s.statuses[value as keyof typeof s.statuses] || value;
 }
@@ -51,11 +24,7 @@ export function Home({ select }: { select: (item: SearchItem) => void }) {
     <div className="live-home">
       <section className="panel">
         <h2>{s.apiStatus}</h2>
-        <QueryState
-          pending={health.isPending}
-          error={health.error}
-          retry={() => void health.refetch()}
-        />
+        <QueryState query={health} />
         {health.data && (
           <>
             <p>
@@ -81,11 +50,7 @@ export function Home({ select }: { select: (item: SearchItem) => void }) {
       </section>
       <section className="panel">
         <h2>{s.tasks}</h2>
-        <QueryState
-          pending={day.isPending}
-          error={day.error}
-          retry={() => void day.refetch()}
-        />
+        <QueryState query={day} />
         {day.data &&
           (day.data.tasks.items.length ? (
             <ul className="live-list">
@@ -158,11 +123,7 @@ export function Registry({
   return (
     <section className="panel">
       <p className="muted">{s.placeholder}</p>
-      <QueryState
-        pending={data.isPending}
-        error={data.error}
-        retry={() => void data.refetch()}
-      />
+      <QueryState query={data} />
       {data.data &&
         (data.data.length ? (
           <ul className="live-list">
@@ -266,11 +227,7 @@ function OtherDetails({ item }: { item: Pick<SearchItem, "kind" | "id"> }) {
   });
   return (
     <>
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       {query.data && (
         <div className="live-detail">
           <h2>{query.data.title}</h2>
@@ -323,11 +280,7 @@ export function SectionStub({ section }: { section: string }) {
   });
   return (
     <section className="panel">
-      <QueryState
-        pending={data.isPending}
-        error={data.error}
-        retry={() => void data.refetch()}
-      />
+      <QueryState query={data} />
       {data.data && (
         <>
           <h2>{data.data.source}</h2>

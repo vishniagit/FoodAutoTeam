@@ -1,18 +1,16 @@
-import { ApiError } from "../../shell/model";
+import { ApiError, result as readResponse } from "../../api/result";
 import { f } from "./copy";
 
 /** Keep the API's useful Russian reason (disabled AI, stale snapshot, field errors). */
 export async function result<T>(
   request: Promise<{ data?: T; error?: unknown; response: Response }>,
 ): Promise<T> {
-  const { data, error, response } = await request;
-  if (!response.ok || data === undefined) {
-    const detail =
-      error && typeof error === "object" && "detail" in error
-        ? error.detail
-        : null;
-    const failure = new ApiError(response.status);
-    failure.message =
+  try {
+    return await readResponse(request);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    const { detail } = error;
+    error.message =
       typeof detail === "string"
         ? detail
         : detail &&
@@ -21,7 +19,6 @@ export async function result<T>(
             typeof detail.message === "string"
           ? detail.message
           : f.failed;
-    throw failure;
+    throw error;
   }
-  return data;
 }

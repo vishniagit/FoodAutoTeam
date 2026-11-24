@@ -38,6 +38,9 @@
 :root .live-shell :is(li, .block-row, .card)[data-attention="serious"] {
   box-shadow: inset 3px 0 0 var(--serious);
 }
+:root .live-shell :is(li, .block-row):not(.card)[data-attention] {
+  padding-inline-start: var(--s2);
+}
 :root .live-shell .card.kpi .kpi-comparison > .kpi-note {
   color: var(--muted);
   font-size: var(--type-footnote-size);

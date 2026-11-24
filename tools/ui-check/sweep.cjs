@@ -13,6 +13,8 @@
 //   MAX_TABS        max tabs per route (default 20)
 //   HOVER_LIMIT     max hover candidates per state (default 24)
 //   FOCUS_LIMIT     max real Tab presses per state (default 40)
+//   MENU_LIMIT      max distinct menus to open per state (default 40)
+//   PARALLEL_CONTEXTS run isolated role/theme contexts in the same Chromium (default 1)
 //   REDUCED_MOTION  reduce or no-preference (default no-preference)
 //   CHECKS          legacy,content,hover,focus,axe,layout-rhythm,block-rules,table-text-cut,menu-offscreen (default); add v20 for the V20 readability detectors
 //   AXE             local axe.min.js to enable WCAG checks in every state
@@ -40,14 +42,18 @@ const OUT = process.env.OUT || path.join('artifacts', 'ui-sweep', new Date().toI
 const MAX_TABS = Number(process.env.MAX_TABS || 20);
 const HOVER_LIMIT = Number(process.env.HOVER_LIMIT || 24);
 const FOCUS_LIMIT = Number(process.env.FOCUS_LIMIT || 40);
+const MENU_LIMIT = Number(process.env.MENU_LIMIT || 40);
+const PARALLEL_CONTEXTS = Math.max(1, Number(process.env.PARALLEL_CONTEXTS) || 1);
 const CHECKS = new Set((process.env.CHECKS || 'legacy,content,hover,focus,axe,layout-rhythm,block-rules,table-text-cut,menu-offscreen').split(','));
 const V20 = CHECKS.has('v20');
 const SAMPLE_EVIDENCE = process.env.EVIDENCE === 'sample';
 const NO_EVIDENCE = process.env.EVIDENCE === 'none';
 const ALL_PAGES = process.env.PAGES === 'all';
+const NO_PAGES = process.env.PAGES === 'none';
 const sampleKeys = new Set();
 const OPEN_LIMIT = Number(process.env.OPEN_LIMIT || 0);
 const OPEN_ROUTE_PATTERN = process.env.OPEN_ROUTE_PATTERN && new RegExp(process.env.OPEN_ROUTE_PATTERN);
+const PROBE_ROUTE_PATTERN = process.env.PROBE_ROUTE_PATTERN && new RegExp(process.env.PROBE_ROUTE_PATTERN);
 const SPA_NAVIGATION = process.env.SPA_NAVIGATION === '1';
 const MATRIX = process.env.MATRIX === '1';
 const BASIC_WIDTHS = (process.env.BASIC_WIDTHS || '').split(',').filter(Boolean).map(Number);
@@ -57,6 +63,7 @@ const openSampleKeys = new Set();
 const coverage = [];
 const completeRoutes = new Set();
 const sessions = new Map();
+const signingIn = new Map();
 const readOnlyPosts = new Set([
   '/api/v3/reports/query', '/api/v3/reports/query-batch', '/api/v3/reports/chart-guidance',
   '/api/v3/explain', '/api/v3/new-products/unit-calculator',
@@ -295,6 +302,7 @@ async function evidence(page, defect, name, sample) {
 }
 
 async function openEvidence(page, record, where) {
+  if (NO_PAGES) return null;
   const key = [where.route.replace(/([?&]task=).*$/, '$1:task'), where.theme, where.width, record.kind, record.shape].join('|');
   if (openSampleKeys.has(key) || openSampleKeys.size >= 380) return null;
   if (await page.locator('input[type="password"]:visible').count()) return null;
@@ -313,18 +321,20 @@ if (require.main === module) for (const signal of ['SIGINT', 'SIGTERM']) process
   process.exit(signal === 'SIGINT' ? 130 : 143);
 });
 
-async function sweepRole(role, onState, routesForRole) {
-  for (const theme of THEMES) {
+async function sweepRole(role, onState, routesForRole, preparePage, themes = THEMES) {
+  for (const theme of themes) {
     for (const widths of MATRIX ? [WIDTHS] : WIDTHS.map(width => [width])) {
       for (let attempt = 1; ; attempt++) {
         try {
-          if (!browser || !browser.isConnected()) browser = await launch();
-          await sweepCombo(role, theme, widths, onState, routesForRole);
+          if (PARALLEL_CONTEXTS === 1 && (!browser || !browser.isConnected())) browser = await launch();
+          await sweepCombo(role, theme, widths, onState, routesForRole, preparePage);
           break;
         } catch (e) {
           process.stdout.write(`! ${role} ${theme} ${widths.join(',')} attempt ${attempt}: ${String(e.message || e).split('\n')[0]}\n`);
-          try { await browser?.close(); } catch {}
-          browser = null;
+          if (PARALLEL_CONTEXTS === 1) {
+            try { await browser?.close(); } catch {}
+            browser = null;
+          }
           if (attempt >= 3 || /login .*: (401|429)$/.test(String(e.message))) { defects.push({type: 'sweep-error', text: String(e.message || e).slice(0, 200), role, theme, width:widths[0], route: '', tab: ''}); break; }
         }
       }
@@ -333,13 +343,14 @@ async function sweepRole(role, onState, routesForRole) {
   }
 }
 
-async function sweepCombo(role, theme, widths, onState, routesForRole) {
+async function sweepCombo(role, theme, widths, onState, routesForRole, preparePage) {
   const login = process.env[role.toUpperCase() + '_LOGIN'], password = process.env[role.toUpperCase() + '_PASSWORD'];
   const [firstWidth] = widths;
   const checkedShell = new Map(widths.map(width => [width, new Set()]));
   {
     {
       const page = await browser.newPage({viewport: {width:firstWidth, height: 900}, locale: 'ru-RU', timezoneId: 'Europe/Moscow', serviceWorkers:'block', colorScheme: theme === 'dark' ? 'dark' : 'light', reducedMotion: process.env.REDUCED_MOTION || 'no-preference'});
+      try {
       const errors = [];
       let unauthorized = false;
       page.on('pageerror', e => errors.push(String(e.message).slice(0, 200)));
@@ -368,10 +379,14 @@ async function sweepCombo(role, theme, widths, onState, routesForRole) {
             (req.method() !== 'POST' || !isReadOnlyPost(url.pathname))) return r.fulfill({json:{}});
         if (req.method() === 'POST') {
           const query = url.pathname === '/api/v3/explain' && explainUsingShadowView(req.postDataJSON());
-          return r.fulfill({response: await r.fetch({maxRedirects:0,
-            headers:{...req.headers(), origin:process.env.AUTH_ORIGIN || BASE},
-            ...(query ? {postData:query} : {}),
-          })});
+          try {
+            return await r.fulfill({response: await r.fetch({maxRedirects:0,
+              headers:{...req.headers(), origin:process.env.AUTH_ORIGIN || BASE},
+              ...(query ? {postData:query} : {}),
+            })});
+          } catch {
+            return r.abort().catch(() => {});
+          }
         }
         return r.continue();
       });
@@ -385,6 +400,7 @@ async function sweepCombo(role, theme, widths, onState, routesForRole) {
         await r.fulfill({response: res, json: body});
       });
       if (V20) await page.routeWebSocket('**/*', socket => socket.close());
+      await preparePage?.({page, role, theme});
       if (V20) await page.addInitScript(() => {
         const NativeEventSource = window.EventSource;
         // Live events are out of scope. Simulate the initial handshake so an
@@ -419,8 +435,15 @@ async function sweepCombo(role, theme, widths, onState, routesForRole) {
         sessions.set(role, await page.context().cookies());
         unauthorized = false;
       }
-      if (sessions.has(role)) await page.context().addCookies(sessions.get(role));
-      else await signIn();
+      if (signingIn.has(role)) await signingIn.get(role);
+      if (sessions.has(role)) {
+        await page.context().addCookies(sessions.get(role));
+      } else {
+        const firstLogin = signIn();
+        signingIn.set(role, firstLogin);
+        try { await firstLogin; }
+        finally { signingIn.delete(role); }
+      }
       async function authenticated() {
         const response = await page.request.get(BASE + '/api/v3/me', {maxRedirects:0});
         return response.ok();
@@ -479,7 +502,7 @@ async function sweepCombo(role, theme, widths, onState, routesForRole) {
         }
       }
       if (V20 && process.env.ROUTE_PATTERN) routes = routes.filter(route => new RegExp(process.env.ROUTE_PATTERN).test(route));
-      for (const [routeIndex, route] of (routesForRole?.(role, routes) ?? routes).entries()) {
+      for (const [routeIndex, route] of (routesForRole?.(role, routes, theme) ?? routes).entries()) {
         const width = firstWidth;
         if (MATRIX && page.viewportSize().width !== width) await page.setViewportSize({width, height:900});
         const routeKey = [role, theme, widths.join(','), route].join('|');
@@ -542,7 +565,11 @@ async function sweepCombo(role, theme, widths, onState, routesForRole) {
           }
           if (!V20) await page.evaluate(async () => { const height = document.documentElement.scrollHeight; for (let y = 0; y < height; y += 900) { scrollTo(0, y); await new Promise(r => setTimeout(r, 16)); } scrollTo(0, 0); });
           await onState?.({page, role, theme, width, route, tab: tab.name});
-          const checks = BASIC_WIDTHS.includes(width) ? new Set([...CHECKS].filter(check => !['legacy','layout-rhythm','block-rules','content'].includes(check))) : CHECKS;
+          const checks = new Set(CHECKS);
+          if (BASIC_WIDTHS.includes(width))
+            for (const name of ['legacy','layout-rhythm','block-rules','content']) checks.delete(name);
+          if (PROBE_ROUTE_PATTERN && !PROBE_ROUTE_PATTERN.test(route))
+            for (const name of ['hover','focus']) checks.delete(name);
           const found = checks.has('legacy') ? await page.evaluate(detect).catch(e => [{type: 'detector-error', text: String(e).slice(0, 120), rect: {x: 0, y: 0, w: 10, h: 10}, detail: '', path: ''}]) : [];
           const actualTheme = await page.evaluate(() => document.documentElement.dataset.theme);
           if (actualTheme !== theme) found.push({type:'theme-mismatch',text:`Expected ${theme}, got ${actualTheme}`,rect:{x:0,y:0,w:10,h:10},detail:'',path:'html'});
@@ -561,13 +588,13 @@ async function sweepCombo(role, theme, widths, onState, routesForRole) {
           if (checks.has('block-rules')) found.push(...await page.evaluate(blockRules));
           // H18 readable tables and popover menus inside the viewport.
           if (checks.has('table-text-cut')) found.push(...await page.evaluate(tableTextCut));
-          if (checks.has('menu-offscreen')) found.push(...await menuOffscreen(page));
+          if (checks.has('menu-offscreen')) found.push(...await menuOffscreen(page, {limit:MENU_LIMIT}));
           if (checks.has('content')) found.push(...await page.evaluate(interactionGeometry));
           // V20 readability detectors (CHECKS=...,v20).
           if (V20) found.push(...await page.evaluate(visualReadability));
           const onDefect = d => evidence(page, d, slug(`${route}-${d.type}`), {theme, width});
-          if (CHECKS.has('hover')) found.push(...await hoverDefects(page, {limit:HOVER_LIMIT, onDefect}));
-          if (CHECKS.has('focus')) found.push(...await focusDefects(page, {limit:FOCUS_LIMIT, onDefect}));
+          if (checks.has('hover')) found.push(...await hoverDefects(page, {limit:HOVER_LIMIT, onDefect}));
+          if (checks.has('focus')) found.push(...await focusDefects(page, {limit:FOCUS_LIMIT, onDefect}));
           if (process.env.AXE && CHECKS.has('axe')) {
             // evaluate (CDP), not addScriptTag: the stand CSP forbids inline scripts.
             if (!await page.evaluate(() => !!window.axe)) await page.evaluate(fs.readFileSync(process.env.AXE, 'utf8'));
@@ -587,7 +614,7 @@ async function sweepCombo(role, theme, widths, onState, routesForRole) {
           coverage.push({role,theme,width,route,tab:tab.name,checks:[...checks],defects:defectCount,...rendered});
           const where = `${role} ${theme} ${width} ${route}${tab.name ? ' › ' + tab.name : ''}`;
           const pageFile = path.join('pages', `${String(coverage.length).padStart(5, '0')}-${slug(role + '-' + theme + '-' + width + route + (tab.name ? '-' + tab.name : ''))}.png`);
-          if ((found.length || ALL_PAGES) && (!PAGE_SHOT_WIDTHS.length || PAGE_SHOT_WIDTHS.includes(width)) &&
+          if (!NO_PAGES && (found.length || ALL_PAGES) && (!PAGE_SHOT_WIDTHS.length || PAGE_SHOT_WIDTHS.includes(width)) &&
               !await page.locator('input[type="password"]:visible').count()) {
             await page.screenshot({path: path.join(OUT, pageFile), mask:[page.locator('[data-sensitive]')]}).then(() => { coverage.at(-1).page = pageFile; }).catch(() => {});
           }
@@ -623,7 +650,9 @@ async function sweepCombo(role, theme, widths, onState, routesForRole) {
         }
         if (V20) completeRoutes.add(routeKey);
       }
-      await page.close();
+      } finally {
+        await page.context().close().catch(() => {});
+      }
     }
   }
 }
@@ -634,11 +663,22 @@ function writeResults() {
   if (OPEN_LIMIT > 0) fs.writeFileSync(path.join(OUT, 'interactions.json'), JSON.stringify(interactions, null, 1));
 }
 
-async function main({onState, afterSweep, routesForRole} = {}) {
+async function main({onState, afterSweep, routesForRole, preparePage} = {}) {
   fs.mkdirSync(path.join(OUT, 'crops'), {recursive: true});
   fs.mkdirSync(path.join(OUT, 'pages'), {recursive: true});
   try {
-    for (const role of ROLES) await sweepRole(role, onState, routesForRole);
+    const run = (role, themes) => sweepRole(role, onState, routesForRole, preparePage, themes);
+    if (PARALLEL_CONTEXTS === 1) {
+      for (const role of ROLES) await run(role);
+    } else {
+      browser = await launch();
+      const matrix = ROLES.flatMap(role => THEMES.map(theme => [role, [theme]]));
+      for (let start = 0; start < matrix.length; start += PARALLEL_CONTEXTS) {
+        const batch = await Promise.allSettled(matrix.slice(start, start + PARALLEL_CONTEXTS).map(([role, themes]) => run(role, themes)));
+        const rejected = batch.find(outcome => outcome.status === 'rejected');
+        if (rejected) throw rejected.reason;
+      }
+    }
     await afterSweep?.(browser);
   } finally {
     if (browser) await browser.close().catch(() => {});

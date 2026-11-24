@@ -518,6 +518,12 @@
   font-size: var(--type-subhead-size);
   line-height: var(--type-subhead-line);
 }
+@media (max-width: 767px) {
+  :root .live-shell .card.kpi > .kpi-label {
+    display: block;
+    overflow: visible;
+  }
+}
 :root .live-shell .card.kpi > .kpi-value {
   display: block;
   min-width: 0;
@@ -585,12 +591,9 @@
   opacity: 1;
 }
 :root .live-shell .card.kpi > .kpi-service {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  display: block;
   min-width: 0;
-  overflow: hidden;
+  overflow-wrap: anywhere;
   white-space: normal;
   color: var(--muted);
   font-size: var(--type-footnote-size);
@@ -608,10 +611,6 @@
   text-align: start;
   vertical-align: baseline;
   outline-offset: -2px;
-}
-:root .live-shell .card.kpi > .kpi-service:has(button, a[href]) {
-  display: block;
-  overflow: visible;
 }
 :root .live-shell .card.kpi > .kpi-service:empty::before {
   content: "\00a0";

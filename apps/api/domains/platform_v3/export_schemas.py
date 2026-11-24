@@ -4,6 +4,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 from ...services.attention_rules import AttentionSignal
 from .core_schemas import Input, Provider, Period
+from .snapshot_schemas import SnapshotState
 
 MarketplaceSort = Literal['source', 'net_amount', 'sales_quantity', 'returns_quantity', 'returns_share', 'name']
 
@@ -123,7 +124,7 @@ class SalesDecisions(BaseModel):
     offset: int = 0
 
 
-class Signals(BaseModel):
+class Signals(SnapshotState):
     since: str
     until: str
     as_of: str
@@ -178,5 +179,5 @@ class FocusCard(BaseModel):
     products: list[FocusProduct]
 
 
-class SalesFocus(BaseModel):
+class SalesFocus(SnapshotState):
     items: list[FocusCard]

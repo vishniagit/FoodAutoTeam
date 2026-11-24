@@ -348,7 +348,6 @@ function NewProductsWorkspace({
     <div className="stack dashboard-gap np-root" data-p13a>
       <h2 className="sr-only">{t.title}</h2>
       {tab !== "committee" && <div className="row-between np-wrap u22-np-head">
-        <span className="muted">{t.funnel}</span>
         {me.permissions.includes("ideas.write") && (
           <div className="u22-np-actions">
             <div className="row np-wrap">

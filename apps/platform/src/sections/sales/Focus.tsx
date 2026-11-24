@@ -23,11 +23,7 @@ export default function Focus() {
       {open && (
         <div className="stack">
           <p className="muted small">{t.focusPeriod}</p>
-          <QueryState
-            pending={query.isPending}
-            error={query.error}
-            retry={() => void query.refetch()}
-          />
+          <QueryState query={query} />
           <div className="p17-focus-cards">
             {query.data?.items.map((card) => (
               <Card key={card.key} title={card.title}>

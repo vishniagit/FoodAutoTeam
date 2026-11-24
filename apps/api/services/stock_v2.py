@@ -51,7 +51,7 @@ def overview(db, user, provider='all'):
     if provider != 'all': accounts = {k: a for k, a in accounts.items() if a.provider == provider}
     offers, skus, photos = catalog(db, tenant)
     fresh = now()-timedelta(minutes=STOCK_FRESH_MINUTES)
-    rows = db.execute(select(Fact.account_id, Fact.external_sku, Fact.warehouse, Fact.quantity, Fact.raw, Fact.updated_at).where(
+    rows = db.execute(select(Fact.account_id, Fact.external_sku, Fact.warehouse, Fact.quantity, Fact.raw, Fact.updated_at, Fact.day).where(
         Fact.tenant_id == tenant, Fact.kind == 'stocks', Fact.category.in_(('available_stock_count', 'quantity')))).all()
     streams = {s.account_id: s for s in db.scalars(select(Stream).where(Stream.tenant_id == tenant, Stream.kind == 'stocks'))}
     sources, products, clusters = {}, {}, {}
@@ -59,7 +59,7 @@ def overview(db, user, provider='all'):
         stream = streams.get(account.id)
         sources[account.id] = {'provider': account.provider, 'name': PROVIDERS.get(account.provider, account.provider),
                                'updated_at': stream.last_success_at if stream else None, 'error': bool(stream and stream.error), 'rows': 0}
-    for account_id, external, warehouse, quantity, raw, updated in rows:
+    for account_id, external, warehouse, quantity, raw, updated, snapshot_on in rows:
         account = accounts.get(account_id)
         if not account: continue
         source = sources[account_id]; source['rows'] += 1
@@ -73,6 +73,7 @@ def overview(db, user, provider='all'):
         grade = raw.get('turnover_grade_cluster') or raw.get('turnover_grade') or ''
         key = (offer.sku_id, account.provider)
         item = products.setdefault(key, {'sku': offer.sku_id, 'provider': account.provider, 'available': 0, 'daily': Decimal(0), 'own': Decimal(0), 'own_week': 0, 'regions': {}, 'stale': False, 'offers': {}, 'unit_factor_confirmed': True})
+        item['snapshot_on'] = max(item.get('snapshot_on', snapshot_on), snapshot_on)
         item['stale'] |= stale
         item['unit_factor_confirmed'] &= factor is not None
         raw_offer = item['offers'].setdefault((account_id, external), {'offer_id': offer.id, 'account_id': account_id, 'external_sku': external, 'available_offer_units': 0, 'unit_factor': factor})
@@ -122,7 +123,8 @@ def overview(db, user, provider='all'):
         elif deficit: status = 'deficit'
         else: status = 'ok'
         items.append({'id': sku_id, 'code': s.code, 'name': s.name, 'photo_url': photos.get(sku_id), 'provider': provider,
-                      'available': item['available'], 'daily': str(item['daily'].quantize(Decimal('.01'))) if item['daily'] is not None else None, 'days': str(days) if days is not None else None,
+                      'available': item['available'], 'snapshot_on': item['snapshot_on'].isoformat(),
+                      'daily': str(item['daily'].quantize(Decimal('.01'))) if item['daily'] is not None else None, 'days': str(days) if days is not None else None,
                       'daily_own': str(item['own'].quantize(Decimal('.01'))) if item['own'] is not None else None, 'own_week': item['own_week'],
                       'regions_with_stock': len(with_stock), 'top_region': top['name'] if top else None, 'top_share': share,
                       'deficit_regions': deficit if complete else [], 'status': status, 'stale': item['stale'],

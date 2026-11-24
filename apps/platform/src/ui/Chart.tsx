@@ -1,6 +1,8 @@
 import { BlockMenuHint } from "./BlockMenuHint";
 import { BlockMenu } from "./BlockMenu";
 import { useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import * as ChartMenu from "@radix-ui/react-popover";
+import { useScreenActive } from "../experience/address";
 import * as Modal from "@radix-ui/react-dialog";
 import { init, use as register, type EChartsType } from "echarts/core";
 import { LineChart, BarChart, PieChart } from "echarts/charts";
@@ -67,7 +69,6 @@ register([
   LabelLayout,
 ]);
 export type { ChartSeries } from "./chart-model";
-import { fitDetailsMenu } from "./details-menu";
 export type ChartProps = {
   values: (number | null)[];
   label: string;
@@ -295,7 +296,7 @@ export default function Chart(props: ChartProps) {
   const context = useContext(Context),
     figure = useRef<HTMLElement>(null),
     plot = useRef<HTMLDivElement>(null),
-    menu = useRef<HTMLDetailsElement>(null),
+    menu = useRef<HTMLButtonElement>(null),
     instance = useRef<EChartsType | null>(null);
   const onPointClick = useRef(props.onPointClick);
   useEffect(() => {
@@ -308,41 +309,25 @@ export default function Chart(props: ChartProps) {
   };
   const titleId = useId(),
     descriptionId = useId();
+  const menuDismissedByScroll = useRef(false);
   const [active, setActive] = useState(0),
     [width, setWidth] = useState(0),
     [open, setOpen] = useState(false),
     [menuOpen, setMenuOpen] = useState(false),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const screenActive = useScreenActive();
   useEffect(() => {
-    const details = menu.current;
-    if (!menuOpen || !details) return;
-    const summary = details.querySelector("summary");
-    const dismissOutside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !details.contains(event.target)) details.open = false;
-    };
-    const reposition = (event: Event) => {
-      if (!details.open || (event.target instanceof Node && details.contains(event.target))) return;
-      const bounds = details.getBoundingClientRect();
-      if (bounds.bottom <= 0 || bounds.top >= window.innerHeight) details.open = false;
-      else fitDetailsMenu(details);
-    };
-    const dismissOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || !details.open) return;
-      const returnFocus = details.contains(document.activeElement);
-      details.open = false;
-      if (returnFocus) summary?.focus();
-    };
-    document.addEventListener("pointerdown", dismissOutside);
-    document.addEventListener("keydown", dismissOnEscape);
-    document.addEventListener("scroll", reposition, { capture: true, passive: true });
-    window.addEventListener("resize", reposition);
-    return () => {
-      document.removeEventListener("pointerdown", dismissOutside);
-      document.removeEventListener("keydown", dismissOnEscape);
-      document.removeEventListener("scroll", reposition, true);
-      window.removeEventListener("resize", reposition);
-    };
+    const anchor = menu.current;
+    if (!menuOpen || !anchor || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) {
+        menuDismissedByScroll.current = true;
+        setMenuOpen(false);
+      }
+    });
+    observer.observe(anchor);
+    return () => observer.disconnect();
   }, [menuOpen]);
   const titlePeriod = data.range ?? dataset.period;
   // H17 §1: inside a card with the same title the chart does not repeat it;
@@ -916,18 +901,19 @@ export default function Chart(props: ChartProps) {
               </Modal.Content>
             </Modal.Portal>
           </Modal.Root>
-          <details
-            ref={menu}
-            className="chart-export chart-menu"
-            onToggle={(event) => {
-              fitDetailsMenu(event.currentTarget);
-              setMenuOpen(event.currentTarget.open);
-            }}
-          >
-            <summary aria-label={t.actions}>
-              <SlidersHorizontal size={18} />
-            </summary>
-            <div>
+          <ChartMenu.Root open={menuOpen && screenActive} onOpenChange={setMenuOpen}>
+            <ChartMenu.Trigger asChild>
+              <Button ref={menu} className="chart-menu-trigger" variant="ghost" size="icon" aria-label={t.actions}>
+                <SlidersHorizontal size={18} aria-hidden="true" />
+              </Button>
+            </ChartMenu.Trigger>
+            <ChartMenu.Portal container={document.fullscreenElement ?? undefined}>
+              <ChartMenu.Content className="chart-menu" aria-label={t.actions} align="end" sideOffset={4}
+                collisionPadding={12} hideWhenDetached
+                onCloseAutoFocus={(event) => {
+                  if (open || menuDismissedByScroll.current) event.preventDefault();
+                  menuDismissedByScroll.current = false;
+                }}>
               <Field
                 label={t.view}
                 value={view}
@@ -945,7 +931,7 @@ export default function Chart(props: ChartProps) {
               <Button
                 variant="ghost"
                 onClick={() => {
-                  if (menu.current) menu.current.open = false;
+                  setMenuOpen(false);
                   setOpen(true);
                 }}
                 icon={<Settings2 size={16} />}
@@ -1073,8 +1059,9 @@ export default function Chart(props: ChartProps) {
                     {t.report}
                   </Button>
                 )}
-            </div>
-          </details>
+              </ChartMenu.Content>
+            </ChartMenu.Portal>
+          </ChartMenu.Root>
         </div>
       </div>
       {legend}

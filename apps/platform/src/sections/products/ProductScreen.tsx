@@ -134,11 +134,7 @@ export default function ProductScreen({ id }: { id: string }) {
       {...files.handlers}
     >
       {files.state}
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       {d && (
         <>
           <div className="product-page-heading">
@@ -641,11 +637,7 @@ export default function ProductScreen({ id }: { id: string }) {
               title={blockTitle(p.history, layoutCopy.details)}
             >
               <Card title={p.history}>
-              <QueryState
-                pending={history.isPending}
-                error={history.error}
-                retry={() => void history.refetch()}
-              />
+              <QueryState query={history} />
               {history.data &&
                 (history.data.items.length ? (
                   <ol className="p4-timeline">

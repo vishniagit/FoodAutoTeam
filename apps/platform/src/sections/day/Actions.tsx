@@ -127,11 +127,7 @@ export default function Actions({
       }
     >
       {canRead && (
-        <QueryState
-          pending={drafts.isPending}
-          error={drafts.error}
-          retry={() => void drafts.refetch()}
-        />
+        <QueryState query={drafts} />
       )}
       <ul className="block-list">
         {rows.slice(0, 5).map((row) => (
@@ -202,11 +198,7 @@ export default function Actions({
         title={t.preview}
         description={t.notice}
       >
-        <QueryState
-          pending={detail.isPending}
-          error={detail.error}
-          retry={() => void detail.refetch()}
-        />
+        <QueryState query={detail} />
         {action && (
           <div className="stack">
             <h3>

@@ -200,6 +200,7 @@ class RateContext:
             self.day = utc(at).astimezone(ZoneInfo(self.zone)).date()
         except ZoneInfoNotFoundError:
             raise HTTPException(422, 'Проверьте часовой пояс рабочего календаря') from None
+        self.fact_window = sku_economics_facts.window(db, tenant, self.day)
         self.facts = {}
         self.costs_loaded = set()
         if skus:
@@ -217,7 +218,7 @@ class RateContext:
 
     def rate_facts(self, provider):
         if provider not in self.facts:
-            since, until = sku_economics_facts.window(self.db, self.tenant, self.day)
+            since, until = self.fact_window
             self.facts[provider] = (since, until, sku_economics_facts.aggregate(self.db, self.tenant, provider, since, until))
         return self.facts[provider]
 
@@ -291,7 +292,7 @@ def rates_page(db, user, *, sku_id=None, provider=None, missing=False, after='',
         if sku is None:
             raise HTTPException(404, 'Товар не найден в вашей организации')
         context.load([sku])
-        return [resolve_rates(context, sku, key) for key in providers], None
+        return [resolve_rates(context, sku, key) for key in providers], None, context.fact_window
 
     query = query.where(SKU.status != 'archived').order_by(SKU.id)
     if search:
@@ -305,13 +306,13 @@ def rates_page(db, user, *, sku_id=None, provider=None, missing=False, after='',
                 rows = [row for row in rows if row.reason]
             if rows:
                 if shown == limit:
-                    return items, after
+                    return items, after, context.fact_window
                 items.extend(rows)
                 shown += 1
             after = sku.id
         if len(skus) <= limit:
             break
-    return items, None
+    return items, None, context.fact_window
 
 
 def can_freeze(user):

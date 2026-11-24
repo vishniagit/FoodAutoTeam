@@ -44,11 +44,7 @@ export function Trends({
     data = query.data;
   return (
     <ScreenLayout page="sales:trends" className="stack dashboard-gap">
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       {data && (
         <>
           {(["weekly", "monthly", "categories"] as const).map((key) => {
@@ -170,11 +166,7 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
   }) : undefined;
   return (
     <ScreenLayout page="sales:abc" className="stack dashboard-gap">
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       {data && (
         <>
           <ScreenBlock
@@ -194,7 +186,7 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
                     }
                   >
                     {c.abc}
-                    {c.xyz} · {c.count} · {c.share ?? "—"} %
+                    {c.xyz} · {c.count} · <Value value={{ value: c.share, complete: c.share != null }} interactive={false} percent />
                   </button>
                 ))}
               </div>
@@ -229,6 +221,7 @@ export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
                 defaultVisible={(ids) => ids.slice(0, 7)} tableId="sales.abc"
               caption={t.revenueClass}
               data={items}
+              wide
               columns={[
                 {
                   accessorKey: "name",
@@ -352,11 +345,7 @@ export function Geo({ filters }: { filters: Filters }) {
   }) : undefined;
   return (
     <ScreenLayout page="sales:geo" className="stack dashboard-gap">
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       {data && (
         <>
           <p className="p5-note">
@@ -502,11 +491,7 @@ export function Funnel({ filters }: { filters: Filters }) {
             key={providers[i]}
             title={`${t.funnel} · ${providerName(providers[i])}`}
           >
-            <QueryState
-              pending={query.isPending}
-              error={query.error}
-              retry={() => void query.refetch()}
-            />
+            <QueryState query={query} />
             {data && (
               <>
                 {data.period &&
@@ -674,11 +659,7 @@ export function Ads({
       {replacesLegacyOzon && detail.data?.summary && <ScreenBlock id="summary" title={layoutCopy.summary}>
         <OzonAdKpis summary={detail.data.summary} previous={detail.data.previous_summary} financial={detail.data.financial} />
       </ScreenBlock>}
-      {!replacesLegacyOzon && <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />}
+      {!replacesLegacyOzon && <QueryState query={query} />}
       {showLegacy && data && (
         <>
           <SourceFreshness kinds={["ads", "finance"]} providers={filters.provider === "all" ? [] : [filters.provider]} />

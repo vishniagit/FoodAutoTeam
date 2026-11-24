@@ -39,9 +39,26 @@ def visible(user):
     return scope
 
 
+def owns_cancellation(user, row):
+    return bool(effective_roles(user) & {'head', 'admin', 'marketplace_manager'} or row.created_by == user['id'])
+
+
+def can_cancel(user, row, batch_leader):
+    if user is None or row.tenant_id != user['tenant_id'] or batch_leader is not None:
+        return False
+    if row.status not in ('draft', 'confirmed') or not owns_cancellation(user, row):
+        return False
+    try:
+        access(user, kind=row.kind if row.kind in ads_bid.ACTION_KINDS else None)
+    except HTTPException:
+        return False
+    return True
+
+
 def output(row, db=None, *, user=None):
     value = {key: getattr(row, key) for key in ('id', 'tenant_id', 'provider', 'kind', 'subject', 'payload', 'preview', 'request',
         'status', 'response', 'error', 'batch_id', 'created_by', 'confirmed_by', 'created_at', 'updated_at', 'confirmed_at', 'finished_at', 'version')}
+    value['can_cancel'] = can_cancel(user, row, row.response.get('bid_batch_leader'))
     if db is not None:
         value['preview'] = {**row.preview, 'product': None if row.kind in ads_bid.ACTION_KINDS else
             safety.display_product(db, row.tenant_id, row.subject, row.payload, row.provider),
@@ -159,7 +176,7 @@ def mutate(db, user, row, version, target, reason=''):
         from .platform_factory import check_action
         errors = check_action(db, user, row.provider, row.kind, row.subject, row.payload)
         if errors: raise HTTPException(422, {'message': 'Повторите проверку карточки', 'errors': errors})
-    if target == 'cancelled' and not effective_roles(user) & {'head', 'admin', 'marketplace_manager'} and row.created_by != user['id']:
+    if target == 'cancelled' and not owns_cancellation(user, row):
         raise HTTPException(403, 'Можно отменять только свои черновики')
     if target == 'confirmed' and row.preview.get('validation_errors'):
         raise HTTPException(422, {'message': 'Исправьте ошибки новым черновиком', 'errors': row.preview['validation_errors']})
@@ -234,11 +251,12 @@ def list_projection(query):
         case((feedback, MPAction.payload['text']), else_=None),
         case((feedback, MPAction.payload['before']), else_=None),
         MPAction.payload['sku_id'], MPAction.payload['external_sku'], MPAction.payload['offer_id'],
-        MPAction.preview['calculated_economics_token'].as_string().is_not(None))
+        MPAction.preview['calculated_economics_token'].as_string().is_not(None),
+        MPAction.response['bid_batch_leader'].as_string())
 
 
 def list_output(result, db=None, *, user=None):
-    row, autopilot, errors, text, before, sku_id, external_sku, offer_id, calculated = result
+    row, autopilot, errors, text, before, sku_id, external_sku, offer_id, calculated, batch_leader = result
     ids = (sku_id, external_sku, offer_id)
     keys = {k: v for k, v in zip(('sku_id', 'external_sku', 'offer_id'), ids) if v not in (None, '')}
     fields = ('id', 'tenant_id', 'provider', 'kind', 'subject', 'status', 'error', 'batch_id',
@@ -258,7 +276,7 @@ def list_output(result, db=None, *, user=None):
                        created_by_name=safety.actor_name(db, row.tenant_id, row.created_by),
                        confirmed_by_name=safety.actor_name(db, row.tenant_id, row.confirmed_by))
     return {**{k: getattr(row, k) for k in fields}, 'payload': payload,
-            'preview': preview, 'request': {}, 'response': {}}
+            'preview': preview, 'request': {}, 'response': {}, 'can_cancel': can_cancel(user, row, batch_leader)}
 
 
 def listing(db, user, *, limit=50, cursor=None, **filters):

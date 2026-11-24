@@ -177,11 +177,7 @@ export default function MarketplaceReport({
       {(sync.error || job.error) && (
         <p role="alert">{(sync.error || job.error)?.message}</p>
       )}
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       {query.data && (
         <PrintArea
           title={t.report}

@@ -26,6 +26,7 @@ import { t } from "./p18-copy";
 import { adminKey } from "./p18-model";
 import { calculations as limitsCopy } from "./calculation-copy";
 import LocalStreams from "./LocalStreams";
+import { canRetry } from "../../ui/RequestState";
 import "./p18.css";
 
 export default function Streams({ me }: { me: Me }) {
@@ -85,7 +86,7 @@ export default function Streams({ me }: { me: Me }) {
       <Card
         className="p18-card p18-stream-accounts"
         title={t.streams}
-        aside={
+        aside={canRetry(query.error) &&
           <Button type="button" onClick={() => void query.refetch()}>
             {t.refresh}
           </Button>

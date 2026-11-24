@@ -435,7 +435,7 @@ function TaskList({
     },
   });
   return (
-    <section className="stack">
+    <section className="stack p13b-tasks">
       <h3>{t.open}</h3>
       <State query={query} />
       <Failure error={mutation.error} />
@@ -462,7 +462,7 @@ function TaskList({
             </p>
           </div>
           {me.permissions.includes("team.write") && (
-            <>
+            <div className="p13b-task-actions">
               <Select
                 label={t.assignee}
                 accessibleLabel={`${t.assignee} · ${task.title}`}
@@ -501,7 +501,7 @@ function TaskList({
               >
                 {t.reassign}
               </Button>
-            </>
+            </div>
           )}
         </div>
       ))}

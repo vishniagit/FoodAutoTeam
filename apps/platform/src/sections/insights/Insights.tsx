@@ -373,11 +373,7 @@ function Detail({
       }}
       title={item?.name || t.detail}
     >
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       {view && item && (
         <div className="stack insights-detail">
           <p>
@@ -626,11 +622,7 @@ export default function Insights({
               ]}
             />
           </div>
-          <QueryState
-            pending={query.isPending}
-            error={query.error}
-            retry={() => void query.refetch()}
-          />
+          <QueryState query={query} />
           {query.isPending && (
             <p role="status" className="muted">
               {t.loadingReason}

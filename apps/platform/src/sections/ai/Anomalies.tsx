@@ -64,7 +64,7 @@ export default function Anomalies({
         {query.data?.items.slice(0, compact ? 5 : 20).map((item, i) => {
           // U22 text + F21 (V20 №03) layout: product name on up to two lines, what happened
           // on its own line, then date · severity · what to do.
-          const story = describeAnomaly(item);
+          const story = describeAnomaly(item, me.permissions.includes("procurement.read"));
           const meta = `${date(item.day)} · ${story.severity} · ${story.action}`;
           return (
             <li key={i} className="block-row ai-anomaly-item" {...attentionProps(story.attention)}>

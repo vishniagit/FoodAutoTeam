@@ -30,10 +30,10 @@ export const p23 = {
   expand: "Развернуть",
   width: "Ширина блока",
   widths: {
-    third: "S — треть строки",
-    half: "M — половина строки",
-    large: "L — две трети строки",
-    full: "Full — вся строка",
+    third: "Треть",
+    half: "Половина",
+    large: "Две трети",
+    full: "Вся строка",
   },
   byDefault: "по умолчанию",
   layoutHint:

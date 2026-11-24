@@ -1,3 +1,5 @@
+import { useAddressTab } from "../../experience/Navigation";
+import { Tabs } from "../../ui/ContentTabs";
 import { layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { SavedViews } from "../../ui/SavedViews";
@@ -74,16 +76,7 @@ const ReviewPanel = memo(ExpenseReview);
 const RecurringPanel = memo(RecurringPayments);
 export default function Expenses({ month, me }: { month: string; me: Me }) {
   const active = useScreenActive();
-  const [tab, setTab] = useScreenState<keyof typeof x7.tabs>(
-    "expenseTab",
-    (params) => {
-      if (params.get("new_articles") === "1") return "journal";
-      const value = params.get("expenseTab");
-      return value && value in x7.tabs
-        ? (value as keyof typeof x7.tabs)
-        : "journal";
-    },
-  );
+  const [tab, setTab] = useAddressTab(Object.keys(x7.tabs) as (keyof typeof x7.tabs)[], "journal", "expenseTab");
   const [visited, setVisited] = useState(() => new Set([tab]));
   useEffect(() => {
     if (!visited.has(tab)) setVisited((old) => new Set([...old, tab]));
@@ -120,18 +113,8 @@ export default function Expenses({ month, me }: { month: string; me: Me }) {
     <ScreenLayout page="finance:expenses">
       <ScreenBlock id="content" title={layoutCopy.content}>
         <>
-      <div className="p6-tabs" role="group" aria-label={f.tabs.expenses}>
-        {Object.entries(x7.tabs).map(([id, title]) => (
-          <Button
-            key={id}
-            aria-pressed={tab === id}
-            variant={tab === id ? "secondary" : "ghost"}
-            onClick={() => setTab(id as typeof tab)}
-          >
-            {title}
-          </Button>
-        ))}
-      </div>
+      <Tabs value={tab} onChange={(value) => setTab(value as typeof tab, { new_articles: null })}
+        label={f.tabs.expenses} items={Object.entries(x7.tabs).map(([value, label]) => ({ value, label }))} />
       {me.permissions.includes("finance.write") && <CategoryCreate />}
       <State query={dictionary} />
       {dictionary.data && (

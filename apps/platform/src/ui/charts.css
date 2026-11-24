@@ -119,37 +119,6 @@
   line-height: var(--type-subhead-line);
   letter-spacing: var(--type-subhead-tracking);
 }
-.chart-export {
-  position: relative;
-}
-.chart-export summary {
-  cursor: pointer;
-  min-height: 32px;
-  display: flex;
-  align-items: center;
-  padding: 4px 8px;
-  font-size: var(--type-subhead-size);
-  border: 1px solid var(--border);
-  border-radius: var(--r1);
-  line-height: var(--type-subhead-line);
-  letter-spacing: var(--type-subhead-tracking);
-}
-.chart-export > div {
-  position: absolute;
-  z-index: 20;
-  top: 100%;
-  left: 0;
-  display: grid;
-  min-width: 184px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  padding: 4px;
-  border-radius: var(--r1);
-  box-shadow: var(--shadow-raised);
-}
-.chart-export:not([open]) > div {
-  display: none;
-}
 .chart-panel .chart-legend {
   padding: 0;
   gap: 4px 8px;
@@ -229,7 +198,7 @@
   .chart-toolbar {
     align-items: center;
   }
-  .chart-toolbar > .button:last-child {
+  .chart-toolbar > .button:last-child:not(.chart-menu-trigger) {
     width: 100%;
     justify-content: start;
     white-space: normal;
@@ -262,8 +231,15 @@
 .chart-heading .chart-toolbar {
   margin: 0;
   width: 100%;
-  flex-wrap: nowrap;
   align-items: center;
+}
+.chart-toolbar .chart-menu-trigger {
+  flex: none;
+  margin-inline-start: auto;
+}
+.chart-panel .chart-table th:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .chart-views {
   display: flex;
@@ -276,50 +252,18 @@
   background: var(--surface-hover);
   color: var(--accent);
 }
-.chart-menu > div {
-  left: auto;
-  right: 0;
-  min-width: min(320px, calc(100vw - 32px));
-  max-width: calc(100vw - 32px);
-  max-height: var(--details-menu-room, none);
+.chart-menu {
+  z-index: 90;
+  display: grid;
+  width: min(320px, var(--radix-popover-content-available-width));
+  max-height: var(--radix-popover-content-available-height);
   overflow-y: auto;
-}
-.chart-menu[data-side="above"] > div {
-  top: auto;
-  bottom: 100%;
-}
-/* H18: flip to the other edge of the summary when the panel would leave the viewport (details-menu.ts). */
-.chart-export[data-align="start"] > div {
-  left: 0;
-  right: auto;
-}
-.chart-export[data-align="end"] > div {
-  left: auto;
-  right: 0;
-}
-/* On a phone the panel is a bottom sheet inside the safe area. */
-@media (max-width: 600px) {
-  .chart-export > div,
-  .chart-menu > div {
-    position: fixed;
-    z-index: 1000;
-    top: auto;
-    left: calc(16px + env(safe-area-inset-left));
-    right: calc(16px + env(safe-area-inset-right));
-    bottom: calc(16px + env(safe-area-inset-bottom));
-    min-width: 0;
-    max-width: none;
-    max-height: 70vh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-}
-.chart-menu summary {
-  border: 0;
-  list-style: none;
-}
-.chart-menu summary::-webkit-details-marker {
-  display: none;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--r1);
+  background: var(--surface);
+  padding: var(--s1);
+  box-shadow: var(--shadow-raised);
 }
 .chart-menu .button {
   width: 100%;
@@ -430,9 +374,6 @@
   min-width: 0;
 }
 @container (max-width: 600px) {
-  .chart-heading .chart-toolbar {
-    flex-wrap: wrap;
-  }
   .chart-toolbar .chart-compare {
     flex: 1 1 100%;
   }

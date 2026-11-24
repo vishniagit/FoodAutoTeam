@@ -129,3 +129,10 @@
     min-inline-size: 0;
   }
 }
+.ms3-text-button[aria-current="true"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+.ms3-detail > h3 {
+  scroll-margin-block-start: var(--s4);
+}

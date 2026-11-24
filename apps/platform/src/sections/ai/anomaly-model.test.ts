@@ -12,7 +12,7 @@ describe("U22 anomaly rows say what happened and what to do", () => {
       z: null,
       day: "2026-11-10",
       href: "/supply?tab=stock&sku=abc",
-    });
+    }, true);
     expect(row.title).toBe("Остаток WB упал до 0 (накануне 83 шт.): Мармелад ассорти");
     expect(row.name).toBe("Мармелад ассорти");
     expect(row.event).toBe("Остаток WB упал до 0 (накануне 83 шт.)");
@@ -30,7 +30,7 @@ describe("U22 anomaly rows say what happened and what to do", () => {
       z: -6,
       day: "2026-11-10",
       href: "/sales?sku=g&provider=ozon",
-    });
+    }, false);
     expect(row.title).toContain("Продажи Ozon упали до 3 шт.");
     expect(row.title).toContain("обычных 20,5 шт.");
     expect(row.severity).toBe("сильное отклонение");

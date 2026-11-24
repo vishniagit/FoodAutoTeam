@@ -259,6 +259,7 @@ export default function TaskDetails({
                 <h3>{t.related}</h3>
                 {task.product ? (
                   <Button
+                    className="button-wrap"
                     variant="ghost"
                     onClick={() =>
                       select({

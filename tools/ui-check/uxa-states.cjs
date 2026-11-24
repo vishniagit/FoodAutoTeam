@@ -149,10 +149,10 @@ async function onState({page, role, theme, width, route}) {
       await shot('shipment-form', panel, true);
       await closeDialog(panel);
     } else if (route === '/sales?tab=prices') {
-      const chartMenu = visible(page, 'main .chart-menu > summary');
+      const chartMenu = visible(page, 'main .chart-menu-trigger');
       if (!await waitVisible(chartMenu)) return report('price-chart-menu', 'no chart');
       await chartMenu.click({timeout});
-      const menu = visible(page, 'main .chart-menu[open] > div');
+      const menu = visible(page, '[role="dialog"].chart-menu');
       await shot('price-chart-menu', menu, true);
       await closeDialog(menu);
     } else if (tab === 'data' && route.startsWith('/products/')) {

@@ -32,7 +32,7 @@ import {
   Skeleton,
 } from "../../ui/primitives";
 import { Inspector } from "../../ui/overlays";
-import { date, money } from "../../lib/format";
+import { money } from "../../lib/format";
 import { f2 } from "./f2Copy";
 import { f } from "./copy";
 import { charts as chartCopy } from "../../i18n/charts";
@@ -149,13 +149,6 @@ export default function Pnl({
               <Badge tone={latest.status === "closed" ? "success" : "warning"}>
                 {latest.status === "closed" ? f.closed : f.onReview}
               </Badge>
-              <span className="small muted">
-                {data.refreshing
-                  ? f.refreshing
-                  : data.computed_at
-                    ? `${f.computed}: ${date(data.computed_at)}`
-                    : ""}
-              </span>
               <Button onClick={close}>{f.close}</Button>
             </div>
             <PnlArticles

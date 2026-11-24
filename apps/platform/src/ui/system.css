@@ -10,6 +10,20 @@
 .page-header > div {
   min-width: 0;
 }
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.dialog-actions > .button,
+.button.button-wrap {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
 .filter-bar,
 .filter-bar-fields,
 .filter-bar-actions,
@@ -51,8 +65,7 @@
   min-width: 0;
   flex: 1;
 }
-.section-tabs .tabs,
-.live-shell .p6-tabs {
+.section-tabs .tabs {
   flex-wrap: nowrap;
   overflow-x: auto;
 }

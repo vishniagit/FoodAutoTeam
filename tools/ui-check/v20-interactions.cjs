@@ -27,7 +27,8 @@ function inventory({ trigger, inspect, skip }) {
     const role = el.getAttribute('role');
     if (deny.test(name)) return [];
     let kind;
-    if (summary) kind = el.closest('.chart-menu') ? 'chart-menu' : 'disclosure';
+    if (el.matches('.chart-menu-trigger[aria-expanded="false"]')) kind = 'chart-menu';
+    else if (summary) kind = el.closest('.chart-menu') ? 'chart-menu' : 'disclosure';
     else if (el.matches('.chart[tabindex="0"]')) kind = 'chart-tooltip';
     else if (el.matches('.p23-layout-toolbar button[aria-pressed="false"]')) kind = 'layout';
     else if ((role === 'combobox' || popup === 'listbox') && expanded !== 'true') kind = 'select';
@@ -176,7 +177,9 @@ async function inspectOpenElements(page, { limit, onDefect, onOpen, checkedShell
         if (nestedOpened) await page.keyboard.press('Escape').catch(() => {});
         if (item.kind === 'layout') await page.locator('.p23-layout-toolbar button[aria-pressed="true"]:visible').first().click({timeout:400}).catch(() => {});
         if (['disclosure','chart-menu'].includes(item.kind)) {
-          await button.evaluate(el => {el.parentElement.open = false;}, undefined, {timeout:300}).catch(() => {});
+          await button.evaluate(el => {
+            if (el.parentElement instanceof HTMLDetailsElement) el.parentElement.open = false;
+          }, undefined, {timeout:300}).catch(() => {});
         } else if (item.kind === 'expand') {
           const stillExpanded = await button.getAttribute('aria-expanded', {timeout:300}).then(value => value === 'true').catch(() => false);
           if (stillExpanded) await button.click({timeout:400}).catch(() => {});

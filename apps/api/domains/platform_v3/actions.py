@@ -42,6 +42,7 @@ class BatchConfirm(BaseModel):
 
 class Action(BaseModel):
     attention: AttentionSignal | None = None
+    can_cancel: bool = False
     id: str
     tenant_id: str
     provider: Provider

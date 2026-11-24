@@ -187,11 +187,7 @@ export function ActionDetail({
       title={minus ? adSearchCopy.draft : f.diff}
       description={minus ? a?.subject : f.designer}
     >
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       {a && (
         <div className="stack">
           <div><Badge tone={statusTone(a.status)}>{statusName(a.status)}</Badge></div>
@@ -260,7 +256,7 @@ export function ActionDetail({
           {a.status === "draft" && canConfirm && needsReason && <Input label={f3.reason} value={reason}
             onChange={event => setReason(event.target.value)} />}
           {a.status === "draft" && (
-            <div className="inline">
+            <div className="dialog-actions">
               <Button
                 variant="primary"
                 aria-describedby={minus ? "ads-minus-confirm-mode" : undefined}
@@ -275,12 +271,12 @@ export function ActionDetail({
               >
                 {f.confirm}
               </Button>
-              <Button
+              {a.can_cancel === true && <Button
                 disabled={change.isPending}
                 onClick={() => change.mutate(true)}
               >
                 {f.cancel}
-              </Button>
+              </Button>}
             </div>
           )}
           {change.error && <p role="alert">{change.error.message}</p>}
@@ -466,11 +462,7 @@ export default function Actions({
           ]}
         />
       </FilterBar>
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       {query.data && !items.length && (
         <EmptyState
           title={t.empty}

@@ -177,11 +177,7 @@ export default function Feedback({
       <ScreenLayout page={`feedback:${tab}`} className="stack p11-feedback">
       <PageHeader title={f.title} subtitle={f.subtitle} />
       {linkedId && (
-        <QueryState
-          pending={linked.isPending}
-          error={linked.error}
-          retry={() => void linked.refetch()}
-        />
+        <QueryState query={linked} />
       )}
       <Tabs
         value={tab}
@@ -398,11 +394,7 @@ export default function Feedback({
             </Card>
               </ScreenBlock>
             )}
-          <QueryState
-            pending={feed.isPending}
-            error={feed.error}
-            retry={() => void feed.refetch()}
-          />
+          <QueryState query={feed} />
           <AttentionFilter {...attention.controls} />
           <SourceFreshness kinds={["feedback"]} providers={filters.provider === "all" ? undefined : [filters.provider]} />
           {!feed.isPending &&
@@ -682,7 +674,6 @@ function ReplyEditor({
   busy: boolean;
   progress?: QueueEntry;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const [template, setTemplate] = useState("none");
   const latest = useQuery({
     queryKey: ["platform", "feedback", "latest", item.id],
@@ -714,15 +705,7 @@ function ReplyEditor({
       <small className="muted">
         {date(item.created_at)} · {item.rating ?? f.unknown} ★
       </small>
-      <p className={expanded ? "p11-full-text" : "p11-inspector-excerpt"} title={item.text || f.noText}
-      >
-        {item.text || f.noText}
-      </p>
-      {item.text.length > 180 && (
-        <Button variant="ghost" onClick={() => setExpanded(!expanded)}>
-          {expanded ? f.collapse : f.expand}
-        </Button>
-      )}
+      <Excerpt key={item.id} text={item.text || f.noText} expand={f.expand} collapse={f.collapse} />
       {item.answer && (
         <Card title={f.answer}>
           <p>{item.answer}</p>
@@ -949,13 +932,13 @@ function ActionPreview({
           >
             {created.batch_id ? f.confirmBatch : f.confirm}
           </Button>
-          <Button
+          {created.items.length > 0 && created.items.every(row => row.can_cancel === true) && <Button
             variant="ghost"
             disabled={mutation.isPending}
             onClick={() => mutation.mutate(true)}
           >
             {f.cancel}
-          </Button>
+          </Button>}
         </Toolbar>
       )}
     </Dialog>
@@ -1023,11 +1006,7 @@ function Actions({ preview,
         </Button>
       }
     >
-      <QueryState
-        pending={actions.isPending}
-        error={actions.error}
-        retry={() => void actions.refetch()}
-      />
+      <QueryState query={actions} />
       {actions.data ? (() => {
           const headings = [
               f.actionProduct,
@@ -1085,3 +1064,4 @@ function Actions({ preview,
     </Card>
   );
 }
+import { Excerpt } from "../../ui/Excerpt";

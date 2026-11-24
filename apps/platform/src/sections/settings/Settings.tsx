@@ -4,7 +4,7 @@ import { calculations } from "./calculation-copy";
 import { explainCopy } from "../../explain/copy";
 import TaskTelegram from "./TaskTelegram";
 import { breakIdentifiers } from "../../lib/format";
-import { useRouterState } from "@tanstack/react-router";
+import { useAddressTab } from "../../experience/Navigation";
 import { ImportSettings, Dictionaries } from "../imports/Settings";
 import { x14 } from "../../i18n/x14";
 import Roles from "./Roles";
@@ -17,7 +17,7 @@ import { k10 } from "../automation/copy";
 import BusinessCalendar from "./BusinessCalendar";
 import Synchronizations from "./Synchronizations";
 import OnecStock from "./OnecStock";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   useInfiniteQuery,
   useMutation,
@@ -86,16 +86,9 @@ export default function Settings({
   profile: ReactNode;
   openAutopilot: () => void;
 }) {
-  const [tab, setTab] = useState<SettingsTab>(() => {
-    const tab = (new URLSearchParams(location.search).get("tab") ||
-      location.pathname.split("/")[2]) as SettingsTab;
-    return availableTabs(me).includes(tab) ? tab : "profile";
-  });
-  const search = useRouterState({ select: (s) => s.location.searchStr });
-  useEffect(() => {
-    const value = new URLSearchParams(search).get("tab") as SettingsTab;
-    if (availableTabs(me).includes(value)) setTab(value);
-  }, [search, me]);
+  const tabs = availableTabs(me);
+  const legacy = location.pathname.split("/")[2] as SettingsTab;
+  const [tab, setTab] = useAddressTab(tabs, tabs.includes(legacy) ? legacy : "profile");
   return (
     <div className="p12-settings stack dashboard-gap">
       <div className="p12-tabs">
@@ -103,7 +96,7 @@ export default function Settings({
           label={t.settings}
           value={tab}
           onChange={(v) => setTab(v as SettingsTab)}
-          items={availableTabs(me).map((value) => ({
+          items={tabs.map((value) => ({
             value,
             label:
               value === "calculations" ? calculations.title : value === "attention" ? explainCopy.settings : value === "assortment-committee" ? ak12.title : value === "import" ? x14.title : value === "dictionaries" ? x14.dictionaries : value === "roles" ? e13.title : value === "task-types"

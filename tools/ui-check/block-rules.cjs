@@ -66,6 +66,8 @@ function blockRules() {
   // F21 field-tight: inputs, native selects and select triggers are checked the same way.
   const FIELD = 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),select,textarea,[role="combobox"],.select';
   const INLINE_ACTION = '.explain-value,.p31-task-title';
+  const pinnedCell = cell => cell && [cell, cell.closest('thead')]
+    .some(element => element && getComputedStyle(element).position === 'sticky');
   const byHost = new Map();
   for (const button of controls(root, ',' + FIELD)) {
     const rect = visibleRect(button);
@@ -82,8 +84,9 @@ function blockRules() {
         const {button:b, rect:rb} = buttons[j];
         if (rb.top >= ra.bottom) break;
         if (!sameLine(ra, rb) || a.contains(b) || b.contains(a)) continue;
-        // A pinned table column scrolls over its neighbours by design.
-        if (a.closest('td,th') !== b.closest('td,th') && [a, b].some(el => { const cell = el.closest('td,th'); return cell && getComputedStyle(cell).position === 'sticky'; })) continue;
+        // Fixed columns and table headers cover cells as they scroll past.
+        const cellA = a.closest('td,th'), cellB = b.closest('td,th');
+        if (cellA && cellB && cellA !== cellB && (pinnedCell(cellA) || pinnedCell(cellB))) continue;
         const gap = Math.max(ra.left, rb.left) - Math.min(ra.right, rb.right);
         const tight = a.matches(FIELD) || b.matches(FIELD) ? 'field-tight' : 'button-tight';
         if (gap < 6 && gap > -Math.min(ra.width, rb.width)) add(tight, ra.left < rb.left ? a : b, `${round(gap)} px between «${label(a)}» and «${label(b)}»; minimum 6`);

@@ -147,7 +147,8 @@ def structure(period: str, user=Depends(require('finance.read')), db=Depends(db_
     params = {'month': period}
     snapshot = platform_snapshots.read(db, user, 'expense_structure', params,
                                      lambda: platform_snapshots.compute(db, user, 'expense_structure', params))
-    return json.loads(snapshot['response_json'])
+    return {**json.loads(snapshot['response_json']),
+            'computed_at': snapshot['computed_at'], 'refreshing': snapshot['refreshing']}
 
 
 @router.get('/finance/unit', response_model=s.UnitScreen)

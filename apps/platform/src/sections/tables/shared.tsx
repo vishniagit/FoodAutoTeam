@@ -4,34 +4,30 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button, EmptyState, Skeleton } from "../../ui/primitives";
 import { t } from "./copy";
+import { ApiError, result } from "../../api/result";
+import { canRetry, failure } from "../../ui/RequestState";
 
-export class Failure extends Error {
+export class Failure extends ApiError {
   constructor(
-    public status: number,
+    status: number,
     message: string,
+    detail?: unknown,
+    retryAfterMs?: number,
   ) {
-    super(message);
+    super(status, detail, retryAfterMs);
+    this.message = message;
   }
 }
 export async function response<T>(
   promise: Promise<{ data?: T; error?: unknown; response: Response }>,
 ): Promise<T> {
-  const value = await promise;
-  if (!value.response.ok || value.data === undefined) {
-    const detail =
-      value.error && typeof value.error === "object" && "detail" in value.error
-        ? value.error.detail
-        : null;
-    throw new Failure(
-      value.response.status,
-      value.response.status === 409
-        ? t.conflict
-        : typeof detail === "string"
-          ? detail
-          : t.failed,
-    );
+  try {
+    return await result(promise);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    const { status, detail, retryAfterMs } = error;
+    throw new Failure(status, status === 409 ? t.conflict : detailMessage(error), detail, retryAfterMs);
   }
-  return value.data;
 }
 /** Readable text of an API error: a plain detail or a structured `{message}` (conflicts). */
 export function detailMessage(error: unknown): string {
@@ -59,8 +55,8 @@ export function State({
     return (
       <EmptyState
         title={t.failed}
-        reason={query.error.message}
-        action={<Button onClick={() => void query.refetch()}>{t.retry}</Button>}
+        reason={query.error instanceof Failure && query.error.status === 409 ? query.error.message : failure(query.error)}
+        action={canRetry(query.error) ? <Button onClick={() => void query.refetch()}>{t.retry}</Button> : undefined}
       />
     );
   return null;

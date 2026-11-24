@@ -9,7 +9,7 @@ import { DataTable } from "../../ui/data";
 import { Dialog } from "../../ui/overlays";
 import { Button, Card, Checkbox, EmptyState, Input, MarketplaceTag, Toolbar } from "../../ui/primitives";
 import { decisionResult } from "../autopilot/decision-result";
-import { freezeRequest, rateRows, rateSource, ratesCopy as t } from "./economics-model";
+import { factPeriod, freezeRequest, rateRows, rateSource, ratesCopy as t } from "./economics-model";
 import { providerName } from "./model";
 import "./economics-rates.css";
 
@@ -23,7 +23,7 @@ function Components({ row }: { row: Rates }) {
       <div key={label}>
         <dt>{label}</dt>
         <dd>
-          {value}
+          <span className="economics-rate-number">{value}</span>
           {source && (source.kind === "cost_version" || source.kind === "registered_cost")
             && <small className="muted">{rateSource(source)}</small>}
         </dd>
@@ -67,6 +67,7 @@ export function EconomicsRates({ skuId, provider }: { skuId?: string; provider?:
     setConfirm(items);
   };
   return <Card title={title} className="economics-rates stack">
+    {!skuId && query.data?.fact_period && <p className="muted">{factPeriod(query.data.fact_period)}</p>}
     {!skuId && <Toolbar>
       <Input label={t.search} placeholder={t.search} value={search} maxLength={100} onChange={(event) => {
         setSearch(event.target.value);
@@ -82,7 +83,7 @@ export function EconomicsRates({ skuId, provider }: { skuId?: string; provider?:
         {t.freezeSelected}{checked.length > 0 && ` · ${checked.length}`}
       </Button>}
     </Toolbar>}
-    <QueryState pending={query.isPending} error={query.error} retry={() => void query.refetch()} />
+    <QueryState query={query} />
     {query.data && !rows.length && <EmptyState title={t.noData} reason={t.noRows} />}
     {skuId && rows.length > 0 && <div className="economics-rate-platforms">
       {rows.map((row) => <section key={rowKey(row)} className="stack">

@@ -185,11 +185,7 @@ export default function Analyses({
           }))}
         />
       </div>
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       <p className="muted analysis-intro">{analysisCopy.intro}</p>
       {above && <ScreenBlock id="signals" title={layoutCopy.signals}>{above}</ScreenBlock>}
       {query.data?.items.map(item => (
@@ -214,11 +210,7 @@ export function AnalysesHome({ enabled }: { enabled: boolean }) {
       footer={<DrillLink href="/insights?tab=analyses" title={a7.all} />}
     >
       <p className="muted small analysis-intro">{analysisCopy.intro}</p>
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       {query.data && <AnalysisCards items={notable(query.data.items)} />}
     </Card>
   );

@@ -51,6 +51,13 @@ test('block rules: each §9 detector catches its defect and accepts the repaired
     await page.addStyleTag({content:'.actions{gap:0}'});
     assert.deepEqual(await types(page), ['button-tight']);
 
+    await page.setContent(base + `<main><section class="card"><div id="scroll" style="height:100px;overflow:auto">
+      <table><thead style="position:sticky;top:0;z-index:1"><tr><th><button class="button">Подробнее</button></th></tr></thead>
+      <tbody><tr><td><button class="button">Подробнее · 0</button></td></tr><tr><td style="height:180px">Строка</td></tr></tbody></table>
+    </div></section></main>`);
+    await page.locator('#scroll').evaluate(node => { node.scrollTop = 32; });
+    assert(!(await types(page)).includes('button-tight'));
+
     await page.setContent(base + `<main><section class="card"><div class="actions" style="align-items:center">
       <button class="button" aria-label="Статус">○</button><button class="p31-task-title" style="height:64px">Длинное название задачи</button>
     </div></section></main>`);

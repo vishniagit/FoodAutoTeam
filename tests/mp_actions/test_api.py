@@ -93,6 +93,23 @@ def test_designer_scopes_and_no_partial_unauthorized_batch(client):
     assert client.post('/v3/actions/' + row['id'] + '/cancel', json={'version': 1}).status_code == 200
 
 
+def test_cancel_capability_matches_draft_ownership_and_head_permissions(client):
+    foreign = create(client, body('ym', 'card_update'))
+    client.app.state.user.update(id='designer', roles=['designer'])
+    own = create(client, body('ym', 'card_update'))
+    paths = {name: '/v3/actions/' + row['id'] for name, row in [('foreign', foreign), ('own', own)]}
+    assert client.get(paths['foreign']).json()['can_cancel'] is False
+    assert client.get(paths['own']).json()['can_cancel'] is True
+    assert {row['id']: row['can_cancel'] for row in client.get('/v3/actions').json()['items']} == {
+        foreign['id']: False, own['id']: True,
+    }
+    assert client.post(paths['foreign'] + '/cancel', json={'version': 1}).status_code == 403
+    client.app.state.user.update(id='lead', roles=['head'])
+    assert client.get(paths['foreign']).json()['can_cancel'] is True
+    assert client.get(paths['own']).json()['can_cancel'] is True
+    assert client.post(paths['foreign'] + '/cancel', json={'version': 1}).json()['can_cancel'] is False
+
+
 def test_unauthenticated_and_secret_input(client):
     value = body()
     value['payload']['card']['token'] = 'must-not-persist'

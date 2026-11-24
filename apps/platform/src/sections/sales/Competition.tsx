@@ -101,8 +101,9 @@ export default function Competition({ filters }: { filters: Filters }) {
               {
                 id: "detail",
                 header: t.detail,
+                meta: { actions: true },
                 cell: ({ row }) => (
-                  <Button onClick={() => setSelected(row.original.offer_id)}>
+                  <Button className="button-wrap" onClick={() => setSelected(row.original.offer_id)}>
                     {t.detail} · {row.original.watches.length}
                   </Button>
                 ),

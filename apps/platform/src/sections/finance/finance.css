@@ -1,31 +1,6 @@
 .p6-finance {
   min-width: 0;
 }
-.p6-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-  border-bottom: 1px solid var(--border);
-}
-.p6-tabs > button {
-  background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  color: var(--text);
-  padding: var(--s3) var(--s2);
-  font-weight: 500;
-}
-.p6-tabs > button:hover {
-  color: var(--text);
-  background: var(--surface-hover);
-}
-.p6-tabs > button[aria-selected="true"],
-.p6-tabs > button[aria-pressed="true"] {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
-  background: transparent;
-}
 .p6-finance .toolbar {
   flex-wrap: wrap;
   align-items: end;

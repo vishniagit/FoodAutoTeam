@@ -214,8 +214,13 @@
 }
 .r3-dimension-options {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
   gap: var(--s2);
+}
+.r3-dimension-options .r3-option > :last-child {
+  min-inline-size: 0;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 .r3-dimension-order {
   margin: 0;

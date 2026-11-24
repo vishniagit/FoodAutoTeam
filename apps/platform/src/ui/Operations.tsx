@@ -1,9 +1,10 @@
 import { AnimatedNumber } from "./AnimatedNumber";
 import type { ReactNode } from "react";
-import { ApiError } from "../shell/model";
+import { failure, QueryState, type RequestQuery } from "./RequestState";
+export { failure } from "./RequestState";
 import { p12 as t } from "../i18n/p12";
 import { date, money } from "../lib/format";
-import { Badge, Button, EmptyState, Skeleton } from "./primitives";
+import { Badge } from "./primitives";
 export type Row = Record<string, unknown>;
 export const record = (v: unknown): Row =>
   v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Row) : {};
@@ -20,34 +21,15 @@ export function numeric(v: unknown): number | null {
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 }
-export function failure(error: unknown) {
-  return error instanceof ApiError
-    ? error.status === 403
-      ? t.denied
-      : error.status === 409
-        ? t.conflict
-        : error.status === 422 || error.status === 400
-          ? t.invalid
-          : t.failed
-    : t.offline;
-}
 export function Failure({ error }: { error: unknown }) {
   return error ? <p role="alert">{failure(error)}</p> : null;
 }
 export function State({
   query,
 }: {
-  query: { isPending: boolean; error: unknown; refetch: () => unknown };
+  query: RequestQuery;
 }) {
-  return query.isPending ? (
-    <Skeleton rows={5} />
-  ) : query.error ? (
-    <EmptyState
-      title={t.failed}
-      reason={failure(query.error)}
-      action={<Button onClick={() => void query.refetch()}>{t.refresh}</Button>}
-    />
-  ) : null;
+  return <QueryState query={query} />;
 }
 export function Missing({ reason }: { reason?: unknown }) {
   const hint = `${t.missing}: ${text(reason, t.missingReason)}`;

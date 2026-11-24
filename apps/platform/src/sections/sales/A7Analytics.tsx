@@ -39,11 +39,7 @@ export function Elasticity({ filters }: { filters: Filters }) {
   );
   return (
     <ScreenLayout page="sales:elasticity" className="stack dashboard-gap">
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       {query.data && (
         <>
           <p className="muted">{query.data.reason}</p>
@@ -173,11 +169,7 @@ export function Seasonality({ filters }: { filters: Filters }) {
       ),
   });
   return (<Card title={a7.index}>
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       {query.data && (
         <>
           <p className="muted">{query.data.reason}</p>
@@ -206,11 +198,7 @@ export function Buyouts({ filters }: { filters: Filters }) {
   });
   const attention = useAttentionFilter(query.data?.items ?? [], (row) => !!row.attention);
   return (<Card title={a7.buyouts}>
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       {query.data && (
         <>
           <p className="muted">{query.data.reason}</p>
@@ -274,11 +262,7 @@ export function ChannelMargins({ month }: { month: string }) {
   }) : undefined;
   return (<Card title={a7.channels}>
       <p className="muted">{a7.channelBasis}</p>
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
+      <QueryState query={query} />
       {query.data && (
         <DataTable
           tableId="finance.channel-margins"

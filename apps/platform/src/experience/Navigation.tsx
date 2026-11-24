@@ -1,5 +1,5 @@
 import { useScreenAddress } from "./address";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { ExternalLink, PanelRightOpen } from "lucide-react";
 import { addTab, type SearchItem } from "../shell/model";
@@ -204,6 +204,35 @@ export function ScrollMemory() {
 export function useScreenParams() {
   const address = useScreenAddress();
   return new URL(address, "https://platform.invalid").searchParams;
+}
+
+export function useAddressTab<T extends string>(
+  values: readonly T[],
+  fallback: T,
+  key = "tab",
+) {
+  const router = useRouter({ warn: false });
+  const address = useScreenAddress();
+  const projection = useBlockProjection();
+  const [local, setLocal] = useState<T>();
+  const requested = new URL(address, "https://platform.invalid").searchParams.get(key);
+  const tab = !router && local && values.includes(local) ? local : values.find(value => value === requested) ?? fallback;
+  const setTab = useCallback((value: T, patch: Record<string, string | null> = {}, replace = false) => {
+    if (projection) return;
+    if (!router) { setLocal(value); return; }
+    const url = new URL(router.history.location.href, "https://platform.invalid");
+    for (const [name, next] of Object.entries({ ...patch, [key]: value })) {
+      if (next === null) url.searchParams.delete(name);
+      else url.searchParams.set(name, next);
+    }
+    const next = url.pathname + url.search + url.hash;
+    if (next !== router.history.location.href) {
+      const state = { p23Trail: (router.history.location.state as { p23Trail?: Crumb[] }).p23Trail };
+      if (replace) router.history.replace(next, state);
+      else router.history.push(next, state);
+    }
+  }, [router, key, projection]);
+  return [tab, setTab] as const;
 }
 
 export function useScreenState<T>(

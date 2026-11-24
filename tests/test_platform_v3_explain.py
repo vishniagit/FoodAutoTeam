@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from apps.api.main import app
 from apps.api.finance_source_models import FinancialLinkedSource
 from apps.api.marketplace_work_models import MarketplaceStream
+from apps.api.marketplace_work_models import MarketplaceFact
 from apps.api.models import Audit, now
 from apps.api.opex_models import CashAccount, OpexEntry
 from apps.api.security import actor
@@ -16,6 +17,29 @@ from apps.api.platform_models import AttentionSettings
 from apps.api.report_models import FactSKUDay
 from apps.api.warehouse_stock_models import IntegrationKey, WarehouseStockSnapshot
 from test_platform_api_core import client, engine, offline, populated, user  # noqa: F401
+
+
+def test_stock_row_explanation_reconciles_provider_offers_and_snapshot(client, engine, populated):
+    day = date(2026, 11, 13)
+    with Session(engine) as db:
+        for provider, available in [('ozon', 0), ('ym', 21)]:
+            db.add(MarketplaceFact(
+                tenant_id='pa1', account_id=provider, kind='stocks', source_id='regional',
+                external_sku='1', day=day, category='quantity', quantity=available,
+                warehouse='Основной', raw={}, payload_hash='stock', job_id='fixture',
+            ))
+        db.commit()
+    stock = client.get('/v3/supply/stock').json()['data']['products']
+    row = next(row for row in stock if row['id'] == 'sku' and row['provider'] == 'ozon')
+    scope = {'view': 'stock', 'provider': 'all', 'row_provider': row['provider'], 'sku': row['id'],
+             'offers': [offer['external_sku'] for offer in row['offers']], 'snapshot_on': row['snapshot_on'],
+             'displayed': str(row['available'])}
+    assert scope['snapshot_on'] == str(day)
+    panel = explain(client, 'supply', 'stock', filters=scope, period={'since': str(day), 'until': str(day)})
+    assert Decimal(panel['value']) == row['available'] == 0
+    assert Decimal(panel['breakdown']['items'][0]['value']) == 0
+    explain(client, 'supply', 'stock', filters={**scope, 'snapshot_on': '2026-11-12'}, status=404)
+    explain(client, 'supply', 'stock', filters={**scope, 'displayed': '21'}, status=409)
 
 OCTOBER = {'since': '2026-10-01', 'until': '2026-10-31'}
 

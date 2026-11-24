@@ -4,10 +4,11 @@ import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query
 import { api } from "../../api/client";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
-import { Badge, Button, EmptyState, Skeleton } from "../../ui/primitives";
+import { Badge, EmptyState } from "../../ui/primitives";
 import { date, money, formatPct } from "../../lib/format";
 import { f } from "./copy";
 import { errorMessage, list, number, record, response, text, type Data } from "./model";
+import { QueryState, type RequestQuery } from "../../ui/RequestState";
 
 export const financeKey = ["platform", "finance"] as const;
 export const financeDictionary = queryOptions({
@@ -34,17 +35,9 @@ export function useWrite<T, V>(
 export function State({
   query,
 }: {
-  query: { isPending: boolean; error: unknown; refetch: () => unknown };
+  query: RequestQuery;
 }) {
-  return query.isPending ? (
-    <Skeleton rows={5} />
-  ) : query.error ? (
-    <EmptyState
-      title={f.failed}
-      reason={errorMessage(query.error)}
-      action={<Button onClick={() => void query.refetch()}>{f.refresh}</Button>}
-    />
-  ) : null;
+  return <QueryState query={query} />;
 }
 export function Failure({ error }: { error: unknown }) {
   return error ? (

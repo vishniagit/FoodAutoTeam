@@ -1,5 +1,6 @@
 """Local margin inputs and audited policy registration."""
 from typing import Annotated
+from datetime import date
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import Field, model_validator
@@ -17,6 +18,7 @@ class RatesPage(Strict):
     items: list[service.ResolvedRates]
     can_write: bool
     next_cursor: str | None = None
+    fact_period: tuple[date, date] | None = None
 
 
 class FreezeRate(Strict):
@@ -39,9 +41,9 @@ class FreezeRates(Strict):
 def rates(sku_id: Identity | None = None, provider: service.Provider | None = None, missing: bool = False,
           cursor: str = Query('', max_length=100), search: str = Query('', max_length=100), limit: int = Query(30, ge=1, le=50),
           user=Depends(require('price_economics.read')), db=Depends(db_session)):
-    items, next_cursor = service.rates_page(db, user, sku_id=sku_id, provider=provider, missing=missing,
+    items, next_cursor, fact_period = service.rates_page(db, user, sku_id=sku_id, provider=provider, missing=missing,
                                             after=cursor, search=search.strip(), limit=limit)
-    return RatesPage(items=items, next_cursor=next_cursor, can_write=service.can_freeze(user))
+    return RatesPage(items=items, next_cursor=next_cursor, fact_period=fact_period, can_write=service.can_freeze(user))
 
 
 @router.post('/freeze', response_model=RatesPage)
