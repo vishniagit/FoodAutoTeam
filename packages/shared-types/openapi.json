@@ -89374,6 +89374,11 @@
               }
             ]
           },
+          "can_cancel": {
+            "type": "boolean",
+            "title": "Can Cancel",
+            "default": false
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -124892,6 +124897,23 @@
       },
       "Prices": {
         "properties": {
+          "computed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "refreshing": {
+            "type": "boolean",
+            "title": "Refreshing",
+            "default": false
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/PriceItem"
@@ -129007,6 +129029,29 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "fact_period": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "string",
+                    "format": "date"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fact Period"
           }
         },
         "additionalProperties": false,
@@ -133035,6 +133080,23 @@
       },
       "SalesFocus": {
         "properties": {
+          "computed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "refreshing": {
+            "type": "boolean",
+            "title": "Refreshing",
+            "default": false
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/FocusCard"
@@ -137606,6 +137668,23 @@
       },
       "Signals": {
         "properties": {
+          "computed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "refreshing": {
+            "type": "boolean",
+            "title": "Refreshing",
+            "default": false
+          },
           "since": {
             "type": "string",
             "title": "Since"
@@ -139006,6 +139085,23 @@
       },
       "Structure": {
         "properties": {
+          "computed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "refreshing": {
+            "type": "boolean",
+            "title": "Refreshing",
+            "default": false
+          },
           "since": {
             "type": "string",
             "format": "date",

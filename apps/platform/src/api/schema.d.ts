@@ -13630,6 +13630,11 @@ export interface components {
         /** Action */
         "Action-Output": {
             attention?: components["schemas"]["AttentionSignal"] | null;
+            /**
+             * Can Cancel
+             * @default false
+             */
+            can_cancel: boolean;
             /** Id */
             id: string;
             /** Tenant Id */
@@ -17571,6 +17576,13 @@ export interface components {
         };
         /** Prices */
         Prices: {
+            /** Computed At */
+            computed_at?: string | null;
+            /**
+             * Refreshing
+             * @default false
+             */
+            refreshing: boolean;
             /** Items */
             items: components["schemas"]["PriceItem"][];
             /** Reason */
@@ -17962,6 +17974,13 @@ export interface components {
         };
         /** Signals */
         Signals: {
+            /** Computed At */
+            computed_at?: string | null;
+            /**
+             * Refreshing
+             * @default false
+             */
+            refreshing: boolean;
             /** Since */
             since: string;
             /** Until */
@@ -18020,6 +18039,13 @@ export interface components {
         };
         /** SalesFocus */
         SalesFocus: {
+            /** Computed At */
+            computed_at?: string | null;
+            /**
+             * Refreshing
+             * @default false
+             */
+            refreshing: boolean;
             /** Items */
             items: components["schemas"]["FocusCard"][];
         };
@@ -18878,6 +18904,13 @@ export interface components {
         };
         /** Structure */
         Structure: {
+            /** Computed At */
+            computed_at?: string | null;
+            /**
+             * Refreshing
+             * @default false
+             */
+            refreshing: boolean;
             /**
              * Since
              * Format: date
@@ -31777,6 +31810,11 @@ export interface components {
             can_write: boolean;
             /** Next Cursor */
             next_cursor?: string | null;
+            /** Fact Period */
+            fact_period?: [
+                string,
+                string
+            ] | null;
         };
         /** ResolvedRates */
         ResolvedRates: {
