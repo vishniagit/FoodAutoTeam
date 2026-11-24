@@ -52182,7 +52182,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SupplyScreen"
+                  "$ref": "#/components/schemas/SupplyStockScreen"
                 }
               }
             }
@@ -142793,6 +142793,119 @@
         ],
         "title": "SupplyScreen",
         "description": "Existing calculation details retained under named, stable sections."
+      },
+      "SupplyStockData": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "sources": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "clusters": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Clusters"
+          },
+          "products": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "unknown_products": {
+            "type": "integer",
+            "title": "Unknown Products"
+          },
+          "attention": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttentionSignal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "units",
+          "sources",
+          "missing",
+          "clusters",
+          "products",
+          "unknown_products"
+        ],
+        "title": "SupplyStockData"
+      },
+      "SupplyStockScreen": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SupplyStockData"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "reason"
+        ],
+        "title": "SupplyStockScreen"
       },
       "SupplyTask": {
         "properties": {

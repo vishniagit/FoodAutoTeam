@@ -364,6 +364,22 @@ class SupplyScreen(BaseModel):
     reason: str | None
 
 
+class SupplyStockData(BaseModel):
+    as_of: date | None
+    units: int | None
+    sources: list[Data]
+    missing: list[str]
+    clusters: list[Data]
+    products: list[Data]
+    unknown_products: int
+    attention: AttentionSignal | None = None
+
+
+class SupplyStockScreen(BaseModel):
+    data: SupplyStockData
+    reason: str | None
+
+
 class SupplyTask(Input):
     sku_ids: list[str] = Field(min_length=1, max_length=50)
     due_on: date

@@ -114,6 +114,14 @@
 :root .live-shell .card.block-menu-host:has(> .card-heading) > .card-heading {
   padding-inline-end: calc(var(--block-trigger) + var(--s2));
 }
+@media (max-width: 767px) {
+  :root .live-shell .card.block-menu-host:not(:has(> .card-heading)) {
+    & > .filter-bar:first-child,
+    & > .stack > .filter-bar:first-child {
+      margin-inline-end: calc(var(--block-trigger) + var(--s2));
+    }
+  }
+}
 :root .live-shell .card.block-menu-host:has(> .card-heading) > .block-menu-trigger:not([style]) {
   display: inline-flex;
   opacity: 1;

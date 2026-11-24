@@ -143,6 +143,9 @@ def overview(db, user, provider='all'):
     items.sort(key=lambda p: (order[p['status']], -Decimal(p['daily']) if p['daily'] is not None else Decimal(0), p['name']))
     linked = {(o.sku_id, accounts[o.account_id].provider) for o in offers.values() if o.sku_id in skus and o.account_id in accounts}
     missing = sorted({PROVIDERS.get(a.provider, a.provider) for a in accounts.values() if not sources[a.id]['rows']})
-    return {'sources': list(sources.values()), 'missing': missing,
+    known = [item['available'] for item in items if item['available'] is not None]
+    return {'as_of': max((item['snapshot_on'] for item in items), default=None),
+            'units': sum(known) if known else None,
+            'sources': list(sources.values()), 'missing': missing,
             'clusters': sorted(({**c, 'products': len(c['products']), 'deficit': len(c['deficit'])} for c in clusters.values()), key=lambda c: (c['available'] is not None, -(c['available'] or 0), -c['deficit'], c['name'])),
             'products': items, 'unknown_products': len({s for s, p in linked if PROVIDERS.get(p, p) in missing})}

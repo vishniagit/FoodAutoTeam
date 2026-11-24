@@ -20530,6 +20530,36 @@ export interface components {
             /** Role */
             role: string;
         };
+        /** SupplyStockScreen */
+        SupplyStockScreen: {
+            data: components["schemas"]["SupplyStockData"];
+            /** Reason */
+            reason: string | null;
+        };
+        /** SupplyStockData */
+        SupplyStockData: {
+            /** As Of */
+            as_of: string | null;
+            /** Units */
+            units: number | null;
+            /** Sources */
+            sources: {
+                [key: string]: components["schemas"]["JsonValue"];
+            }[];
+            /** Missing */
+            missing: string[];
+            /** Clusters */
+            clusters: {
+                [key: string]: components["schemas"]["JsonValue"];
+            }[];
+            /** Products */
+            products: {
+                [key: string]: components["schemas"]["JsonValue"];
+            }[];
+            /** Unknown Products */
+            unknown_products: number;
+            attention?: components["schemas"]["AttentionSignal"] | null;
+        };
         /** SupplierCreate */
         SupplierCreate: {
             /** Name */
@@ -42571,7 +42601,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SupplyScreen"];
+                    "application/json": components["schemas"]["SupplyStockScreen"];
                 };
             };
             /** @description Validation Error */

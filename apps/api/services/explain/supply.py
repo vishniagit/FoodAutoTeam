@@ -41,6 +41,33 @@ def source_warning(settings, data, kind='stock'):
                      for item in data.get('sources', []))
 
 
+def stock_quality_warning(rows):
+    stale = unknown = affected = 0
+    for row in rows:
+        row_stale = bool(row.get('stale'))
+        row_unknown = row.get('unit_factor_confirmed') is False
+        stale += row_stale
+        unknown += row_unknown
+        affected += row_stale or row_unknown
+    if not affected:
+        return None
+    reasons = []
+    if stale:
+        reasons.append(f'Устаревшие строки остатков: {stale}')
+    if unknown:
+        reasons.append(f'Строки без подтверждённого коэффициента единиц: {unknown}')
+    return rules.AttentionSignal(level='serious', rule='stale' if stale else 'stock',
+                                 actual=affected, threshold=0, text='. '.join(reasons))
+
+
+def stock_total_warning(settings, data, source):
+    quality = stock_quality_warning(data['products'])
+    warning = strongest((source, quality))
+    if source and quality:
+        warning = warning.model_copy(update={'text': f'{source.text}. {quality.text}'})
+    return stock_warning(settings, data['units'], stale=warning)
+
+
 def annotate(db, user, data, view):
     settings = rules.read(db, user)
     warehouse = data.get('warehouse_freshness') or data.get('freshness') or {}
@@ -52,8 +79,11 @@ def annotate(db, user, data, view):
         stock = row.get('stock', row.get('available', row.get('total')))
         if row.get('quantity_complete') is False or row.get('unit_factor_confirmed') is False:
             stock = None
-        stale = strongest((old, updated, source if row.get('stale') or view == 'replenishment' else None))
+        quality = stock_quality_warning([row]) if view == 'stock' else None
+        stale = strongest((old, updated, source if row.get('stale') or view == 'replenishment' else None, quality))
         mark(row, stock_warning(settings, stock, row.get('days_stock', row.get('days')), row.get('lead_days'), stale=stale))
+    if view == 'stock':
+        combined = stock_total_warning(settings, data, combined)
     return mark(data, combined)
 
 
@@ -117,11 +147,15 @@ def explain(db, user, body, settings):
         displayed = decimal(displayed)
     except InvalidOperation:
         bad()
-    if displayed is not None and (not sku or not displayed.is_finite()):
+    if displayed is not None and not displayed.is_finite():
         bad()
     offers = body.filters.get('offers')
     if offers is not None and (not isinstance(offers, list) or len(offers) > 500 or
                                any(not isinstance(code, str) or not code or len(code) > 256 for code in offers)):
+        bad()
+    stock_total = (view == 'stock' and row_provider == 'all' and offers is None
+                   and not any((sku, warehouse, offer, snapshot_on)))
+    if displayed is not None and not (sku or stock_total):
         bad()
     if sku and not db.scalar(select(SKU.id).where(SKU.tenant_id == user['tenant_id'], SKU.id == sku)):
         raise HTTPException(404, 'Товар не найден')
@@ -225,8 +259,14 @@ def explain(db, user, body, settings):
         else:
             data = stock_v2.overview(db, user, row_provider if row_provider != 'all' else provider)
             rows = data['products']
+            if stock_total:
+                options['value'] = data['units']
+                options['formula'] = lambda records, value, depth: [term('Сумма известных остатков', value, unit=unit)]
         source_at = data.get('updated_at')
         source_signal = strongest((source_warning(settings, data), freshness(settings, 'stock', source_at)))
+        if stock_total:
+            source_at = data['as_of']
+            total_signal = stock_total_warning(settings, data, source_signal)
         source_dates = {s['provider']: s.get('updated_at') for s in data.get('sources', [])}
         for row in rows:
             product = products.get(row['id'])
@@ -247,13 +287,19 @@ def explain(db, user, body, settings):
             location = PROVIDERS.get(market, 'Склад фулфилмента' if market == 'own' else market)
             parts = row.get('clusters') if view == 'ozon' else row.get('regions') if view == 'stock' else None
             parts = parts or [row]
+            quality = stock_quality_warning([row]) if view == 'stock' else None
+            stale = strongest((source_signal if row.get('stale') or view in ('wb', 'ozon') else None, quality))
             for part in parts:
                 store = part.get('cluster') or (part.get('name') if part is not row else location)
                 if warehouse and warehouse != store:
                     continue
                 stock = part.get('available', row.get('stock'))
-                warning = stock_warning(settings, stock if row.get('quantity_complete', row.get('unit_factor_confirmed', True)) else None,
-                                        stale=source_signal if row.get('stale') or view in ('wb', 'ozon') else None)
+                warning = stale if stock_total else stock_warning(
+                    settings, stock if row.get('quantity_complete', row.get('unit_factor_confirmed', True)) else None,
+                    stale=stale)
+                # A row with an unconfirmed region has no available quantity in the chart.
+                if stock_total and row['available'] is None:
+                    stock = None
                 value = part.get('ship') if metric == 'ship' else stock if metric == 'stock' else (
                     row['inventory_value'] if metric == 'known_value' or row['frozen'] else 0)
                 at = row.get('snapshot_on') or data.get('until') or str(source_dates.get(market) or source_at or '')[:10]
@@ -266,7 +312,8 @@ def explain(db, user, body, settings):
         raise HTTPException(404, 'Снимок изменился. Обновите таблицу остатков.')
     levels = ('warehouse', 'supplier', 'category', 'sku', 'day')
     result = path_response(body, label, unit, levels, receipts, href=href,
-                           warning=source_signal, notes=[note(source_label, href, source_at)], **options)
+                           warning=total_signal if stock_total else source_signal,
+                           notes=[note(source_label, href, source_at)], **options)
     if displayed is not None and not body.path and displayed != result.value:
         raise HTTPException(409, 'Значение изменилось. Обновите таблицу и откройте объяснение ещё раз.')
     return result

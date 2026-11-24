@@ -5,7 +5,7 @@
   flex-wrap: wrap;
   align-items: end;
 }
-.p6-finance .toolbar .field {
+.p6-finance .toolbar .field:not(.select-field) {
   max-width: 224px;
 }
 .p6-expense-review > .field {
@@ -128,7 +128,7 @@
   .p6-finance .pnl-intro {
     flex-wrap: wrap;
   }
-  .p6-finance .toolbar .field {
+  .p6-finance .toolbar .field:not(.select-field) {
     max-width: 100%;
   }
 }

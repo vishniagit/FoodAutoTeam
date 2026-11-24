@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from apps.api.main import app
 from apps.api.finance_source_models import FinancialLinkedSource
 from apps.api.marketplace_work_models import MarketplaceStream
-from apps.api.marketplace_work_models import MarketplaceFact
+from apps.api.marketplace_work_models import MarketplaceFact, MarketplaceOffer
 from apps.api.models import Audit, now
 from apps.api.opex_models import CashAccount, OpexEntry
 from apps.api.security import actor
@@ -17,6 +17,63 @@ from apps.api.platform_models import AttentionSettings
 from apps.api.report_models import FactSKUDay
 from apps.api.warehouse_stock_models import IntegrationKey, WarehouseStockSnapshot
 from test_platform_api_core import client, engine, offline, populated, user  # noqa: F401
+
+
+def test_stock_total_matches_filtered_rows_and_explanation(client, engine, populated):
+    with Session(engine) as db:
+        db.get(MarketplaceOffer, 'empty-wb').confirmed_by = None
+        db.add(MarketplaceOffer(id='known-empty-wb', tenant_id='pa1', account_id='wb',
+                               external_sku='3', sku_id='empty', unit_factor=2, confirmed_by='person'))
+        for provider, offer, warehouse, day, quantity, updated in [
+            ('wb', '2', 'Неизвестная комплектация', 14, 8, now()),
+            ('wb', '3', 'Подтверждённый склад', 15, 5, now()),
+            ('wb', 'unmapped', 'Несопоставленный товар', 20, 100, now()),
+            ('ozon', '1', 'Основной', 16, 0, now()),
+            ('ozon', '2', 'Центральный', 17, 2, now() - timedelta(hours=3)),
+            ('ym', '1', 'Основной', 18, 0, now()),
+        ]:
+            db.add(MarketplaceFact(tenant_id='pa1', account_id=provider, kind='stocks',
+                                   source_id=warehouse, external_sku=offer, warehouse=warehouse,
+                                   day=date(2026, 11, day), category='quantity', quantity=quantity,
+                                   updated_at=updated, raw={}, payload_hash='stock', job_id='fixture'))
+        db.commit()
+
+    for provider, units, day, warning in [
+        ('all', 5, 18, 'Устаревшие строки остатков: 1. Строки без подтверждённого коэффициента единиц: 1'),
+        ('wb', 3, 15, 'Строки без подтверждённого коэффициента единиц: 1'),
+        ('ozon', 2, 17, 'Устаревшие строки остатков: 1'),
+        ('ym', 0, 18, attention_rules.LABELS['stock']),
+    ]:
+        response = client.get('/v3/supply/stock', params={'provider': provider})
+        assert response.status_code == 200, response.text
+        data = response.json()['data']
+        assert data['units'] == units == sum(row['available'] for row in data['products'] if row['available'] is not None)
+        assert data['as_of'] == str(date(2026, 11, day)) == max(row['snapshot_on'] for row in data['products'])
+        assert (data['attention'] or {}).get('text') == warning
+        filters = {'view': 'stock', 'provider': provider, 'displayed': str(units)}
+        panel = explain(client, 'supply', 'stock', filters=filters, period=dict.fromkeys(('since', 'until'), data['as_of']))
+        assert Decimal(panel['value']) == units
+        assert panel['formula'][0]['label'] == 'Сумма известных остатков'
+        assert panel['attention'] == ([data['attention']] if warning else [])
+        check_sum(panel)
+
+    explain(client, 'supply', 'stock', filters={'view': 'stock', 'provider': 'wb', 'displayed': '13'}, status=409)
+
+
+def test_stock_total_when_no_quantity_is_known(client, engine, populated):
+    empty = client.get('/v3/supply/stock', params={'provider': 'ozon'}).json()
+    assert empty['reason'] and not empty['data']['products']
+    assert empty['data']['as_of'] is None and empty['data']['units'] is None
+
+    with Session(engine) as db:
+        db.get(MarketplaceOffer, 'offer-wb').confirmed_by = None
+        db.commit()
+    unknown = client.get('/v3/supply/stock', params={'provider': 'wb'}).json()['data']
+    assert unknown['as_of'] == '2026-11-13'
+    assert unknown['units'] is None
+    assert unknown['attention'] == unknown['products'][0]['attention']
+    panel = explain(client, 'supply', 'stock', filters={'view': 'stock', 'provider': 'wb'})
+    assert panel['value'] is None and panel['attention'] == [unknown['attention']]
 
 
 def test_stock_row_explanation_reconciles_provider_offers_and_snapshot(client, engine, populated):

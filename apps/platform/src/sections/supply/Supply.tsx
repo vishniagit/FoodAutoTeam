@@ -329,6 +329,8 @@ function SupplyView({
   const until = record(data.period).until;
   const asOf = data.as_of ?? data.until ?? data.updated_at;
   const replenishmentDate = record(data.warehouse_freshness).as_of ?? asOf;
+  const stockUnits = tab === "stock" ? numeric(data.units) : null;
+  const chartRows = tab === "stock" ? scope : visible;
   const canTask =
     tab === "replenishment" &&
     me.permissions.includes("procurement.order.write");
@@ -766,8 +768,16 @@ function SupplyView({
               <Kpi
                 hint={t.snapshot}
                 label={tab === "replenishment" ? t.needsCheck : t.stock}
+                attention={tab === "stock" ? kpiAttention(data.attention) : undefined}
+                explain={tab === "stock" && asOf && stockUnits !== null ? {
+                  source: "supply",
+                  metric: "stock",
+                  period: snapshotPeriod(asOf),
+                  filters: { view: "stock", provider, displayed: String(stockUnits) },
+                } : undefined}
                 value={
                   <Value
+                    reason={query.data.reason}
                     value={
                       tab === "replenishment"
                         ? allRows.filter((r) => r.quantity == null || r.reason)
@@ -883,16 +893,16 @@ function SupplyView({
                   id={`supply.${tab}`}
                   type="bar"
                   label={chartCopy.stock}
-                  labels={visible.map((r, i) =>
+                  labels={chartRows.map((r, i) =>
                     text(r.name ?? r.sku_name ?? r.code, String(i + 1)),
                   )}
-                  values={visible.map((r) =>
+                  values={chartRows.map((r) =>
                     numeric(r.available ?? r.stock ?? r.quantity),
                   )}
                   unit={chartCopy.units}
                   basis={chartCopy.stockBasis}
-                  pointAttention={(point) => attentionOf(visible[Number(point.pointId)]?.attention)}
-                  partial={data.has_more === true}
+                  pointAttention={(point) => attentionOf(chartRows[Number(point.pointId)]?.attention)}
+                  partial={data.has_more === true || tab === "stock" && chartRows.some((row) => row.quantity_complete === false)}
                 />
               </Suspense>
               </Card>

@@ -149,7 +149,8 @@ export function TableRows({
       size: ids[index] === "select" ? 48 : 120,
       enableHiding: ids[index] !== "select",
       enableSorting: !["select", "actions"].includes(ids[index]),
-      header: () => label,
+      // A checkbox column is 48 px wide: its label is for screen readers only.
+      header: () => ids[index] === "select" ? <span className="sr-only">{label}</span> : label,
       meta: {
         label: String(cellValue(label) || ids[index]),
         kind: columnKinds?.[index],

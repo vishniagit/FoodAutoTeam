@@ -89,7 +89,7 @@ def create_task(body: s.SupplyTask, user=Depends(require('tasks.write')), db=Dep
     return result
 
 
-@router.get('/stock', response_model=s.SupplyScreen)
+@router.get('/stock', response_model=s.SupplyStockScreen)
 def stock(provider: Literal['all', 'wb', 'ozon', 'ym'] = 'all', user=Depends(require('catalog.read')), db=Depends(db_session)):
     result = cached(db, user, 'stock', lambda: screen(stock_v2.overview(db, user, provider)), provider)
     detail.annotate(db, user, result['data'], 'stock')

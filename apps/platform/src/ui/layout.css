@@ -81,8 +81,7 @@
   column-gap: 12px;
   row-gap: 8px;
 }
-.live-shell
-  :is(.toolbar, .filter-bar, .p89-controls)
+:is(.live-shell :is(.toolbar, .filter-bar, .p89-controls), .filter-sheet, .filter-popover)
   :is(
     .button,
     .select,
@@ -94,7 +93,7 @@
 .field > [data-fallback-placeholder]::placeholder {
   opacity: 0;
 }
-.live-shell :is(.toolbar, .filter-bar-search, .filter-bar-actions)
+:is(.live-shell :is(.toolbar, .filter-bar), .filter-sheet, .filter-popover)
   .field:has(> :is(input, textarea)[placeholder]:not([placeholder=""])) > label {
   position: absolute;
   width: 1px;
@@ -102,24 +101,24 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.live-shell :is(.toolbar, .filter-bar-search, .filter-bar-actions)
+:is(.live-shell :is(.toolbar, .filter-bar), .filter-sheet, .filter-popover)
   .field > [data-fallback-placeholder]::placeholder {
   opacity: 1;
 }
-.live-shell :is(.toolbar, .filter-bar) .select-field {
-  min-width: 100px;
-  max-width: 240px;
-}
-/* Toolbar selects place labels beside their controls. Filter fields share a
-   stacked layout so wrapping a group keeps every label in the same position. */
-.live-shell .toolbar .select-field {
+/* F21 (owner): every filter label stays visible before its select.
+   Only the whole label and select pair can move to another row. */
+:is(.live-shell :is(.toolbar, .filter-bar), .filter-sheet, .filter-popover)
+  .select-field {
   flex: 0 0 auto;
   flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
-  max-width: 100%;
+  min-width: 0;
+  max-inline-size: 100%;
 }
-.live-shell .toolbar .select-field > label {
+:is(.live-shell :is(.toolbar, .filter-bar), .filter-sheet, .filter-popover)
+  .select-field > label {
   position: static;
   width: auto;
   height: auto;
@@ -130,22 +129,23 @@
   white-space: nowrap;
   color: var(--muted);
 }
-.live-shell
-  .toolbar
-  .select-field
-  > :not(label) {
+:is(.live-shell :is(.toolbar, .filter-bar), .filter-sheet, .filter-popover)
+  .select-field > .select {
   flex: 0 1 auto;
   width: auto;
   min-width: 0;
-  max-width: 240px;
+  max-inline-size: 240px;
 }
-.live-shell .filter-bar-fields .field {
+/* Keep long selections readable in the list and trigger tooltip. */
+:is(.live-shell :is(.toolbar, .filter-bar), .filter-sheet, .filter-popover)
+  .select-field > .select > [data-select-value] {
+  display: block;
+  white-space: nowrap;
+}
+.live-shell .filter-bar-fields .field:not(.select-field) {
   flex: 0 1 auto;
   min-inline-size: min(100%, 8rem);
   max-inline-size: 100%;
-}
-.live-shell .filter-bar-fields .select-field > .select {
-  inline-size: 100%;
 }
 /* A row of fields inside a filter bar is part of that bar: same gaps, wraps. */
 .live-shell .filter-bar-fields > .row {
@@ -161,20 +161,19 @@
   align-items: center;
   gap: var(--s2);
   min-width: 0;
+  max-width: 100%;
 }
-/* Phone filter sheet: labels above their fields, one field per line. */
+:is(.live-shell :is(.toolbar, .filter-bar), .filter-sheet, .filter-popover)
+  .field-with-help > .select-field {
+  flex: 0 1 auto;
+}
+/* Let the phone sheet wrap the same groups as the desktop row. */
 .filter-sheet .row {
-  flex-direction: column;
   flex-wrap: wrap;
-  align-items: stretch;
-  gap: 12px;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 8px;
   overflow: visible;
-}
-.filter-sheet .field-with-help {
-  align-items: end;
-}
-.filter-sheet .field-with-help > .field {
-  flex: 1 1 auto;
 }
 .live-shell .field {
   display: flex;
@@ -590,9 +589,14 @@
   white-space: normal;
   line-height: 1.4;
 }
-.live-shell :is(.toolbar, .filter-bar) .switch-label {
+:is(.live-shell :is(.toolbar, .filter-bar), .filter-sheet, .filter-popover)
+  :is(.switch-label, label:has(> .checkbox)) {
   min-height: var(--form-control);
   align-items: center;
+}
+:is(.live-shell :is(.toolbar, .filter-bar), .filter-sheet, .filter-popover)
+  label:has(> .checkbox) {
+  padding-block: 0;
 }
 .live-shell .photo-section > .photo-section {
   display: contents;

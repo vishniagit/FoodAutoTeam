@@ -24,7 +24,7 @@ export function FilterBar({
   const fields = Children.toArray(children);
   return (
     <div className="filter-bar">
-      {phone ? (
+      {phone ? fields.length > 0 && (
         <>
           <Button
             aria-haspopup="dialog"
@@ -43,7 +43,7 @@ export function FilterBar({
             description={t.filterHint}
           >
             <div id={id} className="filter-sheet stack">
-              {children}
+              {fields}
             </div>
             <Button variant="primary" onClick={() => setOpen(false)}>
               {t.apply}
@@ -57,6 +57,7 @@ export function FilterBar({
             <Popover
               title={t.filters}
               trigger={<Button>{t.moreFilters}</Button>}
+              contentClassName="filter-popover"
             >
               <div className="stack">{fields.slice(3)}</div>
             </Popover>
