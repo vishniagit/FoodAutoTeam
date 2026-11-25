@@ -26,15 +26,15 @@ function number(value: unknown): number {
   return value;
 }
 async function response(
-  promise: Promise<{ data?: unknown; response: Response }>,
+  promise: Promise<{ data?: unknown; error?: unknown; response: Response }>,
 ) {
-  const { data, response } = await promise;
+  const { data, error, response } = await promise;
   if (!response.ok) {
-    const error = await response
-      .clone()
-      .json()
-      .catch(() => ({}));
-    const detail = record(error).detail;
+    // openapi-fetch has already read the body into `error`; the response can't be read again.
+    const detail =
+      error && typeof error === "object" && !Array.isArray(error)
+        ? (error as Record<string, unknown>).detail
+        : undefined;
     const message =
       typeof detail === "string"
         ? detail

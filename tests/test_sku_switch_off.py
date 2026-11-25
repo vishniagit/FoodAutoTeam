@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from apps.api.models import SKU, Audit, SkuStatusEvent, Task, now
 from apps.api.services import sku_lifecycle
+from apps.api.security import actor
 from test_platform_api_core import client, engine, offline, populated, user  # noqa: F401
 
 
@@ -93,3 +94,21 @@ def test_extended_pause_returns_draft_as_draft(client, populated, engine):
     assert status(client, ["empty"], "paused", reason="season", resume_on=first).json()["changed"] == 1
     assert status(client, ["empty"], "paused", reason="season", resume_on=later, note="продлили").json()["changed"] == 1
     assert status(client, ["empty"], "active").json()["items"][0]["status"] == "draft"
+
+
+def test_switch_off_works_for_a_person_with_a_sealed_access_context(client, populated, engine):
+    """XF3: in production every request carries a sealed access context bound to the
+    person's roles. The automatic-task sweep must not reuse it with other roles: before
+    the fix every switch-off answered 403 «Проверенный контекст доступа недоступен»."""
+    from apps.api.services.access_policy import calculate
+    from apps.api.services.access_scope_guard import bind_effective_actor
+    with Session(engine) as db:
+        db.add(Task(id="auto2", tenant_id="pa1", title="Нет на площадке", role="logistician", source="v2.s2", status="open", object_ref="sku"))
+        db.commit()
+    person = user("admin")
+    sealed = bind_effective_actor(person, calculate(person, {"brands": {"mode": "all"}, "categories": {"mode": "all"}}, 1))
+    client.app.dependency_overrides[actor] = lambda: sealed
+    r = status(client, ["sku"], "paused", reason="season")
+    assert r.status_code == 200, r.text
+    with Session(engine) as db:
+        assert db.get(Task, "auto2").status == "cancelled"

@@ -129,7 +129,10 @@ def settle_tasks(db, user, sku):
     from ..workspace_v2_models import WorkspaceTaskSchedule as Schedule
     from .tasks_v2 import for_product
     from .task_transitions import change_status
-    ids = [t['id'] for t in for_product(db, {**user, 'roles': ['head']}, sku.id, shown=0)['open'] if t['automatic']]
+    # A system sweep over this product's automatic tasks, not the person's view: drop the
+    # sealed per-request access context, it is bound to the person's own roles (XF3).
+    system = {k: v for k, v in user.items() if k not in ('_access_context', 'permissions')} | {'roles': ['head']}
+    ids = [t['id'] for t in for_product(db, system, sku.id, shown=0)['open'] if t['automatic']]
     cancelled = 0
     for task in db.scalars(select(Task).where(Task.tenant_id == user['tenant_id'], Task.id.in_(ids)).with_for_update()):
         change_status(db, task, task.version, 'cancelled', mode='domain_condition', source_kind='condition.product_archived')

@@ -16,14 +16,14 @@ export class CatalogError extends Error {
   }
 }
 export async function catalogResult<T>(
-  promise: Promise<{ data?: T; response: Response }>,
+  promise: Promise<{ data?: T; error?: unknown; response: Response }>,
 ): Promise<T> {
-  const { data, response } = await promise;
+  const { data, error: body, response } = await promise;
   if (!response.ok || data === undefined) {
-    const error = (await response
-      .clone()
-      .json()
-      .catch(() => ({}))) as { detail?: unknown };
+    // openapi-fetch has already read the body into `error`.
+    const error = (body && typeof body === "object" ? body : {}) as {
+      detail?: unknown;
+    };
     throw new CatalogError(
       response.status,
       response.status === 409

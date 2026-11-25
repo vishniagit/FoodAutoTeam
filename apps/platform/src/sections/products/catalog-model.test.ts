@@ -2,6 +2,13 @@ import { describe, expect, it } from "vitest";
 import { catalogResult, initialMode, nullableNumber } from "./catalog-model";
 import { c } from "./catalog-copy";
 import type { components } from "../../api/schema";
+
+// Like openapi-fetch: the error body is already read into `error`.
+async function failed(status: number, error: unknown) {
+  const response = new Response(JSON.stringify(error), { status });
+  await response.text();
+  return { error, response };
+}
 const row: components["schemas"]["ImportRow"] = {
   row: 2,
   facts: {},
@@ -44,20 +51,12 @@ describe("catalog decisions", () => {
   it("explains conflicts and preserves server validation messages", async () => {
     await expect(
       catalogResult(
-        Promise.resolve({
-          response: new Response(JSON.stringify({ detail: "conflict" }), {
-            status: 409,
-          }),
-        }),
+        failed(409, { detail: "conflict" }),
       ),
     ).rejects.toThrow(c.conflict);
     await expect(
       catalogResult(
-        Promise.resolve({
-          response: new Response(JSON.stringify({ detail: "Неверный EAN" }), {
-            status: 422,
-          }),
-        }),
+        failed(422, { detail: "Неверный EAN" }),
       ),
     ).rejects.toThrow("Неверный EAN");
   });

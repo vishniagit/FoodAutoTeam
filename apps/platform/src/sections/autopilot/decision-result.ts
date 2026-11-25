@@ -13,7 +13,7 @@ export async function decisionResult<T>(
   if (value.response.ok && value.data !== undefined) return value.data;
   let message: string = f3.failed;
   try {
-    const body = (value.error ?? await value.response.clone().json()) as { detail?: unknown };
+    const body = (value.error ?? (value.response.bodyUsed ? {} : await value.response.clone().json().catch(() => ({})))) as { detail?: unknown };
     if (typeof body.detail === "string") message = body.detail;
     else if (
       body.detail &&

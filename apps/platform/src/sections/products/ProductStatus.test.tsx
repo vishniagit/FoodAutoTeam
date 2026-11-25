@@ -16,6 +16,14 @@ import type { Me } from "../../shell/model";
 import { StatusActions, SwitchOffDialog } from "./ProductStatus";
 import { changeStatus, useStatusChange } from "./status-api";
 import { s } from "./status-copy";
+
+// Like openapi-fetch: on an error it has already read the body into `error`,
+// so the response itself can no longer be read or cloned.
+async function failed(status: number, error: unknown) {
+  const response = new Response(JSON.stringify(error), { status });
+  await response.text();
+  return { error, response };
+}
 vi.mock("../../api/client", () => ({ api: { GET: vi.fn(), POST: vi.fn() } }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // Native select and dialog keep these tests focused on the form and mutation.
@@ -95,12 +103,11 @@ it("hides every status button without catalog.write", () => {
 });
 it("blocks an unknown reason and other without a comment, and preserves server 422 text", async () => {
   reasons();
-  (api.POST as unknown as import("vitest").Mock).mockResolvedValue({
-    response: new Response(
-      JSON.stringify({ detail: "Дата возврата уже прошла на сервере" }),
-      { status: 422 },
-    ),
-  } as never);
+  (api.POST as unknown as import("vitest").Mock).mockResolvedValue(
+    (await failed(422, {
+      detail: "Дата возврата уже прошла на сервере",
+    })) as never,
+  );
   const { Wrapper } = wrapper();
   render(
     <Wrapper>
@@ -269,12 +276,18 @@ it("undo restores only changed products and invalidates operational screens", as
   });
 });
 it("keeps validation array messages from the server", async () => {
-  (api.POST as unknown as import("vitest").Mock).mockResolvedValue({
-    response: new Response(JSON.stringify({ detail: [{ msg: "Too long" }] }), {
-      status: 422,
-    }),
-  } as never);
+  (api.POST as unknown as import("vitest").Mock).mockResolvedValue(
+    (await failed(422, { detail: [{ msg: "Too long" }] })) as never,
+  );
   await expect(
     changeStatus({ ids: ["1"], status: "paused", reason: "other" }),
   ).rejects.toThrow("Too long");
+});
+it("shows the server refusal, not a body-already-read error (XF3)", async () => {
+  (api.POST as unknown as import("vitest").Mock).mockResolvedValue(
+    (await failed(403, { detail: "Недостаточно прав" })) as never,
+  );
+  await expect(
+    changeStatus({ ids: ["1"], status: "paused", reason: "season" }),
+  ).rejects.toThrow("Недостаточно прав");
 });
