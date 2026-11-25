@@ -76,10 +76,14 @@ export default function Feedback({
 }) {
   const client = useQueryClient();
   const screenParams = useScreenParams();
+  const linkedProvider = screenParams.get("provider");
+  const linkedProduct = screenParams.get("product");
+  const linkedKind = screenParams.get("kind");
   const filters: Filters = { ...defaults, ...me.prefs.feedback,
     ...(screenParams.get("unanswered") === "true" ? { unanswered: true } : {}),
-    ...(screenParams.get("kind") === "question" ? { kind: "question" as const }
-      : {}),
+    ...(linkedKind === "question" || linkedKind === "review" ? { kind: linkedKind } : {}),
+    ...(linkedProvider === "wb" || linkedProvider === "ozon" || linkedProvider === "ym" ? { provider: linkedProvider } : {}),
+    ...(linkedProduct ? { product: linkedProduct, since: null, until: null } : {}),
   };
   const [tab, setTab] = useState(() => screenParams.get("tab") || "feed");
   const [selected, setSelected] = useState<Item[]>([]);

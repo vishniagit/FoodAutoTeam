@@ -42445,6 +42445,291 @@
         }
       }
     },
+    "/v3/products/audit": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-products"
+        ],
+        "summary": "Audit Registry",
+        "operationId": "audit_registry_v3_products_audit_get",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 256,
+              "default": "",
+              "title": "Category"
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "content",
+                    "search",
+                    "feedback",
+                    "economics",
+                    "stock",
+                    "funnel",
+                    "ads"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group"
+            }
+          },
+          {
+            "name": "errors_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Errors Only"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "impact",
+                "score"
+              ],
+              "type": "string",
+              "default": "impact",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "asc",
+                    "desc"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Direction"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 90,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditRegistry"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/{sku}/audit": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-products"
+        ],
+        "summary": "Audit Sku",
+        "operationId": "audit_sku_v3_products__sku__audit_get",
+        "parameters": [
+          {
+            "name": "sku",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sku"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 90,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardAudit"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/{sku}/audit/tasks": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-products"
+        ],
+        "summary": "Audit Task",
+        "operationId": "audit_task_v3_products__sku__audit_tasks_post",
+        "parameters": [
+          {
+            "name": "sku",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sku"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditTaskInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditTaskResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/products/export": {
       "post": {
         "tags": [
@@ -92342,6 +92627,258 @@
         ],
         "title": "Attribute"
       },
+      "AuditCheck": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "content",
+              "search",
+              "feedback",
+              "economics",
+              "stock",
+              "funnel",
+              "ads"
+            ],
+            "title": "Group"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warning",
+              "error",
+              "no_data"
+            ],
+            "title": "Status"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "impact_rub": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Impact Rub"
+          },
+          "fix": {
+            "$ref": "#/components/schemas/AuditFix"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "provider",
+          "group",
+          "status",
+          "title",
+          "detail",
+          "evidence",
+          "impact_rub",
+          "fix"
+        ],
+        "title": "AuditCheck"
+      },
+      "AuditEvidence": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since"
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "label",
+          "value",
+          "since",
+          "until"
+        ],
+        "title": "AuditEvidence"
+      },
+      "AuditFix": {
+        "properties": {
+          "href": {
+            "type": "string",
+            "title": "Href"
+          },
+          "can_create_task": {
+            "type": "boolean",
+            "title": "Can Create Task"
+          }
+        },
+        "type": "object",
+        "required": [
+          "href",
+          "can_create_task"
+        ],
+        "title": "AuditFix"
+      },
+      "AuditRegistry": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/ReportPeriod"
+          },
+          "finance_visible": {
+            "type": "boolean",
+            "title": "Finance Visible"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditRegistryRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "attention_total": {
+            "type": "integer",
+            "title": "Attention Total"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "finance_visible",
+          "items",
+          "categories",
+          "total",
+          "attention_total",
+          "next_offset"
+        ],
+        "title": "AuditRegistry"
+      },
+      "AuditRegistryRow": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "title": "Sku Id"
+          },
+          "sku_code": {
+            "type": "string",
+            "title": "Sku Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/AuditSummary"
+          },
+          "main_issue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Main Issue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku_id",
+          "sku_code",
+          "name",
+          "provider",
+          "category",
+          "summary",
+          "main_issue"
+        ],
+        "title": "AuditRegistryRow"
+      },
       "AuditScreen": {
         "properties": {
           "items": {
@@ -92390,6 +92927,139 @@
           "days"
         ],
         "title": "AuditScreen"
+      },
+      "AuditSummary": {
+        "properties": {
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "errors": {
+            "type": "integer",
+            "title": "Errors"
+          },
+          "warnings": {
+            "type": "integer",
+            "title": "Warnings"
+          },
+          "checked": {
+            "type": "integer",
+            "title": "Checked"
+          },
+          "no_data": {
+            "type": "integer",
+            "title": "No Data"
+          },
+          "impact_rub": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Impact Rub"
+          },
+          "penalties": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "content",
+                "search",
+                "feedback",
+                "economics",
+                "stock",
+                "funnel",
+                "ads"
+              ]
+            },
+            "type": "object",
+            "title": "Penalties"
+          }
+        },
+        "type": "object",
+        "required": [
+          "score",
+          "errors",
+          "warnings",
+          "checked",
+          "no_data",
+          "impact_rub",
+          "penalties"
+        ],
+        "title": "AuditSummary"
+      },
+      "AuditTaskInput": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 90.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "code"
+        ],
+        "title": "AuditTaskInput"
+      },
+      "AuditTaskResult": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "created": {
+            "type": "boolean",
+            "title": "Created"
+          },
+          "can_open": {
+            "type": "boolean",
+            "title": "Can Open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created",
+          "can_open"
+        ],
+        "title": "AuditTaskResult"
       },
       "AuthoredProduct": {
         "properties": {
@@ -95757,6 +96427,75 @@
           "version"
         ],
         "title": "CardApprove"
+      },
+      "CardAudit": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "title": "Sku Id"
+          },
+          "period": {
+            "$ref": "#/components/schemas/ReportPeriod"
+          },
+          "finance_visible": {
+            "type": "boolean",
+            "title": "Finance Visible"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditCheck"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "providers": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "wb",
+                "ozon",
+                "ym"
+              ]
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/AuditSummary"
+          },
+          "score_formula": {
+            "type": "string",
+            "title": "Score Formula"
+          },
+          "money_formula": {
+            "type": "string",
+            "title": "Money Formula"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku_id",
+          "period",
+          "finance_visible",
+          "items",
+          "providers",
+          "summary",
+          "score_formula",
+          "money_formula",
+          "reason"
+        ],
+        "title": "CardAudit"
       },
       "CardCheck": {
         "properties": {
@@ -103670,7 +104409,8 @@
               "ads_clusters",
               "search_queries",
               "lost_revenue",
-              "promo_margin"
+              "promo_margin",
+              "card_audit"
             ],
             "title": "Source"
           },

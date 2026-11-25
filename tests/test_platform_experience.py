@@ -29,7 +29,8 @@ def test_personal_layout_help_and_motion_are_persisted_and_audited(client, role)
     assert me['prefs']['screen_layouts'] == {} and me['prefs']['help_progress'] == {}
     saved = {**me['prefs'], 'reduced_motion': True,
              'help_progress': {'shell-v1': 'skipped', 'home-v1': 'done'},
-             'object_paths': {'product:sku-1': '/products/sku-1?tab=sales&period=2026-10&provider=wb'},
+             'object_paths': {'product:sku-1': '/products/sku-1?tab=sales&period=2026-10&provider=wb',
+                              'product:sku-2': '/products/sku-2?tab=audit&auditProvider=ozon&auditDays=7'},
              'screen_layouts': {'home': {'blocks': [
                  {'id': 'tasks', 'width': 'half', 'hidden': False, 'collapsed': True},
                  {'id': 'summary', 'width': 'full', 'hidden': True, 'collapsed': False},
@@ -58,6 +59,9 @@ def test_personal_layout_help_and_motion_are_persisted_and_audited(client, role)
     {'object_paths': {'product:x': '//other.example/products/x'}},
     {'object_paths': {'product:x': '/products/x?return=https://other.example'}},
     {'object_paths': {'product:x': '/products/x#unexpected'}},
+    {'object_paths': {'product:x': '/products/x?tab=audit&auditProvider=unknown'}},
+    {'object_paths': {'product:x': '/products/x?tab=audit&auditDays=91'}},
+    {'object_paths': {'product:x': '/products/x?tab=sales&auditDays=7'}},
 ])
 def test_invalid_screen_settings_are_rejected_without_writes(client, patch):
     login_owner(client)

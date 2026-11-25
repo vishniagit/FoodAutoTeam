@@ -72,6 +72,7 @@ def link(task, sku_id):
     if source in ('idea_committee_review', 'idea_sku_request', 'idea_supplier_search'): return '/products/ideas', 'Идеи и запуск'
     if source == 'v2.content': return (f'/products/{sku_id}/content', 'Контент товара') if sku_id else ('/products/content', 'Контент карточек')
     if source == 'v2.price' and sku_id: return f'/sales/prices/preview?sku={sku_id}', 'Изменение цены'
+    if source == 'card_audit' and sku_id: return f'/products/{sku_id}?tab=audit', 'Аудит карточки'
     if source == 'v2.s6' and ref: return f'/sales/reviews/drafts?review={ref}', 'Ответить на отзыв'
     if source in ('lot_expiring', 'lot_quarantine') and ref: return f'/supply/lots?lot={ref}', 'Партия'
     if source in ('inventory_disposal_approve', 'inventory_disposal_execute') and ref: return f'/supply/lots?disposal={ref}', 'Списание партии'

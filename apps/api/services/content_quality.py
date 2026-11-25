@@ -19,6 +19,14 @@ def check_card(db, tenant, card, lock=False):
     policy_query = select(ContentRequirement).where(ContentRequirement.tenant_id == tenant,
         ContentRequirement.channel == card.channel, ContentRequirement.category == sku.category)
     policy = db.scalar(policy_query.with_for_update() if lock else policy_query)
+    food_query = select(FoodSpecification).where(FoodSpecification.tenant_id == tenant,
+        FoodSpecification.sku_id == sku.id)
+    food = db.scalar(food_query.with_for_update() if lock else food_query)
+    return evaluate_card(card, sku, policy, food)
+
+
+def evaluate_card(card, sku, policy, food):
+    """Apply the same rules to preloaded card and master-data records."""
     issues = []
     def add(code, field, message):
         issues.append({'code': code, 'field': field, 'message': message})
@@ -28,9 +36,6 @@ def check_card(db, tenant, card, lock=False):
     if sku.status == 'archived': add('sku_archived', 'sku', 'Архивный товар нельзя согласовать для публикации')
     facts = card.facts or {}
     verified, unverified = [], []
-    food_query = select(FoodSpecification).where(FoodSpecification.tenant_id == tenant,
-        FoodSpecification.sku_id == sku.id)
-    food = db.scalar(food_query.with_for_update() if lock else food_query)
     if policy:
         if policy.require_active_sku and sku.status != 'active': add('sku_not_active', 'sku', 'Товар должен быть активным')
         for key in policy.required_attributes:

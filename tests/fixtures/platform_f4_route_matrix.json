@@ -1106,6 +1106,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.products.listing"
   },
+  "GET /v3/products/audit": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.products.audit_registry"
+  },
   "GET /v3/products/catalog/choices": {
     "actor": true,
     "permissions": [
@@ -5496,6 +5503,13 @@
     ],
     "handler": "apps.api.domains.platform_v3.new_products.calculator_defaults"
   },
+  "GET /v3/products/{sku}/audit": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.products.audit_sku"
+  },
   "GET /v3/products/{sku}/pulse": {
     "actor": true,
     "permissions": [
@@ -5519,6 +5533,14 @@
       "ideas.read"
     ],
     "handler": "apps.api.domains.platform_v3.new_products.calculator_preview"
+  },
+  "POST /v3/products/{sku}/audit/tasks": {
+    "actor": true,
+    "permissions": [
+      "catalog.read",
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.products.audit_task"
   },
   "POST /v3/products/{sku}/pulse/export": {
     "actor": true,

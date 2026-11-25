@@ -15,6 +15,7 @@ import { Button, Card, Checkbox, EmptyState, Input, MarketplaceTag, Select, Tool
 import { decisionResult } from "../autopilot/decision-result";
 import { exactAmount } from "../finance/model";
 import { providerName } from "./model";
+import { useScreenParams } from "../../experience/Navigation";
 import { rateSource, ratesCopy } from "./economics-model";
 import "./price-rules.css";
 
@@ -219,7 +220,8 @@ export function PriceFloors({ options }: { options: Option[] }) {
 }
 
 export function MarketPromos({ provider }: { provider?: Provider | "all" }) {
-  const [identity, setIdentity] = useState("");
+  const selectedPromo = useScreenParams().get("promo");
+  const [identity, setIdentity] = useState(selectedPromo ?? "");
   const calendar = useQuery({
     queryKey: ["platform", "sales", "promos"],
     queryFn: ({ signal }) => result(api.GET("/v3/sales/promos", { signal })),

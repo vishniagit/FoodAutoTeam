@@ -35,9 +35,17 @@ HelpProgress = Annotated[dict[Key, Literal['done', 'skipped']], Field(max_length
 
 def object_path(value):
     url = urlsplit(value)
+    query = parse_qs(url.query)
+    allowed = {'tab', 'period', 'provider'}
+    if url.path.startswith('/products/') and query.get('tab') == ['audit']:
+        allowed |= {'auditDays', 'auditProvider'}
+        if ('auditDays' in query and (len(query['auditDays']) != 1 or
+                                    not re.fullmatch(r'[1-9]|[1-8][0-9]|90', query['auditDays'][0])) or
+                'auditProvider' in query and query['auditProvider'] not in (['wb'], ['ozon'], ['ym'])):
+            raise ValueError('Некорректные фильтры аудита')
     if (url.scheme or url.netloc or url.fragment or '\\' in value or
             not re.fullmatch(r'/(products|tasks|tables|reports|team)/[A-Za-z0-9_%:-]+', url.path) or
-            set(parse_qs(url.query)) - {'tab', 'period', 'provider'}):
+            set(query) - allowed):
         raise ValueError('Некорректный путь вкладки')
     return value
 

@@ -1,4 +1,6 @@
 import ProductPulse from "./ProductPulse";
+import { ProductAudit } from "./CardAudit";
+import { auditCopy } from "./audit-model";
 import { LossValue, lossHint, lossRequest } from "./LostRevenue";
 import { ms1 } from "../../i18n/ms1";
 import { EconomicsRates } from "../sales/EconomicsRates";
@@ -223,6 +225,7 @@ export default function ProductScreen({ id }: { id: string }) {
             items={[
               ["overview", p.overview],
               ["pulse", ms1.pulse],
+              ["audit", auditCopy.tab],
               ["data", l1.data],
               ["content", l1.content],
               ["economics", l1.economics],
@@ -262,6 +265,7 @@ export default function ProductScreen({ id }: { id: string }) {
             <ProductPhotos sku={id} />
           )}
           {tab === "pulse" && <ProductPulse id={id} />}
+          {tab === "audit" && me.data && <ProductAudit id={id} me={me.data} />}
           {tab === "overview" && (
             <>
               <SourceFreshness kinds={["stock"]} />

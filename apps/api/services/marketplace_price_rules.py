@@ -141,20 +141,30 @@ def observations(db, offer, provider, at, limit=1):
         .order_by(Fact.day.desc(), sale_time.desc().nulls_last(), Fact.updated_at.desc(), Fact.id.desc()).limit(limit))
     result = []
     for fact in facts:
-        raw = fact.raw or {}
-        if provider == 'wb':
-            seller, buyer = positive_money(raw.get('priceWithDisc')), positive_money(raw.get('finishedPrice'))
-        else:
-            units, total_seller, total_buyer, _ = prices_v2.ozon_units(raw, offer.external_sku)
-            seller, buyer = (positive_money(total_seller / units), positive_money(total_buyer / units)) if units else (None, None)
-        if seller is not None and buyer is not None:
-            result.append((fact, seller, buyer))
+        if sample := price_sample(fact, provider):
+            result.append(sample)
     return result
+
+
+def price_sample(fact, provider):
+    raw = fact.raw or {}
+    if provider == 'wb':
+        seller, buyer = positive_money(raw.get('priceWithDisc')), positive_money(raw.get('finishedPrice'))
+    else:
+        units, total_seller, total_buyer, _ = prices_v2.ozon_units(raw, fact.external_sku)
+        seller, buyer = (positive_money(total_seller / units), positive_money(total_buyer / units)) if units else (None, None)
+    if seller is not None and buyer is not None:
+        return fact, seller, buyer
+    return None
 
 
 def current_price(db, offer, provider):
     fact = db.scalar(select(Fact).where(Fact.tenant_id == offer.tenant_id, Fact.account_id == offer.account_id,
         Fact.external_sku == offer.external_sku, Fact.kind == 'prices').order_by(Fact.updated_at.desc(), Fact.id.desc()).limit(1))
+    return parse_current_price(fact, provider)
+
+
+def parse_current_price(fact, provider):
     if not fact:
         return None
     raw = fact.raw or {}

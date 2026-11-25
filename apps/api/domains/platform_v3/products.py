@@ -6,6 +6,8 @@ from ...services import platform_products as service
 from ...services.customization import parse_value_filters
 from . import core_schemas as s
 from . import product_schemas as p
+from . import card_audit_schemas as a
+from .ops_common import private_response
 
 router = APIRouter(prefix='/products', tags=['platform-products'])
 
@@ -32,6 +34,37 @@ def listing(q: str = Query('', max_length=120), status: Literal['active', 'draft
 def matching(user=Depends(require('catalog.read')), db=Depends(db_session)):
     from ...services.platform_product_sections import matching
     return matching(db, user)
+
+
+@router.get('/audit', response_model=a.AuditRegistry, dependencies=[Depends(private_response)])
+def audit_registry(provider: s.Provider = 'all', category: str = Query('', max_length=256),
+                   group: a.AuditGroup | None = None, errors_only: bool = False,
+                   sort: Literal['impact', 'score'] = 'impact', direction: Literal['asc', 'desc'] | None = None,
+                   offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=200),
+                   days: int | None = Query(None, ge=1, le=90),
+                   user=Depends(require('catalog.read')), db=Depends(read_session)):
+    from ...services.card_audit import audit_registry as build
+    filters = dict(provider=provider, category=category, group=group, errors_only=errors_only,
+                   sort=sort, offset=offset, limit=limit, days=days)
+    if direction is not None:
+        filters['direction'] = direction
+    return build(db, user, filters)
+
+
+@router.get('/{sku}/audit', response_model=a.CardAudit, dependencies=[Depends(private_response)])
+def audit_sku(sku: str, days: int | None = Query(None, ge=1, le=90),
+              user=Depends(require('catalog.read')), db=Depends(read_session)):
+    from ...services.card_audit import audit_sku as build, period_for
+    return build(db, user, sku, period_for(db, user, days))
+
+
+@router.post('/{sku}/audit/tasks', response_model=a.AuditTaskResult, dependencies=[Depends(private_response)])
+def audit_task(sku: str, body: a.AuditTaskInput, user=Depends(require('tasks.write')),
+               catalog_user=Depends(require('catalog.read')), db=Depends(db_session)):
+    from ...services.card_audit import create_task
+    task = create_task(db, user, sku, body.provider, body.code, body.days)
+    db.commit()
+    return task
 
 
 @router.post('/export', response_model=p.Export)

@@ -50,6 +50,7 @@ import {
 } from "../../ui/primitives";
 import { Dialog, Inspector } from "../../ui/overlays";
 import { Tabs } from "../../ui/ContentTabs";
+import { useScreenParams } from "../../experience/Navigation";
 import {
   DateValue,
   Failure,
@@ -84,6 +85,8 @@ export default function Autopilot({
   me: Me;
   select: (item: SearchItem) => void;
 }) {
+  const linkedRule = useScreenParams().get("rule");
+  const [showAllRules, setShowAllRules] = useState(false);
   const [tab, setTab] = useState<Tab | "task-rules" | "automations">(() =>
     (new URLSearchParams(location.search).get("tab") || "rules") as Tab | "task-rules" | "automations"),
     [editing, setEditing] = useState<Rule | "new" | null>(null),
@@ -94,6 +97,11 @@ export default function Autopilot({
     queryFn: ({ signal }) => result(api.GET("/v3/autopilot/rules", { signal })),
     staleTime: 60_000,
   });
+  const allRules = rules.data?.items ?? [];
+  const matchingRules = linkedRule && !showAllRules
+    ? allRules.filter(rule => `${rule.provider}:${rule.kind}` === linkedRule)
+    : [];
+  const visibleRules = matchingRules.length ? matchingRules : allRules;
   return (
     <div className="autopilot stack dashboard-gap" data-autopilot={tab}>
       <Tabs
@@ -116,6 +124,7 @@ export default function Autopilot({
           <Toolbar>
             <p className="muted">{t.hint}</p>
             <Button onClick={() => void rules.refetch()}>{t.refresh}</Button>
+            {matchingRules.length > 0 && <Button onClick={() => setShowAllRules(true)}>{t.rules}</Button>}
             {rules.data?.can_configure && (
               <Button variant="primary" onClick={() => setEditing("new")}>
                 {t.newRule}
@@ -125,7 +134,7 @@ export default function Autopilot({
           <State query={rules} />
           {rules.data &&
             (rules.data.items.length ? (
-              <RuleList items={rules.data.items} trial={setTrial} editBids={rules.data.can_configure_bids}
+              <RuleList items={visibleRules} trial={setTrial} editBids={rules.data.can_configure_bids}
                 edit={rules.data.can_configure ? setEditing : undefined} />
             ) : (
               <EmptyState title={t.noRules} reason={t.noRulesReason} />

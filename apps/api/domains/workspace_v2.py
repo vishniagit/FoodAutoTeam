@@ -742,6 +742,14 @@ def supply_basis(db,user):
     from ..services.procurement_conditions import Context
     return conditions,suppliers,(rule.config if rule else {}).get('days',21),(rule.config if rule else {}).get('lead_days',0),parameters,context(db,user),Context(db,user['tenant_id'],read.period()[1])
 
+def supply_cover(channels, velocity_days):
+    """Days of stock in each comparable account in «Что заказать»."""
+    return {key: Decimal(row['stock']) * velocity_days / Decimal(row['units'])
+            for key, row in channels.items()
+            if row['sales_complete'] and row['stock'] is not None and row.get('units')
+            and row.get('stock_fresh', True)}
+
+
 def supply_line(p,basis):
     """How much of one product to order now; 'enough' when stock covers the target on every channel."""
     from decimal import ROUND_CEILING
@@ -788,7 +796,7 @@ def supply_line(p,basis):
         return provider.upper()+(' / '+channel.get('account',key[:8]) if multiple else '')
     missing=sorted(source_label(k) for k in planning_channels if k not in usable)
     units=sum(c['units'] for c in usable.values());stock=sum(c['stock'] for c in usable.values()) if usable else None
-    covers=[Decimal(c['stock'])*velocity_days/Decimal(c['units']) for c in usable.values() if c['units']>0]
+    covers=supply_cover(usable,velocity_days).values()
     days=min(covers).quantize(Decimal('.1')) if covers else None
     enough=bool(usable) and bool(units) and not missing and all(Decimal(c['stock'])*velocity_days>=Decimal(c['units'])*threshold for c in usable.values())
     reason=None

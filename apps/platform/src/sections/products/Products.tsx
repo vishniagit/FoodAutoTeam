@@ -77,6 +77,8 @@ import { catalogResult, download as downloadCatalog } from "./catalog-model";
 import "./products.css";
 import { StatusBadge, SwitchOffDialog, RestoreDialog } from "./ProductStatus";
 import { SwitchOffCandidates } from "./SwitchOffCandidates";
+import { AuditRegistry } from "./CardAudit";
+import { auditCopy } from "./audit-model";
 import { useStatusReasons } from "./status-api";
 import { s } from "./status-copy";
 import {
@@ -167,6 +169,7 @@ export default function Products({
     const tab = screenParams.get("tab") || "registry";
     return [
       "registry",
+      "audit",
       "matching",
       "import",
       ...(me.permissions.includes("compliance.read") ? ["documents"] : []),
@@ -258,6 +261,7 @@ export default function Products({
         }),
       ),
     getNextPageParam: (last) => last.next_cursor ?? undefined,
+    enabled: mode === "registry",
     staleTime: 60_000,
   });
   const pages = listing.data?.pages;
@@ -505,7 +509,7 @@ export default function Products({
       <PageHeader
         title={p.title}
         subtitle={
-          pages?.[0]
+          mode === "audit" ? "" : pages?.[0]
             ? `${p.countProducts(pages[0].total)} · ${date(pages[0].period.since).slice(0, 5)}–${date(pages[0].period.until).slice(0, 5)}`
             : p.loading
         }
@@ -516,6 +520,7 @@ export default function Products({
         label={p.view}
         items={[
           { value: "registry", label: p.registry },
+          { value: "audit", label: auditCopy.registry },
           { value: "matching", label: p.matching },
           ...(me.permissions.includes("compliance.read")
             ? [{ value: "documents", label: c.documents }]
@@ -523,7 +528,9 @@ export default function Products({
           { value: "import", label: c.imports },
         ]}
       />
-      {mode === "matching" ? (
+      {mode === "audit" ? (
+        <AuditRegistry me={me} />
+      ) : mode === "matching" ? (
         <Matching me={me} open={select} />
       ) : mode === "documents" ? (
         <CatalogDocuments me={me} />

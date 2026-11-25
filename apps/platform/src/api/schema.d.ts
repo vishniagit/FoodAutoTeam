@@ -2091,6 +2091,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/products/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Registry */
+        get: operations["audit_registry_v3_products_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/products/{sku}/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Sku */
+        get: operations["audit_sku_v3_products__sku__audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/products/{sku}/audit/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Audit Task */
+        post: operations["audit_task_v3_products__sku__audit_tasks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/products/export": {
         parameters: {
             query?: never;
@@ -15292,7 +15343,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "pnl" | "cashflow" | "unit" | "marketplace_finance" | "sales_summary" | "report" | "myday_kpi" | "budget" | "supply" | "marketing" | "products" | "new_products" | "cash_forecast" | "unit_scenarios" | "sales_analysis" | "work_queue" | "ai_table" | "tasks" | "content_queue" | "feedback" | "synchronizations" | "role_people" | "ads_clusters" | "search_queries" | "lost_revenue" | "promo_margin";
+            source: "pnl" | "cashflow" | "unit" | "marketplace_finance" | "sales_summary" | "report" | "myday_kpi" | "budget" | "supply" | "marketing" | "products" | "new_products" | "cash_forecast" | "unit_scenarios" | "sales_analysis" | "work_queue" | "ai_table" | "tasks" | "content_queue" | "feedback" | "synchronizations" | "role_people" | "ads_clusters" | "search_queries" | "lost_revenue" | "promo_margin" | "card_audit";
             /** Metric */
             metric: string;
             period: components["schemas"]["ReportPeriod"];
@@ -17024,6 +17075,155 @@ export interface components {
             provider: string;
             /** External Id */
             external_id: string;
+        };
+        /** AuditRegistry */
+        AuditRegistry: {
+            period: components["schemas"]["ReportPeriod"];
+            /** Finance Visible */
+            finance_visible: boolean;
+            /** Items */
+            items: components["schemas"]["AuditRegistryRow"][];
+            /** Categories */
+            categories: string[];
+            /** Total */
+            total: number;
+            /** Attention Total */
+            attention_total: number;
+            /** Next Offset */
+            next_offset: number | null;
+        };
+        /** AuditRegistryRow */
+        AuditRegistryRow: {
+            /** Sku Id */
+            sku_id: string;
+            /** Sku Code */
+            sku_code: string;
+            /** Name */
+            name: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /** Category */
+            category: string | null;
+            summary: components["schemas"]["AuditSummary"];
+            /** Main Issue */
+            main_issue: string | null;
+        };
+        /** AuditSummary */
+        AuditSummary: {
+            /** Score */
+            score: number | null;
+            /** Errors */
+            errors: number;
+            /** Warnings */
+            warnings: number;
+            /** Checked */
+            checked: number;
+            /** No Data */
+            no_data: number;
+            /** Impact Rub */
+            impact_rub: string | null;
+            /** Penalties */
+            penalties: {
+                [key: string]: number;
+            };
+        };
+        /** CardAudit */
+        CardAudit: {
+            /** Sku Id */
+            sku_id: string;
+            period: components["schemas"]["ReportPeriod"];
+            /** Finance Visible */
+            finance_visible: boolean;
+            /** Items */
+            items: components["schemas"]["AuditCheck"][];
+            /** Providers */
+            providers: ("wb" | "ozon" | "ym")[];
+            summary: components["schemas"]["AuditSummary"];
+            /** Score Formula */
+            score_formula: string;
+            /** Money Formula */
+            money_formula: string;
+            /** Reason */
+            reason: string | null;
+        };
+        /** AuditCheck */
+        AuditCheck: {
+            /** Code */
+            code: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "content" | "search" | "feedback" | "economics" | "stock" | "funnel" | "ads";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "warning" | "error" | "no_data";
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /** Evidence */
+            evidence: components["schemas"]["AuditEvidence"][];
+            /** Impact Rub */
+            impact_rub: string | null;
+            fix: components["schemas"]["AuditFix"];
+        };
+        /** AuditEvidence */
+        AuditEvidence: {
+            /** Source */
+            source: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** AuditFix */
+        AuditFix: {
+            /** Href */
+            href: string;
+            /** Can Create Task */
+            can_create_task: boolean;
+        };
+        /** AuditTaskInput */
+        AuditTaskInput: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /** Code */
+            code: string;
+            /** Days */
+            days?: number | null;
+        };
+        /** AuditTaskResult */
+        AuditTaskResult: {
+            /** Id */
+            id: string;
+            /** Created */
+            created: boolean;
+            /** Can Open */
+            can_open: boolean;
         };
         /** Selection */
         apps__api__domains__platform_v3__product_schemas__Selection: {
@@ -36664,6 +36864,113 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Matching"];
+                };
+            };
+        };
+    };
+    audit_registry_v3_products_audit_get: {
+        parameters: {
+            query?: {
+                provider?: "all" | "wb" | "ozon" | "ym";
+                category?: string;
+                group?: ("content" | "search" | "feedback" | "economics" | "stock" | "funnel" | "ads") | null;
+                errors_only?: boolean;
+                sort?: "impact" | "score";
+                direction?: ("asc" | "desc") | null;
+                offset?: number;
+                limit?: number;
+                days?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditRegistry"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_sku_v3_products__sku__audit_get: {
+        parameters: {
+            query?: {
+                days?: number | null;
+            };
+            header?: never;
+            path: {
+                sku: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardAudit"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_task_v3_products__sku__audit_tasks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sku: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuditTaskInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditTaskResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
