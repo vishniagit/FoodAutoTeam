@@ -21,13 +21,14 @@ class AuditEvidence(BaseModel):
 class AuditFix(BaseModel):
     href: str
     can_create_task: bool
+    hint_link: str | None = None
 
 
 class AuditCheck(BaseModel):
     code: str
     provider: AuditProvider
     group: AuditGroup
-    status: Literal['ok', 'warning', 'error', 'no_data']
+    status: Literal['ok', 'warning', 'error', 'no_data', 'not_configured']
     title: str
     detail: str
     evidence: list[AuditEvidence]
@@ -41,6 +42,8 @@ class AuditSummary(BaseModel):
     warnings: int
     checked: int
     no_data: int
+    not_configured: int
+    low_coverage: bool
     impact_rub: Decimal | None
     penalties: dict[AuditGroup, int]
 

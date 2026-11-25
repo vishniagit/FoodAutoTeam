@@ -16,25 +16,28 @@ from apps.api.services import calc_settings
 from apps.api.services.content_v2 import REQUIRED
 from apps.api.services.card_audit import period_for
 from apps.api.workspace_models import ContentCard, MarketplacePriceFloor
+from apps.api.workspace_v2_models import WorkspaceSignalRule
 
 TENANT = 'ms8'
 ACTOR = {'id': 'local:ms8-head', 'tenant_id': TENANT, 'roles': ['head'], 'demo': False}
 
 
-def seed(db, count=5):
+def seed(db, count=5, *, fix1=False):
     window = period_for(db, ACTOR, 28)
     yesterday = window.until
     today = yesterday + timedelta(days=1)
     previous_start = window.since - timedelta(days=28)
-    for provider in ('wb', 'ozon'):
+    providers = ('wb', 'ozon', 'ym') if fix1 else ('wb', 'ozon')
+    for provider in providers:
         db.add(Account(id=provider, tenant_id=TENANT, provider=provider, account_key='one',
                        label=provider, secret_ref='unused'))
         db.add(Job(id=f'{provider}-sales', tenant_id=TENANT, account_id=provider,
                    stream_id=f'{provider}-sales', kind='sales', status='done',
                    since=previous_start-timedelta(days=14), until=today, next_attempt_at=now()))
         for kind in ('reviews', 'questions'):
-            db.add(Stream(tenant_id=TENANT, account_id=provider, kind=kind, enabled=True,
-                          interval_minutes=60, last_success_at=now()))
+            enabled = not fix1 or provider == 'wb'
+            db.add(Stream(tenant_id=TENANT, account_id=provider, kind=kind, enabled=enabled,
+                          interval_minutes=60, last_success_at=now() if enabled else None))
 
     def fact(kind, external, *, provider='wb', day=yesterday, raw=None, amount=None, quantity=None, category=None, ref=''):
         db.add(Fact(tenant_id=TENANT, account_id=provider, kind=kind, source_id=f'{kind}-{external}-{day}-{category}-{ref}',
@@ -54,12 +57,16 @@ def seed(db, count=5):
         ('no-ads', 'Арахис без рекламы', 'wb', '3'),
         ('ozon-only', 'Карточка только Ozon', 'ozon', '4'),
         ('no-cost', 'Товар без себестоимости', 'wb', '5'),
-    ] + [(f'bulk-{i}', f'Проверочный товар {i}', 'wb', str(i + 6)) for i in range(count - 5)]
+    ]
+    if fix1:
+        profiles.append(('ym-only', 'Карточка только Маркет', 'ym', '6'))
+    profiles.extend((f'bulk-{i}', f'Проверочный товар {i}', 'wb', str(i + 7)) for i in range(count - len(profiles)))
     wb_cards = []
     for id, name, provider, external in profiles:
         bad = id == 'issues'
         db.add(SKU(id=id, tenant_id=TENANT, code=id.upper(), name=name, category='Снеки',
-                   stock=25, price=500, cost=0 if id == 'no-cost' else 100, status='active'))
+                   stock=0 if fix1 and id == 'no-ads' else 25, price=500,
+                   cost=0 if id == 'no-cost' else 100, status='active'))
         db.add(Offer(id=f'{id}-offer', tenant_id=TENANT, account_id=provider, sku_id=id, external_sku=external,
                      product_id=external if provider == 'ozon' else None,
                      article=id.upper(), unit_factor=1, confirmed_by='fixture'))
@@ -76,7 +83,8 @@ def seed(db, count=5):
                     {'name': label, 'value': '1'} for _, _, labels in REQUIRED for label in labels
                 ] + [{'name': 'Дата окончания действия сертификата/декларации', 'value': '2099-12-31'}],
             })
-            fact('prices', external, raw={'sizes': [{'price': 500}], 'discount': 60 if bad else 0}, amount=200 if bad else 500)
+            price = 165 if fix1 and id == 'no-ads' else 500
+            fact('prices', external, raw={'sizes': [{'price': price}], 'discount': 60 if bad else 0}, amount=200 if bad else price)
         else:
             fact('prices', external, provider='ozon', raw={'price': {'price': 500}}, amount=500)
 
@@ -90,18 +98,30 @@ def seed(db, count=5):
                 fact('sales', external, provider=provider, day=day, amount=Decimal('3000.06') if bad else 500,
                      quantity=30 if bad else 1,
                      raw={'priceWithDisc': sell, 'finishedPrice': 150 if bad else sell}, category='sale')
-        fact('stocks', external, provider=provider, amount=0, quantity=2 if bad else 45, category='quantity')
+        stock = 2 if bad else 5 if fix1 and id == 'no-ads' else 45
+        fact('stocks', external, provider=provider, amount=0, quantity=stock, category='quantity')
         if bad:
             fact('sales', external, quantity=120, category='return')
 
         def funnel(since, until, cart, orders):
             return {'period': {'start': str(since), 'end': str(until)}, 'openCount': 500, 'cartCount': cart, 'orderCount': orders}
-        fact('funnel', external, provider=provider, category='week', raw={
-            'selected': funnel(window.since, yesterday, 90 if bad else 260, 9 if bad else 100),
-            'past': funnel(previous_start, window.since - timedelta(days=1), 240, 100),
-            'product': {'productRating': 3.1 if bad else 4.9},
-        })
-        for offset in (2, 10, 31):
+        if fix1:
+            if provider == 'wb':
+                offsets = (1, 2) if id == 'no-ads' else (0, 1, 2)
+                for offset in offsets:
+                    end = yesterday - timedelta(days=offset)
+                    fact('funnel', external, day=end, category='week', raw={
+                        'selected': funnel(end-timedelta(days=6), end, 90 if bad else 260, 9 if bad else 110),
+                        'past': funnel(end-timedelta(days=13), end-timedelta(days=7), 240, 100),
+                        'product': {'productRating': 3.1 if bad else 4.9},
+                    })
+        else:
+            fact('funnel', external, provider=provider, category='week', raw={
+                'selected': funnel(window.since, yesterday, 90 if bad else 260, 9 if bad else 100),
+                'past': funnel(previous_start, window.since - timedelta(days=1), 240, 100),
+                'product': {'productRating': 3.1 if bad else 4.9},
+            })
+        for offset in ((2, 10, 31) if not fix1 or provider == 'wb' else ()):
             day = yesterday - timedelta(days=offset)
             fact('reviews', external, provider=provider, day=day, quantity=2 if bad and offset < 28 else 5, category='review',
                  raw={'text': 'Упаковка повреждена' if bad and offset < 28 else 'Прекрасно',
@@ -115,13 +135,16 @@ def seed(db, count=5):
             fact('ads', external, quantity=5, amount=spend, raw={'sum_price': 500, 'views': 200, 'clicks': 30})
             phrases = [('хрустящий арахис', 5, 30 if bad else 2, 4),
                        ('жареный орех', 0, 32, 26)] if bad else [('арахис', 5, 2, 4)]
+            if fix1 and bad:
+                phrases += [('арахис', 5, 4, 4), ('солёный арахис', 5, 4, 4)]
             for index, (phrase, orders, after, before) in enumerate(phrases):
+                cluster_spend = {1: 320, 2: 100, 3: 260}.get(index, 35)
                 for day, metrics in ((yesterday, after), (yesterday-timedelta(days=28), before)):
                     db.add(Cluster(tenant_id=TENANT, account_id='wb', campaign_id='42', external_sku=external,
-                                   day=day, phrase_key=str(index), phrase=phrase, spend=320 if orders == 0 else 35,
+                                   day=day, phrase_key=str(index), phrase=phrase, spend=cluster_spend,
                                    metrics={'orders': orders, 'clicks': 30, 'views': 300, 'avgPos': metrics}, job_id='fixture'))
                 fact('ads_cluster_bids', external, amount=300, category='42', ref=index, raw={'phrase': phrase})
-        db.add(ContentCard(tenant_id=TENANT, sku_id=id, channel='WB' if provider == 'wb' else 'Ozon',
+        db.add(ContentCard(tenant_id=TENANT, sku_id=id, channel={'wb': 'WB', 'ozon': 'Ozon', 'ym': 'Яндекс Маркет'}[provider],
                            title='Арахис', description='Описание состава', facts={} if bad else {'Состав': 'Арахис'}))
     job('wb', wb_cards)
     job('ozon', [
@@ -132,6 +155,10 @@ def seed(db, count=5):
     ])
     db.add(ContentRequirement(tenant_id=TENANT, channel='WB', category='Снеки', enabled=True,
                               required_attributes=['Состав'], allowed_values={'Состав': ['Арахис']}, source_note='Фикстура'))
+    if fix1:
+        db.add(WorkspaceSignalRule(tenant_id=TENANT, code='S1', mode='observe', config={'days': 24, 'lead_days': 14}))
+        db.commit()
+        return window
     db.add(MarketplacePriceFloor(tenant_id=TENANT, sku_id='issues', provider='wb', amount=220))
     for kind, settings in [
         ('price', {'price_mode': 'buyer_discount', 'target_buyer_price': '230'}),

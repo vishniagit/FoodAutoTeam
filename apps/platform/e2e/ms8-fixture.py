@@ -46,7 +46,7 @@ with Session(engine) as db:
             'onboarding': {'dismissed': True},
             'help_progress': {f'{screen}-v1': 'skipped' for screen in ('shell', 'home', 'products', 'settings', 'autopilot')},
         }))
-    seed(db)
+    seed(db, fix1=True)
 engine.dispose()
 
 import uvicorn

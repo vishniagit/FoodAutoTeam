@@ -16,7 +16,7 @@ from .card_audit_checks import Checks, GROUPS
 from .card_audit_sources import AuditSources
 from .marketplace_reports import today
 
-PENALTIES = {'error': 12, 'warning': 5, 'ok': 0, 'no_data': 0}
+PENALTIES = {'error': 12, 'warning': 5, 'ok': 0, 'no_data': 0, 'not_configured': 0}
 TASK_SOURCE = 'card_audit'
 SCORE_FORMULA = '100 минус 12 баллов за группу с ошибкой или 5 баллов за группу с предупреждением. Для каждой группы учитывается самое серьёзное замечание. Группы без данных баллы не меняют.'
 MONEY_FORMULA = 'Сумма оценённой упущенной выручки по офферам и подтверждённого расхода без заказов по уникальным рекламным кластерам. Воронка, цены и позиции в сумму не входят.'
@@ -60,12 +60,16 @@ def summarize(items, money):
     penalties = {group: max((PENALTIES[item['status']] for item in items if item['group'] == group), default=0)
                  for group in GROUPS}
     impacts = [item['impact_rub'] for item in items if item['impact_rub'] is not None] if money else []
-    measured = sum(item['status'] != 'no_data' for item in items)
+    no_data = sum(item['status'] == 'no_data' for item in items)
+    not_configured = sum(item['status'] == 'not_configured' for item in items)
+    measured = len(items) - no_data - not_configured
+    eligible = measured + no_data
     return {
         'score': 100 - sum(penalties.values()) if measured else None,
         'errors': sum(item['status'] == 'error' for item in items),
         'warnings': sum(item['status'] == 'warning' for item in items),
-        'checked': measured, 'no_data': len(items) - measured,
+        'checked': measured, 'no_data': no_data, 'not_configured': not_configured,
+        'low_coverage': bool(eligible and 2 * measured < eligible),
         'impact_rub': sum(impacts, Decimal(0)) if impacts else None,
         'penalties': penalties,
     }
@@ -136,8 +140,11 @@ def audit_registry(db, user, filters):
     descending = filters.get('direction', 'desc' if sort == 'impact_rub' else 'asc') == 'desc'
 
     def order(row):
-        value = row['summary'][sort]
-        return (value is None, (-value if descending else value) if value is not None else 0,
+        summary = row['summary']
+        value = summary[sort]
+        low_coverage = sort == 'score' and summary['low_coverage']
+        return (value is None, low_coverage if descending else False,
+                (-value if descending else value) if value is not None else 0, low_coverage,
                 row['name'].casefold(), row['sku_id'], row['provider'])
     rows.sort(key=order)
     offset, limit = filters.get('offset', 0), filters.get('limit', 50)

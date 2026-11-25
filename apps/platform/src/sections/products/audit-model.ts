@@ -38,6 +38,10 @@ export const auditCopy = {
   main: "Главная проблема",
   noIssues: "Отклонений не найдено",
   noData: "Нет данных",
+  notConfigured: (count: number) => `Не настроено: ${count}`,
+  lowCoverage: "Мало данных",
+  configure: "Открыть настройку",
+  marginTarget: "Настроить цель маржи",
   absentImpact: "Нет оценённой суммы под риском",
   fix: "Исправить",
   createTask: "Создать задачу",
@@ -52,8 +56,8 @@ export const auditCopy = {
   defaultDays: "Из настроек",
   days: (days: number) => `${days} дн.`,
   count: (total: number, attention: number) => `Карточек ${total} · Требует внимания ${attention}`,
-  coverage: (checked: number, missing: number) => `Проверено ${checked} · Без данных ${missing}`,
-  statuses: { ok: "В порядке", warning: "Предупреждение", error: "Ошибка", no_data: "Нет данных" },
+  coverage: (checked: number, missing: number) => `Проверено ${checked} из ${checked + missing}`,
+  statuses: { ok: "В порядке", warning: "Предупреждение", error: "Ошибка", no_data: "Нет данных", not_configured: "Не настроено" },
 };
 
 export function auditExplanation(audit: Audit, metric: "score" | "impact_rub"): ExplainRequest {
@@ -69,7 +73,8 @@ export function auditHref(id: string, provider: AuditProvider, days?: number) {
 export function auditSection(items: AuditItem[], group: AuditGroup, provider: string) {
   const matches = items.filter(item => item.group === group && (provider === "all" || provider === item.provider));
   return {
-    measured: matches.filter(item => item.status !== "no_data"),
+    measured: matches.filter(item => item.status !== "no_data" && item.status !== "not_configured"),
     missing: matches.filter(item => item.status === "no_data"),
+    unconfigured: matches.filter(item => item.status === "not_configured"),
   };
 }

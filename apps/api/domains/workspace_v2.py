@@ -753,7 +753,7 @@ def supply_cover(channels, velocity_days):
 def supply_line(p,basis):
     """How much of one product to order now; 'enough' when stock covers the target on every channel."""
     from decimal import ROUND_CEILING
-    conditions,suppliers,target,default_lead=basis[:4]
+    conditions,suppliers,target,rule_lead=basis[:4]
     parameters=basis[4].get(p['id']) if len(basis)>4 else None
     evidence = basis[5].get(p['id'], {}) if len(basis)>5 else {}
     velocity_days = evidence.get('velocity_days', 30)
@@ -781,11 +781,10 @@ def supply_line(p,basis):
         for key in ('shelf_life_days','safety_days'):
             if getattr(parameters,key) is None and (key != 'safety_days' or default_safety is None):missing_parameters.append(key)
         if parameters.safety_days is not None:target=parameters.safety_days
-    # An unknown lead never becomes a confirmed default; only the inventory
-    # view below remains available while the actionable recommendation is null.
-    lead=actual_lead if actual_lead is not None else 0
+    # The S1 lead can inform stock planning without completing supplier terms.
+    lead = actual_lead if actual_lead is not None else rule_lead or None
     moq=actual_moq
-    threshold=target+lead
+    threshold=target+(lead or 0)
     # Stock cannot move between marketplaces: each channel with complete
     # sales and a known stock is calculated on its own; others are named.
     planning_channels=p.get('account_channels') or p['channels']
@@ -821,20 +820,26 @@ def supply_line(p,basis):
         'parameters_complete':not missing_parameters,'missing_parameters':missing_parameters,
         'conditions':resolved,'conditions_fingerprint':resolved['fingerprint'] if resolved else None,
         'reason':reason or (resolved['reason'] if resolved and resolved['reason'] else 'Сверьте актуального поставщика и параметры закупки' if missing_parameters else None),
-        'note':'Без учёта '+', '.join(missing)+': нет данных' if missing and usable else None,'supplier_id':supplier.id if current else None,'supplier_name':supplier.name if current else None,'supplier_version':supplier.version if current else None,'lead_days':actual_lead,'moq':actual_moq,'pack_size':pack if current else None,
+        'note':'Без учёта '+', '.join(missing)+': нет данных' if missing and usable else None,'supplier_id':supplier.id if current else None,'supplier_name':supplier.name if current else None,'supplier_version':supplier.version if current else None,'lead_days':lead,'moq':actual_moq,'pack_size':pack if current else None,
         'enough':enough and not missing_parameters,'idle':idle,'units_30':units if usable else None,'target_days':target,'primary_outdated':bool(condition and (not supplier or not current or view and view.binding_state(condition)!='current'))}
     if len(basis)>5 and p['id'] in basis[5]:
         from ..services.replenishment import project
         return project(line,p,evidence,parameters,money_visible='quotes' in evidence and evidence.get('money_visible',False))
     return line
 
-@router.get('/supply/recommendations')
-def recommendations(user=Depends(require('procurement.read')),db=Depends(db_session)):
-    start,end=supply_period(db,user);catalog=read.products(db,user,start,end,limit=1000)
+def supply_inputs(db, user):
+    start, end = supply_period(db, user)
+    catalog = read.products(db, user, start, end, limit=1000)
     basis=supply_basis(db,user)
     from ..services.replenishment import explode_bundles
-    items=[supply_line(p,basis) for p in explode_bundles(db,user,catalog['items'],basis[5])]
-    return {'items':items,'total':catalog['total'],'has_more':catalog['total']>len(items),'as_of':str(end),
+    return (start, end), basis, catalog['total'], explode_bundles(db, user, catalog['items'], basis[5])
+
+
+@router.get('/supply/recommendations')
+def recommendations(user=Depends(require('procurement.read')),db=Depends(db_session)):
+    (_, end), basis, total, products = supply_inputs(db, user)
+    items = [supply_line(product, basis) for product in products]
+    return {'items':items,'total':total,'has_more':total>len(items),'as_of':str(end),
         'suppliers':[{'id':s.id,'name':s.name,'version':s.version,'moq':s.moq,'pack_size':s.pack_size,'lead_days':s.lead_days} for s in basis[1].values()]}
 
 
@@ -876,10 +881,8 @@ def validate_orders(body,user,db):
         # this SKU must observe the newly created draft after waiting here.
         list(db.scalars(select(SKU).where(SKU.tenant_id==user['tenant_id'],SKU.id.in_([line.sku_id for line in body.items])).order_by(SKU.id).with_for_update()))
         list(db.scalars(select(Supplier).where(Supplier.tenant_id==user['tenant_id'],Supplier.id.in_([line.supplier_id for line in body.items])).order_by(Supplier.id).with_for_update()))
-        start,end=supply_period(db,user);catalog=read.products(db,user,start,end,limit=1000)
-        basis=supply_basis(db,user)
-        from ..services.replenishment import explode_bundles
-        current={p['id']:supply_line(p,basis) for p in explode_bundles(db,user,catalog['items'],basis[5])}
+        _, basis, _, products = supply_inputs(db, user)
+        current={p['id']:supply_line(p,basis) for p in products}
     for line in body.items:
         sku=db.scalar(select(SKU).where(SKU.id==line.sku_id,SKU.tenant_id==user['tenant_id'],SKU.status=='active').with_for_update())
         supplier=db.scalar(select(Supplier).where(Supplier.id==line.supplier_id,Supplier.tenant_id==user['tenant_id'],Supplier.status!='blocked').with_for_update())

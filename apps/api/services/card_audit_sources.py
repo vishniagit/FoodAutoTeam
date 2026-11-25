@@ -1,7 +1,6 @@
 """Request-local, batched inputs to the SKU audit. Reads stored facts only."""
 from collections import defaultdict
 from datetime import date, timedelta
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import and_, case, func, or_, select, tuple_
 
@@ -17,7 +16,7 @@ from ..workspace_models import ContentCard, Review
 from . import (
     ads_search, attention_rules, calc_settings, content_v2, funnel_v2, lost_revenue,
     marketplace_price_rules as prices, marketplace_promo_rules as promos, platform_feedback,
-    price_economics, procurement_conditions, review_analysis, workspace_v2,
+    price_economics, review_analysis, workspace_v2,
 )
 from .marketplace_data_policy import business_day
 from .product_pulse import number, ratio
@@ -42,19 +41,25 @@ def latest(db, query, partition, order, limit=1):
                       .where(ranked.c.rank <= limit).order_by(ranked.c.rank, Fact.id))
 
 
+def funnel_period(bucket):
+    period = bucket.get('period') or {}
+    try:
+        start = date.fromisoformat(str(period['start'])[:10])
+        end = date.fromisoformat(str(period['end'])[:10])
+    except (KeyError, TypeError, ValueError):
+        return None
+    return (start, end) if start <= end else None
+
+
 def funnel_slices(rows, window):
     """Find an exact, disjoint cover of the window in persisted snapshot periods."""
     periods = defaultdict(dict)
     for row in rows:
         for section in ('selected', 'past'):
             bucket = (row.raw or {}).get(section) or {}
-            period = bucket.get('period') or {}
-            try:
-                start = date.fromisoformat(str(period['start'])[:10])
-                end = date.fromisoformat(str(period['end'])[:10])
-            except (KeyError, TypeError, ValueError):
-                continue
-            if window.since <= start <= end <= window.until:
+            period = funnel_period(bucket)
+            if period and window.since <= period[0] <= period[1] <= window.until:
+                start, end = period
                 periods[start].setdefault(end, bucket)
     complete = {window.until + timedelta(days=1): []}
     for start in sorted(periods, reverse=True):
@@ -65,8 +70,7 @@ def funnel_slices(rows, window):
     return complete.get(window.since, [])
 
 
-def funnel_snapshot(offers, facts, window):
-    selected = [funnel_slices(facts[offer_key(offer)], window) for offer in offers]
+def funnel_totals(selected):
     if not all(selected):
         return None, None
     totals = {}
@@ -81,6 +85,32 @@ def funnel_snapshot(offers, facts, window):
     return conversion('cartCount', 'openCount'), conversion('orderCount', 'cartCount')
 
 
+def funnel_snapshot(offers, facts, window):
+    return funnel_totals([funnel_slices(facts[offer_key(offer)], window) for offer in offers])
+
+
+def funnel_weeks(offers, facts, window):
+    """Pick the latest pair of adjacent weeks captured together on every offer."""
+    captures = []
+    for offer in offers:
+        matching = {}
+        for row in facts[offer_key(offer)]:
+            raw = row.raw or {}
+            selected, past = raw.get('selected') or {}, raw.get('past') or {}
+            current, baseline = funnel_period(selected), funnel_period(past)
+            if (current and baseline and window.since <= current[1] <= window.until
+                    and current[1] - current[0] == baseline[1] - baseline[0] == timedelta(days=6)
+                    and current[0] - baseline[1] == timedelta(days=1)):
+                matching.setdefault((current, baseline), (selected, past))
+        captures.append(matching)
+    common = set.intersection(*(set(rows) for rows in captures))
+    if not common:
+        return None
+    periods = max(common)
+    current, past = zip(*(rows[periods] for rows in captures))
+    return periods, funnel_totals([[row] for row in current]), funnel_totals([[row] for row in past])
+
+
 class AuditSources:
     def __init__(self, db, user, skus, offers, selected, window, money, at=None):
         self.db, self.user, self.tenant = db, user, user['tenant_id']
@@ -90,7 +120,8 @@ class AuditSources:
         self.previous = ReportPeriod(since=start, until=end)
         self.settings = attention_rules.read(db, user)
         self.config = {key: calc_settings.get(db, self.tenant, 'card_audit.' + key)
-                       for key in ('negative_growth_pp', 'conversion_drop_pp', 'position_drop')}
+                       for key in ('negative_growth_pp', 'conversion_drop_pp', 'position_drop',
+                                   'margin_min_pct', 'bid_cpo_multiplier')}
         self.money = money
         self.offers = offers
         self.skus = {sku.id: sku for sku in skus}
@@ -155,33 +186,48 @@ class AuditSources:
         cohort_keys = [key for key in self.offers if key[1] in self.providers]
         accounts = {offer.account_id for key in cohort_keys for offer in self.offers[key]}
         latest_facts = by_pair(funnel_v2.latest_facts(db, tenant, sorted(accounts)))
-        facts = by_pair(db.scalars(select(Fact).where(Fact.tenant_id == tenant, Fact.kind == 'funnel',
-            Fact.account_id.in_(accounts), Fact.day.between(self.previous.since, self.window.until + timedelta(days=7)))
-            .order_by(Fact.day.desc(), Fact.id.desc())))
+        self.funnel_facts = by_pair(db.scalars(select(Fact).where(Fact.tenant_id == tenant, Fact.kind == 'funnel',
+            Fact.account_id.in_(accounts), Fact.day.between(min(self.previous.since, self.window.until - timedelta(days=14)),
+                                                           self.window.until + timedelta(days=7)))
+            .order_by(Fact.day.desc(), Fact.updated_at.desc(), Fact.id.desc())))
         metrics = workspace_v2.metrics(db, tenant, sorted({k[0] for k in cohort_keys}), self.window.since, self.window.until)
-        self.funnel, self.rating = {}, {}
+        self.funnel_values, self.rating, self.returns = {}, {}, {}
         self.peers = defaultdict(list)
         for key in cohort_keys:
             rows = [obs[0] for offer in self.offers[key] if (obs := latest_facts.get(offer_key(offer)))]
-            current = funnel_snapshot(self.offers[key], facts, self.window)
-            previous = funnel_snapshot(self.offers[key], facts, self.previous)
             ratings = [number((row.raw.get('product') or {}).get('productRating')) for row in rows]
             if len(self.offers[key]) == 1 and ratings and ratings[0] and 0 < ratings[0] <= 5:
                 self.rating[key] = (ratings[0], rows[0].day)
             channel = metrics[key[0]]['channels'].get(key[1], {})
-            returns = ratio(channel.get('returns'), channel.get('units'), 100) if channel.get('sales_complete') else None
-            self.funnel[key] = (current, previous, returns)
+            self.returns[key] = ratio(channel.get('returns'), channel.get('units'), 100) if channel.get('sales_complete') else None
             if cohort := self.cohort(key):
                 self.peers[key[1], cohort].append(key)
+
+    def funnel_for(self, key, period):
+        cache_key = (key, period.since, period.until)
+        if cache_key not in self.funnel_values:
+            slices = [funnel_slices(self.funnel_facts[offer_key(offer)], period) for offer in self.offers[key]]
+            self.funnel_values[cache_key] = (all(slices), funnel_totals(slices))
+        return self.funnel_values[cache_key]
+
+    def funnel_comparison(self, key):
+        exact, current = self.funnel_for(key, self.window)
+        past_exact, past = self.funnel_for(key, self.previous)
+        if not (exact and past_exact):
+            weekly = funnel_weeks(self.offers[key], self.funnel_facts, self.window)
+            if weekly:
+                (current_dates, past_dates), current, past = weekly
+                return current, past, current_dates, past_dates, True
+        return current, past, (self.window.since, self.window.until), (self.previous.since, self.previous.until), False
 
     def load_feedback(self):
         db, user = self.db, self.user
         self.feedback = defaultdict(list)
         lexicon = db.scalar(select(ReviewLexicon).where(ReviewLexicon.tenant_id == self.tenant))
         self.lexicon = {'topics': lexicon.topics if lexicon else review_analysis.DEFAULT_TOPICS}
-        self.feedback_sources = {(account, kind) for account, kind in db.execute(select(Stream.account_id, Stream.kind).where(
+        self.feedback_sources = {(stream.account_id, stream.kind): stream for stream in db.scalars(select(Stream).where(
             Stream.tenant_id == self.tenant, Stream.account_id.in_([o.account_id for o in self.selected]),
-            Stream.kind.in_(('reviews', 'questions')), Stream.last_success_at.is_not(None)))}
+            Stream.kind.in_(('reviews', 'questions'))))}
         # The same deduplication and response state as the feedback screen. Include old
         # open items even when the rating comparison uses a much shorter window.
         query = platform_feedback.fact_query(user, db).where(
@@ -226,30 +272,32 @@ class AuditSources:
         self.states = ads_search.cluster_states(snapshots)
 
     def load_stock(self):
-        db, tenant = self.db, self.tenant
+        db = self.db
         self.loss = defaultdict(list)
         for entry in lost_revenue.estimates(db, self.user, self.ids, self.window):
             self.loss[entry.offer.sku_id, entry.provider].append(entry)
-        self.velocity_days = calc_settings.get(db, tenant, 'supply.velocity_days')
-        end = self.at.astimezone(ZoneInfo('Europe/Moscow')).date()
-        self.stock_window = (end - timedelta(days=self.velocity_days - 1), end)
-        metrics = workspace_v2.metrics(db, tenant, self.ids, *self.stock_window)
-        from ..domains.workspace_v2 import supply_cover
-        self.cover = {}
-        for identity, data in metrics.items():
-            channels = data['account_channels']
-            covers = supply_cover(channels, self.velocity_days)
+        from ..domains.workspace_v2 import supply_cover, supply_inputs, supply_line
+        self.stock_window, basis, _, products = supply_inputs(db, self.user)
+        start, end = self.stock_window
+        velocity_days = (end - start).days + 1
+        selected = set(self.ids)
+        self.supply = {}
+        for product in products:
+            identity = product['id']
+            if identity not in selected:
+                continue
+            line = supply_line(product, basis)
+            channels = product.get('account_channels') or product['channels']
+            covers = supply_cover(channels, velocity_days) if product['unit_factor_confirmed'] else {}
+            pipeline = line.get('pipeline', {})
+            deadline = pipeline.get('order_by')
+            needs_order = bool(deadline and deadline <= end.isoformat()) or (number(pipeline.get('net_need')) or 0) > 0
             for provider in self.providers:
-                keys = [k for k, row in channels.items() if row['provider'] == provider]
-                self.cover[identity, provider] = min((covers[k] for k in keys), default=None) if all(
-                    k in covers for k in keys) else None
-        context = procurement_conditions.Context(db, tenant, end)
-        default = calc_settings.get(db, tenant, 'supply.lead_days')
-        self.lead = {}
-        for identity in self.ids:
-            supplier = context.primary(identity)
-            resolved = context.resolve(identity, supplier)['lead_days'] if supplier else None
-            self.lead[identity] = resolved if resolved is not None else default
+                keys = [key for key, row in channels.items() if row.get('provider', key) == provider]
+                cover = min((covers[key] for key in keys if key in covers), default=None)
+                needs = [row['need'] for row in pipeline.get('channels', ()) if row['provider'] == provider]
+                self.supply[identity, provider] = (cover, all(key in covers for key in keys),
+                                                  line['lead_days'], line['target_days'], needs_order and any(needs))
 
     def load_prices(self):
         db, tenant = self.db, self.tenant

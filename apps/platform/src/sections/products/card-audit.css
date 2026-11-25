@@ -44,6 +44,9 @@
 .card-audit-finding p {
   margin: 0;
 }
+.card-audit-finding p a {
+  text-decoration: underline;
+}
 .card-audit-status {
   display: inline-flex;
   align-items: center;

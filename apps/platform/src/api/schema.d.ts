@@ -17123,6 +17123,10 @@ export interface components {
             checked: number;
             /** No Data */
             no_data: number;
+            /** Not Configured */
+            not_configured: number;
+            /** Low Coverage */
+            low_coverage: boolean;
             /** Impact Rub */
             impact_rub: string | null;
             /** Penalties */
@@ -17167,7 +17171,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "ok" | "warning" | "error" | "no_data";
+            status: "ok" | "warning" | "error" | "no_data" | "not_configured";
             /** Title */
             title: string;
             /** Detail */
@@ -17203,6 +17207,8 @@ export interface components {
             href: string;
             /** Can Create Task */
             can_create_task: boolean;
+            /** Hint Link */
+            hint_link?: string | null;
         };
         /** AuditTaskInput */
         AuditTaskInput: {

@@ -92661,7 +92661,8 @@
               "ok",
               "warning",
               "error",
-              "no_data"
+              "no_data",
+              "not_configured"
             ],
             "title": "Status"
           },
@@ -92754,6 +92755,17 @@
           "can_create_task": {
             "type": "boolean",
             "title": "Can Create Task"
+          },
+          "hint_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hint Link"
           }
         },
         "type": "object",
@@ -92957,6 +92969,14 @@
             "type": "integer",
             "title": "No Data"
           },
+          "not_configured": {
+            "type": "integer",
+            "title": "Not Configured"
+          },
+          "low_coverage": {
+            "type": "boolean",
+            "title": "Low Coverage"
+          },
           "impact_rub": {
             "anyOf": [
               {
@@ -92995,6 +93015,8 @@
           "warnings",
           "checked",
           "no_data",
+          "not_configured",
+          "low_coverage",
           "impact_rub",
           "penalties"
         ],

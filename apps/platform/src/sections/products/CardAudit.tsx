@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, AlertTriangle, CheckCircle2, CircleHelp } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, CircleHelp, Settings2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import { ApiError } from "../../api/result";
@@ -20,7 +20,7 @@ const providers = ["wb", "ozon", "ym"] as const;
 const groupKeys = Object.keys(groups) as AuditGroup[];
 const marketOptions = providers.map(value => ({ value, label: providerName(value) }));
 const windows = [7, 14, 28, 56, 90];
-const statusIcon = { ok: CheckCircle2, warning: AlertTriangle, error: AlertCircle, no_data: CircleHelp };
+const statusIcon = { ok: CheckCircle2, warning: AlertTriangle, error: AlertCircle, no_data: CircleHelp, not_configured: Settings2 };
 const evidenceNumber = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 8 });
 const periodLabel = (since: string, until: string) => since === until ? date(since) : `${date(since)} – ${date(until)}`;
 
@@ -64,11 +64,13 @@ function Finding({ item, id, days }: { item: AuditItem; id: string; days?: numbe
         <Icon size={16} aria-hidden="true" />{t.statuses[item.status]}
       </span>
     </div>
-    <p>{item.detail}</p>
+    <p>{item.detail}{item.fix.hint_link && <> <a href={item.fix.hint_link}>{t.marginTarget}</a></>}</p>
     <Evidence item={item} />
     {item.impact_rub !== null && <strong>{t.impact} · {money(Number(item.impact_rub))}</strong>}
     <div className="card-audit-actions">
-      <Button asChild size="compact"><a href={item.fix.href}>{t.fix}</a></Button>
+      <Button asChild size="compact"><a href={item.fix.href}>
+        {item.status === "not_configured" ? t.configure : t.fix}
+      </a></Button>
       {task.data?.can_open ? <Button asChild size="compact">
         <a href={`/tasks/${encodeURIComponent(task.data.id)}`}>{t.openTask}</a>
       </Button> : task.data ? <span role="status">{task.data.created ? t.taskCreated : t.taskExists}</span>
@@ -119,8 +121,7 @@ export function ProductAudit({ id, me }: { id: string; me: Me }) {
           explain={auditExplanation(audit, "impact_rub")} />}
       </div>
       {orderedGroups.map(group => {
-        const { measured, missing } = auditSection(audit.items, group, selected);
-        if (!measured.length && !missing.length) return null;
+        const { measured, missing, unconfigured } = auditSection(audit.items, group, selected);
         return <Card key={group} title={groups[group]}>
           {measured.length > 0 && <ul className="card-audit-findings">
             {measured.map(item => <Finding key={`${item.provider}:${item.code}`} item={item} id={id} days={days} />)}
@@ -129,6 +130,12 @@ export function ProductAudit({ id, me }: { id: string; me: Me }) {
             <summary>{t.noData} · {missing.length}</summary>
             <ul className="card-audit-findings">
               {missing.map(item => <Finding key={`${item.provider}:${item.code}`} item={item} id={id} days={days} />)}
+            </ul>
+          </details>}
+          {unconfigured.length > 0 && <details className="card-audit-missing">
+            <summary>{t.notConfigured(unconfigured.length)}</summary>
+            <ul className="card-audit-findings">
+              {unconfigured.map(item => <Finding key={`${item.provider}:${item.code}`} item={item} id={id} days={days} />)}
             </ul>
           </details>}
         </Card>;
@@ -189,7 +196,8 @@ export function AuditRegistry({ me }: { me: Me }) {
             object={{ id: row.sku_id, kind: "product", title: row.name }}>
             {row.name}</DrillLink><small className="card-audit-code">{row.sku_code}</small></td>
           <td><MarketplaceTag market={row.provider} /></td>
-          <td>{row.summary.score ?? t.noData}</td>
+          <td>{row.summary.score ?? t.noData}
+            {row.summary.low_coverage && <small className="card-audit-code">{t.lowCoverage}</small>}</td>
           <td>{row.summary.checked ? row.summary.errors : t.noData}</td>
           <td>{row.main_issue ?? (row.summary.checked ? t.noIssues : t.noData)}</td>
           {data.finance_visible && <td>{row.summary.impact_rub === null ? t.noData : money(Number(row.summary.impact_rub))}</td>}

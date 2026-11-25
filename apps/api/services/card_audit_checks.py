@@ -2,8 +2,10 @@
 from collections import Counter
 from datetime import timedelta
 from decimal import Decimal
+from statistics import median
 from urllib.parse import quote
 
+from ..report_schemas import ReportPeriod
 from ..security import permissions
 from . import (
     ads_search, attention_rules, content_quality, content_v2, dd2_attention, funnel_v2,
@@ -24,12 +26,16 @@ CHANNELS = {'wb': 'WB', 'ozon': 'Ozon', 'ym': 'Яндекс Маркет'}
 FINANCE = 'Доступно ролям с правом просмотра финансов.'
 COMPARISON = 'Сравнение с нашими товарами, не с рынком.'
 BID_NOTE = 'Рыночной цены мест у нас нет. Используются только ставки и результаты наших кампаний.'
+BID_MEDIAN_NOTE = 'По медиане ваших кластеров, не по рынку.'
+MARGIN_TARGET_HREF = link('/settings', tab='attention')
+SYNC_HREF = link('/settings', tab='synchronizations')
 NO_CONTENT = 'Нет сохранённого снимка с данными карточки.'
 STATUS_DETAIL = {
     'ok': 'Отклонений по этой проверке нет.',
     'warning': 'Показатель достиг порога внимания.',
     'error': 'Проверка обнаружила критическое отклонение.',
     'no_data': 'Для проверки недостаточно данных.',
+    'not_configured': 'Для проверки нужно настроить источник или правило.',
 }
 D = Decimal
 
@@ -72,17 +78,18 @@ class Checks:
         self.ads_href = link('/sales', tab='ads', provider='wb')
 
     def add(self, group, code, title, href, source, *, state='ok', hint=None, evidence=(), impact=None,
-            period=None, previous=()):
+            period=None, previous=(), previous_period=None, hint_link=None):
         since, until = period or (self.s.window.since, self.s.window.until)
         baseline = self.s.previous
         evidence = [(label, value, since, until) for label, value in evidence]
-        evidence.extend((label, value, baseline.since, baseline.until) for label, value in previous)
+        before, after = previous_period or (baseline.since, baseline.until)
+        evidence.extend((label, value, before, after) for label, value in previous)
         self.rows.append({
             'code': code, 'group': group, 'provider': self.provider, 'status': state,
             'title': title, 'detail': hint or STATUS_DETAIL[state],
             'evidence': [{'source': source, 'label': label, 'value': str(value), 'since': since, 'until': until}
                          for label, value, since, until in evidence if value is not None],
-            'impact_rub': impact, 'fix': {'href': href, 'can_create_task': False},
+            'impact_rub': impact, 'fix': {'href': href, 'can_create_task': False, 'hint_link': hint_link},
         })
 
     def content(self):
@@ -171,9 +178,12 @@ class Checks:
         channel = CHANNELS[provider]
         draft = s.cards.get((self.sku.id, channel))
         rules = s.requirements.get((channel, self.sku.category))
-        if not draft or not rules:
+        if not rules or not rules.enabled:
             self.add('content', 'required_attributes', 'Обязательные поля', self.content_href, 'Правила качества контента',
-                     state='no_data', hint='Нет локальной карточки или настроенных правил для категории.')
+                     state='not_configured', hint='Для категории не включены правила обязательных полей.')
+        elif not draft:
+            self.add('content', 'required_attributes', 'Обязательные поля', self.content_href, 'Правила качества контента',
+                     state='no_data', hint='Нет локальной карточки для применения правил категории.')
         else:
             report = content_quality.evaluate_card(draft, self.sku, rules, s.food.get(self.sku.id))
             self.add('content', 'required_attributes', 'Обязательные поля локальной карточки', self.content_href, 'Правила качества контента',
@@ -234,6 +244,12 @@ class Checks:
     def feedback(self):
         s = self.s
         rows = s.feedback[self.key]
+        streams = {kind: [s.feedback_sources.get((offer.account_id, kind)) for offer in self.offers]
+                   for kind in ('reviews', 'questions')}
+        disabled = {kind: all(stream is not None and not stream.enabled for stream in sources)
+                    for kind, sources in streams.items()}
+        channel = CHANNELS[self.provider]
+        reviews_off = f'Загрузка отзывов {channel} выключена в Настройки → Синхронизации.'
         current = [(row, safety) for day, row, safety in rows
                    if s.window.since <= day <= s.window.until and row['rating'] is not None]
         before = [row['rating'] for day, row, _ in rows
@@ -241,28 +257,28 @@ class Checks:
         stars = [row['rating'] for row, _ in current]
         now_rating, rating_date = s.rating.get(self.key, (None, None))
         rating = now_rating if now_rating is not None else review_insights_v2.average(stars)
-        self.add('feedback', 'rating', 'Рейтинг на площадке', self.feedback_href,
-                 'Снимок рейтинга площадки' if rating_date else 'Среднее сохранённых оценок за окно',
-                 state='ok' if rating is not None else 'no_data', hint='Нет оценок площадки за окно.' if rating is None else
-                 'Средняя оценка из загруженных отзывов за период.' if not rating_date else 'Последний сохранённый рейтинг площадки.',
-                 evidence=(('Оценка из 5', rating), ('Отзывов', len(stars) if stars else None)),
-                 period=(rating_date, rating_date) if rating_date else None)
-        negative = ratio(sum(r <= review_insights_v2.NEGATIVE for r in stars), len(stars), 100)
-        baseline = ratio(sum(r <= review_insights_v2.NEGATIVE for r in before), len(before), 100)
-        available = negative is not None and baseline is not None
-        self.add('feedback', 'negative_share', 'Рост доли оценок 1–3★', self.feedback_href, 'Загруженные отзывы',
-                 state='no_data' if not available else 'warning' if negative-baseline >= s.config['negative_growth_pp'] else 'ok',
-                 hint=(f'База сравнения — {s.previous.since:%d.%m.%Y}–{s.previous.until:%d.%m.%Y}.'
-                       if available else 'Для сравнения нужны оценки за оба окна.'),
-                 evidence=(('Сейчас, %', negative), ('Оценок сейчас', len(stars) if stars else None),
-                           ('Порог, п. п.', s.config['negative_growth_pp'])),
-                 previous=(('Раньше, %', baseline), ('Оценок раньше', len(before) if before else None)))
+        if disabled['reviews'] and rating_date is None:
+            self.add('feedback', 'rating', 'Рейтинг на площадке', SYNC_HREF, 'Загруженные отзывы',
+                     state='not_configured', hint=reviews_off)
+        else:
+            self.add('feedback', 'rating', 'Рейтинг на площадке', self.feedback_href,
+                     'Снимок рейтинга площадки' if rating_date else 'Среднее сохранённых оценок за окно',
+                     state='ok' if rating is not None else 'no_data', hint='Нет оценок площадки за окно.' if rating is None else
+                     'Средняя оценка из загруженных отзывов за период.' if not rating_date else 'Последний сохранённый рейтинг площадки.',
+                     evidence=(('Оценка из 5', rating), ('Отзывов', len(stars) if stars else None)),
+                     period=(rating_date, rating_date) if rating_date else None)
         for kind, label in (('review', 'Отзывы без ответа'), ('question', 'Вопросы без ответа')):
+            stream = kind + 's'
+            if disabled[stream]:
+                hint = reviews_off if kind == 'review' else f'Загрузка вопросов {channel} выключена в Настройки → Синхронизации.'
+                self.add('feedback', 'unanswered_'+kind, label, SYNC_HREF, 'Синхронизация площадки',
+                         state='not_configured', hint=hint)
+                continue
             entries = [row for _, row, _ in rows if row['kind'] == kind]
             unanswered = [signal for row in entries if (signal := dd2_attention.feedback(s.settings, row, s.at))
                           and signal.rule == 'feedback_unanswered']
-            stream = 'reviews' if kind == 'review' else 'questions'
-            covered = all((offer.account_id, stream) in s.feedback_sources for offer in self.offers)
+            covered = all(source is not None and source.enabled and source.last_success_at is not None
+                          for source in streams[stream])
             state = status(dd2_attention.strongest(unanswered)) if unanswered or covered else 'no_data'
             config = s.settings.rules['feedback_unanswered']
             self.add('feedback', 'unanswered_'+kind, label,
@@ -273,6 +289,21 @@ class Checks:
                      evidence=(('Старше порога', len(unanswered) if covered or unanswered else None),
                                ('Порог предупреждения, дн.', config.serious), ('Критический порог, дн.', config.critical)),
                      period=(min((d for d, row, _ in rows if row['kind'] == kind), default=s.window.since), s.at.date()))
+        if disabled['reviews']:
+            for code, title in (('negative_share', 'Рост доли оценок 1–3★'), ('complaints', 'Повторяющиеся жалобы')):
+                self.add('feedback', code, title, SYNC_HREF, 'Синхронизация площадки',
+                         state='not_configured', hint=reviews_off)
+            return
+        negative = ratio(sum(r <= review_insights_v2.NEGATIVE for r in stars), len(stars), 100)
+        baseline = ratio(sum(r <= review_insights_v2.NEGATIVE for r in before), len(before), 100)
+        available = negative is not None and baseline is not None
+        self.add('feedback', 'negative_share', 'Рост доли оценок 1–3★', self.feedback_href, 'Загруженные отзывы',
+                 state='no_data' if not available else 'warning' if negative-baseline >= s.config['negative_growth_pp'] else 'ok',
+                 hint=(f'База сравнения — {s.previous.since:%d.%m.%Y}–{s.previous.until:%d.%m.%Y}.'
+                       if available else 'Для сравнения нужны оценки за оба окна.'),
+                 evidence=(('Сейчас, %', negative), ('Оценок сейчас', len(stars) if stars else None),
+                           ('Порог, п. п.', s.config['negative_growth_pp'])),
+                 previous=(('Раньше, %', baseline), ('Оценок раньше', len(before) if before else None)))
         labels = {code: title for code, title, _ in review_insights_v2.THEMES}
         ready = Counter(code for row, safety in current for code in review_insights_v2.themes(row['text'], row['rating'], safety)
                         if code in labels)
@@ -298,9 +329,10 @@ class Checks:
             'promo_margin': ('Маржа действующей акции', link('/sales', tab='prices', priceTab='promos'), 'Условия участия в акции (MS4)'),
         }
 
-        def emit(code, state, hint=None, evidence=(), period=None, href=None):
+        def emit(code, state, hint=None, evidence=(), period=None, href=None, hint_link=None):
             title, repair, source = fixes[code]
-            self.add('economics', code, title, href or repair, source, state=state, hint=hint, evidence=evidence, period=period)
+            self.add('economics', code, title, href or repair, source, state=state, hint=hint, evidence=evidence,
+                     period=period, hint_link=hint_link)
 
         if not s.money:
             for code in fixes:
@@ -323,13 +355,26 @@ class Checks:
                         price_economics.resolved_inputs(rates, factor=factor), price[3])
                     margins.append((margin, profit, offer.external_sku, price[0].day))
         margin, profit, external, price_day = min(margins, default=(None, None, None, day))
-        signal = attention_rules.evaluate(s.settings, 'profit', margin, target=margin_target, loss=profit)
-        reason = rates.reason or 'Нет подтверждённой цены, единиц продажи или целевой маржи.'
-        emit('margin', status(signal) if signal or margin is not None and margin_target is not None else 'no_data',
-             (signal.text if signal else reason if margin is None or margin_target is None else None),
-             (('Маржа, %', lost_revenue.round_money(margin) if margin is not None else None), ('Цель, %', margin_target),
+        threshold = margin_target if margin_target is not None else s.config['margin_min_pct']
+        margin_hint = None
+        if margin is None:
+            margin_state = 'no_data'
+            margin_hint = rates.reason or 'Нет подтверждённой цены или коэффициента единиц продажи.'
+        elif margin_target is not None:
+            signal = attention_rules.evaluate(s.settings, 'profit', margin, target=margin_target, loss=profit)
+            margin_state, margin_hint = status(signal), signal.text if signal else None
+        elif profit < 0:
+            margin_state, margin_hint = 'error', 'Убыток на единицу продажи'
+        elif margin < threshold:
+            margin_state, margin_hint = 'warning', 'Маржа ниже порога аудита.'
+        else:
+            margin_state = 'ok'
+        emit('margin', margin_state, margin_hint,
+             (('Маржа, %', lost_revenue.round_money(margin) if margin is not None else None), ('Порог, %', threshold),
+              ('Источник порога', 'Цель правила' if margin_target is not None else 'Порог аудита'),
               ('Прибыль за единицу продажи, ₽', lost_revenue.round_money(profit) if profit is not None else None),
-              ('Ставки', basis), ('Оффер', external)), (price_day, price_day))
+              ('Ставки', basis), ('Оффер', external)), (price_day, price_day),
+             hint_link=MARGIN_TARGET_HREF if margin_target is None else None)
 
         floor = s.floors.get(self.key)
         samples = [(key, s.samples[key]) for offer in self.offers if (key := offer_key(offer)) in s.samples]
@@ -341,8 +386,9 @@ class Checks:
         issue = prices.floor_issue(floor, seller, buyer)
         complete = (len(current) == len(self.offers) and
                     (self.provider == 'ym' or len(comparable) == len(self.offers)))
-        emit('price_floor', 'error' if issue else 'ok' if floor is not None and complete else 'no_data',
-             issue or ('Нет установленного минимума или сопоставимых цен.' if floor is None or not complete else None),
+        emit('price_floor', 'not_configured' if floor is None else 'error' if issue else 'ok' if complete else 'no_data',
+             issue or ('Для товара не задан минимум цены.' if floor is None else
+                       'Нет сохранённых сопоставимых цен.' if not complete else None),
              (('Минимум, ₽', floor), ('Цена продавца, ₽', seller), ('Цена покупателя, ₽', buyer)), (day, day))
         rule = s.policies.get(('price', self.provider))
         below, targets = [], []
@@ -365,9 +411,11 @@ class Checks:
                     below.append((True, offer.external_sku, saved[3], target, saved[0].day))
         hits = [item for item in below if item[0]]
         entries = hits or below
-        emit('buyer_target', 'warning' if hits else 'ok' if targets and len(below) == len(targets) else 'no_data',
+        emit('buyer_target', 'not_configured' if not targets else 'warning' if hits else
+             'ok' if len(below) == len(targets) else 'no_data',
              'Подтверждённая цена со скидкой ниже цели правила.' if hits else
-             'Нет применимой ценовой цели или сохранённых сопоставимых цен.' if not targets or len(below) < len(targets) else None,
+             'Для товара не задана применимая цель цены покупателя.' if not targets else
+             'Нет сохранённых сопоставимых цен.' if len(below) < len(targets) else None,
              [(f'{external} · цена / цель · {observed:%d.%m.%Y}', f'{prices.rubles(value)} / {prices.rubles(limit)}')
               for _, external, value, limit, observed in entries], (day, day))
 
@@ -385,11 +433,11 @@ class Checks:
                     _, margin = price_economics.margin_at_price(inputs, item['seller'])
                 promo_values.append((fact, margin, threshold, promos.attention(margin, threshold)))
         risks = [entry for entry in promo_values if entry[3]]
-        emit('promo_margin', 'warning' if risks else 'ok' if promo_values and all(
-            item[1] is not None and item[2] is not None for item in promo_values) else 'no_data',
+        complete = all(row[1] is not None and row[2] is not None for row in promo_values)
+        emit('promo_margin', 'not_configured' if not promo_values else 'warning' if risks else 'ok' if complete else 'no_data',
              'Участие подтверждено снимком. Маржа ниже порога.' if risks else
-             'Нет подтверждённого участия в текущей акции или данных её экономики.' if
-             not promo_values or any(row[1] is None or row[2] is None for row in promo_values) else None,
+             'Нет подтверждённого участия в текущей акции.' if not promo_values else
+             'Недостаточно данных для расчёта маржи акции.' if not complete else None,
              [(fact.raw.get('name') or fact.source_id, f'{lost_revenue.round_money(margin)} / {threshold} %')
               for fact, margin, threshold, _ in (risks or promo_values) if margin is not None and threshold is not None],
              (day, day), link('/sales', tab='prices', priceTab='promos', provider=self.provider,
@@ -411,34 +459,54 @@ class Checks:
                            ('Офферов без оценки', loss['excluded_offers']),
                            ('Порог внимания, ₽', s.settings.rules['lost_revenue'].serious if s.money else None)),
                  impact=D(amount) if signal and amount is not None else None)
-        cover, lead = s.cover.get(self.key), s.lead.get(self.sku.id)
-        signal = attention_rules.evaluate(s.settings, 'stock', cover, target=lead) if lead is not None else None
+        planned = s.supply.get(self.key)
+        cover, complete, lead, target, order_now = planned or (None, False, None, None, False)
+        hint = None
+        if planned is None:
+            state, hint = 'no_data', 'Товара нет в расчёте «Что заказать».'
+        elif cover is None:
+            state, hint = 'no_data', 'Нет свежего остатка или подтверждённой скорости продаж.'
+        elif lead and cover < lead:
+            state, hint = 'error', 'Запас в кабинете закончится раньше срока поставки.'
+        elif lead and order_now:
+            state, hint = 'warning', 'В «Что заказать» видна потребность по площадке.'
+        elif not lead and cover < target:
+            state, hint = 'warning', 'Запас ниже цели из «Что заказать».'
+        elif complete:
+            state = 'ok'
+        else:
+            state, hint = 'no_data', 'Не по всем кабинетам есть свежий остаток и подтверждённая скорость продаж.'
+        if not lead and target is not None:
+            hint = ' '.join(filter(None, (hint, 'Срок поставки не задан.')))
         self.add('stock', 'stock_cover', 'Запас до поставки', self.stock_href, 'Что заказать · остатки, скорость продаж, срок поставки',
-                 state='no_data' if cover is None or lead is None else status(signal) if cover < lead else 'ok',
-                 hint='Нет свежего остатка, подтверждённой скорости продаж или срока поставки.' if cover is None or lead is None else
-                 'Запас в кабинете закончится до прихода поставки.' if signal and cover < lead else None,
-                 evidence=(('Запас, дн.', round(cover, 1) if cover is not None else None), ('Срок поставки, дн.', lead)),
+                 state=state, hint=hint,
+                 evidence=(('Запас, дн.', round(cover, 1) if cover is not None else None),
+                           ('Срок поставки, дн.', lead), ('Цель запаса, дн.', target)),
                  period=s.stock_window)
 
     def funnel(self):
         s = self.s
-        current, previous, returns = s.funnel[self.key]
-        peers = [s.funnel[key] for key in s.peers[self.provider, s.cohort(self.key)] if key != self.key]
+        current, previous, dates, baseline, weekly = s.funnel_comparison(self.key)
+        peers = [key for key in s.peers[self.provider, s.cohort(self.key)] if key != self.key]
+        current_period = ReportPeriod(since=dates[0], until=dates[1])
+        conversions = [s.funnel_for(key, current_period)[1] for key in peers]
+        comparison = (f'Неделя {dates[0]:%d.%m}–{dates[1]:%d.%m} против {baseline[0]:%d.%m}–{baseline[1]:%d.%m}.'
+                      if weekly else f'Предыдущее окно {baseline[0]:%d.%m.%Y}–{baseline[1]:%d.%m.%Y}.')
         for index, (code, label) in enumerate((('cart', 'Карточка → корзина'), ('order', 'Корзина → заказ'))):
-            matching = [key[0][index] for key in peers if key[0][index] is not None]
+            matching = [value[index] for value in conversions if value[index] is not None]
             peer = funnel_v2.median(matching)
             actual, before = current[index], previous[index]
             known = actual is not None and (before is not None or peer is not None)
             drop = max(D(str(value)) - D(str(actual)) for value in (before, peer) if value is not None) if known else None
             self.add('funnel', code, label, link('/sales', tab='funnel', provider=self.provider), 'Снимки воронки площадки',
                      state=deterioration(drop, s.config['conversion_drop_pp']),
-                     hint=f'{COMPARISON} ' + (f'Предыдущее окно {s.previous.since:%d.%m.%Y}–{s.previous.until:%d.%m.%Y}.'
-                                             if known else 'Нет снимка за точное окно или базы сравнения.'),
+                     hint=f'{COMPARISON} ' + (comparison if known or weekly else 'Нет снимка за точное окно или базы сравнения.'),
                      evidence=(('Текущая конверсия, %', actual),
                                ('Медиана своих SKU, %', peer), ('SKU в медиане', len(matching)),
                                ('Порог отставания, п. п.', s.config['conversion_drop_pp'])),
-                     previous=(('Прошлая конверсия, %', before),))
-        matching = [key[2] for key in peers if key[2] is not None]
+                     period=dates, previous=(('Прошлая конверсия, %', before),), previous_period=baseline)
+        returns = s.returns[self.key]
+        matching = [s.returns[key] for key in peers if s.returns[key] is not None]
         benchmark = funnel_v2.median(matching)
         signal = attention_rules.evaluate(s.settings, 'returns', returns, target=benchmark)
         self.add('funnel', 'returns', 'Доля возвратов', self.pulse_href, 'Факты продаж и возвратов',
@@ -471,6 +539,10 @@ class Checks:
                  signal.text if signal else None,
                  evidence=(('ДРР, %', drr), ('Цель, %', target)))
         waste, proposals, other_bids, checked_waste, checked_bids = [], [], [], 0, 0
+        costs, fallback = [], []
+        policy = s.policies.get(('ads_bid', 'wb'))
+        default_cpo = s.ads_config['target_cpo']
+        use_median = default_cpo is None and policy is None
         for offer, campaign, phrase, current, previous in clusters:
             key = (offer.account_id, campaign, offer.external_sku, phrase)
             bid = s.bids.get(key)
@@ -483,17 +555,25 @@ class Checks:
                 if metrics['orders'] == 0 and metrics['spend'] > 0 and state != 'excluded':
                     waste.append((metrics['spend'], campaign, offer.external_sku, phrase,
                                   attention_rules.evaluate(s.settings, 'ad_cluster_waste', metrics['spend'])))
-            before = ads_search.cluster_metrics(phrase, previous, (), {}, True, state, None)
-            if state in ('archived', 'excluded') or bid is None or metrics['avg_position'] is None or not good_orders or not good_spend:
+            if state in ('archived', 'excluded') or not good_orders or not good_spend:
                 continue
-            policy = s.policies.get(('ads_bid', 'wb'))
             config = (policy.settings.get('ads_bid') or {}) if matches_rule(policy, offer, self.sku) else {}
             targets = config if not config.get('campaign_ids') or campaign in config['campaign_ids'] else {}
-            max_position = targets.get('position_max') or s.ads_config['position_max']
-            target_cpo = targets.get('target_cpo') or s.ads_config['target_cpo']
-            max_bid = targets.get('max_bid')
             position = metrics['avg_position']
-            order_cost = metrics['order_cost']
+            order_cost = metrics['order_cost'] if metrics['orders'] > 0 else None
+            if order_cost is not None:
+                costs.append(order_cost)
+            if not targets and default_cpo is None:
+                use_median = True
+                if order_cost is not None:
+                    fallback.append((campaign, phrase, bid, position, order_cost))
+                continue
+            if bid is None or position is None:
+                continue
+            max_position = targets.get('position_max') or s.ads_config['position_max']
+            target_cpo = targets.get('target_cpo') or default_cpo
+            max_bid = targets.get('max_bid')
+            before = ads_search.cluster_metrics(phrase, previous, (), {}, True, state, None)
             historical = before['avg_position'] is not None and all(row.metrics.get('orders') is not None for row in previous)
             high = max_bid is not None and bid >= D(max_bid)
             if high and historical:
@@ -507,6 +587,18 @@ class Checks:
                     proposals.append((campaign, phrase, bid, position, order_cost, 'Низкая позиция при целевой стоимости заказа'))
                     continue
             other_bids.append((campaign, phrase, bid, position, order_cost, 'Наблюдение'))
+        baseline = median(costs) if fallback and len(costs) >= 3 else None
+        multiplier = s.config['bid_cpo_multiplier']
+        if baseline is not None:
+            checked_bids += len(fallback)
+            for campaign, phrase, bid, position, cost in fallback:
+                row = (campaign, phrase, bid, position, cost)
+                if cost > baseline * multiplier:
+                    proposals.append((*row, 'Кандидат снизить ставку'))
+                elif cost <= baseline and position is not None and position > s.ads_config['position_max']:
+                    proposals.append((*row, 'Кандидат поднять ставку'))
+                else:
+                    other_bids.append((*row, 'Наблюдение'))
         waste.sort(key=lambda row: (-row[0], row[1], row[2], row[3]))
         # Each cluster's spend is an observed expense. Count only rows that
         # cross the existing threshold; other clusters remain evidence.
@@ -519,12 +611,21 @@ class Checks:
                  evidence=[('Кластеров с полными фактами', checked_waste)] +
                  [(f'{term} · кампания {campaign} · SKU {external}', prices.rubles(spend))
                   for spend, campaign, external, term, _ in waste[:8]] if checked_waste else (), impact=impact)
+        bid_hint = BID_MEDIAN_NOTE if use_median else BID_NOTE
+        if use_median and baseline is None:
+            bid_hint += ' Для медианы нужны минимум 3 кластера с заказами и подтверждённым расходом.'
+        elif not checked_bids:
+            bid_hint += ' Нет сопоставимых фактов или цели ставки и стоимости заказа.'
         self.add('ads', 'bids', 'Проверка ставок', self.bid_href, 'Снимки ставок и статистика кластеров WB (MS5)',
                  state='warning' if proposals else 'ok' if checked_bids else 'no_data',
-                 hint=BID_NOTE + (' Нет сопоставимых фактов или цели ставки и стоимости заказа.' if not checked_bids else ''),
-                 evidence=[(f'{phrase} · кампания {campaign} · {reason}', f'{prices.rubles(bid)} · позиция {position} · '
-                            + (f'заказ {prices.rubles(cost)}' if cost is not None else 'стоимость заказа неизвестна'))
-                           for campaign, phrase, bid, position, cost, reason in (proposals + other_bids)[:8]])
+                 hint=bid_hint,
+                 evidence=([('Кластеров с заказами для медианы', len(costs)), ('Медиана CPO, ₽', baseline),
+                            ('Множитель для снижения', multiplier if baseline is not None else None)] if use_median else []) +
+                 [(f'{phrase} · кампания {campaign} · {reason}',
+                   ' · '.join([f'ставка {prices.rubles(bid)}' if bid is not None else 'ставка неизвестна',
+                               f'позиция {position}' if position is not None else 'позиция неизвестна',
+                               f'заказ {prices.rubles(cost)}' if cost is not None else 'стоимость заказа неизвестна']))
+                  for campaign, phrase, bid, position, cost, reason in (proposals + other_bids)[:8]])
 
 
 def matches_rule(rule, offer, sku):

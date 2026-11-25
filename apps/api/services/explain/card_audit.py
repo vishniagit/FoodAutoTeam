@@ -35,7 +35,12 @@ def explain(db, user, body, settings):
             formula.append(term(f'{label} · {item["title"]}', penalty, '−', 'б.'))
             rows.append(dict(key=group, label=item['title'], value=-penalty, source=label,
                              href=item['fix']['href'], unit='б.'))
-    return response(body, 'Оценка аудита', 'б.', summary['score'], formula=formula,
-                    gaps=[gap(result['score_formula']),
-                          gap(f'Проверено пунктов: {summary["checked"]}. Без данных: {summary["no_data"]}.')],
+    configured = summary['checked'] + summary['no_data']
+    gaps = [gap(result['score_formula']),
+            gap(f'Проверено {summary["checked"]} из {configured}. Без данных: {summary["no_data"]}.')]
+    if summary['not_configured']:
+        gaps.append(gap(f'Не настроено: {summary["not_configured"]}.'))
+        gaps.extend(gap(f'{item["provider"].upper()} · {item["title"]}. {item["detail"]}', item['fix']['href'])
+                    for item in result['items'] if item['status'] == 'not_configured')
+    return response(body, 'Оценка аудита', 'б.', summary['score'], formula=formula, gaps=gaps,
                     rows=dict(items=rows, total=len(rows)))

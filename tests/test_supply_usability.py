@@ -36,6 +36,14 @@ def test_explicit_zero_supplier_lead_time_is_preserved():
     assert row['lead_days']==0 and row['quantity']==21
 
 
+def test_s1_lead_time_informs_planning_without_confirming_supplier_terms():
+    conditions, suppliers, target, _ = configured_basis()
+    conditions['p'].lead_days = None
+    row = supply_line(product({'wb': channel(10)}), (conditions, suppliers, target, 14))
+    assert row['lead_days'] == 14 and row['days_stock'] == '10.0'
+    assert row['missing_parameters'] == ['lead_days'] and row['quantity'] is None
+
+
 def test_missing_parameters_keep_stock_visible_without_a_purchase_estimate():
     row=supply_line(product({'wb':channel(1000),'ozon':channel(0)}),({},{},21,0))
     assert row['quantity'] is None and row['estimate_quantity'] is None
