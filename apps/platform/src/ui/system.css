@@ -256,6 +256,16 @@
     min-width: 0;
     flex: 1;
   }
+  /* XF: the search never collapses into an empty 27px box beside «Фильтры» and
+     «Вид» (Товары at 390): below 160px it takes its own full-width row. */
+  .filter-bar:has(> .filter-bar-search) {
+    flex-wrap: wrap;
+  }
+  .filter-bar > .filter-bar-search {
+    min-width: 160px;
+    flex: 1 1 160px;
+    margin-left: 0;
+  }
   .filter-bar-actions {
     margin-left: auto;
   }
