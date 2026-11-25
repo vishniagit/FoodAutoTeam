@@ -76,6 +76,7 @@ export const sectionTabs = {
     "attention",
     "calculations",
     "assortment-committee",
+    "guide",
   ],
   autopilot: ["rules", "queue", "journal", "task-rules", "automations"],
   feedback: ["feed", "insights", "templates"],

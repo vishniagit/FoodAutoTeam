@@ -70,6 +70,8 @@ import Streams from "./Streams";
 import TelegramReport from "./TelegramReport";
 import SystemDiagnostics from "./SystemDiagnostics";
 import AIAdmin from "./AIAdmin";
+import PlatformGuide from "./PlatformGuide";
+import { guideCopy } from "./guide-content";
 import { isAdmin } from "./p18-model";
 import { t as p18 } from "./p18-copy";
 import "../supply/supply.css";
@@ -99,7 +101,7 @@ export default function Settings({
           items={tabs.map((value) => ({
             value,
             label:
-              value === "calculations" ? calculations.title : value === "attention" ? explainCopy.settings : value === "assortment-committee" ? ak12.title : value === "import" ? x14.title : value === "dictionaries" ? x14.dictionaries : value === "roles" ? e13.title : value === "task-types"
+              value === "guide" ? guideCopy.tab : value === "calculations" ? calculations.title : value === "attention" ? explainCopy.settings : value === "assortment-committee" ? ak12.title : value === "import" ? x14.title : value === "dictionaries" ? x14.dictionaries : value === "roles" ? e13.title : value === "task-types"
                 ? k10.types
                 : value === "fields"
                   ? q9.fields
@@ -109,7 +111,7 @@ export default function Settings({
             content:
               tab === value ? (
                 <div className="stack dashboard-gap" data-p12-settings={value}>
-                  {value === "calculations" ? <CalculationSettings canSeeSync={me.permissions.includes("integrations.read")} /> : value === "attention" ? <AttentionThresholds /> : value === "assortment-committee" ? <CommitteeSettings /> : value === "import" ? <ImportSettings me={me} /> : value === "dictionaries" ? <Dictionaries me={me} /> : value === "roles" ? (<Roles />) : value === "task-types" ? (
+                  {value === "guide" ? <PlatformGuide me={me} /> : value === "calculations" ? <CalculationSettings canSeeSync={me.permissions.includes("integrations.read")} /> : value === "attention" ? <AttentionThresholds /> : value === "assortment-committee" ? <CommitteeSettings /> : value === "import" ? <ImportSettings me={me} /> : value === "dictionaries" ? <Dictionaries me={me} /> : value === "roles" ? (<Roles />) : value === "task-types" ? (
                     <TaskTypes me={me} />
                   ) : value === "fields" ? (
                     <CustomFieldSettings me={me} />

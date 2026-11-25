@@ -1,0 +1,107 @@
+/* «Настройки → Инструкция» (XF4). */
+.platform-guide {
+  display: grid;
+  gap: var(--s4);
+  max-width: 72rem;
+  overflow-wrap: anywhere;
+}
+
+.platform-guide p,
+.platform-guide ol,
+.platform-guide ul {
+  margin: 0;
+}
+
+.platform-guide-body {
+  display: grid;
+  gap: var(--s3);
+}
+
+.platform-guide-body h3 {
+  margin: var(--s2) 0 0;
+}
+
+.platform-guide ol,
+.platform-guide ul {
+  display: grid;
+  gap: var(--s2);
+  padding-inline-start: var(--s6);
+}
+
+.platform-guide-body ol {
+  list-style: decimal;
+}
+
+.platform-guide-body ul {
+  list-style: disc;
+}
+
+.platform-guide-body .platform-guide-check {
+  list-style: "☐  ";
+}
+
+.platform-guide-contents ol {
+  list-style: none;
+  padding-inline-start: 0;
+  margin-top: var(--s3);
+  gap: var(--s1);
+}
+
+.platform-guide-contents button {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: start;
+  color: inherit;
+  text-decoration: underline;
+}
+
+.platform-guide-step {
+  scroll-margin-top: var(--s20);
+}
+
+.platform-guide-table {
+  overflow-x: auto;
+}
+
+.platform-guide-table table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.platform-guide-table :is(th, td) {
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.platform-guide-table thead th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.platform-guide-table thead th:first-child,
+.platform-guide-name {
+  width: 34%;
+}
+
+.platform-guide-name {
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .platform-guide-table thead th:first-child,
+  .platform-guide-name {
+    width: 40%;
+  }
+
+  .platform-guide-table :is(th, td) {
+    padding: var(--s2);
+  }
+}
