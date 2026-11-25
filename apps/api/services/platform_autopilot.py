@@ -389,12 +389,16 @@ def generate(db, user, row, cursor='', preview_hash=None):
     return {**result, 'tasks_created': tasks_created}
 
 
-def decisions(db, user, *, provider=None, kind=None, rule_id=None, status=None, cursor=None, limit=50, decorate=True, identity=None):
+def decisions(db, user, *, provider=None, kind=None, rule_id=None, status=None, cursor=None, limit=50, decorate=True,
+              identity=None, only_attention=False):
     access(user)
     mp_actions.access(user)
     filters = dict(provider=provider, kind=kind, rule_id=rule_id, status=status)
-    fingerprint = pagination.fingerprint('autopilot-decisions', user['tenant_id'], user['id'], user['roles'], sorted(permissions(user)), filters)
-    query = mp_actions.list_projection(scoped_actions(user))
+    if only_attention:
+        filters['only_attention'] = True
+    fingerprint = pagination.fingerprint('autopilot-decisions', user['tenant_id'], user['id'], user['roles'],
+                                         sorted(permissions(user)), filters)
+    query = scoped_actions(user)
     for field in ('provider', 'kind', 'status'):
         if filters[field] is not None:
             query = query.where(getattr(MPAction, field) == filters[field])
@@ -403,25 +407,32 @@ def decisions(db, user, *, provider=None, kind=None, rule_id=None, status=None, 
     if rule_id:
         query = query.where(MPAction.payload['autopilot']['rule_id'].as_string() == rule_id)
     from sqlalchemy import and_, or_
+    from . import attention_rules, dd2_attention
     at = now()
+    bookmark = None
     if cursor:
         try:
             bookmark = pagination.decode(cursor, fingerprint)
         except pagination.CursorError:
             raise HTTPException(422, 'Недействительный курсор') from None
         at = bookmark.as_of
+    query = query.where(MPAction.created_at <= at)
+    settings = attention_rules.read(db, user)
+    marks = {status: signal for status in dd2_attention.ERRORS if (signal := dd2_attention.error(settings, status))}
+    marked = MPAction.status.in_(marks)
+    attention_total = db.scalar(query.with_only_columns(func.count()).where(marked)) if marks else 0
+    if only_attention:
+        query = query.where(marked)
+    if bookmark:
         query = query.where(or_(MPAction.created_at < bookmark.created_at,
             and_(MPAction.created_at == bookmark.created_at, MPAction.id < bookmark.identity)))
-    rows = list(db.execute(query.where(MPAction.created_at <= at).order_by(MPAction.created_at.desc(), MPAction.id.desc()).limit(limit+1)))
+    rows = list(db.execute(mp_actions.list_projection(query).order_by(MPAction.created_at.desc(), MPAction.id.desc()).limit(limit+1)))
     more, rows = len(rows) > limit, rows[:limit]
     token = pagination.encode(pagination.Cursor(rows[-1][0].created_at, rows[-1][0].id, at, fingerprint)) if more else None
     items = [mp_actions.list_output(row, db if decorate else None, user=user) for row in rows]
-    if items:
-        from . import attention_rules, dd2_attention
-        settings = attention_rules.read(db, user)
-        for row in items:
-            row['attention'] = dd2_attention.error(settings, row['status'])
-    return {'items': items, 'next_cursor': token}
+    for row in items:
+        row['attention'] = marks.get(row['status'])
+    return {'items': items, 'next_cursor': token, 'attention_total': attention_total}
 
 
 def journal(db, user, identity):
@@ -437,45 +448,53 @@ def journal(db, user, identity):
             'readback_reason': None if isinstance(readback, dict) else 'Сухой прогон: чтение площадки не выполнялось' if row.status == 'dry_run_ok' else 'Нет сохранённого результата чтения площадки'}
 
 
-def signals(db, user, cursor=None, limit=50):
+def signals(db, user, cursor=None, limit=50, only_attention=False):
     access(user)
     from .task_visibility import query_visible_tasks
     from sqlalchemy import and_, or_
     query = query_visible_tasks(user).where(or_(Task.source.startswith('sales_signal_', autoescape=True),
         Task.source.in_(('sales.decision', 'autopilot.content', 'stock_low'))), Task.status.not_in(('done', 'cancelled')))
-    fingerprint = pagination.fingerprint('autopilot-signal-tasks', user['tenant_id'], user['id'], user['roles'], sorted(permissions(user)), {})
+    fingerprint = pagination.fingerprint('autopilot-signal-tasks', user['tenant_id'], user['id'], user['roles'],
+                                         sorted(permissions(user)), {'only_attention': True} if only_attention else {})
     at = now()
+    bookmark = None
     if cursor:
         try:
             bookmark = pagination.decode(cursor, fingerprint)
         except pagination.CursorError:
             raise HTTPException(422, 'Недействительный курсор') from None
         at = bookmark.as_of
+    query = query.where(Task.created_at <= at)
+    warnings = signal_task_attention(db, user, query)
+    if only_attention:
+        query = query.where(Task.id.in_(warnings))
+    if bookmark:
         query = query.where(or_(Task.created_at < bookmark.created_at,
             and_(Task.created_at == bookmark.created_at, Task.id < bookmark.identity)))
-    rows = list(db.scalars(query.where(Task.created_at <= at).order_by(Task.created_at.desc(), Task.id.desc()).limit(limit+1)))
+    rows = list(db.scalars(query.order_by(Task.created_at.desc(), Task.id.desc()).limit(limit+1)))
     more, rows = len(rows) > limit, rows[:limit]
     token = pagination.encode(pagination.Cursor(rows[-1].created_at, rows[-1].id, at, fingerprint)) if more else None
     items = [{key: getattr(row, key) for key in ('id', 'title', 'source', 'status', 'created_at')} for row in rows]
-    if items:
-        from sqlalchemy import inspect
-        from ..signal_models import SalesSignalEvaluation
-        from . import attention_rules, dd2_attention, sales_signals
+    for item in items:
+        item['attention'] = warnings.get(item['id'])
+    return {'items': items, 'next_cursor': token, 'attention_total': len(warnings)}
 
-        ids = [r.id for r in rows if r.source.startswith('sales_signal_')]
-        exists = db.get_bind().dialect.name != 'sqlite' or inspect(db.connection()).has_table(SalesSignalEvaluation.__tablename__)
-        if ids and exists:
-            settings = attention_rules.read(db, user)
-            warnings = {}
-            evaluations = db.scalars(select(SalesSignalEvaluation).where(
-                SalesSignalEvaluation.tenant_id == user['tenant_id'], SalesSignalEvaluation.task_id.in_(ids))
-                .order_by(SalesSignalEvaluation.created_at.desc(), SalesSignalEvaluation.id))
-            for evaluation in evaluations:
-                if evaluation.task_id not in warnings:
-                    evidence = sales_signals.redact(evaluation.snapshot, user)
-                    warnings[evaluation.task_id] = dd2_attention.strongest(
-                        dd2_attention.sales_signal(settings, signal) for signal in evidence['signals'])
-            for item in items:
-                if signal := warnings.get(item['id']):
-                    item['attention'] = signal
-    return {'items': items, 'next_cursor': token}
+
+def signal_task_attention(db, user, query):
+    from sqlalchemy import inspect
+    from ..signal_models import SalesSignalEvaluation as Evaluation
+    from . import attention_rules, dd2_attention, sales_signals
+
+    if db.get_bind().dialect.name == 'sqlite' and not inspect(db.connection()).has_table(Evaluation.__tablename__):
+        return {}
+    ids = query.with_only_columns(Task.id).where(Task.source.startswith('sales_signal_', autoescape=True))
+    latest = select(Evaluation.task_id, Evaluation.snapshot, func.row_number().over(
+        partition_by=Evaluation.task_id, order_by=(Evaluation.created_at.desc(), Evaluation.id)).label('rank')).where(
+        Evaluation.tenant_id == user['tenant_id'], Evaluation.task_id.in_(ids)).subquery()
+    settings = attention_rules.read(db, user)
+    warnings = {}
+    for identity, snapshot in db.execute(select(latest.c.task_id, latest.c.snapshot).where(latest.c.rank == 1)):
+        evidence = sales_signals.redact(snapshot, user)
+        if signal := dd2_attention.strongest(dd2_attention.sales_signal(settings, row) for row in evidence['signals']):
+            warnings[identity] = signal
+    return warnings

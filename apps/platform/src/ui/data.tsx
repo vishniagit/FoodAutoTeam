@@ -1005,19 +1005,23 @@ export function VirtualTaskList<T extends { id: string }>({
   );
 }
 
-export function DataTable<T>(props: ComponentProps<typeof BaseDataTable<T>>) {
+export function DataTable<T>({
+  serverCustomFilters = false,
+  ...props
+}: ComponentProps<typeof BaseDataTable<T>> & { serverCustomFilters?: boolean }) {
   const client = useContext(QueryClientContext),
     entity = entityForTable(props.tableId ?? "");
   return client && entity ? (
-    <CustomRegistryTable {...props} entity={entity} />
+    <CustomRegistryTable {...props} entity={entity} serverCustomFilters={serverCustomFilters} />
   ) : (
     <BaseDataTable {...props} />
   );
 }
 function CustomRegistryTable<T>({
   entity,
+  serverCustomFilters,
   ...props
-}: ComponentProps<typeof BaseDataTable<T>> & { entity: Entity }) {
+}: ComponentProps<typeof BaseDataTable<T>> & { entity: Entity; serverCustomFilters: boolean }) {
   const fields = useCustomFields(entity),
     values = useCustomValues(
       entity,
@@ -1045,7 +1049,7 @@ function CustomRegistryTable<T>({
       ),
     })),
   ];
-  const data = props.data.filter((row) =>
+  const data = serverCustomFilters ? props.data : props.data.filter((row) =>
     matchesCustomFilters(
       values.items[objectId(row)] ?? {},
       fields.data?.items ?? [],
@@ -1077,6 +1081,7 @@ function CustomRegistryTable<T>({
           <CustomFieldFilters
             fields={fields.data?.items ?? []}
             filters={filters}
+            serverFiltered={serverCustomFilters}
             change={(customFilters) => prefs.save({ customFilters })}
           />
           {(fields.error || values.error) && (

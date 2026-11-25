@@ -40,6 +40,7 @@ class ProductPrefs(BaseModel):
 
 
 class ProductPage(c.ProductPage):
+    attention_total: int
     categories: list[str]
 
 

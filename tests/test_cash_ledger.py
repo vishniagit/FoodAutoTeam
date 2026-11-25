@@ -345,14 +345,19 @@ def test_newer_plan_sheet_replaces_only_its_own_document_and_months(client):
         assert sorted((str(p.period), str(p.amount)) for p in db.scalars(select(CashMonthlyPlan))) == [('2026-03-01', '100.00'), ('2026-03-01', '150.00'), ('2033-08-01', '999.00')]
 
 
-def test_label_rule_classifies_existing_and_future_operations_of_a_workbook_article(client):
+def test_label_rule_classifies_existing_and_future_operations_of_a_workbook_article(client, monkeypatch, moscow_instant):
+    monkeypatch.setattr(service, 'now', lambda: moscow_instant)
     login(client)
     user = {'tenant_id': 'demo', 'id': 'synthetic', 'roles': ['head']}
     empty = {'issues': [], 'balances': [], 'accounts': [], 'reports': []}
     unknown = dict(kind='unclassified', category_code='', category='спец вб', review=True)
     with Session(app.state.engine) as db:
-        batch = service.save_preview(db, user, 'v1', {**empty, 'operations': [statement_operation(2, **unknown),
-            statement_operation(3, amount='11.00', category='Спец ВБ ', kind='unclassified', category_code='', review=True)]})
+        # Import the later spelling first. The display spelling comes from the
+        # earliest payment date and must be independent of insertion order.
+        batch = service.save_preview(db, user, 'v1', {**empty, 'operations': [
+            statement_operation(3, paid_on='2026-02-03', amount='11.00', category='Спец ВБ ',
+                                kind='unclassified', category_code='', review=True),
+            statement_operation(2, paid_on='2026-02-02', **unknown)]})
         service.apply_import(db, user, batch, batch.version); db.commit()
     assert client.get(URL+'/rules/labels').status_code == 403  # article names may be private without a payroll grant
     with Session(app.state.engine) as db:

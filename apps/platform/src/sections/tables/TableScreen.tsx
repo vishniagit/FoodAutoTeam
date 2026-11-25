@@ -1,7 +1,7 @@
 import { ExplainValue } from "../../explain/ExplainValue";
 import { useExplain } from "../../explain/context";
 import { AttentionLabel } from "../../explain/AttentionLabel";
-import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
+import { AttentionFilter } from "../../explain/AttentionFilter";
 import { snapshotPeriod } from "../../explain/operational";
 import type { ExplainRequest } from "../../explain/model";
 import { effectiveRoles } from "../../shell/model";
@@ -80,7 +80,7 @@ import { useView } from "./useView";
 import { useWorkspace } from "./useWorkspace";
 const TableChart = lazy(() => import("./TableChart"));
 const Grid = lazy(() => import("./LiveGrid"));
-type Rows = components["schemas"]["RowsOut"];
+type Rows = components["schemas"]["RowsPage"];
 const roles = ["head", "marketplace_manager", "designer", "viewer"];
 export default function TableScreen({
   id,
@@ -208,7 +208,8 @@ function Content({
     [writeError, setWriteError] = useState("");
   const queue = useRef<Promise<void>>(Promise.resolve());
   const loadTarget = useRef(0);
-  const rowsKey = [...tableKey, id, "rows", filters, sorts];
+  const [onlyAttention, setOnlyAttention] = useState(false);
+  const rowsKey = [...tableKey, id, "rows", filters, sorts, onlyAttention];
   const rowsQuery = useInfiniteQuery({
     queryKey: rowsKey,
     initialPageParam: null as string | null,
@@ -222,6 +223,7 @@ function Content({
               cursor: pageParam,
               filters: JSON.stringify(filters),
               sorts: JSON.stringify(sorts),
+              only_attention: onlyAttention,
             },
           },
         }),
@@ -271,12 +273,10 @@ function Content({
       ),
     enabled: history,
   });
-  const loadedRows = useMemo(
+  const rows = useMemo(
     () => rowsQuery.data?.pages.flatMap((p) => p.items) ?? [],
     [rowsQuery.data],
   );
-  const attention = useAttentionFilter(loadedRows, (row) => !!row.attention);
-  const rows = attention.rows;
   const showExplain = useExplain();
   const aggregateRequest = (operation: "count" | "sum" | "avg", column?: string, groupKey?: string): ExplainRequest => ({
     source: "ai_table", metric: "aggregate", period: snapshotPeriod(),
@@ -899,7 +899,12 @@ function Content({
           data-group-count={group ? (summary.data?.groups?.length ?? 0) : 0}
         >
           {summary.error && <p role="alert">{t.summaryUnavailable}</p>}
-          <AttentionFilter {...attention.controls} />
+          <AttentionFilter count={rowsQuery.data?.pages[0]?.attention_total} only={onlyAttention}
+            onChange={(only) => {
+              loadTarget.current = 0;
+              setSelected([]);
+              setOnlyAttention(only);
+            }} />
           {kind === "chart" ? (
             <Suspense fallback={<Skeleton rows={5} />}>
               <TableChart

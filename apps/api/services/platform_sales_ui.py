@@ -65,7 +65,7 @@ def trends(db, user, window, provider='all', compare='previous_period'):
         seasonality_reason='Сезонность оценивается по месячной динамике выбранного периода; для годового цикла нужен полный год наблюдений.')
 
 
-def abc(db, user, window, provider='all'):
+def abc(db, user, window, provider='all', *, matrices=True):
     from .insight_analyses import add_xyz
     data = base.abc(db, user, window, provider)
     profits, profit_totals = core.aggregate(db, user, window, ['sku'], provider, metrics=['profit_known'])
@@ -83,11 +83,12 @@ def abc(db, user, window, provider='all'):
         classes = {r['id']: r['abc'] for r in ranked}
         for row in data['items']: row['profit_abc'] = classes[row['id']]
     matrix = []
-    for p in [provider] if provider != 'all' else ['wb', 'ozon', 'ym']:
-        rows = products.rankings(db, user, window, p)
-        for cls in ('A', 'B', 'C'):
-            matrix.append(dict(provider=p, abc=cls, count=core.measure(sum(r['abc'] == cls for r in rows), bool(rows) and all(r['revenue']['complete'] for r in rows))))
-    xyz_matrix = add_xyz(db, user, window, provider, data['items'])
+    if matrices:
+        for p in [provider] if provider != 'all' else ['wb', 'ozon', 'ym']:
+            rows = products.rankings(db, user, window, p) if provider == 'all' else data['items']
+            for cls in ('A', 'B', 'C'):
+                matrix.append(dict(provider=p, abc=cls, count=core.measure(sum(r['abc'] == cls for r in rows), bool(rows) and all(r['revenue']['complete'] for r in rows))))
+    xyz_matrix = add_xyz(db, user, window, provider, data['items'], matrix=matrices)
     return {**data, 'matrix': matrix, 'xyz_matrix': xyz_matrix, 'profit_reason': None if usable else 'нет данных: прибыль неполна или недоступна; нулевая и отрицательная прибыль не образуют класс'}
 
 
@@ -194,7 +195,7 @@ def funnel(db, user, window, provider, compare='previous_period'):
 
 
 def prices(db, user, window, provider='all', *, evidence=False):
-    from . import prices_v2, price_effect_v2
+    from . import prices_v2
     source = prices_v2.overview(db, user, provider)
     data = base.prices(db, user, provider, source=source)
     finance = 'finance.read' in permissions(user)
@@ -216,9 +217,16 @@ def prices(db, user, window, provider='all', *, evidence=False):
             if row['provider'] == 'ozon':
                 snapshot = snapshots.get((raw['account_id'], raw['external_sku']), {})
                 row['action_context'].update(offer_id=snapshot.get('offer_id'), product_id=snapshot.get('product_id') or snapshot.get('id'))
+    return {**data, **price_effects(db, user, window, provider, evidence=evidence),
+        'snapshot_reason': 'Цены и участие в акциях — текущий загруженный снимок; период применяется только к эффекту изменения цены.'}
+
+
+def price_effects(db, user, window, provider, *, sku_id=None, evidence=False):
+    from . import price_effect_v2
     effects = []
-    if finance:
-        report = price_effect_v2.report(db, user, until=window.until, evidence=evidence)
+    if 'finance.read' in permissions(user):
+        report = price_effect_v2.report(db, user, sku_id=sku_id, until=window.until, evidence=evidence,
+                                        provider=provider if sku_id else 'all', active_only=True)
         for r in report['items']:
             if not str(window.since) <= r['week'] <= str(window.until) or provider != 'all' and r['provider'] != provider: continue
             effects.append(dict(id=r['id'], code=r['code'], name=r['name'], provider=r['provider'], day=r['week'],
@@ -229,8 +237,7 @@ def prices(db, user, window, provider='all', *, evidence=False):
                     reason='нет данных: мало наблюдений или база выручки меньше 1 000 ₽'),
                 **({'evidence': r['evidence']} if evidence else {}),
                 conclusion=' '.join(str((r.get('conclusion') or {}).get(k) or '') for k in ('title', 'text'))))
-    return {**data, 'effects': effects, 'effect_reason': None if effects else 'нет данных: нет подтверждённых изменений цены с достаточной базой в выбранном периоде',
-        'snapshot_reason': 'Цены и участие в акциях — текущий загруженный снимок; период применяется только к эффекту изменения цены.'}
+    return {'effects': effects, 'effect_reason': None if effects else 'нет данных: нет подтверждённых изменений цены с достаточной базой в выбранном периоде'}
 
 
 def finance_ads(db, user, window, provider):

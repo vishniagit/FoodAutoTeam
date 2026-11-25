@@ -224,10 +224,11 @@ def json_query(value, schema):
     except (ValueError, ValidationError): raise HTTPException(422, 'Некорректный JSON фильтра или сортировки') from None
 
 
-@router.get('/{identity}/rows', response_model=s.RowsOut)
+@router.get('/{identity}/rows', response_model=s.RowsPage)
 def rows(identity: str, limit: int = Query(default=100, ge=1, le=500), cursor: str | None = Query(default=None, max_length=2000),
          filters: str = Query(default='[]', max_length=10000), sorts: str = Query(default='[]', max_length=4000),
          view_id: str | None = Query(default=None, max_length=64), since: date | None = None, until: date | None = None,
+         only_attention: bool = False,
          user=Depends(actor), db=Depends(db_session)):
     obj = service.table(db, user, identity)
     fs, ss = json_query(filters, list[s.Filter]), json_query(sorts, list[s.Sort])
@@ -235,7 +236,7 @@ def rows(identity: str, limit: int = Query(default=100, ge=1, le=500), cursor: s
     if view_id:
         view = source_view_target(db, user, identity, view_id)[1] if identity.startswith('system:') else service.owned(db, AITableView, obj, view_id)
         fs = fs or [s.Filter.model_validate(f) for f in view.filters]; ss = ss or [s.Sort.model_validate(v) for v in view.sorts]
-    return service.get_rows(db, user, obj, fs, ss, limit, cursor, since, until)
+    return service.get_rows(db, user, obj, fs, ss, limit, cursor, since, until, only_attention)
 
 
 @router.post('/{identity}/rows', status_code=201, response_model=s.RowsOut)

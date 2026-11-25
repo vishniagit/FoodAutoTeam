@@ -17,10 +17,11 @@ it("rolls an optimistic card move back when the server rejects its version", asy
       {
         status: "open",
         total: 1,
+        attention_total: 0,
         next_cursor: null,
         items: [{ id: "one", status: "open" } as Task],
       },
-      { status: "in_progress", total: 0, next_cursor: null, items: [] },
+      { status: "in_progress", total: 0, attention_total: 0, next_cursor: null, items: [] },
     ],
   };
   client.setQueryData(key, initial);

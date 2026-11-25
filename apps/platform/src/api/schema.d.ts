@@ -14285,8 +14285,8 @@ export interface components {
             /** Version */
             version: number;
         };
-        /** RowsOut */
-        RowsOut: {
+        /** RowsPage */
+        RowsPage: {
             /** Items */
             items: components["schemas"]["RowOut"][];
             /** Next Cursor */
@@ -14297,6 +14297,8 @@ export interface components {
             reason?: string | null;
             /** Change Id */
             change_id?: string | null;
+            /** Attention Total */
+            attention_total: number;
         };
         /** RowOut */
         RowOut: {
@@ -14324,6 +14326,19 @@ export interface components {
         RowsCreate: {
             /** Rows */
             rows: components["schemas"]["RowCreate"][];
+        };
+        /** RowsOut */
+        RowsOut: {
+            /** Items */
+            items: components["schemas"]["RowOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Version */
+            version: number;
+            /** Reason */
+            reason?: string | null;
+            /** Change Id */
+            change_id?: string | null;
         };
         /** TableSummary */
         TableSummary: {
@@ -16581,6 +16596,17 @@ export interface components {
              */
             comment: string;
         };
+        /** TaskRegistryPage */
+        TaskRegistryPage: {
+            /** Items */
+            items: components["schemas"]["TaskItem"][];
+            /** Total */
+            total: number;
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Attention Total */
+            attention_total: number;
+        };
         /** TaskCreate */
         TaskCreate: {
             /** Title */
@@ -16674,6 +16700,8 @@ export interface components {
             total: number;
             /** Next Cursor */
             next_cursor: string | null;
+            /** Attention Total */
+            attention_total: number;
             /**
              * Status
              * @enum {string}
@@ -16717,6 +16745,8 @@ export interface components {
             total: number;
             /** Next Cursor */
             next_cursor: string | null;
+            /** Attention Total */
+            attention_total: number;
             /** Events */
             events?: components["schemas"]["CommitteeCalendarEvent"][];
             /** Month */
@@ -16864,6 +16894,8 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
             period: components["schemas"]["Period-Output"];
+            /** Attention Total */
+            attention_total: number;
             /** Categories */
             categories: string[];
         };
@@ -20243,6 +20275,8 @@ export interface components {
         FeedbackPage: {
             /** Items */
             items: components["schemas"]["FeedbackItem"][];
+            /** Attention Total */
+            attention_total: number;
             /** Next Cursor */
             next_cursor: string | null;
             /** Reason */
@@ -21666,6 +21700,8 @@ export interface components {
              * @default 0
              */
             total: number;
+            /** Attention Total */
+            attention_total: number;
             /** Stage Counts */
             stage_counts?: {
                 [key: string]: number;
@@ -25646,6 +25682,8 @@ export interface components {
         };
         /** DecisionPage */
         DecisionPage: {
+            /** Attention Total */
+            attention_total: number;
             /** Items */
             items: components["schemas"]["Action-Output"][];
             /** Next Cursor */
@@ -25679,6 +25717,8 @@ export interface components {
         };
         /** SignalTasks */
         SignalTasks: {
+            /** Attention Total */
+            attention_total: number;
             /** Items */
             items: components["schemas"]["SignalTask"][];
             /** Next Cursor */
@@ -33979,6 +34019,7 @@ export interface operations {
                 view_id?: string | null;
                 since?: string | null;
                 until?: string | null;
+                only_attention?: boolean;
             };
             header?: never;
             path: {
@@ -33994,7 +34035,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RowsOut"];
+                    "application/json": components["schemas"]["RowsPage"];
                 };
             };
             /** @description Validation Error */
@@ -35999,6 +36040,8 @@ export interface operations {
                 sort?: "due" | "priority" | "newest";
                 cursor?: string | null;
                 limit?: number;
+                only_attention?: boolean;
+                custom_filters?: string;
                 view?: "all" | "mine" | "approvals_mine" | "approvals_sent";
                 type_code?: string;
             };
@@ -36014,7 +36057,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TaskPage"];
+                    "application/json": components["schemas"]["TaskRegistryPage"];
                 };
             };
             /** @description Validation Error */
@@ -36077,6 +36120,8 @@ export interface operations {
                 sort?: "due" | "priority" | "newest";
                 cursor?: string | null;
                 limit?: number;
+                only_attention?: boolean;
+                custom_filters?: string;
                 view?: "all" | "mine" | "approvals_mine" | "approvals_sent";
                 type_code?: string;
             };
@@ -36143,6 +36188,8 @@ export interface operations {
                 sort?: "due" | "priority" | "newest";
                 cursor?: string | null;
                 limit?: number;
+                only_attention?: boolean;
+                custom_filters?: string;
                 view?: "all" | "mine" | "approvals_mine" | "approvals_sent";
                 type_code?: string;
             };
@@ -36571,6 +36618,7 @@ export interface operations {
                 attention?: boolean;
                 only_attention?: boolean;
                 direction?: ("asc" | "desc") | null;
+                custom_filters?: string;
                 cursor?: string | null;
                 limit?: number;
             };
@@ -42153,6 +42201,7 @@ export interface operations {
                 overdue?: boolean | null;
                 cursor?: string | null;
                 limit?: number;
+                only_attention?: boolean;
             };
             header?: never;
             path?: never;
@@ -45735,6 +45784,7 @@ export interface operations {
                 q?: string;
                 limit?: number;
                 cursor?: string | null;
+                only_attention?: boolean;
             };
             header?: never;
             path?: never;
@@ -50443,6 +50493,7 @@ export interface operations {
                 status?: ("draft" | "confirmed" | "running" | "done" | "failed" | "verify_failed" | "cancelled" | "dry_run_ok") | null;
                 cursor?: string | null;
                 limit?: number;
+                only_attention?: boolean;
             };
             header?: never;
             path?: never;
@@ -50506,6 +50557,7 @@ export interface operations {
             query?: {
                 cursor?: string | null;
                 limit?: number;
+                only_attention?: boolean;
             };
             header?: never;
             path?: never;
@@ -53083,6 +53135,8 @@ export interface operations {
                 sort?: "due" | "priority" | "newest";
                 cursor?: string | null;
                 limit?: number;
+                only_attention?: boolean;
+                custom_filters?: string;
                 view?: "all" | "mine" | "approvals_mine" | "approvals_sent";
                 type_code?: string;
             };

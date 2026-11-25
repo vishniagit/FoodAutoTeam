@@ -306,6 +306,10 @@ class RowsOut(Input):
     change_id: str | None = None
 
 
+class RowsPage(RowsOut):
+    attention_total: int
+
+
 class NumericSummary(Input):
     count: int
     sum: str | None

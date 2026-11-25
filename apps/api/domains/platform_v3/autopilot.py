@@ -42,8 +42,10 @@ def drafts(identity: str, body: s.TrialCreate, user=Depends(require('automation.
 def decisions(provider: Literal['wb', 'ozon', 'ym'] | None = None, kind: str | None = Query(None, max_length=40),
               rule_id: str | None = Query(None, max_length=100), status: Literal['draft', 'confirmed', 'running', 'done', 'failed', 'verify_failed', 'cancelled', 'dry_run_ok'] | None = None,
               cursor: str | None = Query(None, max_length=2048), limit: int = Query(50, ge=1, le=100),
+              only_attention: bool = False,
               user=Depends(require('autopilot.read')), db=Depends(db_session)):
-    return service.decisions(db, user, provider=provider, kind=kind, rule_id=rule_id, status=status, cursor=cursor, limit=limit)
+    return service.decisions(db, user, provider=provider, kind=kind, rule_id=rule_id, status=status, cursor=cursor,
+                             limit=limit, only_attention=only_attention)
 
 
 @router.get('/journal/{identity}', response_model=s.Journal)
@@ -53,5 +55,6 @@ def journal(identity: str, user=Depends(require('autopilot.read')), db=Depends(d
 
 @router.get('/signals', response_model=s.SignalTasks)
 def signals(cursor: str | None = Query(None, max_length=2048), limit: int = Query(50, ge=1, le=100),
+            only_attention: bool = False,
             user=Depends(require('autopilot.read')), db=Depends(db_session)):
-    return service.signals(db, user, cursor, limit)
+    return service.signals(db, user, cursor, limit, only_attention)

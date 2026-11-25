@@ -1,7 +1,7 @@
 import { SourceFreshness } from "../../explain/SourceFreshness";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { countRequest } from "../../explain/operational";
-import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
+import { AttentionFilter } from "../../explain/AttentionFilter";
 import { effectiveRoles } from "../../shell/model";
 import { blockTitle, layoutCopy } from "../../experience/layout-copy";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
@@ -108,14 +108,15 @@ export default function Feedback({
   const putReply = (item: Item, reply: Reply) =>
     setReplies((old) => ({ ...old, [item.id]: reply }));
   const queue = useDraftQueue(putReply);
+  const [onlyAttention, setOnlyAttention] = useState(false);
   const feed = useInfiniteQuery({
-    queryKey: ["platform", "feedback", "feed", filters],
+    queryKey: ["platform", "feedback", "feed", filters, onlyAttention],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam, signal }) =>
       result(
         api.GET("/v3/feedback", {
           params: {
-            query: { ...queryFilters(filters), limit: 100, cursor: pageParam },
+            query: { ...queryFilters(filters), only_attention: onlyAttention, limit: 100, cursor: pageParam },
           },
           signal,
         }),
@@ -127,7 +128,6 @@ export default function Feedback({
     () => feed.data?.pages.flatMap((p) => p.items) ?? [],
     [feed.data],
   );
-  const attention = useAttentionFilter(rows, (row) => !!row.attention);
   const templates = useQuery({
     queryKey: ["platform", "feedback", "templates"],
     queryFn: () => result(api.GET("/v3/feedback/templates")),
@@ -395,7 +395,8 @@ export default function Feedback({
               </ScreenBlock>
             )}
           <QueryState query={feed} />
-          <AttentionFilter {...attention.controls} />
+          <AttentionFilter count={feed.data?.pages[0]?.attention_total} only={onlyAttention}
+            onChange={(only) => { setSelected([]); setOnlyAttention(only); }} />
           <SourceFreshness kinds={["feedback"]} providers={filters.provider === "all" ? undefined : [filters.provider]} />
           {!feed.isPending &&
             !feed.isError &&
@@ -403,7 +404,7 @@ export default function Feedback({
                 <ScreenBlock id="registry" title={layoutCopy.registry}>
                   <Feed
                 canTask={me.permissions.includes("tasks.write")}
-                rows={attention.rows}
+                rows={rows}
                 selected={selected}
                 canWrite={canWrite}
                 toggle={(item, v) =>

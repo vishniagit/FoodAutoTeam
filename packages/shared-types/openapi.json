@@ -37513,6 +37513,16 @@
               ],
               "title": "Until"
             }
+          },
+          {
+            "name": "only_attention",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Only Attention"
+            }
           }
         ],
         "responses": {
@@ -37521,7 +37531,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RowsOut"
+                  "$ref": "#/components/schemas/RowsPage"
                 }
               }
             }
@@ -40846,6 +40856,27 @@
             }
           },
           {
+            "name": "only_attention",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Only Attention"
+            }
+          },
+          {
+            "name": "custom_filters",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 20000,
+              "default": "[]",
+              "title": "Custom Filters"
+            }
+          },
+          {
             "name": "view",
             "in": "query",
             "required": false,
@@ -40879,7 +40910,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TaskPage"
+                  "$ref": "#/components/schemas/TaskRegistryPage"
                 }
               }
             }
@@ -41127,6 +41158,27 @@
               "minimum": 1,
               "default": 50,
               "title": "Limit"
+            }
+          },
+          {
+            "name": "only_attention",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Only Attention"
+            }
+          },
+          {
+            "name": "custom_filters",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 20000,
+              "default": "[]",
+              "title": "Custom Filters"
             }
           },
           {
@@ -41403,6 +41455,27 @@
               "minimum": 1,
               "default": 50,
               "title": "Limit"
+            }
+          },
+          {
+            "name": "only_attention",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Only Attention"
+            }
+          },
+          {
+            "name": "custom_filters",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 20000,
+              "default": "[]",
+              "title": "Custom Filters"
             }
           },
           {
@@ -42283,6 +42356,17 @@
                 }
               ],
               "title": "Direction"
+            }
+          },
+          {
+            "name": "custom_filters",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 20000,
+              "default": "[]",
+              "title": "Custom Filters"
             }
           },
           {
@@ -51533,6 +51617,16 @@
               "default": 50,
               "title": "Limit"
             }
+          },
+          {
+            "name": "only_attention",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Only Attention"
+            }
           }
         ],
         "responses": {
@@ -57196,6 +57290,16 @@
                 }
               ],
               "title": "Cursor"
+            }
+          },
+          {
+            "name": "only_attention",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Only Attention"
             }
           }
         ],
@@ -64101,6 +64205,16 @@
               "default": 50,
               "title": "Limit"
             }
+          },
+          {
+            "name": "only_attention",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Only Attention"
+            }
           }
         ],
         "responses": {
@@ -64206,6 +64320,16 @@
               "minimum": 1,
               "default": 50,
               "title": "Limit"
+            }
+          },
+          {
+            "name": "only_attention",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Only Attention"
             }
           }
         ],
@@ -68156,6 +68280,27 @@
               "minimum": 1,
               "default": 50,
               "title": "Limit"
+            }
+          },
+          {
+            "name": "only_attention",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Only Attention"
+            }
+          },
+          {
+            "name": "custom_filters",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 20000,
+              "default": "[]",
+              "title": "Custom Filters"
             }
           },
           {
@@ -101851,6 +101996,10 @@
       },
       "DecisionPage": {
         "properties": {
+          "attention_total": {
+            "type": "integer",
+            "title": "Attention Total"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/Action-Output"
@@ -101873,6 +102022,7 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "attention_total",
           "items",
           "next_cursor"
         ],
@@ -106288,6 +106438,10 @@
             "title": "Total",
             "default": 0
           },
+          "attention_total": {
+            "type": "integer",
+            "title": "Attention Total"
+          },
           "stage_counts": {
             "additionalProperties": {
               "type": "integer"
@@ -106313,7 +106467,8 @@
         "type": "object",
         "required": [
           "items",
-          "reason"
+          "reason",
+          "attention_total"
         ],
         "title": "FactoryQueue"
       },
@@ -106630,6 +106785,10 @@
             "type": "array",
             "title": "Items"
           },
+          "attention_total": {
+            "type": "integer",
+            "title": "Attention Total"
+          },
           "next_cursor": {
             "anyOf": [
               {
@@ -106656,6 +106815,7 @@
         "type": "object",
         "required": [
           "items",
+          "attention_total",
           "next_cursor",
           "reason"
         ],
@@ -132498,6 +132658,66 @@
         ],
         "title": "RowsOut"
       },
+      "RowsPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RowOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "change_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Id"
+          },
+          "attention_total": {
+            "type": "integer",
+            "title": "Attention Total"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "version",
+          "attention_total"
+        ],
+        "title": "RowsPage"
+      },
       "RuleAccount": {
         "properties": {
           "id": {
@@ -137639,6 +137859,10 @@
       },
       "SignalTasks": {
         "properties": {
+          "attention_total": {
+            "type": "integer",
+            "title": "Attention Total"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/SignalTask"
@@ -137661,6 +137885,7 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "attention_total",
           "items",
           "next_cursor"
         ],
@@ -144573,6 +144798,10 @@
             ],
             "title": "Next Cursor"
           },
+          "attention_total": {
+            "type": "integer",
+            "title": "Attention Total"
+          },
           "events": {
             "items": {
               "$ref": "#/components/schemas/CommitteeCalendarEvent"
@@ -144595,6 +144824,7 @@
           "items",
           "total",
           "next_cursor",
+          "attention_total",
           "month"
         ],
         "title": "TaskCalendar"
@@ -144623,6 +144853,10 @@
             ],
             "title": "Next Cursor"
           },
+          "attention_total": {
+            "type": "integer",
+            "title": "Attention Total"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -144640,6 +144874,7 @@
           "items",
           "total",
           "next_cursor",
+          "attention_total",
           "status"
         ],
         "title": "TaskColumn"
@@ -145788,6 +146023,44 @@
         "additionalProperties": false,
         "type": "object",
         "title": "TaskPreferences"
+      },
+      "TaskRegistryPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TaskItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "attention_total": {
+            "type": "integer",
+            "title": "Attention Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "next_cursor",
+          "attention_total"
+        ],
+        "title": "TaskRegistryPage"
       },
       "TaskRulePerson": {
         "properties": {
@@ -155739,6 +156012,10 @@
           "period": {
             "$ref": "#/components/schemas/Period-Output"
           },
+          "attention_total": {
+            "type": "integer",
+            "title": "Attention Total"
+          },
           "categories": {
             "items": {
               "type": "string"
@@ -155753,6 +156030,7 @@
           "total",
           "next_cursor",
           "period",
+          "attention_total",
           "categories"
         ],
         "title": "ProductPage"

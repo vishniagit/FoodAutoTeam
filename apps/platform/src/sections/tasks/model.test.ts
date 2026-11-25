@@ -13,8 +13,8 @@ import {
 const task = { id: "one", status: "open" } as Task;
 const board: Board = {
   columns: [
-    { status: "open", items: [task], total: 120, next_cursor: "next" },
-    { status: "in_progress", items: [], total: 3, next_cursor: null },
+    { status: "open", items: [task], total: 120, attention_total: 0, next_cursor: "next" },
+    { status: "in_progress", items: [], total: 3, attention_total: 0, next_cursor: null },
   ],
 };
 it("moves one card and server totals optimistically without losing pagination", () => {

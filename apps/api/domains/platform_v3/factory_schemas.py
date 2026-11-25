@@ -169,6 +169,7 @@ class FactoryQueue(BaseModel):
     reason: str | None
     next_cursor: str | None = None
     total: int = 0
+    attention_total: int
     stage_counts: dict[str, int] = Field(default_factory=dict)
     provider_counts: dict[str, int] = Field(default_factory=dict)
     assignees: list[QueueAssignee] = Field(default_factory=list)

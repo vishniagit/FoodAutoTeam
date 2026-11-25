@@ -509,12 +509,17 @@ def offset_cursor(cursor, fingerprint):
     except (ValueError, KeyError, TypeError): raise HTTPException(422, 'Некорректный курсор') from None
 
 
-def get_rows(db, user, obj, filters, sorts, limit, cursor=None, since=None, until=None):
+def get_rows(db, user, obj, filters, sorts, limit, cursor=None, since=None, until=None, only_attention=False):
     if obj.source_kind == 'system':
         from .ai_table_sources import get_rows as system_rows
-        return system_rows(db, user, obj, filters, sorts, limit, cursor, since, until)
+        return system_rows(db, user, obj, filters, sorts, limit, cursor, since, until, only_attention)
     if since or until: raise HTTPException(422, 'Период задаётся для системного источника; в своей таблице используйте фильтр даты')
     cols = columns(db, obj); by_key = {c.key:c for c in cols}
+    if only_attention:
+        query_parts(db, obj, filters, sorts)
+        offset_cursor(cursor, digest([obj.id, obj.version, only_attention]))
+        return {'items': [], 'version': obj.version, 'attention_total': 0,
+                'reason': 'нет данных: в пользовательской таблице нет строк с отметкой внимания'}
     dynamic_query = any(by_key.get(v.key) is not None and by_key[v.key].type in ('formula', 'lookup', 'ai') for v in [*filters, *sorts])
     if dynamic_query:
         # Derived values are resolved with the current reader's rights; a linked
@@ -527,7 +532,7 @@ def get_rows(db, user, obj, filters, sorts, limit, cursor=None, since=None, unti
         fingerprint = digest([obj.id, obj.version, values, [f.model_dump() for f in filters], [s.model_dump() for s in sorts]])
         offset = offset_cursor(cursor, fingerprint)
         page = stale_marks(db, user, obj, cols, [rendered[r['__row_id']] for r in values[offset:offset + limit]])
-        return {'items':page, 'version':obj.version,
+        return {'items':page, 'version':obj.version, 'attention_total': 0,
                 'next_cursor':encode_cursor({'q':fingerprint,'offset':offset + limit}) if len(values) > offset + limit else None,
                 'reason':'нет данных: строки не прошли фильтр' if not values else None}
     fingerprint = digest([obj.id, obj.version, [f.model_dump() for f in filters], [s.model_dump() for s in sorts]])
@@ -537,6 +542,7 @@ def get_rows(db, user, obj, filters, sorts, limit, cursor=None, since=None, unti
                 Row.deleted_at.is_(None), *conditions).order_by(*order).offset(offset).limit(limit + 1)))
     more = len(rows) > limit
     return {'items': stale_marks(db, user, obj, cols, [row_out(db, user, obj, cols, r) for r in rows[:limit]]), 'version': obj.version,
+            'attention_total': 0,
             'next_cursor': encode_cursor({'q': fingerprint, 'offset': offset + limit}) if more else None,
             'reason': 'нет данных: таблица пуста или строки не прошли фильтр' if not rows else None}
 

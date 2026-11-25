@@ -507,7 +507,8 @@ def test_sse_events_are_scoped_and_schema_is_clean(client):
         command.check(config)
     schema = app.openapi()
     assert '/v3/tables/{identity}/cells' in schema['paths']
-    assert schema['paths']['/v3/tables/{identity}/rows']['get']['responses']['200']['content']['application/json']['schema']['$ref'].endswith('/RowsOut')
+    assert schema['paths']['/v3/tables/{identity}/rows']['get']['responses']['200']['content']['application/json']['schema']['$ref'].endswith('/RowsPage')
+    assert 'attention_total' in schema['components']['schemas']['RowsPage']['required']
 
 
 def test_f6b_ai_estimate_counts_rows_batches_budget_and_names(client):

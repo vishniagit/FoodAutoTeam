@@ -38,17 +38,38 @@ def fact_version(row):
     return int(sha256(proof.encode()).hexdigest()[:12], 16) + 1
 
 
-def normalized(row, provider, sku=None, sku_id=None, account=None, review=None):
+def fact_feedback_state(category, local_status, state, response, created_date, deadline_at, sort_at, instant):
+    status = local_status if local_status is not None else ('new' if state in (None, 'none') else 'published') if category == 'review' else category
+    response = response or {}
+    answer = response.get('text') if isinstance(response, dict) else str(response)
+    answered = bool(answer) or status == 'answered'
+    try:
+        created = pagination.utc(datetime.fromisoformat(str(created_date).replace('Z', '+00:00')))
+    except ValueError:
+        created = sort_at
+    # Only a deadline supplied by the marketplace establishes its SLA.
+    try:
+        deadline = pagination.utc(datetime.fromisoformat(str(deadline_at).replace('Z', '+00:00')))
+    except ValueError:
+        deadline = None
+    return dict(status=status, answer=answer or None, answered=answered, created_at=created,
+                deadline=deadline, overdue=bool(deadline and not answered and status in OPEN and deadline < instant))
+
+
+def legacy_feedback_state(status, draft, created):
+    answered = status == 'answered'
+    return dict(status=status, answer=(draft or None) if answered else None, answered=answered,
+                created_at=pagination.utc(created), deadline=None, overdue=False)
+
+
+def normalized(row, provider, sku=None, sku_id=None, account=None, review=None, *, instant=None):
     raw = {} if isinstance(row, Review) else row.raw or {}
     if isinstance(row, Review):
-        created = pagination.utc(row.created_at)
-        sort_at = created
-        text, rating, answer = row.text, row.rating, row.draft if row.status == 'answered' else None
-        answered = row.status == 'answered'
-        status = row.status
+        state = legacy_feedback_state(row.status, row.draft, row.created_at)
+        sort_at = state['created_at']
+        text, rating = row.text, row.rating
         identity, source_id, external_sku, version = 'review:' + row.id, row.source_id, None, row.version
     else:
-        raw = row.raw or {}
         description = raw.get('description')
         if isinstance(description, dict):
             text = '\n'.join(str(description[k]) for k in ('comment', 'advantages', 'disadvantages') if description.get(k))
@@ -56,34 +77,20 @@ def normalized(row, provider, sku=None, sku_id=None, account=None, review=None):
             text = '\n'.join(str(part) for part in (raw.get('text'),
                 'Достоинства: ' + raw['pros'] if raw.get('pros') else None,
                 'Недостатки: ' + raw['cons'] if raw.get('cons') else None) if part) or (description if isinstance(description, str) else '')
-        response = raw.get('answer') or {}
-        answer = response.get('text') if isinstance(response, dict) else str(response)
-        status = review.status if review else ('new' if raw.get('state') in (None, 'none') else 'published') if row.category == 'review' else row.category
-        answered = bool(answer) or status == 'answered'
         rating = int(row.quantity) if row.kind == 'reviews' and row.quantity is not None else None
         if rating not in range(1, 6):
             rating = None
         sort_at = stamp(row.day)
-        try:
-            created = pagination.utc(datetime.fromisoformat(str(raw.get('createdDate') or raw.get('createdAt')).replace('Z', '+00:00')))
-        except ValueError:
-            created = sort_at
+        state = fact_feedback_state(row.category, review.status if review else None, raw.get('state'), raw.get('answer'),
+                                    raw.get('createdDate') or raw.get('createdAt'), raw.get('answerDeadline'), sort_at, instant or now())
         identity, source_id, external_sku, version = 'fact:' + row.id, row.source_id, row.external_sku, fact_version(row)
         if review:
             version = int(sha256(f'{version}:{review.version}:{review.status}:{review.draft}'.encode()).hexdigest()[:12], 16) + 1
-    # A marketplace deadline must be present in its snapshot. A uniform 24h
-    # rule was an invented SLA and must not be presented as a provider rule.
-    try:
-        deadline = pagination.utc(datetime.fromisoformat(str(raw.get('answerDeadline')).replace('Z', '+00:00')))
-    except ValueError:
-        deadline = None
     return {'id': identity, 'source_id': source_id, 'account_id': account, 'provider': provider,
         'kind': 'review' if isinstance(row, Review) or row.kind == 'reviews' else 'question',
         'sku_id': sku_id or (row.sku_id if isinstance(row, Review) else None), 'external_sku': external_sku,
         'name': sku.name if sku else 'Товар не связан', 'text': text, 'rating': rating,
-        'answer': answer or None, 'answered': answered, 'status': status, 'created_at': created,
-        'deadline': deadline, 'overdue': bool(deadline and not answered and status in OPEN and deadline < now()), 'version': version,
-        '_sort_at': sort_at}
+        **state, 'version': version, '_sort_at': sort_at}
 
 
 def fact_query(user, db=None):
@@ -127,13 +134,36 @@ def get(db, user, identity):
     raise HTTPException(404, 'Отзыв или вопрос не найден')
 
 
+def attention_rows(db, fact_query, legacy_query, settings, instant):
+    from . import dd2_attention
+    marks = {}
+    if not (settings.rules['feedback_unanswered'].enabled or settings.rules['processing_error'].enabled):
+        return marks
+    fact_states = fact_query.with_only_columns(Fact.id, Fact.day, Fact.category, Review.status,
+        Fact.raw['state'].as_string(), Fact.raw['answer'], Fact.raw['createdDate'].as_string(),
+        Fact.raw['createdAt'].as_string(), Fact.raw['answerDeadline'].as_string(), maintain_column_froms=True)
+    for identity, day, category, status, state, answer, created, created_at, deadline in db.execute(fact_states):
+        at = stamp(day)
+        feedback = fact_feedback_state(category, status, state, answer, created or created_at, deadline, at, instant)
+        if signal := dd2_attention.feedback(settings, feedback, instant):
+            marks[(at, 'fact:' + identity)] = signal
+    legacy_states = legacy_query.with_only_columns(Review.id, Review.created_at, Review.status, maintain_column_froms=True)
+    for identity, at, status in db.execute(legacy_states):
+        feedback = legacy_feedback_state(status, None, at)
+        if signal := dd2_attention.feedback(settings, feedback, instant):
+            marks[(feedback['created_at'], 'review:' + identity)] = signal
+    return marks
+
+
 def listing(db, user, *, provider=None, kind=None, rating=None, product=None, unanswered=None,
-            since=None, until=None, overdue=None, cursor=None, limit=50):
+            since=None, until=None, overdue=None, cursor=None, limit=50, only_attention=False, count_attention=False):
     allowed(user)
     if since and until and since > until:
         raise HTTPException(422, 'Конец периода раньше начала')
     filters = {k: str(v) if v is not None else None for k, v in locals().copy().items()
                if k in ('provider', 'kind', 'rating', 'product', 'unanswered', 'since', 'until', 'overdue')}
+    if only_attention:
+        filters['only_attention'] = True
     proof = pagination.fingerprint('feedback', user['tenant_id'], user['id'], user['roles'], sorted(permissions(user)), filters)
     bookmark = None
     if cursor:
@@ -141,6 +171,7 @@ def listing(db, user, *, provider=None, kind=None, rating=None, product=None, un
             bookmark = pagination.decode(cursor, proof)
         except pagination.CursorError:
             raise HTTPException(422, 'Некорректный курсор') from None
+    as_of = bookmark.as_of if bookmark else now()
     fq, lq = fact_query(user, db), legacy_query(user, db)
     # Source dates are used for a stable cross-marketplace order, not import times.
     legacy_day = Review.created_at
@@ -171,23 +202,31 @@ def listing(db, user, *, provider=None, kind=None, rating=None, product=None, un
         source_time = Fact.raw['answerDeadline'].as_string()
         if db.get_bind().dialect.name == 'sqlite':
             deadline_value = func.julianday(source_time)
-            cutoff = func.julianday(now().isoformat())
+            cutoff = func.julianday(as_of.isoformat())
         else:
             # ISO timestamps with a timezone, as stored by the connector.
             valid = func.pg_input_is_valid(source_time, 'timestamp with time zone') & source_time.op('~')(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$')
             deadline_value = cast(case((valid, source_time), else_=None), DateTime(timezone=True))
-            cutoff = now()
+            cutoff = as_of
         fq = fq.where(fact_waiting, deadline_value.is_not(None), deadline_value < cutoff if overdue else deadline_value >= cutoff)
         lq = lq.where(False)  # Legacy reviews contain no marketplace deadline.
-    if bookmark:
-        day, identity = bookmark.created_at.date(), bookmark.identity
-        fq = fq.where(or_(Fact.day < day, and_(Fact.day == day, 'fact:' + Fact.id < identity)))
-        lq = lq.where(or_(Review.created_at < bookmark.created_at,
-            and_(Review.created_at == bookmark.created_at, 'review:' + Review.id < identity)))
-    as_of = bookmark.as_of if bookmark else now()
     fq = fq.where(Fact.created_at <= as_of)
     lq = lq.where(Review.created_at <= as_of)
-    facts = [normalized(row, p, sku, sku_id, row.account_id, review) for row, p, sku, sku_id, review in db.execute(
+    from . import attention_rules, dd2_attention
+    settings = attention_rules.read(db, user)
+    marks = attention_rows(db, fq, lq, settings, as_of) if count_attention or only_attention else None
+    if only_attention:
+        after = (bookmark.created_at, bookmark.identity) if bookmark else None
+        keys = sorted((key for key in marks if after is None or key < after), reverse=True)[:limit + 1]
+        fq = fq.where(Fact.id.in_([key[5:] for _, key in keys if key.startswith('fact:')]))
+        lq = lq.where(Review.id.in_([key[7:] for _, key in keys if key.startswith('review:')]))
+    elif bookmark:
+        day, identity = bookmark.created_at.date(), bookmark.identity
+        fq = fq.where(Fact.day <= day if bookmark.created_at > stamp(day) else
+                      or_(Fact.day < day, and_(Fact.day == day, 'fact:' + Fact.id < identity)))
+        lq = lq.where(or_(Review.created_at < bookmark.created_at,
+            and_(Review.created_at == bookmark.created_at, 'review:' + Review.id < identity)))
+    facts = [normalized(row, p, sku, sku_id, row.account_id, review, instant=as_of) for row, p, sku, sku_id, review in db.execute(
         fq.order_by(Fact.day.desc(), Fact.id.desc()).limit(limit + 1))]
     legacy = [normalized(row, p, sku) for row, p, sku in db.execute(
         lq.order_by(Review.created_at.desc(), Review.id.desc()).limit(limit + 1))]
@@ -195,16 +234,15 @@ def listing(db, user, *, provider=None, kind=None, rating=None, product=None, un
     page = rows[:limit]
     photos = dict(db.execute(select(WorkspaceProductDetail.sku_id, WorkspaceProductDetail.photo_url).where(
         WorkspaceProductDetail.tenant_id == user['tenant_id'], WorkspaceProductDetail.sku_id.in_([r['sku_id'] for r in page if r['sku_id']]))).all())
-    if page:
-        from . import attention_rules, dd2_attention
-        settings = attention_rules.read(db, user)
-        instant = now()
     for item in page:
-        if signal := dd2_attention.feedback(settings, item, instant):
+        signal = (marks.get((item['_sort_at'], item['id'])) if marks is not None
+                  else dd2_attention.feedback(settings, item, as_of))
+        if signal:
             item['attention'] = signal
         item['photo_url'] = photos.get(item['sku_id'])
     token = pagination.encode(pagination.Cursor(page[-1]['_sort_at'], page[-1]['id'], as_of, proof)) if len(rows) > limit else None
-    return {'items': page, 'next_cursor': token, 'reason': None if page else 'Нет загруженных отзывов и вопросов по выбранным фильтрам'}
+    return {'items': page, 'next_cursor': token, 'attention_total': len(marks) if marks is not None else 0,
+            'reason': None if page else 'Нет загруженных отзывов и вопросов по выбранным фильтрам'}
 
 
 class ReplyDraft(BaseModel):

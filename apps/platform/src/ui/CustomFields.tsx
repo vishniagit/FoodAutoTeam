@@ -96,10 +96,12 @@ export function CustomFieldFilters({
   fields,
   filters,
   change,
+  serverFiltered = false,
 }: {
   fields: CustomField[];
   filters: CustomFilter[];
   change: (filters: CustomFilter[]) => void;
+  serverFiltered?: boolean;
 }) {
   if (!fields.length) return null;
   return (
@@ -114,7 +116,7 @@ export function CustomFieldFilters({
       }
     >
       <div className="stack q9-field-filters">
-        <p className="small muted">{t.pageOnly}</p>
+        {!serverFiltered && <p className="small muted">{t.pageOnly}</p>}
         {filters.map((filter, index) => {
           const field = fields.find((f) => f.key === filter.key);
           const patch = (value: Partial<CustomFilter>) =>

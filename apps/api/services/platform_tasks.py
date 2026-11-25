@@ -7,7 +7,7 @@ from sqlalchemy import and_, func, or_, select
 from ..models import Audit, SKU, Task, TaskApproval, now
 from ..workspace_models import Employee
 from ..security import ROLES, permissions
-from . import platform_core as core, tasks_v2, task_transitions
+from . import attention_rules, customization, dd2_attention, platform_core as core, tasks_v2, task_transitions
 from .audit import log
 from .operations import claim
 from .task_access import assignee, can_work
@@ -70,7 +70,7 @@ def mine_condition(user):
 
 
 def listing_query(db, user, *, scope='team', role='', source='', status='active', q='', due_from=None, due_until=None,
-                  assignee_id='', overdue=False, preset='all', view='all', type_code=''):
+                  assignee_id='', overdue=False, preset='all', view='all', type_code='', custom_filters=()):
     core.authorize(user, 'tasks.read')
     query = query_visible_tasks(user)
     if type_code: query = query.where(Task.type_code == type_code)
@@ -102,20 +102,34 @@ def listing_query(db, user, *, scope='team', role='', source='', status='active'
     if due_from and due_until and due_from > due_until: raise HTTPException(422, 'Неверный диапазон сроков')
     from .search import contains_text
     if q: query = query.where(contains_text(db, (Task.title,), q))
-    return query
+    return query.where(*customization.value_filters(db, user, 'task', Task.id, custom_filters))
 
 
 def listing(db, user, *, scope='team', role='', source='', status='active', q='', due_from=None, due_until=None,
-            assignee_id='', overdue=False, sort='due', cursor=None, limit=50, preset='all', view='all', type_code=''):
+            assignee_id='', overdue=False, sort='due', cursor=None, limit=50, preset='all', view='all', type_code='',
+            only_attention=False, custom_filters=()):
     query = listing_query(db, user, scope=scope, role=role, source=source, status=status, q=q, due_from=due_from,
                           due_until=due_until, assignee_id=assignee_id, overdue=overdue, preset=preset, view=view,
-                          type_code=type_code)
-    total = db.scalar(select(func.count()).select_from(query.subquery()))
+                          type_code=type_code, custom_filters=custom_filters)
+    settings = attention_rules.read(db, user)
+    marks = {}
+    if settings.rules['task_deadline'].enabled:
+        marker = dd2_attention.task_marker(db, user, settings)
+        deadlines = query.with_only_columns(Task.id, Task.status, Task.due_at).where(Task.due_at.is_not(None))
+        for identity, state, due in db.execute(deadlines):
+            if signal := marker({'status': state, 'due_at': due}):
+                marks[identity] = signal
+    if only_attention:
+        query = query.where(Task.id.in_(marks))
+    total = len(marks) if only_attention else db.scalar(select(func.count()).select_from(query.subquery()))
     descending = sort == 'newest'
     last_due = datetime(9999, 12, 31, tzinfo=timezone.utc)
     due_field = func.coalesce(Task.due_at, last_due)
     field = Task.created_at if descending else Task.priority if sort == 'priority' else due_field
-    scope_key = core.cursor_scope(user, 'tasks', [scope, role, source, status, q, due_from, due_until, sort, assignee_id, overdue, preset, view, type_code])
+    filters = [scope, role, source, status, q, due_from, due_until, sort, assignee_id, overdue, preset, view, type_code]
+    if only_attention or custom_filters:
+        filters.extend((only_attention, [f.model_dump() for f in custom_filters]))
+    scope_key = core.cursor_scope(user, 'tasks', filters)
     key = core.decode_cursor(cursor, scope_key)
     if key is not None:
         try:
@@ -162,17 +176,16 @@ def listing(db, user, *, scope='team', role='', source='', status='active', q=''
                            'labels': (t.sla_snapshot or {}).get('platform', {}).get('labels', []),
                            'comment_count': counts.get(t.id, 0), 'type_code': t.type_code, 'stage': t.stage,
                            'approval_required': t.status=='waiting' or t.id in waiting_ids}) for t in rows]
-    from . import attention_rules, dd2_attention
-    marker = dd2_attention.task_marker(db, user, attention_rules.read(db, user)) if items else None
     for item in items:
-        if signal := marker(item):
+        if signal := marks.get(item['id']):
             item['attention'] = signal
     def row_key(t):
         if sort == 'priority': return [t.priority, utc(t.due_at).isoformat() if t.due_at else last_due.isoformat(), t.id]
         v = getattr(t, 'created_at' if descending else 'priority' if sort == 'priority' else 'due_at')
         if v is None: v = datetime(9999, 12, 31, tzinfo=timezone.utc)
         return [v if isinstance(v, str) else utc(v).isoformat(), t.id]
-    return {'items': items, 'total': total, 'next_cursor': core.encode_cursor(scope_key, row_key(rows[-1])) if more else None}
+    return {'items': items, 'total': total, 'attention_total': len(marks),
+            'next_cursor': core.encode_cursor(scope_key, row_key(rows[-1])) if more else None}
 
 
 def detail(db, user, task):

@@ -10,7 +10,7 @@ import { BlockMenu } from "../../ui/BlockMenu";
 import { SavedViews } from "../../ui/SavedViews";
 import { FormSection } from "../../ui/primitives";
 import { OverflowActions } from "../../ui/OverflowActions";
-import { flushTablePreferences } from "../../ui/table-preferences";
+import { flushTablePreferences, useRegistryTableState } from "../../ui/table-preferences";
 import { FilterBar as Toolbar } from "../../ui/FilterBar";
 import {
   DrillLink,
@@ -176,6 +176,10 @@ export default function Products({
   });
   const [query, setQuery] = useScreenState("search", filters.q);
   const [selected, setSelected] = useState<string[]>([]);
+  const [onlyAttention, setOnlyAttention] = useState(false);
+  const tablePrefs = useRegistryTableState("products.registry");
+  const customFilters = prefs.layout === "table" ? tablePrefs.state.customFilters : undefined;
+  const customQuery = customFilters?.length ? JSON.stringify(customFilters) : undefined;
   const [includeCost, setIncludeCost] = useState(false);
 
   const [tasks, setTasks] = useState(false);
@@ -187,6 +191,8 @@ export default function Products({
     filters,
     attentionReason,
     drillPeriod,
+    onlyAttention,
+    customQuery,
   });
   const keyboard = useListKeyboard(root);
   const drill = useDrillDown();
@@ -221,7 +227,6 @@ export default function Products({
     }, 350);
     return () => clearTimeout(timer);
   });
-  const [onlyAttention, setOnlyAttention] = useState(false);
   const listing = useInfiniteQuery({
     queryKey: [
       "platform",
@@ -231,6 +236,7 @@ export default function Products({
       drillPeriod,
       attentionReason,
       onlyAttention,
+      customQuery,
       filters,
     ],
     initialPageParam: undefined as string | undefined,
@@ -242,6 +248,7 @@ export default function Products({
               ...filters,
               attention_reason: attentionReason,
               only_attention: onlyAttention || undefined,
+              custom_filters: customQuery,
               period: drillPeriod,
               cursor: pageParam,
               limit: 200,
@@ -592,6 +599,8 @@ export default function Products({
                               query: {
                                 ...filters,
                                 attention_reason: attentionReason,
+                                only_attention: onlyAttention || undefined,
+                                custom_filters: customQuery,
                                 period: drillPeriod,
                                 cursor,
                                 limit: 200,
@@ -817,8 +826,8 @@ export default function Products({
           )}
           {!finance && <p className="section-note">{p.noFinancialColumns}</p>}
           <SourceFreshness kinds={["stock"]} />
-          <AttentionFilter count={onlyAttention ? pages?.[0]?.total ?? 0 : rows.filter((row) => row.attention).length}
-            only={onlyAttention} onChange={setOnlyAttention} />
+          <AttentionFilter count={pages?.[0]?.attention_total} only={onlyAttention}
+            onChange={(only) => { setSelected([]); setOnlyAttention(only); }} />
           <QueryState
             pending={listing.isPending}
             error={listing.error}
@@ -827,7 +836,7 @@ export default function Products({
             <ScreenBlock id="registry" title={p.registry}>
               {!listing.isPending &&
             !listing.isError &&
-            (rows.length ? (
+            (rows.length || customFilters?.length ? (
               prefs.layout === "table" ? (
                 <ProductTable
                   data={rows}

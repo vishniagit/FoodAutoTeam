@@ -158,11 +158,12 @@ def test_task_due_date_and_assignee_from_the_task_page(client):
     assert client.put(f"/v2/tasks/{task['id']}/due",json={'due_on':later.isoformat(),'version':done['version']}).status_code==422
 
 
-def test_recurring_tasks_set_by_schedule(client):
+def test_recurring_tasks_set_by_schedule(client, monkeypatch, moscow_instant):
     from datetime import date, datetime as dt
     from types import SimpleNamespace
     from apps.api.services import recurring_v2
     from apps.api.workspace_v2_models import WorkspaceTaskSchedule as Schedule
+    monkeypatch.setattr(recurring_v2, 'now', lambda: moscow_instant)
     month = lambda d, day: recurring_v2.on_or_after(SimpleNamespace(every='month', monthday=d, weekday=None), day)
     assert month(5, date(2026, 1, 20)) == date(2026, 2, 5) and month(5, date(2026, 12, 20)) == date(2027, 1, 5) and month(5, date(2026, 3, 5)) == date(2026, 3, 5)
     with Session(app.state.engine) as db:
@@ -178,14 +179,17 @@ def test_recurring_tasks_set_by_schedule(client):
     queue=client.get('/v2/tasks').json()['items']
     task=next(i for i in queue if i['source']=='recurring' and i['title']=='Сверить остатки на складе')
     assert task['product']['id']==sku_id and task['href']=='/products/'+sku_id and task['source_name']=='Повторяющаяся задача' and not task['automatic']
-    # One working day after today: on a Friday the task is due on Monday (business calendar).
+    # A weekend occurrence starts its work on the first working day that follows.
     from apps.api.services.calendar_presets import working_day
     with Session(app.state.engine) as db:
         from apps.api.domains.business_calendar import calendar_for
         calendar = calendar_for(db, 'demo')
-    due = today+timedelta(days=1)
+    due = today
     while calendar and not working_day(calendar, due): due += timedelta(days=1)
-    assert task['due_at'].startswith(due.isoformat()), (task['due_at'], due)
+    due += timedelta(days=1)
+    while calendar and not working_day(calendar, due): due += timedelta(days=1)
+    actual = dt.fromisoformat(task['due_at']).astimezone(recurring_v2.ZONE)
+    assert actual.date() == due
     detail=client.get('/v2/tasks/'+task['id']).json()
     assert detail['history'][0]['how']=='создана по расписанию' and detail['context']['facts'][0]['label']=='Повторяется'
     assert [c['label'] for c in detail['checklist']]==['Сверить остатки','Отправить закупщику'] and not detail['checklist_fixed']

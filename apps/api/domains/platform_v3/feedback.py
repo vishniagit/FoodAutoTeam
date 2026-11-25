@@ -26,9 +26,11 @@ def feed(provider: s.Provider | None = None, kind: Literal['review', 'question']
          rating: int | None = Query(None, ge=1, le=5), product: str | None = Query(None, max_length=128),
          unanswered: bool | None = None, since: date | None = None, until: date | None = None,
          overdue: bool | None = None, cursor: str | None = Query(None, max_length=2048), limit: int = Query(50, ge=1, le=100),
+         only_attention: bool = False,
          user=Depends(require('reviews.read')), db=Depends(db_session)):
     return view.listing(db, user, provider=provider, kind=kind, rating=rating, product=product,
-        unanswered=unanswered, since=since, until=until, overdue=overdue, cursor=cursor, limit=limit)
+        unanswered=unanswered, since=since, until=until, overdue=overdue, cursor=cursor, limit=limit,
+        only_attention=only_attention, count_attention=True)
 
 
 @router.get('/insights', response_model=s.FeedbackInsights)

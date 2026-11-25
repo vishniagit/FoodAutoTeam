@@ -285,6 +285,7 @@ class FeedbackItem(BaseModel):
 
 class FeedbackPage(BaseModel):
     items: list[FeedbackItem]
+    attention_total: int
     next_cursor: str | None
     reason: str | None
 

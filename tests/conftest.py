@@ -1,4 +1,16 @@
 import pytest
+from datetime import datetime
+
+
+@pytest.fixture(params=[
+    '2026-11-21T12:00:00+03:00',
+    '2026-11-22T12:00:00+03:00',
+    '2026-11-25T00:30:00+03:00',
+    '2026-11-25T23:50:00+03:00',
+    '2026-11-30T12:00:00+03:00',
+], ids=['saturday', 'sunday', 'moscow-midnight', 'moscow-late', 'month-end'])
+def moscow_instant(request):
+    return datetime.fromisoformat(request.param)
 
 
 @pytest.fixture(autouse=True)

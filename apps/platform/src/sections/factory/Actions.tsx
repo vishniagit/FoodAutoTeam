@@ -2,7 +2,7 @@ import { SourceFreshness } from "../../explain/SourceFreshness";
 import { AttentionLabel } from "../../explain/AttentionLabel";
 import { ExplainValue } from "../../explain/ExplainValue";
 import { countRequest } from "../../explain/operational";
-import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
+import { AttentionFilter } from "../../explain/AttentionFilter";
 import {
   readFilters,
   filterAddress,
@@ -320,6 +320,7 @@ export default function Actions({
               provider: (filters.provider as "wb" | "ozon" | "ym") || undefined,
               assignee: filters.assignee || undefined,
               has_issues: filters.has_issues || undefined,
+              only_attention: filters.only_attention || undefined,
               cursor: filters.cursor,
               limit: 25,
               source: fromAttention
@@ -334,11 +335,10 @@ export default function Actions({
       ),
     refetchInterval: 15_000,
   });
-  const filtered = useAttentionFilter(query.data?.items ?? [], (row) => !!row.attention);
-  const items = filtered.rows;
+  const items = query.data?.items ?? [];
   const count = (extra: Record<string, unknown> = {}) => countRequest("content_queue", {
     stage: filters.stage || undefined, provider: filters.provider || undefined, assignee: filters.assignee || undefined,
-    has_issues: filters.has_issues || undefined, q: filters.q,
+    has_issues: filters.has_issues || undefined, only_attention: filters.only_attention || undefined, q: filters.q,
     source: fromAttention ? designOnly ? "design" : "attention" : undefined, ...extra,
   });
   const open = (item: QueueItem) => go(itemAddress(item));
@@ -356,6 +356,7 @@ export default function Actions({
         provider: "",
         assignee: "",
         has_issues: false,
+        only_attention: false,
         q: "",
         cursor: undefined,
       }),
@@ -378,7 +379,8 @@ export default function Actions({
           </ExplainValue>
         </span>)}
       </div>
-      <AttentionFilter {...filtered.controls} />
+      <AttentionFilter count={query.data?.attention_total} only={filters.only_attention}
+        onChange={(only_attention) => change({ only_attention })} />
       <SourceFreshness kinds={["content"]} providers={filters.provider ? [filters.provider] : undefined} />
       <div className="factory-queue-counts" aria-label={f.queueMarket}>
         {f.markets.map((m) => (

@@ -11,6 +11,7 @@ from ..security import ROLES, permissions
 from ..workspace_v2_models import WorkspaceTaskSchedule as Schedule
 from .task_transitions import record_created
 from .tasks_v2 import ZONE, ACTIVE
+from .sla import utc
 from .audit import log
 
 SOURCE = 'recurring'
@@ -57,7 +58,6 @@ def on_or_after(s, day, config=None):
 
 
 def next_from_last(db, s, day, config):
-    from .sla import utc
     last = db.scalar(select(Task).where(Task.tenant_id == s.tenant_id, Task.id == s.last_task_id)) if s.last_task_id else None
     if last:
         day = max(day, utc(last.created_at).astimezone(ZONE).date() + timedelta(days=1))
@@ -88,8 +88,9 @@ def tick(engine, instant=None):
     """Set the task of every schedule due today. A claim on the schedule version
     keeps two workers from setting the same task."""
     created = skipped = 0
+    at = utc(instant or now())
     with Session(engine) as db:
-        day = (instant or now()).astimezone(ZONE).date()
+        day = at.astimezone(ZONE).date()
         for s in list(db.scalars(select(Schedule).where(Schedule.active.is_(True), Schedule.next_on <= day))):
             from ..domains.business_calendar import calendar_for, calculate_deadline
             config = calendar_for(db, s.tenant_id)
@@ -119,7 +120,7 @@ def tick(engine, instant=None):
                     minutes = (s.due_days+1) * (config['end_minute'] - config['start_minute'])
                     task.due_at = calculate_deadline(config, started, minutes)['due_at']
                     task.sla_snapshot = {**{k:v for k,v in (task.sla_snapshot or {}).items() if k == 'platform'}, 'basis':'business_minutes','work_minutes':minutes,'calendar':config,'started_at':started.isoformat(),'due_at':task.due_at.isoformat()}
-                task.created_at = instant or now()
+                task.created_at = at
                 db.add(task)
                 record_created(db, task, mode='rule', source_kind='schedule.recurring')
                 db.execute(update(Schedule).where(Schedule.id == s.id).values(last_task_id=task.id), execution_options={'synchronize_session': False})

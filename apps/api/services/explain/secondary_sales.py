@@ -34,8 +34,8 @@ class AnalysisFilters(Filters):
     xyz_class: Literal['X', 'Y', 'Z'] | None = None
 
 
-def abc(db, user, window, provider, settings, compare='previous_period'):
-    result = sales.abc(db, user, window, provider)
+def abc(db, user, window, provider, settings, compare='previous_period', *, matrices=True):
+    result = sales.abc(db, user, window, provider, matrices=matrices)
     previous = reports_v3.previous_period(window, compare)
     old = {r['id']: r for r in platform_products.rankings(db, user, previous, provider)} if previous else {}
     for row in result['items']:
@@ -46,8 +46,8 @@ def abc(db, user, window, provider, settings, compare='previous_period'):
     return result
 
 
-def elasticity(db, user, window, provider, settings):
-    result = analyses.elasticity(db, user, window, provider)
+def elasticity(db, user, window, provider, settings, *, sku_id=None):
+    result = analyses.elasticity(db, user, window, provider, sku_id=sku_id)
     for row in result['items']:
         for before, after in zip(row['points'][::2], row['points'][1::2]):
             previous = decimal(before['units'])
@@ -124,7 +124,10 @@ def explain(db, user, body, settings):
                 day = date.fromisoformat(step.key)
             except ValueError:
                 bad('Некорректная дата')
-    items = {r.id: r for r in db.scalars(select(SKU).where(SKU.tenant_id == user['tenant_id']))}
+    catalog = select(SKU.id, SKU.name, SKU.category).where(SKU.tenant_id == user['tenant_id'])
+    if sku:
+        catalog = catalog.where(SKU.id == sku)
+    items = {r.id: r for r in db.execute(catalog)}
     if sku and (sku not in items or category and (items[sku].category or 'Без категории') != category):
         raise HTTPException(404, 'Товар не найден')
     if sku and any(s.dimension == 'sku' for s in body.path):
@@ -138,10 +141,10 @@ def explain(db, user, body, settings):
     href = link('/sales', tab={'abc': 'abc', 'elasticity': 'elasticity', 'buyouts': 'buyouts', 'price_effect': 'prices'}[view],
                 period=f'{body.period.since}:{body.period.until}', provider=provider)
     drivers = {
-        'abc': lambda p: abc(db, user, body.period, p, settings, body.compare or 'previous_period'),
-        'elasticity': lambda p: elasticity(db, user, body.period, p, settings),
+        'abc': lambda p: abc(db, user, body.period, p, settings, body.compare or 'previous_period', matrices=False),
+        'elasticity': lambda p: elasticity(db, user, body.period, p, settings, sku_id=sku),
         'buyouts': lambda p: buyouts(db, user, body.period, p, settings),
-        'price_effect': lambda p: price_effects(sales.prices(db, user, body.period, p, evidence=True), settings),
+        'price_effect': lambda p: price_effects(sales.price_effects(db, user, body.period, p, sku_id=sku, evidence=True), settings),
     }
 
     data = drivers[view](provider)
@@ -174,7 +177,10 @@ def explain(db, user, body, settings):
         return sku_explanation(db, user, body, settings, options, provider, sku, day, row, data,
                                label, unit, labels, href, freshness)
     if len(body.path) == 0 and provider == 'all':
-        groups = [(p, PROVIDERS[p], relevant(drivers[view](p))) for p in ('wb', 'ozon', 'ym')]
+        if view in ('elasticity', 'price_effect'):
+            groups = [(p, PROVIDERS[p], [r for r in rows if r['provider'] == p]) for p in ('wb', 'ozon', 'ym')]
+        else:
+            groups = [(p, PROVIDERS[p], relevant(drivers[view](p))) for p in ('wb', 'ozon', 'ym')]
         dimension, title = 'provider', 'Площадки'
     elif not category and not sku:
         grouped = defaultdict(list)

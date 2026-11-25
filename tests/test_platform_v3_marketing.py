@@ -19,7 +19,7 @@ from apps.api.models import Audit, Base, Notification, SKU, now
 from apps.api.opex_models import OpexEntry
 from apps.api.platform_main import create_app
 from apps.api.security import actor
-from apps.api.services import marketing_links, marketing_worker, notification_inbox
+from apps.api.services import marketing_links, marketing_worker
 from apps.api.services.published_media import PublicMediaLimiter
 
 P = '/v3/marketing'
@@ -235,15 +235,16 @@ def test_expense_suggestions_split_import_and_calendar(market):
     assert sum(r['needs_review'] for r in rows) == 2
 
 
-def test_worker_catalog_retention_and_inbox(market, monkeypatch):
-    monkeypatch.setattr(marketing_worker, 'today', lambda: DAY)
-    monkeypatch.setattr(notification_inbox, 'marketing_today', lambda: DAY)
+def test_worker_catalog_retention_and_inbox(market, monkeypatch, moscow_instant):
+    # The worker and the inbox both import the same Moscow business clock.
+    monkeypatch.setattr(marketing_links, 'now', lambda: moscow_instant)
+    day = moscow_instant.date()
     c = market.client
     who = creator(c)
-    placement(c, who, title='Завтрашний выход', planned_on=str(DAY+timedelta(days=1)), items=[])
-    placement(c, who, title='Внесите охват', planned_on=str(DAY-timedelta(days=1)), items=[])
+    placement(c, who, title='Завтрашний выход', planned_on=str(day+timedelta(days=1)), items=[])
+    placement(c, who, title='Внесите охват', planned_on=str(day-timedelta(days=1)), items=[])
     link = successful(c.post(P+'/links', json={'sku_id': 'tea', 'provider': 'wb'}), 201)
-    old = now()-timedelta(days=410)
+    old = moscow_instant-timedelta(days=410)
     marketing_links.record_click(market.db, link['id'], 'one', old, 'h'*64, None, 'desktop', False)
     assert marketing_worker.tick(market.db) == {'links':4,'reminders':2,'expired':1}
     assert not any(marketing_worker.tick(market.db).values())

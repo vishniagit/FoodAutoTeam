@@ -1,6 +1,6 @@
 import { ExplainValue } from "../../explain/ExplainValue";
 import { countRequest } from "../../explain/operational";
-import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
+import { AttentionFilter } from "../../explain/AttentionFilter";
 import { ak3 } from "../../i18n/ak3";
 import { localDate } from "../new-products/committee/model";
 import { SavedViews } from "../../ui/SavedViews";
@@ -8,7 +8,6 @@ import {
   CustomFieldFilters,
   useCustomFields,
   useCustomValues,
-  matchesCustomFilters,
 } from "../../ui/CustomFields";
 import { CustomTaskFields } from "./CustomTaskFields";
 import { useRegistryTableState } from "../../ui/table-preferences";
@@ -128,6 +127,8 @@ export default function Tasks({
   const preset = savedPreset ?? requestedPreset;
   const customFields = useCustomFields("task");
   const customPrefs = useRegistryTableState("tasks.registry");
+  const customFilters = customPrefs.state.customFilters ?? [];
+  const [onlyAttention, setOnlyAttention] = useState(false);
   const panelId = params.get("task") || undefined;
   const [viewOptions, setViewOptions] = useState(false);
   const sort: "due" | "newest" | "priority" = ["due", "newest"].includes(
@@ -226,6 +227,8 @@ export default function Tasks({
       ? (preset as "mine" | "approvals_mine" | "approvals_sent")
       : ("all" as const),
     sort,
+    only_attention: onlyAttention,
+    custom_filters: customFilters.length ? JSON.stringify(customFilters) : undefined,
     ...(calendar
       ? { due_from: month + "-01", due_until: monthDays(month).at(-1) }
       : {}),
@@ -237,7 +240,7 @@ export default function Tasks({
       result(
         calendar && !pageParam
           ? api.GET("/v3/tasks/calendar", {
-              params: { query: { ...query, month, limit: 200 } },
+              params: { query: { ...query, month, cursor: pageParam, limit: 200 } },
               signal,
             })
           : api.GET("/v3/tasks", {
@@ -271,22 +274,14 @@ export default function Tasks({
     window.addEventListener("platform:task-created", created);
     return () => window.removeEventListener("platform:task-created", created);
   });
-  const loadedItems = data.data?.pages.flatMap((p) => p.items) ?? [];
+  const items = data.data?.pages.flatMap((p) => p.items) ?? [];
   const customValues = useCustomValues(
     "task",
-    loadedItems.map((t) => t.id),
+    items.map((t) => t.id),
     !!customFields.data?.items.length,
   );
-  const attention = useAttentionFilter(loadedItems.filter((task) =>
-    matchesCustomFilters(
-      customValues.items[task.id] ?? {},
-      customFields.data?.items ?? [],
-      customPrefs.state.customFilters ?? [],
-    ),
-  ), (task) => !!task.attention);
-  const items = attention.rows;
   const explainFilters = Object.fromEntries(Object.entries(query).filter(([key]) => key !== "sort"));
-  const totalRequest = countRequest("tasks", explainFilters);
+  const totalRequest = countRequest("tasks", { ...explainFilters, custom_filters: customFilters });
   const stageBoard =
     filters.view === "kanban" &&
     grouping === "stage" &&
@@ -611,6 +606,7 @@ export default function Tasks({
             <CustomFieldFilters
               fields={customFields.data?.items ?? []}
               filters={customPrefs.state.customFilters ?? []}
+              serverFiltered
               change={(customFilters) => customPrefs.save({ customFilters })}
             />
             {(customFields.error || customValues.error) && (
@@ -833,18 +829,7 @@ export default function Tasks({
             </Button>
             {!typeCode && (
               <SelectAllTasks
-                filters={effectiveFilters}
-                q={search}
-                preset={query.preset}
-                view={query.view}
-                period={
-                  calendar
-                    ? {
-                        due_from: month + "-01",
-                        due_until: monthDays(month).at(-1)!,
-                      }
-                    : undefined
-                }
+                query={query}
                 select={selection.select}
                 count={data.data?.pages[0].total ?? 0}
               />
@@ -859,7 +844,8 @@ export default function Tasks({
             void filterOptions.refetch();
           }}
         />
-        <AttentionFilter {...attention.controls} />
+        <AttentionFilter count={data.data?.pages[0]?.attention_total} only={onlyAttention}
+          onChange={(only) => { selection.clear(); setOnlyAttention(only); }} />
         {filters.view === "kanban" &&
         selectedType?.stages.length &&
         !stageBoard ? (

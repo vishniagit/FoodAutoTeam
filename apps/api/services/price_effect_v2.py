@@ -40,23 +40,29 @@ MIN_UNITS = 5
 ZERO = Decimal(0)
 
 
-def raw_sales_days(db, tenant, start, until, sku_id=None, active_only=False, *, by_offer=False):
+def raw_sales_days(db, tenant, start, until, sku_id=None, active_only=False, *, by_offer=False, provider='all'):
     """Observed sales by product, marketplace and day; account-specific links."""
-    accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
-    offers, skus, _ = catalog(db, tenant)
+    accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant,
+        *([] if provider == 'all' else [Account.provider == provider])))}
+    # Resolve the same account-specific links while selecting only the fields used here.
+    from ..models import SKU
+    link_query = select(Offer.account_id, Offer.external_sku, Offer.sku_id).join(
+        SKU, (SKU.id == Offer.sku_id) & (SKU.tenant_id == Offer.tenant_id)).where(
+        Offer.tenant_id == tenant, Offer.account_id.in_(accounts))
+    if sku_id:
+        link_query = link_query.where(Offer.sku_id == sku_id)
+    if active_only:
+        link_query = link_query.where(SKU.status == 'active')
+    offers = {(account, external): sku for account, external, sku in db.execute(link_query)}
     out = {}
     query = select(Fact.account_id, Fact.external_sku, Fact.day, Fact.quantity, Fact.raw).where(
         Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.category == 'sale', Fact.day >= start, Fact.day <= until)
-    allowed = {key for key, offer in offers.items() if offer.sku_id in skus and
-               (not sku_id or offer.sku_id == sku_id) and
-               (not active_only or skus[offer.sku_id].status == 'active')}
-    if not allowed:
+    if not offers:
         return {}
     from sqlalchemy import tuple_
-    query = query.where(tuple_(Fact.account_id, Fact.external_sku).in_(allowed))
+    query = query.where(tuple_(Fact.account_id, Fact.external_sku).in_(offers))
     for account_id, external, day, quantity, raw in db.execute(query):
-        account, offer = accounts.get(account_id), offers.get((account_id, external))
-        if not account or not offer or offer.sku_id not in skus: continue
+        account, sku = accounts[account_id], offers[(account_id, external)]
         raw = raw or {}
         if account.provider == 'ym':
             units = abs(quantity or 0)
@@ -70,13 +76,13 @@ def raw_sales_days(db, tenant, start, until, sku_id=None, active_only=False, *, 
         else:
             units, seller, buyer, _ = ozon_units(raw, external)
         if not units or not seller: continue
-        key = (account.id, external) if by_offer else (offer.sku_id, account.provider)
+        key = (account.id, external) if by_offer else (sku, account.provider)
         bucket = out.setdefault(key, {}).setdefault(day, [0, ZERO, ZERO])
         bucket[0] += units; bucket[1] += seller; bucket[2] += buyer
     return out
 
 
-def sales_days(db, tenant, start, until, sku_id=None, active_only=False):
+def sales_days(db, tenant, start, until, sku_id=None, active_only=False, *, provider='all'):
     """Normalized price evidence, built with the facts worker, never accrual prices."""
     from ..report_models import FactSKUDay as Daily
     from ..models import SKU
@@ -90,13 +96,16 @@ def sales_days(db, tenant, start, until, sku_id=None, active_only=False):
         query = query.where(Offer.sku_id == sku_id)
     if active_only:
         query = query.where(SKU.status == 'active')
+    if provider != 'all':
+        query = query.where(Account.provider == provider)
     # Before the first rebuild, retain the legacy evidence and never invent zeros.
-    ready = db.scalar(select(func.max(Daily.seller_units)).where(
-        Daily.tenant_id == tenant, Daily.day >= start, Daily.day <= until))
-    missing = db.scalar(select(Daily.id).where(Daily.tenant_id == tenant,
-        Daily.day >= start, Daily.day <= until, Daily.seller_units.is_(None)).limit(1))
-    if ready is None or missing:
-        return raw_sales_days(db, tenant, start, until, sku_id, active_only)
+    period = (Daily.tenant_id == tenant, Daily.day >= start, Daily.day <= until)
+    ready, missing = db.execute(select(
+        select(Daily.id).where(*period, Daily.seller_units.is_not(None)).exists(),
+        select(Daily.id).where(*period, Daily.seller_units.is_(None)).exists(),
+    )).one()
+    if not ready or missing:
+        return raw_sales_days(db, tenant, start, until, sku_id, active_only, provider=provider)
     result = {}
     for sku, provider, day, units, seller, buyer in db.execute(query.group_by(Offer.sku_id, Account.provider, Daily.day)):
         if units and seller:
@@ -104,11 +113,11 @@ def sales_days(db, tenant, start, until, sku_id=None, active_only=False):
     return result
 
 
-def weekly(db, tenant, until, weeks=WEEKS, sku_id=None, active_only=False):
+def weekly(db, tenant, until, weeks=WEEKS, sku_id=None, active_only=False, *, provider='all'):
     """{(sku_id, provider): [[units, seller sum, buyer sum] per week]}."""
     start = until-timedelta(days=7*weeks-1)
     out = {}
-    for key, days in sales_days(db, tenant, start, until, sku_id, active_only).items():
+    for key, days in sales_days(db, tenant, start, until, sku_id, active_only, provider=provider).items():
         rows = out.setdefault(key, [[0, ZERO, ZERO] for _ in range(weeks)])
         for day, values in days.items():
             bucket = rows[(day-start).days//7]
@@ -116,14 +125,17 @@ def weekly(db, tenant, until, weeks=WEEKS, sku_id=None, active_only=False):
     return out, start
 
 
-def market_weeks(db, tenant, start, until, weeks=WEEKS):
+def market_weeks(db, tenant, start, until, weeks=WEEKS, *, providers=None):
     """{provider: [revenue per week]} of all sales on each marketplace, summed in the database."""
-    providers = {a.id: a.provider for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
+    accounts = {a.id: a.provider for a in db.scalars(select(Account).where(Account.tenant_id == tenant,
+        *([Account.provider.in_(providers)] if providers is not None else [])))}
+    if not accounts:
+        return {}
     out = {}
     for account_id, day, amount in db.execute(select(Fact.account_id, Fact.day, func.sum(func.abs(Fact.amount))).where(
-            Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.category == 'sale', Fact.day >= start, Fact.day <= until).group_by(Fact.account_id, Fact.day)):
-        if account_id not in providers: continue
-        out.setdefault(providers[account_id], [ZERO]*weeks)[(day-start).days//7] += Decimal(str(amount or 0))
+            Fact.tenant_id == tenant, Fact.account_id.in_(accounts), Fact.kind == 'sales', Fact.category == 'sale',
+            Fact.day >= start, Fact.day <= until).group_by(Fact.account_id, Fact.day)):
+        out.setdefault(accounts[account_id], [ZERO]*weeks)[(day-start).days//7] += Decimal(str(amount or 0))
     return out
 
 
@@ -188,13 +200,14 @@ def verdict(c, versus):
     return 'better' if versus >= 5 else 'worse' if versus <= -5 else 'same'
 
 
-def report(db, user, sku_id=None, *, until=None, evidence=False):
+def report(db, user, sku_id=None, *, until=None, evidence=False, provider='all', active_only=None):
     tenant = user['tenant_id']
     until = until or moscow_today()-timedelta(days=1)
-    data, start = weekly(db, tenant, until, sku_id=sku_id, active_only=not sku_id)
+    active_only = not sku_id if active_only is None else active_only
+    data, start = weekly(db, tenant, until, sku_id=sku_id, active_only=active_only, provider=provider)
     _, skus, photos = catalog(db, tenant)
     # The marketplace's revenue per week, from every sale on it (not only the product asked for).
-    market = market_weeks(db, tenant, start, until)
+    market = market_weeks(db, tenant, start, until, providers={p for _, p in data})
     coverage = SalesCoverage(db, tenant, start, until)
     items = []
     for (sku, provider), weeks in data.items():
@@ -227,7 +240,7 @@ def report(db, user, sku_id=None, *, until=None, evidence=False):
             item['conclusion'] = conclusion(item, len(c['side']), len(c['later']), complete)
             items.append(item)
     items.sort(key=lambda i: (i['week'], i['name'], i['provider']), reverse=True)
-    out = {'since': str(start), 'until': str(until), 'weeks': WEEKS, 'step': int(STEP*100), 'min_units': MIN_UNITS, 'items': items, 'active_only': not bool(sku_id),
+    out = {'since': str(start), 'until': str(until), 'weeks': WEEKS, 'step': int(STEP*100), 'min_units': MIN_UNITS, 'items': items, 'active_only': active_only,
            'counts': {v: sum(1 for i in items if i['verdict'] == v) for v in ('better', 'same', 'worse', 'early')}}
     if sku_id:
         out['series'] = [{'provider': p, 'channel': PROVIDERS.get(p, p), 'weeks': series(w, start)} for (s, p), w in sorted(data.items(), key=lambda kv: kv[0][1]) if s == sku_id]

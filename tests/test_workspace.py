@@ -1,5 +1,5 @@
 import asyncio
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 import httpx
@@ -114,14 +114,22 @@ def test_bundle_cycle_and_links_dedup_quality(client):
     assert len(tasks) == len({t['object_ref'] for t in tasks})
 
 
-def test_supplier_order_receipt_ratings_and_permissions(client):
-    # Moscow date: from 21:00 UTC the UTC date is already yesterday for the order check.
-    from apps.api.services.marketplace_reports import today as moscow_today
+def test_supplier_order_receipt_ratings_and_permissions(client, monkeypatch, moscow_instant):
+    from apps.api.services import marketplace_reports
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz):
+            return moscow_instant.astimezone(tz)
+
+    monkeypatch.setattr(marketplace_reports, 'datetime', Clock)
+    today = moscow_instant.date()
     login(client)
     sid, product = supplier(client), sku(client)
     from test_procurement_conditions import terms
-    terms(client,product,sid,moq=10,pack_units=5,lead_days=14)
-    body = {'supplier_id': sid, 'sku_id': product['id'], 'quantity': 10, 'unit_cost': '100.25', 'expected_on': str(moscow_today())}
+    terms(client,product,sid,moq=10,pack_units=5,lead_days=14,effective_on='2026-11-01')
+    body = {'supplier_id': sid, 'sku_id': product['id'], 'quantity': 10, 'unit_cost': '100.25', 'expected_on': str(today)}
+    assert client.post('/purchase-orders', json={**body, 'expected_on': str(today-timedelta(days=1))}).status_code == 422
     assert client.post('/purchase-orders', json={**body, 'quantity': 11}).status_code == 422
     order = client.post('/purchase-orders', json=body).json()
     identity = order['id']
@@ -133,7 +141,7 @@ def test_supplier_order_receipt_ratings_and_permissions(client):
     assert client.patch('/purchase-orders/'+identity, json={'version': 2, 'action': 'ship'}).json()['status'] == 'in_transit'
     login(client, 'logistician')
     assert 'unit_cost' not in client.get('/purchase-orders').json()[0]
-    receipt = {'version': 3, 'received': 9, 'defective': 2, 'lot': 'LOT-1', 'expires_on': str(now().date()+timedelta(days=90))}
+    receipt = {'version': 3, 'received': 9, 'defective': 2, 'lot': 'LOT-1', 'expires_on': str(today+timedelta(days=90))}
     assert client.post('/purchase-orders/'+identity+'/receipt', json=receipt).json()['good_units'] == 7
     assert client.post('/purchase-orders/'+identity+'/receipt', json=receipt).status_code == 422
     login(client)

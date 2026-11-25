@@ -101,6 +101,9 @@ def pages(fetch, *, limit=100):
             break
 
 
+from ..customization import ValueFilter
+
+
 class TaskFilters(Filters):
     scope: Literal['mine', 'team'] = 'team'
     role: str = Field('', max_length=40)
@@ -114,6 +117,8 @@ class TaskFilters(Filters):
     preset: Literal['inbox', 'today', 'upcoming', 'undated', 'all', 'team'] = 'all'
     view: Literal['all', 'mine', 'approvals_mine', 'approvals_sent'] = 'all'
     type_code: str = Field('', max_length=40)
+    custom_filters: list[ValueFilter] = Field(default_factory=list, max_length=50)
+    only_attention: bool = False
     unassigned: bool = False
     team: Literal['people', 'workload', 'processes', 'done_7d'] | None = None
 
@@ -126,7 +131,8 @@ def tasks(db, user, body, settings):
     from ..calculation_center import whole_workspace
     from ..platform_tasks import listing_query
 
-    options = parse(body, TaskFilters).model_dump()
+    filters = parse(body, TaskFilters)
+    options = filters.model_dump(exclude={'custom_filters', 'only_attention'})
     team = options.pop('team')
     unassigned = options.pop('unassigned')
     employees = {r.id: r for r in db.scalars(select(Employee).where(Employee.tenant_id == user['tenant_id']))}
@@ -142,7 +148,7 @@ def tasks(db, user, body, settings):
             own_ids = [r.id for r in employees.values() if r.subject == user['id']]
         else:
             own_ids = None
-    query = listing_query(db, user, **options)
+    query = listing_query(db, user, **options, custom_filters=filters.custom_filters)
     if unassigned:
         query = query.where(Task.assignee_id.is_(None))
     if team == 'workload' and own_ids is not None:
@@ -161,12 +167,15 @@ def tasks(db, user, body, settings):
     marker = marks.task_marker(db, user, settings) if rows else None
     records = []
     for row in rows:
+        signal = marker({'status': row.status, 'due_at': row.due_at})
+        if filters.only_attention and signal is None:
+            continue
         person = employees.get(row.assignee_id)
         process = processes.get(row.id, (None, 'Вне процесса'))
         records.append(Record(((row.assignee_id, person.name if person else 'Без исполнителя'),
                                process), row.id, row.title,
                               link('/tasks/' + row.id),
-                              marker({'status': row.status, 'due_at': row.due_at}),
+                              signal,
                               sla.utc(row.due_at).date() if row.due_at else None))
     return count(body, records, (('employee', 'Сотрудники'), ('process', 'Процессы')),
                  'Задачи', 'Журнал задач', '/tasks')
@@ -205,6 +214,7 @@ class ContentFilters(Filters):
     has_issues: bool | None = None
     q: str = Field('', max_length=120)
     source: Literal['attention', 'design'] | None = None
+    only_attention: bool = False
 
 
 def content(db, user, body, settings):
@@ -214,10 +224,10 @@ def content(db, user, body, settings):
     options = parse(body, ContentFilters).model_dump()
     stage_names = {'photos': 'Фото', 'content': 'Материалы', 'validation': 'Проверка',
                    'confirmation': 'Подтверждение', 'status': 'Публикация'}
-    href = link('/factory', tab='queue', **options)
+    href = link('/factory', tab='queue', **{**options, 'only_attention': 'true' if options['only_attention'] else None})
     records = [Record((provider_group(r['provider']), (r['stage'], stage_names[r['stage']])),
                       r['id'], r['title'], link('/factory', tab='wizard', sku=r['sku_id']) if r['sku_id'] else href,
-                      marks.content(settings, r))
+                      r['attention'])
                for r in queue(db, user, **options, limit=None)['items']]
     return count(body, records, (('provider', 'Площадки'), ('stage', 'Этапы')), 'Карточки в очереди', 'Фабрика карточек', href,
                  source_notes(db, user, 'content', href, options['provider']))

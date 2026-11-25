@@ -6,6 +6,7 @@ export type Filters = {
   provider: string;
   assignee: string;
   has_issues: boolean;
+  only_attention: boolean;
   q: string;
   cursor?: string;
 };
@@ -35,6 +36,7 @@ export function readFilters(params: URLSearchParams): Filters {
     provider: ["wb", "ozon", "ym"].includes(provider) ? provider : "",
     assignee: params.get("assignee") ?? "",
     has_issues: params.get("has_issues") === "true",
+    only_attention: params.get("only_attention") === "true",
     q: params.get("q") ?? "",
     cursor: params.get("cursor") ?? undefined,
   };

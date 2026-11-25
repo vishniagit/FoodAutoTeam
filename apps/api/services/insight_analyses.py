@@ -37,7 +37,7 @@ def xyz_matrix(items):
             for a in 'ABC' for x in 'XYZ']
 
 
-def add_xyz(db, user, window, provider, items):
+def add_xyz(db, user, window, provider, items, *, matrix=True):
     from .abc_v2 import variation, variation_limits, xyz
     count = calc_settings.get(db, user['tenant_id'], 'abc.xyz_weeks')
     limits = variation_limits(db, user['tenant_id'])
@@ -52,7 +52,7 @@ def add_xyz(db, user, window, provider, items):
         values = weeks[row['id']]
         cv = variation(values) if totals['units']['complete'] and values[0] > 0 else None
         row.update(xyz=xyz(cv, limits), variation=wire(cv*100) if cv is not None else None)
-    return xyz_matrix(items)
+    return xyz_matrix(items) if matrix else []
 
 
 def inventory_value(rows, costs, skus, at, threshold=90, monetary=True):
@@ -156,15 +156,22 @@ def step_elasticity(before_price, after_price, before_units, after_units):
     return (after_units/before_units-1)/(after_price/before_price-1)
 
 
-def elasticity(db, user, window, provider='all'):
+def elasticity(db, user, window, provider='all', *, sku_id=None):
     from . import price_effect_v2 as price
     from .sales_coverage import SalesCoverage
-    min_steps = calc_settings.get(db, user['tenant_id'], 'insights.elasticity_steps')
-    min_units = calc_settings.get(db, user['tenant_id'], 'insights.elasticity_units')
-    data, start = price.weekly(db, user['tenant_id'], window.until, active_only=True)
-    markets = price.market_weeks(db, user['tenant_id'], start, window.until)
-    coverage = SalesCoverage(db, user['tenant_id'], start, window.until)
-    skus = {s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == user['tenant_id']))}
+    tenant = user['tenant_id']
+    min_steps = calc_settings.get(db, tenant, 'insights.elasticity_steps')
+    reason = f'Наблюдаемая связь цены и продаж. Две недели до / две после; контроль — выручка площадки. Для медианы нужно ценовых ступеней: {min_steps}; история до 13 недель.'
+    data, start = price.weekly(db, tenant, window.until, sku_id=sku_id, active_only=True,
+                              provider=provider if sku_id else 'all')
+    if not data:
+        return dict(period=window, items=[], reason=reason)
+    min_units = calc_settings.get(db, tenant, 'insights.elasticity_units')
+    # The comparison still uses every sale on the SKU's marketplaces.
+    markets = price.market_weeks(db, tenant, start, window.until,
+                                 providers={p for _, p in data if provider in ('all', p)})
+    coverage = SalesCoverage(db, tenant, start, window.until)
+    skus = {s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant, SKU.id.in_({s for s, _ in data})))}
     items = []
     for (sku_id, p), weeks in data.items():
         if provider != 'all' and p != provider: continue
@@ -190,7 +197,7 @@ def elasticity(db, user, window, provider='all'):
         items.append(dict(id=sku_id, name=sku.name, code=sku.code, provider=p, steps=len(steps),
                           elasticity=wire(median(steps)) if len(steps) >= min_steps else None,
                           confidence='Наблюдаемая связь' if len(steps) >= min_steps else f'Мало данных: минимум {min_steps}', points=points))
-    return dict(period=window, items=items, reason=f'Наблюдаемая связь цены и продаж. Две недели до / две после; контроль — выручка площадки. Для медианы нужно ценовых ступеней: {min_steps}; история до 13 недель.')
+    return dict(period=window, items=items, reason=reason)
 
 
 def romi(ad_revenue, margin, spend):

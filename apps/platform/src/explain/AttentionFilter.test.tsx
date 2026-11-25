@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { expect, it } from "vitest";
-import { AttentionTable } from "./AttentionFilter";
+import { expect, it, vi } from "vitest";
+import { AttentionFilter, AttentionTable } from "./AttentionFilter";
 
 it("filters marked rows and retains the count, legend and ability to reset", () => {
   const rows = [{ name: "Сигнал", marked: true }, { name: "Обычная строка", marked: false }];
@@ -24,4 +24,20 @@ it("filters marked rows and retains the count, legend and ability to reset", () 
   expect(screen.getByText("0 требуют внимания")).toBeTruthy();
   fireEvent.click(filter);
   expect(screen.getByText("Обычная строка")).toBeTruthy();
+});
+
+it("uses the server total on every page and keeps the filter removable during loading", () => {
+  const onChange = vi.fn();
+  const view = render(<AttentionFilter count={37} only={false} onChange={onChange} />);
+  const toggle = () => screen.getByRole<HTMLInputElement>("checkbox", { name: "Только требующие внимания" });
+  expect(screen.getByText("37 требуют внимания")).toBeTruthy();
+  fireEvent.click(toggle());
+  expect(onChange).toHaveBeenLastCalledWith(true);
+  view.rerender(<AttentionFilter only onChange={onChange} />);
+  expect(toggle().checked).toBe(true);
+  expect(screen.queryByText("0 требуют внимания")).toBeNull();
+  view.rerender(<AttentionFilter count={37} only onChange={onChange} />);
+  expect(screen.getByText("37 требуют внимания")).toBeTruthy();
+  fireEvent.click(toggle());
+  expect(onChange).toHaveBeenLastCalledWith(false);
 });

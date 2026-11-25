@@ -142,7 +142,11 @@ class TaskPage(BaseModel):
     next_cursor: str | None
 
 
-class TaskColumn(TaskPage):
+class TaskRegistryPage(TaskPage):
+    attention_total: int
+
+
+class TaskColumn(TaskRegistryPage):
     status: TaskStatus
 
 
@@ -160,7 +164,7 @@ class CommitteeCalendarEvent(BaseModel):
     href: str
 
 
-class TaskCalendar(TaskPage):
+class TaskCalendar(TaskRegistryPage):
     events: list[CommitteeCalendarEvent] = Field(default_factory=list)
     month: str
     timezone: str = 'Europe/Moscow'

@@ -9,10 +9,14 @@ import json
 import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from math import isfinite
+from typing import Literal
 from uuid import uuid4
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError
+from sqlalchemy import Float, Text, cast, false, func, select
+from sqlalchemy.dialects.postgresql import array
 
 from ..custom_models import CustomField, CustomFieldValue, SavedView
 from ..security import permissions
@@ -27,6 +31,76 @@ ENTITIES = {'product': ('catalog.read', 'catalog.write'), 'task': ('tasks.read',
 TYPES = ('text', 'number', 'date', 'select', 'url', 'bool')
 STATE_BYTES = 20000
 MAX_FIELDS = 50
+
+
+class ValueFilter(BaseModel):
+    key: str = Field(max_length=40)
+    op: Literal['eq', 'empty', 'filled', 'range']
+    value: str = Field('', max_length=500)
+    from_: str = Field('', alias='from', max_length=500)
+    to: str = Field('', max_length=500)
+
+
+def parse_value_filters(raw):
+    try:
+        return TypeAdapter(list[ValueFilter]).validate_json(raw)
+    except ValidationError:
+        raise HTTPException(422, 'Некорректные фильтры дополнительных полей') from None
+
+
+def value_filters(db, user, entity, object_id, filters):
+    if not filters:
+        return []
+    if len(filters) > MAX_FIELDS:
+        raise HTTPException(422, 'Слишком много фильтров дополнительных полей')
+    entity_access(user, entity)
+    tenant = user['tenant_id']
+    fields = {row.key: row for row in db.scalars(select(CustomField).where(
+        CustomField.tenant_id == tenant, CustomField.entity == entity, CustomField.active.is_(True),
+        CustomField.key.in_([item.key for item in filters])))}
+
+    def number(value):
+        try:
+            result = float(value.strip().replace(',', '.'))
+        except ValueError:
+            return None
+        return result if isfinite(result) else None
+
+    conditions = []
+    sqlite = db.get_bind().dialect.name == 'sqlite'
+    cell = (func.json_extract(CustomFieldValue.value, '$') if sqlite else
+            CustomFieldValue.value.op('#>>', return_type=Text)(array([], type_=Text)))
+    for item in filters:
+        field = fields.get(item.key)
+        if field is None or (item.op == 'eq' and not item.value):
+            continue
+        value = select(CustomFieldValue.id).where(CustomFieldValue.tenant_id == tenant,
+            CustomFieldValue.entity == entity, CustomFieldValue.field_id == field.id,
+            CustomFieldValue.object_id == object_id, cell.is_not(None), cell != '')
+        if item.op == 'empty':
+            conditions.append(~value.exists())
+            continue
+        comparable = cast(cell, Float) if field.type == 'number' else cell
+        def bound(raw):
+            return number(raw) if field.type == 'number' else raw
+
+        if item.op == 'eq':
+            if field.type == 'bool':
+                expected = int(item.value == 'true') if sqlite else item.value
+                predicate = cell == expected if item.value in ('true', 'false') else false()
+            else:
+                expected = bound(item.value)
+                predicate = comparable == expected if expected is not None else false()
+            value = value.where(predicate)
+        elif item.op == 'range':
+            if item.from_:
+                lower = bound(item.from_)
+                value = value.where(comparable >= lower if lower is not None else false())
+            if item.to:
+                upper = bound(item.to)
+                value = value.where(comparable <= upper if upper is not None else false())
+        conditions.append(value.exists())
+    return conditions
 
 
 def need(user, permission):

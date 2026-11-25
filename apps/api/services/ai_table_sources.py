@@ -168,7 +168,7 @@ def filtered(items, filters, sorts, cols):
     return items
 
 
-def get_rows(db, user, obj, filters, sorts, limit, cursor, since=None, until=None):
+def get_rows(db, user, obj, filters, sorts, limit, cursor, since=None, until=None, only_attention=False):
     from .ai_tables import digest, offset_cursor, encode_cursor
     from .cash_ledger import can_payroll
     key = obj.id.removeprefix('system:'); require_source(user, key)
@@ -185,15 +185,25 @@ def get_rows(db, user, obj, filters, sorts, limit, cursor, since=None, until=Non
         while len(CACHE) > 64: CACHE.popitem(last=False)
     cols = system_columns(obj, db)
     items = filtered(deepcopy(cached[1]), filters, sorts, cols)
-    fingerprint = digest([obj.id, cached[0], [f.model_dump() for f in filters], [s.model_dump() for s in sorts]])
+    signals = []
+    if items:
+        marker = system_attention(db, user, key, since, until)
+        signals = [marker(row) for row in items]
+    attention_total = sum(signal is not None for signal in signals)
+    marked_rows = [(position, row, signal) for position, (row, signal) in enumerate(zip(items, signals))
+                   if not only_attention or signal]
+    scope = [obj.id, cached[0], [f.model_dump() for f in filters], [s.model_dump() for s in sorts]]
+    if only_attention:
+        scope.append([r['id'] for _, r, _ in marked_rows])
+    fingerprint = digest(scope)
     offset = offset_cursor(cursor, fingerprint)
-    selected = items[offset:offset + limit]
-    marker = system_attention(db, user, key, since, until) if selected else None
-    return {'items': [{'id': r['id'], 'attention': marker(r), 'cells': {c.key: r.get(c.key) for c in cols}, 'version': 1, 'position': offset + i,
+    selected = marked_rows[offset:offset + limit]
+    return {'items': [{'id': r['id'], 'attention': signal, 'cells': {c.key: r.get(c.key) for c in cols}, 'version': 1, 'position': position,
                        'missing': {c.key: 'нет данных: поле отсутствует, доступ ограничен или загрузка неполна' for c in cols if r.get(c.key) is None}}
-                      for i, r in enumerate(selected)],
-            'next_cursor': encode_cursor({'q': fingerprint, 'offset': offset + limit}) if len(items) > offset + limit else None,
-            'version': 1, 'reason': 'нет данных: источник ещё не загружен или строки не прошли фильтр' if not items else None}
+                      for position, r, signal in selected],
+            'attention_total': attention_total,
+            'next_cursor': encode_cursor({'q': fingerprint, 'offset': offset + limit}) if len(marked_rows) > offset + limit else None,
+            'version': 1, 'reason': 'нет данных: источник ещё не загружен или строки не прошли фильтр' if not marked_rows else None}
 
 
 def check_lookup_field(user, column, field):

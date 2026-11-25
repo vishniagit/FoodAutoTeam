@@ -204,6 +204,7 @@ class Generated(Created):
 
 
 class DecisionPage(Strict):
+    attention_total: int
     items: list[Action]
     next_cursor: str | None
 
@@ -232,5 +233,6 @@ class SignalTask(Strict):
 
 
 class SignalTasks(Strict):
+    attention_total: int
     items: list[SignalTask]
     next_cursor: str | None

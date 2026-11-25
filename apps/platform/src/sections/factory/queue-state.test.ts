@@ -21,6 +21,7 @@ it("round trips filters and cursor in the address, preserves attention, resets c
     provider: "ozon",
     assignee: "artist",
     has_issues: true,
+    only_attention: true,
     q: "Гранола & орехи",
   });
   const next = new URL(href, "https://example.test").searchParams;
@@ -29,6 +30,7 @@ it("round trips filters and cursor in the address, preserves attention, resets c
     provider: "ozon",
     assignee: "artist",
     has_issues: true,
+    only_attention: true,
     q: "Гранола & орехи",
     cursor: undefined,
   });

@@ -3,6 +3,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from ...security import db_session, require
 from ...services import platform_products as service
+from ...services.customization import parse_value_filters
 from . import core_schemas as s
 from . import product_schemas as p
 
@@ -17,11 +18,14 @@ def listing(q: str = Query('', max_length=120), status: Literal['active', 'draft
             category: str = Query('', max_length=100), stock_level: Literal['all', 'none', 'low', 'available'] = 'all',
             attention_reason: str = Query('', max_length=64),
             attention: bool = False, only_attention: bool = False, direction: Literal['asc', 'desc'] | None = None,
+            custom_filters: str = Query('[]', max_length=20000),
             cursor: str | None = Query(None, max_length=2048), limit: int = Query(50, ge=1, le=200),
             user=Depends(require('catalog.read')), db=Depends(read_session)):
     return service.listing(db, user, q=q, status=status, provider=provider, no_sales=no_sales, has_cost=has_cost,
                            abc=abc, sort=sort, cursor=cursor, limit=limit, category=category,
-                           stock_level=stock_level, attention=attention, attention_reason=attention_reason, direction=direction, period=period, only_attention=only_attention, lost_filter=lost_filter)
+                           stock_level=stock_level, attention=attention, attention_reason=attention_reason, direction=direction,
+                           period=period, only_attention=only_attention, lost_filter=lost_filter,
+                           custom_filters=parse_value_filters(custom_filters))
 
 
 @router.get('/matching', response_model=p.Matching)

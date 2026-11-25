@@ -6,11 +6,11 @@ import type { Attention } from "./model";
 
 export function AttentionFilter({
   count, only, onChange,
-}: { count: number; only: boolean; onChange: (value: boolean) => void }) {
+}: { count?: number; only: boolean; onChange: (value: boolean) => void }) {
   if (!count && !only) return null;
   return (
     <div className="explain-attention-controls">
-      <Badge tone="warning">{t.count(count)}</Badge>
+      {count !== undefined && <Badge tone="warning">{t.count(count)}</Badge>}
       <label><input type="checkbox" checked={only} onChange={(event) => onChange(event.target.checked)} />{t.only}</label>
       <span className="explain-attention-legend">
         <AttentionMark level="serious">{t.serious}</AttentionMark>

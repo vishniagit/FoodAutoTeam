@@ -1,6 +1,6 @@
 import { ExplainValue } from "../../explain/ExplainValue";
 import { countRequest } from "../../explain/operational";
-import { AttentionFilter, useAttentionFilter } from "../../explain/AttentionFilter";
+import { AttentionFilter } from "../../explain/AttentionFilter";
 import { AttentionLabel } from "../../explain/AttentionLabel";
 import { decisionResult, DecisionError } from "./decision-result";
 import DecisionPreview from "./DecisionPreview";
@@ -842,13 +842,14 @@ function DecisionList({
     [selected, setSelected] = useState<string[]>([]),
     [inspect, setInspect] = useState<string | null>(() => new URLSearchParams(location.search).get("action"));
   const [reason, setReason] = useState("");
+  const [onlyAttention, setOnlyAttention] = useState(false);
   const query = useInfiniteQuery({
-    queryKey: [...queryKey, "decisions", filters],
+    queryKey: [...queryKey, "decisions", filters, onlyAttention],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam, signal }) =>
       result(
         api.GET("/v3/autopilot/decisions", {
-          params: { query: { ...filters, cursor: pageParam } },
+          params: { query: { ...filters, only_attention: onlyAttention, cursor: pageParam } },
           signal,
         }),
       ),
@@ -863,8 +864,7 @@ function DecisionList({
         ? 1500
         : false,
   });
-  const filtered = useAttentionFilter(query.data?.pages.flatMap((page) => page.items) ?? [], (row) => !!row.attention);
-  const items = filtered.rows;
+  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
   type Decision = (typeof items)[number];
   const selectionControl = (item: Decision) => !journal && canDecide && item.status === "draft" && item.preview.can_confirm !== false ? (
     <Checkbox
@@ -942,7 +942,8 @@ function DecisionList({
       aside={<Button onClick={() => void query.refetch()}>{t.refresh}</Button>}
     >
       <State query={query} />
-      <AttentionFilter {...filtered.controls} />
+      <AttentionFilter count={query.data?.pages[0]?.attention_total} only={onlyAttention}
+        onChange={(only) => { setSelected([]); setOnlyAttention(only); }} />
       {!journal &&
         canDecide &&
         items.some((item) => item.status === "draft") && (
@@ -1224,26 +1225,27 @@ function ActionInspector({
 }
 
 function SignalTasks({ select }: { select: (item: SearchItem) => void }) {
+  const [onlyAttention, setOnlyAttention] = useState(false);
   const query = useInfiniteQuery({
-    queryKey: [...queryKey, "signals"],
+    queryKey: [...queryKey, "signals", onlyAttention],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam, signal }) =>
       result(
         api.GET("/v3/autopilot/signals", {
-          params: { query: { cursor: pageParam } },
+          params: { query: { only_attention: onlyAttention, cursor: pageParam } },
           signal,
         }),
       ),
     getNextPageParam: (last) => last.next_cursor ?? undefined,
     staleTime: 60_000,
   });
-  const filtered = useAttentionFilter(query.data?.pages.flatMap((page) => page.items) ?? [], (row) => !!row.attention);
-  const items = filtered.rows;
+  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <Card title={t.signals}>
       <p className="muted">{t.signalHint}</p>
       <State query={query} />
-      <AttentionFilter {...filtered.controls} />
+      <AttentionFilter count={query.data?.pages[0]?.attention_total} only={onlyAttention}
+        onChange={setOnlyAttention} />
       {query.data &&
         (items.length ? (
           <ul className="live-list">

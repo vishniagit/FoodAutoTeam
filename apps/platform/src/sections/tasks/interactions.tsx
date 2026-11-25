@@ -13,7 +13,8 @@ import { f3 } from "../autopilot/f3-copy";
 import { moscowDate } from "./model";
 import { Button, Select } from "../../ui/primitives";
 import { undoToast } from "../../ui/UndoToast";
-import { taskQuery, type Filters, type Task } from "./model";
+import type { Task } from "./model";
+import type { TaskListQuery } from "./created";
 import { tasksKey } from "./queries";
 import { failure } from "../../ui/Operations";
 
@@ -389,19 +390,11 @@ export function TaskBulkActions({
   );
 }
 export function SelectAllTasks({
-  filters,
-  q,
-  preset = "all",
-  view = "all",
-  period,
+  query,
   select,
   count,
 }: {
-  filters: Filters;
-  q: string;
-  preset?: "inbox" | "today" | "upcoming" | "undated" | "all" | "team";
-  view?: "all" | "mine" | "approvals_mine" | "approvals_sent";
-  period?: { due_from: string; due_until: string };
+  query: TaskListQuery;
   select: (items: Task[]) => void;
   count: number;
 }) {
@@ -422,11 +415,7 @@ export function SelectAllTasks({
                 api.GET("/v3/tasks", {
                   params: {
                     query: {
-                      ...taskQuery(filters),
-                      ...period,
-                      q,
-                      preset,
-                      view,
+                      ...query,
                       cursor,
                       limit: 200,
                     },

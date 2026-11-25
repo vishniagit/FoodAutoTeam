@@ -363,7 +363,8 @@ def media_followup(db, row, after):
     log(db, user, 'factory.media_queued', {'action_id': row.id, 'media_action_id': row.response['media_action_id']})
 
 
-def queue(db, user, *, stage=None, provider=None, assignee=None, has_issues=None, q='', limit=50, cursor=None, source=None):
+def queue(db, user, *, stage=None, provider=None, assignee=None, has_issues=None, q='', limit=50, cursor=None, source=None,
+          only_attention=False):
     """Compose snapshots and visible tasks in batches. No per-card SQL or connector calls.
 
     Counters describe the complete filtered selection, before the keyset window.
@@ -373,11 +374,13 @@ def queue(db, user, *, stage=None, provider=None, assignee=None, has_issues=None
     from collections import Counter
     from ..workspace_models import Employee
     from .task_visibility import query_visible_tasks
-    from . import editor_queue_paging as paging
+    from . import attention_rules, dd2_attention, editor_queue_paging as paging
     from .pagination import utc
     access(user)
-    digest, mark, as_of = paging.scope(user, 'factory.queue', dict(stage=stage, provider=provider,
-        assignee=assignee, has_issues=has_issues, q=q, source=source), cursor)
+    filters = dict(stage=stage, provider=provider, assignee=assignee, has_issues=has_issues, q=q, source=source)
+    if only_attention:
+        filters['only_attention'] = True
+    digest, mark, as_of = paging.scope(user, 'factory.queue', filters, cursor)
     tenant = user['tenant_id']
     cards = products.content_queue(db, user)
     tasks = list(db.scalars(query_visible_tasks(user).where(Task.source == content_v2.TASK_SOURCE,
@@ -450,6 +453,12 @@ def queue(db, user, *, stage=None, provider=None, assignee=None, has_issues=None
         and (assignee is None or (not i['assignee_id'] if assignee == 'unassigned' else i['assignee_id'] == assignee))
         and (has_issues is None or bool(i['issues']) == has_issues)
         and (not q or q.casefold() in (i['title'] + ' ' + (i.get('sku_code') or '')).casefold())]
+    settings = attention_rules.read(db, user)
+    for row in items:
+        row['attention'] = dd2_attention.content(settings, row)
+    marked = [row for row in items if row['attention']]
+    if only_attention:
+        items = marked
     items.sort(key=lambda i: (i['updated_at'], i['id']), reverse=True)
     stages = {s: 0 for s in ('photos', 'content', 'validation', 'confirmation', 'status')}
     stages.update(Counter(i['stage'] for i in items))
@@ -461,6 +470,7 @@ def queue(db, user, *, stage=None, provider=None, assignee=None, has_issues=None
     selected = window if limit is None else window[:limit]
     last = selected[-1] if selected else None
     return dict(items=selected, reason=None if selected else 'нет данных: по выбранным условиям карточек нет', total=total,
+        attention_total=sum(datetime.fromisoformat(row['updated_at']) <= as_of for row in marked),
         stage_counts=stages, provider_counts=providers,
         assignees=[dict(id=key, name=name or 'Нет данных об имени') for key, name in sorted(available_assignees.items())],
         next_cursor=paging.bookmark(digest, as_of, datetime.fromisoformat(last['updated_at']), last['id']) if limit is not None and len(window) > limit else None)

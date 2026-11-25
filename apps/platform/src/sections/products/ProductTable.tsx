@@ -27,6 +27,7 @@ export function ProductTable({
   return (
     <DataTable
       tableId="products.registry"
+      serverCustomFilters
       caption={p.registry}
       data={data}
       columns={columns}
