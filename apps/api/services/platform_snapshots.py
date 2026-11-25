@@ -313,6 +313,19 @@ def tick(engine, *, at=None, months=None):
                                 for kind in ('sales_signals', 'sales_prices') for days in (7, 30)]
                 if 'finance.read' in permissions(user):
                     desired += [(kind, {'month': month}) for kind in ('pnl_month', 'product_economics', 'expense_structure') for month in default_months]
+                if 'reports.read' in permissions(user):
+                    # XF2: «Аналитика» keys carry the rolling 30-day window, so every new
+                    # day starts cold and the first reader saw «Данные готовятся».
+                    # Warm the default view (30 days, all marketplaces) ahead of time,
+                    # with exactly the parameters the HTTP routes derive.
+                    try:
+                        from .insights_v3 import parameters as insight_parameters
+                        view = insight_parameters(db, user)
+                        authorize(user, 'insights', view)
+                        desired += [('insights', view), ('insight_analyses', {
+                            'since': view['since'], 'until': view['until'], 'provider': 'all', 'threshold': 90})]
+                    except HTTPException:
+                        pass
             for kind, params in desired:
                 with Session(engine) as db:
                     pk, _ = identity(db, user, kind, params)

@@ -1,6 +1,7 @@
 """Private bot acceptance using disposable SQLite and a fake Telegram server."""
 from datetime import datetime, timedelta, timezone
 import json
+import urllib.error
 
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
@@ -16,7 +17,7 @@ from apps.api.local_account_models import LocalAccount
 from apps.api.models import Audit, SKU
 from apps.api.workspace_models import Employee
 from apps.api.domains.telegram_report_bot import router
-from apps.api.services import telegram_report_bot as bot, telegram_report_settings as config, telegram_report as tg
+from apps.api.services import queue_health, telegram_report_bot as bot, telegram_report_settings as config, telegram_report as tg
 from test_telegram_report_settings import sales
 
 ROOT='/v2/settings/telegram-report/bot'
@@ -318,9 +319,28 @@ def test_poll_error_diagnostics_never_include_provider_description_or_token(menu
         assert calls==[]
 
 
-def test_poll_timeout_has_distinct_safe_diagnostic(menu):
+def test_poll_timeout_has_distinct_safe_diagnostic(menu,monkeypatch):
     _,engine,_,_=menu
     def timeout(*_args,**_kwargs):raise TimeoutError('https://private-token/api')
     result=bot.tick(engine,transport=timeout)
-    assert result['status']=='poll_failed' and result['diagnostic_code']=='NETWORK_TIMEOUT'
+    # A single lost poll is retried by the next cycle and is not a failed stage.
+    assert result['status']=='network_retry' and result['diagnostic_code']=='NETWORK_TIMEOUT'
     assert 'private' not in str(result)
+    assert queue_health.stage_observation('telegram_menu',result,datetime.now(timezone.utc),datetime.now(timezone.utc))['status']=='waiting'
+    later=datetime.now(timezone.utc)+timedelta(seconds=bot.NETWORK_GRACE_SECONDS+1)
+    monkeypatch.setattr(bot,'now',lambda:later)
+    result=bot.tick(engine,transport=timeout)
+    assert result['status']=='poll_failed' and result['diagnostic_code']=='NETWORK_TIMEOUT'
+    observed=queue_health.stage_observation('telegram_menu',result,later,later)
+    assert observed['status']=='failed' and observed['error_code']=='NETWORK_TIMEOUT'
+
+
+def test_poll_network_outage_clock_resets_after_success(menu,monkeypatch):
+    _,engine,_,_=menu
+    def refused(*_args,**_kwargs):raise urllib.error.URLError(ConnectionRefusedError('refused'))
+    assert bot.tick(engine,transport=refused)['status']=='network_retry'
+    assert bot.tick(engine,transport=lambda *_args,**_kwargs:[])['status'] in {'initialized','complete'}
+    later=datetime.now(timezone.utc)+timedelta(seconds=bot.NETWORK_GRACE_SECONDS+1)
+    monkeypatch.setattr(bot,'now',lambda:later)
+    result=bot.tick(engine,transport=refused)
+    assert result['status']=='network_retry' and result['diagnostic_code']=='NETWORK_ERROR'

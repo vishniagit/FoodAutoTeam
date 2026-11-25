@@ -43,7 +43,7 @@ def stage_observation(stage,result,started,finished,code=''):
         code=result.get('diagnostic_code') if result.get('diagnostic_code') in ERROR_CODES else 'HANDLER_ERROR'
     if not code and result.get('failed') and stage!='delivery':code='HANDLER_ERROR'
     state='failed' if code else 'disabled' if status=='disabled' else 'unconfigured' if status in {
-        'tenant_not_bound','bot_not_connected','not_configured'} else 'waiting' if status in {'leased','lease_expired','busy','cooldown','waiting_for_sales'} else 'succeeded'
+        'tenant_not_bound','bot_not_connected','not_configured'} else 'waiting' if status in {'leased','lease_expired','busy','cooldown','waiting_for_sales','network_retry'} else 'succeeded'
     output={'status':state,'started_at':utc(started).isoformat(),'finished_at':utc(finished).isoformat(),
         'duration_ms':max(0,int((utc(finished)-utc(started)).total_seconds()*1000)),
         'error_code':code if code in ERROR_CODES else ''}
