@@ -296,6 +296,24 @@ def test_worker_warms_roles_current_and_previous_month_and_refreshes_without_tra
     assert calls
 
 
+def test_worker_warms_default_insights_so_the_first_reader_of_a_new_day_gets_data(engine, monkeypatch):
+    """XF2: «Аналитика» keys carry the rolling 30-day window; the worker warms the default view."""
+    from apps.api.services import insight_analyses, insights_v3
+    calls = []
+    def compute(db, user, kind, params):
+        calls.append((user['id'], kind, params))
+        return {'kind': kind}
+    monkeypatch.setattr(service, 'compute', compute)
+    assert service.tick(engine)['failed'] == 0
+    assert {kind for subject, kind, _ in calls if subject == 'local:head'} >= {'insights', 'insight_analyses'}
+    user = actor(engine)
+    with Session(engine) as db:
+        assert insights_v3.read(db, user)['kind'] == 'insights'
+    with Session(engine) as db:
+        assert insight_analyses.read(db, user)['kind'] == 'insight_analyses'
+    assert service.tick(engine)['refreshed'] == 0
+
+
 def test_sse_only_streams_current_subject_scope_and_has_sub_five_second_poll(engine, monkeypatch):
     from apps.api.domains.platform_v3 import events
     from starlette.requests import Request

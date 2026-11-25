@@ -43,6 +43,9 @@ DRAFT_SECONDS=1800
 BINDING_DAYS=30
 LEASE_SECONDS=180
 MAX_UPDATES=5
+# A single lost poll is picked up by the next cycle (~40 s) without losing input:
+# only a network failure that lasts this long is reported as a failed stage.
+NETWORK_GRACE_SECONDS=300
 SECTIONS={'total':'Общая выручка','channels':'Выручка по площадкам','leaders':'Лидеры продаж','volume':'Количество продаж','returns':'Возвраты'}
 PROVIDERS={'wb':'WB','ozon':'Ozon','ym':'Яндекс Маркет'}
 PERIODS={'previous_day':'Вчера','last_7_days':'Последние 7 дней','previous_week':'Предыдущая неделя','month_to_date':'Текущий месяц','previous_month':'Предыдущий месяц'}
@@ -446,7 +449,9 @@ def acquire_lease(engine,tenant):
         config.lock_tenant(db,tenant);previous=latest(db,tenant,POLL)
         if previous and previous.snapshot['phase'] in {'acquired','cooldown'} and aware(datetime.fromisoformat(previous.snapshot['expires_at']))>aware(now()):return None
         token=str(uuid4())
-        write(db,tenant,POLL,{'lease_id':token,'phase':'acquired','expires_at':(aware(now())+timedelta(seconds=LEASE_SECONDS)).isoformat()})
+        since=previous.snapshot.get('network_since') if previous else None
+        write(db,tenant,POLL,{'lease_id':token,'phase':'acquired','expires_at':(aware(now())+timedelta(seconds=LEASE_SECONDS)).isoformat(),
+            **({'network_since':since} if isinstance(since,str) else {})})
         db.commit();return token
 
 
@@ -455,12 +460,13 @@ def lease_current(db,tenant,token):
     return bool(row and row.snapshot['lease_id']==token and row.snapshot['phase']=='acquired' and aware(datetime.fromisoformat(row.snapshot['expires_at']))>aware(now()))
 
 
-def release_lease(engine,tenant,token,retry_after_seconds=0):
+def release_lease(engine,tenant,token,retry_after_seconds=0,network_since=None):
     with Session(engine) as db:
         config.lock_tenant(db,tenant)
         if lease_current(db,tenant,token):
             write(db,tenant,POLL,{'lease_id':token,'phase':'cooldown' if retry_after_seconds else 'released',
-                'expires_at':(aware(now())+timedelta(seconds=retry_after_seconds)).isoformat()});db.commit()
+                'expires_at':(aware(now())+timedelta(seconds=retry_after_seconds)).isoformat(),
+                **({'network_since':network_since.isoformat()} if network_since else {})});db.commit()
 
 
 def advance_offset(engine,tenant,token,offset,started_at):
@@ -488,7 +494,16 @@ def tick(engine,*,transport=None):
     call=transport or tg.call;secret=config.secret_values()['TELEGRAM_BOT_TOKEN'];base=os.environ.get('TELEGRAM_API_URL') or tg.API
     def rpc(method,payload):return call(secret,method,payload,base=base,timeout=5)
     response={'status':'complete','handled':0,'reply_unknown':0}
-    retry_after_seconds=0
+    retry_after_seconds=0;network_since=None
+    def network(code):
+        # Keep the first failure time across cycles; report only a lasting outage.
+        nonlocal network_since
+        with Session(engine) as db:row=latest(db,tenant,POLL)
+        raw=row.snapshot.get('network_since') if row else None
+        try:network_since=aware(datetime.fromisoformat(raw)) if isinstance(raw,str) else aware(now())
+        except ValueError:network_since=aware(now())
+        lasting=(aware(now())-network_since).total_seconds()>=NETWORK_GRACE_SECONDS
+        return {**response,'status':'poll_failed' if lasting else 'network_retry','diagnostic_code':code}
     try:
         with Session(engine) as db:cursor=latest(db,tenant,OFFSET)
         if cursor is None:
@@ -525,9 +540,9 @@ def tick(engine,*,transport=None):
         code={401:'TELEGRAM_UNAUTHORIZED',403:'TELEGRAM_FORBIDDEN',409:'TELEGRAM_CONFLICT',429:'TELEGRAM_RATE_LIMIT'}.get(error.status,'TELEGRAM_HTTP_ERROR')
         return {**response,'status':'telegram_unavailable','error_code':error.status,'diagnostic_code':code,
             **({'retry_after_seconds':error.retry_after_seconds} if getattr(error,'retry_after_seconds',None) is not None else {})}
-    except (TimeoutError,socket.timeout):return {**response,'status':'poll_failed','diagnostic_code':'NETWORK_TIMEOUT'}
+    except (TimeoutError,socket.timeout):return network('NETWORK_TIMEOUT')
     except urllib.error.URLError as error:
-        return {**response,'status':'poll_failed','diagnostic_code':'NETWORK_TIMEOUT' if isinstance(error.reason,TimeoutError) else 'NETWORK_ERROR'}
+        return network('NETWORK_TIMEOUT' if isinstance(error.reason,TimeoutError) else 'NETWORK_ERROR')
     except (ValueError,TypeError):return {**response,'status':'poll_failed','diagnostic_code':'INVALID_RESPONSE'}
     except Exception:return {**response,'status':'poll_failed','diagnostic_code':'HANDLER_ERROR'}
-    finally:release_lease(engine,tenant,token,retry_after_seconds)
+    finally:release_lease(engine,tenant,token,retry_after_seconds,network_since)
