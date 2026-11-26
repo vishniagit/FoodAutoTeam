@@ -37,7 +37,9 @@ def state(link):
 def propose(db, source, parsed, actor):
     tenant = source.tenant_id
     skus = list(db.scalars(select(SKU).where(SKU.tenant_id == tenant)))
-    by_code = {s.code: s for s in skus}
+    from .catalog_codes import resolver, lookup_key
+    current, previous = resolver(db, tenant, skus)
+    by_code = {**previous, **current}
     existing = {l.internal_key: l for l in db.scalars(select(Link).where(Link.tenant_id == tenant))}
     known = defaultdict(set)
     for link in db.scalars(select(ProductLink).where(ProductLink.tenant_id == tenant, ProductLink.system == 'onec', ProductLink.status == 'confirmed')):
@@ -49,12 +51,12 @@ def propose(db, source, parsed, actor):
         if not internal: continue
         # Existing human/rejected decisions survive future downloads unchanged.
         if internal in existing: continue
-        codes = {r['catalog_code'] for r in rows if r['catalog_code']}
+        codes = {lookup_key(r['catalog_code']) for r in rows if r['catalog_code']}
         onec = {r['onec_code'] for r in rows if r['onec_code']}
         candidates = {(by_code[c].id, Decimal(1)) for c in codes if c in by_code}
         unknown_code = any(c not in by_code for c in codes)
         for c in onec: candidates |= known[c]
-        exact = len(candidates) == 1 and not unknown_code and len(codes) <= 1 and len(onec) <= 1 and bool(rows[0]['article'] or onec)
+        exact = len(candidates) == 1 and not unknown_code and len(onec) <= 1 and bool(rows[0]['article'] or onec)
         if not candidates:
             ranked = sorted(skus, key=lambda s: SequenceMatcher(None, internal, norm(s.name)).ratio(), reverse=True)
             candidates = {(ranked[0].id, Decimal(1))} if ranked and SequenceMatcher(None, internal, norm(ranked[0].name)).ratio() >= .45 else set()

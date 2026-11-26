@@ -23,6 +23,7 @@ from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 from sqlalchemy import case, func, select
 from ..models import SKU, now
+from .catalog_codes import lookup_key, resolver
 from ..warehouse_stock_models import WarehouseStockSnapshot as Snapshot, WarehouseStockRow as Row, IntegrationKey, OnecStockSettings
 from ..workspace_models import ImportBatch, ProductLink
 from zoneinfo import ZoneInfo
@@ -282,7 +283,8 @@ def article_links(db, tenant):
 
 
 def catalog(db, tenant):
-    skus = {s.code: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant))}
+    current, previous = resolver(db, tenant)
+    skus = {**previous, **current, **{sku.code: sku for sku in current.values()}}
     by_id = {s.id: s for s in skus.values()}
     for code, link in article_links(db, tenant).items():
         if link.sku_id in by_id:
@@ -292,6 +294,7 @@ def catalog(db, tenant):
     for decision in db.scalars(select(FulfillmentDecision).where(FulfillmentDecision.tenant_id == tenant,
             FulfillmentDecision.kind == 'article', FulfillmentDecision.status.not_in(('confirmed_claude', 'confirmed_human')))):
         skus.pop(decision.code, None)
+        skus.pop(lookup_key(decision.code), None)
     return skus
 
 
@@ -319,10 +322,11 @@ def totals_by_sku(db, tenant, items):
         if item['warehouse'] not in excluded:
             quantities[code] += item['quantity']
     for code, qty in quantities.items():
-        sku = skus.get(code)
+        matched_code = code if code in skus else lookup_key(code)
+        sku = skus.get(matched_code)
         if sku:
             matched[code] = sku
-            factor = links[code].unit_factor if code in links else Decimal(1)
+            factor = links[matched_code].unit_factor if matched_code in links else Decimal(1)
             totals[sku.id] = totals.get(sku.id, Decimal(0)) + qty * factor
     return skus, matched, totals, quantities, names
 
@@ -371,8 +375,9 @@ def load(db, user, items, as_of, *, source, filename='', warnings=(), dry_run=Tr
     affected = {s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant))}
     if previous:
         for item in snapshot_items(db, tenant, previous):
-            if item['code'] in skus:
-                sku = skus[item['code']]
+            code = item['code']
+            sku = skus.get(code) or skus.get(lookup_key(code))
+            if sku:
                 affected[sku.id] = sku
     before = {sid for sid in affected if sid not in sku_totals}
     changes = [{'code': s.code, 'name': s.name, 'before': s.stock, 'after': units(sku_totals.get(sid, 0))}
@@ -440,11 +445,12 @@ def overview(db, tenant):
     excluded = set(config.excluded_warehouses if config else [])
     products, warehouses = {}, {}
     for r in db.scalars(select(Row).where(Row.tenant_id == tenant, Row.snapshot_id == snapshot.id).order_by(Row.code)):
-        sku = skus.get(r.code)
+        matched_code = r.code if r.code in skus else lookup_key(r.code)
+        sku, link = skus.get(matched_code), links.get(matched_code)
         p = products.setdefault(r.code, {'code': r.code, 'name_1c': r.name, 'sku': {'id': sku.id, 'name': sku.name, 'status': sku.status, 'stock': sku.stock} if sku else None,
-                                         'has_decision': r.code in reviewed,
-                                         'factor': fmt(links[r.code].unit_factor) if r.code in links else '1',
-                                         'link_id': links[r.code].id if r.code in links else None,
+                                         'has_decision': r.code in reviewed or matched_code in reviewed,
+                                         'factor': fmt(link.unit_factor) if link else '1',
+                                         'link_id': link.id if link else None,
                                          'total': Decimal(0), 'warehouses': {}})
         p['name_1c'] = p['name_1c'] or r.name
         p['total'] += r.quantity

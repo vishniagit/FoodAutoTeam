@@ -1,0 +1,116 @@
+.mx-actions,
+.mx-row-actions {
+  flex-wrap: wrap;
+}
+.mx-filters {
+  display: grid;
+  grid-template-columns: minmax(12rem, 2fr) repeat(3, minmax(8rem, 1fr));
+  gap: var(--s3);
+}
+.mx-table-scroll {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.mx-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  font-size: var(--type-body-size);
+}
+.mx-table th,
+.mx-table td {
+  min-width: 4.5rem;
+  padding: var(--s2);
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.mx-table th {
+  background: var(--surface);
+  height: auto;
+  white-space: normal;
+  /* Headers wrap only between words: «Штрихко/д» was split mid-word at 1440. */
+  overflow-wrap: normal;
+}
+.mx-table td:nth-child(3) {
+  min-width: 12rem;
+}
+.mx-row-actions {
+  display: flex;
+  margin-top: var(--s1);
+}
+.mx-id {
+  flex-wrap: wrap;
+}
+.mx-aliases {
+  display: block;
+}
+.mx-list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.mx-component,
+.mx-group {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-group);
+  padding: var(--s3);
+  min-width: 0;
+}
+.mx-group summary {
+  cursor: pointer;
+}
+.mx-group ul {
+  padding-top: var(--s3);
+}
+.mx-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .mx-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .mx-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mx-filters > :first-child {
+    grid-column: 1 / -1;
+  }
+  .mx-table,
+  .mx-table tbody,
+  .mx-table tr {
+    display: block;
+  }
+  .mx-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .mx-table tr {
+    padding: var(--s2);
+    border-bottom: 1px solid var(--border);
+  }
+  .mx-table td,
+  .mx-table td:nth-child(3) {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(6rem, 1fr) minmax(0, 2fr);
+    gap: var(--s2);
+    border: 0;
+  }
+  .mx-table td::before {
+    content: attr(data-label);
+    grid-row: span 2;
+    color: var(--muted);
+  }
+}

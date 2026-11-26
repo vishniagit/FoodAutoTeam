@@ -42127,6 +42127,564 @@
         }
       }
     },
+    "/v3/products/matrix": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog-matrix"
+        ],
+        "summary": "Registry",
+        "operationId": "registry_v3_products_matrix_get",
+        "parameters": [
+          {
+            "name": "only_issues",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Only Issues"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "product",
+                "bundle",
+                "component"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "active",
+                "paused",
+                "archived",
+                "draft"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatrixRegistry"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/matrix/preview": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog-matrix"
+        ],
+        "summary": "Preview",
+        "operationId": "preview_v3_products_matrix_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkbookInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatrixPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/matrix/apply": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog-matrix"
+        ],
+        "summary": "Apply",
+        "operationId": "apply_v3_products_matrix_apply_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatrixApply"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatrixResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/matrix/decision": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog-matrix"
+        ],
+        "summary": "Decide",
+        "operationId": "decide_v3_products_matrix_decision_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatrixDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatrixPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/matrix/export": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog-matrix"
+        ],
+        "summary": "Export",
+        "operationId": "export_v3_products_matrix_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/items/{id}/code": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog-matrix"
+        ],
+        "summary": "Change Code",
+        "operationId": "change_code_v3_products_catalog_items__id__code_post",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Choice"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/items/{id}/codes": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog-matrix"
+        ],
+        "summary": "Codes",
+        "operationId": "codes_v3_products_catalog_items__id__codes_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeHistory"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/items/{id}/codes/release": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog-matrix"
+        ],
+        "summary": "Release Code",
+        "operationId": "release_code_v3_products_catalog_items__id__codes_release_post",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseCode"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/matrix/items": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog-matrix"
+        ],
+        "summary": "Create Item",
+        "operationId": "create_item_v3_products_matrix_items_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatrixCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Choice"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/matrix/items/{id}/data": {
+      "patch": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog-matrix"
+        ],
+        "summary": "Edit Data",
+        "operationId": "edit_data_v3_products_matrix_items__id__data_patch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatrixData"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Choice"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/matrix/items/{id}/bundle": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog-matrix"
+        ],
+        "summary": "Edit Bundle",
+        "operationId": "edit_bundle_v3_products_matrix_items__id__bundle_put",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatrixBundle"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedBundle"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/products": {
       "get": {
         "tags": [
@@ -66065,6 +66623,22 @@
               "type": "string",
               "default": "all",
               "title": "State"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
             }
           }
         ],
@@ -91550,6 +92124,55 @@
         ],
         "title": "Applied"
       },
+      "AppliedItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Id"
+          },
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "code_differs",
+              "data_differs",
+              "card_link",
+              "missing_sku",
+              "composition_differs",
+              "ff_code",
+              "not_in_matrix",
+              "matrix_error",
+              "needs_decision",
+              "warning"
+            ],
+            "title": "Kind"
+          },
+          "sku_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "row",
+          "kind",
+          "sku_id"
+        ],
+        "title": "AppliedItem"
+      },
       "ApplyLotCost": {
         "properties": {
           "version": {
@@ -99114,6 +99737,93 @@
           "financial"
         ],
         "title": "ClusterSearchReport"
+      },
+      "CodeAlias": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "replaced_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Replaced At"
+          },
+          "replaced_by": {
+            "type": "string",
+            "title": "Replaced By"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "replaced_at",
+          "replaced_by",
+          "source"
+        ],
+        "title": "CodeAlias"
+      },
+      "CodeChange": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "pattern": "^[\\w.-]+$",
+            "title": "Code"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "code",
+          "reason"
+        ],
+        "title": "CodeChange"
+      },
+      "CodeHistory": {
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/Choice"
+          },
+          "aliases": {
+            "items": {
+              "$ref": "#/components/schemas/CodeAlias"
+            },
+            "type": "array",
+            "title": "Aliases"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductEvent"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current",
+          "aliases",
+          "items"
+        ],
+        "title": "CodeHistory"
       },
       "CodexResult": {
         "properties": {
@@ -119596,6 +120306,639 @@
         ],
         "title": "Matrix"
       },
+      "MatrixApply": {
+        "properties": {
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Sha256"
+          },
+          "selections": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "type": "array",
+            "maxItems": 250,
+            "minItems": 1,
+            "title": "Selections"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 3,
+            "title": "Idempotency Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sha256",
+          "selections",
+          "idempotency_key"
+        ],
+        "title": "MatrixApply"
+      },
+      "MatrixBundle": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ComponentInput"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Components"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "components"
+        ],
+        "title": "MatrixBundle"
+      },
+      "MatrixCard": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider"
+          },
+          "external_sku": {
+            "type": "string",
+            "title": "External Sku"
+          },
+          "article": {
+            "type": "string",
+            "title": "Article"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sku_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "unit_factor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Factor"
+          },
+          "packaging": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "provider",
+          "external_sku",
+          "article",
+          "name",
+          "sku_id",
+          "version",
+          "unit_factor",
+          "packaging"
+        ],
+        "title": "MatrixCard"
+      },
+      "MatrixComponent": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "quantity"
+        ],
+        "title": "MatrixComponent"
+      },
+      "MatrixCreate": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "pattern": "^[\\w.-]+$",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Name"
+          },
+          "ean": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ean"
+          },
+          "is_component": {
+            "type": "boolean",
+            "title": "Is Component",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "MatrixCreate"
+      },
+      "MatrixData": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Name"
+          },
+          "ean": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ean"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "name"
+        ],
+        "title": "MatrixData"
+      },
+      "MatrixDecision": {
+        "properties": {
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Sha256"
+          },
+          "issue_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Issue Id"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "keep",
+              "link",
+              "unlink"
+            ],
+            "title": "Action"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          },
+          "sku_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Id"
+          },
+          "sku_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Version"
+          },
+          "packaging": {
+            "type": "string",
+            "enum": [
+              "product",
+              "pack",
+              "multipack",
+              "bundle"
+            ],
+            "title": "Packaging",
+            "default": "product"
+          },
+          "unit_factor": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Unit Factor",
+            "default": 1
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sha256",
+          "issue_id",
+          "action",
+          "reason"
+        ],
+        "title": "MatrixDecision"
+      },
+      "MatrixIssue": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "code_differs",
+              "data_differs",
+              "card_link",
+              "missing_sku",
+              "composition_differs",
+              "ff_code",
+              "not_in_matrix",
+              "matrix_error",
+              "needs_decision",
+              "warning"
+            ],
+            "title": "Kind"
+          },
+          "row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "sku_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Id"
+          },
+          "offer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offer Id"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "wb",
+                  "ozon",
+                  "ym"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "can_apply": {
+            "type": "boolean",
+            "title": "Can Apply"
+          },
+          "default_selected": {
+            "type": "boolean",
+            "title": "Default Selected"
+          },
+          "href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Href"
+          },
+          "decision_actions": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "keep",
+                "link",
+                "unlink"
+              ]
+            },
+            "type": "array",
+            "title": "Decision Actions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "row",
+          "code",
+          "sku_id",
+          "offer_id",
+          "provider",
+          "message",
+          "can_apply",
+          "default_selected",
+          "href",
+          "decision_actions"
+        ],
+        "title": "MatrixIssue"
+      },
+      "MatrixPreview": {
+        "properties": {
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Sha256"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixIssue"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sha256",
+          "items"
+        ],
+        "title": "MatrixPreview"
+      },
+      "MatrixRegistry": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixSKU"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "offset",
+          "total",
+          "has_more"
+        ],
+        "title": "MatrixRegistry"
+      },
+      "MatrixResult": {
+        "properties": {
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Sha256"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AppliedItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "journal_id": {
+            "type": "string",
+            "title": "Journal Id"
+          },
+          "journal_url": {
+            "type": "string",
+            "title": "Journal Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sha256",
+          "items",
+          "journal_id",
+          "journal_url"
+        ],
+        "title": "MatrixResult"
+      },
+      "MatrixSKU": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ean": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ean"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "product",
+              "bundle",
+              "component"
+            ],
+            "title": "Kind"
+          },
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Aliases"
+          },
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixCard"
+            },
+            "type": "array",
+            "title": "Cards"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixComponent"
+            },
+            "type": "array",
+            "title": "Components"
+          },
+          "issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "ff_managed": {
+            "type": "boolean",
+            "title": "Ff Managed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "code",
+          "name",
+          "ean",
+          "status",
+          "kind",
+          "aliases",
+          "cards",
+          "components",
+          "issues",
+          "ff_managed"
+        ],
+        "title": "MatrixSKU"
+      },
       "Me": {
         "properties": {
           "id": {
@@ -126376,6 +127719,64 @@
         ],
         "title": "ProductEdit"
       },
+      "ProductEvent": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "action",
+          "actor",
+          "summary",
+          "reason",
+          "source"
+        ],
+        "title": "ProductEvent"
+      },
       "ProductFilters": {
         "properties": {
           "q": {
@@ -131093,6 +132494,30 @@
         ],
         "title": "RegistryView"
       },
+      "ReleaseCode": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "pattern": "^[\\w.-]+$",
+            "title": "Code"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "reason"
+        ],
+        "title": "ReleaseCode"
+      },
       "Replacement": {
         "properties": {
           "binding_id": {
@@ -135117,6 +136542,19 @@
           "weekly"
         ],
         "title": "SavedAction"
+      },
+      "SavedBundle": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "title": "SavedBundle"
       },
       "SavedInput": {
         "properties": {
@@ -150755,6 +152193,22 @@
           "content_base64"
         ],
         "title": "Workbook"
+      },
+      "WorkbookInput": {
+        "properties": {
+          "xlsx_base64": {
+            "type": "string",
+            "maxLength": 6990508,
+            "minLength": 4,
+            "title": "Xlsx Base64"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "xlsx_base64"
+        ],
+        "title": "WorkbookInput"
       },
       "WorkingCalendarResult": {
         "properties": {

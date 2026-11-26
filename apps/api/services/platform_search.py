@@ -9,7 +9,7 @@ from ..security import permissions
 from .search import contains_text
 from .task_visibility import query_visible_tasks
 from .calculation_center import whole_workspace
-from . import ai_tables, reports_v3
+from . import ai_tables, catalog_codes, reports_v3
 
 
 def search(db, user, q):
@@ -26,11 +26,12 @@ def search(db, user, q):
             MarketplaceOffer.sku_id == SKU.id,
             contains_text(db, (MarketplaceOffer.article, MarketplaceOffer.external_sku), q)).exists()
         from .assortment import DEMO_CODES
+        condition, rank = catalog_codes.search_condition(db, user['tenant_id'], q)
         query = select(SKU).where(SKU.tenant_id == user['tenant_id'], SKU.code.not_in(('shared', '__shared__')),
-            or_(contains_text(db, (SKU.code, SKU.name), q), offer))
+            or_(condition, offer))
         if user['tenant_id'] != 'demo':
             query = query.where(SKU.code.not_in(DEMO_CODES))
-        append('product', db.scalars(query.order_by(SKU.name, SKU.id).limit(8)), subtitle='code')
+        append('product', db.scalars(query.order_by(rank, SKU.name, SKU.id).limit(8)), subtitle='code')
     if 'tasks.read' in grants:
         append('task', db.scalars(query_visible_tasks(user).where(contains_text(db, (Task.title,), q))
                                  .order_by(Task.due_at, Task.id).limit(8)), title='title')

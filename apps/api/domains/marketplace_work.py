@@ -182,9 +182,10 @@ def offers(q: str = Query('', max_length=120), account_id: str | None = None, of
     return read_offers(db, user, q, account_id, offset)
 
 
-def read_offers(db, user, q='', account_id=None, offset=0, state='all'):
+def read_offers(db, user, q='', account_id=None, offset=0, state='all', provider='all'):
     query = select(Offer, Account).join(Account, (Account.id == Offer.account_id)&(Account.tenant_id == Offer.tenant_id)).where(Offer.tenant_id == user['tenant_id'])
     if account_id: query = query.where(Offer.account_id == account_id)
+    if provider != 'all': query = query.where(Account.provider == provider)
     # Linked offers can be hidden so the screen shows only what still needs a decision.
     if state == 'unlinked': query = query.where(Offer.sku_id.is_(None))
     elif state == 'linked': query = query.where(Offer.sku_id.is_not(None))
@@ -214,14 +215,15 @@ def mapping(identity: str, body: Mapping, user=Depends(require('catalog.write'))
     return save_mapping(identity, body, user, db)
 
 
-def save_mapping(identity, body, user, db, *, commit=True):
+def save_mapping(identity, body, user, db, *, commit=True, audit_context=None):
     offer = owned(db, Offer, identity, user['tenant_id']); sku = owned(db, SKU, body.sku_id, user['tenant_id'])
     if sku.version != body.sku_version or sku.status == 'archived': raise HTTPException(409, 'Карточка товара изменилась; выберите текущую версию.')
     if body.packaging == 'bundle' and body.unit_factor != 1: raise HTTPException(422, 'Состав смешанного набора задаётся в карточке комплекта; коэффициент предложения должен быть 1.')
+    before = offer.sku_id
     claim(db, offer, body.version)
     offer.sku_id, offer.packaging, offer.unit_factor, offer.confirmed_by = sku.id, body.packaging, body.unit_factor, user['id']
     resolve_task(db, user['tenant_id'], 'marketplace_mapping', offer.id)
-    log(db, user, 'marketplace.offer_linked', {'offer_id': identity, **body.model_dump()})
+    log(db, user, 'marketplace.offer_linked', {'offer_id': identity, 'before_sku_id': before, **body.model_dump(), **(audit_context or {})})
     if commit: db.commit()
     return {'ok': True, 'version': offer.version}
 

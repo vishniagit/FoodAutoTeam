@@ -14,7 +14,7 @@ from ..marketplace_work_models import MarketplaceOffer as Offer
 from ..workspace_models import ImportBatch, QualityDocument
 from ..workspace_v2_models import WorkspaceProductDetail
 from ..domains import catalog, food_specs, marketplace_work, product_documents
-from . import core_field_provenance, sku_attributes
+from . import catalog_codes, core_field_provenance, sku_attributes
 from .audit import log
 from . import xlsx_export as xl
 from .operations import claim, exception_task, owned
@@ -24,14 +24,15 @@ from .catalog_code_reservation import guard_codes, writer_lease
 def choices(db, user, q='', offset=0):
     query = catalog.catalog_read_query(db, user).where(SKU.status != 'archived')
     if q:
-        query = query.where(SKU.name.ilike('%'+q+'%') | SKU.code.ilike('%'+q+'%'))
+        condition, rank = catalog_codes.search_condition(db, user['tenant_id'], q)
+        query = query.where(condition).order_by(rank)
     rows = list(db.scalars(query.order_by(SKU.name, SKU.id).offset(offset).limit(101)))
     return {'items': [{'id': s.id, 'code': s.code, 'name': s.name, 'version': s.version} for s in rows[:100]],
             'has_more': len(rows) > 100}
 
 
-def offers(db, user, q='', offset=0, state='all'):
-    page = marketplace_work.read_offers(db, user, q=q, offset=offset, state=state)
+def offers(db, user, q='', offset=0, state='all', provider='all'):
+    page = marketplace_work.read_offers(db, user, q=q, offset=offset, state=state, provider=provider)
     ids = {s['id'] for row in page['items'] for s in row['suggestions']}
     versions = dict(db.execute(select(SKU.id, SKU.version).where(SKU.tenant_id == user['tenant_id'], SKU.id.in_(ids))).all())
     for row in page['items']:
@@ -39,22 +40,25 @@ def offers(db, user, q='', offset=0, state='all'):
     return page
 
 
-def map_batch(db, user, body):
+def map_batch(db, user, body, *, commit=True, audit_contexts=None):
     from . import facts_v3
     facts_v3.lock(db, user['tenant_id'])
     ids = [row.offer_id for row in body.items]
     if len(set(ids)) != len(ids): raise HTTPException(422, 'Предложение повторяется')
     try:
-        result = [marketplace_work.save_mapping(row.offer_id, row, user, db, commit=False) for row in sorted(body.items, key=lambda r: r.offer_id)]
+        result = [marketplace_work.save_mapping(row.offer_id, row, user, db, commit=False,
+                  audit_context=(audit_contexts or {}).get(row.offer_id)) for row in sorted(body.items, key=lambda r: r.offer_id)]
         refresh_mapping_facts(db, user, ids)
-        db.commit()
+        if commit:
+            db.commit()
         return {'items': result}
     except Exception:
-        db.rollback()
+        if commit:
+            db.rollback()
         raise
 
 
-def unlink(db, user, identity, version, *, commit=True):
+def unlink(db, user, identity, version, *, commit=True, audit_context=None):
     from . import facts_v3
     facts_v3.lock(db, user['tenant_id'])
     offer = owned(db, Offer, identity, user['tenant_id'])
@@ -63,7 +67,7 @@ def unlink(db, user, identity, version, *, commit=True):
     offer.sku_id, offer.unit_factor, offer.packaging, offer.confirmed_by = None, None, None, None
     exception_task(db, user['tenant_id'], 'marketplace_mapping', offer.id,
                    'Сопоставить предложение '+(offer.name or offer.external_sku), 'marketplace_manager')
-    log(db, user, 'marketplace.offer_unlinked', {'offer_id': identity, 'before_sku_id': before, 'version': offer.version})
+    log(db, user, 'marketplace.offer_unlinked', {'offer_id': identity, 'before_sku_id': before, 'version': offer.version, **(audit_context or {})})
     if commit:
         refresh_mapping_facts(db, user, [identity])
         db.commit()

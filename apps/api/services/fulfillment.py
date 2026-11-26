@@ -9,7 +9,7 @@ from ..models import Audit, SKU
 from ..warehouse_stock_models import FulfillmentDecision as Decision
 from ..workspace_models import BundleComponent, ProductLink
 from ..workspace_v2_models import WorkspaceProductDetail
-from . import onec_stock
+from . import catalog_codes, onec_stock
 from .audit import log
 
 CLAUDE = 'Claude по поручению владельца'
@@ -61,19 +61,19 @@ def product(db, tenant, identity):
     return sku
 
 
-def create_product(db, user, code, name, is_component=True):
+def create_product(db, user, code, name, is_component=True, *, ean=None, audit_context=None):
     from ..security import permissions
     if 'catalog.write' not in permissions(user):
         raise HTTPException(403, 'Создание товара требует права изменения каталога')
     from .catalog_code_reservation import guard_codes
     guard_codes(db, user['tenant_id'], [code])
-    if db.scalar(select(SKU.id).where(SKU.tenant_id == user['tenant_id'], SKU.code == code)):
+    if catalog_codes.resolve(db, user['tenant_id'], code):
         raise HTTPException(409, 'Такой код товара уже существует')
     sku = SKU(tenant_id=user['tenant_id'], code=code, name=name, category='Компоненты' if is_component else '',
-        is_component=is_component, stock=0, price=0, cost=0, status='active')
+        is_component=is_component, ean=ean, stock=0, price=0, cost=0, status='active')
     db.add(sku); db.flush()
     log(db, user, 'fulfillment.product_created', {'sku_id': sku.id, 'code': code, 'is_component': is_component,
-        'cost_reason': 'Себестоимость не задана; закупка требует заполненных условий'})
+        'cost_reason': 'Себестоимость не задана; закупка требует заполненных условий', **(audit_context or {})})
     return sku
 
 
@@ -161,39 +161,48 @@ def apply_file(db, tenant, document, *, apply=False):
         from .catalog_code_reservation import writer_lease
         writer_lease(db)
         onec_stock.integration_lock(db, tenant)
-    skus = {s.code: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant))}
+    current, previous = catalog_codes.resolver(db, tenant)
+    skus = {**previous, **current}
     if not skus:
         raise ValueError('Каталог организации пуст; проверьте tenant')
     existing = {(d.kind, d.code): d for d in decisions(db, tenant)}
     components = document['components']
-    planned_codes = {c['ff_code']: c['ff_code'] if c['action'] == 'create_component' else c.get('sku') for c in components}
+    lookup_key = catalog_codes.lookup_key
+    planned_codes = {c['ff_code']: lookup_key(c['ff_code'] if c['action'] == 'create_component' else c.get('sku'))
+                     for c in components}
     for c in components:
         if c['action'] not in ('create_component', 'link', 'needs_decision'):
             raise ValueError('Неизвестное действие')
-        if c['action'] == 'link' and c['sku'] not in skus:
+        target = skus.get(planned_codes[c['ff_code']])
+        if c['action'] == 'link' and target is None:
             raise ValueError('Нет товара каталога: '+c['sku'])
-        if c['action'] == 'create_component' and c['ff_code'] in skus and not skus[c['ff_code']].is_component and ('article', c['ff_code']) not in existing:
+        if c['action'] == 'create_component' and target and not target.is_component and ('article', c['ff_code']) not in existing:
             raise ValueError('Код компонента занят продаваемым товаром: '+c['ff_code'])
     planned = []
     for kind, entries in [('article', components), ('kit', document['kits'])]:
         for entry in entries:
-            code = entry['ff_code'] if kind == 'article' else entry['sku']
+            code = entry['ff_code'] if kind == 'article' else lookup_key(entry['sku'])
             if entry['confidence'] not in ('high', 'medium', 'low'):
                 raise ValueError('Неизвестная уверенность')
             accepted = entry['confidence'] == 'high' and entry.get('action') != 'needs_decision'
             if kind == 'kit':
+                target_sku = skus.get(code)
+                if target_sku:
+                    prior = next((d for (k, _), d in existing.items() if k == 'kit' and d.proposal.get('sku_id') == target_sku.id), None)
+                    code = prior.code if prior else target_sku.code
+                    skus[code] = target_sku
                 if code not in skus:
                     raise ValueError('Нет набора каталога: '+code)
                 if accepted and not entry['components']:
                     raise ValueError('Подтверждённый набор без состава')
                 targets = []
                 for c in entry['components']:
-                    target = planned_codes.get(c.get('ff_code')) if 'ff_code' in c else c['sku_component']
+                    target = planned_codes.get(c.get('ff_code')) if 'ff_code' in c else lookup_key(c['sku_component'])
                     if not target or (target not in skus and target not in planned_codes.values()):
                         raise ValueError('Неизвестный компонент: '+str(target))
                     if type(c['qty']) is not int or not 0 < c['qty'] <= 1000000:
                         raise ValueError('Некорректное количество')
-                    targets.append(target)
+                    targets.append(skus[target].id if target in skus else target)
                 if len(set(targets)) != len(targets):
                     raise ValueError('Повтор компонента')
             planned.append({'kind': kind, 'code': code, 'status': 'confirmed_claude' if accepted else 'pending',
@@ -208,11 +217,11 @@ def apply_file(db, tenant, document, *, apply=False):
             if kind == 'article':
                 target = planned_codes[code]
                 if e['action'] == 'create_component' and target not in skus:
-                    skus[target] = create_product(db, user, target, e['name'])
+                    skus[target] = create_product(db, user, e['ff_code'], e['name'])
                 proposal = Proposal(sku_id=skus[target].id if target else None, factor=e.get('factor', 1))
             else:
                 proposal = Proposal(sku_id=skus[code].id, components=[Component(
-                    sku_id=skus[planned_codes[c['ff_code']] if 'ff_code' in c else c['sku_component']].id,
+                    sku_id=skus[planned_codes[c['ff_code']] if 'ff_code' in c else lookup_key(c['sku_component'])].id,
                     quantity=c['qty']) for c in e['components']])
             row = Decision(tenant_id=tenant, kind=kind, code=code, name=e.get('name', e.get('ff_name', code)),
                 status=item['status'], confidence=e['confidence'], explanation=e.get('note') or document['confidence_legend'][e['confidence']],

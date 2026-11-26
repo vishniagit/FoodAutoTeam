@@ -34,6 +34,9 @@ WORDS = {
     'review.draft_saved': 'Сохранил черновик ответа', 'review.answered_in_cabinet': 'Отметил ответ на отзыв', 'review.template_saved': 'Изменил шаблон ответа', 'review.imported': 'Загрузил отзыв',
     'marketplace_report.read': 'Открыл отчёт о продажах', 'marketplace_report.exported': 'Скачал отчёт о продажах', 'marketplace_report.sync_requested': 'Запросил загрузку отчётов',
     'quality.document_added': 'Добавил документ качества', 'products.exported': 'Выгрузил товары', 'assortment.sku_created': 'Создал товар из каталога площадки', 'assortment.offer_linked': 'Связал товар с карточкой площадки',
+    'catalog.matrix_applied': 'Применил изменения из матрицы',
+    'catalog.matrix_decision': 'Принял решение по матрице',
+    'catalog.code_released': 'Освободил старый код товара',
     'approval.gate_consumed': 'Использовал согласование', 'catalog.created': 'Добавил товар'}
 NOISE = ('workspace.signals_evaluated', 'sla.alerts_created', 'marketplace_report.read')
 SHOWN = ('title', 'name', 'number', 'reference', 'status', 'action', 'quantity', 'reason', 'note', 'sku_id', 'id')

@@ -30,7 +30,8 @@ HEAD={'id':'head','tenant_id':'a','roles':['head']}
 def db(tmp_path):
     engine=create_engine('sqlite:///'+str(tmp_path/'isolated-launch.db'))
     with engine.begin() as conn:
-        for model in (SKU,Idea,Audit,Task,TaskTransitionFact,TaskDependency):model.__table__.create(conn)
+        from apps.api.catalog_matrix_models import SKUCodeAlias  # guard_codes also checks previous codes (MX1)
+        for model in (SKU,Idea,Audit,Task,TaskTransitionFact,TaskDependency,SKUCodeAlias):model.__table__.create(conn)
         install(conn)
     with Session(engine) as session:
         session.add_all([Idea(id='idea',tenant_id='a',title='Approved manual idea',concept='Explicit manual concept',status='approved',version=3,

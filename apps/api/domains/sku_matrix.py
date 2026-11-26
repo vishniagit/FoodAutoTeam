@@ -100,7 +100,10 @@ def preview_data(db, user, body, lock=False):
         'links': [column.model_dump() for column in body.links]})
     from ..services.matrix_extended import source_hash
     catalog_hash = source_hash(db, user, body, catalog_hash)
-    codes = {sku.code: sku for sku in skus}; eans = {sku.ean: sku for sku in skus if sku.ean}
+    from ..services.catalog_codes import resolver
+    current, previous = resolver(db, user['tenant_id'], skus)
+    codes = {**previous, **current}; eans = {sku.ean: sku for sku in skus if sku.ean}
+    catalog_hash = digest({'sources': catalog_hash, 'aliases': {code: sku.id for code, sku in previous.items()}})
     names = {}
     for sku in skus: names.setdefault(normalized_name(sku.name), []).append(sku)
     seen_codes = set(); seen_external = set(); records = []

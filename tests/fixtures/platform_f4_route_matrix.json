@@ -5583,5 +5583,82 @@
       "price_economics.write"
     ],
     "handler": "apps.api.domains.platform_v3.price_economics.freeze"
+  },
+  "GET /v3/products/catalog/items/{id}/codes": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog_matrix.codes"
+  },
+  "GET /v3/products/matrix": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog_matrix.registry"
+  },
+  "GET /v3/products/matrix/export": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog_matrix.export"
+  },
+  "PATCH /v3/products/matrix/items/{id}/data": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog_matrix.edit_data"
+  },
+  "POST /v3/products/catalog/items/{id}/code": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog_matrix.change_code"
+  },
+  "POST /v3/products/catalog/items/{id}/codes/release": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog_matrix.release_code"
+  },
+  "POST /v3/products/matrix/apply": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog_matrix.apply"
+  },
+  "POST /v3/products/matrix/decision": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog_matrix.decide"
+  },
+  "POST /v3/products/matrix/items": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog_matrix.create_item"
+  },
+  "POST /v3/products/matrix/preview": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog_matrix.preview"
+  },
+  "PUT /v3/products/matrix/items/{id}/bundle": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog_matrix.edit_bundle"
   }
 }

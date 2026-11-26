@@ -74,10 +74,10 @@ export function ChoicePicker({
       />
       <div className="inline">
         {offset > 0 && (
-          <Button onClick={() => setOffset(offset - 100)}>{c.previous}</Button>
+          <Button type="button" onClick={() => setOffset(offset - 100)}>{c.previous}</Button>
         )}
         {query.data?.has_more && (
-          <Button onClick={() => setOffset(offset + 100)}>{c.next}</Button>
+          <Button type="button" onClick={() => setOffset(offset + 100)}>{c.next}</Button>
         )}
       </div>
       {query.error && <p role="alert">{query.error.message}</p>}

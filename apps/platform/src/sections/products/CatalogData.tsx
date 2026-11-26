@@ -16,6 +16,8 @@ import { QueryState } from "../../shell/Screens";
 import { Dialog } from "../../ui/overlays";
 import { StatusActions } from "./ProductStatus";
 import { c } from "./catalog-copy";
+import { CopySkuId } from "./MatrixDialogs";
+import { matrix } from "./matrix-copy";
 import { p } from "./copy";
 import {
   catalogResult,
@@ -77,6 +79,7 @@ function DataForms({ data, me }: { data: Data; me: Me }) {
   return (
     <>
       <Card title={c.base}>
+        <div className="inline"><span>{matrix.id}</span><CopySkuId id={core.id} /></div>
         <form
           className="stack"
           onSubmit={(e) => {

@@ -123,9 +123,18 @@ def update_product(sku_id:str,body:ProductUpdate,user=Depends(require('catalog.w
         if not claimed.rowcount:raise HTTPException(409,'Карточка уже изменена другим участником')
         db.refresh(sku)
         for key in changes:setattr(sku,key,getattr(body,key))
+        if 'code' in changes:
+            from ..catalog_matrix_models import SKUCodeAlias
+            from ..services.catalog_codes import lookup_key, remember
+            alias = db.get(SKUCodeAlias, (sku.tenant_id, sku.code))
+            if alias is not None:
+                db.delete(alias)
+            before = changes['code']['before']
+            if lookup_key(before) != sku.code:
+                remember(db, user, sku, before, 'legacy_catalog')
         if sku.status=='active':sku.status='draft'
         invalidate_approvals(db,sku,user)
-        log(db,user,'catalog.updated',{'id':sku.id,'code':sku.code,'changes':changes})
+        log(db,user,'catalog.updated',{'id':sku.id,'code':sku.code,'changes':changes,'source':'legacy_catalog'})
     commit_product(db)
     return product_dict(sku,user)
 

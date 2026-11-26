@@ -140,8 +140,19 @@ def apply_rows(body, user, db):
                     product=ProductInput.model_validate(current)
                     changed = any(getattr(sku,k)!=v for k,v in product.model_dump().items())
                     if changed:
+                        previous_code = sku.code
                         claim(db,sku,selection.sku_version)
                         for key,value in product.model_dump().items():setattr(sku,key,value)
+                        if sku.code != previous_code:
+                            from ..catalog_matrix_models import SKUCodeAlias
+                            from .catalog_codes import lookup_key, remember
+                            alias = db.get(SKUCodeAlias, (sku.tenant_id, sku.code))
+                            if alias is not None:
+                                db.delete(alias)
+                            if lookup_key(previous_code) != sku.code:
+                                remember(db, user, sku, previous_code, 'legacy_matrix')
+                            log(db, user, 'catalog.updated', {'id': sku.id, 'source': 'legacy_matrix',
+                                'changes': {'code': {'before': previous_code, 'after': sku.code}}})
                         if sku.status == 'active': sku.status = 'draft'
                         invalidate_approvals(db,sku,user)
                 if selection.mode in ('create','update'):

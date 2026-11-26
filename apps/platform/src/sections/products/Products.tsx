@@ -72,6 +72,8 @@ import { Matching } from "./Matching";
 import { CatalogDocuments } from "./CatalogDocuments";
 import Wizard from "../imports/Wizard";
 import { CatalogImport } from "./CatalogImport";
+import { CatalogMatrix } from "./CatalogMatrix";
+import { matrix } from "./matrix-copy";
 import { c } from "./catalog-copy";
 import { catalogResult, download as downloadCatalog } from "./catalog-model";
 import "./products.css";
@@ -171,6 +173,7 @@ export default function Products({
       "registry",
       "audit",
       "matching",
+      "matrix",
       "import",
       ...(me.permissions.includes("compliance.read") ? ["documents"] : []),
     ].includes(tab)
@@ -504,12 +507,13 @@ export default function Products({
         page={`products:${mode}`}
         ref={root}
       tabIndex={-1}
-      className={`stack products-page p4-products ${["", "off"].includes(filters.status) ? "sku-registry-off" : ""}`}
+      className={mode === "matrix" ? "stack" :
+        `stack products-page p4-products ${["", "off"].includes(filters.status) ? "sku-registry-off" : ""}`}
     >
       <PageHeader
         title={p.title}
         subtitle={
-          mode === "audit" ? "" : pages?.[0]
+          ["audit", "matrix"].includes(mode) ? "" : pages?.[0]
             ? `${p.countProducts(pages[0].total)} · ${date(pages[0].period.since).slice(0, 5)}–${date(pages[0].period.until).slice(0, 5)}`
             : p.loading
         }
@@ -522,6 +526,7 @@ export default function Products({
           { value: "registry", label: p.registry },
           { value: "audit", label: auditCopy.registry },
           { value: "matching", label: p.matching },
+          { value: "matrix", label: matrix.title },
           ...(me.permissions.includes("compliance.read")
             ? [{ value: "documents", label: c.documents }]
             : []),
@@ -532,6 +537,8 @@ export default function Products({
         <AuditRegistry me={me} />
       ) : mode === "matching" ? (
         <Matching me={me} open={select} />
+      ) : mode === "matrix" ? (
+        <CatalogMatrix me={me} />
       ) : mode === "documents" ? (
         <CatalogDocuments me={me} />
       ) : mode === "import" ? (

@@ -1,6 +1,6 @@
 /** Section addresses are normalised before any screen can request its data. */
 export const sectionTabs = {
-  products: ["registry", "audit", "matching", "documents", "import"],
+  products: ["registry", "audit", "matching", "matrix", "documents", "import"],
   tasks: ["list", "kanban", "calendar"],
   tables: ["all", "own", "shared", "system"],
   reports: ["saved", "builder", "dashboards", "marketplaces"],

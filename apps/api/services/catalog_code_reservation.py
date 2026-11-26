@@ -97,4 +97,11 @@ def guard_codes(db,tenant,codes,*,owner_request_id=None,existing_sku_id=None):
         owns_uncreated=owner_request_id is not None and row['id']==owner_request_id and row['status']=='approved' and row['sku_id'] is None
         owns_existing=existing_sku_id is not None and row['sku_id']==existing_sku_id and row['status']=='draft_created'
         if not (owns_uncreated or owns_existing):raise HTTPException(409,'Внутренний код зарезервирован другой заявкой')
+    from ..catalog_matrix_models import SKUCodeAlias
+    aliases = db.execute(select(SKUCodeAlias.code, SKU.id, SKU.code, SKU.name)
+        .join(SKU, (SKU.id == SKUCodeAlias.sku_id) & (SKU.tenant_id == SKUCodeAlias.tenant_id))
+        .where(SKUCodeAlias.tenant_id == tenant, SKUCodeAlias.code.in_(normalized))).all()
+    for previous, identity, current, name in aliases:
+        if identity != existing_sku_id:
+            raise HTTPException(409, f'Старый код {previous} зарезервирован товаром {current} · {name} ({identity})')
     return normalized

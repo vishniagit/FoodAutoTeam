@@ -88,6 +88,10 @@ class BundleInput(BaseModel):
 
 @router.put('/bundles/{sku_id}')
 def bundle_update(sku_id: str, body: BundleInput, user=Depends(require('catalog.write')), db=Depends(db_session)):
+    return save_bundle(sku_id, body, user, db)
+
+
+def save_bundle(sku_id, body, user, db, *, commit=True, audit_context=None):
     owned(db, SKU, sku_id, user['tenant_id'])
     from ..warehouse_stock_models import FulfillmentDecision
     if db.scalar(select(FulfillmentDecision.id).where(FulfillmentDecision.tenant_id == user['tenant_id'],
@@ -105,8 +109,9 @@ def bundle_update(sku_id: str, body: BundleInput, user=Depends(require('catalog.
     for c in body.components: owned(db, SKU, c.component_id, user['tenant_id'])
     db.execute(delete(BundleComponent).where(BundleComponent.tenant_id == user['tenant_id'], BundleComponent.bundle_id == sku_id))
     for c in body.components: db.add(BundleComponent(tenant_id=user['tenant_id'], bundle_id=sku_id, **c.model_dump()))
-    log(db, user, 'sku.bundle_updated', {'sku_id': sku_id, **body.model_dump()})
-    db.commit()
+    log(db, user, 'sku.bundle_updated', {'sku_id': sku_id, **body.model_dump(), **(audit_context or {})})
+    if commit:
+        db.commit()
     return {'ok': True}
 
 

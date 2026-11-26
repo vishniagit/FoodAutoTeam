@@ -126,6 +126,10 @@ POST_V60_TABLES.add('marketplace_promo_items')
 PLATFORM_TABLES.add('platform_calc_settings')
 POST_V60_TABLES.add('platform_calc_settings')
 
+MX_TABLES = {'sku_code_aliases', 'catalog_matrix_previews', 'catalog_matrix_batches'}
+PLATFORM_TABLES.update(MX_TABLES)
+POST_V60_TABLES.update(MX_TABLES)
+
 
 # Platform columns added to shared tables after the historical heads these tests pin.
 PLATFORM_COLUMNS = {
