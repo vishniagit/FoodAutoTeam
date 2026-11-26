@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { defaults, prepareChart } from "./chart-model";
 import { chartMinHeight, chartOptions, tooltipRows } from "./chart-options";
 it("keeps all series and exact units in a tooltip and treats imported labels as text", () => {
@@ -19,9 +19,25 @@ it("keeps all series and exact units in a tooltip and treats imported labels as 
   expect(tooltip.textContent).toContain("Нет данных");
   expect(tooltip.textContent).toContain("■ Ozon");
 });
+it("can hide value labels on compact charts while keeping the values in tooltips", ({ onTestFinished }) => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const settings = { ...defaults, view: "bar" as const };
+  const data = prepareChart({ labels: ["26.11"], unit: "₽", series: [
+    { id: "wb", label: "WB", values: [184_020] },
+  ] }, settings);
+  const labels = (width: number) => {
+    const options = chartOptions(
+      data, settings, width, false, undefined, { hideCompactValueLabels: true },
+    ) as { series: { label: { show: boolean } }[] };
+    return options.series[0].label.show;
+  };
+  expect(labels(390)).toBe(false);
+  expect(labels(800)).toBe(true);
+  expect(tooltipRows(data, 0).textContent).toContain("184 020");
+});
 it("uses one muted comparison, a single legend, and sign colours in waterfalls", async () => {
   const { chartOptions, chartColor } = await import("./chart-options");
-  const { vi } = await import("vitest");
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
   const style = document.documentElement.style;
   for (const [k, v] of Object.entries({

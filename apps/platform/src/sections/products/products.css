@@ -19,6 +19,9 @@
 .p4-products .table-scroll {
   max-width: 100%;
 }
+.p4-products [data-table-id="products.registry"] .table-scroll th.selection-cell {
+  min-width: 48px;
+}
 .p4-products .virtual-table {
   height: 600px;
   contain: strict;

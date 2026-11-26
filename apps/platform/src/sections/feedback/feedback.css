@@ -159,3 +159,7 @@
   border-bottom-right-radius: var(--r2);
   background: var(--surface);
 }
+[data-table-id="feedback.complaints"] .table-scroll td.col-longtext > .data-table-cell {
+  min-width: 10rem;
+  overflow-wrap: anywhere;
+}

@@ -798,9 +798,9 @@ function Workspace({
                     <Pin size={16} />
                   </IconButton>
                 )}
-              <span className={`connection ${connection}`} role="status">
-                {s[connection]}
-              </span>
+              {connection === "connected" && (
+                <span className="connection" role="status">{s.connected}</span>
+              )}
               <Button
                 aria-label={jobs.data ? jobCopy.badge(jobs.data.active) : `${s.queue}: ${s.noData}`}
                 title={s.queue}

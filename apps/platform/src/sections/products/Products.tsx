@@ -107,12 +107,12 @@ import { productDrag, useObjectFileDrop } from "../../ui/DragDrop";
 /** Widths that fit the longest real value (e.g. "1 026 449,47 ₽") without clipping. */
 const COLUMN_SIZES: Record<string, number> = {
   revenue: 148,
-  change: 112,
+  change: 88,
   stock: 88,
-  lost_revenue: 164,
-  trend: 128,
-  channels: 140,
-  status: 184,
+  lost_revenue: 148,
+  trend: 104,
+  channels: 112,
+  status: 144,
 };
 
 export default function Products({
@@ -272,6 +272,7 @@ export default function Products({
     () => pages?.flatMap((page) => page.items) ?? [],
     [pages],
   );
+  const showRegistryPhotos = rows.some((row) => row.photo_url);
   const explain = (metric: string, row: Product): ExplainRequest | undefined =>
     pages?.[0]?.period && { source: "products", metric, period: pages[0].period,
       filters: { sku: row.id, provider: metric === "stock" || !drillPeriod ? "all" : filters.provider } };
@@ -391,7 +392,7 @@ export default function Products({
     {
       id: "name",
       accessorFn: (product) => `${product.name} ${product.code}`,
-      size: 240,
+      size: 212,
       meta: { label: p.title },
       header: () => sortHeader("name", p.title),
       cell: ({ row: { original: r } }) => (
@@ -402,7 +403,7 @@ export default function Products({
             onClick={() => openProduct(r)}
             title={`${p.open}: ${r.name}`}
           >
-            <Photo product={r} />
+            {showRegistryPhotos && <Photo product={r} />}
             <span>
               <strong title={r.name}>{r.name}</strong>
               <small>{r.code}</small>
@@ -869,6 +870,7 @@ export default function Products({
                     ...columns,
                     {
                       id: "actions",
+                      size: 48,
                       // Icon-only 48 px column: the name stays for screen readers.
                       header: () => (
                         <span className="sr-only">{p24.actions}</span>
