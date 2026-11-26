@@ -274,7 +274,7 @@ def test_marketplace_search_sort_share_and_export_match(client, sales_history, e
     selected = client.get('/v3/sales/marketplaces?period=2026-10&provider=wb&q=2').json()['sources'][0]
     assert [r['key'] for r in selected['rows']] == ['2']
     book = workbook(client.post('/v3/sales/export', json={'tab':'marketplaces', 'period':'2026-10', 'provider':'wb', 'q':'2', 'sort':'returns_share'}))
-    assert book['WB']['A2'].value == '2'
+    assert book['WB']['A1'].value == 'Название' and book['WB']['B2'].value == '2'
     assert Decimal(str(list(book['WB'].values)[1][-1])) == Decimal(selected['rows'][0]['net_amount'])
     assert dict(book['Условия выгрузки'].values)['Поиск'] == '2'
     assert client.get('/v3/sales/marketplaces?period=2026-10&sort=invalid').status_code == 422

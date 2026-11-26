@@ -310,7 +310,7 @@ def content_task(db, user, ref, role, note):
     name = card['name']+(f' [{card["account"]}]' if same_legacy > 1 else '')
     title = f'Контент {"WB" if card["provider"] == "wb" else "Ozon"} {card["external_id"]} · {name}: {note or what}'
     task = exception_task(db, user['tenant_id'], TASK_SOURCE, canonical, title, role)
-    if task.role != role: task.role = role; task.version += 1
+    if task.title != title[:200] or task.role != role: task.title, task.role = title[:200], role; task.version += 1
     db.flush()
     log(db, user, 'content.task', {'ref': canonical, 'account_id': card['account_id'], 'role': role, 'task_id': task.id})
     return task
